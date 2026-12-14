@@ -88,11 +88,37 @@ codeunit 7785 "Copilot Quota"
     end;
 
     /// <summary>
+    /// Checks if the V2 AI consumption pipeline is active for the tenant.
+    /// </summary>
+    /// <returns>True if the V2 AI consumption pipeline is active; otherwise, false.</returns>
+    /// <remarks>Use this value to select the consumption pipeline before reporting usage.</remarks>
+    procedure IsV2ConsumptionActive(): Boolean
+    begin
+        exit(CopilotQuotaImpl.IsV2ConsumptionActive());
+    end;
+
+    /// <summary>
     /// Checks if the tenant is allowed to consume Copilot quota.
     /// </summary>
     /// <returns>True if allowed, false otherwise.</returns>
+    /// <remarks>Checks the V2 quota when the V2 AI consumption pipeline is active; otherwise, checks the V1 quota.</remarks>
     procedure CanConsume(): Boolean
     begin
         exit(CopilotQuotaImpl.CanConsume());
+    end;
+
+    /// <summary>
+    /// Checks if the specified agent is allowed to consume AI credits.
+    /// </summary>
+    /// <param name="AgentUserSecurityId">The user security ID of the agent.</param>
+    /// <returns>True if the agent is allowed to consume AI credits; otherwise, false.</returns>
+    /// <remarks>
+    /// Use this procedure outside of the agent session, for example before creating an agent task.
+    /// Checks the V2 quota of the agent when the V2 AI consumption pipeline is active; otherwise, checks the V1 quota of the tenant.
+    /// An error is raised if the user security ID does not belong to an agent.
+    /// </remarks>
+    procedure CanAgentConsume(AgentUserSecurityId: Guid): Boolean
+    begin
+        exit(CopilotQuotaImpl.CanAgentConsume(AgentUserSecurityId));
     end;
 }

@@ -19,6 +19,69 @@ codeunit 148365 EACorpCardSelectionUITests
         CorpCardTestLib: Codeunit EACorpCardTestLib;
 
     [Test]
+    procedure SampleActionIsAvailableForEnabledCsvProvider()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardProviders: TestPage "EA Corp Card Providers";
+    begin
+        // [SCENARIO] Sample creation is available for an enabled CSV provider.
+        // [GIVEN] An enabled CSV corporate card provider.
+        Initialize();
+
+        // [WHEN] The CSV provider is shown.
+        CorpCardProviders.OpenEdit();
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProviders.GoToRecord(CorpCardProvider);
+
+        // [THEN] Sample creation is visible and enabled.
+        Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Visible(), 'The CSV provider must expose sample creation.');
+        Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Enabled(), 'The enabled CSV provider must allow sample creation.');
+        CorpCardProviders.Close();
+    end;
+
+    [Test]
+    procedure SampleActionIsAvailableForEnabledXmlProvider()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardProviders: TestPage "EA Corp Card Providers";
+    begin
+        // [SCENARIO] Sample creation is available for an enabled XML provider.
+        // [GIVEN] An enabled XML corporate card provider.
+        Initialize();
+
+        // [WHEN] The XML provider is shown.
+        CorpCardProviders.OpenEdit();
+        CorpCardProvider.Get('CORPCARDXML');
+        CorpCardProviders.GoToRecord(CorpCardProvider);
+
+        // [THEN] Sample creation is visible and enabled.
+        Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Visible(), 'The XML provider must expose sample creation.');
+        Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Enabled(), 'The enabled XML provider must allow sample creation.');
+        CorpCardProviders.Close();
+    end;
+
+    [Test]
+    procedure DisablingProviderDisablesSampleAction()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardProviders: TestPage "EA Corp Card Providers";
+    begin
+        // [SCENARIO] Disabling a provider disables sample creation.
+        // [GIVEN] An enabled XML corporate card provider is shown.
+        Initialize();
+        CorpCardProviders.OpenEdit();
+        CorpCardProvider.Get('CORPCARDXML');
+        CorpCardProviders.GoToRecord(CorpCardProvider);
+
+        // [WHEN] The XML provider is disabled.
+        CorpCardProviders.Enabled.SetValue(false);
+
+        // [THEN] Sample creation is disabled.
+        Assert.IsFalse(CorpCardProviders.CreateSampleScenario.Enabled(), 'A disabled provider must not allow sample creation.');
+        CorpCardProviders.Close();
+    end;
+
+    [Test]
     procedure OpenManualExpenseAllowsCorporateCardSelection()
     var
         CorpCard: Record "EA Corp Card";
@@ -202,6 +265,7 @@ codeunit 148365 EACorpCardSelectionUITests
         UnassignedCorpCard := CorpCard;
         UnassignedCorpCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(UnassignedCorpCard."Card Id"));
         UnassignedCorpCard."Expense User No." := '';
+        UnassignedCorpCard."Masked Card No." := CorpCard.GetIdentificationDigits();
         UnassignedCorpCard.Insert(true);
         ExpenseUser.Get(CorpCard."Expense User No.");
         ExpenseUserCard.OpenView();
@@ -213,6 +277,7 @@ codeunit 148365 EACorpCardSelectionUITests
 
         // [THEN] The nonempty list contains only cards assigned to that expense user.
         Assert.IsTrue(CorporateCards.First(), 'The expense user must have corporate cards in the filtered list.');
+        Assert.IsFalse(CorporateCards.Editable(), 'The corporate card list must open in view mode.');
         repeat
             CorporateCards."Expense User No.".AssertEquals(ExpenseUser."No.");
         until not CorporateCards.Next();
@@ -221,15 +286,123 @@ codeunit 148365 EACorpCardSelectionUITests
     end;
 
     [Test]
-    procedure NewCorporateCardDefaultsToCurrentExpenseUser()
+    procedure CorporateCardListIsReadOnlyAndOpensEditableCard()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorporateCards: TestPage "EA Corp Card Cards";
+        CorporateCard: TestPage "EA Corp Card Card";
+    begin
+        // [SCENARIO] Corporate cards cannot be edited inline, but can be edited on their card page.
+        Initialize();
+
+        // [GIVEN] An existing corporate card is selected in the list.
+        CorpCard.Get('CORPCARD-0001');
+        CorporateCards.OpenEdit();
+        CorporateCards.GoToRecord(CorpCard);
+        CorporateCard.Trap();
+
+        // [WHEN] The selected card is opened for editing.
+        CorporateCards.Edit().Invoke();
+
+        // [THEN] The list remains read-only and the card page allows editing.
+        Assert.IsFalse(CorporateCards.Editable(), 'Corporate cards must not be editable inline.');
+        Assert.IsTrue(CorporateCard.Editable(), 'Corporate cards must remain editable on the card page.');
+        CorporateCard."Card Id".AssertEquals(CorpCard."Card Id");
+        CorporateCard.Close();
+        CorporateCards.Close();
+    end;
+
+    [Test]
+    procedure CorporateCardListOpensCardWithLegacyIdentifier()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorporateCards: TestPage "EA Corp Card Cards";
+        CorporateCard: TestPage "EA Corp Card Card";
+    begin
+        // [SCENARIO] The corporate card list opens a card page without shortening legacy identifiers.
+        Initialize();
+
+        // [GIVEN] An existing card has an identifier longer than twenty characters and no recorded number series.
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Rename('LEGACY-CORPORATE-CARD-IDENTIFIER');
+        CorporateCards.OpenView();
+        CorporateCards.GoToRecord(CorpCard);
+        CorporateCard.Trap();
+
+        // [WHEN] The selected card is viewed from the list.
+        CorporateCards.View().Invoke();
+
+        // [THEN] The card page retains the legacy identifier and does not infer a number series.
+        CorporateCard."Card Id".AssertEquals(CorpCard."Card Id");
+        CorporateCard."No. Series".AssertEquals('');
+        CorporateCard.Close();
+        CorporateCards.Close();
+    end;
+
+    [Test]
+    procedure NewCorporateCardPageStoresAssignedNumberSeries()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorporateCard: TestPage "EA Corp Card Card";
+        SeriesCode: Code[20];
+    begin
+        // [SCENARIO] A card created on the card page records the provider series used for its identifier.
+        Initialize();
+
+        // [GIVEN] The CSV provider has an automatic card number series.
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
+        CorporateCard.OpenNew();
+        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Description.SetValue('Travel card');
+        Assert.IsFalse(CorporateCard."No. Series".Editable(), 'The assigned number series must not be editable.');
+
+        // [WHEN] The new card is saved.
+        CorporateCard.Close();
+
+        // [THEN] The card has the generated identifier, its original number series, and the entered description.
+        CorpCard.Get('AUTO0001');
+        CorpCard.TestField("No. Series", SeriesCode);
+        CorpCard.TestField(Description, 'Travel card');
+    end;
+
+    [Test]
+    procedure NewCorporateCardReceivesProviderNumberWhenSaved()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorporateCard: TestPage "EA Corp Card Card";
+    begin
+        // [SCENARIO] Saving a new corporate card assigns an identifier from its provider's number series.
+        Initialize();
+
+        // [GIVEN] A new card has a provider with automatic numbering and identification digits but no identifier.
+        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
+        CorporateCard.OpenNew();
+        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+        CorporateCard."Card Id".AssertEquals('');
+        CorporateCard."Masked Card No.".SetValue('0001');
+
+        // [WHEN] The new card is saved.
+        CorporateCard.Close();
+
+        // [THEN] The card is stored with the generated identifier, selected provider, and entered digits.
+        CorpCard.Get('AUTO0001');
+        CorpCard.TestField("Provider Code", 'CORPCARDCSV');
+        CorpCard.TestField("Masked Card No.", '0001');
+    end;
+
+    [Test]
+    procedure NewCorporateCardFlowPreservesDefaultExpenseUser()
     var
         CorpCard: Record "EA Corp Card";
         ExpenseUser: Record "Expense User";
         ExpenseUserCard: TestPage "Expense User";
         CorporateCards: TestPage "EA Corp Card Cards";
+        CorporateCard: TestPage "EA Corp Card Card";
         NewCardId: Code[50];
+        ExpenseUserFilter: Text;
     begin
-        // [SCENARIO] A corporate card created from an expense user defaults to that user.
+        // [SCENARIO] Creating and saving a corporate card preserves the expense user defaulted by the originating list.
         Initialize();
 
         // [GIVEN] The corporate card list is opened from an expense user.
@@ -241,21 +414,29 @@ codeunit 148365 EACorpCardSelectionUITests
         CorporateCards.Trap();
         ExpenseUserCard.CorporateCards.Invoke();
 
-        // [WHEN] A new card is started in the filtered list.
-        CorporateCards.New();
+        // [WHEN] A new card is started on the card page with the originating list's expense user filter.
+        ExpenseUserFilter := CorporateCards.Filter.GetFilter("Expense User No.");
+        Assert.AreNotEqual('', ExpenseUserFilter, 'The originating list must be filtered to an expense user.');
+        CorporateCards.Close();
+        CorporateCard.OpenEdit();
+        CorporateCard.Filter.SetFilter("Expense User No.", ExpenseUserFilter);
+        CorporateCard.New();
 
         // [THEN] Its expense user is defaulted from the originating user.
-        CorporateCards."Expense User No.".AssertEquals(ExpenseUser."No.");
+        CorporateCard."Expense User No.".AssertEquals(ExpenseUser."No.");
+        Assert.IsTrue(CorporateCard."Masked Card No.".ShowMandatory(), 'Corporate cards must indicate that identification digits are required.');
 
-        // [WHEN] The new card is completed and saved.
-        CorporateCards."Card Id".SetValue(NewCardId);
-        CorporateCards."Provider Code".SetValue(CorpCard."Provider Code");
-        CorporateCards.Close();
+        // [WHEN] The new card is completed and saved without overriding its defaulted expense user.
+        CorporateCard."Card Id".SetValue(NewCardId);
+        CorporateCard."Provider Code".SetValue(CorpCard."Provider Code");
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Close();
         ExpenseUserCard.Close();
 
-        // [THEN] The persisted card belongs to the originating expense user.
+        // [THEN] The expense user defaulted before saving is retained on the persisted card.
         CorpCard.Get(NewCardId);
         CorpCard.TestField("Expense User No.", ExpenseUser."No.");
+        CorpCard.TestField("Masked Card No.", '0001');
     end;
 
     [Test]
@@ -312,16 +493,65 @@ codeunit 148365 EACorpCardSelectionUITests
     end;
 
     [Test]
-    procedure CardListDisplayUpdatesWhenProviderChanges()
+    procedure CardLookupDistinguishesCardsWithTheSameIdentificationDigits()
+    var
+        FirstCard: Record "EA Corp Card";
+        SecondCard: Record "EA Corp Card";
+        CorporateCard: TestPage "EA Corp Card Card";
+        CardLookup: TestPage "EA Corp Card Lookup";
+        FirstExpirationDate: Date;
+        SecondExpirationDate: Date;
+    begin
+        // [SCENARIO] Cards with identical identification digits can be distinguished by ID, description, and expiration date.
+        Initialize();
+
+        // [GIVEN] Two cards share identification digits but have different IDs, descriptions, and expiration dates.
+        FirstExpirationDate := CalcDate('<1Y>', WorkDate());
+        SecondExpirationDate := CalcDate('<2Y>', WorkDate());
+        FirstCard.Get('CORPCARD-0001');
+        CorporateCard.OpenEdit();
+        CorporateCard.GoToRecord(FirstCard);
+        CorporateCard.Description.SetValue('Travel card');
+        CorporateCard."Valid To".SetValue(FirstExpirationDate);
+        CorporateCard.Close();
+        FirstCard.Get(FirstCard."Card Id");
+
+        SecondCard.Get('CORPCARD-0002');
+        SecondCard."Expense User No." := FirstCard."Expense User No.";
+        SecondCard."Masked Card No." := FirstCard.GetIdentificationDigits();
+        SecondCard.Description := 'Purchasing card';
+        SecondCard."Valid To" := SecondExpirationDate;
+        SecondCard.Modify(true);
+
+        // [WHEN] The corporate card lookup is opened.
+        CardLookup.OpenView();
+
+        // [THEN] Both cards show their distinct IDs, descriptions, and expiration dates.
+        Assert.IsTrue(CardLookup."Card Id".Visible(), 'The internal card ID must be visible to distinguish identical card suffixes.');
+        Assert.IsTrue(CardLookup.Description.Visible(), 'The card description must be visible in the selector.');
+        Assert.IsTrue(CardLookup."Valid To".Visible(), 'The expiration date must be visible in the selector.');
+        CardLookup.GoToRecord(FirstCard);
+        CardLookup."Card Id".AssertEquals(FirstCard."Card Id");
+        CardLookup.Description.AssertEquals('Travel card');
+        CardLookup."Valid To".AssertEquals(FirstExpirationDate);
+        CardLookup.GoToRecord(SecondCard);
+        CardLookup."Card Id".AssertEquals(SecondCard."Card Id");
+        CardLookup.Description.AssertEquals('Purchasing card');
+        CardLookup."Valid To".AssertEquals(SecondExpirationDate);
+        CardLookup.Close();
+    end;
+
+    [Test]
+    procedure CardPageDisplayUpdatesWhenProviderChanges()
     var
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
-        CorporateCards: TestPage "EA Corp Card Cards";
+        CorporateCard: TestPage "EA Corp Card Card";
     begin
         // [SCENARIO] Editing a card's provider refreshes its compact display.
         Initialize();
 
-        // [GIVEN] A card is shown in the editable list and another provider has a different abbreviation.
+        // [GIVEN] A card is shown on its card page and another provider has a different abbreviation.
         CorpCard.Get('CORPCARD-0001');
         CorpCardProvider.Get(CorpCard."Provider Code");
         CorpCardProvider."Short Name" := 'VISA';
@@ -329,16 +559,60 @@ codeunit 148365 EACorpCardSelectionUITests
         CorpCardProvider.Get('CORPCARDXML');
         CorpCardProvider."Short Name" := 'AmEx';
         CorpCardProvider.Modify();
-        CorporateCards.OpenEdit();
-        CorporateCards.GoToRecord(CorpCard);
-        CorporateCards.CorporateCard.AssertEquals('VISA 0001');
+        CorporateCard.OpenEdit();
+        CorporateCard.GoToRecord(CorpCard);
+        CorporateCard.CorporateCard.AssertEquals('VISA 0001');
 
         // [WHEN] The card's provider is changed.
-        CorporateCards."Provider Code".SetValue(CorpCardProvider.Code);
+        CorporateCard."Provider Code".SetValue(CorpCardProvider.Code);
 
         // [THEN] The display uses the new provider abbreviation and the unchanged card suffix.
-        CorporateCards.CorporateCard.AssertEquals('AmEx 0001');
-        CorporateCards.Close();
+        CorporateCard.CorporateCard.AssertEquals('AmEx 0001');
+        CorporateCard.Close();
+    end;
+
+    [Test]
+    procedure CardPageExpenseUserFullNameRefreshAndClearFlow()
+    var
+        CorpCard: Record "EA Corp Card";
+        OtherCorpCard: Record "EA Corp Card";
+        ExpenseUser: Record "Expense User";
+        OtherExpenseUser: Record "Expense User";
+        CorporateCard: TestPage "EA Corp Card Card";
+    begin
+        // [SCENARIO] The card page keeps the read-only full name synchronized as the expense user is changed and cleared.
+        Initialize();
+
+        // [GIVEN] Two cards belong to expense users with distinct full names.
+        CorpCard.Get('CORPCARD-0001');
+        OtherCorpCard.Get('CORPCARD-0002');
+        ExpenseUser.Get(CorpCard."Expense User No.");
+        ExpenseUser.Name := 'First Expense User';
+        ExpenseUser.Modify(true);
+        OtherExpenseUser.Get(OtherCorpCard."Expense User No.");
+        OtherExpenseUser.Name := 'Second Expense User';
+        OtherExpenseUser.Modify(true);
+
+        // [WHEN] The first card is shown.
+        CorporateCard.OpenEdit();
+        CorporateCard.GoToRecord(CorpCard);
+
+        // [THEN] Its expense user's full name is shown as read-only.
+        CorporateCard."Expense User Full Name".AssertEquals(ExpenseUser.Name);
+        Assert.IsFalse(CorporateCard."Expense User Full Name".Editable(), 'The name must be read-only and derived from the selected expense user.');
+
+        // [WHEN] The card is assigned to the other expense user.
+        CorporateCard."Expense User No.".SetValue(OtherExpenseUser."No.");
+
+        // [THEN] The full name is refreshed to match the newly selected user.
+        CorporateCard."Expense User Full Name".AssertEquals(OtherExpenseUser.Name);
+
+        // [WHEN] The expense user is cleared.
+        CorporateCard."Expense User No.".SetValue('');
+
+        // [THEN] The previous full name is also cleared.
+        CorporateCard."Expense User Full Name".AssertEquals('');
+        CorporateCard.Close();
     end;
 
     [Test]
@@ -551,6 +825,224 @@ codeunit 148365 EACorpCardSelectionUITests
         CorpCard.Get('CORPCARD-0001');
         Assert.IsTrue(CardLookup.GoToRecord(CorpCard), 'The selected expense user''s card must be available in the lookup.');
         CardLookup.OK().Invoke();
+    end;
+
+    [Test]
+    procedure ExpensesListShowsReadOnlyCorporateCardFieldsWhenRequired()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        LinkedExpense: Record Expense;
+        CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        LibraryExpense: Codeunit "Library - Expense";
+        ExpensesList: TestPage Expenses;
+    begin
+        // [SCENARIO] When corporate cards are required, the expenses list shows read-only card and feed references.
+        Initialize();
+
+        // [GIVEN] Corporate cards are required and an expense is linked to a corporate card transaction.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Require Corporate Card", true);
+        ExpenseAgentSetup.Modify(true);
+        LibraryExpense.SetupNumberSeriesInExpenseMgmt();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCardTestLib.InsertExpense(LinkedExpense, CorpCard);
+        CorpCardTestLib.CreateTransaction(CorpCardTrans, CorpCard);
+        LinkedExpense."Credit Card Feed No." := CorpCardTrans."Entry No.";
+        LinkedExpense.Modify();
+
+        // [WHEN] The linked expense is shown in the expenses list in edit mode.
+        ExpensesList.OpenEdit();
+        ExpensesList.GoToRecord(LinkedExpense);
+
+        // [THEN] The card display and feed reference are visible, read-only, and match the linked transaction.
+        Assert.IsTrue(ExpensesList.CorporateCard.Visible(), 'The corporate card column must be visible when corporate cards are required.');
+        Assert.IsTrue(ExpensesList."Credit Card Feed No.".Visible(), 'The feed reference column must be visible when corporate cards are required.');
+        Assert.IsFalse(ExpensesList.CorporateCard.Editable(), 'The corporate card column must be read-only.');
+        Assert.IsFalse(ExpensesList."Credit Card Feed No.".Editable(), 'The feed reference column must be read-only.');
+        ExpensesList.CorporateCard.AssertEquals(CorpCardSelectionMgt.GetCardDisplay(CorpCard."Card Id"));
+        ExpensesList."Credit Card Feed No.".AssertEquals(CorpCardTrans."Entry No.");
+        ExpensesList.Close();
+    end;
+
+    [Test]
+    procedure ExpensesListHidesCorporateCardFieldsWhenNotRequired()
+    var
+        CorpCard: Record "EA Corp Card";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ManualExpense: Record Expense;
+        LibraryExpense: Codeunit "Library - Expense";
+        ExpensesList: TestPage Expenses;
+    begin
+        // [SCENARIO] The expenses list hides card and feed references when corporate cards are not required.
+        Initialize();
+
+        // [GIVEN] Corporate cards are not required and a manual expense exists.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Require Corporate Card", false);
+        ExpenseAgentSetup.Modify(true);
+        LibraryExpense.SetupNumberSeriesInExpenseMgmt();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCardTestLib.InsertExpense(ManualExpense, CorpCard);
+
+        // [WHEN] The manual expense is shown in the expenses list.
+        ExpensesList.OpenView();
+        ExpensesList.GoToRecord(ManualExpense);
+
+        // [THEN] The corporate card and feed reference columns are hidden.
+        Assert.IsFalse(ExpensesList.CorporateCard.Visible(), 'The corporate card column must be hidden when corporate cards are not required.');
+        Assert.IsFalse(ExpensesList."Credit Card Feed No.".Visible(), 'The feed reference column must be hidden when corporate cards are not required.');
+        ExpensesList.Close();
+    end;
+
+    [Test]
+    procedure ExpensesListCacheFlowRefreshesProviderDisplay()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        FirstExpense: Record Expense;
+        SecondExpense: Record Expense;
+        LibraryExpense: Codeunit "Library - Expense";
+        ExpensesList: TestPage Expenses;
+    begin
+        // [SCENARIO] Repeated cards reuse their display within a list read, and a new read refreshes provider edits.
+        Initialize();
+
+        // [GIVEN] Two expenses use the same card and the first expense's display has been read.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Require Corporate Card", true);
+        ExpenseAgentSetup.Modify(true);
+        LibraryExpense.SetupNumberSeriesInExpenseMgmt();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCardProvider.Get(CorpCard."Provider Code");
+        CorpCardProvider."Short Name" := 'OLD';
+        CorpCardProvider.Modify();
+        CorpCardTestLib.InsertExpense(FirstExpense, CorpCard);
+        CorpCardTestLib.InsertExpense(SecondExpense, CorpCard);
+        ExpensesList.OpenView();
+        ExpensesList.GoToRecord(FirstExpense);
+        ExpensesList.CorporateCard.AssertEquals('OLD 0001');
+
+        // [WHEN] The provider changes before moving to the second expense in the same list read.
+        CorpCardProvider."Short Name" := 'NEW';
+        CorpCardProvider.Modify();
+        Assert.IsTrue(ExpensesList.Next(), 'The list must contain a second expense using the same card.');
+
+        // [THEN] The second expense reuses the already resolved card display.
+        ExpensesList."No.".AssertEquals(SecondExpense."No.");
+        ExpensesList.CorporateCard.AssertEquals('OLD 0001');
+
+        // [WHEN] A filter requests a new read of that expense.
+        ExpensesList.Filter.SetFilter("No.", SecondExpense."No.");
+
+        // [THEN] The new read discards the old display and shows the updated provider name.
+        ExpensesList.CorporateCard.AssertEquals('NEW 0001');
+        ExpensesList.Close();
+    end;
+
+    [Test]
+    procedure ExpensesListCacheUsesCompleteCardIdentifiers()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        FirstExpense: Record Expense;
+        SecondExpense: Record Expense;
+        LibraryExpense: Codeunit "Library - Expense";
+        ExpensesList: TestPage Expenses;
+    begin
+        // [SCENARIO] Cards whose identifiers share the first twenty characters keep separate cached displays.
+        Initialize();
+
+        // [GIVEN] Two expenses use cards with a shared long identifier prefix but different identification digits.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Require Corporate Card", true);
+        ExpenseAgentSetup.Modify(true);
+        LibraryExpense.SetupNumberSeriesInExpenseMgmt();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Rename('CORPORATE-CARD-PREFIX-FIRST');
+        CorpCardProvider.Get(CorpCard."Provider Code");
+        CorpCardProvider."Short Name" := 'CSV';
+        CorpCardProvider.Modify();
+        CorpCardTestLib.InsertExpense(FirstExpense, CorpCard);
+        CorpCard.Get('CORPCARD-0002');
+        CorpCard.Rename('CORPORATE-CARD-PREFIX-SECOND');
+        CorpCardTestLib.InsertExpense(SecondExpense, CorpCard);
+
+        // [WHEN] Both expenses are read in the list.
+        ExpensesList.OpenView();
+        ExpensesList.GoToRecord(FirstExpense);
+
+        // [THEN] Each expense shows its own card's identification rather than another card sharing the prefix.
+        ExpensesList.CorporateCard.AssertEquals('CSV 0001');
+        Assert.IsTrue(ExpensesList.Next(), 'The list must contain the second card expense.');
+        ExpensesList."No.".AssertEquals(SecondExpense."No.");
+        ExpensesList.CorporateCard.AssertEquals('CSV 0002');
+        ExpensesList.Close();
+    end;
+
+    [Test]
+    procedure TransactionListsExpenseUserDisplayAndRefreshFlow()
+    var
+        FirstCorpCard: Record "EA Corp Card";
+        SecondCorpCard: Record "EA Corp Card";
+        FirstTransaction: Record "EA Corp Card Trans";
+        SecondTransaction: Record "EA Corp Card Trans";
+        UnresolvedTransaction: Record "EA Corp Card Trans";
+        ExpenseUser: Record "Expense User";
+        Transactions: TestPage "EA Corp Card Trans List";
+        StatementTransactions: TestPage "EA Corp Card Statement Trans";
+    begin
+        // [SCENARIO] Both transaction lists distinguish equal-named expense users and retain their numbers when a subsequent read refreshes a changed name.
+        Initialize();
+
+        // [GIVEN] Two transactions belong to different users with the same full name, and a third has no resolved card.
+        FirstCorpCard.Get('CORPCARD-0001');
+        SecondCorpCard.Get('CORPCARD-0002');
+        ExpenseUser.Get(FirstCorpCard."Expense User No.");
+        ExpenseUser.Name := 'Alex Example';
+        ExpenseUser.Modify();
+        ExpenseUser.Get(SecondCorpCard."Expense User No.");
+        ExpenseUser.Name := 'Alex Example';
+        ExpenseUser.Modify();
+        CorpCardTestLib.CreateTransaction(FirstTransaction, FirstCorpCard);
+        CorpCardTestLib.CreateTransaction(SecondTransaction, SecondCorpCard);
+        CorpCardTestLib.CreateTransaction(UnresolvedTransaction, FirstCorpCard);
+        UnresolvedTransaction."Card Id" := '';
+        UnresolvedTransaction.Modify();
+
+        // [WHEN] The transactions are shown in both lists.
+        Transactions.OpenView();
+        StatementTransactions.OpenView();
+
+        // [THEN] Each linked user has the correct full name and distinct number; an unresolved card shows neither.
+        AssertTransactionExpenseUser(FirstTransaction, Transactions, StatementTransactions, FirstCorpCard."Expense User No.", 'Alex Example');
+        AssertTransactionExpenseUser(SecondTransaction, Transactions, StatementTransactions, SecondCorpCard."Expense User No.", 'Alex Example');
+        AssertTransactionExpenseUser(UnresolvedTransaction, Transactions, StatementTransactions, '', '');
+
+        // [WHEN] A user's name changes and both lists request a new read.
+        ExpenseUser.Get(FirstCorpCard."Expense User No.");
+        ExpenseUser.Name := 'Alex Updated';
+        ExpenseUser.Modify();
+        Transactions.Filter.SetFilter("Card Id", FirstCorpCard."Card Id");
+        StatementTransactions.Filter.SetFilter("Card Id", FirstCorpCard."Card Id");
+
+        // [THEN] Both lists show the updated name without changing the user number.
+        AssertTransactionExpenseUser(FirstTransaction, Transactions, StatementTransactions, FirstCorpCard."Expense User No.", 'Alex Updated');
+        Transactions.Close();
+        StatementTransactions.Close();
+    end;
+
+    local procedure AssertTransactionExpenseUser(CorpCardTransaction: Record "EA Corp Card Trans"; var Transactions: TestPage "EA Corp Card Trans List"; var StatementTransactions: TestPage "EA Corp Card Statement Trans"; ExpenseUserNo: Code[20]; ExpenseUserFullName: Text[100])
+    begin
+        Transactions.GoToRecord(CorpCardTransaction);
+        Transactions."Expense User No.".AssertEquals(ExpenseUserNo);
+        Transactions."Expense User Full Name".AssertEquals(ExpenseUserFullName);
+        StatementTransactions.GoToRecord(CorpCardTransaction);
+        StatementTransactions."Expense User No.".AssertEquals(ExpenseUserNo);
+        StatementTransactions."Expense User Full Name".AssertEquals(ExpenseUserFullName);
     end;
 
     local procedure Initialize()

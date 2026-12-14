@@ -23,6 +23,7 @@ using Microsoft.Manufacturing.Setup;
 using Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Warehouse.Structure;
 using System.TestLibraries.Utilities;
@@ -71,6 +72,8 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         UnchangedComponentDueDateAssertMsg: Label 'An unchanged component due date must not recalculate the purchase dates.';
         ComponentDateInitializedAssertMsg: Label 'The component date baseline must be initialized.';
         ScheduledComponentRequirementAssertMsg: Label 'The scheduled component requirement must differ from the service completion date.';
+        ReturnTransferOrderAlreadyExistsErr: Label 'Return transfer order %1 already exists for subcontracting purchase order %2. Post or delete the existing return transfer order before creating another return.', Locked = true, Comment = '%1=Transfer Order No., %2=Subcontracting Purchase Order No.';
+        NothingToReturnErr: Label 'Nothing to create. No components or WIP items to return for the specified subcontracting order.', Locked = true;
 
     [Test]
     procedure VendorLocationWithBinMandatoryThrowsError()
@@ -1112,6 +1115,63 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
             'The Subc. Order FlowField must be true for a subcontracting purchase order');
     end;
 
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess,HandleTransferOrder,MessageHandler')]
+    procedure DeleteSeparateInvoiceFromSubcReceiptWithWIPAtSubcontractor()
+    var
+        InvoiceHeader: Record "Purchase Header";
+        Item: Record Item;
+        HomeLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProductionOrder: Record "Production Order";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TransferHeader: Record "Transfer Header";
+        WorkCenter: array[2] of Record "Work Center";
+        PurchGetReceipt: Codeunit "Purch.-Get Receipt";
+        WIPQtyBase: Decimal;
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [SCENARIO] An unposted separate invoice created from a subcontracting receipt can be deleted while WIP remains at the subcontractor
+        Initialize();
+
+        // [GIVEN] Create Subcontracting purchase order with Transfer WIP Item for released production order.
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", LibraryRandom.RandIntInRange(2, 10));
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+
+        // [GIVEN] Components and WIP item of the production order are transferred to the subcontractor location.
+        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
+        PostDirectTransferOrder(TransferHeader);
+        WIPQtyBase := CalcWIPQtyBaseAtSubcontractor(PurchaseLine);
+        Assert.AreNotEqual(0, WIPQtyBase, 'WIP must remain at the subcontractor location.');
+
+        // [GIVEN] Purchase order is posted as Receive only, creating receipt.
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+
+        // [GIVEN] Separate purchase invoice is populated from the receipt with Get Receipt Lines.
+#pragma warning disable AA0210
+        PurchRcptLine.SetRange("Order No.", PurchaseLine."Document No.");
+        PurchRcptLine.SetRange("Order Line No.", PurchaseLine."Line No.");
+#pragma warning restore AA0210
+        PurchRcptLine.FindFirst();
+        LibraryPurchase.CreatePurchHeader(InvoiceHeader, InvoiceHeader."Document Type"::Invoice, PurchaseHeader."Buy-from Vendor No.");
+        PurchRcptLine.SetRecFilter();
+        PurchGetReceipt.SetPurchHeader(InvoiceHeader);
+        PurchGetReceipt.CreateInvLines(PurchRcptLine);
+
+        // [WHEN] Purchase invoice is deleted.
+        InvoiceHeader.Get(InvoiceHeader."Document Type", InvoiceHeader."No.");
+        InvoiceHeader.Delete(true);
+
+        // [THEN] Purchase invoice is deleted while purchase order, receipt and the WIP at the subcontractor remain unchanged.
+        VerifySubcDocumentsAndWIPUnchangedAfterInvoiceDeletion(InvoiceHeader, PurchaseLine, PurchRcptLine, WIPQtyBase);
+    end;
+
     [ModalPageHandler]
     procedure ItemTrackingLinesSimpleHandler(var ItemTrackingLines: TestPage "Item Tracking Lines")
     begin
@@ -1445,6 +1505,127 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         Assert.AreEqual(ProdOrderRoutingLine."Ending Date", PurchaseLine."Expected Receipt Date", ServiceLineExpectedReceiptDateAssertMsg);
     end;
 
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess,HandleTransferOrder,MessageHandler')]
+    procedure OpenReturnWithDeletedComponentExplainsExistingReturnOrder()
+    var
+        Item: Record Item;
+        HomeLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderComponent: Record "Prod. Order Component";
+        OtherProdOrderComponent: Record "Prod. Order Component";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReturnTransferHeader: Record "Transfer Header";
+        ReturnTransferLine: Record "Transfer Line";
+        TransferHeader: Record "Transfer Header";
+        WorkCenter: array[2] of Record "Work Center";
+        PurchaseOrderPage: TestPage "Purchase Order";
+        DeletedComponentItemNo: Code[20];
+    begin
+        // [SCENARIO 660833] An open return with a deleted component line reports the existing return, not missing returnable stock.
+        Initialize();
+
+        // [GIVEN] Two transfer-to-vendor components linked to the same subcontracting purchase line
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", 2);
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+        ProdOrderRoutingLine.Get(
+            ProductionOrder.Status, ProductionOrder."No.", PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", PurchaseLine."Operation No.");
+        ProdOrderRoutingLine."Transfer WIP Item" := false;
+        ProdOrderRoutingLine.Modify(true);
+        PurchaseLine."Transfer WIP Item" := false;
+        PurchaseLine.Modify(true);
+
+        FindTransferProdOrderComponent(ProdOrderComponent, PurchaseLine);
+        ProdOrderComponent.FindFirst();
+        OtherProdOrderComponent.SetRange(Status, ProductionOrder.Status);
+        OtherProdOrderComponent.SetRange("Prod. Order No.", ProductionOrder."No.");
+        OtherProdOrderComponent.SetRange("Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
+        OtherProdOrderComponent.SetFilter("Line No.", '<>%1', ProdOrderComponent."Line No.");
+        OtherProdOrderComponent.FindFirst();
+        OtherProdOrderComponent.Validate("Routing Link Code", ProdOrderComponent."Routing Link Code");
+        OtherProdOrderComponent.Validate("Component Supply Method", "Component Supply Method"::"Transfer to Vendor");
+        OtherProdOrderComponent.Modify(true);
+        DeletedComponentItemNo := OtherProdOrderComponent."Item No.";
+
+        // [GIVEN] Both components are transferred to the subcontractor and included in the first open return
+        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
+        PostDirectTransferOrder(TransferHeader);
+        CreateReturnTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(ReturnTransferHeader, PurchaseLine, true);
+        ReturnTransferHeader.TestField(Status, ReturnTransferHeader.Status::Open);
+        ReturnTransferLine.SetRange("Document No.", ReturnTransferHeader."No.");
+        Assert.RecordCount(ReturnTransferLine, 2);
+        ReturnTransferLine.SetRange("Item No.", DeletedComponentItemNo);
+        ReturnTransferLine.FindFirst();
+        ReturnTransferLine.TestField(Quantity, 2);
+        ReturnTransferLine.Delete(true);
+
+        // [GIVEN] The deleted component still has two units at the subcontractor
+        OtherProdOrderComponent.Get(
+            OtherProdOrderComponent.Status, OtherProdOrderComponent."Prod. Order No.", OtherProdOrderComponent."Prod. Order Line No.", OtherProdOrderComponent."Line No.");
+        OtherProdOrderComponent.CalcFields("Subc. Qty. transf. to Subcontr");
+        Assert.AreEqual(2, OtherProdOrderComponent."Subc. Qty. transf. to Subcontr", 'The deleted component must still be at the subcontractor.');
+        Commit();
+
+        // [WHEN] Creating another return from the same purchase order
+        PurchaseOrderPage.OpenView();
+        PurchaseOrderPage.GoToRecord(PurchaseHeader);
+        asserterror PurchaseOrderPage.CreateReturnFromSubcontractor.Invoke();
+
+        // [THEN] The error identifies both orders and explains how to proceed without changing the open return
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseHeader."No."));
+        ReturnTransferLine.SetRange("Item No.");
+        Assert.RecordCount(ReturnTransferLine, 1);
+        ReturnTransferLine.FindFirst();
+        ReturnTransferLine.TestField("Item No.", ProdOrderComponent."Item No.");
+        ReturnTransferLine.TestField(Quantity, 2);
+        ReturnTransferLine.TestField("Quantity Shipped", 0);
+        ReturnTransferLine.TestField("Quantity Received", 0);
+        PurchaseOrderPage.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess,HandleTransferOrder,MessageHandler')]
+    procedure ReleasedReturnExplainsExistingReturnOrder()
+    begin
+        // [SCENARIO 660833] A released return is identified when creating another return for the same purchase order.
+        VerifyExistingReturnAfterReleaseOrShipment(false);
+    end;
+
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess,HandleTransferOrder,MessageHandler')]
+    procedure ShippedReturnExplainsExistingReturnOrder()
+    begin
+        // [SCENARIO 660833] A shipped but not received return is identified when creating another return for the same purchase order.
+        VerifyExistingReturnAfterReleaseOrShipment(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('DoConfirmCreateProdOrderForSubcontractingProcess')]
+    procedure NoReturnableStockWithoutOpenReturnKeepsNothingToReturnError()
+    var
+        Item: Record Item;
+        HomeLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: array[2] of Record "Work Center";
+    begin
+        // [SCENARIO 660833] With no outbound transfer or open return, the existing no-returnable-stock error is preserved.
+        Initialize();
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", 2);
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+
+        asserterror CreateReturnTransferOrderForPurchaseOrder(PurchaseHeader);
+
+        Assert.ExpectedError(NothingToReturnErr);
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Purch. Subcont. Test");
@@ -1498,7 +1679,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         PurchaseLine.SetCurrentKey("Prod. Order No.", "Prod. Order Line No.", "Routing No.", "Operation No.");
         PurchaseLine.SetRange("Prod. Order No.", ProductionOrder."No.");
         PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
-#pragma warning disable AA0210              
+#pragma warning disable AA0210
         PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
         PurchaseLine.SetRange("Transfer WIP Item", true);
 #pragma warning restore AA0210
@@ -1510,6 +1691,75 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
     begin
         PurchaseHeader.SetRecFilter();
         Report.Run(Report::"Subc. Create Transf. Order", false, false, PurchaseHeader);
+    end;
+
+    local procedure VerifyExistingReturnAfterReleaseOrShipment(ShipReturn: Boolean)
+    var
+        Item: Record Item;
+        HomeLocation: Record Location;
+        InTransitLocation: Record Location;
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReturnTransferHeader: Record "Transfer Header";
+        ReturnTransferLine: Record "Transfer Line";
+        TransferHeader: Record "Transfer Header";
+        TransferRoute: Record "Transfer Route";
+        WorkCenter: array[2] of Record "Work Center";
+        PurchaseOrderPage: TestPage "Purchase Order";
+    begin
+        Initialize();
+
+        // [GIVEN] Components are transferred to the subcontractor, without WIP transfers.
+        SetupSubContractingProdOrder(Item, HomeLocation, WorkCenter, MachineCenter, ProductionOrder, "Component Supply Method"::"Transfer to Vendor", 2);
+        CreateSubcontractingPurchaseOrderForProdOrder(PurchaseHeader, PurchaseLine, Item, WorkCenter, ProductionOrder);
+        ProdOrderRoutingLine.Get(
+            ProductionOrder.Status, ProductionOrder."No.", PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", PurchaseLine."Operation No.");
+        ProdOrderRoutingLine."Transfer WIP Item" := false;
+        ProdOrderRoutingLine.Modify(true);
+        PurchaseLine."Transfer WIP Item" := false;
+        PurchaseLine.Modify(true);
+        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(TransferHeader, PurchaseLine, false);
+        PostDirectTransferOrder(TransferHeader);
+
+        // [GIVEN] A non-direct return can be shipped separately from receipt.
+        LibraryWarehouse.CreateInTransitLocation(InTransitLocation);
+        LibraryWarehouse.CreateAndUpdateTransferRoute(
+            TransferRoute, TransferHeader."Transfer-to Code", TransferHeader."Transfer-from Code", InTransitLocation.Code, '', '');
+        CreateReturnTransferOrderForPurchaseOrder(PurchaseHeader);
+        FindTransferOrderForPurchaseLine(ReturnTransferHeader, PurchaseLine, true);
+        ReturnTransferHeader.TestField("Direct Transfer", false);
+        if ShipReturn then
+            LibraryWarehouse.PostTransferOrder(ReturnTransferHeader, true, false)
+        else
+            LibraryWarehouse.ReleaseTransferOrder(ReturnTransferHeader);
+        ReturnTransferHeader.Get(ReturnTransferHeader."No.");
+        ReturnTransferHeader.TestField(Status, ReturnTransferHeader.Status::Released);
+        Commit();
+
+        // [WHEN] Creating another return after release or shipment of the existing return.
+        PurchaseOrderPage.OpenView();
+        PurchaseOrderPage.GoToRecord(PurchaseHeader);
+        asserterror PurchaseOrderPage.CreateReturnFromSubcontractor.Invoke();
+
+        // [THEN] The error identifies both orders, and the existing return remains released and unreceived.
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnTransferHeader."No.", PurchaseHeader."No."));
+        ReturnTransferHeader.Get(ReturnTransferHeader."No.");
+        ReturnTransferHeader.TestField(Status, ReturnTransferHeader.Status::Released);
+        ReturnTransferLine.SetRange("Document No.", ReturnTransferHeader."No.");
+        ReturnTransferLine.SetRange("Derived From Line No.", 0);
+        ReturnTransferLine.FindSet();
+        repeat
+            ReturnTransferLine.TestField("Quantity Received", 0);
+            if ShipReturn then
+                ReturnTransferLine.TestField("Quantity Shipped", ReturnTransferLine.Quantity)
+            else
+                ReturnTransferLine.TestField("Quantity Shipped", 0);
+        until ReturnTransferLine.Next() = 0;
+        PurchaseOrderPage.Close();
     end;
 
     local procedure CreateReturnTransferOrderForPurchaseOrder(var PurchaseHeader: Record "Purchase Header")
@@ -1626,6 +1876,40 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
 
         RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
         RoutingHeader.Modify(true);
+    end;
+
+    local procedure CalcWIPQtyBaseAtSubcontractor(PurchaseLine: Record "Purchase Line"): Decimal
+    var
+        SubcWIPLedgerEntry: Record "Subcontractor WIP Ledger Entry";
+    begin
+        SubcWIPLedgerEntry.SetCurrentKey("Prod. Order No.", "Prod. Order Status", "Prod. Order Line No.", "Routing Reference No.", "Routing No.", "Operation No.", "Location Code");
+        SubcWIPLedgerEntry.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        SubcWIPLedgerEntry.SetRange("Prod. Order Status", "Production Order Status"::Released);
+        SubcWIPLedgerEntry.SetRange("Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
+        SubcWIPLedgerEntry.SetRange("Routing Reference No.", PurchaseLine."Routing Reference No.");
+        SubcWIPLedgerEntry.SetRange("Routing No.", PurchaseLine."Routing No.");
+        SubcWIPLedgerEntry.SetRange("Operation No.", PurchaseLine."Operation No.");
+        SubcWIPLedgerEntry.SetRange("In Transit", false);
+        SubcWIPLedgerEntry.CalcSums("Quantity (Base)");
+        exit(SubcWIPLedgerEntry."Quantity (Base)");
+    end;
+
+    local procedure VerifySubcDocumentsAndWIPUnchangedAfterInvoiceDeletion(InvoiceHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; PurchRcptLine: Record "Purch. Rcpt. Line"; ExpectedWIPQtyBase: Decimal)
+    var
+        InvoiceLine: Record "Purchase Line";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        Assert.IsFalse(InvoiceHeader.Get(InvoiceHeader."Document Type", InvoiceHeader."No."), 'The purchase invoice must be deleted.');
+        InvoiceLine.SetRange("Document Type", InvoiceHeader."Document Type");
+        InvoiceLine.SetRange("Document No.", InvoiceHeader."No.");
+        Assert.RecordIsEmpty(InvoiceLine);
+
+        Assert.IsTrue(PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No."), 'The subcontracting purchase order must not be deleted.');
+
+        PurchRcptLine.Get(PurchRcptLine."Document No.", PurchRcptLine."Line No.");
+        Assert.AreEqual(PurchRcptLine.Quantity, PurchRcptLine."Qty. Rcd. Not Invoiced", 'The subcontracting receipt must remain uninvoiced.');
+
+        Assert.AreEqual(ExpectedWIPQtyBase, CalcWIPQtyBaseAtSubcontractor(PurchaseLine), 'The WIP quantity at the subcontractor must not change.');
     end;
 
 }
