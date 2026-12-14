@@ -1041,8 +1041,7 @@ codeunit 144113 "ERM Close Income Statement IT"
         Assert.AreNotEqual(SecondYearDimID[1], SecondYearDimID[2], IncorrectDimSetIDErr);
 
         // [THEN] One closing line per dimension combination with its own amount
-        VerifyClosingLineAmount(GenJournalLine, DocumentNo, GLAccount."No.", ClosingDate(SecondYearEndDate), DimensionSetID[1], -Amount[1]);
-        VerifyClosingLineAmount(GenJournalLine, DocumentNo, GLAccount."No.", ClosingDate(SecondYearEndDate), DimensionSetID[2], -Amount[2]);
+        VerifyClosingLineAmounts(GenJournalLine, DocumentNo, GLAccount."No.", ClosingDate(SecondYearEndDate), DimensionSetID, Amount);
     end;
 
     local procedure Initialize()
@@ -1363,19 +1362,25 @@ codeunit 144113 "ERM Close Income Statement IT"
         exit(GLEntry."Close Income Statement Dim. ID");
     end;
 
-    local procedure VerifyClosingLineAmount(GenJournalLine: Record "Gen. Journal Line"; DocumentNo: Code[20]; GLAccountNo: Code[20]; PostingDate: Date; DimensionSetID: Integer; ExpectedAmount: Decimal)
+    local procedure VerifyClosingLineAmounts(GenJournalLine: Record "Gen. Journal Line"; DocumentNo: Code[20]; GLAccountNo: Code[20]; PostingDate: Date; DimensionSetID: array[2] of Integer; PostedAmount: array[2] of Decimal)
     var
         GenJournalLine2: Record "Gen. Journal Line";
+        Index: Integer;
     begin
         GenJournalLine2.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
         GenJournalLine2.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
         GenJournalLine2.SetRange("Account No.", GLAccountNo);
         GenJournalLine2.SetRange("Document No.", DocumentNo);
         GenJournalLine2.SetRange("Posting Date", PostingDate);
-        GenJournalLine2.SetRange("Dimension Set ID", DimensionSetID);
-        Assert.RecordCount(GenJournalLine2, 1);
-        GenJournalLine2.FindFirst();
-        GenJournalLine2.TestField(Amount, ExpectedAmount);
+        Assert.RecordCount(GenJournalLine2, 2);
+        GenJournalLine2.FindSet();
+        repeat
+            Index := 1;
+            if GenJournalLine2."Dimension Set ID" <> DimensionSetID[1] then
+                Index := 2;
+            Assert.AreEqual(DimensionSetID[Index], GenJournalLine2."Dimension Set ID", IncorrectDimSetIDErr);
+            GenJournalLine2.TestField(Amount, -PostedAmount[Index]);
+        until GenJournalLine2.Next() = 0;
     end;
 
     [RequestPageHandler]
