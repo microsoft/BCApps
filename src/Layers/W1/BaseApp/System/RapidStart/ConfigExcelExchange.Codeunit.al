@@ -43,6 +43,7 @@ codeunit 8618 "Config. Excel Exchange"
         XMLSchemaNamespaceTxt: Label 'http://www.w3.org/2001/XMLSchema', Locked = true;
         MsDataNamespaceTxt: Label 'urn:schemas-microsoft-com:xml-msdata', Locked = true;
         XMLSchemaTooLargeErr: Label 'The Excel workbook contains an XML schema larger than the maximum supported size.';
+        XMLSchemaImportErr: Label '%1', Locked = true;
         XMLSchemaCleanupErr: Label 'The temporary XML schema could not be cleaned up. %1', Comment = '%1 = cleanup error details';
         XMLSchemaImportAndCleanupErr: Label '%1\The temporary XML schema could not be cleaned up. %2', Comment = '%1 = original import error; %2 = cleanup error details';
         CannotDeleteXMLSchemaErr: Label 'The temporary XML schema file could not be deleted.';
@@ -446,7 +447,7 @@ codeunit 8618 "Config. Excel Exchange"
             if not SchemaRead then begin
                 if CleanupError <> '' then
                     Error(XMLSchemaImportAndCleanupErr, ImportError, CleanupError);
-                Error(ImportError);
+                Error(XMLSchemaImportErr, ImportError);
             end;
             Error(XMLSchemaCleanupErr, CleanupError);
         end;

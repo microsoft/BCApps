@@ -3032,6 +3032,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelAcceptsExportedSchema()
     begin
         // [SCENARIO] The exported schema remains usable when importing a package that does not yet exist.
+        // [GIVEN] A configuration package workbook contains its exported schema.
+        // [WHEN] The workbook is imported into a company without that package.
+        // [THEN] The package and schema data are imported.
         AssertExcelSchemaImported('');
     end;
 
@@ -3040,6 +3043,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelAcceptsCustomNumericSchemaTypes()
     begin
         // [SCENARIO] Exporter customizations can use supported built-in numeric types without CLR metadata.
+        // [GIVEN] A configuration package schema uses supported built-in numeric types.
+        // [WHEN] The schema is imported.
+        // [THEN] Each numeric schema type is accepted.
         AssertExcelSchemaImported('xsd:decimal');
         AssertExcelSchemaImported('xsd:double');
         AssertExcelSchemaImported('xsd:int');
@@ -3051,6 +3057,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelAcceptsOtherCustomPrimitiveSchemaTypes()
     begin
         // [SCENARIO] Supported text, binary, duration, and URI schema types remain usable on import.
+        // [GIVEN] A configuration package schema uses supported non-numeric primitive types.
+        // [WHEN] The schema is imported.
+        // [THEN] Each primitive schema type is accepted.
         AssertExcelSchemaImported('xsd:normalizedString');
         AssertExcelSchemaImported('xsd:hexBinary');
         AssertExcelSchemaImported('xsd:duration');
@@ -3062,6 +3071,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelAcceptsBuiltinObjectWithoutDefault()
     begin
         // [SCENARIO] Object-valued built-ins do not require a type allowlist when schema materialization is prohibited.
+        // [GIVEN] A configuration package schema uses a built-in object type without a default.
+        // [WHEN] The schema is imported.
+        // [THEN] The schema is accepted.
         AssertExcelSchemaImported('xsd:anyType');
     end;
 
@@ -3070,6 +3082,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelAcceptsNamedRestrictionsAndAnnotations()
     begin
         // [SCENARIO] Named scalar restrictions and inert annotations beyond the stock depth remain usable.
+        // [GIVEN] A configuration package schema declares a named restriction and nested annotations.
+        // [WHEN] The schema is imported.
+        // [THEN] The schema is accepted.
         AssertExcelSchemaImported('Amount', 16);
     end;
 
@@ -3078,6 +3093,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelAcceptsSchemaAtDepthLimit()
     begin
         // [SCENARIO] A schema with elements at depth 128 is accepted.
+        // [GIVEN] A configuration package schema reaches the supported depth limit.
+        // [WHEN] The schema is imported.
+        // [THEN] The schema is accepted.
         AssertExcelSchemaImported('xsd:decimal', 126);
     end;
 
@@ -3086,6 +3104,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelRejectsObjectSchemaDefaults()
     begin
         // [SCENARIO] Built-in object defaults cannot reach a nested serializer.
+        // [GIVEN] A configuration package schema gives an object-valued element a default.
+        // [WHEN] The schema is imported.
+        // [THEN] The schema is rejected.
         AssertExcelSchemaRejected('<xs:element name="Value" type="xs:anyType" default="example" />');
     end;
 
@@ -3094,6 +3115,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelRejectsClrSchemaTypes()
     begin
         // [SCENARIO] CLR type metadata is rejected regardless of the namespace prefix used in the schema.
+        // [GIVEN] Configuration package schemas contain unsupported CLR type metadata.
+        // [WHEN] Each schema is imported.
+        // [THEN] Each schema is rejected.
         AssertExcelSchemaRejected(
             '<xs:element name="Value" type="xs:string" xmlns:custom="urn:schemas-microsoft-com:xml-msdata" custom:DataType="System.String" />');
         AssertExcelSchemaRejected(
@@ -3109,6 +3133,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelRejectsSchemaExpressions()
     begin
         // [SCENARIO] Schema expressions are rejected before any CLR type-name binding.
+        // [GIVEN] Configuration package schemas contain unsupported expression metadata.
+        // [WHEN] Each schema is imported.
+        // [THEN] Each schema is rejected.
         AssertExcelSchemaRejected(
             '<xs:element name="Value" type="xs:string" xmlns:custom="urn:schemas-microsoft-com:xml-msdata" custom:Expression="Convert(&apos;example&apos;,&apos;System.String&apos;)" />');
         AssertExcelSchemaRejected(
@@ -3120,6 +3147,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelRejectsSchemaDefaults()
     begin
         // [SCENARIO] Schema loading must not materialize default or fixed values.
+        // [GIVEN] Configuration package schemas contain default or fixed value metadata.
+        // [WHEN] Each schema is imported.
+        // [THEN] Each schema is rejected.
         AssertExcelSchemaRejected('<xs:element name="Value" type="xs:string" default="example" />');
         AssertExcelSchemaRejected('<xs:element name="Value" type="xs:string" fixed="example" />');
         AssertExcelSchemaRejected(
@@ -3131,6 +3161,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelRejectsExternalSchemas()
     begin
         // [SCENARIO] External schema references cannot bypass validation of the embedded schema.
+        // [GIVEN] Configuration package schemas contain external schema declarations.
+        // [WHEN] Each schema is imported.
+        // [THEN] Each schema is rejected.
         AssertExcelSchemaRejected('<xs:include schemaLocation="urn:rapidstart-test:external-schema" />');
         AssertExcelSchemaRejected('<xs:import namespace="urn:rapidstart-test:external-schema" />');
         AssertExcelSchemaRejected('<xs:redefine schemaLocation="urn:rapidstart-test:external-schema" />');
@@ -3141,6 +3174,9 @@ codeunit 136603 "ERM RS Package Operations"
     procedure ImportFromExcelRejectsAlternateSchemaRoots()
     begin
         // [SCENARIO] Schema approval cannot enable XDR or wrapper/inference modes.
+        // [GIVEN] Configuration package workbooks contain an alternate schema root or wrapper.
+        // [WHEN] Each workbook is imported.
+        // [THEN] Each workbook schema is rejected.
         AssertExcelSchemaDocumentRejected('<Schema xmlns="urn:schemas-microsoft-com:xml-data" />');
         AssertExcelSchemaDocumentRejected('<Envelope><xs:schema xmlns:xs="' + XMLSchemaNamespaceTxt + '" /></Envelope>');
         AssertExcelSchemaDocumentRejected('<schema xmlns="urn:rapidstart-test:unrelated" />');
@@ -3150,18 +3186,21 @@ codeunit 136603 "ERM RS Package Operations"
     [Scope('OnPrem')]
     procedure ImportFromExcelRejectsExcessiveSchemaDepth()
     var
-        Content: Text;
+        ContentBuilder: TextBuilder;
         Index: Integer;
     begin
         // [SCENARIO] A schema with elements at depth 129 is rejected before DataSet loading.
-        Content := '<xs:annotation><xs:documentation>';
+        // [GIVEN] A configuration package schema exceeds the supported depth limit.
+        // [WHEN] The schema is imported.
+        // [THEN] The schema is rejected before DataSet loading.
+        ContentBuilder.Append('<xs:annotation><xs:documentation>');
         for Index := 1 to 127 do
-            Content += '<level xmlns="urn:rapidstart-test:annotation">';
-        Content += 'example';
+            ContentBuilder.Append('<level xmlns="urn:rapidstart-test:annotation">');
+        ContentBuilder.Append('example');
         for Index := 1 to 127 do
-            Content += '</level>';
-        Content += '</xs:documentation></xs:annotation>';
-        AssertExcelSchemaRejected(Content);
+            ContentBuilder.Append('</level>');
+        ContentBuilder.Append('</xs:documentation></xs:annotation>');
+        AssertExcelSchemaRejected(ContentBuilder.ToText());
     end;
 
     [Test]
@@ -4762,7 +4801,7 @@ codeunit 136603 "ERM RS Package Operations"
         FileNameForHandler := FileName;
     end;
 
-    procedure SetExportedXSDType(DataType: Text[30])
+    local procedure SetExportedXSDType(DataType: Text[30])
     begin
         ExportedXSDTypeForHandler := DataType;
     end;
