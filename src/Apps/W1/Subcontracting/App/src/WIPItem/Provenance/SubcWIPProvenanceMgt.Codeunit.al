@@ -4,10 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.Subcontracting;
 
-using Microsoft.Inventory.Transfer;
 using Microsoft.Inventory.Journal;
-using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Requisition;
+using Microsoft.Inventory.Tracking;
+using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Routing;
 using Microsoft.Purchases.Archive;
@@ -584,13 +584,12 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
             else
                 if IsReceiptConsumerCandidate(Receipt) then
                     AssertRecordCanOperate(Database::"Purch. Rcpt. Line", Receipt.SystemId, 'post purchase receipt journal');
-        if JournalLine."Subc. Purch. Order No." <> '' then begin
+        if JournalLine."Subc. Purch. Order No." <> '' then
             if PurchaseLine.Get(PurchaseLine."Document Type"::Order, JournalLine."Subc. Purch. Order No.", JournalLine."Subc. Purch. Order Line No.") then
                 AssertPurchaseCanOperate(PurchaseLine, 'post subcontracting journal')
             else
                 if GetOperationalSetup(Setup) then
                     Error(ConsumerContextErr);
-        end;
 
         if (JournalLine."Order Type" = JournalLine."Order Type"::Production) and
            ((JournalLine."Entry Type" = JournalLine."Entry Type"::Output) or (JournalLine."Operation No." <> ''))

@@ -250,6 +250,11 @@
       "id": "1f32a50d-0057-4b95-b5df-cc04d7e89470",
       "name": "Subcontracting",
       "publisher": "Microsoft"
+    },
+    {
+      "id": "24099a81-b0ad-4b04-9669-3b2f7def7736",
+      "name": "Subcontracting Migration for IT - Test",
+      "publisher": "Microsoft"
     }
   ],
   "platform": "30.0.0.0",
