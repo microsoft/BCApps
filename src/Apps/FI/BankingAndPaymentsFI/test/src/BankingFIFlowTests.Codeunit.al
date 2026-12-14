@@ -7,14 +7,18 @@ namespace Microsoft.Bank.Payment;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Reports;
 using Microsoft.Bank.Setup;
+using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using Microsoft.Sales.Receivables;
 using System.Environment.Configuration;
 using System.IO;
@@ -28,6 +32,7 @@ codeunit 148239 "Banking FI Flow Tests"
         Assert: Codeunit Assert;
         LibraryBanking: Codeunit "Library - Banking FI";
         LibraryERM: Codeunit "Library - ERM";
+        LibraryUtility: Codeunit "Library - Utility";
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
@@ -135,6 +140,141 @@ codeunit 148239 "Banking FI Flow Tests"
     end;
 
     [Test]
+    [HandlerFunctions('ImportRequestPage')]
+    procedure ImportedReceiptUsesLegacyBankBatchFallback()
+    var
+        BankAccount: Record "Bank Account";
+        JournalBatch: Record "Gen. Journal Batch";
+        CustomerLedgerEntry: Record "Cust. Ledger Entry";
+        FileName: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy GenJnlLineBalAccWithBankAccBatchBalAcc uses the batch bank when earlier bank sources are empty.
+        Initialize();
+
+        // [GIVEN] Invoice "I" has no balancing bank and file "F" cannot resolve its account.
+        CreateImportInvoiceWithoutBank(CustomerLedgerEntry);
+        CreateImportSetup(BankAccount, JournalBatch);
+        FileName := CreateUnresolvedBankReferenceFile(CustomerLedgerEntry."Payment Reference No.", 2000, '08232588NGP40738');
+        Commit();
+
+        // [WHEN] The real import creates receipt "R" in the bank-balanced batch.
+        RunImport(FileName, BankAccount."No.", JournalBatch);
+
+        // [THEN] "R" uses the batch bank rather than a bank resolved from "F" or "I".
+        VerifyUnresolvedImportedBank(CustomerLedgerEntry, '08232588NGP40738', 2000);
+        VerifyReceipt(JournalBatch, CustomerLedgerEntry, BankAccount."No.");
+        LibraryVariableStorage.AssertEmpty();
+        Erase(FileName);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('ImportRequestPage')]
+    procedure ImportedReceiptIgnoresLegacyGLBatchAccount()
+    var
+        BankAccount: Record "Bank Account";
+        JournalBatch: Record "Gen. Journal Batch";
+        CustomerLedgerEntry: Record "Cust. Ledger Entry";
+        FileName: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy GenJnlLineBalAccWithGLAccBatchBalAcc does not use a G/L batch account as a bank.
+        Initialize();
+
+        // [GIVEN] Invoice "I" and file "F" have no bank and batch "B" balances to a G/L account.
+        CreateImportInvoiceWithoutBank(CustomerLedgerEntry);
+        CreateImportSetup(BankAccount, JournalBatch);
+        JournalBatch.Validate("Bal. Account Type", JournalBatch."Bal. Account Type"::"G/L Account");
+        JournalBatch.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNo());
+        JournalBatch.Modify(true);
+        FileName := CreateUnresolvedBankReferenceFile(CustomerLedgerEntry."Payment Reference No.", 2000, '08232588NGP40738');
+        Commit();
+
+        // [WHEN] The real import creates receipt "R".
+        RunImport(FileName, BankAccount."No.", JournalBatch);
+
+        // [THEN] "R" leaves its bank balancing account empty.
+        VerifyUnresolvedImportedBank(CustomerLedgerEntry, '08232588NGP40738', 2000);
+        VerifyReceipt(JournalBatch, CustomerLedgerEntry, '');
+        LibraryVariableStorage.AssertEmpty();
+        Erase(FileName);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure PartialImportedPaymentsRetainSameInvoice()
+    var
+        BankAccount: Record "Bank Account";
+        JournalBatch: Record "Gen. Journal Batch";
+        CustomerLedgerEntry: Record "Cust. Ledger Entry";
+        FirstPayment: Record "Ref. Payment - Imported FI";
+        SecondPayment: Record "Ref. Payment - Imported FI";
+        ImportedPayment: Record "Ref. Payment - Imported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy ApplyPartialPaymentsRefPaymentImportedToOneDocument keeps two partial receipts for one invoice.
+        Initialize();
+
+        // [GIVEN] Invoice "I" has partial payments "P1" and "P2" with distinct filing identities.
+        CreateInvoice(CustomerLedgerEntry, false);
+        CreateImportSetup(BankAccount, JournalBatch);
+        CreatePartialImportedPayment(FirstPayment, CustomerLedgerEntry, 'FI-PARTIAL-1');
+        CreatePartialImportedPayment(SecondPayment, CustomerLedgerEntry, 'FI-PARTIAL-2');
+        Payments.GetRefPmtImportTemp(ImportedPayment);
+
+        // [WHEN] The production management code creates the receipt journal.
+        Payments.SetLines(ImportedPayment, JournalBatch.Name, JournalBatch."Journal Template Name");
+
+        // [THEN] Two separate receipts retain their amounts, filing identities and application to "I".
+        VerifyPartialImportedReceipts(JournalBatch, CustomerLedgerEntry, FirstPayment, SecondPayment);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('ImportRequestPage')]
+    procedure SecondReferenceFileWorksAfterPartialReceiptPosting()
+    var
+        BankAccount: Record "Bank Account";
+        JournalBatch: Record "Gen. Journal Batch";
+        CustomerLedgerEntry: Record "Cust. Ledger Entry";
+        JournalLine: Record "Gen. Journal Line";
+        FirstFileName: Text;
+        SecondFileName: Text;
+        PaymentDocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy TestDomesticImportOfTwoPaymentFiles retains the second payment after the first receipt is posted.
+        Initialize();
+
+        // [GIVEN] The first file created receipt "R1" and a partial amount was genuinely posted.
+        CreateImportInvoiceWithoutBank(CustomerLedgerEntry);
+        CreateImportSetup(BankAccount, JournalBatch);
+        FirstFileName := CreateUnresolvedBankReferenceFile(CustomerLedgerEntry."Payment Reference No.", 2000, '08232588NGP40738');
+        Commit();
+        RunImport(FirstFileName, BankAccount."No.", JournalBatch);
+        VerifyReceipt(JournalBatch, CustomerLedgerEntry, BankAccount."No.");
+        PrepareImportedReceiptForPosting(JournalLine, JournalBatch);
+        PaymentDocumentNo := JournalLine."Document No.";
+        LibraryERM.PostGeneralJnlLine(JournalLine);
+        VerifyFirstImportedReceiptPosted(JournalBatch, CustomerLedgerEntry, PaymentDocumentNo);
+        SecondFileName := CreateUnresolvedBankReferenceFile(CustomerLedgerEntry."Payment Reference No.", 1500.6, '09232588NGP40738');
+        Commit();
+
+        // [WHEN] A distinct second file is imported against the still-open invoice "I".
+        RunImport(SecondFileName, BankAccount."No.", JournalBatch);
+
+        // [THEN] Only the new receipt remains, with its own fractional amount and application to "I".
+        VerifyUnresolvedImportedBank(CustomerLedgerEntry, '09232588NGP40738', 1500.6);
+        VerifyReceiptValues(JournalBatch, CustomerLedgerEntry, BankAccount."No.", 1500.6, '09232588NGP40738');
+        LibraryVariableStorage.AssertEmpty();
+        Erase(FirstFileName);
+        Erase(SecondFileName);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
     procedure DomesticExportTransfersOnlyEligibleRows()
     var
         BankAccount: Record "Bank Account";
@@ -238,6 +378,115 @@ codeunit 148239 "Banking FI Flow Tests"
         VerifyUnchangedExport(TransferredPayment);
         VerifyForeignPayload(ExportPayment.GetFileName(), EligiblePayment, Vendor, VendorBankAccount);
         Erase(ExportPayment.GetFileName());
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure DomesticExportPreservesLegacyShortVendorName()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        Payment: Record "Ref. Payment - Exported FI";
+        ExportPayment: Report "Export Ref. Payment -  LMP FI";
+        FileName: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy TestDomesticPaymentFileShortVendorName retains the short vendor name in LMP.
+        Initialize();
+
+        // [GIVEN] Posted invoice "I" for vendor "V" with a short name is suggested for bank payment.
+        CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        Vendor.Name := 'Domestic Vendor less than 30';
+        Vendor.Modify(true);
+        CreateSuggestedExportPayment(Payment, BankAccount, Vendor, VendorBankAccount);
+        BankAccount.SetRecFilter();
+        ExportPayment.SetTableView(BankAccount);
+        ExportPayment.InitializeRequest(true);
+
+        // [WHEN] The real LMP report exports the suggested payment.
+        ExportPayment.RunModal();
+
+        // [THEN] The complete short name survives in the transaction and the payment is transferred.
+        FileName := ExportPayment.GetFileName();
+        VerifyShortVendorPayload(FileName, Vendor.Name, 21, 30, 300);
+        VerifyExportedPayment(Payment);
+        Erase(FileName);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure ForeignExportPreservesLegacyShortVendorName()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        Payment: Record "Ref. Payment - Exported FI";
+        ExportPayment: Report "Export Ref. Payment -  LUM FI";
+        FileName: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy TestForeignPaymentFileShortVendorName retains the short vendor name in LUM.
+        Initialize();
+
+        // [GIVEN] Posted foreign invoice "I" for vendor "V" with a short name is suggested for bank payment.
+        CreateForeignExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        Vendor.Name := 'Foreign Vendor name less than 35';
+        Vendor.Modify(true);
+        CreateSuggestedExportPayment(Payment, BankAccount, Vendor, VendorBankAccount);
+        BankAccount.SetRecFilter();
+        ExportPayment.SetTableView(BankAccount);
+        ExportPayment.InitializeRequest(true);
+
+        // [WHEN] The real LUM report exports the suggested payment.
+        ExportPayment.RunModal();
+
+        // [THEN] The complete short name survives in the transaction and the payment is transferred.
+        FileName := ExportPayment.GetFileName();
+        VerifyShortVendorPayload(FileName, Vendor.Name, 7, 35, 600);
+        VerifyForeignExportedPayment(Payment);
+        Erase(FileName);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure ExportedPaymentPreservesLegacyCurrencyValidation()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy Ref. Payment - Exported Test.UnitTest preserves the currency validation round trips.
+        Initialize();
+
+        // [GIVEN] Payment "P" uses local currency and today's exchange-rate date.
+        Payment."Posting Date" := WorkDate();
+
+        // [WHEN] The original amount is validated without a currency code.
+        Payment.Validate(Amount, 1000);
+
+        // [THEN] The LCY amount equals the original amount.
+        Assert.AreEqual(1000, Payment."Amount (LCY)", 'An LCY payment must retain the validated amount.');
+
+        // [WHEN] The LCY amount is validated without a currency code.
+        Payment.Validate("Amount (LCY)", 1000);
+
+        // [THEN] The original amount remains equal to the LCY amount.
+        Assert.AreEqual(1000, Payment.Amount, 'LCY validation must preserve the original amount.');
+
+        // [GIVEN] Payment "P" uses the legacy fixture's non-unit exchange rate.
+        Payment.Validate("Currency Code", LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5));
+
+        // [WHEN] The foreign-currency amount is validated.
+        Payment.Validate(Amount, 1000);
+
+        // [THEN] The LCY amount uses the exchange rate rather than copying the foreign amount.
+        Assert.AreEqual(2000, Payment."Amount (LCY)", 'The foreign payment must use the legacy exchange-rate conversion.');
+
+        // [WHEN] The LCY amount is validated back to the original currency.
+        Payment.Validate("Amount (LCY)", 2000);
+
+        // [THEN] The original amount is preserved.
+        Assert.AreEqual(1000, Payment.Amount, 'The LCY validation must retain the original foreign amount.');
         ReleaseSubscriptions();
     end;
 
@@ -532,6 +781,265 @@ codeunit 148239 "Banking FI Flow Tests"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure VerifyPaymentsPickedByDueDate()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy payment suggestion selects invoice "I" only after its due date.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has a posted purchase invoice "I" due on its posting date.
+        CreateSuggestionSetup(BankAccount, Vendor, '');
+        PostSuggestionPurchaseInvoice(VendorLedgerEntry, Vendor, true);
+        Commit();
+
+        // [WHEN] The last payment date precedes the invoice by thirty days.
+        RunLegacyPaymentSuggestion(BankAccount."No.", Vendor."No.", '', VendorLedgerEntry."Posting Date" - 30, false, false);
+
+        // [THEN] No invoice is suggested.
+        VerifyExportRowCount(0);
+        Commit();
+
+        // [WHEN] The last payment date follows the invoice by thirty days.
+        RunLegacyPaymentSuggestion(BankAccount."No.", Vendor."No.", '', VendorLedgerEntry."Posting Date" + 30, false, false);
+
+        // [THEN] "I" is selected with the original amount, message and due date.
+        VerifyExportRowCount(1);
+        VerifySuggestedPayment(VendorLedgerEntry, -VendorLedgerEntry."Remaining Amount", BankAccount."No.", VendorLedgerEntry."Posting Date");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure VerifyPaymentsPickedIncludeDiscount()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        InvoiceEntry: Record "Vendor Ledger Entry";
+        CreditMemoEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy suggestion applies the discount to invoice "I" and credit memo "C".
+        Initialize();
+
+        // [GIVEN] Vendor "V" has a 1000 invoice and a 100 credit memo with ten percent discount.
+        CreateSuggestionSetup(BankAccount, Vendor, '');
+        ConfigureSuggestionDiscounts(Vendor);
+        PostSuggestionJournal(InvoiceEntry, BankAccount, Vendor, InvoiceEntry."Document Type"::Invoice, -1000);
+        PostSuggestionJournal(CreditMemoEntry, BankAccount, Vendor, CreditMemoEntry."Document Type"::"Credit Memo", 100);
+        VerifySuggestionDiscountFixture(InvoiceEntry, -1000, -100);
+        VerifySuggestionDiscountFixture(CreditMemoEntry, 100, 10);
+        Commit();
+
+        // [WHEN] The production local report includes payment discounts.
+        RunLegacyPaymentSuggestion(BankAccount."No.", Vendor."No.", '', WorkDate() + 300, true, false);
+
+        // [THEN] The two actual ledger entries produce the original 900 and -90 suggestions.
+        VerifyExportRowCount(2);
+        VerifySuggestedPayment(InvoiceEntry, 900, BankAccount."No.", InvoiceEntry."Planned Payment Date");
+        VerifySuggestedPayment(CreditMemoEntry, -90, '', 0D);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure VerifySuggestReportIgnoresBlockedVendor()
+    var
+        BlockedBankAccount: Record "Bank Account";
+        BankAccount: Record "Bank Account";
+        BlockedVendor: Record Vendor;
+        Vendor: Record Vendor;
+        BlockedInvoice: Record "Vendor Ledger Entry";
+        InvoiceEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy suggestion ignores payment-blocked vendor "B" and includes vendor "V".
+        Initialize();
+
+        // [GIVEN] Both "B" and "V" have posted purchase invoices, and "B" is payment-blocked.
+        CreateSuggestionSetup(BlockedBankAccount, BlockedVendor, '');
+        BlockedVendor.Validate(Blocked, BlockedVendor.Blocked::Payment);
+        BlockedVendor.Modify(true);
+        PostSuggestionPurchaseInvoice(BlockedInvoice, BlockedVendor, true);
+        CreateSuggestionSetup(BankAccount, Vendor, '');
+        PostSuggestionPurchaseInvoice(InvoiceEntry, Vendor, true);
+        Commit();
+
+        // [WHEN] The production local report is filtered to both vendors.
+        RunLegacyPaymentSuggestion('', BlockedVendor."No." + '|' + Vendor."No.", '', WorkDate() + 30, false, false);
+
+        // [THEN] Only the unblocked invoice is suggested.
+        VerifyNoSuggestionForVendor(BlockedVendor."No.");
+        VerifyExportRowCount(1);
+        VerifySuggestedPayment(InvoiceEntry, -InvoiceEntry."Remaining Amount", '', InvoiceEntry."Posting Date");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure VerifyPaymentsIncludePmtDiscountBeforeGracePeriod()
+    var
+        BankAccount: Record "Bank Account";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy suggestion includes the discount before the grace period.
+        Initialize();
+
+        // [GIVEN] Invoice "I" has its discount date today and tolerance date tomorrow.
+        CreateSuggestionDiscountFixture(BankAccount, VendorLedgerEntry, WorkDate() + 1);
+        Commit();
+
+        // [WHEN] Discounts are included without discount tolerance.
+        RunLegacyPaymentSuggestion(BankAccount."No.", VendorLedgerEntry."Vendor No.", '', WorkDate() + 300, true, false);
+
+        // [THEN] "I" is suggested net of its nonzero original discount.
+        VerifyExportRowCount(1);
+        VerifySuggestedPayment(VendorLedgerEntry, -VendorLedgerEntry.Amount + VendorLedgerEntry."Original Pmt. Disc. Possible",
+            BankAccount."No.", VendorLedgerEntry."Planned Payment Date");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure VerifyPaymentsDoNotIncludePmtDiscountWithinGracePeriod()
+    var
+        BankAccount: Record "Bank Account";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy suggestion ignores an expired discount within grace when tolerance is disabled.
+        Initialize();
+
+        // [GIVEN] Invoice "I" has yesterday's discount date and today's tolerance date.
+        CreateSuggestionDiscountFixture(BankAccount, VendorLedgerEntry, WorkDate());
+        Commit();
+
+        // [WHEN] Discounts are included but discount tolerance is disabled.
+        RunLegacyPaymentSuggestion(BankAccount."No.", VendorLedgerEntry."Vendor No.", '', WorkDate() + 300, true, false);
+
+        // [THEN] "I" is suggested for its full amount.
+        VerifyExportRowCount(1);
+        VerifySuggestedPayment(VendorLedgerEntry, -VendorLedgerEntry.Amount, BankAccount."No.", VendorLedgerEntry."Planned Payment Date");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure VerifyPaymentsIncludePmtDiscToleranceWithinGracePeriod()
+    var
+        BankAccount: Record "Bank Account";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy suggestion includes an expired discount within grace when tolerance is enabled.
+        Initialize();
+
+        // [GIVEN] Invoice "I" has yesterday's discount date and today's tolerance date.
+        CreateSuggestionDiscountFixture(BankAccount, VendorLedgerEntry, WorkDate());
+        Commit();
+
+        // [WHEN] Both discounts and discount tolerance are included.
+        RunLegacyPaymentSuggestion(BankAccount."No.", VendorLedgerEntry."Vendor No.", '', WorkDate() + 300, true, true);
+
+        // [THEN] "I" is suggested net of its nonzero original discount.
+        VerifyExportRowCount(1);
+        VerifySuggestedPayment(VendorLedgerEntry, -VendorLedgerEntry.Amount + VendorLedgerEntry."Original Pmt. Disc. Possible",
+            BankAccount."No.", VendorLedgerEntry."Planned Payment Date");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure VerifyPaymentsDoNotIncludePmtDiscountAfterGracePeriod()
+    var
+        BankAccount: Record "Bank Account";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy suggestion ignores a discount after grace when tolerance is disabled.
+        Initialize();
+
+        // [GIVEN] Invoice "I" has both discount and tolerance dates before today.
+        CreateSuggestionDiscountFixture(BankAccount, VendorLedgerEntry, WorkDate() - 1);
+        Commit();
+
+        // [WHEN] Discounts are included without discount tolerance.
+        RunLegacyPaymentSuggestion(BankAccount."No.", VendorLedgerEntry."Vendor No.", '', WorkDate() + 300, true, false);
+
+        // [THEN] "I" is suggested for its full amount.
+        VerifyExportRowCount(1);
+        VerifySuggestedPayment(VendorLedgerEntry, -VendorLedgerEntry.Amount, BankAccount."No.", VendorLedgerEntry."Planned Payment Date");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure VerifyPaymentsDoNotIncludePmtDiscToleranceAfterGracePeriod()
+    var
+        BankAccount: Record "Bank Account";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy suggestion ignores a discount after grace even when tolerance is enabled.
+        Initialize();
+
+        // [GIVEN] Invoice "I" has both discount and tolerance dates before today.
+        CreateSuggestionDiscountFixture(BankAccount, VendorLedgerEntry, WorkDate() - 1);
+        Commit();
+
+        // [WHEN] Both discounts and discount tolerance are included.
+        RunLegacyPaymentSuggestion(BankAccount."No.", VendorLedgerEntry."Vendor No.", '', WorkDate() + 300, true, true);
+
+        // [THEN] "I" is suggested for its full amount.
+        VerifyExportRowCount(1);
+        VerifySuggestedPayment(VendorLedgerEntry, -VendorLedgerEntry.Amount, BankAccount."No.", VendorLedgerEntry."Planned Payment Date");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure CurrencyFilterShouldApplyOnBankPaymentToSendWhenSuggestVendorPayment()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        CurrencyCode: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original currency-filter case selects the posted FCY invoice through local suggestion.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has a real posted invoice in a nonblank currency.
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5);
+        CreateSuggestionSetup(BankAccount, Vendor, CurrencyCode);
+        PostSuggestionPurchaseInvoice(VendorLedgerEntry, Vendor, false);
+        Assert.AreEqual(CurrencyCode, VendorLedgerEntry."Currency Code", 'Posting must preserve the original nonblank-currency precondition.');
+        Commit();
+
+        // [WHEN] The local report uses the vendor currency flow filter.
+        RunLegacyPaymentSuggestion(BankAccount."No.", Vendor."No.", CurrencyCode, VendorLedgerEntry."Posting Date" + 30, true, false);
+
+        // [THEN] Exactly the matching posted invoice is suggested in its original currency.
+        VerifyExportRowCount(1);
+        VerifySuggestedPayment(VendorLedgerEntry, -VendorLedgerEntry."Remaining Amount", BankAccount."No.", VendorLedgerEntry."Posting Date");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
     local procedure Initialize()
     var
         ImportedPayment: Record "Ref. Payment - Imported FI";
@@ -618,6 +1126,40 @@ codeunit 148239 "Banking FI Flow Tests"
         Assert.IsTrue(CustomerLedgerEntry."Pmt. Disc. Tolerance Date" >= CustomerLedgerEntry."Posting Date", 'The invoice must qualify for an on-time full-payment discount check.');
     end;
 
+    local procedure CreateImportInvoiceWithoutBank(var CustomerLedgerEntry: Record "Cust. Ledger Entry")
+    var
+        Customer: Record Customer;
+        GLAccount: Record "G/L Account";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        InvoiceNo: Code[20];
+    begin
+        LibrarySetupStorage.SaveSalesSetup();
+        LibraryBanking.SetInvoiceReferenceSetup();
+        GLAccount.Get(LibraryERM.CreateGLAccountWithSalesSetup());
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("Currency Code", '');
+        Customer.Validate("Payment Terms Code", '');
+        Customer.Validate("Payment Method Code", '');
+        Customer.Validate("Gen. Bus. Posting Group", GLAccount."Gen. Bus. Posting Group");
+        Customer.Validate("VAT Bus. Posting Group", GLAccount."VAT Bus. Posting Group");
+        Customer.Modify(true);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+        SalesHeader.SetHideValidationDialog(true);
+        SalesHeader.Validate("Payment Discount %", 0);
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", GLAccount."No.", 1);
+        SalesLine.Validate("Unit Price", 2000);
+        SalesLine.Validate("Line Discount %", 0);
+        SalesLine.Modify(true);
+        InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        LibraryERM.FindCustomerLedgerEntry(CustomerLedgerEntry, CustomerLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        Assert.AreNotEqual('', CustomerLedgerEntry."Payment Reference No.", 'The posted invoice must have a replacement payment reference.');
+        Assert.IsFalse(
+            (CustomerLedgerEntry."Bal. Account Type" = CustomerLedgerEntry."Bal. Account Type"::"Bank Account") and
+            (CustomerLedgerEntry."Bal. Account No." <> ''), 'The invoice must not bypass batch-bank fallback.');
+    end;
+
     local procedure CreateImportSetup(var BankAccount: Record "Bank Account"; var JournalBatch: Record "Gen. Journal Batch")
     var
         ReferenceFileSetup: Record "Reference File Setup FI";
@@ -631,22 +1173,37 @@ codeunit 148239 "Banking FI Flow Tests"
     end;
 
     local procedure CreateReferenceFile(ReferenceNo: Code[20]): Text
+    begin
+        exit(CreateReferenceFileValues(ReferenceNo, '22290100087205', 2000, '08232588NGP40738'));
+    end;
+
+    local procedure CreateUnresolvedBankReferenceFile(ReferenceNo: Code[20]; Amount: Decimal; FilingCode: Text[16]): Text
+    var
+        ImportPayment: Report "Import Ref. Payment FI";
+    begin
+        Assert.AreEqual('', ImportPayment.SelectBankAccount('00000001455678'), 'The legacy file account must not resolve to an existing bank.');
+        exit(CreateReferenceFileValues(ReferenceNo, '00000001455678', Amount, FilingCode));
+    end;
+
+    local procedure CreateReferenceFileValues(ReferenceNo: Code[20]; BankAccountNo: Text[14]; Amount: Decimal; FilingCode: Text[16]): Text
     var
         PaymentFile: File;
         FileName: Text;
+        AmountInCents: Text;
     begin
-        // Same fixed-width layout and filing identity as legacy import sample 4; use the current posting date.
+        // Same fixed-width layout as legacy import sample 4; use the current posting date.
+        AmountInCents := Format(Round(Amount * 100, 1), 0, '<Integer>');
         FileName := FileManagement.ServerTempFileName('txt');
         PaymentFile.TextMode := true;
         PaymentFile.Create(FileName);
         PaymentFile.Write('006082323592 08948590810654467340000000000000000000000000000000000000000000000000000000000');
         PaymentFile.Write(
-            '3' + '22290100087205' +
+            '3' + BankAccountNo +
             Format(WorkDate(), 0, '<Year,2><Month,2><Day,2>') +
             Format(WorkDate(), 0, '<Year,2><Month,2><Day,2>') +
-            '08232588NGP40738' +
+            FilingCode +
             PadStr('', 20 - StrLen(ReferenceNo), '0') + ReferenceNo +
-            'TESTIAS1    1J00002000000A0');
+            'TESTIAS1    1J' + PadStr('', 10 - StrLen(AmountInCents), '0') + AmountInCents + 'A0');
         PaymentFile.Close();
         exit(FileName);
     end;
@@ -691,6 +1248,11 @@ codeunit 148239 "Banking FI Flow Tests"
     end;
 
     local procedure VerifyReceipt(JournalBatch: Record "Gen. Journal Batch"; CustomerLedgerEntry: Record "Cust. Ledger Entry"; BankAccountNo: Code[20])
+    begin
+        VerifyReceiptValues(JournalBatch, CustomerLedgerEntry, BankAccountNo, 2000, '08232588NGP40738');
+    end;
+
+    local procedure VerifyReceiptValues(JournalBatch: Record "Gen. Journal Batch"; CustomerLedgerEntry: Record "Cust. Ledger Entry"; BankAccountNo: Code[20]; Amount: Decimal; FilingCode: Text[16])
     var
         JournalLine: Record "Gen. Journal Line";
     begin
@@ -698,18 +1260,109 @@ codeunit 148239 "Banking FI Flow Tests"
         JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
         Assert.AreEqual(1, JournalLine.Count(), 'Reimport must not duplicate the receipt journal.');
         JournalLine.FindFirst();
-        Assert.AreEqual(-2000, JournalLine.Amount, 'The receipt must reverse the imported amount sign.');
+        Assert.AreEqual(-Amount, JournalLine.Amount, 'The receipt must reverse the imported amount sign.');
         Assert.AreEqual(JournalLine."Account Type"::Customer, JournalLine."Account Type", 'The receipt must use a customer account.');
         Assert.AreEqual(CustomerLedgerEntry."Customer No.", JournalLine."Account No.", 'Unexpected receipt customer.');
         Assert.AreEqual(JournalLine."Document Type"::Payment, JournalLine."Document Type", 'The receipt must be a payment.');
         Assert.AreEqual(JournalLine."Applies-to Doc. Type"::Invoice, JournalLine."Applies-to Doc. Type", 'The receipt must apply to an invoice.');
         Assert.AreEqual(CustomerLedgerEntry."Document No.", JournalLine."Applies-to Doc. No.", 'Unexpected receipt application.');
         Assert.AreEqual(CustomerLedgerEntry."Payment Reference No.", JournalLine."Payment Reference No.", 'The receipt must retain its reference.');
-        Assert.AreEqual('08232588NGP40738', JournalLine.Comment, 'The receipt must retain its filing identity for deduplication.');
+        Assert.AreEqual(FilingCode, JournalLine.Comment, 'The receipt must retain its filing identity for deduplication.');
         Assert.AreEqual(JournalLine."Bal. Account Type"::"Bank Account", JournalLine."Bal. Account Type", 'The receipt must balance to a bank.');
         Assert.AreEqual(BankAccountNo, JournalLine."Bal. Account No.", 'Unexpected receipt bank.');
         Assert.AreEqual(WorkDate(), JournalLine."Posting Date", 'Unexpected receipt date.');
         Assert.AreEqual(JournalBatch."Posting No. Series", JournalLine."Posting No. Series", 'The receipt must use its batch posting series.');
+    end;
+
+    local procedure VerifyUnresolvedImportedBank(CustomerLedgerEntry: Record "Cust. Ledger Entry"; FilingCode: Text[16]; Amount: Decimal)
+    var
+        ImportedPayment: Record "Ref. Payment - Imported FI";
+    begin
+        ImportedPayment.SetRange("Record ID", 3);
+        ImportedPayment.SetRange("Reference No.", CustomerLedgerEntry."Payment Reference No.");
+        ImportedPayment.SetRange("Filing Code", FilingCode);
+        Assert.AreEqual(1, ImportedPayment.Count(), 'The file must retain exactly one matching payment.');
+        ImportedPayment.FindFirst();
+        Assert.AreEqual('', ImportedPayment."Bank Account Code", 'No file bank may bypass the batch fallback.');
+        Assert.AreEqual('00000001455678', ImportedPayment."Account No.", 'The unresolved file account must be preserved.');
+        Assert.AreEqual(Amount, ImportedPayment.Amount, 'The imported amount must retain its cents.');
+        Assert.IsTrue(ImportedPayment.Matched, 'The payment must still match its invoice.');
+        Assert.AreEqual(CustomerLedgerEntry."Entry No.", ImportedPayment."Entry No.", 'The import must retain the invoice entry.');
+        Assert.AreEqual(CustomerLedgerEntry."Customer No.", ImportedPayment."Customer No.", 'The import must retain the customer.');
+        Assert.IsFalse(ImportedPayment."Posted to G/L", 'The new import must not post its own receipt.');
+    end;
+
+    local procedure CreatePartialImportedPayment(var ImportedPayment: Record "Ref. Payment - Imported FI"; CustomerLedgerEntry: Record "Cust. Ledger Entry"; FilingCode: Text[16])
+    begin
+        ImportedPayment.Init();
+        ImportedPayment."No." := LibraryUtility.GetNewRecNo(ImportedPayment, ImportedPayment.FieldNo("No."));
+        ImportedPayment."Record ID" := 3;
+        ImportedPayment.Validate("Customer No.", CustomerLedgerEntry."Customer No.");
+        ImportedPayment.Validate("Entry No.", CustomerLedgerEntry."Entry No.");
+        ImportedPayment."Account No." := CopyStr(CustomerLedgerEntry."Bal. Account No.", 1, MaxStrLen(ImportedPayment."Account No."));
+        ImportedPayment."Reference No." := CustomerLedgerEntry."Payment Reference No.";
+        ImportedPayment."Filing Code" := FilingCode;
+        ImportedPayment."Banks Posting Date" := WorkDate();
+        ImportedPayment.Amount := 1000;
+        ImportedPayment.Matched := true;
+        ImportedPayment.Insert(true);
+    end;
+
+    local procedure VerifyPartialImportedReceipts(JournalBatch: Record "Gen. Journal Batch"; CustomerLedgerEntry: Record "Cust. Ledger Entry"; FirstPayment: Record "Ref. Payment - Imported FI"; SecondPayment: Record "Ref. Payment - Imported FI")
+    var
+        JournalLine: Record "Gen. Journal Line";
+    begin
+        JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
+        JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
+        Assert.AreEqual(2, JournalLine.Count(), 'Both partial payments must create separate receipt lines.');
+        JournalLine.SetRange("Applies-to Doc. Type", JournalLine."Applies-to Doc. Type"::Invoice);
+        JournalLine.SetRange("Applies-to Doc. No.", CustomerLedgerEntry."Document No.");
+        JournalLine.SetRange("Payment Reference No.", CustomerLedgerEntry."Payment Reference No.");
+        JournalLine.SetRange("Document Type", JournalLine."Document Type"::Payment);
+        JournalLine.SetRange("Account Type", JournalLine."Account Type"::Customer);
+        JournalLine.SetRange("Account No.", CustomerLedgerEntry."Customer No.");
+        Assert.AreEqual(2, JournalLine.Count(), 'Both receipts must apply to the same customer invoice and reference.');
+        JournalLine.CalcSums(Amount);
+        Assert.AreEqual(-(FirstPayment.Amount + SecondPayment.Amount), JournalLine.Amount, 'Both partial amounts must be preserved.');
+        JournalLine.SetRange(Comment, FirstPayment."Filing Code");
+        Assert.AreEqual(1, JournalLine.Count(), 'The first filing identity must be unique.');
+        JournalLine.FindFirst();
+        Assert.AreEqual(-FirstPayment.Amount, JournalLine.Amount, 'The first partial payment must keep its own amount.');
+        JournalLine.SetRange(Comment, SecondPayment."Filing Code");
+        Assert.AreEqual(1, JournalLine.Count(), 'The second filing identity must be unique.');
+        JournalLine.FindFirst();
+        Assert.AreEqual(-SecondPayment.Amount, JournalLine.Amount, 'The second partial payment must keep its own amount.');
+    end;
+
+    local procedure PrepareImportedReceiptForPosting(var JournalLine: Record "Gen. Journal Line"; JournalBatch: Record "Gen. Journal Batch")
+    begin
+        JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
+        JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
+        JournalLine.FindFirst();
+        JournalLine.Validate(Amount, -10);
+        JournalLine.Modify(true);
+    end;
+
+    local procedure VerifyFirstImportedReceiptPosted(JournalBatch: Record "Gen. Journal Batch"; CustomerLedgerEntry: Record "Cust. Ledger Entry"; PaymentDocumentNo: Code[20])
+    var
+        JournalLine: Record "Gen. Journal Line";
+        PaymentEntry: Record "Cust. Ledger Entry";
+        ImportedPayment: Record "Ref. Payment - Imported FI";
+    begin
+        JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
+        JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
+        Assert.IsTrue(JournalLine.IsEmpty(), 'The first receipt must have left the journal through real posting.');
+        PaymentEntry.SetRange("Customer No.", CustomerLedgerEntry."Customer No.");
+        LibraryERM.FindCustomerLedgerEntry(PaymentEntry, PaymentEntry."Document Type"::Payment, PaymentDocumentNo);
+        PaymentEntry.CalcFields(Amount);
+        Assert.AreEqual(-10, PaymentEntry.Amount, 'The first receipt must post the original legacy partial amount.');
+        CustomerLedgerEntry.Get(CustomerLedgerEntry."Entry No.");
+        Assert.IsTrue(CustomerLedgerEntry.Open, 'The invoice must stay open for the second file.');
+        ImportedPayment.SetRange("Reference No.", CustomerLedgerEntry."Payment Reference No.");
+        ImportedPayment.SetRange("Filing Code", '08232588NGP40738');
+        Assert.AreEqual(1, ImportedPayment.Count(), 'The first imported payment must remain in history.');
+        ImportedPayment.FindFirst();
+        Assert.IsTrue(ImportedPayment."Posted to G/L", 'Real receipt posting must mark the first import posted.');
     end;
 
     local procedure VerifyNoReceipt(JournalBatch: Record "Gen. Journal Batch"; ExpectedJournalCount: Integer)
@@ -820,6 +1473,202 @@ codeunit 148239 "Banking FI Flow Tests"
         ExportedPayment.Validate("Message Type", ExportedPayment."Message Type"::Message);
         ExportedPayment."Invoice Message" := 'Invoice settlement';
         ExportedPayment.Insert(true);
+    end;
+
+    local procedure CreateSuggestedExportPayment(var Payment: Record "Ref. Payment - Exported FI"; BankAccount: Record "Bank Account"; var Vendor: Record Vendor; VendorBankAccount: Record "Vendor Bank Account")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        SuggestPayments: Report "Suggest Bank Payments FI";
+        PostedInvoiceNo: Code[20];
+    begin
+        Vendor.Validate("Currency Code", '');
+        Vendor.Validate("Preferred Bank Account Code", VendorBankAccount.Code);
+        Vendor.Modify(true);
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, Vendor."No.");
+        PurchaseHeader.SetHideValidationDialog(true);
+        PurchaseHeader.Validate("Currency Code", '');
+        PurchaseHeader.Validate("Payment Discount %", 0);
+        PurchaseHeader.Validate("Due Date", WorkDate());
+        PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
+        PurchaseHeader.Validate("Payment Message", Vendor.Name);
+        PurchaseHeader.Modify(true);
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        Vendor.SetRecFilter();
+        SuggestPayments.SetTableView(Vendor);
+        SuggestPayments.InitializeRequest(CalcDate('<1M>', WorkDate()), false, 0);
+        SuggestPayments.UseRequestPage(false);
+        SuggestPayments.RunModal();
+        Payment.SetRange("Vendor No.", Vendor."No.");
+        Assert.AreEqual(1, Payment.Count(), 'The posted invoice must produce exactly one suggested payment.');
+        Payment.FindFirst();
+        VendorLedgerEntry.Get(Payment."Entry No.");
+        Assert.AreEqual(PostedInvoiceNo, VendorLedgerEntry."Document No.", 'The suggested payment must select the posted invoice.');
+        Payment.Validate("Payment Account", BankAccount."No.");
+        Payment.Modify(true);
+    end;
+
+    local procedure CreateSuggestionSetup(var BankAccount: Record "Bank Account"; var Vendor: Record Vendor; CurrencyCode: Code[10])
+    var
+        CompanyInformation: Record "Company Information";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        CompanyInformation.Get();
+        CompanyInformation.Validate("Country/Region Code", 'FI');
+        CompanyInformation.Modify(true);
+        CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        Vendor.Validate("Currency Code", CurrencyCode);
+        Vendor.Validate("Payment Terms Code", '');
+        Vendor.Validate("Payment Method Code", '');
+        Vendor.Validate("Application Method", Vendor."Application Method"::Manual);
+        Vendor.Validate("Preferred Bank Account Code", VendorBankAccount.Code);
+        Vendor.Modify(true);
+    end;
+
+    local procedure PostSuggestionPurchaseInvoice(var VendorLedgerEntry: Record "Vendor Ledger Entry"; Vendor: Record Vendor; ReferenceMessage: Boolean)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PostedInvoiceNo: Code[20];
+    begin
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, Vendor."No.");
+        PurchaseHeader.SetHideValidationDialog(true);
+        PurchaseHeader.Validate("Currency Code", Vendor."Currency Code");
+        PurchaseHeader.Validate("Payment Discount %", 0);
+        PurchaseHeader.Validate("Due Date", WorkDate());
+        if ReferenceMessage then
+            PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::"Reference No.")
+        else
+            PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
+        PurchaseHeader.Validate("Payment Message", '268745');
+        PurchaseHeader.Modify(true);
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        FindSuggestionLedgerEntry(VendorLedgerEntry, Vendor."No.", PostedInvoiceNo, VendorLedgerEntry."Document Type"::Invoice);
+        Assert.AreEqual(WorkDate(), VendorLedgerEntry."Planned Payment Date", 'Posting must carry the invoice due date into the replacement planned date.');
+        Assert.AreEqual(0, VendorLedgerEntry."Original Pmt. Disc. Possible", 'The ordinary suggestion fixture must not introduce a payment discount.');
+    end;
+
+    local procedure ConfigureSuggestionDiscounts(var Vendor: Record Vendor)
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        PaymentTerms: Record "Payment Terms";
+    begin
+        LibrarySetupStorage.SaveGeneralLedgerSetup();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup.Validate("Pmt. Disc. Tolerance Warning", true);
+        Evaluate(GeneralLedgerSetup."Payment Discount Grace Period", '<5D>');
+        GeneralLedgerSetup.Modify(true);
+        LibraryERM.CreatePaymentTerms(PaymentTerms);
+        PaymentTerms.Validate("Calc. Pmt. Disc. on Cr. Memos", true);
+        PaymentTerms.Validate("Disreg. Full Payment Discount", true);
+        Evaluate(PaymentTerms."Due Date Calculation", '<1M>');
+        PaymentTerms.Validate("Due Date Calculation");
+        Evaluate(PaymentTerms."Discount Date Calculation", '<5D>');
+        PaymentTerms.Validate("Discount Date Calculation");
+        PaymentTerms.Validate("Discount %", 10);
+        PaymentTerms.Modify(true);
+        Vendor.Validate("Payment Terms Code", PaymentTerms.Code);
+        Vendor."Block Payment Tolerance" := false;
+        Vendor.Modify(true);
+    end;
+
+    local procedure PostSuggestionJournal(var VendorLedgerEntry: Record "Vendor Ledger Entry"; BankAccount: Record "Bank Account"; Vendor: Record Vendor; DocumentType: Enum "Gen. Journal Document Type"; Amount: Decimal)
+    var
+        JournalBatch: Record "Gen. Journal Batch";
+        JournalLine: Record "Gen. Journal Line";
+        DocumentNo: Code[20];
+    begin
+        CreateJournalBatch(JournalBatch, BankAccount."No.", false);
+        LibraryERM.CreateGeneralJnlLine(
+            JournalLine, JournalBatch."Journal Template Name", JournalBatch.Name,
+            DocumentType, JournalLine."Account Type"::Vendor, Vendor."No.", Amount);
+        JournalLine.Validate("Currency Code", Vendor."Currency Code");
+        JournalLine.Validate("Bank Message Type", JournalLine."Bank Message Type"::"Reference No");
+        JournalLine.Validate("Payment Message", '268745');
+        JournalLine.Modify(true);
+        DocumentNo := JournalLine."Document No.";
+        LibraryERM.PostGeneralJnlLine(JournalLine);
+        FindSuggestionLedgerEntry(VendorLedgerEntry, Vendor."No.", DocumentNo, DocumentType);
+    end;
+
+    local procedure FindSuggestionLedgerEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry"; VendorNo: Code[20]; DocumentNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type")
+    begin
+        VendorLedgerEntry.SetRange("Vendor No.", VendorNo);
+        VendorLedgerEntry.SetRange("Document Type", DocumentType);
+        VendorLedgerEntry.SetRange("Document No.", DocumentNo);
+        Assert.AreEqual(1, VendorLedgerEntry.Count(), 'The real posting must create exactly one matching vendor entry.');
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.CalcFields(Amount, "Remaining Amount", "Remaining Amt. (LCY)");
+        Assert.IsTrue(VendorLedgerEntry.Open, 'Suggestion must start from a genuinely open posted invoice or credit memo.');
+        Assert.AreNotEqual(0, VendorLedgerEntry."Remaining Amount", 'Suggestion must not rely on an empty posted invoice.');
+    end;
+
+    local procedure CreateSuggestionDiscountFixture(var BankAccount: Record "Bank Account"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; ToleranceDate: Date)
+    var
+        Vendor: Record Vendor;
+    begin
+        CreateSuggestionSetup(BankAccount, Vendor, '');
+        ConfigureSuggestionDiscounts(Vendor);
+        PostSuggestionJournal(VendorLedgerEntry, BankAccount, Vendor, VendorLedgerEntry."Document Type"::Invoice, -1000);
+        VendorLedgerEntry.Validate("Pmt. Disc. Tolerance Date", ToleranceDate);
+        VendorLedgerEntry.Validate("Pmt. Discount Date", ToleranceDate - 1);
+        VendorLedgerEntry.Modify(true);
+        VerifySuggestionDiscountFixture(VendorLedgerEntry, -1000, -100);
+    end;
+
+    local procedure VerifySuggestionDiscountFixture(VendorLedgerEntry: Record "Vendor Ledger Entry"; ExpectedAmount: Decimal; ExpectedDiscount: Decimal)
+    begin
+        VendorLedgerEntry.CalcFields(Amount, "Remaining Amount");
+        Assert.AreEqual(ExpectedAmount, VendorLedgerEntry.Amount, 'The fixture must preserve the original posted journal amount.');
+        Assert.AreEqual(ExpectedAmount, VendorLedgerEntry."Remaining Amount", 'The invoice and credit memo must not be automatically applied.');
+        Assert.AreEqual(ExpectedDiscount, VendorLedgerEntry."Original Pmt. Disc. Possible", 'The original nonzero ten-percent discount must survive posting.');
+        Assert.AreEqual(ExpectedDiscount, VendorLedgerEntry."Remaining Pmt. Disc. Possible", 'The remaining discount must equal the original before suggestion.');
+        Assert.AreEqual('', VendorLedgerEntry."Currency Code", 'The original discount-suggestion cases use LCY.');
+    end;
+
+    local procedure RunLegacyPaymentSuggestion(BankAccountNo: Code[20]; VendorFilter: Text; CurrencyFilter: Code[10]; LastPaymentDate: Date; FindDiscount: Boolean; FindDiscountTolerance: Boolean)
+    var
+        SuggestPayments: Report "Suggest Bank Payments FI";
+    begin
+        LibraryVariableStorage.Enqueue(FindDiscount);
+        LibraryVariableStorage.Enqueue(FindDiscountTolerance);
+        LibraryVariableStorage.Enqueue(BankAccountNo);
+        LibraryVariableStorage.Enqueue(VendorFilter);
+        LibraryVariableStorage.Enqueue(CurrencyFilter);
+        SuggestPayments.InitializeRequest(LastPaymentDate, FindDiscount, 0);
+        SuggestPayments.UseRequestPage(true);
+        SuggestPayments.RunModal();
+    end;
+
+    local procedure VerifySuggestedPayment(VendorLedgerEntry: Record "Vendor Ledger Entry"; ExpectedAmount: Decimal; ExpectedBankAccountNo: Code[20]; ExpectedDueDate: Date)
+    var
+        ExportedPayment: Record "Ref. Payment - Exported FI";
+    begin
+        ExportedPayment.SetRange("Entry No.", VendorLedgerEntry."Entry No.");
+        Assert.AreEqual(1, ExportedPayment.Count(), 'Exactly one suggestion must select the original posted entry.');
+        ExportedPayment.FindFirst();
+        Assert.AreEqual(VendorLedgerEntry."Vendor No.", ExportedPayment."Vendor No.", 'Suggestion must preserve the posted vendor.');
+        Assert.AreEqual(VendorLedgerEntry."Document No.", ExportedPayment."Document No.", 'Suggestion must preserve the posted document.');
+        Assert.AreEqual(VendorLedgerEntry."Currency Code", ExportedPayment."Currency Code", 'Suggestion must preserve the posted currency.');
+        Assert.AreEqual(ExpectedAmount, ExportedPayment.Amount, 'Suggestion must preserve the original discount policy.');
+        Assert.AreEqual(ExpectedBankAccountNo, ExportedPayment."Payment Account", 'Suggestion must preserve the selected bank or credit-memo blank bank.');
+        Assert.AreEqual(ExpectedDueDate, ExportedPayment."Due Date", 'Suggestion must preserve the original due-date behavior.');
+        Assert.IsFalse(ExportedPayment.Transferred, 'Suggestion must not transfer the payment.');
+        if VendorLedgerEntry."Document Type" = VendorLedgerEntry."Document Type"::Invoice then begin
+            Assert.AreEqual('268745', VendorLedgerEntry."Payment Message", 'Actual invoice posting must retain the nonempty source message.');
+            Assert.AreEqual(VendorLedgerEntry."Bank Message Type", ExportedPayment."Message Type", 'Local suggestion must preserve the posted message type.');
+            Assert.AreEqual(VendorLedgerEntry."Payment Message", ExportedPayment."Invoice Message", 'Local suggestion must preserve the posted first message.');
+            Assert.AreEqual(VendorLedgerEntry."Payment Message 2", ExportedPayment."Invoice Message 2", 'Local suggestion must preserve the posted continuation.');
+        end else
+            Assert.AreEqual(VendorLedgerEntry."External Document No.", ExportedPayment."Invoice Message", 'Credit-memo suggestion must retain its external document message.');
+    end;
+
+    local procedure VerifyNoSuggestionForVendor(VendorNo: Code[20])
+    var
+        ExportedPayment: Record "Ref. Payment - Exported FI";
+    begin
+        ExportedPayment.SetRange("Vendor No.", VendorNo);
+        Assert.IsTrue(ExportedPayment.IsEmpty(), 'The payment-blocked vendor must not have a suggestion.');
     end;
 
     local procedure CreateAlternateForeignVendorBank(var AlternateVendorBankAccount: Record "Vendor Bank Account"; VendorBankAccount: Record "Vendor Bank Account")
@@ -1100,6 +1949,24 @@ codeunit 148239 "Banking FI Flow Tests"
         PaymentFile.Close();
     end;
 
+    local procedure VerifyShortVendorPayload(FileName: Text; VendorName: Text; NamePosition: Integer; NameLength: Integer; LineLength: Integer)
+    var
+        PaymentFile: File;
+        FileLine: Text;
+    begin
+        PaymentFile.TextMode := true;
+        PaymentFile.Open(FileName);
+        Assert.IsTrue(PaymentFile.Read(FileLine) > 0, 'The payment file header must exist.');
+        Assert.AreEqual(LineLength, StrLen(FileLine), 'The header must retain its fixed record length.');
+        Assert.IsTrue(PaymentFile.Read(FileLine) > 0, 'The payment transaction must exist.');
+        Assert.AreEqual(LineLength, StrLen(FileLine), 'The transaction must retain its fixed record length.');
+        Assert.AreEqual(PadStr(VendorName, NameLength), CopyStr(FileLine, NamePosition, NameLength), 'The full short vendor name must be preserved and padded, not truncated.');
+        Assert.IsTrue(PaymentFile.Read(FileLine) > 0, 'The payment file footer must exist.');
+        Assert.AreEqual(LineLength, StrLen(FileLine), 'The footer must retain its fixed record length.');
+        Assert.AreEqual(0, PaymentFile.Read(FileLine), 'The file must contain only one suggested payment.');
+        PaymentFile.Close();
+    end;
+
     local procedure VerifyDomesticPayload(FileName: Text; ExportedPayment: Record "Ref. Payment - Exported FI"; Vendor: Record Vendor)
     var
         PaymentFile: File;
@@ -1255,6 +2122,17 @@ codeunit 148239 "Banking FI Flow Tests"
     begin
         LibrarySetupStorage.Restore();
         UnbindSubscription(LibraryFileMgtHandler);
+    end;
+
+    [RequestPageHandler]
+    procedure SuggestionRequestPage(var RequestPage: TestRequestPage "Suggest Bank Payments FI")
+    begin
+        RequestPage."Find Payment Discounts".SetValue(LibraryVariableStorage.DequeueBoolean());
+        RequestPage.UsePmtDiscTolerance.SetValue(LibraryVariableStorage.DequeueBoolean());
+        RequestPage."Payment Account".SetValue(LibraryVariableStorage.DequeueText());
+        RequestPage.Vendor.SetFilter("No.", LibraryVariableStorage.DequeueText());
+        RequestPage.Vendor.SetFilter("Currency Filter", LibraryVariableStorage.DequeueText());
+        RequestPage.OK().Invoke();
     end;
 
     [RequestPageHandler]
