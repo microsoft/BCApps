@@ -20,7 +20,7 @@ codeunit 13518 "FI Core Feature Management"
 #endif
         VIESDeclarationFeatureIdTok: Label 'FIVATVIESDeclaration', Locked = true, MaxLength = 50;
 
-    procedure IsEnabled(FeatureId: Text[50]) FeatureEnabled: Boolean
+    local procedure IsEnabled(FeatureId: Text[50]) FeatureEnabled: Boolean
     var
         FeatureManagementFacade: Codeunit "Feature Management Facade";
     begin

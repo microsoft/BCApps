@@ -34,7 +34,7 @@ report 13511 "FI G/L Register"
             column(TodayFormatted; Format(Today, 0, 4))
             {
             }
-            column(CompanyName; COMPANYPROPERTY.DisplayName())
+            column(CompanyName; CompanyProperty.DisplayName())
             {
             }
             column(CompanyInfoRegisteredHomeCity; CompanyInfo."Registered Home City")
