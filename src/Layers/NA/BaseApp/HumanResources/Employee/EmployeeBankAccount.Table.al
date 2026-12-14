@@ -91,16 +91,6 @@ table 5227 "Employee Bank Account"
             Caption = 'Payment Method Code';
             ToolTip = 'Specifies the payment method that is used to pay the employee to this bank account.';
             TableRelation = "Payment Method";
-
-            trigger OnValidate()
-            var
-                PaymentMethod: Record "Payment Method";
-            begin
-                if "Payment Method Code" = '' then
-                    exit;
-                PaymentMethod.Get("Payment Method Code");
-                PaymentMethod.CheckAllowEmployeePayments();
-            end;
         }
         field(16; "Use for Electronic Payments"; Boolean)
         {
@@ -148,7 +138,7 @@ table 5227 "Employee Bank Account"
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
     begin
         EmployeeLedgerEntry.SetRange("Employee No.", "Employee No.");
-        EmployeeLedgerEntry.SetRange("Employee Bank Account Code", Code);
+        EmployeeLedgerEntry.SetRange("Recipient Bank Account", Code);
         EmployeeLedgerEntry.SetRange(Open, true);
         OnDeleteOnAfterSetFilters(Rec, EmployeeLedgerEntry);
         if not EmployeeLedgerEntry.IsEmpty() then
