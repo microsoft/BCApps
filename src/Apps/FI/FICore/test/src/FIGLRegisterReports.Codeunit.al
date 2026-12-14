@@ -16,6 +16,10 @@ using Microsoft.Finance.VAT.Reporting;
 #endif
 using Microsoft.Foundation.Company;
 using Microsoft.RoleCenters;
+#if not CLEAN30
+using System.Environment.Configuration;
+using System.Upgrade;
+#endif
 using System.Utilities;
 
 codeunit 148174 "FI G/L Register Reports"
@@ -320,6 +324,55 @@ codeunit 148174 "FI G/L Register Reports"
     end;
 
 #if not CLEAN30
+    [Test]
+    procedure FeatureUpdateIsIdempotentAndPreservesData()
+    var
+        GLEntry: Record "G/L Entry";
+        CompanyInformation: Record "Company Information";
+        OriginalCompanyInformation: Record "Company Information";
+        FeatureDataUpdateStatus: Record "Feature Data Update Status";
+        FeatureManagementFacade: Codeunit "Feature Management Facade";
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
+        FICoreUpgradeTags: Codeunit "FI Core Upgrade Tags";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        FeatureDataUpdate: Interface "Feature Data Update";
+        EntryCount: Integer;
+        DebitAmount: Decimal;
+        CreditAmount: Decimal;
+    begin
+        // [SCENARIO] The registered report-only feature update is repeatable and changes no business data.
+        CompanyInformation.Get();
+        OriginalCompanyInformation := CompanyInformation;
+        EntryCount := GLEntry.Count();
+        GLEntry.CalcSums("Debit Amount", "Credit Amount");
+        DebitAmount := GLEntry."Debit Amount";
+        CreditAmount := GLEntry."Credit Amount";
+        FeatureDataUpdateStatus."Feature Key" := FICoreFeatureManagement.GetGLRegisterFeatureKey();
+        Assert.IsTrue(FeatureManagementFacade.GetImplementation(FeatureDataUpdateStatus), 'Feature Management must resolve the G/L register update implementation.');
+#pragma warning disable AL0432
+        FeatureDataUpdate := Enum::"Feature To Update"::FIGLRegister;
+#pragma warning restore AL0432
+        Assert.AreEqual(
+            not UpgradeTag.HasUpgradeTag(FICoreUpgradeTags.GetGLRegisterUpgradeTag()),
+            FeatureDataUpdate.IsDataUpdateRequired(), 'Only a missing upgrade tag requires the report feature update.');
+
+        FeatureDataUpdate.ReviewData();
+        FeatureDataUpdate.UpdateData(FeatureDataUpdateStatus);
+        FeatureDataUpdate.AfterUpdate(FeatureDataUpdateStatus);
+        FeatureDataUpdate.UpdateData(FeatureDataUpdateStatus);
+        FeatureDataUpdate.AfterUpdate(FeatureDataUpdateStatus);
+
+        Assert.IsTrue(UpgradeTag.HasUpgradeTag(FICoreUpgradeTags.GetGLRegisterUpgradeTag()), 'The feature update must record its upgrade tag.');
+        Assert.IsFalse(FeatureDataUpdate.IsDataUpdateRequired(), 'A completed feature update must not be required again.');
+        Assert.AreEqual(EntryCount, GLEntry.Count(), 'The report feature update must not add or delete ledger entries.');
+        GLEntry.CalcSums("Debit Amount", "Credit Amount");
+        Assert.AreEqual(DebitAmount, GLEntry."Debit Amount", 'The report feature update must preserve ledger debits.');
+        Assert.AreEqual(CreditAmount, GLEntry."Credit Amount", 'The report feature update must preserve ledger credits.');
+        CompanyInformation.Get();
+        Assert.AreEqual(OriginalCompanyInformation."Business Identity Code", CompanyInformation."Business Identity Code", 'The report feature update must preserve the business identity code.');
+        Assert.AreEqual(OriginalCompanyInformation."Registered Home City", CompanyInformation."Registered Home City", 'The report feature update must preserve the registered home city.');
+    end;
+
     [Test]
     procedure FeatureOverridesRemainIndependent()
     var
