@@ -25,7 +25,7 @@ table 4325 "SOA Setup"
             DataClassification = SystemMetadata;
             AutoIncrement = true;
         }
-#if not CLEANSCHEMA28
+#if not CLEANSCHEMA31
         field(2; "Agent User Security ID"; Guid)
         {
             DataClassification = SystemMetadata;
@@ -37,8 +37,8 @@ table 4325 "SOA Setup"
             ObsoleteState = Removed;
             ObsoleteTag = '31.0';
 #endif
-#endif
         }
+#endif
         field(3; "Email Account ID"; Guid)
         {
             DataClassification = SystemMetadata;
@@ -221,6 +221,12 @@ table 4325 "SOA Setup"
         {
             Caption = 'Initials';
             ToolTip = 'Specifies the initials for the sales order agent instance.';
+            DataClassification = SystemMetadata;
+        }
+        field(36; "Use Business IQ"; Boolean)
+        {
+            Caption = 'Use Business Skills';
+            ToolTip = 'Specifies whether the agent uses Business Skills instead of the standard Sales Order Agent instructions.';
             DataClassification = SystemMetadata;
         }
         field(50; "User Security ID"; Guid)

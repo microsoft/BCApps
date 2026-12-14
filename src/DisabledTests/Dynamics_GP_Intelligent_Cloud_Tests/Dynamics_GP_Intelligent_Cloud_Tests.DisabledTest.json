@@ -2,31 +2,37 @@
   {
     "codeunitId": 139681,
     "codeunitName": "GP Settings Tests",
-    "method": "TestPopulateCombineStagingLogicPayablesModuleDisabled"
+    "method": "TestPopulateCombineStagingLogicPayablesModuleDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139681,
     "codeunitName": "GP Settings Tests",
-    "method": "TestPopulateCombineStagingLogicPayablesModuleEnabledMasterDataOnlyDisabled"
+    "method": "TestPopulateCombineStagingLogicPayablesModuleEnabledMasterDataOnlyDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139681,
     "codeunitName": "GP Settings Tests",
-    "method": "TestPopulateCombineStagingLogicPayablesModuleEnabledMasterDataOnlyEnabled"
+    "method": "TestPopulateCombineStagingLogicPayablesModuleEnabledMasterDataOnlyEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139681,
     "codeunitName": "GP Settings Tests",
-    "method": "TestPopulateCombineStagingLogicReceivablesModuleDisabled"
+    "method": "TestPopulateCombineStagingLogicReceivablesModuleDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139681,
     "codeunitName": "GP Settings Tests",
-    "method": "TestPopulateCombineStagingLogicReceivablesModuleEnabledMasterDataOnlyDisabled"
+    "method": "TestPopulateCombineStagingLogicReceivablesModuleEnabledMasterDataOnlyDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139681,
     "codeunitName": "GP Settings Tests",
-    "method": "TestPopulateCombineStagingLogicReceivablesModuleEnabledMasterDataOnlyEnabled"
+    "method": "TestPopulateCombineStagingLogicReceivablesModuleEnabledMasterDataOnlyEnabled",
+    "scope": "BCApps"
   }
 ]

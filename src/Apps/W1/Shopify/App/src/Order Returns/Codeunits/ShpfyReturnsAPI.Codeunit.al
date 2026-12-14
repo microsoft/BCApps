@@ -35,6 +35,20 @@ codeunit 30250 "Shpfy Returns API"
         end;
     end;
 
+    /// <summary>
+    /// Unverified POS returns are refunded to a gift card exchange line that no Shopify refund offsets, so that gift card is invoiced.
+    /// </summary>
+    internal procedure IsUnverifiedReturnGiftCard(ReturnId: BigInteger; IsGiftCard: Boolean): Boolean
+    var
+        ReturnLine: Record "Shpfy Return Line";
+    begin
+        if not IsGiftCard then
+            exit(false);
+        ReturnLine.SetRange("Return Id", ReturnId);
+        ReturnLine.SetRange(Type, ReturnLine.Type::Unverified);
+        exit(not ReturnLine.IsEmpty());
+    end;
+
     local procedure GetReturn(ReturnId: BigInteger)
     var
         GraphQLType: Enum "Shpfy GraphQL Type";
@@ -74,6 +88,8 @@ codeunit 30250 "Shpfy Returns API"
         HeaderParameters: Dictionary of [Text, Text];
         JResponse: JsonToken;
         JReturn: JsonObject;
+        JReturnShippingFees: JsonArray;
+        JReturnShippingFee: JsonToken;
     begin
         HeaderParameters.Add('ReturnId', Format(ReturnId));
         JResponse := CommunicationMgt.ExecuteGraphQL("Shpfy GraphQL Type"::Returns_GetReturnHeader, HeaderParameters);
@@ -87,6 +103,13 @@ codeunit 30250 "Shpfy Returns API"
         ReturnHeader.Status := ReturnEnumConvertor.ConvertToReturnStatus(JsonHelper.GetValueAsText(JReturn, 'status'));
         ReturnHeader."Decline Reason" := ReturnEnumConvertor.ConvertToReturnDeclineReason(JsonHelper.GetValueAsText(JReturn, 'decilne.reason'));
         ReturnHeader.SetDeclineNote(JsonHelper.GetValueAsText(JReturn, 'decilne.note'));
+        ReturnHeader."Return Shipping Fee Amount" := 0;
+        ReturnHeader."Pres. Return Shipping Fee Amt." := 0;
+        JReturnShippingFees := JsonHelper.GetJsonArray(JReturn, 'returnShippingFees');
+        foreach JReturnShippingFee in JReturnShippingFees do begin
+            ReturnHeader."Return Shipping Fee Amount" += JsonHelper.GetValueAsDecimal(JReturnShippingFee, 'amountSet.shopMoney.amount');
+            ReturnHeader."Pres. Return Shipping Fee Amt." += JsonHelper.GetValueAsDecimal(JReturnShippingFee, 'amountSet.presentmentMoney.amount');
+        end;
         ReturnHeaderRecordRef.GetTable(ReturnHeader);
         JsonHelper.GetValueIntoField(JReturn, 'name', ReturnHeaderRecordRef, ReturnHeader.FieldNo("Return No."));
         JsonHelper.GetValueIntoField(JReturn, 'totalQuantity', ReturnHeaderRecordRef, ReturnHeader.FieldNo("Total Quantity"));
@@ -221,6 +244,8 @@ codeunit 30250 "Shpfy Returns API"
         JsonHelper.GetValueIntoField(JLine, 'totalWeight.value', ReturnLineRecordRef, ReturnLine.FieldNo(Weight));
         JsonHelper.GetValueIntoField(JLine, 'withCodeDiscountedTotalPriceSet.shopMoney.amount', ReturnLineRecordRef, ReturnLine.FieldNo("Discounted Total Amount"));
         JsonHelper.GetValueIntoField(JLine, 'withCodeDiscountedTotalPriceSet.presentmentMoney.amount', ReturnLineRecordRef, ReturnLine.FieldNo("Presentment Disc. Total Amt."));
+        JsonHelper.GetValueIntoField(JLine, 'restockingFee.amountSet.shopMoney.amount', ReturnLineRecordRef, ReturnLine.FieldNo("Restocking Fee Amount"));
+        JsonHelper.GetValueIntoField(JLine, 'restockingFee.amountSet.presentmentMoney.amount', ReturnLineRecordRef, ReturnLine.FieldNo("Pres. Restocking Fee Amount"));
         ReturnLineRecordRef.Modify();
         ReturnLineRecordRef.Close();
         DataCapture.Add(Database::"Shpfy Return Line", ReturnLine.SystemId, JLine);
