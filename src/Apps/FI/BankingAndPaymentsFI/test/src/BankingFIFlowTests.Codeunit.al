@@ -7,6 +7,7 @@ namespace Microsoft.Bank.Payment;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Reports;
 using Microsoft.Bank.Setup;
+using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
@@ -20,6 +21,7 @@ using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.Receivables;
+using Microsoft.Sales.Setup;
 using System.Environment.Configuration;
 using System.IO;
 
@@ -40,6 +42,7 @@ codeunit 148239 "Banking FI Flow Tests"
         LibraryFileMgtHandler: Codeunit "Library - File Mgt Handler";
         FileManagement: Codeunit "File Management";
         Payments: Codeunit "Ref. Payment Management FI";
+        MultipleInvoicesErr: Label 'When applying one payment to multiple invoices the system does not support disregarding of payment discount at full payment.';
 
     [Test]
     [HandlerFunctions('ImportRequestPage')]
@@ -1040,6 +1043,247 @@ codeunit 148239 "Banking FI Flow Tests"
         ReleaseSubscriptions();
     end;
 
+    [Test]
+    procedure DisregardDiscountAtFullPaymentBeforeDiscountDate()
+    var
+        InvoiceEntry: Record "Cust. Ledger Entry";
+        PaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original FCY payment "P" closes invoice "I" on its discount date when discount is disregarded.
+        Initialize();
+
+        // [GIVEN] Invoice "I" and full payment "P" are posted separately in FCY.
+        CreatePostedDiscountInvoice(InvoiceEntry, true);
+        PostDiscountPayment(PaymentEntry, InvoiceEntry, 1, InvoiceEntry."Pmt. Discount Date");
+        PreparePostedDiscountApplication(PaymentEntry, InvoiceEntry);
+        Commit();
+
+        // [WHEN] The real posted-ledger application applies "P" to "I".
+        LibraryERM.PostCustLedgerApplication(PaymentEntry);
+
+        // [THEN] Both entries close without a remaining payment balance.
+        VerifyPostedDiscountApplication(InvoiceEntry, PaymentEntry, false);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure DisregardDiscountAtFullPaymentBeforeDiscountToleranceDate()
+    var
+        InvoiceEntry: Record "Cust. Ledger Entry";
+        PaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original FCY application disregards the discount within the grace period.
+        Initialize();
+
+        // [GIVEN] Full payment "P" is posted one day after invoice "I" discount date.
+        CreatePostedDiscountInvoice(InvoiceEntry, true);
+        PostDiscountPayment(PaymentEntry, InvoiceEntry, 1, InvoiceEntry."Pmt. Discount Date" + 1);
+        PreparePostedDiscountApplication(PaymentEntry, InvoiceEntry);
+        Commit();
+
+        // [WHEN] The separately posted FCY entries are applied.
+        LibraryERM.PostCustLedgerApplication(PaymentEntry);
+
+        // [THEN] Both "I" and "P" close without a remaining payment balance.
+        VerifyPostedDiscountApplication(InvoiceEntry, PaymentEntry, false);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure DisregardDiscountAtFullPaymentAfterDiscountToleranceDate()
+    var
+        InvoiceEntry: Record "Cust. Ledger Entry";
+        PaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original full FCY application after tolerance closes both entries with disregard enabled.
+        Initialize();
+
+        // [GIVEN] Full payment "P" is posted on invoice "I" due date, after discount tolerance.
+        CreatePostedDiscountInvoice(InvoiceEntry, true);
+        PostDiscountPayment(PaymentEntry, InvoiceEntry, 1, InvoiceEntry."Due Date");
+        PreparePostedDiscountApplication(PaymentEntry, InvoiceEntry);
+        Commit();
+
+        // [WHEN] The separately posted FCY entries are applied.
+        LibraryERM.PostCustLedgerApplication(PaymentEntry);
+
+        // [THEN] Both "I" and "P" close without a remaining payment balance.
+        VerifyPostedDiscountApplication(InvoiceEntry, PaymentEntry, false);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure DisregardDiscountAtFullMultipleInvoicesBeforeDiscountDate()
+    var
+        FirstInvoiceEntry: Record "Cust. Ledger Entry";
+        SecondInvoiceEntry: Record "Cust. Ledger Entry";
+        PaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original FCY application rejects disregarding the discount for one payment and two invoices.
+        Initialize();
+
+        // [GIVEN] Two posted invoices "I1"/"I2" are selected against their full combined FCY payment "P".
+        CreatePostedDiscountInvoice(FirstInvoiceEntry, true);
+        PostDiscountCustomerEntry(
+            SecondInvoiceEntry, FirstInvoiceEntry."Customer No.", FirstInvoiceEntry."Currency Code",
+            SecondInvoiceEntry."Document Type"::Invoice, FirstInvoiceEntry.Amount, FirstInvoiceEntry."Posting Date");
+        PostDiscountPayment(PaymentEntry, FirstInvoiceEntry, 2, FirstInvoiceEntry."Pmt. Discount Date");
+        PreparePostedDiscountApplication(PaymentEntry, FirstInvoiceEntry);
+        AddPostedDiscountApplication(SecondInvoiceEntry);
+        Commit();
+
+        // [WHEN] The real posted-ledger application tries to apply "P" to both invoices.
+        asserterror LibraryERM.PostCustLedgerApplication(PaymentEntry);
+
+        // [THEN] The original business error is raised without applying the posted balances.
+        Assert.ExpectedError(MultipleInvoicesErr);
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyUnappliedDiscountEntry(FirstInvoiceEntry);
+        VerifyUnappliedDiscountEntry(SecondInvoiceEntry);
+        VerifyUnappliedDiscountEntry(PaymentEntry);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure DisregardDiscountAtFullMultiplePaymentsBeforeDiscountDate()
+    var
+        InvoiceEntry: Record "Cust. Ledger Entry";
+        FirstPaymentEntry: Record "Cust. Ledger Entry";
+        SecondPaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original two separately posted FCY half-payments close one invoice with disregard enabled.
+        Initialize();
+
+        // [GIVEN] Invoice "I" and two half-payments "P1"/"P2" are posted separately in FCY.
+        CreatePostedDiscountInvoice(InvoiceEntry, true);
+        PostDiscountPayment(FirstPaymentEntry, InvoiceEntry, 0.5, InvoiceEntry."Pmt. Discount Date");
+        PostDiscountPayment(SecondPaymentEntry, InvoiceEntry, 0.5, InvoiceEntry."Pmt. Discount Date");
+        PreparePostedDiscountApplication(FirstPaymentEntry, InvoiceEntry);
+        Commit();
+
+        // [WHEN] "P1" and then "P2" are applied to the same original invoice.
+        LibraryERM.PostCustLedgerApplication(FirstPaymentEntry);
+        PreparePostedDiscountApplication(SecondPaymentEntry, InvoiceEntry);
+        Commit();
+        LibraryERM.PostCustLedgerApplication(SecondPaymentEntry);
+
+        // [THEN] "I" and both payments close with their original applied-amount relationships.
+        VerifyClosedDiscountInvoice(InvoiceEntry);
+        VerifyAppliedDiscountPayment(FirstPaymentEntry, FirstPaymentEntry.Amount, false);
+        VerifyAppliedDiscountPayment(SecondPaymentEntry, SecondPaymentEntry.Amount, false);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure DisregardDiscountWhenPaymentIsLargerThatInvoiceAmountBeforeDiscountDate()
+    var
+        InvoiceEntry: Record "Cust. Ledger Entry";
+        PaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original FCY overpayment closes the invoice but retains the unapplied payment balance.
+        Initialize();
+
+        // [GIVEN] Payment "P" is twice invoice "I" amount with disregard enabled.
+        CreatePostedDiscountInvoice(InvoiceEntry, true);
+        PostDiscountPayment(PaymentEntry, InvoiceEntry, 2, InvoiceEntry."Pmt. Discount Date");
+        PreparePostedDiscountApplication(PaymentEntry, InvoiceEntry);
+        Commit();
+
+        // [WHEN] The separately posted FCY payment is applied to "I".
+        LibraryERM.PostCustLedgerApplication(PaymentEntry);
+
+        // [THEN] "I" closes while "P" retains the original overpayment residual.
+        VerifyPostedDiscountApplication(InvoiceEntry, PaymentEntry, true);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure FullPaymentBeforeDiscountDate()
+    var
+        InvoiceEntry: Record "Cust. Ledger Entry";
+        PaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original full FCY application on the discount date retains a residual when disregard is disabled.
+        Initialize();
+
+        // [GIVEN] Invoice "I" and full payment "P" are posted with disregard disabled.
+        CreatePostedDiscountInvoice(InvoiceEntry, false);
+        PostDiscountPayment(PaymentEntry, InvoiceEntry, 1, InvoiceEntry."Pmt. Discount Date");
+        PreparePostedDiscountApplication(PaymentEntry, InvoiceEntry);
+        Commit();
+
+        // [WHEN] The real posted-ledger application applies "P" to "I".
+        LibraryERM.PostCustLedgerApplication(PaymentEntry);
+
+        // [THEN] "I" closes but the original discount-related payment residual remains open.
+        VerifyPostedDiscountApplication(InvoiceEntry, PaymentEntry, true);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure FullPaymentBeforeDiscountToleranceDate()
+    var
+        InvoiceEntry: Record "Cust. Ledger Entry";
+        PaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original full FCY application within grace retains a residual with disregard disabled.
+        Initialize();
+
+        // [GIVEN] Full payment "P" is posted one day after invoice "I" discount date.
+        CreatePostedDiscountInvoice(InvoiceEntry, false);
+        PostDiscountPayment(PaymentEntry, InvoiceEntry, 1, InvoiceEntry."Pmt. Discount Date" + 1);
+        PreparePostedDiscountApplication(PaymentEntry, InvoiceEntry);
+        Commit();
+
+        // [WHEN] The separately posted FCY entries are applied within tolerance.
+        LibraryERM.PostCustLedgerApplication(PaymentEntry);
+
+        // [THEN] "I" closes but the original discount-related payment residual remains open.
+        VerifyPostedDiscountApplication(InvoiceEntry, PaymentEntry, true);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure FullPaymentAfterDiscountToleranceDate()
+    var
+        InvoiceEntry: Record "Cust. Ledger Entry";
+        PaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original full FCY application after tolerance closes both entries with disregard disabled.
+        Initialize();
+
+        // [GIVEN] Full payment "P" is posted on invoice "I" due date, after tolerance.
+        CreatePostedDiscountInvoice(InvoiceEntry, false);
+        PostDiscountPayment(PaymentEntry, InvoiceEntry, 1, InvoiceEntry."Due Date");
+        PreparePostedDiscountApplication(PaymentEntry, InvoiceEntry);
+        Commit();
+
+        // [WHEN] The separately posted FCY entries are applied.
+        LibraryERM.PostCustLedgerApplication(PaymentEntry);
+
+        // [THEN] Both "I" and "P" close without a remaining payment balance.
+        VerifyPostedDiscountApplication(InvoiceEntry, PaymentEntry, false);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
     local procedure Initialize()
     var
         ImportedPayment: Record "Ref. Payment - Imported FI";
@@ -1124,6 +1368,190 @@ codeunit 148239 "Banking FI Flow Tests"
         Assert.AreEqual(DisregardDiscount, CustomerLedgerEntry."Disreg. Full Payment Discount", 'Posting must copy the new payment-terms field.');
         Assert.AreEqual(40, CustomerLedgerEntry."Remaining Pmt. Disc. Possible", 'The posted invoice must have a nonzero discount.');
         Assert.IsTrue(CustomerLedgerEntry."Pmt. Disc. Tolerance Date" >= CustomerLedgerEntry."Posting Date", 'The invoice must qualify for an on-time full-payment discount check.');
+    end;
+
+    local procedure CreatePostedDiscountInvoice(var InvoiceEntry: Record "Cust. Ledger Entry"; DisregardDiscount: Boolean)
+    var
+        Customer: Record Customer;
+        Currency: Record Currency;
+        PaymentTerms: Record "Payment Terms";
+        CustomerPostingGroup: Record "Customer Posting Group";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SalesSetup: Record "Sales & Receivables Setup";
+    begin
+        LibrarySetupStorage.SaveGeneralLedgerSetup();
+        LibrarySetupStorage.SaveSalesSetup();
+        Currency.Get(LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5));
+        // The original tolerance report declined rewriting existing open entries; only setup is required here.
+        Currency.Validate("Payment Tolerance %", 1);
+        Currency.Validate("Max. Payment Tolerance Amount", 1);
+        Currency.Modify(true);
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup.Validate("Payment Tolerance %", 1);
+        GeneralLedgerSetup.Validate("Max. Payment Tolerance Amount", 1);
+        GeneralLedgerSetup.Validate("Payment Tolerance Posting", GeneralLedgerSetup."Payment Tolerance Posting"::"Payment Tolerance Accounts");
+        GeneralLedgerSetup.Validate("Pmt. Disc. Tolerance Posting", GeneralLedgerSetup."Pmt. Disc. Tolerance Posting"::"Payment Tolerance Accounts");
+        GeneralLedgerSetup.Validate("Payment Tolerance Warning", true);
+        GeneralLedgerSetup.Validate("Pmt. Disc. Tolerance Warning", false);
+        Evaluate(GeneralLedgerSetup."Payment Discount Grace Period", '<5D>');
+        GeneralLedgerSetup.Validate("Allow Posting From", 0D);
+        GeneralLedgerSetup.Validate("Allow Posting To", 0D);
+        GeneralLedgerSetup.Validate("Journal Templ. Name Mandatory", false);
+        GeneralLedgerSetup."Additional Reporting Currency" := Currency.Code;
+        GeneralLedgerSetup.Modify(true);
+        SalesSetup.Get();
+        SalesSetup.Validate("Appln. between Currencies", SalesSetup."Appln. between Currencies"::All);
+        SalesSetup.Validate("Credit Warnings", SalesSetup."Credit Warnings"::"No Warning");
+        SalesSetup.Modify(true);
+        LibraryERM.CreatePaymentTerms(PaymentTerms);
+        Evaluate(PaymentTerms."Due Date Calculation", '<1M>');
+        PaymentTerms.Validate("Due Date Calculation");
+        Evaluate(PaymentTerms."Discount Date Calculation", '<5D>');
+        PaymentTerms.Validate("Discount Date Calculation");
+        PaymentTerms.Validate("Discount %", 2);
+        PaymentTerms.Validate("Calc. Pmt. Disc. on Cr. Memos", true);
+        PaymentTerms.Validate("Disreg. Full Payment Discount", DisregardDiscount);
+        PaymentTerms.Modify(true);
+        LibrarySales.CreateCustomer(Customer);
+        LibrarySales.CreateCustomerPostingGroup(CustomerPostingGroup);
+        Customer.Validate("Customer Posting Group", CustomerPostingGroup.Code);
+        Customer.Validate("Currency Code", '');
+        Customer.Validate("Payment Terms Code", PaymentTerms.Code);
+        Customer.Validate("Payment Method Code", '');
+        Customer.Validate("Application Method", Customer."Application Method"::Manual);
+        Customer.Validate("Block Payment Tolerance", false);
+        Customer.Modify(true);
+        PostDiscountCustomerEntry(
+            InvoiceEntry, Customer."No.", Currency.Code, InvoiceEntry."Document Type"::Invoice, 1000, WorkDate());
+        VerifyPostedDiscountFixture(InvoiceEntry, DisregardDiscount);
+    end;
+
+    local procedure PostDiscountCustomerEntry(var CustomerLedgerEntry: Record "Cust. Ledger Entry"; CustomerNo: Code[20]; CurrencyCode: Code[10]; DocumentType: Enum "Gen. Journal Document Type"; Amount: Decimal; PostingDate: Date)
+    var
+        JournalTemplate: Record "Gen. Journal Template";
+        JournalBatch: Record "Gen. Journal Batch";
+        JournalLine: Record "Gen. Journal Line";
+        DocumentNo: Code[20];
+    begin
+        LibraryERM.CreateGenJournalTemplate(JournalTemplate);
+        LibraryERM.CreateGenJournalBatch(JournalBatch, JournalTemplate.Name);
+        JournalBatch.Validate("No. Series", LibraryERM.CreateNoSeriesCode());
+        JournalBatch.Modify(true);
+        LibraryERM.CreateGeneralJnlLine(
+            JournalLine, JournalTemplate.Name, JournalBatch.Name,
+            DocumentType, JournalLine."Account Type"::Customer, CustomerNo, Amount);
+        JournalLine.Validate("Currency Code", CurrencyCode);
+        JournalLine.Validate("Posting Date", PostingDate);
+        JournalLine.Validate("Bal. Account Type", JournalLine."Bal. Account Type"::"G/L Account");
+        JournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNo());
+        JournalLine.Modify(true);
+        DocumentNo := JournalLine."Document No.";
+        LibraryERM.PostGeneralJnlLine(JournalLine);
+        CustomerLedgerEntry.SetRange("Customer No.", CustomerNo);
+        CustomerLedgerEntry.SetRange("Document Type", DocumentType);
+        CustomerLedgerEntry.SetRange("Document No.", DocumentNo);
+        Assert.AreEqual(1, CustomerLedgerEntry.Count(), 'Real posting must create exactly one original customer entry.');
+        CustomerLedgerEntry.FindFirst();
+        VerifyPostedDiscountEntry(CustomerLedgerEntry, CurrencyCode, Amount, PostingDate);
+        CustomerLedgerEntry.CalcFields(Amount, "Remaining Amount");
+    end;
+
+    local procedure PostDiscountPayment(var PaymentEntry: Record "Cust. Ledger Entry"; InvoiceEntry: Record "Cust. Ledger Entry"; InvoiceMultiple: Decimal; PostingDate: Date)
+    begin
+        PostDiscountCustomerEntry(
+            PaymentEntry, InvoiceEntry."Customer No.", InvoiceEntry."Currency Code",
+            PaymentEntry."Document Type"::Payment, -InvoiceEntry.Amount * InvoiceMultiple, PostingDate);
+    end;
+
+    local procedure VerifyPostedDiscountEntry(CustomerLedgerEntry: Record "Cust. Ledger Entry"; CurrencyCode: Code[10]; ExpectedAmount: Decimal; PostingDate: Date)
+    begin
+        CustomerLedgerEntry.CalcFields(Amount, "Remaining Amount");
+        Assert.AreNotEqual('', CurrencyCode, 'The original posted-ledger cases must exercise FCY, not the existing LCY fixture.');
+        Assert.AreEqual(CurrencyCode, CustomerLedgerEntry."Currency Code", 'Posting must preserve the original FCY.');
+        Assert.AreEqual(ExpectedAmount, CustomerLedgerEntry.Amount, 'Posting must preserve the original journal amount.');
+        Assert.AreEqual(ExpectedAmount, CustomerLedgerEntry."Remaining Amount", 'Invoice and payment must remain unapplied after their separate postings.');
+        Assert.AreEqual(PostingDate, CustomerLedgerEntry."Posting Date", 'Posting must preserve the original discount/tolerance boundary date.');
+        Assert.IsTrue(CustomerLedgerEntry.Open, 'Application must start from a genuinely open posted entry.');
+    end;
+
+    local procedure VerifyPostedDiscountFixture(InvoiceEntry: Record "Cust. Ledger Entry"; DisregardDiscount: Boolean)
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        GeneralLedgerSetup.Get();
+        Assert.AreEqual(InvoiceEntry."Currency Code", GeneralLedgerSetup."Additional Reporting Currency", 'The original additional-reporting currency precondition must be retained.');
+        Assert.AreEqual(DisregardDiscount, InvoiceEntry."Disreg. Full Payment Discount", 'Actual posting must copy the selected replacement payment-terms flag.');
+        Assert.AreEqual(20, InvoiceEntry."Original Pmt. Disc. Possible", 'The original scenario must start from a nonzero posted discount.');
+        Assert.AreEqual(20, InvoiceEntry."Remaining Pmt. Disc. Possible", 'The discount must remain available before the separately posted application.');
+        Assert.AreEqual(WorkDate() + 5, InvoiceEntry."Pmt. Discount Date", 'The original discount boundary must be nonzero and later than the invoice.');
+        Assert.AreEqual(WorkDate() + 10, InvoiceEntry."Pmt. Disc. Tolerance Date", 'The within-grace payment must be inside the actual posted tolerance date.');
+        Assert.IsTrue(InvoiceEntry."Due Date" > InvoiceEntry."Pmt. Disc. Tolerance Date", 'The original due-date case must be strictly after tolerance.');
+    end;
+
+    local procedure PreparePostedDiscountApplication(var PaymentEntry: Record "Cust. Ledger Entry"; InvoiceEntry: Record "Cust. Ledger Entry")
+    begin
+        PaymentEntry.Get(PaymentEntry."Entry No.");
+        PaymentEntry.CalcFields(Amount, "Remaining Amount");
+        LibraryERM.SetApplyCustomerEntry(PaymentEntry, PaymentEntry."Remaining Amount");
+        AddPostedDiscountApplication(InvoiceEntry);
+    end;
+
+    local procedure AddPostedDiscountApplication(InvoiceEntry: Record "Cust. Ledger Entry")
+    begin
+        InvoiceEntry.Get(InvoiceEntry."Entry No.");
+        InvoiceEntry.SetRecFilter();
+        InvoiceEntry.CalcFields("Remaining Amount");
+        InvoiceEntry.Validate("Amount to Apply", InvoiceEntry."Remaining Amount");
+        InvoiceEntry.Modify(true);
+        LibraryERM.SetAppliestoIdCustomer(InvoiceEntry);
+    end;
+
+    local procedure VerifyPostedDiscountApplication(InvoiceEntry: Record "Cust. Ledger Entry"; PaymentEntry: Record "Cust. Ledger Entry"; PaymentRemainsOpen: Boolean)
+    begin
+        VerifyClosedDiscountInvoice(InvoiceEntry);
+        VerifyAppliedDiscountPayment(PaymentEntry, -InvoiceEntry.Amount, PaymentRemainsOpen);
+    end;
+
+    local procedure VerifyClosedDiscountInvoice(OriginalInvoice: Record "Cust. Ledger Entry")
+    var
+        InvoiceEntry: Record "Cust. Ledger Entry";
+    begin
+        InvoiceEntry.Get(OriginalInvoice."Entry No.");
+        InvoiceEntry.CalcFields("Remaining Amount");
+        Assert.AreEqual(OriginalInvoice."Currency Code", InvoiceEntry."Currency Code", 'Application must preserve the original invoice currency.');
+        Assert.AreEqual(OriginalInvoice."Original Pmt. Disc. Possible", InvoiceEntry."Original Pmt. Disc. Possible", 'Application must retain the original nonzero discount history.');
+        Assert.AreNotEqual(0, InvoiceEntry."Original Pmt. Disc. Possible", 'The old nonzero original-discount assertion must not become vacuous.');
+        Assert.IsFalse(InvoiceEntry.Open, 'The original FCY application must close the invoice.');
+        Assert.AreEqual(0, InvoiceEntry."Remaining Amount", 'The closed invoice must not retain an unpaid balance.');
+    end;
+
+    local procedure VerifyAppliedDiscountPayment(OriginalPayment: Record "Cust. Ledger Entry"; OriginalAppliedAmount: Decimal; PaymentRemainsOpen: Boolean)
+    var
+        PaymentEntry: Record "Cust. Ledger Entry";
+    begin
+        PaymentEntry.Get(OriginalPayment."Entry No.");
+        PaymentEntry.CalcFields(Amount, "Remaining Amount");
+        Assert.AreEqual(OriginalPayment."Currency Code", PaymentEntry."Currency Code", 'Application must preserve the original payment currency.');
+        Assert.AreEqual(0, PaymentEntry."Remaining Pmt. Disc. Possible", 'The applied payment must not retain a possible discount.');
+        Assert.AreEqual(PaymentRemainsOpen, PaymentEntry.Open, 'The payment open state must match the original policy/date scenario.');
+        Assert.AreEqual(PaymentEntry.Amount - OriginalAppliedAmount, PaymentEntry."Remaining Amount", 'Preserve the original posted-ledger amount relationship, including discount entries.');
+        Assert.AreNotEqual(PaymentEntry.Amount, PaymentEntry."Remaining Amount", 'The separately posted payment must actually have been applied.');
+        if PaymentRemainsOpen then
+            Assert.AreNotEqual(0, PaymentEntry."Remaining Amount", 'The original residual payment must remain nonzero.')
+        else
+            Assert.AreEqual(0, PaymentEntry."Remaining Amount", 'The original closed payment must have no residual balance.');
+    end;
+
+    local procedure VerifyUnappliedDiscountEntry(OriginalEntry: Record "Cust. Ledger Entry")
+    var
+        CustomerLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        CustomerLedgerEntry.Get(OriginalEntry."Entry No.");
+        CustomerLedgerEntry.CalcFields(Amount, "Remaining Amount");
+        Assert.IsTrue(CustomerLedgerEntry.Open, 'Rejected multi-invoice application must not close a source entry.');
+        Assert.AreEqual(OriginalEntry.Amount, CustomerLedgerEntry.Amount, 'Rejected application must not change the original posted amount.');
+        Assert.AreEqual(OriginalEntry.Amount, CustomerLedgerEntry."Remaining Amount", 'Rejected application must not apply any original balance.');
+        Assert.AreEqual(OriginalEntry."Original Pmt. Disc. Possible", CustomerLedgerEntry."Original Pmt. Disc. Possible", 'Rejected application must preserve the original discount.');
     end;
 
     local procedure CreateImportInvoiceWithoutBank(var CustomerLedgerEntry: Record "Cust. Ledger Entry")
