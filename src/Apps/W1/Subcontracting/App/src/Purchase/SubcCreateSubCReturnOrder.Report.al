@@ -242,8 +242,10 @@ report 20502 "Subc. Create SubCReturnOrder"
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
         SubcontractingManagement: Codeunit "Subcontracting Management";
         UnitofMeasureManagement: Codeunit "Unit of Measure Management";
+        ItemRoundingPrecisions: Dictionary of [Code[20], Decimal];
         SubcFromLocationCode: Code[10];
         AvailableToReturn: Decimal;
+        ItemRoundingPrecision: Decimal;
         QtyPerUom: Decimal;
     begin
         if not ProdOrderLine.Get(ProdOrderLine.Status::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.") then
@@ -268,6 +270,9 @@ report 20502 "Subc. Create SubCReturnOrder"
         ProdOrderComponent.SetRange("Routing Link Code", ProdOrderRoutingLine."Routing Link Code");
         ProdOrderComponent.SetRange("Subc. Purchase Order Filter", PurchaseLine."Document No.");
         ProdOrderComponent.SetRange("Component Supply Method", ProdOrderComponent."Component Supply Method"::"Transfer to Vendor");
+        ProdOrderComponent.SetAutoCalcFields(
+            "Subc. Qty. in Transit (Base)", "Subc. Qty. transf. to Subcontr",
+            "RetQtyOnTransOrder (Base)", "RetQtyInTransit (Base)");
         if ProdOrderComponent.FindSet() then begin
             PurchaseHeader.ReadIsolation := IsolationLevel::UpdLock;
             PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
@@ -281,12 +286,13 @@ report 20502 "Subc. Create SubCReturnOrder"
                     Error(SubcLocationCodeMissingErr, PurchaseVendor."No.");
             end;
             repeat
-                Item.Get(ProdOrderComponent."Item No.");
+                if not ItemRoundingPrecisions.Get(ProdOrderComponent."Item No.", ItemRoundingPrecision) then begin
+                    Item.Get(ProdOrderComponent."Item No.");
+                    ItemRoundingPrecision := Item."Rounding Precision";
+                    ItemRoundingPrecisions.Add(Item."No.", ItemRoundingPrecision);
+                end;
                 QtyToPost := MfgCostCalculationMgt.CalcActNeededQtyBase(ProdOrderLine, ProdOrderComponent,
                     Round(PurchaseLine."Outstanding Quantity" * QtyPerUom, UnitofMeasureManagement.QtyRndPrecision()));
-                ProdOrderComponent.CalcFields(
-                    "Subc. Qty. in Transit (Base)", "Subc. Qty. transf. to Subcontr",
-                    "RetQtyOnTransOrder (Base)", "RetQtyInTransit (Base)");
 
                 AvailableToReturn :=
                     Abs(ProdOrderComponent."Subc. Qty. in Transit (Base)") + Abs(ProdOrderComponent."Subc. Qty. transf. to Subcontr")
@@ -310,7 +316,7 @@ report 20502 "Subc. Create SubCReturnOrder"
                         TransferLine.Validate("Variant Code", ProdOrderComponent."Variant Code");
                         TransferLine."Unit of Measure Code" := ProdOrderComponent."Unit of Measure Code";
                         TransferLine."Qty. per Unit of Measure" := ProdOrderComponent."Qty. per Unit of Measure";
-                        TransferLine.Validate(Quantity, Round(QtyToPost / ProdOrderComponent."Qty. per Unit of Measure", Item."Rounding Precision", '>'));
+                        TransferLine.Validate(Quantity, Round(QtyToPost / ProdOrderComponent."Qty. per Unit of Measure", ItemRoundingPrecision, '>'));
                         TransferLine."Subc. Purch. Order No." := PurchaseLine."Document No.";
                         TransferLine."Subc. Purch. Order Line No." := PurchaseLine."Line No.";
                         TransferLine."Subc. Prod. Order No." := PurchaseLine."Prod. Order No.";
