@@ -57,7 +57,7 @@
             "To start from columns instead, open a column definition, choose a row definition in the Row Definition (for Preview) field, and choose Preview."
         ],
         "Category": "Finance",
-        "HelpURL": "https://github.com/microsoft/BCApps/blob/main/docs/early-access-preview/preview-financial-report-definitions.md",
+        "HelpURL": "https://github.com/microsoft/BCApps/blob/main/src/System%20Application/App/early-access-preview/docs/preview-financial-report-definitions.md",
         "VideoURL": "https://github.com/user-attachments/assets/a5ebe983-69aa-4698-a772-a86ed9f52f5d"
     }
 ]

@@ -6,6 +6,8 @@ While you edit a financial report row or column definition, you can preview it w
 
 https://github.com/user-attachments/assets/a5ebe983-69aa-4698-a772-a86ed9f52f5d
 
+The video file is versioned next to this page: [preview-financial-report-definitions.mp4](../video/preview-financial-report-definitions.mp4). GitHub offers repository video files as downloads, so the player above streams a copy of the same file.
+
 ## Preview a row definition
 
 1. On the **Financial Reports** page, select a report and choose **Definitions** > **Edit Row Definition**. You can also start from the **(Financial Report) Row Definitions** page.
