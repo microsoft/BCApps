@@ -94,6 +94,47 @@ codeunit 132581 WebServiceReqMgtTests
     end;
 
     [Test]
+    [HandlerFunctions('SoapFaultHandler')]
+    [Scope('OnPrem')]
+    procedure TestSoapFaultClearedBeforeUriValidation()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        SOAPWebServiceRequestMgt: Codeunit "SOAP Web Service Request Mgt.";
+        RequestInStream: InStream;
+        RequestOutStream: OutStream;
+        FaultInStream: InStream;
+        EmptyPassword: SecretText;
+    begin
+        TempBlob.CreateOutStream(RequestOutStream, TextEncoding::UTF8);
+        RequestOutStream.WriteText('<data/>');
+        TempBlob.CreateInStream(RequestInStream);
+        AllowBaseAppHttpClientRequests();
+        SOAPWebServiceRequestMgt.SetGlobals(RequestInStream, MockServiceURLTxt, '', EmptyPassword);
+        SOAPWebServiceRequestMgt.DisableProgressDialog();
+
+        Assert.IsFalse(SOAPWebServiceRequestMgt.SendRequestToWebService(), WebServiceMgtRunErr);
+        Assert.AreEqual(500, SOAPWebServiceRequestMgt.GetFaultResponseStatusCode(), 'Expected an HTTP fault.');
+        Assert.IsTrue(SOAPWebServiceRequestMgt.GetFaultResponseContent(FaultInStream), 'Expected the fault body.');
+        asserterror SOAPWebServiceRequestMgt.ProcessFaultResponse('');
+        Assert.ExpectedError('Rejected request');
+
+        TempBlob.CreateInStream(RequestInStream);
+        SOAPWebServiceRequestMgt.SetGlobals(RequestInStream, 'invalid', '', EmptyPassword);
+        Assert.IsFalse(SOAPWebServiceRequestMgt.SendRequestToWebService(), WebServiceMgtRunErr);
+        Assert.ExpectedError(InvalidUriErr);
+        Assert.AreEqual(0, SOAPWebServiceRequestMgt.GetFaultResponseStatusCode(), 'Unexpected previous HTTP status.');
+        Assert.IsFalse(SOAPWebServiceRequestMgt.GetFaultResponseContent(FaultInStream), 'Unexpected previous fault body.');
+    end;
+
+    [HttpClientHandler]
+    internal procedure SoapFaultHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        Response.HttpStatusCode := 500;
+        Response.Content.WriteFrom('<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><s:Fault><faultstring>Rejected request</faultstring></s:Fault></s:Body></s:Envelope>');
+        exit(false);
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure TestInvaidCredentialsErrorCondition()
     begin

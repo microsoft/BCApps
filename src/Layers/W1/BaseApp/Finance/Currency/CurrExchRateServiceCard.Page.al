@@ -298,12 +298,10 @@ page 1651 "Curr. Exch. Rate Service Card"
         ErrorText: Text;
     begin
         ErrorText := GetLastErrorText();
-
-        ActivityLog.LogActivity(Rec, ActivityLog.Status::Failed, Rec."Service Provider", Rec.Description, ErrorText);
-
         if ErrorText = '' then
             ErrorText := XmlStructureIsNotSupportedErr;
 
+        ActivityLog.LogActivity(Rec, ActivityLog.Status::Failed, Rec."Service Provider", Rec.Description, ErrorText);
         Error(ErrorText);
     end;
 
