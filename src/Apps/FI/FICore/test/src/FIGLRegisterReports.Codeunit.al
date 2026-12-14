@@ -10,6 +10,7 @@ using Microsoft.Finance.Core;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.RoleCenters;
 #if not CLEAN30
 using Microsoft.Finance.VAT.Reporting;
@@ -26,6 +27,7 @@ codeunit 148174 "FI G/L Register Reports"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     var
         LibraryERM: Codeunit "Library - ERM";
@@ -33,6 +35,8 @@ codeunit 148174 "FI G/L Register Reports"
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         Assert: Codeunit Assert;
+        BlankAccountFixtureAccountNo: Code[20];
+        BlankAccountFixtureEntryNo: Integer;
         NewRequestPageOpened: Boolean;
 #if not CLEAN30
         LegacyRequestPageOpened: Boolean;
@@ -90,8 +94,8 @@ codeunit 148174 "FI G/L Register Reports"
         GLEntryRecordRef: RecordRef;
         ReportOutStream: OutStream;
         ReportInStream: InStream;
-        FirstEntryNo: Integer;
-        DocumentPrefix: Code[12];
+        BlankEntryNo: Integer;
+        DocumentNo: Code[20];
         PermissionsChanged: Boolean;
         CanReadLedger: Boolean;
         CanWriteLedger: Boolean;
@@ -107,8 +111,7 @@ codeunit 148174 "FI G/L Register Reports"
 #if not CLEAN30
         BindFeature(FeatureHandler, true);
 #endif
-        CreateFixture(FirstEntryNo, DocumentPrefix);
-        GLEntry.SetRange("Entry No.", FirstEntryNo, FirstEntryNo + 6);
+        CreateFixture(GLEntry, DocumentNo, BlankEntryNo);
         VerifyFixtureSelection(GLEntry, 6);
         GLEntryRecordRef.GetTable(GLEntry);
         TempBlob.CreateOutStream(ReportOutStream);
@@ -190,8 +193,8 @@ codeunit 148174 "FI G/L Register Reports"
 #if not CLEAN30
         FeatureHandler: Codeunit "FI GLRegister Feature Handler";
 #endif
-        FirstEntryNo: Integer;
-        DocumentPrefix: Code[12];
+        BlankEntryNo: Integer;
+        DocumentNo: Code[20];
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 653660] The copied RDLC renders a nonempty PDF for controlled entries.
@@ -201,8 +204,7 @@ codeunit 148174 "FI G/L Register Reports"
 #if not CLEAN30
         BindFeature(FeatureHandler, true);
 #endif
-        CreateFixture(FirstEntryNo, DocumentPrefix);
-        GLEntry.SetRange("Entry No.", FirstEntryNo, FirstEntryNo + 6);
+        CreateFixture(GLEntry, DocumentNo, BlankEntryNo);
 
         // [WHEN] The RDLC renderer exports the report to an in-memory PDF.
         // [THEN] The output has a PDF signature and a real document payload.
@@ -222,23 +224,22 @@ codeunit 148174 "FI G/L Register Reports"
 #if not CLEAN30
         FeatureHandler: Codeunit "FI GLRegister Feature Handler";
 #endif
-        FirstEntryNo: Integer;
-        DocumentPrefix: Code[12];
+        BlankEntryNo: Integer;
+        DocumentNo: Code[20];
     begin
         // [SCENARIO] All three request filters and the sort order are preserved; blank accounts are excluded.
         Initialize();
 #if not CLEAN30
         BindFeature(FeatureHandler, true);
 #endif
-        CreateFixture(FirstEntryNo, DocumentPrefix);
-        GLEntry.SetRange("Entry No.", FirstEntryNo, FirstEntryNo + 6);
+        CreateFixture(GLEntry, DocumentNo, BlankEntryNo);
         VerifyBothReports(GLEntry, 6);
 
-        GLEntry.SetRange("Posting Date", DMY2Date(1, 1, 2026));
+        GLEntry.SetRange("Posting Date", WorkDate());
         VerifyBothReports(GLEntry, 5);
-        GLEntry.SetRange("No. Series", 'FA');
+        GLEntry.SetRange("No. Series", GLEntry."No. Series");
         VerifyBothReports(GLEntry, 4);
-        GLEntry.SetRange("Document No.", DocumentPrefix + 'B');
+        GLEntry.SetRange("Document No.", DocumentNo);
         VerifyBothReports(GLEntry, 2);
 #if not CLEAN30
         UnbindSubscription(FeatureHandler);
@@ -252,19 +253,21 @@ codeunit 148174 "FI G/L Register Reports"
 #if not CLEAN30
         FeatureHandler: Codeunit "FI GLRegister Feature Handler";
 #endif
-        FirstEntryNo: Integer;
-        DocumentPrefix: Code[12];
+        BlankEntryNo: Integer;
+        DocumentNo: Code[20];
+        EntryNoFilter: Text;
     begin
         // [SCENARIO] Empty filters and a blank-account-only selection behave like the legacy report.
         Initialize();
 #if not CLEAN30
         BindFeature(FeatureHandler, true);
 #endif
-        CreateFixture(FirstEntryNo, DocumentPrefix);
-        GLEntry.SetRange("Entry No.", FirstEntryNo + 6);
+        CreateFixture(GLEntry, DocumentNo, BlankEntryNo);
+        EntryNoFilter := GLEntry.GetFilter("Entry No.");
+        GLEntry.SetRange("Entry No.", BlankEntryNo);
         VerifyEmptyReports(GLEntry);
-        GLEntry.SetRange("Entry No.", FirstEntryNo, FirstEntryNo + 6);
-        GLEntry.SetRange("Document No.", DocumentPrefix + 'EMPTY');
+        GLEntry.SetFilter("Entry No.", EntryNoFilter);
+        GLEntry.SetRange("Document No.", '');
         VerifyEmptyReports(GLEntry);
 #if not CLEAN30
         UnbindSubscription(FeatureHandler);
@@ -599,44 +602,106 @@ codeunit 148174 "FI G/L Register Reports"
         ParametersDocument.WriteTo(ReportParameters);
     end;
 
-    local procedure CreateFixture(var FirstEntryNo: Integer; var DocumentPrefix: Code[12])
-    var
-        GLEntry: Record "G/L Entry";
-        GLAccount: Record "G/L Account";
-        BalGLAccount: Record "G/L Account";
+    procedure SetBlankAccountFixture(AccountNo: Code[20])
     begin
-        // Synthetic entries are isolated by entry number and rolled back by the test transaction.
-        if GLEntry.FindLast() then
-            FirstEntryNo := GLEntry."Entry No." + 1
-        else
-            FirstEntryNo := 1;
-        DocumentPrefix := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(DocumentPrefix));
-        LibraryERM.CreateGLAccount(GLAccount);
-        LibraryERM.CreateGLAccount(BalGLAccount);
-        InsertEntry(FirstEntryNo, DMY2Date(2, 1, 2026), 'FA', DocumentPrefix + 'A', GLAccount."No.", 30, 0);
-        InsertEntry(FirstEntryNo + 1, DMY2Date(1, 1, 2026), 'FB', DocumentPrefix + 'A', GLAccount."No.", 20, 0);
-        InsertEntry(FirstEntryNo + 2, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'B', GLAccount."No.", 50, 0);
-        InsertEntry(FirstEntryNo + 3, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'A', GLAccount."No.", 0, 40);
-        InsertEntry(FirstEntryNo + 4, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'B', BalGLAccount."No.", 0, 50);
-        InsertEntry(FirstEntryNo + 5, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'A', BalGLAccount."No.", 40, 0);
-        InsertEntry(FirstEntryNo + 6, DMY2Date(1, 1, 2026), 'FA', DocumentPrefix + 'B', '', 99, 0);
+        BlankAccountFixtureAccountNo := AccountNo;
+        BlankAccountFixtureEntryNo := 0;
     end;
 
-    local procedure InsertEntry(EntryNo: Integer; PostingDate: Date; NoSeries: Code[20]; DocumentNo: Code[20]; AccountNo: Code[20]; DebitAmount: Decimal; CreditAmount: Decimal)
+    procedure GetBlankAccountFixtureEntryNo(): Integer
+    begin
+        exit(BlankAccountFixtureEntryNo);
+    end;
+
+    local procedure CreateFixture(var GLEntry: Record "G/L Entry"; var DocumentNo: Code[20]; var BlankEntryNo: Integer)
+    var
+        GLAccount: Record "G/L Account";
+        BalGLAccount: Record "G/L Account";
+        OffsetGLAccount: Record "G/L Account";
+        GenJournalBatch: Record "Gen. Journal Batch";
+        EntryNos: List of [Integer];
+        FirstNoSeries: Code[20];
+        SecondNoSeries: Code[20];
+        EntryNo: Integer;
+        EntryNoFilter: Text;
+    begin
+        LibraryERM.CreateGLAccount(GLAccount);
+        LibraryERM.CreateGLAccount(BalGLAccount);
+        LibraryERM.CreateGLAccount(OffsetGLAccount);
+        LibraryERM.CreateGenJournalBatch(GenJournalBatch, LibraryERM.SelectGenJnlTemplate());
+        FirstNoSeries := LibraryERM.CreateNoSeriesCode();
+        SecondNoSeries := LibraryERM.CreateNoSeriesCode();
+
+        PostFixtureEntries(GenJournalBatch, GLAccount."No.", OffsetGLAccount."No.", CalcDate('<1D>', WorkDate()), FirstNoSeries, 30, false, EntryNos);
+        PostFixtureEntries(GenJournalBatch, GLAccount."No.", OffsetGLAccount."No.", WorkDate(), SecondNoSeries, 20, false, EntryNos);
+        DocumentNo := PostFixtureEntries(GenJournalBatch, GLAccount."No.", BalGLAccount."No.", WorkDate(), FirstNoSeries, 50, true, EntryNos);
+        PostFixtureEntries(GenJournalBatch, BalGLAccount."No.", GLAccount."No.", WorkDate(), FirstNoSeries, 40, true, EntryNos);
+        BlankEntryNo := PostBlankAccountFixture(GenJournalBatch, GLAccount."No.", OffsetGLAccount."No.", FirstNoSeries);
+        EntryNos.Add(BlankEntryNo);
+
+        foreach EntryNo in EntryNos do begin
+            if EntryNoFilter <> '' then
+                EntryNoFilter += '|';
+            EntryNoFilter += Format(EntryNo, 0, 9);
+        end;
+        GLEntry.SetFilter("Entry No.", EntryNoFilter);
+        GLEntry.FindFirst();
+    end;
+
+    local procedure PostFixtureEntries(var GenJournalBatch: Record "Gen. Journal Batch"; AccountNo: Code[20]; BalAccountNo: Code[20]; PostingDate: Date; NoSeries: Code[20]; Amount: Decimal; IncludeBalancingEntry: Boolean; var EntryNos: List of [Integer]) DocumentNo: Code[20]
     var
         GLEntry: Record "G/L Entry";
+        LastEntryNo: Integer;
     begin
-        GLEntry.Init();
-        GLEntry."Entry No." := EntryNo;
-        GLEntry."Posting Date" := PostingDate;
-        GLEntry."No. Series" := NoSeries;
-        GLEntry."Document No." := DocumentNo;
-        GLEntry."G/L Account No." := AccountNo;
-        GLEntry.Description := CopyStr(DocumentNo + ' entry', 1, MaxStrLen(GLEntry.Description));
-        GLEntry."Debit Amount" := DebitAmount;
-        GLEntry."Credit Amount" := CreditAmount;
-        GLEntry.Amount := DebitAmount - CreditAmount;
-        GLEntry.Insert();
+        if GLEntry.FindLast() then
+            LastEntryNo := GLEntry."Entry No.";
+        PostFixtureJournalLine(GenJournalBatch, AccountNo, BalAccountNo, PostingDate, NoSeries, Amount);
+
+        GLEntry.SetFilter("Entry No.", '>%1', LastEntryNo);
+        GLEntry.SetRange("Posting Date", PostingDate);
+        GLEntry.SetRange("No. Series", NoSeries);
+        GLEntry.SetRange("G/L Account No.", AccountNo);
+        GLEntry.FindFirst();
+        EntryNos.Add(GLEntry."Entry No.");
+        DocumentNo := GLEntry."Document No.";
+        if IncludeBalancingEntry then begin
+            GLEntry.SetRange("G/L Account No.", BalAccountNo);
+            GLEntry.FindFirst();
+            EntryNos.Add(GLEntry."Entry No.");
+        end;
+    end;
+
+    local procedure PostFixtureJournalLine(var GenJournalBatch: Record "Gen. Journal Batch"; AccountNo: Code[20]; BalAccountNo: Code[20]; PostingDate: Date; NoSeries: Code[20]; Amount: Decimal)
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        GenJournalBatch.Validate("Posting No. Series", NoSeries);
+        GenJournalBatch.Modify(true);
+        LibraryERM.CreateGeneralJnlLineWithBalAcc(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+            GenJournalLine."Document Type"::" ", GenJournalLine."Account Type"::"G/L Account", AccountNo,
+            GenJournalLine."Bal. Account Type"::"G/L Account", BalAccountNo, Amount);
+        GenJournalLine.Validate("Posting Date", PostingDate);
+        GenJournalLine.Validate("VAT Reporting Date", PostingDate);
+        GenJournalLine.Validate("Posting No. Series", NoSeries);
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
+    local procedure PostBlankAccountFixture(var GenJournalBatch: Record "Gen. Journal Batch"; AccountNo: Code[20]; BalAccountNo: Code[20]; NoSeries: Code[20]) EntryNo: Integer
+    var
+        GLEntry: Record "G/L Entry";
+        FIGLRegisterReports: Codeunit "FI G/L Register Reports";
+    begin
+        // Only this malformed-data case clears the account through a bound posting subscriber.
+        FIGLRegisterReports.SetBlankAccountFixture(AccountNo);
+        BindSubscription(FIGLRegisterReports);
+        PostFixtureJournalLine(GenJournalBatch, AccountNo, BalAccountNo, WorkDate(), NoSeries, 99);
+        UnbindSubscription(FIGLRegisterReports);
+        EntryNo := FIGLRegisterReports.GetBlankAccountFixtureEntryNo();
+        Assert.AreNotEqual(0, EntryNo, 'The negative fixture must include an entry created by the posting subscriber.');
+        GLEntry.Get(EntryNo);
+        Assert.AreEqual('', GLEntry."G/L Account No.", 'The negative fixture must have a blank account.');
     end;
 
     local procedure VerifyBothReports(var GLEntry: Record "G/L Entry"; ExpectedRows: Integer)
@@ -788,4 +853,14 @@ codeunit 148174 "FI G/L Register Reports"
     end;
 #pragma warning restore AL0432
 #endif
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", OnBeforeInsertGlobalGLEntry, '', false, false)]
+    local procedure ClearFixtureAccountBeforeInsert(var GlobalGLEntry: Record "G/L Entry")
+    begin
+        if (BlankAccountFixtureAccountNo = '') or (GlobalGLEntry."G/L Account No." <> BlankAccountFixtureAccountNo) then
+            exit;
+
+        GlobalGLEntry."G/L Account No." := '';
+        BlankAccountFixtureEntryNo := GlobalGLEntry."Entry No.";
+    end;
 }
