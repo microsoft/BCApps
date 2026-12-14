@@ -43,18 +43,6 @@
   },
   {
     "codeunitName": "Test Granules",
-    "method": "BackupRestorePermissionSetIsPartOfAdminPlans",
-    "codeunitId": 132532,
-    "scope": "BCApps"
-  },
-  {
-    "codeunitName": "Test Granules",
-    "method": "TestTeamsUsersContainLoginOnly",
-    "codeunitId": 132532,
-    "scope": "BCApps"
-  },
-  {
-    "codeunitName": "Test Granules",
     "method": "AllAppTablesAreInPermissionSet",
     "codeunitId": 132532,
     "scope": "BCApps"

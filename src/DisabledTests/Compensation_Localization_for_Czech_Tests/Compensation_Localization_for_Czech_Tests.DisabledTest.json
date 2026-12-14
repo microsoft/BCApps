@@ -18,24 +18,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 148090,
-    "codeunitName": "Compensations CZC",
-    "method": "PostingCompensationWithVendLedgEntries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148090,
-    "codeunitName": "Compensations CZC",
-    "method": "ReleasingCompensationWithCustLedgEntries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148090,
-    "codeunitName": "Compensations CZC",
-    "method": "ReleasingCompensationWithVendLedgEntries",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 148091,
     "codeunitName": "Compensations Reports CZC",
     "method": "PrintingCompensationWithCustLedgEntries",

@@ -8,12 +8,6 @@
   {
     "codeunitId": 138300,
     "codeunitName": "RS Pack Content - Standard",
-    "method": "PostingAfterWDIsOn",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138300,
-    "codeunitName": "RS Pack Content - Standard",
     "method": "CountSalesDocuments",
     "scope": "BCApps"
   },
@@ -32,12 +26,6 @@
   {
     "codeunitId": 138300,
     "codeunitName": "RS Pack Content - Standard",
-    "method": "ShippingAgentRelatedTablesAreNotEmpty",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138300,
-    "codeunitName": "RS Pack Content - Standard",
     "method": "InteractionGroups",
     "scope": "BCApps"
   },
@@ -45,12 +33,6 @@
     "codeunitId": 138300,
     "codeunitName": "RS Pack Content - Standard",
     "method": "InteractionTemplates",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138300,
-    "codeunitName": "RS Pack Content - Standard",
-    "method": "InteractionTemplateOutgoingIgnoreCorrType",
     "scope": "BCApps"
   },
   {
@@ -128,31 +110,13 @@
   {
     "codeunitId": 138300,
     "codeunitName": "RS Pack Content - Standard",
-    "method": "ReportLayoutSelections",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138300,
-    "codeunitName": "RS Pack Content - Standard",
     "method": "VATStatementNotEmpty",
     "scope": "BCApps"
   },
   {
     "codeunitId": 138400,
     "codeunitName": "RS Pack Content - Evaluation",
-    "method": "CompanyIsDemoCompany",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
     "method": "CompanyNameEqualsDisplayNameAndShipToName",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
-    "method": "PostingAfterWDIsOn",
     "scope": "BCApps"
   },
   {
@@ -165,12 +129,6 @@
     "codeunitId": 138400,
     "codeunitName": "RS Pack Content - Evaluation",
     "method": "CountSalesDocumentsWithShippingAgentCode",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
-    "method": "VerifyNoReleasedSalesDocuments",
     "scope": "BCApps"
   },
   {
@@ -236,18 +194,6 @@
   {
     "codeunitId": 138400,
     "codeunitName": "RS Pack Content - Evaluation",
-    "method": "ShippingAgentRelatedTablesAreNotEmpty",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
-    "method": "ItemRelatedTablesAreNotEmpty",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
     "method": "InteractionGroups",
     "scope": "BCApps"
   },
@@ -255,18 +201,6 @@
     "codeunitId": 138400,
     "codeunitName": "RS Pack Content - Evaluation",
     "method": "InteractionTemplates",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
-    "method": "InteractionTemplateOutgoingIgnoreCorrType",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
-    "method": "InteractionTemplateIncom",
     "scope": "BCApps"
   },
   {
@@ -344,12 +278,6 @@
   {
     "codeunitId": 138400,
     "codeunitName": "RS Pack Content - Evaluation",
-    "method": "ReportLayoutSelections",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
     "method": "VATPostingGroupsCount",
     "scope": "BCApps"
   },
@@ -362,37 +290,7 @@
   {
     "codeunitId": 138400,
     "codeunitName": "RS Pack Content - Evaluation",
-    "method": "DefaultNoSeriesInPurchSetup",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
     "method": "VerifySalesReturnReceiptNoSeriesPopulated",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
-    "method": "VerifyPurchasingCodes",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
-    "method": "DefaultDimensionAllowedValuesFilter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
-    "method": "InteractionLogEntries",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 138400,
-    "codeunitName": "RS Pack Content - Evaluation",
-    "method": "CausesOfAbsence",
     "scope": "BCApps"
   }
 ]

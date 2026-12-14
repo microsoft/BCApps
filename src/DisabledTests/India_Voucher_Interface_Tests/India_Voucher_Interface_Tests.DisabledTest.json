@@ -218,18 +218,6 @@
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CreateVoucherSetupThroughCompanyInformation",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 18996,
-    "codeunitName": "Voucher Interface Tests",
-    "method": "CreateVoucherSetupThroughLocation",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 18996,
-    "codeunitName": "Voucher Interface Tests",
     "method": "PostFromContraVoucherWithCompanyInformation",
     "scope": "BCApps"
   },
@@ -291,12 +279,6 @@
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
     "method": "ToCheckChequeNumberAndDateInBankReceiptVoucher",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 18996,
-    "codeunitName": "Voucher Interface Tests",
-    "method": "ToCheckPagesofDifferentTypeofVoucher",
     "scope": "BCApps"
   },
   {

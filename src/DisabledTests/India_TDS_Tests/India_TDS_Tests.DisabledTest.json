@@ -1272,12 +1272,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 18800,
-    "codeunitName": "TDS Section Test",
-    "method": "TestAddTDSSubSection",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 18802,
     "codeunitName": "TDS On General Jnl",
     "method": "CheckTDSSectionOnGeneralJouranlLine",

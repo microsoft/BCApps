@@ -6,12 +6,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 148318,
-    "codeunitName": "Expense Capabilities API Test",
-    "method": "CapabilitiesConsolidatedProjectsFollowsProjectFieldsViaAPI",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 148337,
     "codeunitName": "Expense Vendor Matching Test",
     "method": "FindOrCreateExpenseVendor_VATMatchesBCVendor_CreatesMatchedExpenseVendor"
@@ -50,10 +44,5 @@
     "codeunitId": 148319,
     "codeunitName": "Cancel Posted Exp. Report Test",
     "method": "CancelMultiLineReportGeneratesNewTransactionNoForReversedLines"
-  },
-  {
-    "codeunitId": 148348,
-    "codeunitName": "Expense VAT Spec. API Test",
-    "method": "AgentVATSpecificationIsInsertedThroughAPI"
   }
 ]

@@ -2,24 +2,6 @@
   {
     "codeunitId": 139768,
     "codeunitName": "UT Page Bank Deposit",
-    "method": "FCYDepositWithTwoLinesChangeBankToFCY2",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139768,
-    "codeunitName": "UT Page Bank Deposit",
-    "method": "FCYDepositWithTwoLinesChangeBankToLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139768,
-    "codeunitName": "UT Page Bank Deposit",
-    "method": "FCYDepositWithTwoLinesChangePostingDate",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139768,
-    "codeunitName": "UT Page Bank Deposit",
     "method": "OnActionPostAndPrintDeposit",
     "scope": "BCApps"
   },

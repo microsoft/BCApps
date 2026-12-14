@@ -1,35 +1,5 @@
 [
   {
-    "codeunitId": 139235,
-    "codeunitName": "PEPPOL30 Management Tests",
-    "method": "GetTaxSubtotalInfo"
-  },
-  {
-    "codeunitId": 139236,
-    "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemo"
-  },
-  {
-    "codeunitId": 139236,
-    "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemoFCY"
-  },
-  {
-    "codeunitId": 139236,
-    "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoice"
-  },
-  {
-    "codeunitId": 139236,
-    "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoiceFCY"
-  },
-  {
-    "codeunitId": 139236,
-    "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "ExportXml_ServiceInvoiceLCY_InvRounding_Positive"
-  },
-  {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
     "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceCrMemo"
@@ -54,6 +24,31 @@
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
-    "method": "*"
+    "method": "ExportXml_PEPPOL_BIS3_PurchaseOrder"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_PurchaseOrder_RequestedDeliveryPeriod"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_PurchaseOrder_RequestedDeliveryPeriodBlank"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_PurchOrder_CompanyVATRegNo"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_PurchOrder_NoCompanyVATRegNo"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryEZeroValue"
   }
 ]

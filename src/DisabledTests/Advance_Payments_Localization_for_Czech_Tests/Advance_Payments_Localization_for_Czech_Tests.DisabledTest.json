@@ -2,12 +2,6 @@
   {
     "codeunitId": 148108,
     "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "AdditionalLinkPurchAdvLetterToPayment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
     "method": "AdditionalLinkPurchaseAdvLetterToInvoice",
     "scope": "BCApps"
   },
@@ -44,43 +38,13 @@
   {
     "codeunitId": 148108,
     "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "CancelApplicationOfVendorLedgerEntryForAdvancePayment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "CancelApplicationOfVendorLedgerEntryForClosedAdvanceLetter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
     "method": "CancelApplicationOfVendorLedgerEntryForLinkedAdvanceLetterToInvoice",
     "scope": "BCApps"
   },
   {
     "codeunitId": 148108,
     "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "CancelApplicationOfVendorLedgerEntryForReappliedPaymentToAdvanceLetter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "CancelApplicationOfVendorLedgerEntryForUnappliedPaymentFromAdvanceLetter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
     "method": "CloseLinkedAdvanceLetterWithPurchOrder",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "ClosePurchaseAdvanceLetterWithoutVATPayment",
     "scope": "BCApps"
   },
   {
@@ -105,12 +69,6 @@
     "codeunitId": 148108,
     "codeunitName": "Purchase Advance Payments CZZ",
     "method": "CreatePurchAdvanceLetterFromOrderForAdvanceAmount",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "CreatePurchAdvLetter",
     "scope": "BCApps"
   },
   {
@@ -218,12 +176,6 @@
   {
     "codeunitId": 148108,
     "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "MultipleAdvancePayment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
     "method": "MultipleAdvancePaymentWithTimeShift",
     "scope": "BCApps"
   },
@@ -237,12 +189,6 @@
     "codeunitId": 148108,
     "codeunitName": "Purchase Advance Payments CZZ",
     "method": "NoticeToUnpaidPurchAdvanceLetter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "PaymentPurchAdvLetter",
     "scope": "BCApps"
   },
   {
@@ -278,12 +224,6 @@
   {
     "codeunitId": 148108,
     "codeunitName": "Purchase Advance Payments CZZ",
-    "method": "UnlinkPurchAdvLetterFromPayment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148108,
-    "codeunitName": "Purchase Advance Payments CZZ",
     "method": "VATPaymentToPurchAdvLetterWithTwoVATRates",
     "scope": "BCApps"
   },
@@ -297,12 +237,6 @@
     "codeunitId": 148109,
     "codeunitName": "Sales Advance Payments CZZ",
     "method": "AdditionalLinkSalesAdvLetterToInvoice",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "AdditionalLinkSalesAdvLetterToPayment",
     "scope": "BCApps"
   },
   {
@@ -326,37 +260,13 @@
   {
     "codeunitId": 148109,
     "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CancelApplicationOfCustLedgerEntryForAdvancePayment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CancelApplicationOfCustLedgerEntryForClosedAdvanceLetter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
     "method": "CancelApplicationOfCustLedgerEntryForLinkedAdvanceLetterToInvoice",
     "scope": "BCApps"
   },
   {
     "codeunitId": 148109,
     "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CancelApplicationOfCustLedgerEntryForReappliedPaymentToAdvanceLetter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
     "method": "CancelApplicationOfCustLedgerEntryForRelinkedAdvanceLetterToInvoice",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CancelApplicationOfCustLedgerEntryForUnappliedPaymentFromAdvanceLetter",
     "scope": "BCApps"
   },
   {
@@ -374,37 +284,7 @@
   {
     "codeunitId": 148109,
     "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CloseSalesAdvanceLetterWithoutVATPayment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
     "method": "CopySalesReturnFromPostedInvoiceWithGLRoundingLineWhenPostSalesOrderWithSalesAdvLetter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CreateSalesAdvanceLetterFromJobFor100Per",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CreateSalesAdvanceLetterFromJobFor80Per",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CreateSalesAdvanceLetterFromJobTaskFor100Per",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CreateSalesAdvanceLetterFromJobTaskFor80Per",
     "scope": "BCApps"
   },
   {
@@ -429,12 +309,6 @@
     "codeunitId": 148109,
     "codeunitName": "Sales Advance Payments CZZ",
     "method": "CreateSalesAdvanceLetterFromOrderForAdvanceAmount",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "CreateSalesAdvLetter",
     "scope": "BCApps"
   },
   {
@@ -542,18 +416,6 @@
   {
     "codeunitId": 148109,
     "codeunitName": "Sales Advance Payments CZZ",
-    "method": "ManualVATPaymentInSalesAdvLetter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "MultipleAdvancePayment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
     "method": "MultipleAdvancePaymentWithTimeShift",
     "scope": "BCApps"
   },
@@ -567,12 +429,6 @@
     "codeunitId": 148109,
     "codeunitName": "Sales Advance Payments CZZ",
     "method": "NoticeToUnpaidSalesAdvanceLetter",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "PaymentSalesAdvLetter",
     "scope": "BCApps"
   },
   {
@@ -603,12 +459,6 @@
     "codeunitId": 148109,
     "codeunitName": "Sales Advance Payments CZZ",
     "method": "UnlinkAdvancePaymentFromSalesAdvLetterWithTwoLines",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148109,
-    "codeunitName": "Sales Advance Payments CZZ",
-    "method": "UnlinkSalesAdvLetterFromPayment",
     "scope": "BCApps"
   },
   {
@@ -752,49 +602,13 @@
   {
     "codeunitId": 148123,
     "codeunitName": "Purch. Adv. Payments FCY CZZ",
-    "method": "PurchAdvLetterInFCYPaidInFCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148123,
-    "codeunitName": "Purch. Adv. Payments FCY CZZ",
-    "method": "PurchAdvLetterInFCYPaidInLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148123,
-    "codeunitName": "Purch. Adv. Payments FCY CZZ",
     "method": "ReapplyAdvanceLetterInFCYAndAdjustedPayment",
     "scope": "BCApps"
   },
   {
     "codeunitId": 148123,
     "codeunitName": "Purch. Adv. Payments FCY CZZ",
-    "method": "UnlinkPurchAdvLetterInFCYFromPayment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148123,
-    "codeunitName": "Purch. Adv. Payments FCY CZZ",
     "method": "UnlinkPurchAdvLetterInFCYFromPostedInvoice",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148123,
-    "codeunitName": "Purch. Adv. Payments FCY CZZ",
-    "method": "VATCorrectionFCYOnPurchaseAdvancePaymentVAT",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148123,
-    "codeunitName": "Purch. Adv. Payments FCY CZZ",
-    "method": "VATCorrectionFCYOnPurchaseAdvancePaymentVATExceeded",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148123,
-    "codeunitName": "Purch. Adv. Payments FCY CZZ",
-    "method": "VATCorrectionLCYOnPurchaseAdvancePaymentVAT",
     "scope": "BCApps"
   },
   {
@@ -866,24 +680,6 @@
   {
     "codeunitId": 148124,
     "codeunitName": "Sales Adv. Payments FCY CZZ",
-    "method": "SalesAdvLetterInFCYPaidInFCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148124,
-    "codeunitName": "Sales Adv. Payments FCY CZZ",
-    "method": "SalesAdvLetterInFCYPaidInLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148124,
-    "codeunitName": "Sales Adv. Payments FCY CZZ",
-    "method": "UnlinkSalesAdvLetterInFCYFromPayment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148124,
-    "codeunitName": "Sales Adv. Payments FCY CZZ",
     "method": "UnlinkSalesAdvLetterInFCYFromPostedInvoice",
     "scope": "BCApps"
   },
@@ -926,12 +722,6 @@
   {
     "codeunitId": 148127,
     "codeunitName": "Purch. Adv. Pmt.Rev.Charge CZZ",
-    "method": "PurchAdvLetterWithNormalVAT",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148127,
-    "codeunitName": "Purch. Adv. Pmt.Rev.Charge CZZ",
     "method": "PurchAdvLetterWithNormalVATAndReverseCharge",
     "scope": "BCApps"
   },
@@ -939,12 +729,6 @@
     "codeunitId": 148127,
     "codeunitName": "Purch. Adv. Pmt.Rev.Charge CZZ",
     "method": "PurchAdvLetterWithNormalVATAndReverseChargePartiallyPaid",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148127,
-    "codeunitName": "Purch. Adv. Pmt.Rev.Charge CZZ",
-    "method": "PurchAdvLetterWithReverseCharge",
     "scope": "BCApps"
   },
   {
@@ -986,12 +770,6 @@
   {
     "codeunitId": 148129,
     "codeunitName": "Sales Adv. Pmt.Rev.Charge CZZ",
-    "method": "SalesAdvLetterWithNormalVAT",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148129,
-    "codeunitName": "Sales Adv. Pmt.Rev.Charge CZZ",
     "method": "SalesAdvLetterWithNormalVATAndReverseCharge",
     "scope": "BCApps"
   },
@@ -999,12 +777,6 @@
     "codeunitId": 148129,
     "codeunitName": "Sales Adv. Pmt.Rev.Charge CZZ",
     "method": "SalesAdvLetterWithNormalVATAndReverseChargePartiallyPaid",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148129,
-    "codeunitName": "Sales Adv. Pmt.Rev.Charge CZZ",
-    "method": "SalesAdvLetterWithReverseCharge",
     "scope": "BCApps"
   },
   {

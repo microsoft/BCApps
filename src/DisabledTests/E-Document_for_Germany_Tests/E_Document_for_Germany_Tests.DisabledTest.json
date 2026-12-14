@@ -10,17 +10,5 @@
     "codeunitName": "XRechnung XML Document Tests",
     "method": "ExportPostedSalesInvoiceInXRechnungFormatVerifyUnsupportedAttachmentIsSkipped",
     "scope": "BCApps"
-  },
-  {
-    "codeunitId": 13923,
-    "codeunitName": "PEPPOL BIS XML Document Tests",
-    "method": "ExportSalesInvEndpointIDSchemeIDPreserved",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 13923,
-    "codeunitName": "PEPPOL BIS XML Document Tests",
-    "method": "ExportSalesCrMemoEndpointIDSchemeIDPreserved",
-    "scope": "BCApps"
   }
 ]

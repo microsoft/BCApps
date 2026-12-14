@@ -9,47 +9,5 @@
     "codeunitName": "VAT Group Setup Page Test",
     "method": "TestVATReportSetupMemberOAUTHPageBehavior",
     "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139740,
-    "codeunitName": "VAT Group Submit To Repr. Test",
-    "method": "TestFailureInSend",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139740,
-    "codeunitName": "VAT Group Submit To Repr. Test",
-    "method": "TestFailureInSendMissingApprovedMember",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139740,
-    "codeunitName": "VAT Group Submit To Repr. Test",
-    "method": "TestSuccessfulSend",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139741,
-    "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestButtonUpdateStatusVATReportPage",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139741,
-    "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestUpdateSingleVATReportStatus",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139741,
-    "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestVATGroupSubmissionStatusBatchRequest",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139741,
-    "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestVATGroupSubmissionStatusErrorSingleGETRequestInBatch",
-    "scope": "BCApps"
   }
 ]

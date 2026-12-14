@@ -654,72 +654,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 135097,
-    "method": "NewCreateDocCreated",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "NewCreateDocFailed",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "NewRequestApprovalPendingApproval",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "NewReleaseReleased",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "NewRejectRejected",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "PApprovalApproveReleased",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "PApprovalCancelApprovalNew",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "ReleaseRejectRejected",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "ReleasedCreateDocCreated",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "ReleasedCreateDocFailed",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135097,
-    "method": "CreatedPostPosted",
-    "codeunitName": "Incoming Document Status Tests",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 135098,
     "method": "TestServiceEnablingCreatesSyncJob",
     "codeunitName": "OCR Master Data Sync Tests",
@@ -848,12 +782,6 @@
   {
     "codeunitId": 139159,
     "method": "TestServiceHandles200",
-    "codeunitName": "Doc.Exch.Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139159,
-    "method": "TestDocExchSendWhenDisabled",
     "codeunitName": "Doc.Exch.Tests",
     "scope": "BCApps"
   },
@@ -1020,18 +948,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 139159,
-    "method": "TestInvoiceMapsToCorrectDataExchFormat",
-    "codeunitName": "Doc.Exch.Tests",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139159,
-    "method": "TestCreditMemoMapsToCorrectDataExchFormat",
-    "codeunitName": "Doc.Exch.Tests",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 139325,
     "method": "DocumentService_SaasSetup_CorrectLink",
     "codeunitName": "Document Service Mock Tests",
@@ -1183,31 +1099,7 @@
   },
   {
     "codeunitId": 144528,
-    "method": "UT_XMLGetElementValueForBlankValue",
-    "codeunitName": "ERM Stat. Repoting UT",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 144528,
-    "method": "UT_XMLGetElementValueForFillValue",
-    "codeunitName": "ERM Stat. Repoting UT",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 144528,
-    "method": "OpenTaxAuthoritiesFromRecipientTaxAuthCodeInStatutoryReports",
-    "codeunitName": "ERM Stat. Repoting UT",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 144528,
     "method": "ReportDataCheckXmlValidationErrors",
-    "codeunitName": "ERM Stat. Repoting UT",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 144528,
-    "method": "CreateReportHeaderWithOKEITypeOptionString",
     "codeunitName": "ERM Stat. Repoting UT",
     "scope": "BCApps"
   },

@@ -6,39 +6,9 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 132549,
-    "codeunitName": "Import XML Gen Jnl Line",
-    "method": "CurrencyFactorShouldSameGLAccDifferentStatementCurrency",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 132549,
-    "codeunitName": "Import XML Gen Jnl Line",
-    "method": "GLAccDifferentStatementCurrency",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 132549,
-    "codeunitName": "Import XML Gen Jnl Line",
-    "method": "GLAccSameStatementCurrency",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 132549,
-    "codeunitName": "Import XML Gen Jnl Line",
-    "method": "VerifyImportedLines",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 134161,
     "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
     "method": "CheckPmtJnlLineAmountAfterExport",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 134161,
-    "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
-    "method": "DataExchangeDefinitionTextPaddingForPaymentExport",
     "scope": "BCApps"
   },
   {
@@ -61,138 +31,6 @@
     "codeunitId": 134161,
     "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
     "method": "ExportPmtJnlLineNotApplied"
-  },
-  {
-    "codeunitId": 134161,
-    "codeunitName": "Pmt Export Mgt Gen. Jnl Test",
-    "method": "SavePaymentDetailsToFileForCurrencyWithFactorforLocalsBankAccount",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 134660,
-    "codeunitName": "Exp. Workflow Gen. Jnl.",
-    "method": "SavePaymentDetailsToFileUsingFulllSetupClient",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 134660,
-    "codeunitName": "Exp. Workflow Gen. Jnl.",
-    "method": "SavePaymentDetailsToFileUsingFulllSetupServer",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "StatusRemainsCreatedIfHasLinkedDocWhenReopenIncomingDoc",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestHeaderFieldsExtractedForDefaultAttachment",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolCreditMemoImportLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolCreditMemoImportNonLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolCreditMemoToGenJnlLineLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolCreditMemotoGenJnlLineNonLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPEPPOLDataExchDef",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolImportFails",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolImportMultipleFails",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolInvoiceImportLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolInvoiceImportNonLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPEPPOLInvoiceToGenJnlLineFailsNoMapping",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolInvoiceToGenJnlLineLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolInvoiceToGenJnlLineNonLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolServiceCreditMemoImportLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolServiceCreditMemoImportNonLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolServiceInvoiceImportLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139154,
-    "codeunitName": "Incoming Doc. To Data Exch.UT",
-    "method": "TestPeppolServiceInvoiceImportNonLCY",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139157,
-    "codeunitName": "Invoice Premapping Tests",
-    "method": "TestAppliesToReferencedInvoice",
-    "scope": "BCApps"
   },
   {
     "codeunitId": 139157,
@@ -299,12 +137,6 @@
   {
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
-    "method": "TestSuccessfulInvoicePremappingWithVendorDataFromIncomingDocument",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139157,
-    "codeunitName": "Invoice Premapping Tests",
     "method": "TestUnableToFindReferencedInvoice",
     "scope": "BCApps"
   },
@@ -336,12 +168,6 @@
     "codeunitId": 139157,
     "codeunitName": "Invoice Premapping Tests",
     "method": "TestUnsupportedDocumentTypeInDataExchangeDefinition",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139158,
-    "codeunitName": "Invoice Mapping Tests",
-    "method": "VerifyIncomingDocumentsOnPostedPurchaseInvoice",
     "scope": "BCApps"
   }
 ]

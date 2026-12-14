@@ -42,30 +42,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 136801,
-    "codeunitName": "Tax Type Object Helper Tests",
-    "method": "TestOpenTaxTypeTableLookupByID",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 136801,
-    "codeunitName": "Tax Type Object Helper Tests",
-    "method": "TestOpenTaxTypeTableLookupByName",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 136801,
-    "codeunitName": "Tax Type Object Helper Tests",
-    "method": "TestSearchTaxOptionAttribute",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 136801,
-    "codeunitName": "Tax Type Object Helper Tests",
-    "method": "TestSearchTaxOptionAttributeForError",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 136802,
     "codeunitName": "Tax Rate Setup Matrix Tests",
     "method": "TestInitializeTaxRates",
@@ -120,24 +96,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 136865,
-    "codeunitName": "Use Case Object Helper Tests",
-    "method": "TestGetUseCaseID",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 136867,
-    "codeunitName": "Use Case Serialization Tests",
-    "method": "TestComponentExpressionToString",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 136868,
-    "codeunitName": "Use Case Variables Mgmt. Tests",
-    "method": "TestGetTaxAttributeValue",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 137551,
     "codeunitName": "Tax Document GL Posting Tests",
     "method": "TestGetAttributeColumNameForAttribute",
@@ -182,24 +140,6 @@
   {
     "codeunitId": 137700,
     "codeunitName": "Json Exchange and Exec. Tests",
-    "method": "TestExportNodes",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 137700,
-    "codeunitName": "Json Exchange and Exec. Tests",
-    "method": "TestExportTaxTypes",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 137700,
-    "codeunitName": "Json Exchange and Exec. Tests",
-    "method": "TestImportTaxTypes",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 137700,
-    "codeunitName": "Json Exchange and Exec. Tests",
     "method": "TestTaxInformationFactbox",
     "scope": "BCApps"
   },
@@ -219,12 +159,6 @@
     "codeunitId": 137700,
     "codeunitName": "Json Exchange and Exec. Tests",
     "method": "TestUseCasePostingExecution",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 137551,
-    "codeunitName": "Tax Document GL Posting Tests",
-    "method": "TestGetTransactionDocument",
     "scope": "BCApps"
   }
 ]

@@ -6,18 +6,6 @@
     "scope": "BCApps"
   },
   {
-    "codeunitId": 144013,
-    "codeunitName": "VAT On Sales/Purchase Document",
-    "method": "AddReverseChargeItemToSalesLine",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 144013,
-    "codeunitName": "VAT On Sales/Purchase Document",
-    "method": "CheckInvoiceWithReverseChargeItems",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 144012,
     "codeunitName": "IT - VAT Reporting - Export",
     "method": "ContactCompanyWithVATRegNoIsTaxRepresentativeOfVendor"

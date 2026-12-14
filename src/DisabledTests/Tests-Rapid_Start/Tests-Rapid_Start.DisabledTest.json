@@ -2,12 +2,6 @@
   {
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
-    "method": "CheckFindPage",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 136606,
-    "codeunitName": "ERM RS Wizard & Worksheet",
     "method": "CreateMissingCodesWithCompositeKey",
     "scope": "BCApps"
   },
@@ -105,18 +99,6 @@
     "codeunitId": 136606,
     "codeunitName": "ERM RS Wizard & Worksheet",
     "method": "VerifyWorksheetLineDeletionSkipsRelatedTables",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 136611,
-    "codeunitName": "ERM RS Dimensions as Columns",
-    "method": "ApplyPackageWithDimAsColumnsWithoutSettingDimSetIDField",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 136611,
-    "codeunitName": "ERM RS Dimensions as Columns",
-    "method": "DimensionSet_DimAsColumnsDimTablesAdded",
     "scope": "BCApps"
   },
   {

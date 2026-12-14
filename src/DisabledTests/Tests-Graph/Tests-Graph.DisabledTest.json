@@ -1,38 +1,8 @@
 [
   {
-    "codeunitId": 134634,
-    "codeunitName": "Graph Collect Mgt Journal Line",
-    "method": "TestAppliesToDocIDErrorSync",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 134634,
-    "codeunitName": "Graph Collect Mgt Journal Line",
-    "method": "TestAppliesToDocNoAndIDCorrectSync",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 134634,
-    "codeunitName": "Graph Collect Mgt Journal Line",
-    "method": "TestAppliesToDocNoSpecificSync",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 134634,
-    "codeunitName": "Graph Collect Mgt Journal Line",
-    "method": "TestEmptyAppliesToDocNoBlanksIdToo",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 135528,
     "codeunitName": "WFWH Subscription E2E Tests",
     "method": "CanCreateWorkflowWebhookSubscriptionWithWorkflow",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 135528,
-    "codeunitName": "WFWH Subscription E2E Tests",
-    "method": "CanDeleteWorkflowWebhookSubscriptionHavingWorkflowWithActiveWorkflowSteps",
     "scope": "BCApps"
   },
   {
