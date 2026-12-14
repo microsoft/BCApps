@@ -866,6 +866,7 @@ codeunit 130052 "Business Skill UI Test"
         Groups.OpenGroupCard.Invoke();
         SkillCard.Trap();
         GroupCard.Skills.NewSkill.Invoke();
+        SkillCard.New();
         SkillCard.Title.SetValue('New grouped skill');
         SkillCard.Close();
         Skill.SetRange(Title, 'New grouped skill');
