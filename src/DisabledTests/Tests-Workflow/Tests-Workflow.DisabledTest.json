@@ -205,5 +205,12 @@
     "codeunitId": 139027,
     "codeunitName": "Test Background Posting",
     "method": "PostSalesOrderSameCategoryTest"
+  },
+  {
+    "codeunitId": 134301,
+    "codeunitName": "Workflow Notification Test",
+    "method": "FailedForegroundNotificationDoesNotBlockApprovalWorkflow",
+    "scope": "BCApps",
+    "bug": 652915
   }
 ]

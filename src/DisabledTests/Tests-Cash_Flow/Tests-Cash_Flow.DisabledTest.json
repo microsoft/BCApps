@@ -22,5 +22,17 @@
     "codeunitName": "CF Forecast Wizard Tests",
     "method": "VerifyWizardNotExitedWhenConfirmIsNo",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134557,
+    "codeunitName": "ERM Cash Flow UnitTests",
+    "method": "TestConsiderCFPaymentTermsCheckboxOnCFCardIsNotVisibleAndNotEditable",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134557,
+    "codeunitName": "ERM Cash Flow UnitTests",
+    "method": "TestConsiderCFPaymentTermsCheckboxOnCFListIsNotVisibleAndNotEditable",
+    "scope": "BCApps"
   }
 ]

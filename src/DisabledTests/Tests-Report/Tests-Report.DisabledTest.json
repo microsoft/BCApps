@@ -762,5 +762,81 @@
     "codeunitName": "Report Inbox API E2E",
     "method": "TestPostReportInboxCompaniesNotAllowed",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134422,
+    "codeunitName": "Rep. Selections - Std. Stmt.",
+    "method": "Email_SingleCustomer"
+  },
+  {
+    "codeunitId": 134422,
+    "codeunitName": "Rep. Selections - Std. Stmt.",
+    "method": "Email_SingleCustomer_A_DataEmail_B_DataEmail_PrintIfEmailMissing"
+  },
+  {
+    "codeunitId": 134422,
+    "codeunitName": "Rep. Selections - Std. Stmt.",
+    "method": "Email_SingleCustomer_A_DataEmail_B_DataNoEmail_PrintIfEmailMissing"
+  },
+  {
+    "codeunitId": 134422,
+    "codeunitName": "Rep. Selections - Std. Stmt.",
+    "method": "Email_SingleCustomer_A_DataEmail_B_NoDataEmail_PrintIfEmailMissing"
+  },
+  {
+    "codeunitId": 134422,
+    "codeunitName": "Rep. Selections - Std. Stmt.",
+    "method": "Email_TwoCustomer_A_DataEmail_B_DataEmail_DoNotPrintIfEmailMissing"
+  },
+  {
+    "codeunitId": 134422,
+    "codeunitName": "Rep. Selections - Std. Stmt.",
+    "method": "Email_TwoCustomer_A_DataEmail_B_DataEmail_PrintIfEmailMissing"
+  },
+  {
+    "codeunitId": 134422,
+    "codeunitName": "Rep. Selections - Std. Stmt.",
+    "method": "SendEmailForCustomerUsingLayoutOnCustomReportSelection"
+  },
+  {
+    "codeunitId": 134422,
+    "codeunitName": "Rep. Selections - Std. Stmt.",
+    "method": "SendEmailFromCustomerWhenEmailIsBlankInCustomReportSelection"
+  },
+  {
+    "codeunitId": 134619,
+    "codeunitName": "Composite Layout Tests",
+    "method": "HeaderAndThemeResolveIndependently",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134619,
+    "codeunitName": "Composite Layout Tests",
+    "method": "LayoutLevelAssignmentResolvesAsThisLayout",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134619,
+    "codeunitName": "Composite Layout Tests",
+    "method": "MoreSpecificLevelWinsOverGlobal",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134619,
+    "codeunitName": "Composite Layout Tests",
+    "method": "PageShowsDecodedPartNamesNotComposite",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134619,
+    "codeunitName": "Composite Layout Tests",
+    "method": "ShowInfoReportsPartDetailsAndUsage",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134976,
+    "codeunitName": "ERM Sales Report",
+    "method": "CustBalanceToDateReportDoesNotShowClosedCLEWhenUseWorkdateforApplUnapplIsTrueInGLSetup",
+    "bug": 618779
   }
 ]

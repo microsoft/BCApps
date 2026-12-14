@@ -4,5 +4,17 @@
     "codeunitName": "APIV2 - GLEntries E2E",
     "method": "TestGetGLEntries",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139806,
+    "codeunitName": "APIV2 - Company Info. E2E",
+    "method": "TestGetCompanyAndEnvironmentDescriptions",
+    "bug": 652692
+  },
+  {
+    "codeunitId": 139806,
+    "codeunitName": "APIV2 - Company Info. E2E",
+    "method": "TestModifyCompanyInformation",
+    "bug": 652692
   }
 ]

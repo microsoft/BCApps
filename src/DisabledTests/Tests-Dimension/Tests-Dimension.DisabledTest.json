@@ -200,5 +200,30 @@
     "codeunitId": 134483,
     "codeunitName": "ERM Change Global Dimensions",
     "method": "T117_ActionPrepareDisabledIfLogEntriesAreInBlankStatus"
+  },
+  {
+    "codeunitId": 134076,
+    "codeunitName": "ERM Suggest Vendor Payment",
+    "method": "CreateAndPostPaymentAndRefundForInvoiceAndCreeditMemoViaCreatePaymentPage",
+    "bug": 658820
+  },
+  {
+    "codeunitId": 134076,
+    "codeunitName": "ERM Suggest Vendor Payment",
+    "method": "CreatePaymentForVendorLedgerEntriesFilteredByRemainingAmountInSpanish",
+    "bug": 658820
+  },
+  {
+    "codeunitId": 134076,
+    "codeunitName": "ERM Suggest Vendor Payment",
+    "method": "SetStartingDocumentNo",
+    "scope": "BCApps",
+    "bug": 658820
+  },
+  {
+    "codeunitId": 134483,
+    "codeunitName": "ERM Change Global Dimensions",
+    "method": "T203_ListOfTablesIncludesAllTablesWithGlobalAndDefaultDimFields",
+    "bug": 609761
   }
 ]

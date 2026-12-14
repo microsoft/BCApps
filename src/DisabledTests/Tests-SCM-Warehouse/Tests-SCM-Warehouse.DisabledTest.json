@@ -4,5 +4,12 @@
     "codeunitName": "SCM Warehouse VII",
     "method": "ExpirationDateShouldNotBeRemovedFromProdOrderLineTracking",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137048,
+    "codeunitName": "SCM Warehouse II",
+    "method": "RegisterPutawayIfWarehouseClassCheckIsDisabledInLocation",
+    "scope": "BCApps",
+    "bug": 659673
   }
 ]

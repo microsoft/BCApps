@@ -1,0 +1,86 @@
+[
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "ReceiveDocuments_Peppol_MultipleEdocServices",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "ReceiveDocuments_SingleDocument",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocument",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocument_Approved",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocument_Error_Sent",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocument_GetApprovalServiceDown",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocument_NoApproval",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocument_Pending_Sent",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocument_Rejected",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocument_ResponseServerDown_Sent",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocument_StatusInfo",
+    "scope": "BCApps",
+    "bug": 616059
+  },
+  {
+    "codeunitId": 148203,
+    "codeunitName": "Continia Doc. Integr. Tests",
+    "method": "SubmitDocumentCdnServiceDown",
+    "scope": "BCApps",
+    "bug": 616059
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "codeunitId": 139752,
+    "codeunitName": "Outlook API Helper Tests",
+    "method": "TestRetrieveEmailDoesNotPersistHeadersWhenNotRequested",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139752,
+    "codeunitName": "Outlook API Helper Tests",
+    "method": "TestRetrieveEmailPersistsInternetMessageHeaders",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139752,
+    "codeunitName": "Outlook API Helper Tests",
+    "method": "TestRetrieveEmailSanitizesBodyByDefault",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139752,
+    "codeunitName": "Outlook API Helper Tests",
+    "method": "TestRetrieveEmailWithInlineAttachment",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139752,
+    "codeunitName": "Outlook API Helper Tests",
+    "method": "TestRetrieveEmailWithNonFileAttachments",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139752,
+    "codeunitName": "Outlook API Helper Tests",
+    "method": "TestRetrieveEmailWithNullContentId",
+    "scope": "BCApps"
+  }
+]

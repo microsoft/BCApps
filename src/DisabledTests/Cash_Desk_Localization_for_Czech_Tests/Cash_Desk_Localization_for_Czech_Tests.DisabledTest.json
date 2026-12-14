@@ -190,5 +190,11 @@
     "codeunitName": "Cash Document Attachments CZP",
     "method": "PostedCashDocumentPrintToAttachDocument",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148070,
+    "codeunitName": "Cash Desk Documents CZP",
+    "method": "TestDocumentRounding",
+    "bug": 658820
   }
 ]

@@ -266,5 +266,28 @@
     "codeunitName": "SCM Fulfillment",
     "method": "ReservedQtyFromInventoryForPurchaseReturnLine",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137156,
+    "codeunitName": "SCM Orders IV",
+    "method": "ChangeQtyOnSOAfterSortingOnReservedField",
+    "bug": 660493
+  },
+  {
+    "codeunitId": 137285,
+    "codeunitName": "SCM Inventory Batch Jobs",
+    "method": "PstdServInvStatisticsUsingGetShipmentLinesNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137285,
+    "codeunitName": "SCM Inventory Batch Jobs",
+    "method": "PstdServInvStatisticsUsingGetShipmentLinesWithChrgAssgntNM",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137296,
+    "codeunitName": "SCM Inventory Misc. IV",
+    "method": "NextPhysInvtCountingPeriodIsAfterLastInventoryDateDoneOutsidePeriod"
   }
 ]

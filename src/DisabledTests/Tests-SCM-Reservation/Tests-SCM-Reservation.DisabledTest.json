@@ -128,5 +128,11 @@
     "codeunitName": "SCM Reservation Worksheet",
     "method": "ShowingSourceDocument",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 137262,
+    "codeunitName": "SCM Invt Item Tracking III",
+    "method": "RemainingQtyOnProdOrderCompAfterTwoPartialConsumptionsWithPlanningAndLotTracking",
+    "bug": 653427
   }
 ]

@@ -1,0 +1,80 @@
+[
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_ActivationThenSubmit_Complete",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_BlockedMandate_Unblock_Resend_Complete",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_ConnectionSetup_SelectCompany_ThenSubmit",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_InboundDocument_ReceiveAndCreatePurchaseInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_MessageResponseHeader_PopulatedDuringGetResponse",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_MultipleDocuments_IndependentLifecycles",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_OutboundCreditMemo_FullLifecycle",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_OutboundInvoice_Error_ManualResend_Complete",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_OutboundInvoice_FullLifecycle",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_PageVerification_AllStatusTransitions",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_SendModeTest_SubmitSucceeds",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_ServiceDown_ThenRecover",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 133625,
+    "codeunitName": "End-to-End Tests",
+    "method": "E2E_StatusCheck_HttpError_RetrySucceeds",
+    "scope": "BCApps"
+  }
+]

@@ -164,5 +164,33 @@
     "method": "RenameUserDefinedPermissionSetUsedUsersSettings",
     "codeunitId": 134612,
     "codeunitName": "Test Editing Permissions"
+  },
+  {
+    "codeunitId": 134612,
+    "codeunitName": "Test Editing Permissions",
+    "method": "IsaacIdentifiedExtensionPermissionSetsToBeNonEditable",
+    "scope": "BCApps",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 134612,
+    "codeunitName": "Test Editing Permissions",
+    "method": "IsaacIdentifiedUserCreatedTenantPermissionSetsToBeEditable",
+    "scope": "BCApps",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139400,
+    "codeunitName": "Permissions Test",
+    "method": "PopulatePermissionBufferPrefersSpecificEmptyOverWildcard",
+    "scope": "BCApps",
+    "bug": 652578
+  },
+  {
+    "codeunitId": 139400,
+    "codeunitName": "Permissions Test",
+    "method": "PopulatePermissionBufferPrefersSpecificObjectOverWildcard",
+    "scope": "BCApps",
+    "bug": 652578
   }
 ]

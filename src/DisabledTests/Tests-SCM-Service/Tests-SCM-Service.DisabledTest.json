@@ -476,5 +476,30 @@
     "codeunitId": 136130,
     "codeunitName": "Service Statistics",
     "method": "OrderWithPriceIncludingVATNM"
+  },
+  {
+    "codeunitId": 136102,
+    "codeunitName": "Service Contracts",
+    "method": "ServiceOrderDimensionsCodeFromServiceContract",
+    "scope": "BCApps",
+    "bug": 657205
+  },
+  {
+    "codeunitId": 136900,
+    "codeunitName": "Service Reports",
+    "method": "PrepaidContrEntriesTestWarning",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136900,
+    "codeunitName": "Service Reports",
+    "method": "ServiceInvoiceReportLineSorting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 136900,
+    "codeunitName": "Service Reports",
+    "method": "ServiceInvoiceShowsTranslatedVATClause",
+    "scope": "BCApps"
   }
 ]

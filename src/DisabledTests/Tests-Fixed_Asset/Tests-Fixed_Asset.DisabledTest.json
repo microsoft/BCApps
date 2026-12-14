@@ -22,5 +22,25 @@
     "codeunitName": "Fixed Assets Plan-based E2E",
     "method": "FixedAssetJourneyAsExternalAccountant",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134085,
+    "codeunitName": "ERM FR Feature Bugs",
+    "method": "BookValueAfterPostDepreciationAndDerogatoryFAJnl"
+  },
+  {
+    "codeunitId": 134085,
+    "codeunitName": "ERM FR Feature Bugs",
+    "method": "DerogatoryAmountAfterPostDepreciationAndDerogatoryFAJnl"
+  },
+  {
+    "codeunitId": 134085,
+    "codeunitName": "ERM FR Feature Bugs",
+    "method": "DerogatoryEntriesAfterPostDepreciationAndDerogatoryFAJnl"
+  },
+  {
+    "codeunitId": 134085,
+    "codeunitName": "ERM FR Feature Bugs",
+    "method": "PostingDatesAfterPostDepreciationAndDerogatoryFAJnl"
   }
 ]

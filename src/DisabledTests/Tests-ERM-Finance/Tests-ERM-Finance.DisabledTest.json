@@ -331,5 +331,131 @@
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
     "method": "CancelFinChargeMemoWithClosedEntriesAndMandatoryDimension",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134092,
+    "codeunitName": "ERM Consolidation",
+    "method": "ExportConsolidationFO_Dimension",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134092,
+    "codeunitName": "ERM Consolidation",
+    "method": "ExportConsolidationFO_DimensionValues",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134092,
+    "codeunitName": "ERM Consolidation",
+    "method": "ExportConsolidationFO_GLAccounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134092,
+    "codeunitName": "ERM Consolidation",
+    "method": "ExportConsolidationFO_GLEntries",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134092,
+    "codeunitName": "ERM Consolidation",
+    "method": "ExportConsolidationFO_GLEntriesWithCorrection",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134092,
+    "codeunitName": "ERM Consolidation",
+    "method": "ExportConsolidationFO_LegalEntityID",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134897,
+    "codeunitName": "ERM Source Currency",
+    "method": "PurchaseInvoiceReverseChargeVATFCYWithRoundingDifference",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134902,
+    "codeunitName": "ERM Account Schedule",
+    "method": "ExportAccSchedule",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134902,
+    "codeunitName": "ERM Account Schedule",
+    "method": "ExportAccScheduleWithAnalysisView",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134902,
+    "codeunitName": "ERM Account Schedule",
+    "method": "ExportFinancialReport",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134902,
+    "codeunitName": "ERM Account Schedule",
+    "method": "ImportAccScheduleNameConflict",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134902,
+    "codeunitName": "ERM Account Schedule",
+    "method": "ImportAccScheduleUniqueName",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134902,
+    "codeunitName": "ERM Account Schedule",
+    "method": "ImportFinancialReportColumnDefinitionConflict",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134907,
+    "codeunitName": "ERM Invoice and Reminder",
+    "method": "AddTextforLanguageInReminderLevelCommunication",
+    "bug": 656114
+  },
+  {
+    "codeunitId": 134907,
+    "codeunitName": "ERM Invoice and Reminder",
+    "method": "CreateReminderWhenAllEntriesOnHoldAndIncludeEntriesOnHold",
+    "scope": "BCApps",
+    "bug": 656114
+  },
+  {
+    "codeunitId": 134909,
+    "codeunitName": "ERM Reminder/Fin.Charge Memo",
+    "method": "CancelFinChargeMemoSeveralInvoices"
+  },
+  {
+    "codeunitId": 134922,
+    "codeunitName": "ERM Budget",
+    "method": "ItemBudgetToExcelImportComplexItemFilter",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134999,
+    "codeunitName": "ERM Excel Reports",
+    "method": "GeneralJournalTestTotalBalance",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 134999,
+    "codeunitName": "ERM Excel Reports",
+    "method": "GenJournalTestReportOnRecurringGenJnlLinesWithPercentInDocNo",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 134999,
+    "codeunitName": "ERM Excel Reports",
+    "method": "ZeroAmountWarningGeneralJournalTestEmptyGenPostingType",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 134999,
+    "codeunitName": "ERM Excel Reports",
+    "method": "ZeroAmountWarningGeneralJournalTestNotEmptyGenPostingType",
+    "bug": 618779
   }
 ]

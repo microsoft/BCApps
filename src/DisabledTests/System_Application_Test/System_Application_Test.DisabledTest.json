@@ -2418,5 +2418,183 @@
     "codeunitId": 133963,
     "codeunitName": "Agent Message Test",
     "method": "VerifyMessageFromFieldIsSet"
+  },
+  {
+    "codeunitId": 132985,
+    "codeunitName": "SharePoint Graph Advanced Test",
+    "method": "TestCopyItemByPath"
+  },
+  {
+    "codeunitId": 133963,
+    "codeunitName": "Agent Message Test",
+    "method": "ContentTypeFromFilenameForKnownExtensions"
+  },
+  {
+    "codeunitId": 133963,
+    "codeunitName": "Agent Message Test",
+    "method": "ContentTypeFromFilenameForUnknownExtensionReturnsEmpty"
+  },
+  {
+    "codeunitId": 133963,
+    "codeunitName": "Agent Message Test",
+    "method": "ContentTypeFromFilenameIsCaseInsensitive"
+  },
+  {
+    "codeunitId": 133963,
+    "codeunitName": "Agent Message Test",
+    "method": "SanitizeMessagePreservesBasicFormatting"
+  },
+  {
+    "codeunitId": 133963,
+    "codeunitName": "Agent Message Test",
+    "method": "SanitizeMessageRemovesMathmlIntegrationPoints"
+  },
+  {
+    "codeunitId": 133963,
+    "codeunitName": "Agent Message Test",
+    "method": "SanitizeMessageRemovesXhtmlMathmlIntegrationPoints"
+  },
+  {
+    "codeunitId": 134689,
+    "codeunitName": "Email Message Unit Test",
+    "method": "CreateMessageWithSanitizationPreservesBasicFormatting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134689,
+    "codeunitName": "Email Message Unit Test",
+    "method": "CreateMessageWithSanitizationRemovesMathmlIntegrationPoints",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134689,
+    "codeunitName": "Email Message Unit Test",
+    "method": "CreateMessageWithSanitizationRemovesXhtmlMathmlIntegrationPoints",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 135135,
+    "codeunitName": "Image Tests",
+    "method": "CreateImageFromStreamTest"
+  },
+  {
+    "codeunitId": 138702,
+    "codeunitName": "Retention Policy Test",
+    "method": "TestApplyRetentionPolicyContinuesAfterPolicyError",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138702,
+    "codeunitName": "Retention Policy Test",
+    "method": "TestApplyRetentionPolicyContinuesBelowLimitAcrossTables",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138702,
+    "codeunitName": "Retention Policy Test",
+    "method": "TestApplyRetentionPolicyStopsAtLimitAcrossTables",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 138702,
+    "codeunitName": "Retention Policy Test",
+    "method": "TestApplyRetentionPolicyStopsWithRecordsRemainingAcrossTables",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestAllTenantsInsertion",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestCreateTenantWebService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestCreateWebService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestDeleteAllTenantsRecord",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestDeleteTenantRecord",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestDeleteTenantWebService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestDeleteWebService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestInsertServiceNameDisallowed",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestModifyAllTenantsRecord",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestModifyTenantRecord",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestPublishedAppServiceWithNonPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestPublishedAppServiceWithNoTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestPublishedAppServiceWithPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestTenantInsertion",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139043,
+    "codeunitName": "Web Service Management Test",
+    "method": "TestUrlsAreSet",
+    "bug": 659673
   }
 ]

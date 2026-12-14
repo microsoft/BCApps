@@ -6565,5 +6565,2979 @@
     "codeunitName": "ERM Tax Register Mgt.",
     "method": "TaxRegisterCreate",
     "bug": "RU: tax accounting tests - RU tax-accounting demo data cannot be generated in W1 container (no RU language)"
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "AppAreaClearedWhenLegacySubcDisabled",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "AppAreaNotSetForEssentialExperienceTier",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "AppAreaSetWhenLegacySubcEnabled",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "DatabaseHasDataWhenCapacityLedgerEntryExists",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "DatabaseHasDataWhenOpenWIPPurchaseLineExists",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "DatabaseHasDataWhenOpenWIPTransferExists",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "DatabaseHasDataWhenReleasedProdOrderRoutingLineExists",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "DatabaseHasDataWhenSubcontractingPurchaseOrderExists",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "DatabaseHasDataWhenSubcontractingTransferOrderExists",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "DatabaseHasDataWhenSubcontractorPricesExist",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "DisableKeepsLegacyEnabledWhenAppInstallDeclined",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "GuardReturnsFalseWhenDisabled",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "GuardReturnsFalseWhenSetupNotExists",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "GuardReturnsTrueWhenEnabled",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "PreCheckDisableErrorWordingMatchesWIPItemFilterForPurchaseOrders",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "PreCheckDisableRaisesErrorWhenOpenTransfersExist",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "PreCheckDisableRaisesErrorWhenOpenWIPPOsExist",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "PreCheckDisableSucceedsWhenPrerequisitesMet",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "PreCheckDisableSucceedsWhenWIPPurchaseLineFullyReceived",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "UpgradeDoesNotSetFlagForCleanCompanies",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "UpgradeSetsFlagForCompaniesWithLegacySubcontractingData",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "VendorCardSubcFieldsNotVisibleWhenDisabled",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 137500,
+    "codeunitName": "SCM Legacy Subcontracting",
+    "method": "VendorCardSubcFieldsVisibleWhenEnabled",
+    "scope": "BCApps",
+    "bug": 638205
+  },
+  {
+    "codeunitId": 142083,
+    "codeunitName": "ERM Electronic Funds Transfer",
+    "method": "ExportPaymentJournalSortedByDocumentNo",
+    "bug": 657205
+  },
+  {
+    "codeunitId": 144001,
+    "codeunitName": "MX CFDI",
+    "method": "TimeZoneRequestStampSalesCreditMemoSellTo"
+  },
+  {
+    "codeunitId": 144001,
+    "codeunitName": "MX CFDI",
+    "method": "TimeZoneRequestStampSalesInvoiceShipTo"
+  },
+  {
+    "codeunitId": 144001,
+    "codeunitName": "MX CFDI",
+    "method": "TimeZoneRequestStampServiceCreditMemoCust"
+  },
+  {
+    "codeunitId": 144001,
+    "codeunitName": "MX CFDI",
+    "method": "TimeZoneRequestStampServiceInvoiceBillTo"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "ApplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "InvToCancelPrepmtCurrFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "InvToCancelPrepmtCurrRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "InvToNormalPrepmtCurrFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "InvToNormalPrepmtCurrRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "RefundToNormalPrepmtFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "RefundToNormalPrepmtRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapInvToCancelPrepmtCurrFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapInvToCancelPrepmtCurrRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapInvToNormalPrepmtCurrFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapInvToNormalPrepmtCurrRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToNormalPrepmtFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToNormalPrepmtRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "ERM Curr. Adjmt. Prepmt. Purch",
+    "method": "UnapplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "MX CFDI 2",
+    "method": "BaseDRAndImporteDRWhenInvoiceAndPartialPaymentInLCY"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "MX CFDI 2",
+    "method": "BaseDRAndImporteDRWhenInvoiceInFCYAndPartialPaymentInLCY"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "MX CFDI 2",
+    "method": "CertificadoOrigenWhenCertificateNumberNotSet"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "MX CFDI 2",
+    "method": "CertificadoOrigenWhenCertificateNumberSet"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Sales/Purchase Application",
+    "method": "PurchApplyWithEmptyJnlTemplateName"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Sales/Purchase Application",
+    "method": "SalesApplyWithEmptyJnlTemplateName"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "PurchasePrepaymentAmountWithLineDiscountExclVAT"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "PurchasePrepaymentAmtWithInvoiceDiscInclVAT"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "PurchasePrepaymentAmtWithLineDiscountIncludingVAT"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "PurchPrepaymentAmountWithLinePrepay100ExclVAT"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "PurchPrepaymentAmtWithInvoiceDiscountExclVAT"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "PurchPrepaymentAmtWithLinePrepayment100InclVAT"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "SalesPrepaymentAmtWithLineDiscountExclVATNM"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "SalesPrepaymentAmtWithLinePrepay100ExclVATNM"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "SalesPrepaymentAmtWithLinePrepay100InclVATNM"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "TestErrorWhenPurchLineVATPctGreaterThanPrepmtAccVATPct"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "TestErrorWhenPurchLineVATPctLessThanPrepmtAccVATPct"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "TestErrorWhenSalesLineVATPctGreaterThanPrepmtAccVATPct"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "Unit GST Prepayment-Sales",
+    "method": "TestErrorWhenSalesLineVATPctLessThanPrepmtAccVATPct"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordDescOthersVendItemStatByPurchaser"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordDiscountLostVendorPurchStatistics"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordDiscountTakenVendorPurchStatistics"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordEntryAmountLCYVendorAccountDetail"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordEntryAmountVendorAccountDetail"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordEntryAmtToPrintVendorAccountDetail"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordEntryExternDocOpenVendEntries"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordEntryExternDocVendorAccountDetail"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordEntryRemAmtLCYOpenVendorEntries"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordEntryRemAmtOpenVendorEntries"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordEntryRemAmtPrintOpenVendorEntries"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordItemDescOthersVendorItemStatistics"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordTopTypeBalancesTotalVendorList"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordTopTypePurchasesTotalVendorList"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordValueEntryVendItemStatByPurchaser"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordVendBlockedPaymentOpenVendEntries"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordVendorBlockedAllOpenVendorEntries"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnAfterGetRecordVendorLedgerEntryAPVendorRegister"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnPreDataItemVendorBalanceLCYVendorListing"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnPreDataItemVendorBalanceVendorListing"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnPreReportOpenVendorEntries"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnPreReportVendorAccountDetailError"
+  },
+  {
+    "codeunitId": 144002,
+    "codeunitName": "UT REP Purchase Process Vend",
+    "method": "OnPreReportVendorItemStatistics"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "CalcFADeprNextPeriodAfterMovement",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "CountryRegionGetLocalNameReturnsLocalName",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "DrillDownAccountScheduleWithCorrEntriesLedgEntryType",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "DrillDownAccountScheduleWithCustomVendLedgEntryTotalingType",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "DrillDownAccountScheduleWithFormulaTotalingType",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "FAMovement",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "FullApplyPurchInvInCurrencyWithHighExchangeRateToPaymentInLCY",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "GenJournalLineArchive",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "GetFirstDeprDateFiltersByReclassFALSE",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "OnGLCorrespForceRecalculation",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "OnGLCorrespGLEndBalanceDrillDown",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "PostingFAMovementTransfersDimensionSetID",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "PurchaseWithSkipPostingVendor",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "TotalingTypeOptionStringUT",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE30251_PurchInvAddCurrency",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE30251_SalesInvAddCurrency",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE30260_FADisposalTaxLedger",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE30294_PurchInvoiceShipment",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE30294_SalesInvoiceShipment",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE32045_SourceCode",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE33744_FAReleaseAct",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE34697_SalesInvSalesStat",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144004,
+    "codeunitName": "ERM RU SE Fixes",
+    "method": "VSE35747_SalesShipment",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "CODA Tests",
+    "method": "AmountLCYInFinJnlIsEqualToStmtAmtOfCODAStmtLineIfCurrCodeIsBlankInBankAcc",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "CODA Tests",
+    "method": "CODAStatementCannotTransferredToGeneralLedgerWhenCustomerBlocked",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "CODA Tests",
+    "method": "CODAStmtTransferredWhenCustBlockedShipOrInvoice",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "CorrPurchaseWithCrMemoRedStorno",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "CorrPurchaseWithCrMemoReverse",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "CorrReceiptWithReceiptRedStorno",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "CorrReceiptWithShipmentReverse",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "CorrSalesWithCrMemoRedStorno",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "CorrSalesWithCrMemoReverse",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "CorrShipmentWithReceiptReverse",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "CorrShipmentWithShipmentRedStorno",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "FAAcquisitionRedStorno",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "FAAcquisitionReverse",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "ItemJnlNegativeAdjRedStorno",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "ItemJnlNegativeAdjReverse",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "ItemJnlPositiveAdjRedStorno",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "ItemJnlPositiveAdjReverse",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "NegativeRevaluationRedStorno",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "NegativeRevaluationReverse",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "SalesRevisionCrMemoAfterInvoice",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "VerifyErrorForItemDocument",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "VerifyErrorForPositiveRevaluation",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "VerifyErrorForPurchDocument",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "VerifyErrorForSalesDocument",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "ERM Item Storno",
+    "method": "VerifyErrorOnItemJnl",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144006,
+    "codeunitName": "UT REP VAT 2010",
+    "method": "OnPreReportECSalesList",
+    "bug": 658820
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "CreditMemoVATReinstatement",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "FullVATReinstatement",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "ReinstatedVATEntryNotIncludedIntoVATReinstatementCalc",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstatementDim",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_AmountGreaterThanAllowed",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_PostAlreadyReinstatedVAT",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_PostingDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_TotAmtOfTwoLinesGreatreThanAllowed",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "UT_VATReinstJnlLine_ZeroAmount",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "VATLedgerGeneration",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "VATReinstatementFromFAWriteOff",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144007,
+    "codeunitName": "ERM VAT Reinstatement",
+    "method": "VATReinstatementSuggestDocuments",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144008,
+    "codeunitName": "EB - Payment Journal Export",
+    "method": "VerifyPaymentInformationXMLNodesCurrencyCodesMustFail"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "ApplyVATAgentPmtToInvoice",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "GenJnlLineAFterSuggestVendorPayments",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "IsVATAgentVendor_Negative",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "IsVATAgentVendor_Negative_Customer",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "IsVATAgentVendor_Positive",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "PostVATAgentPaymentAfterSuggestVendPmt",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "PrintFacturaInvoiceForVATAgentWithPrepayment",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "PurchVATLedger_ApplyInvoiceToPayment",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "PurchVATLedger_ApplyPaymentToInvoice",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "PurchVATLedger_PrepaymentApplied_VAT10",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "PurchVATLedger_PrepaymentApplied_VAT18",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "PurchVATLedger_PrepaymentNotApplied",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "SalesVATLedger_ApplyInvoiceToPayment",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "SalesVATLedger_ApplyPaymentToInvoice",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "SalesVATLedger_PrepaymentApplied_VAT10",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "SalesVATLedger_PrepaymentApplied_VAT18",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "SalesVATLedger_PrepaymentNotApplied_VAT10",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "SalesVATLedger_PrepaymentNotApplied_VAT18",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144009,
+    "codeunitName": "ERM VAT Agent",
+    "method": "TaxAuthIsNotShownOnVendorList",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "VerifyFEDepreciationWithAddAquisitionCost",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "VerifyFEDepreciationWithAddAquisitionCostInMidMonth",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "VerifyFEDepreciationWithAnyEndingDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144010,
+    "codeunitName": "ERM Future Expences",
+    "method": "VerifyFEDepreciationWithEndingDateEqFirstDay",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "CheckInformationValueIsShowingInCODAStatement",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "FinancialJournalCreatedProcessCODAStmtWithMultipleInvoices"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "ImportAccountTypeIsBankAccountInTransactionCodingLine",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "ImportAccountTypeIsBlankInTransactionCodingLine"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "ImportAccountTypeIsCustomerInTransactionCodingLine"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "ImportAccountTypeIsGLAccountInTransactionCodingLine"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "ImportAccountTypeIsVendorInTransactionCodingLine"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "ImportCODAFileWithMoreThanOneStatement",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "ImportMultipleStatementsToCODAstatement",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "PostCODAStatement"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "PostCodedBankStatementWhenMultipleEntriesIndirectlyApplied"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "PrintOneOfMultipleCODAStatements"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "ProcessCODAStmtWithMultipleInvoicesHavingSameAmountAndStatusSetToApplied"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "TransferCODAStatementsToGeneralLedger"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "VerifyCodaFileImportErrorContent",
+    "bug": 618779
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "CODA Import Tests",
+    "method": "VerifyPostingOfCODAStatementLines"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "CheckCorrectInputOfAdvancedAmount"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "MultipleActivityCodes_OutputCreditDebitAmountPurchSalesInv"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "MultipleActivityCodes_PreviousPeriodEntryExists_SplitError"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "MultipleActivityCodes_PreviousPeriodEntryExists_SplitSuccess"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "NextPeriodInVATSettlementReportWithSetPlafondPeriod"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "OutputCreditDebitAmountPurchInv"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "OutputCreditDebitAmountPurchSalesInv"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "OutputCreditDebitAmountSalesInv"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "OutputCreditDebitAmountSalesPurchInv"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "RunReportCalcAndPostVATSettlement"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "RunReportCalcAndPostVATSettlementWithActivityCode"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "RunReportCalcAndPostVATSettlementWithReverseVAT"
+  },
+  {
+    "codeunitId": 144015,
+    "codeunitName": "IT - Calc. And Post VAT Settl.",
+    "method": "VerifyVATSettlementWithZeroVATInCurrentPeriodIfPreviousPeriodHasCreditAmount"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "AggregatedVATReportDetailedForNonResidentCustomers"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "AllCombinationsValidate"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "AppointExpMultipleInRange"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "AppointExpNoInRange"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "AppointExpOneInRangeInd"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "AppointExpOneInRangeNonInd"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "AppointExpTaxRepreFallbackInd"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "AppointExpTaxRepreFallbackNonInd"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "CheckBase"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "CompExtendedVATregNo"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "CorrectiveReport"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "CorrectiveReportOriginalReportNo"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "CorrectiveReportValidateError"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FE_NEAggregated"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEIdentFiscalCode"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEIdentSummaryDocument"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEIdentVatRegNo"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEIdentVatRegNoNonInd"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEInvoiceIssued"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEInvoiceIssuedAggregated"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEInvoiceIssuedGrouping"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEInvoiceIssuedIndividual"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEInvoiceIssuedMustBePositive"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEInvoiceIssuedNonDeductAVAT"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FEInvoiceIssuedZeroValue"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FNNonResidentInvoices"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FNNonResidentInvoicesAggregated"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FNNonResidentInvoicesIndividual"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FNSEMixedNonResidentInvoicesAggregated"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FRIdentFiscalCodeOnly"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FRIdentVatRegNo"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FRInvoiceReceived"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "FRInvoiceReceivedGrouping"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "GLAcccountPurchaseVATEntryExportDetailed"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "GLAcccountSalesVATEntryExportDetailed"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "GLAcccountVATEntriesExportAggregate"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "IndividualVendorFiscalCode"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "IntermediaryNonEmptyVATRegNo"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "IntermediaryOptionalCAFRegNoDate"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "IntermediaryTransaction"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "LargeIdentValue"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "MixedDetailAggregatedCompare"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "MultipleFAAggregated"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "MultipleTransmissionFiles"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "MultipleTransmissionFilesAggregated"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "MultipleTransmissionFilesMixed"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "NECreditMemoIssued"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "NEIdentFiscalCode"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "NEIdentVATRegNo"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "NonResidentCustomerBlankVATId"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "NonResidentVendorBlankVATId"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "NRCreditMemoReceived"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "NRIdentVatRegNo"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "PhoneNumberCleaning"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "SelectiveReport"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "SelfBilled"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "SEServicePurchase"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "SEServicePurchaseIndividual"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "SummaryDocumentAggregateCount"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "SummaryDocumentRecordE"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "TransmissionFileOfMaxSize"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "IT - VAT Rep - Export Unittest",
+    "method": "UnicodeCompInfo"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnDeleteAllPostCodeRanges",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnDeletePostCodeRange",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnDeletePostCodeRanges",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAccountHolderAddressBankAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAccountHolderAddressVendorBankAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressBankAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressCompanyInformation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressContact",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressContactAlternativeAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressContactCardAlternativeAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressFinanceChargeMemoHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressLocation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressOrderAddress",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressReminderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressResource",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressResponsibilityCenter",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressServiceCreditMemoHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressServiceInvoiceHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressServiceOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressServiceQuoteHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressVendor",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateAddressVendorBankAccount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBillToAddressSalesCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBillToAddressSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBillToAddressSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBillToAddressSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBillToAddressServiceCreditMemoHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBillToAddressServiceInvoiceHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBillToAddressServiceOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBillToAddressServiceQuoteHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBuyFromAddressBlanketPurchaseOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBuyFromAddressPurchaseCreditMemoHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBuyFromAddressPurchaseInvoiceHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBuyFromAddressPurchaseOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBuyFromAddressPurchaseQuoteHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateBuyFromAddressPurchaseReturnOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidatePayToAddressBlanketPurchaseOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidatePayToAddressPurchaseCreditMemoHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidatePayToAddressPurchaseInvoiceHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidatePayToAddressPurchaseOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidatePayToAddressPurchaseQuoteHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidatePayToAddressPurchaseReturnOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateSellToAddressSalesCreditMemo",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateSellToAddressSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateSellToAddressSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateSellToAddressSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressBlanketPurchaseOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressCompanyInformation",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressPurchaseCreditMemoHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressSalesInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressSalesOrder",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressSalesQuote",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressServiceCreditMemoHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressServiceInvoiceHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressServiceOrderHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateShipToAddressServiceQuoteHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateTransferFromAddressTransferHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144019,
+    "codeunitName": "UT TAB Post Code",
+    "method": "OnValidateTransferToAddressTransferHeader",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "Depr. Diff. Calculation",
+    "method": "CalcAndPostDeprDifferenceReportWithDifference"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "Depr. Diff. Calculation",
+    "method": "CalcAndPostDeprDifferenceReportWithEmptyLines"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "Depr. Diff. Calculation",
+    "method": "CalcAndPostDeprDifferenceReportWithZeroDifference"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "Depr. Diff. Calculation",
+    "method": "SpecifyDeprDiffBalAcc"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "IT - SEPA CBI CT Test",
+    "method": "ExportTwoPaymentsWithDiffVendorsButSameBankSetupCombined"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "IT - SEPA CBI CT Test",
+    "method": "PostingDateInPastError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "IT - SEPA CBI CT Test",
+    "method": "RecipientBankAccIBANBlankErr"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "IT - SEPA CBI CT Test",
+    "method": "RecipientBankAccSWIFTBlank"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "IT - SEPA CBI CT Test",
+    "method": "RecipientBankAccSWIFTNotBlank"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "IT - SEPA CBI CT Test",
+    "method": "SenderBankAccountABIBlankError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "IT - SEPA CBI CT Test",
+    "method": "SenderBankAccountIBANBlankErr"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "IT - SEPA CBI CT Test",
+    "method": "SenderBankAccSWIFTBlank"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "IT - SEPA CBI CT Test",
+    "method": "ValidateCBIFormat"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnDeletePostCodeRange"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnInsertPostCodeRange"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAccountHolderAddressCustomerBankAccount"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAccountHolderCityBankAccount"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAccountHolderPostCodeBankAccount"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAddressAlternativeAddress"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAddressCustomer"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAddressCustomerBankAccount"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAddressEmployee"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAddressMachineCenter"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAddressShipToAddress"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAddressUnion"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateAddressWorkCenter"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateBillToAddressBlanketSalesOrder"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateBillToAddressSalesReturnOrder"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateFromNoTypeBlankPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateFromNoTypeEvenPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateFromNoTypeHouseBoatPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateFromNoTypeHouseTrailerPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateFromNoTypeOddPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateSellToAddressBlanketSalesOrder"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateSellToAddressSalesReturnOrder"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateShipToAddressBlanketSalesOrder"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateShipToAddressPurchaseInvoice"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateShipToAddressPurchaseOrder"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateShipToAddressPurchaseQuote"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateShipToAddressPurchaseReturnOrder"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateShipToAddressSalesReturnOrder"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateToNoTypeBlankPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateToNoTypeEvenPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateToNoTypeHouseBoatPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateToNoTypeHouseTrailerPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateToNoTypeOddPostCodeRangeError"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateTypeBlankCodePostRange"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateTypeHouseBoatPostCodeRange"
+  },
+  {
+    "codeunitId": 144020,
+    "codeunitName": "UT TAB Post Code - II",
+    "method": "OnValidateTypeHouseTrailerPostCodeRange"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "AdjInvToCancelPrepmtFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "AdjInvToCancelPrepmtRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "AdjInvToNormalPrepmtFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "AdjInvToNormalPrepmtRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "ApplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "InvToCancelPrepmtCurrFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "InvToCancelPrepmtCurrRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "InvToNormalPrepmtCurrFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "InvToNormalPrepmtCurrRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "NoEntryIfCancelPrepmtAdjmtInTA",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "RefundToNormalPrepmtFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "RefundToNormalPrepmtRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapInvToCancelPrepmtCurrFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapInvToCancelPrepmtCurrRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapInvToNormalPrepmtCurrFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapInvToNormalPrepmtCurrRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToNormalPrepmtFail",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyRefToNormalPrepmtRaise",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144021,
+    "codeunitName": "Exch.Rate Adjmt. Prepmt. Purch",
+    "method": "UnapplyUnrealPrepmtToInvWithCancelPrepmtAdjmt",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144035,
+    "codeunitName": "Test G/L Acc Sheet Reports",
+    "method": "GLSheetForeignCurrPrintDebitCreditCorrectlyForTemporaryPostings",
+    "bug": 609445
+  },
+  {
+    "codeunitId": 144072,
+    "codeunitName": "ERM Miscellaneous ES",
+    "method": "NonDeductibleVATOnPurchasesInvoiceBookReport",
+    "bugs": "618779"
+  },
+  {
+    "codeunitId": 144072,
+    "codeunitName": "ERM Miscellaneous ES",
+    "method": "TwoRowsPrintedWithNonDedtVATInPurchInvBookReportForTwoVATEntriesHavingSamePurchInvHdrNo",
+    "bugs": "618779"
+  },
+  {
+    "codeunitId": 144081,
+    "codeunitName": "SCM Subcontracting",
+    "method": "CalculateSubcontractsWithBlockedAndNonBlockedItems",
+    "bug": 660568
+  },
+  {
+    "codeunitId": 144107,
+    "codeunitName": "Test ABI/CAB Post Code",
+    "method": "ChangeExistentCity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144107,
+    "codeunitName": "Test ABI/CAB Post Code",
+    "method": "ChangeExistentPostCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144107,
+    "codeunitName": "Test ABI/CAB Post Code",
+    "method": "CityNotExistent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144107,
+    "codeunitName": "Test ABI/CAB Post Code",
+    "method": "ExistentCity",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144107,
+    "codeunitName": "Test ABI/CAB Post Code",
+    "method": "ExistentPostCode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144107,
+    "codeunitName": "Test ABI/CAB Post Code",
+    "method": "PostCodeNotExistent",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceFlagOnSalesDocumentTakenFromBillTo"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "EInvoiceFlagOnSalesDocumentTakenFromSellTo"
+  },
+  {
+    "codeunitId": 144111,
+    "codeunitName": "E-Invoice Service",
+    "method": "TransferExternalDocumentNoWhilePostingServiceOrderToShipmentOrder"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWhenLimitIsZero"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWithAmountLessThanLimitAndEmptyPaymentTypeCodeAbroadConfirmYes"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWithAmountLessThanLimitAndEmptySpecConfirmYes"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWithAmountLessThanLimitAndFilledPaymentTypeCodeAbroad"
+  },
+  {
+    "codeunitId": 144129,
+    "codeunitName": "Remittance - Export Test",
+    "method": "ExportPaymentWithAmountLessThanLimitAndFilledSpec"
+  },
+  {
+    "codeunitId": 144515,
+    "codeunitName": "ERM Tax Accounting",
+    "method": "CalcTaxDiffDeprBonus",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144515,
+    "codeunitName": "ERM Tax Accounting",
+    "method": "CalcTaxDiffDeprFE",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144515,
+    "codeunitName": "ERM Tax Accounting",
+    "method": "CalcTaxDiffDisposedFA",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144515,
+    "codeunitName": "ERM Tax Accounting",
+    "method": "CalcTaxDiffFixedAsset",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144515,
+    "codeunitName": "ERM Tax Accounting",
+    "method": "TaxCalcFA",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144515,
+    "codeunitName": "ERM Tax Accounting",
+    "method": "TaxCalcGL",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "FindTaxDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "InitTaxPeriod",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "NextAvailableCVEntryBeginDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "NextAvailableFAEntryBeginDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "NextAvailableFEEntryBeginDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "NextAvailableGLEntryBeginDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "NextAvailableItemEntryBeginDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "ParseCaptionPeriodAndName",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "TaxRegAccumulate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "ValidateAbsenceCVEntriesDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "ValidateAbsenceFAEntriesDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "ValidateAbsenceFEEntriesDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "ValidateAbsenceGLEntriesDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144517,
+    "codeunitName": "ERM Tax Register Mgt.",
+    "method": "ValidateAbsenceItemEntriesDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "FindTaxDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "InitTaxPeriod",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "NextAvailableFAEntryBeginDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "NextAvailableGLEntryBeginDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "NextAvailableItemEntryBeginDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "ParseCaptionPeriodAndName",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "TaxRegAccumulate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "TaxRegisterCreate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "ValidateAbsenceFAEntriesDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "ValidateAbsenceGLEntriesDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 144519,
+    "codeunitName": "ERM Tax Calc Mgt.",
+    "method": "ValidateAbsenceItemEntriesDate",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewAdvanceStatement",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewFAReleaseAct",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewFAWriteoffAct",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewPrepDiffCheck",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewPurchCrMemo",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewPurchOrder",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewSalesCrMemo",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewSalesOrder",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PostingPreviewSalesRobot",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PurchCrMemoNotCreatedAfterDeletionPreviewedCrMemo",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "PurchInvNotCreatedAfterDeletionPreviewedOrder",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "SalesCrMemoNotCreatedAfterDeletionPreviewedCrMemo",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147123,
+    "codeunitName": "ERM VAT Posting Preview",
+    "method": "SalesInvNotCreatedAfterDeletionPreviewedOrder",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "ChangeVendorVATInvoice",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "ChangeVendorVATInvoiceCreatePrepayment",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "ChangeVendorVATInvoiceLongCode",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchaseCM_IC_Settlement",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchaseCM_IC_Settlement2Lines",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFAFullSettlement",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFAFullSettlementByPart",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFASettlementReleaseNextMonth",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFullManualVATSettl1Line",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFullManualVATSettlRndLine",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchFullUnrealizedVAT",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchSettlFullByPart1Line",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchSettlFullByPartRndLine",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchSettlZeroNonZeroVAT",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchSettlZeroVAT",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchUndeprFASettlement",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchUndeprFASettlementAllowBeforeRel",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "PurchUndeprFASettlementWOutRelease",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesCM_IC_Settlement",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesCM_IC_Settlement2Lines",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesFullManualVATSettl1Line",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesFullManualVATSettlRandLine",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesFullUnrealizedVAT",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesSettlFullByPart1Line",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesSettlFullByPartRandLines",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesSettlFullZeroVAT",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "SalesSettlZeroNonZeroVAT",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "TransferCVLedgerEntry",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlCancelCheck",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementCopyDimensionsCustomer",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementCopyDimensionsVendor",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementMgtAppliedToCMDetailed",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementMgtCalcAmount",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementMgtCalcPaidAmountCustomer",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementMgtCalcPaidAmountVendor",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementMgtCalcUnrealVATPart",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementMgtGetRemUnrealVAT",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementMgtGetVATPercent",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementMgtIsLastApplication",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementUpdateDocVATAlloc",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementUpdateDocVATAllocMustBeNegErr",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147126,
+    "codeunitName": "ERM Manual VAT Settlement",
+    "method": "VATSettlementUpdateDocVATAllocMustBePosErr",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147141,
+    "codeunitName": "ERM Purchase VAT Ledger Export",
+    "method": "SalesVATLedgerImportVATAgent",
+    "bug": "RU Tax Accounting disabled in demo tool; tax-accounting demo data is no longer generated so these RU tax-accounting tests cannot pass"
+  },
+  {
+    "codeunitId": 147523,
+    "codeunitName": "SII Documents With EU Service",
+    "method": "PurchCrMemoWithECAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147523,
+    "codeunitName": "SII Documents With EU Service",
+    "method": "PurchCrMemoWithECAmountAndDiffCorrType",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147523,
+    "codeunitName": "SII Documents With EU Service",
+    "method": "PurchInvWithECAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147523,
+    "codeunitName": "SII Documents With EU Service",
+    "method": "ReplacementPurchCrMemoWithECAmount",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchOneBillOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchOneBillTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchTwoBillsEachWithOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchTwoBillsEachWithTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "PurchTwoBillsThreePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesOneBillOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesOneBillTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesTwoBillsEachWithOnePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesTwoBillsEachWithTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "SalesTwoBillsThreePartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "UnrealizedLastPurchTwoPartialPmt",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 147529,
+    "codeunitName": "SII Payments",
+    "method": "UnrealizedLastSalesTwoPartialPmt",
+    "scope": "BCApps"
   }
 ]

@@ -784,5 +784,29 @@
     "method": "SyncFromCRMReopensOrderWhenPrepaymentOutstanding",
     "codeunitName": "CRM Sales Order Integr. Test",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139160,
+    "codeunitName": "CRM Setup Test",
+    "method": "RunAssistedSetupFromCRMConnectionSetup",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139194,
+    "codeunitName": "CDS Connection Wizard Tests",
+    "method": "CDSConnectionWizardCheckModifyCDSConnectionURL",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139196,
+    "codeunitName": "CDS Connection Setup Test",
+    "method": "RunAssistedSetupFromNormalSetupRecordExists",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 139196,
+    "codeunitName": "CDS Connection Setup Test",
+    "method": "RunAssistedSetupFromNormalSetupRecordMissing",
+    "scope": "BCApps"
   }
 ]

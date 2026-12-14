@@ -286,5 +286,67 @@
     "codeunitName": "Purch. Batch Document Posting",
     "method": "ErrorOnPostSelectedReturnOrder",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134331,
+    "codeunitName": "ERM Purchase Payables",
+    "method": "UnreliazedGainLossEntrieAreClearWhenUsingMultiplePostingGroups",
+    "bug": 647653
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateAllocationLinesPreservesVendorNonDeductibleVAT",
+    "scope": "BCApps",
+    "bug": 661189
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateAllocationLinesPreservesZeroRatedVendorVAT",
+    "scope": "BCApps",
+    "bug": 661189
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateAllocationLinesUsesGrossAmountWithStaleSourceAmount",
+    "scope": "BCApps",
+    "bug": 661189
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateLinesFromInheritFromParentAllocationKeepsVATRoundingWithPricesInclVAT",
+    "scope": "BCApps",
+    "bug": 660491
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateLinesFromInheritFromParentAllocationRecalculatesVATWithPricesInclVAT",
+    "scope": "BCApps",
+    "bug": 660491
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateSingleAllocationKeepsOtherAllocationAccountInVATTotals",
+    "scope": "BCApps",
+    "bug": 660492
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "GenerateSingleAllocationKeepsOtherSelectedAllocationInVATTotals",
+    "scope": "BCApps",
+    "bug": 660491
+  },
+  {
+    "codeunitId": 134831,
+    "codeunitName": "Alloc. Acc. Purch. E2E Tests",
+    "method": "PostInvoiceAfterGenerateLinesFromInheritFromParentAllocationWithPricesInclVAT",
+    "scope": "BCApps",
+    "bug": 660491
   }
 ]

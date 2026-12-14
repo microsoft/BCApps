@@ -1,1 +1,30 @@
-[]
+[
+  {
+    "codeunitId": 139962,
+    "codeunitName": "Qlty. Tests - Filter Helpers",
+    "method": "IdentifyTableIDFromText_FuzzyCaption",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139962,
+    "codeunitName": "Qlty. Tests - Filter Helpers",
+    "method": "IdentifyTableIDFromText_FuzzyName",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139964,
+    "codeunitName": "Qlty. Tests - Misc.",
+    "method": "BlockTrackingWarehouseTransaction_InvPutaway_MostRecentFinishedModified_ShouldError",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139964,
+    "codeunitName": "Qlty. Tests - Misc.",
+    "method": "BlockTrackingWarehouseTransaction_Movement_MostRecentModified_ShouldError",
+    "scope": "BCApps",
+    "bug": 660570
+  }
+]

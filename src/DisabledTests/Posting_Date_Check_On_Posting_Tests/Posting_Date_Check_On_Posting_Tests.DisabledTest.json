@@ -1,0 +1,16 @@
+[
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Init Posting Date Check",
+    "method": "PurchSetupInitialDefaultCheckOnPostingMethod",
+    "scope": "BCApps",
+    "bug": 658820
+  },
+  {
+    "codeunitId": 144000,
+    "codeunitName": "Init Posting Date Check",
+    "method": "SalesSetupInitialDefaultCheckOnPostingMethod",
+    "scope": "BCApps",
+    "bug": 658820
+  }
+]

@@ -50,5 +50,1154 @@
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
     "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryEZeroValue"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "ElectronicAddressSchemeMustBeEASCode",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GeneralInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyContact",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyContactName",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyInfo_VATRegNo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyLegalEntity_GLN",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyLegalEntity_VATRegNo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyPostalAddr",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyTaxScheme",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyTaxSchemeBIS30",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingCustomerPartyTaxSchemeBIS30WithTaxSchemeIDWithOTaxCategory",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingSupplierPartyContact",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingSupplierPartyInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingSupplierPartyInfo_VATRegNo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingSupplierPartyLegalEntity_GLN",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingSupplierPartyLegalEntity_VATRegNo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingSupplierPartyPostalAddr",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingSupplierPartyPostalAddr_RespCenter",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAccountingSupplierPartyTaxScheme",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAdditionalDocRefInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetAllowanceChargeInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetContractDocRef",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetCrMemoBillingReferenceInfoNoAppliesToDoc",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetCrMemoBillingReferenceInfoWithInvalidAppliesToDoc",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetCrMemoBillingReferenceInfoWithItemAppliesToDoc",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetCrMemoBillingReferenceInfoWithOtherAppliesToDoc",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetDeliveryAddress",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetDeliveryInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetInvoicePeriodInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLegalMonetaryInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLegalMonetaryInfo_PricesInclVAT",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineAdditionalItemPropertyInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineAllowanceChargeInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineDeliveryInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineGeneralInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineGeneralInfo_PricesInclVAT",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineInvoicePeriodInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineItemClassifiedTaxCategory",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineItemCommodityClassificationInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineItemInfoAsGLLine",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineItemInfoAsItem",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineItemInfoAsItemCharge",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineItemInfoAsResource",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLinePriceAllowanceChargeInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLinePriceInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetLineTaxTotal",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetOrderReferenceInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetPayeePartyInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetPaymentMeansFinancialInstitutionAddr",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetPaymentMeansInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetPaymentsMeansPayeeFinancialAcc",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetPaymentsMeansPayeeFinancialAcc_BankAcc",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetPaymentsMeansPayeeFinancialAcc_Spaces",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetPaymentTermsInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetTaxExchangeRateInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetTaxRepresentativePartyInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetTaxSubtotalInfo"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetTaxTotalInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetTaxTotalInfoLCYForCrMemoInvoice",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetTaxTotalInfoLCYForFCYInvoice",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetTaxTotalInfoLCYForLCYInvoice",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetTotals_DiffVATGroups",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "GetTotals_PositiveNegativeLines",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "LineAmountsConsistentWhenPricesInclVATNoDiscount",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_AnyShipToFieldExportsAddress",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_BlankedGLN",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_DeliveryDateOnly",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_GLNOnly",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_NoDeliveryInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_noShipToCode",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_PartialShipToAddress",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesCrMemo_ShipToAddress",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_AnyShipToFieldExportsAddress",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_BlankedGLN",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_DeliveryDateOnly",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_GLNOnly",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_NoDeliveryInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_noShipToCode",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_PartialShipToAddress",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_SalesInvoice_ShipToAddress",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceCrMemo_NoDeliveryInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_DeliveryInfo_ServiceInvoice_NoDeliveryInfo",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOL_XMLExport_TaxCurrencyCode_DocumentTypeCode",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLMgtGetGLNDeliveryInfoUT",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLMgtGetGLNForHeaderUTWithBlankSellToCustomer",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLMgtGetGLNForHeaderUTWithBlankShipToAddressGLN",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLMgtGetGLNForHeaderUTWithSellToCustomer",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLMgtGetGLNForHeaderUTWithSellToCustomerAndShipToCode",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_LongCountryRegion",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_SalesCrMemo_BlankShipToAddress",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_ShipToAddress_CheckHandledBySubscriber",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_ShipToAddress_CountryMissing",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_ShipToAddress_OnlyAddress2Filled",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_ShipToAddress_OnlyAddressFilled",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_ShipToAddress_OnlyCityFilled",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_ShipToAddress_OnlyCountryFilled",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_ShipToAddress_OnlyCountyFilled",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_ShipToAddress_OnlyPostCodeFilled",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_ShipToAddress_PostCodeMissing",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidation_WrongLengthISOCode",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PEPPOLValidationSalesInvoiceWhenSalesLineTypeCommentAndDescriptionBlank",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "PostedPaymentWithSameDocumentRefundBuildsRemittanceAdvice",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "RemittanceAdviceXmlHasLineCountNoteOrderAndVendorInvoiceReference",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolCommentSalesLineDoesNotUseMappedUnit",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolSubscriptionSalesLineWithZeroQuantityUsesPieceUnit",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationISOCodeOnCompanyCountry",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationISOCodeOnSalesDocCountry",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSalesCrMemoLine",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSalesInvoiceAllocationAccountLineSkipped",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSalesInvoiceLine",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSalesInvoiceLineNoInternationalStandardCode",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSalesInvoiceLineNoItemDescription",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSalesInvoiceLineNoUnitOfMeasure",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSalesLineWithNegativeUnitPriceConfirmFalse",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSalesLineWithNegativeUnitPriceConfirmTrue",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSubscriptionSalesLineWithInternationalStandardCode",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSubscriptionSalesLineWithoutInternationalStandardCode",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "TestPeppolValidationSubscriptionSalesLineWithoutUnitOfMeasure",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "UnknownFormatDocumentLinesValidationRaisesControlledError",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "UnknownFormatDocumentLineValidationRaisesControlledError",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "UnknownFormatIteratorRaisesControlledError",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "UnknownFormatLineIteratorRaisesControlledError",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "UnknownFormatLineTypeValidationRaisesControlledError",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "UnknownFormatPostedDocumentValidationRaisesControlledError",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "UnknownFormatValidationRaisesControlledError",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "ValidatePeppolContainsFieldsOnCompanyInformation",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "ValidatePeppolContainsFieldsOnCustomerBankAccountCard",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "ValidatePeppolContainsFieldsOnCustomerCard",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "ValidatePeppolContainsFieldsOnResponsibilityCenterCard",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "ValidatePeppolContainsFieldsOnUnitsofMeasure",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "ValidateSalesCreditMemoPageContainFields",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "ValidateSalesInvoicePageContainFields",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_BlankFields"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_CompInfGLN"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_CompInfVAT"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryAE"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryE"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryG"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryK"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryL"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryM"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryO"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryS"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_TaxCategoryZ"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemoFCY"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemoGLN"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemoVAT"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_BlankFields"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_CheckTaxTotalWhenUnitPriceZero"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_CompInfGLN"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_CompInfVAT"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryAE"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryE"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryG"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryK"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryL"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryM"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryO"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryS"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoice_TaxCategoryZ"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoiceDocumentAttachment"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoiceFCY"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoiceGLN"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_SalesInvoiceVAT"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemo"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_ServiceCrMemoFCY"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoice"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_PEPPOL_BIS3_ServiceInvoiceFCY"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_SalesCrMemoLCY_InvRounding_Positive"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_SalesInvoiceLCY_InvRounding_Negative"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_SalesInvoiceLCY_InvRounding_NegativeTwoDiffVAT"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_SalesInvoiceLCY_InvRounding_Positive"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXml_ServiceInvoiceLCY_InvRounding_Positive"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXmlToVerifyFileName"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "GetAccountingCustomerPartyLegalEntity_VATRegNo_DK"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "GetAccountingSupplierPartyLegalEntity_VATRegNo_DK"
   }
 ]

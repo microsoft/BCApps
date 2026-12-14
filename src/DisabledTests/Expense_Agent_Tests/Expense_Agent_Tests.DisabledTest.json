@@ -44,5 +44,102 @@
     "codeunitId": 148319,
     "codeunitName": "Cancel Posted Exp. Report Test",
     "method": "CancelMultiLineReportGeneratesNewTransactionNoForReversedLines"
+  },
+  {
+    "codeunitId": 148305,
+    "codeunitName": "Expense Test",
+    "method": "DescriptionMustBeFlowFromExpenseToExpenseItemization",
+    "scope": "BCApps",
+    "bug": 656114
+  },
+  {
+    "codeunitId": 148305,
+    "codeunitName": "Expense Test",
+    "method": "ItemizationTotalReductionMismatchInExpenseAndExpenseItemization",
+    "scope": "BCApps",
+    "bug": 656114
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "AsymmetricPartialVATReclaimPostsDifferentDeductibleAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "GLEntriesCorrectVATAmounts",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "HotelItemizeDiffDates",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "HotelMultiSubcatDiffVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "HotelRefundableSubcat",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "MaterialVATSpecificationDifferenceBlocksPosting",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "ModifiedVATSpecIsRecalculatedAndPostedInReimbursementCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "MultipleVATSpecificationsPostCompleteAmountToProject",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "PartialVATReclaimPostsReclaimAmountsAndNonDeductibleVAT",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "PostedExpenseReportStatsPageCalculations",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "VATEntriesPerHotelSubcat",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "VATSpecApprovedAndRejectedLines",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148330,
+    "codeunitName": "Expense Posting VAT Test",
+    "method": "VATSpecPostingBalancesForeignReimbursementCurrency",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148348,
+    "codeunitName": "Expense VAT Spec. API Test",
+    "method": "AgentVATSpecificationIsInsertedThroughAPI"
   }
 ]

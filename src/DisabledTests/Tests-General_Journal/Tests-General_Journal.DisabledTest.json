@@ -58,5 +58,12 @@
     "codeunitName": "ERM Gen. Jnl. Error Handling",
     "method": "GeneralJournalCatchCheckPostError",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134920,
+    "codeunitName": "ERM General Journal UT",
+    "method": "RecurringFrequencyDisplaysLocalizedGermanDateFormula",
+    "scope": "BCApps",
+    "bug": 647204
   }
 ]

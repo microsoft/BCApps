@@ -103,5 +103,125 @@
     "codeunitId": 139098,
     "codeunitName": "Power BI Synchronizer Tests",
     "method": "TestAggregatorDeployableVersionUpgradeNotAutoPending"
+  },
+  {
+    "codeunitId": 134401,
+    "codeunitName": "ERM KPI Web Service",
+    "method": "LastUpdatedEntryResetOnDeletingService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 134401,
+    "codeunitName": "ERM KPI Web Service",
+    "method": "TestDeleteWebService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 134401,
+    "codeunitName": "ERM KPI Web Service",
+    "method": "TestPublishWebService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestDisallowedAppServiceObject",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestModifySelectAllTenants",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestModifyUnselectAllTenants",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestModifyUnselectAllTenantsExistingTenantRecord",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestNonPublishedAppServiceWithMatchingPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestPublishedAppServiceWithMatchingLessIDNonPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestPublishedAppServiceWithMatchingLessIDPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestPublishedAppServiceWithMatchingNonPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestPublishedAppServiceWithNonPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestPublishedAppServiceWithNoTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestPublishedAppServiceWithPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestPublishedTenantService",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139002,
+    "codeunitName": "Web Services Tests",
+    "method": "TestUrlsAreSet",
+    "bug": 659673
+  },
+  {
+    "codeunitId": 139052,
+    "codeunitName": "Office Addin Initiate Tasks",
+    "method": "MailEngineCustomerPageCreditMemoPostAndSendEmailPDFOnly",
+    "bug": 657205
+  },
+  {
+    "codeunitId": 139052,
+    "codeunitName": "Office Addin Initiate Tasks",
+    "method": "MailEngineCustomerPageInvoicePostAndSendEmailPDFOnly",
+    "bug": 657205
+  },
+  {
+    "codeunitId": 139098,
+    "codeunitName": "Power BI Synchronizer Tests",
+    "method": "TestDeployRecordsWorkspaceTheReportLandedIn",
+    "scope": "BCApps"
   }
 ]

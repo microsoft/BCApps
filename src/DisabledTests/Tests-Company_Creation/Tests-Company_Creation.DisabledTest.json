@@ -1,0 +1,16 @@
+[
+  {
+    "codeunitId": 139326,
+    "codeunitName": "Create Company Tests",
+    "method": "CompanyInitializeSucceedsInNewCompany",
+    "scope": "BCApps",
+    "bug": 652562
+  },
+  {
+    "codeunitId": 139326,
+    "codeunitName": "Create Company Tests",
+    "method": "CompanyInitializeSucceedsInNewCompanyAsSaaS",
+    "scope": "BCApps",
+    "bug": 652562
+  }
+]

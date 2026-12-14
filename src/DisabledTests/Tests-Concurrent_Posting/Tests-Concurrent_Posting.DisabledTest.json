@@ -1,0 +1,9 @@
+[
+  {
+    "codeunitId": 134291,
+    "codeunitName": "ERM Concurrent Sequence Tests",
+    "method": "GLRegisterGetNextEntryNoIsUniqueAndGapFreeAcrossSessions",
+    "scope": "BCApps",
+    "bug": 658820
+  }
+]

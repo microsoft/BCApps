@@ -252,5 +252,26 @@
     "codeunitId": 134267,
     "codeunitName": "Payment Proposal UT",
     "method": "TestTransferingExcessAmountToCustomerAccount"
+  },
+  {
+    "codeunitId": 134231,
+    "codeunitName": "ERM Bank Account",
+    "method": "CRUDBankAccount",
+    "bug": 657205
+  },
+  {
+    "codeunitId": 134261,
+    "codeunitName": "Bank Pmt. Appl. Algorithm",
+    "method": "TestCustCertainMatchAndDocNoAndAmountWithAmountTolerance"
+  },
+  {
+    "codeunitId": 134261,
+    "codeunitName": "Bank Pmt. Appl. Algorithm",
+    "method": "TestCustomerMultipleMatchAllEntriesAppliedOneUnderPaid"
+  },
+  {
+    "codeunitId": 134261,
+    "codeunitName": "Bank Pmt. Appl. Algorithm",
+    "method": "TestVendSingleAmountMatchWithAmountPercentageTolerance"
   }
 ]

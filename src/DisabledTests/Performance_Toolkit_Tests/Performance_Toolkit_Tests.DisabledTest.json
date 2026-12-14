@@ -1,0 +1,50 @@
+[
+  {
+    "codeunitId": 144741,
+    "codeunitName": "BCPT Setup Card Test",
+    "method": "BCPTSetupMaxConcurrentUsers",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144741,
+    "codeunitName": "BCPT Setup Card Test",
+    "method": "ErrorsAreLogged",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144741,
+    "codeunitName": "BCPT Setup Card Test",
+    "method": "ExportImportMultipleBCPTSuite",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144741,
+    "codeunitName": "BCPT Setup Card Test",
+    "method": "ExportImportOneBCPTSuite",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144741,
+    "codeunitName": "BCPT Setup Card Test",
+    "method": "NoOfSqlCallsAreLogged",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144741,
+    "codeunitName": "BCPT Setup Card Test",
+    "method": "PerfRunCanBeCancelled",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144741,
+    "codeunitName": "BCPT Setup Card Test",
+    "method": "SuiteCanBeRunInPRTMode",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 144741,
+    "codeunitName": "BCPT Setup Card Test",
+    "method": "SuiteCanBeRunInPRTModeWithRandomDelay",
+    "scope": "BCApps"
+  }
+]

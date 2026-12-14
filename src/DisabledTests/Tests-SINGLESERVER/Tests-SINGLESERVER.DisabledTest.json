@@ -2098,5 +2098,110 @@
     "codeunitId": 139101,
     "codeunitName": "Document Service Mgmt Test",
     "method": "TestSuccessfulTestConnection"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "NotificationSettingIsBasedOnRecipientNotificationSetup"
+  },
+  {
+    "codeunitId": 134202,
+    "codeunitName": "Document Approval - Users",
+    "method": "VerifyUserSetupPhoneNo"
+  },
+  {
+    "codeunitId": 138698,
+    "codeunitName": "AllProfile V2 Test",
+    "method": "TestCanSetAnyProfileInMySettings"
+  },
+  {
+    "codeunitId": 138698,
+    "codeunitName": "AllProfile V2 Test",
+    "method": "TestCopyDefaultProfileDoesNotCreateAnotherDefault"
+  },
+  {
+    "codeunitId": 138698,
+    "codeunitName": "AllProfile V2 Test",
+    "method": "TestCopyProfileActionCard"
+  },
+  {
+    "codeunitId": 138698,
+    "codeunitName": "AllProfile V2 Test",
+    "method": "TestCopyProfileActionList"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestGetSetServiceType"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestIsConfiguredFalse"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestIsConfiguredMultipleConfigs"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestIsConfiguredTrue"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestIsServiceUriReturnsFalseWhenDocumentAddressIsEmpty"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestIsServiceUriReturnsFalseWhenDocumentServiceIsNotConfigured"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestMultipleConfigsTestConnection"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestNoConfigTestConnection"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestOpenExisting_EmptyURLError"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestOpenNewlyGenerated_O365NotConfiguredError"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestPermissionExistsInDemoData"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestSaveCannotFindSourceDoc"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestSaveEmptyInputs"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestSaveMultipleConfigs"
+  },
+  {
+    "codeunitId": 139101,
+    "codeunitName": "Document Service Mgmt Test",
+    "method": "TestSaveNoConfig"
   }
 ]

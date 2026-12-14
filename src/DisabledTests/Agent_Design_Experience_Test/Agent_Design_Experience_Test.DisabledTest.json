@@ -1,0 +1,16 @@
+[
+  {
+    "codeunitId": 133754,
+    "codeunitName": "Custom Agent Test",
+    "method": "TestNewTaskPageHidesTestAgentForOtherProviders",
+    "scope": "BCApps",
+    "bug": 661134
+  },
+  {
+    "codeunitId": 133754,
+    "codeunitName": "Custom Agent Test",
+    "method": "TestSetupInstructionChangesCreateHistoryOnlyOnUpdate",
+    "scope": "BCApps",
+    "bug": 661134
+  }
+]

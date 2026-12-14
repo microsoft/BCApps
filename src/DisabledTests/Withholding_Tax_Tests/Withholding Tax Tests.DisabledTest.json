@@ -298,5 +298,17 @@
     "codeunitName": "Withholding Tax Journals",
     "method": "PostPaymentJournalWithAppliedEntryTwoVendors",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148321,
+    "codeunitName": "ERM Withholding Tax Tests I",
+    "method": "GreaterThanRuleAboveThresholdDoesNotCreateWHTEntryOnPurchaseInvoice",
+    "scope": "BCApps"
+  },
+  {
+    "codeunitId": 148321,
+    "codeunitName": "ERM Withholding Tax Tests I",
+    "method": "GreaterThanRuleBelowThresholdCreatesWHTEntryOnPurchaseInvoice",
+    "scope": "BCApps"
   }
 ]

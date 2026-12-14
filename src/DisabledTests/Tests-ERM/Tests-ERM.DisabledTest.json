@@ -612,5 +612,18 @@
     "codeunitName": "ERM MIR Test",
     "method": "OnRunReminderIssue",
     "scope": "BCApps"
+  },
+  {
+    "codeunitId": 134123,
+    "codeunitName": "Price List Line UT",
+    "method": "InsertSalesLineWithProductAndUOMViaOData",
+    "scope": "BCApps",
+    "bug": 660569
+  },
+  {
+    "codeunitId": 134344,
+    "codeunitName": "Document Totals Pages",
+    "method": "SalesOrderLineDescriptionRetainedAfterQtyValidationWithCalcInvDiscount",
+    "scope": "BCApps"
   }
 ]
