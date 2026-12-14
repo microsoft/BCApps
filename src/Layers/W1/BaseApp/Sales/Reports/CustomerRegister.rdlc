@@ -4203,6 +4203,296 @@
       </Page>
     </ReportSection>
   </ReportSections>
+  <ReportParameters>
+    <ReportParameter Name="CustomerRegisterLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>CustomerRegisterLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>CustomerRegisterLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="CustomerRegisterPrint">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>CustomerRegisterPrint</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>CustomerRegisterPrint</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="CustomerRegisterAnalysis">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>CustomerRegisterAnalysis</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>CustomerRegisterAnalysis</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="DataRetrieved">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>DataRetrieved</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>DataRetrieved</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="RegisterNoLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>RegisterNoLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>RegisterNoLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="PostingDateLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>PostingDateLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>PostingDateLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="DueDateLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>DueDateLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>DueDateLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="CustomerNameLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>CustomerNameLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>CustomerNameLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="AmountLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>AmountLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>AmountLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="RemainingAmountLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>RemainingAmountLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>RemainingAmountLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="OriginalAmountLCYLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>OriginalAmountLCYLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>OriginalAmountLCYLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="VATRegistrationNoLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>VATRegistrationNoLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>VATRegistrationNoLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="DebitLCYLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>DebitLCYLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>DebitLCYLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="CreditLCYLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>CreditLCYLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>CreditLCYLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="TotalLCYLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>TotalLCYLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>TotalLCYLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="TotalsLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>TotalsLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>TotalsLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="AboutTheReportLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>AboutTheReportLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>AboutTheReportLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="EnvironmentLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>EnvironmentLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>EnvironmentLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="CompanyLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>CompanyLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>CompanyLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="UserLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>UserLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>UserLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="RunOnLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>RunOnLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>RunOnLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="ReportNameLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>ReportNameLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>ReportNameLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="DocumentationLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>DocumentationLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>DocumentationLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Cust__Ledger_Entry__Document_Type_Caption">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>Cust__Ledger_Entry__Document_Type_Caption</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>Cust__Ledger_Entry__Document_Type_Caption</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Cust__Ledger_Entry__Document_No__Caption">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>Cust__Ledger_Entry__Document_No__Caption</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>Cust__Ledger_Entry__Document_No__Caption</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Cust__Ledger_Entry_DescriptionCaption">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>Cust__Ledger_Entry_DescriptionCaption</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>Cust__Ledger_Entry_DescriptionCaption</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Cust__Ledger_Entry__Customer_No__Caption">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>Cust__Ledger_Entry__Customer_No__Caption</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>Cust__Ledger_Entry__Customer_No__Caption</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Cust__Ledger_Entry__Currency_Code_Caption">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>Cust__Ledger_Entry__Currency_Code_Caption</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>Cust__Ledger_Entry__Currency_Code_Caption</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Cust__Ledger_Entry__Applies_to_Doc__No__Caption">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>Cust__Ledger_Entry__Applies_to_Doc__No__Caption</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>Cust__Ledger_Entry__Applies_to_Doc__No__Caption</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Cust__Ledger_Entry__Entry_No__Caption">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>Cust__Ledger_Entry__Entry_No__Caption</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>Cust__Ledger_Entry__Entry_No__Caption</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="ExternalDocumentNoCaption">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>ExternalDocumentNoCaption</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>ExternalDocumentNoCaption</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="ICPartnerCodeCaption">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>ICPartnerCodeCaption</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>ICPartnerCodeCaption</Prompt>
+    </ReportParameter>
+  </ReportParameters>
   <Code>Public Function BlankZero(ByVal Value As Decimal)
     if Value = 0 then
         Return ""
@@ -4290,35 +4580,26 @@ End Function
         <Field Name="Cust__Ledger_Entry__Posting_Date_Caption">
           <DataField>Cust__Ledger_Entry__Posting_Date_Caption</DataField>
         </Field>
-        <Field Name="Cust__Ledger_Entry__Document_Type_Caption">
-          <DataField>Cust__Ledger_Entry__Document_Type_Caption</DataField>
-        </Field>
-        <Field Name="Cust__Ledger_Entry__Document_No__Caption">
-          <DataField>Cust__Ledger_Entry__Document_No__Caption</DataField>
-        </Field>
-        <Field Name="Cust__Ledger_Entry_DescriptionCaption">
-          <DataField>Cust__Ledger_Entry_DescriptionCaption</DataField>
-        </Field>
-        <Field Name="Cust__Ledger_Entry__Customer_No__Caption">
-          <DataField>Cust__Ledger_Entry__Customer_No__Caption</DataField>
-        </Field>
         <Field Name="Cust_NameCaption">
           <DataField>Cust_NameCaption</DataField>
         </Field>
         <Field Name="CustAmountCaption">
           <DataField>CustAmountCaption</DataField>
         </Field>
-        <Field Name="Cust__Ledger_Entry__Applies_to_Doc__No__Caption">
-          <DataField>Cust__Ledger_Entry__Applies_to_Doc__No__Caption</DataField>
-        </Field>
         <Field Name="Cust__Ledger_Entry__Due_Date_Caption">
           <DataField>Cust__Ledger_Entry__Due_Date_Caption</DataField>
         </Field>
-        <Field Name="Cust__Ledger_Entry__Entry_No__Caption">
-          <DataField>Cust__Ledger_Entry__Entry_No__Caption</DataField>
-        </Field>
         <Field Name="G_L_Register__No__Caption">
           <DataField>G_L_Register__No__Caption</DataField>
+        </Field>
+        <Field Name="RemainingAmountCaption">
+          <DataField>RemainingAmountCaption</DataField>
+        </Field>
+        <Field Name="OriginalAmountLCYCaption">
+          <DataField>OriginalAmountLCYCaption</DataField>
+        </Field>
+        <Field Name="CustVATRegistrationNoCaption">
+          <DataField>CustVATRegistrationNoCaption</DataField>
         </Field>
         <Field Name="TotalCaption">
           <DataField>TotalCaption</DataField>
@@ -4367,6 +4648,27 @@ End Function
         </Field>
         <Field Name="Cust__Ledger_Entry__Entry_No__">
           <DataField>Cust__Ledger_Entry__Entry_No__</DataField>
+        </Field>
+        <Field Name="ExternalDocumentNo">
+          <DataField>ExternalDocumentNo</DataField>
+        </Field>
+        <Field Name="RemainingAmount">
+          <DataField>RemainingAmount</DataField>
+        </Field>
+        <Field Name="RemainingAmountFormat">
+          <DataField>RemainingAmountFormat</DataField>
+        </Field>
+        <Field Name="OriginalAmountLCY">
+          <DataField>OriginalAmountLCY</DataField>
+        </Field>
+        <Field Name="OriginalAmountLCYFormat">
+          <DataField>OriginalAmountLCYFormat</DataField>
+        </Field>
+        <Field Name="CustVATRegistrationNo">
+          <DataField>CustVATRegistrationNo</DataField>
+        </Field>
+        <Field Name="ICPartnerCode">
+          <DataField>ICPartnerCode</DataField>
         </Field>
         <Field Name="CustDebitAmountLCY_Control65">
           <DataField>CustDebitAmountLCY_Control65</DataField>

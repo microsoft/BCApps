@@ -66,31 +66,13 @@ report 103 "Customer Register"
             column(Cust__Ledger_Entry__Posting_Date_Caption; Cust__Ledger_Entry__Posting_Date_CaptionLbl)
             {
             }
-            column(Cust__Ledger_Entry__Document_Type_Caption; Cust__Ledger_Entry__Document_Type_CaptionLbl)
-            {
-            }
-            column(Cust__Ledger_Entry__Document_No__Caption; "Cust. Ledger Entry".FieldCaption("Document No."))
-            {
-            }
-            column(Cust__Ledger_Entry_DescriptionCaption; "Cust. Ledger Entry".FieldCaption(Description))
-            {
-            }
-            column(Cust__Ledger_Entry__Customer_No__Caption; "Cust. Ledger Entry".FieldCaption("Customer No."))
-            {
-            }
             column(Cust_NameCaption; Cust_NameCaptionLbl)
             {
             }
             column(CustAmountCaption; CustAmountCaptionLbl)
             {
             }
-            column(Cust__Ledger_Entry__Applies_to_Doc__No__Caption; Cust__Ledger_Entry__Applies_to_Doc__No__CaptionLbl)
-            {
-            }
             column(Cust__Ledger_Entry__Due_Date_Caption; Cust__Ledger_Entry__Due_Date_CaptionLbl)
-            {
-            }
-            column(Cust__Ledger_Entry__Entry_No__Caption; "Cust. Ledger Entry".FieldCaption("Entry No."))
             {
             }
             column(G_L_Register__No__Caption; G_L_Register__No__CaptionLbl)
@@ -125,15 +107,19 @@ report 103 "Customer Register"
                 }
                 column(Cust__Ledger_Entry__Document_Type_; "Document Type")
                 {
+                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry__Document_No__; "Document No.")
                 {
+                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry_Description; Description)
                 {
+                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry__Customer_No__; "Customer No.")
                 {
+                    IncludeCaption = true;
                 }
                 column(Cust_Name; Cust.Name)
                 {
@@ -145,15 +131,18 @@ report 103 "Customer Register"
                 }
                 column(Cust__Ledger_Entry__Currency_Code_; "Currency Code")
                 {
+                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry__Applies_to_Doc__No__; "Applies-to Doc. No.")
                 {
+                    IncludeCaption = true;
                 }
                 column(Cust__Ledger_Entry__Due_Date_; Format("Due Date"))
                 {
                 }
                 column(Cust__Ledger_Entry__Entry_No__; "Entry No.")
                 {
+                    IncludeCaption = true;
                 }
                 column(ExternalDocumentNo; "External Document No.")
                 {
@@ -229,11 +218,8 @@ report 103 "Customer Register"
                 trigger OnPreDataItem()
                 begin
                     SetRange("Entry No.", "G/L Register"."From Entry No.", "G/L Register"."To Entry No.");
-<<<<<<< HEAD
-                    SetAutoCalcFields("Remaining Amount", "Remaining Amt. (LCY)");
-=======
                     SetFilter("G/L Register No.", '0|%1', "G/L Register"."No.");
->>>>>>> ad57367f67de1f6a7c781ac9fef7d9200078610a
+                    SetAutoCalcFields("Remaining Amount", "Remaining Amt. (LCY)");
                     ClearAmounts();
                 end;
             }
@@ -247,6 +233,8 @@ report 103 "Customer Register"
 
     requestpage
     {
+        AboutTitle = 'About Customer Register';
+        AboutText = 'Review posted customer ledger entries grouped by G/L register. See posting date, document, customer, original and remaining amounts, and the debit, credit, and total amounts in LCY for each register.';
         SaveValues = true;
 
         layout
@@ -279,6 +267,13 @@ report 103 "Customer Register"
             LayoutFile = './Sales/Reports/CustomerRegister.rdlc';
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
+        layout(Excel)
+        {
+            Type = Excel;
+            LayoutFile = './Sales/Reports/CustomerRegister.xlsx';
+            Caption = 'Customer Register Excel';
+            Summary = 'Report layout primarily made for data analysis. Use an Excel editor to modify the layout.';
+        }
         layout(WordBody)
         {
             Type = Word;
@@ -291,6 +286,30 @@ report 103 "Customer Register"
 
     labels
     {
+        CustomerRegisterLabel = 'Customer Register';
+        CustomerRegisterPrint = 'Customer Register (Print)', MaxLength = 31, Comment = 'Excel worksheet name.';
+        CustomerRegisterAnalysis = 'Customer Register (Analysis)', MaxLength = 31, Comment = 'Excel worksheet name.';
+        DataRetrieved = 'Data retrieved:';
+        RegisterNoLabel = 'Register No.';
+        PostingDateLabel = 'Posting Date';
+        DueDateLabel = 'Due Date';
+        CustomerNameLabel = 'Name';
+        AmountLabel = 'Original Amount';
+        RemainingAmountLabel = 'Remaining Amount';
+        OriginalAmountLCYLabel = 'Original Amount (LCY)';
+        VATRegistrationNoLabel = 'VAT Registration No.';
+        DebitLCYLabel = 'Debit (LCY)';
+        CreditLCYLabel = 'Credit (LCY)';
+        TotalLCYLabel = 'Total (LCY)';
+        TotalsLabel = 'Total';
+        // About the report labels
+        AboutTheReportLabel = 'About the report';
+        EnvironmentLabel = 'Environment';
+        CompanyLabel = 'Company';
+        UserLabel = 'User';
+        RunOnLabel = 'Run on';
+        ReportNameLabel = 'Report name';
+        DocumentationLabel = 'Documentation';
     }
 
     trigger OnPreReport()
@@ -315,10 +334,8 @@ report 103 "Customer Register"
         CurrReport_PAGENOCaptionLbl: Label 'Page';
         All_amounts_are_in_LCYCaptionLbl: Label 'All amounts are in LCY';
         Cust__Ledger_Entry__Posting_Date_CaptionLbl: Label 'Posting Date';
-        Cust__Ledger_Entry__Document_Type_CaptionLbl: Label 'Document Type';
         Cust_NameCaptionLbl: Label 'Name';
         CustAmountCaptionLbl: Label 'Original Amount';
-        Cust__Ledger_Entry__Applies_to_Doc__No__CaptionLbl: Label 'Applies-to Doc. No.';
         Cust__Ledger_Entry__Due_Date_CaptionLbl: Label 'Due Date';
         G_L_Register__No__CaptionLbl: Label 'Register No.';
         RemainingAmountCaptionLbl: Label 'Remaining Amount';
