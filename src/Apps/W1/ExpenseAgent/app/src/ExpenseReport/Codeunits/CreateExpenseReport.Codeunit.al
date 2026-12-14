@@ -161,8 +161,24 @@ codeunit 6983 "Create Expense Report"
         ExpenseReportLine.Modify();
 
         CopyAttachments(Expense, ExpenseReportLine);
+        UpdateDeclarationId(ExpenseReportLine);
 
         exit(ExpenseReportLine);
+    end;
+
+    local procedure UpdateDeclarationId(var ExpenseReportLine: Record "Expense Report Line")
+    var
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+        CopiedDeclarationId: Guid;
+    begin
+        if IsNullGuid(ExpenseReportLine."No Receipt Declaration ID") then
+            exit;
+        // Inserting the attachments updates the line, so it is read again.
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        CopiedDeclarationId := ExpenseReportLine."No Receipt Declaration ID";
+        NoReceiptDeclarationMgt.UpdateLineDeclarationId(ExpenseReportLine);
+        if ExpenseReportLine."No Receipt Declaration ID" <> CopiedDeclarationId then
+            ExpenseReportLine.Modify();
     end;
 
     /// <summary>
