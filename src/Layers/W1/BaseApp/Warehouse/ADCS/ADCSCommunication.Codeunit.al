@@ -85,7 +85,9 @@ codeunit 7701 "ADCS Communication"
 
         // Add all the header fields from the incoming XMLDOM
         foreach HeaderAttribute in ReturnedNode.AsXmlElement().Attributes() do
+#pragma warning disable AA0139
             AddAttribute(NewChild, HeaderAttribute.Name, HeaderAttribute.Value);
+#pragma warning restore AA0139
 
         // Now add the UserId to the Header
         if ADCSUserId <> '' then begin
@@ -282,7 +284,7 @@ codeunit 7701 "ADCS Communication"
         exit(CurrNode.AsXmlElement().Add(NewChild));
     end;
 
-    local procedure AddAttribute(var NewChild: XmlNode; AttribName: Text; AttribValue: Text)
+    local procedure AddAttribute(var NewChild: XmlNode; AttribName: Text[250]; AttribValue: Text[250])
     begin
         if not TrySetAttribute(NewChild, AttribName, AttribValue) then
             Error(Text002, AttribName);
@@ -642,12 +644,17 @@ codeunit 7701 "ADCS Communication"
     procedure RunPreviousMiniform(var DOMxmlin: XmlDocument)
     var
         MiniformHeader2: Record "Miniform Header";
-        PreviousCode: Text[250];
+        PreviousElement: Text[250];
+        PreviousCode: Text[20];
     begin
-        DecreaseStack(DOMxmlin, PreviousCode);
-        MiniformHeader2.Get(CopyStr(PreviousCode, 1, MaxStrLen(MiniformHeader2.Code)));
+        DecreaseStack(DOMxmlin, PreviousElement);
+        // Reject an oversized stack entry rather than dispatching to a matching prefix.
+#pragma warning disable AA0139
+        PreviousCode := PreviousElement;
+#pragma warning restore AA0139
+        MiniformHeader2.Get(PreviousCode);
         MiniformHeader2.SaveXMLin(DOMxmlin);
-        CODEUNIT.Run(MiniformHeader2."Handling Codeunit", MiniformHeader2);
+        Codeunit.Run(MiniformHeader2."Handling Codeunit", MiniformHeader2);
     end;
 
     [Scope('OnPrem')]
