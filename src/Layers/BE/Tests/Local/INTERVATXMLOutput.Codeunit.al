@@ -1,10 +1,12 @@
 namespace Microsoft.Finance.VAT.Reporting.Test;
 
-using Microsoft.Finance.VAT.Ledger;
 using Microsoft.Finance.VAT.Reporting;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Enums;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using System.IO;
 using System.TestLibraries.Utilities;
 using System.Text;
@@ -24,17 +26,16 @@ codeunit 144064 "INTERVAT XML Output"
 
     var
         Assert: Codeunit Assert;
+        LibraryERM: Codeunit "Library - ERM";
+        LibrarySales: Codeunit "Library - Sales";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         IsInitialized: Boolean;
         TestYear: Integer;
+        RepresentativeID: Text[20];
+        DECustomerNo: Code[20];
         EnterpriseNoTok: Label '0123456749', Locked = true;
-        RepresentativeIDTok: Label 'INTVATREP', Locked = true;
-        BECustomer1Tok: Label 'INTVAT01', Locked = true;
-        BECustomer2Tok: Label 'INTVAT02', Locked = true;
-        DECustomerTok: Label 'INTVAT03', Locked = true;
-        FRCustomerTok: Label 'INTVAT04', Locked = true;
-        NLCustomerTok: Label 'INTVAT05', Locked = true;
         XmlDeclarationTok: Label '<?xml version="1.0" encoding="UTF-8"?>', Locked = true;
         VATConsignmentNsTok: Label 'http://www.minfin.fgov.be/VATConsignment', Locked = true;
         ClientListingNsTok: Label 'http://www.minfin.fgov.be/ClientListingConsignment', Locked = true;
@@ -229,9 +230,7 @@ codeunit 144064 "INTERVAT XML Output"
         SetSequenceNumbers(0, 0, 20);
 
         // [GIVEN] April: a sale to the DE customer, a VIES correction for the DE customer with a correction period, and a service to the NL customer
-        InsertVATEntry(DECustomerTok, 'DE', DMY2Date(10, 4, TestYear), -500, false, false);
-        InsertVATEntry(NLCustomerTok, 'NL', DMY2Date(10, 4, TestYear), -700.25, true, false);
-        InsertVIESCorrection(DECustomerTok, 'DE', 'DE123456789', 4, 1, TestYear, 100);
+        InsertVIESCorrection(DECustomerNo, 'DE', 'DE123456789', 4, 1, TestYear, 100);
 
         // [WHEN] VAT-VIES Declaration Disk BE runs for April
         FileName := RunVATVIES(4, false);
@@ -282,18 +281,9 @@ codeunit 144064 "INTERVAT XML Output"
         CompanyInformation.Modify();
 
         CreateRepresentative();
-
-        // Belgian customers for the annual listing (July), EU customers for the VIES declaration (March)
-        CreateCustomer(BECustomer1Tok, 'BE', '8765432120', '');
-        CreateCustomer(BECustomer2Tok, 'BE', '1122334441', '');
-        CreateCustomer(DECustomerTok, 'DE', '', 'DE123456789');
-        CreateCustomer(FRCustomerTok, 'FR', '', 'FR12345678901');
-        CreateCustomer(NLCustomerTok, 'NL', '', 'NL123456789B01');
-        InsertVATEntry(BECustomer1Tok, 'BE', DMY2Date(15, 7, TestYear), -1500.75, -315.17, false, false);
-        InsertVATEntry(BECustomer2Tok, 'BE', DMY2Date(15, 7, TestYear), -375, -78.75, false, false);
-        InsertVATEntry(DECustomerTok, 'DE', DMY2Date(10, 3, TestYear), -500, false, false);
-        InsertVATEntry(FRCustomerTok, 'FR', DMY2Date(10, 3, TestYear), -300, false, true);
-        InsertVATEntry(NLCustomerTok, 'NL', DMY2Date(10, 3, TestYear), -700.25, true, false);
+        LibrarySales.SetInvoiceRounding(false);
+        CreateVIESInvoices();
+        CreateAnnualListingInvoices();
 
         IsInitialized := true;
         Commit();
@@ -319,7 +309,8 @@ codeunit 144064 "INTERVAT XML Output"
         Representative: Record Representative;
     begin
         Representative.Init();
-        Representative.ID := RepresentativeIDTok;
+        RepresentativeID := LibraryUtility.GenerateRandomCode20(Representative.FieldNo(ID), Database::Representative);
+        Representative.ID := RepresentativeID;
         Representative.Name := 'Rep & Partners';
         Representative."E-Mail" := 'rep@partners.be';
         Representative.Phone := '+32 9 876 54 32';
@@ -332,47 +323,89 @@ codeunit 144064 "INTERVAT XML Output"
         Representative.Insert();
     end;
 
-    local procedure CreateCustomer(CustomerNo: Code[20]; CountryRegionCode: Code[10]; EnterpriseNo: Text[50]; VATRegistrationNo: Text[20])
+    local procedure CreateVIESInvoices()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        FRCustomerNo: Code[20];
+        NLCustomerNo: Code[20];
+        GoodsAccountNo: Code[20];
+        ServiceAccountNo: Code[20];
+    begin
+        GoodsAccountNo := CreateSalesAccount(VATPostingSetup, 0, false);
+        DECustomerNo := CreateCustomer(VATPostingSetup."VAT Bus. Posting Group", 'DE', '', 'DE123456789');
+        FRCustomerNo := CreateCustomer(VATPostingSetup."VAT Bus. Posting Group", 'FR', '', 'FR12345678901');
+        ServiceAccountNo := CreateSalesAccount(VATPostingSetup, 0, true);
+        NLCustomerNo := CreateCustomer(VATPostingSetup."VAT Bus. Posting Group", 'NL', '', 'NL123456789B01');
+
+        PostSalesInvoice(DECustomerNo, GoodsAccountNo, DMY2Date(10, 3, TestYear), 500, false);
+        PostSalesInvoice(FRCustomerNo, GoodsAccountNo, DMY2Date(10, 3, TestYear), 300, true);
+        PostSalesInvoice(NLCustomerNo, ServiceAccountNo, DMY2Date(10, 3, TestYear), 700.25, false);
+        PostSalesInvoice(DECustomerNo, GoodsAccountNo, DMY2Date(10, 4, TestYear), 500, false);
+        PostSalesInvoice(NLCustomerNo, ServiceAccountNo, DMY2Date(10, 4, TestYear), 700.25, false);
+    end;
+
+    local procedure CreateAnnualListingInvoices()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        SalesAccountNo: Code[20];
+        FirstCustomerNo: Code[20];
+        SecondCustomerNo: Code[20];
+        PostingDate: Date;
+    begin
+        SalesAccountNo := CreateSalesAccount(VATPostingSetup, 21, false);
+        // The listing orders customers within a country by customer number. Allocate their numbers in listing order.
+        FirstCustomerNo := CreateCustomer(VATPostingSetup."VAT Bus. Posting Group", 'BE', '8765432120', '');
+        SecondCustomerNo := CreateCustomer(VATPostingSetup."VAT Bus. Posting Group", 'BE', '1122334441', '');
+        PostingDate := DMY2Date(15, 7, TestYear);
+
+        // Per-invoice VAT rounding gives 105.03 + 105.03 + 105.11 = 315.17 on a total base of 1500.75.
+        PostSalesInvoice(FirstCustomerNo, SalesAccountNo, PostingDate, 500.12, false);
+        PostSalesInvoice(FirstCustomerNo, SalesAccountNo, PostingDate, 500.12, false);
+        PostSalesInvoice(FirstCustomerNo, SalesAccountNo, PostingDate, 500.51, false);
+        PostSalesInvoice(SecondCustomerNo, SalesAccountNo, PostingDate, 375, false);
+    end;
+
+    local procedure CreateSalesAccount(var VATPostingSetup: Record "VAT Posting Setup"; VATRate: Decimal; EUService: Boolean): Code[20]
+    begin
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", VATRate);
+        if EUService then begin
+            VATPostingSetup.Validate("EU Service", true);
+            VATPostingSetup.Modify(true);
+        end;
+        exit(LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Sale));
+    end;
+
+    local procedure CreateCustomer(VATBusPostingGroup: Code[20]; CountryRegionCode: Code[10]; EnterpriseNo: Text[50]; VATRegistrationNo: Text[20]): Code[20]
     var
         Customer: Record Customer;
     begin
-        Customer.Init();
-        Customer."No." := CustomerNo;
-        Customer.Name := CustomerNo;
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("VAT Bus. Posting Group", VATBusPostingGroup);
         Customer."Country/Region Code" := CountryRegionCode;
         Customer."Enterprise No." := CopyStr(EnterpriseNo, 1, MaxStrLen(Customer."Enterprise No."));
         Customer."VAT Registration No." := VATRegistrationNo;
         Customer."VAT Liable" := EnterpriseNo <> '';
-        Customer.Insert();
+        Customer.Modify(true);
+        exit(Customer."No.");
     end;
 
-    local procedure InsertVATEntry(CustomerNo: Code[20]; CountryRegionCode: Code[10]; VATReportingDate: Date; VATBase: Decimal; EUService: Boolean; EU3PartyTrade: Boolean)
-    begin
-        InsertVATEntry(CustomerNo, CountryRegionCode, VATReportingDate, VATBase, 0, EUService, EU3PartyTrade);
-    end;
-
-    local procedure InsertVATEntry(CustomerNo: Code[20]; CountryRegionCode: Code[10]; VATReportingDate: Date; VATBase: Decimal; VATAmount: Decimal; EUService: Boolean; EU3PartyTrade: Boolean)
+    local procedure PostSalesInvoice(CustomerNo: Code[20]; SalesAccountNo: Code[20]; PostingDate: Date; UnitPrice: Decimal; EU3PartyTrade: Boolean)
     var
-        VATEntry: Record "VAT Entry";
-        EntryNo: Integer;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
     begin
-        if VATEntry.FindLast() then
-            EntryNo := VATEntry."Entry No.";
-        VATEntry.Init();
-        VATEntry."Entry No." := EntryNo + 1;
-        VATEntry.Type := VATEntry.Type::Sale;
-        VATEntry."Bill-to/Pay-to No." := CustomerNo;
-        VATEntry."Country/Region Code" := CountryRegionCode;
-        VATEntry."Posting Date" := VATReportingDate;
-        VATEntry."VAT Reporting Date" := VATReportingDate;
-        VATEntry."Document Date" := VATReportingDate;
-        VATEntry."Document Type" := VATEntry."Document Type"::Invoice;
-        VATEntry."Document No." := CopyStr(CustomerNo + Format(VATEntry."Entry No."), 1, MaxStrLen(VATEntry."Document No."));
-        VATEntry.Base := VATBase;
-        VATEntry.Amount := VATAmount;
-        VATEntry."EU Service" := EUService;
-        VATEntry."EU 3-Party Trade" := EU3PartyTrade;
-        VATEntry.Insert();
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CustomerNo);
+        SalesHeader.SetHideValidationDialog(true);
+        SalesHeader.Validate("Posting Date", PostingDate);
+        SalesHeader.Validate("Document Date", PostingDate);
+        SalesHeader.Validate("VAT Reporting Date", PostingDate);
+        SalesHeader.Validate("EU 3-Party Trade", EU3PartyTrade);
+        SalesHeader.Modify(true);
+
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", SalesAccountNo, 1);
+        SalesLine.Validate("Unit Price", UnitPrice);
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
     end;
 
     local procedure InsertVIESCorrection(CustomerNo: Code[20]; CountryRegionCode: Code[10]; VATRegistrationNo: Text[20]; DeclarationMonth: Integer; CorrectionMonth: Integer; CorrectionYear: Integer; CorrectionAmount: Decimal)
@@ -491,7 +524,7 @@ codeunit 144064 "INTERVAT XML Output"
     local procedure AppendRepresentative(var Xml: TextBuilder; DocumentNamespace: Text; RepresentativeReference: Text)
     begin
         AppendLine(Xml, 1, '<Representative xmlns="' + DocumentNamespace + '">');
-        AppendLine(Xml, 2, '<common:RepresentativeID issuedBy="BE" identificationType="NVAT">' + RepresentativeIDTok + '</common:RepresentativeID>');
+        AppendLine(Xml, 2, '<common:RepresentativeID issuedBy="BE" identificationType="NVAT">' + RepresentativeID + '</common:RepresentativeID>');
         AppendLine(Xml, 2, '<common:Name>Rep &amp; Partners</common:Name>');
         AppendLine(Xml, 2, '<common:Street>Avenue 2</common:Street>');
         AppendLine(Xml, 2, '<common:PostCode>9000</common:PostCode>');
@@ -611,7 +644,7 @@ codeunit 144064 "INTERVAT XML Output"
         AddRepresentative := LibraryVariableStorage.DequeueBoolean();
         VATForm.AddRepresentative.SetValue(AddRepresentative);
         if AddRepresentative then
-            VATForm.ID.SetValue(RepresentativeIDTok);
+            VATForm.ID.SetValue(RepresentativeID);
         IsCorrection := LibraryVariableStorage.DequeueBoolean();
         VATForm.IsCorrectionControl.SetValue(IsCorrection);
         if IsCorrection then
@@ -635,7 +668,7 @@ codeunit 144064 "INTERVAT XML Output"
         AddRepresentative := LibraryVariableStorage.DequeueBoolean();
         VATAnnualListingDisk.AddRepresentative.SetValue(AddRepresentative);
         if AddRepresentative then
-            VATAnnualListingDisk.ID.SetValue(RepresentativeIDTok);
+            VATAnnualListingDisk.ID.SetValue(RepresentativeID);
         VATAnnualListingDisk.IncludeCountry.SetValue(IncludeCountry::All);
         VATAnnualListingDisk.OK().Invoke();
     end;
@@ -655,7 +688,7 @@ codeunit 144064 "INTERVAT XML Output"
         AddRepresentative := LibraryVariableStorage.DequeueBoolean();
         VATVIESDeclarationDiskBE.AddRepresentative.SetValue(AddRepresentative);
         if AddRepresentative then
-            VATVIESDeclarationDiskBE.ID.SetValue(RepresentativeIDTok);
+            VATVIESDeclarationDiskBE.ID.SetValue(RepresentativeID);
         VATVIESDeclarationDiskBE.OK().Invoke();
     end;
 }
