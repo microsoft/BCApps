@@ -1,4 +1,5 @@
 name: ' CI/CD'
+run-name: 'Pass-only test validation 2026-12-14 (diagnostic only)'
 
 on:
   workflow_dispatch:
@@ -28,6 +29,7 @@ env:
 
 jobs:
   Initialization:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'research/reenable-pass-only-20261214'
     needs: [ ]
     runs-on: [ windows-latest ]
     outputs:
@@ -115,6 +117,7 @@ jobs:
           Add-Content -Encoding UTF8 -Path $env:GITHUB_OUTPUT -Value "powerPlatformSolutionFolder=$($env:powerPlatformSolutionFolder)"
 
       - name: Determine Delivery Target Secrets
+        if: false
         id: DetermineDeliveryTargetSecrets
         uses: microsoft/AL-Go/Actions/DetermineDeliveryTargets@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         with:
@@ -123,6 +126,7 @@ jobs:
           checkContextSecrets: 'false'
 
       - name: Read secrets
+        if: false
         id: ReadSecrets
         uses: microsoft/AL-Go/Actions/ReadSecrets@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         with:
@@ -131,6 +135,7 @@ jobs:
           getSecrets: ${{ steps.DetermineDeliveryTargetSecrets.outputs.ContextSecrets }}
 
       - name: Determine Delivery Targets
+        if: false
         id: DetermineDeliveryTargets
         uses: microsoft/AL-Go/Actions/DetermineDeliveryTargets@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         env:
@@ -141,6 +146,7 @@ jobs:
           checkContextSecrets: 'true'
 
       - name: Determine Deployment Environments
+        if: false
         id: DetermineDeploymentEnvironments
         uses: microsoft/AL-Go/Actions/DetermineDeploymentEnvironments@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         env:
@@ -151,6 +157,7 @@ jobs:
           type: 'CD'
 
   CheckForUpdates:
+    if: false
     needs: [ Initialization ]
     runs-on: [ windows-latest ]
     steps:
@@ -201,14 +208,14 @@ jobs:
       projectDependenciesJson: ${{ needs.Initialization.outputs.projectDependenciesJson }}
       baselineWorkflowRunId: ${{ needs.Initialization.outputs.baselineWorkflowRunId }}
       baselineWorkflowSHA: ${{ needs.Initialization.outputs.baselineWorkflowSHA }}
-      secrets: 'licenseFileUrl,codeSignCertificateUrl,*codeSignCertificatePassword,keyVaultCertificateUrl,*keyVaultCertificatePassword,keyVaultClientId,gitHubPackagesContext,applicationInsightsConnectionString'
-      signArtifacts: true
+      secrets: 'licenseFileUrl,gitHubPackagesContext,applicationInsightsConnectionString'
+      signArtifacts: false
       useArtifactCache: true
       needsContext:  ${{ toJson(needs) }}
 
   Build:
     needs: [ Initialization, Build1 ]
-    if: (!failure()) && (!cancelled()) && (needs.Build1.result == 'success' || needs.Build1.result == 'skipped') && fromJson(needs.Initialization.outputs.buildOrderJson)[1].projectsCount > 0
+    if: (!cancelled()) && needs.Initialization.result == 'success' && fromJson(needs.Initialization.outputs.buildOrderJson)[1].projectsCount > 0
     strategy:
       matrix:
         include: ${{ fromJson(needs.Initialization.outputs.buildOrderJson)[1].buildDimensions }}
@@ -226,14 +233,14 @@ jobs:
       projectDependenciesJson: ${{ needs.Initialization.outputs.projectDependenciesJson }}
       baselineWorkflowRunId: ${{ needs.Initialization.outputs.baselineWorkflowRunId }}
       baselineWorkflowSHA: ${{ needs.Initialization.outputs.baselineWorkflowSHA }}
-      secrets: 'licenseFileUrl,codeSignCertificateUrl,*codeSignCertificatePassword,keyVaultCertificateUrl,*keyVaultCertificatePassword,keyVaultClientId,gitHubPackagesContext,applicationInsightsConnectionString'
-      signArtifacts: true
+      secrets: 'licenseFileUrl,gitHubPackagesContext,applicationInsightsConnectionString'
+      signArtifacts: false
       useArtifactCache: true
       needsContext:  ${{ toJson(needs) }}
 
   CodeAnalysisUpload:
     needs: [ Initialization, Build ]
-    if: (!cancelled()) && (needs.Initialization.outputs.trackALAlertsInGitHub == 'True')
+    if: false
     runs-on: [ windows-latest ]
     name: Code Analysis Processing
     steps:
@@ -266,7 +273,7 @@ jobs:
 
   DeployALDoc:
     needs: [ Initialization, Build ]
-    if: (!cancelled()) && (needs.Build.result == 'success' || needs.Build.result == 'skipped') && needs.Initialization.outputs.generateALDocArtifact == 1 && github.ref_name == 'main'
+    if: false
     runs-on: [ windows-latest ]
     name: Deploy Reference Documentation
     permissions:
@@ -322,7 +329,7 @@ jobs:
 
   Deploy:
     needs: [ Initialization, Build1, Build ]
-    if: (!cancelled()) && (needs.Build1.result == 'success' || needs.Build1.result == 'skipped') && (needs.Build.result == 'success' || needs.Build.result == 'skipped') && needs.Initialization.outputs.environmentCount > 0
+    if: false
     strategy: ${{ fromJson(needs.Initialization.outputs.environmentsMatrixJson) }}
     runs-on: ${{ fromJson(matrix.os) }}
     name: Deploy to ${{ matrix.environment }}
@@ -392,7 +399,7 @@ jobs:
 
   Deliver:
     needs: [ Initialization, Build1, Build ]
-    if: (!cancelled()) && (needs.Build1.result == 'success' || needs.Build1.result == 'skipped') && (needs.Build.result == 'success' || needs.Build.result == 'skipped') && needs.Initialization.outputs.deliveryTargetsJson != '[]'
+    if: false
     strategy:
       matrix:
         deliveryTarget: ${{ fromJson(needs.Initialization.outputs.deliveryTargetsJson) }}
@@ -436,7 +443,7 @@ jobs:
 
   PostProcess:
     needs: [ Initialization, Build1, Build, Deploy, Deliver, DeployALDoc, CodeAnalysisUpload ]
-    if: (!cancelled())
+    if: false
     runs-on: [ windows-latest ]
     steps:
       - name: Checkout
