@@ -205,6 +205,7 @@ codeunit 148063 "Date Order Invt. Change CZL"
             UserSetup.Delete();
         PurchasesPayablesSetup.Get();
         PurchasesPayablesSetup."Posting Date Check on Posting" := false;
+        PurchasesPayablesSetup."Invoice Rounding" := false;
         PurchasesPayablesSetup.Modify();
         LibraryPurchase.SetOrderNoSeriesInSetup();
         LibraryPurchase.SetPostedNoSeriesInSetup();
