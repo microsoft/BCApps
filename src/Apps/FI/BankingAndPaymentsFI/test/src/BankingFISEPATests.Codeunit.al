@@ -26,8 +26,255 @@ codeunit 148234 "Banking FI SEPA Tests"
         CapturedXml: Text;
         Assert: Codeunit Assert;
         LibraryBanking: Codeunit "Library - Banking FI";
+        LibraryERM: Codeunit "Library - ERM";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryUtility: Codeunit "Library - Utility";
         LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
         Subscribers: Codeunit "Banking FI SEPA Tests";
+        CapturedDownloadCount: Integer;
+        NothingToSendErr: Label 'There is nothing to send.';
+
+    [Test]
+    procedure Legacy02RequiresSEPABeneficiaryIBAN()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The .02 exporter rejects SEPA beneficiary "V" without an IBAN even with a bank account number.
+        Initialize();
+
+        // [GIVEN] Payment "P" has beneficiary "V" with a bank account number but no IBAN.
+        RemoveBeneficiaryIBAN(Payment, VendorBankAccount);
+        Commit();
+
+        // [WHEN] The production .02 report attempts to export "P".
+        asserterror RunGroupingExport(Report::"Export SEPA Payment File FI");
+
+        // [THEN] The beneficiary IBAN is required and "P" remains unchanged without a download.
+        VerifyFieldValidationFailure(Payment, VendorBankAccount.TableCaption(), VendorBankAccount.FieldCaption(IBAN), 1);
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure Current09RequiresSEPABeneficiaryIBAN()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The .09 exporter rejects SEPA beneficiary "V" without an IBAN even with a bank account number.
+        Initialize();
+
+        // [GIVEN] Payment "P" has beneficiary "V" with a bank account number but no IBAN.
+        RemoveBeneficiaryIBAN(Payment, VendorBankAccount);
+        Commit();
+
+        // [WHEN] The production .09 report attempts to export "P".
+        asserterror RunGroupingExport(Report::"SEPA CT pain.001.001.09 FI");
+
+        // [THEN] The beneficiary IBAN is required and "P" remains unchanged without a download.
+        VerifyFieldValidationFailure(Payment, VendorBankAccount.TableCaption(), VendorBankAccount.FieldCaption(IBAN), 1);
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure Legacy02RequiresNonSEPABeneficiaryAccount()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The .02 exporter rejects non-SEPA beneficiary "V" without either account identifier.
+        Initialize();
+
+        // [GIVEN] Payment "P" has non-SEPA beneficiary "V" with neither IBAN nor bank account number.
+        ConfigureNonSEPABeneficiary(Payment, VendorBankAccount);
+        VendorBankAccount."Bank Account No." := '';
+        VendorBankAccount.Modify();
+        Commit();
+
+        // [WHEN] The production .02 report attempts to export "P".
+        asserterror RunGroupingExport(Report::"Export SEPA Payment File FI");
+
+        // [THEN] The beneficiary account is required and "P" remains unchanged without a download.
+        VerifyFieldValidationFailure(Payment, VendorBankAccount.TableCaption(), VendorBankAccount.FieldCaption("Bank Account No."), 1);
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure Current09RequiresNonSEPABeneficiaryAccount()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The .09 exporter rejects non-SEPA beneficiary "V" without either account identifier.
+        Initialize();
+
+        // [GIVEN] Payment "P" has non-SEPA beneficiary "V" with neither IBAN nor bank account number.
+        ConfigureNonSEPABeneficiary(Payment, VendorBankAccount);
+        VendorBankAccount."Bank Account No." := '';
+        VendorBankAccount.Modify();
+        Commit();
+
+        // [WHEN] The production .09 report attempts to export "P".
+        asserterror RunGroupingExport(Report::"SEPA CT pain.001.001.09 FI");
+
+        // [THEN] The beneficiary account is required and "P" remains unchanged without a download.
+        VerifyFieldValidationFailure(Payment, VendorBankAccount.TableCaption(), VendorBankAccount.FieldCaption("Bank Account No."), 1);
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure Legacy02ExportsNonSEPABeneficiaryAccountNumber()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The .02 exporter retains non-SEPA beneficiary "V" bank account number when no IBAN is supplied.
+        Initialize();
+
+        // [GIVEN] Payment "P" has non-SEPA beneficiary "V" with a bank account number and no IBAN.
+        ConfigureNonSEPABeneficiary(Payment, VendorBankAccount);
+
+        // [WHEN] The production .02 report exports "P".
+        RunGroupingExport(Report::"Export SEPA Payment File FI");
+
+        // [THEN] The creditor account contains the bank account number, not an empty or debtor IBAN.
+        VerifyBeneficiaryAccount(
+            Payment, VendorBankAccount."Bank Account No.",
+            'urn:iso:std:iso:20022:tech:xsd:pain.001.001.02', 'BBAN');
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure Current09ExportsNonSEPABeneficiaryAccountNumber()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The .09 exporter retains non-SEPA beneficiary "V" bank account number when no IBAN is supplied.
+        Initialize();
+
+        // [GIVEN] Payment "P" has non-SEPA beneficiary "V" with a bank account number and no IBAN.
+        ConfigureNonSEPABeneficiary(Payment, VendorBankAccount);
+
+        // [WHEN] The production .09 report exports "P".
+        RunGroupingExport(Report::"SEPA CT pain.001.001.09 FI");
+
+        // [THEN] The creditor account contains the bank account number, not an empty or debtor IBAN.
+        VerifyBeneficiaryAccount(
+            Payment, VendorBankAccount."Bank Account No.",
+            'urn:iso:std:iso:20022:tech:xsd:pain.001.001.09', 'Othr/ns:Id');
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure Legacy02RejectsInvalidSecondPaymentWithoutTransfer()
+    var
+        FirstPayment: Record "Ref. Payment - Exported FI";
+        SecondPayment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An invalid second payment "P2" blocks the entire .02 export, including valid payment "P1".
+        Initialize();
+
+        // [GIVEN] Valid payment "P1" precedes payment "P2" without a document number.
+        CreateInvalidSecondPayment(FirstPayment, SecondPayment);
+        Commit();
+
+        // [WHEN] The production .02 report attempts to export both payments.
+        asserterror RunGroupingExport(Report::"Export SEPA Payment File FI");
+
+        // [THEN] Neither payment changes and no file is offered for download.
+        VerifyFieldValidationFailure(FirstPayment, SecondPayment.TableCaption(), SecondPayment.FieldCaption("Document No."), 2);
+        VerifyUnchangedPayment(SecondPayment);
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure Current09RejectsInvalidSecondPaymentWithoutTransfer()
+    var
+        FirstPayment: Record "Ref. Payment - Exported FI";
+        SecondPayment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An invalid second payment "P2" blocks the entire .09 export, including valid payment "P1".
+        Initialize();
+
+        // [GIVEN] Valid payment "P1" precedes payment "P2" without a document number.
+        CreateInvalidSecondPayment(FirstPayment, SecondPayment);
+        Commit();
+
+        // [WHEN] The production .09 report attempts to export both payments.
+        asserterror RunGroupingExport(Report::"SEPA CT pain.001.001.09 FI");
+
+        // [THEN] Neither payment changes and no file is offered for download.
+        VerifyFieldValidationFailure(FirstPayment, SecondPayment.TableCaption(), SecondPayment.FieldCaption("Document No."), 2);
+        VerifyUnchangedPayment(SecondPayment);
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure Legacy02RepeatExportDoesNotResendTransferredPayment()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        ExcludedPayment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Repeating the .02 export cannot resend transferred payment "P" or select non-SEPA payment "X".
+        Initialize();
+
+        // [GIVEN] Payment "P" was exported and non-SEPA payment "X" remains unsent.
+        CreateExcludedPayment(ExcludedPayment);
+        RunGroupingExport(Report::"Export SEPA Payment File FI");
+        VerifyAndCaptureTransferredPayment(Payment);
+        Clear(Subscribers);
+        Commit();
+
+        // [WHEN] The production .02 report is run again.
+        asserterror RunGroupingExport(Report::"Export SEPA Payment File FI");
+
+        // [THEN] Nothing is sent and the original transfer details and excluded row are preserved.
+        VerifyRepeatExportRejected(Payment, ExcludedPayment);
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure Current09RepeatExportDoesNotResendTransferredPayment()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        ExcludedPayment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Repeating the .09 export cannot resend transferred payment "P" or select non-SEPA payment "X".
+        Initialize();
+
+        // [GIVEN] Payment "P" was exported and non-SEPA payment "X" remains unsent.
+        CreateExcludedPayment(ExcludedPayment);
+        RunGroupingExport(Report::"SEPA CT pain.001.001.09 FI");
+        VerifyAndCaptureTransferredPayment(Payment);
+        Clear(Subscribers);
+        Commit();
+
+        // [WHEN] The production .09 report is run again.
+        asserterror RunGroupingExport(Report::"SEPA CT pain.001.001.09 FI");
+
+        // [THEN] Nothing is sent and the original transfer details and excluded row are preserved.
+        VerifyRepeatExportRejected(Payment, ExcludedPayment);
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
 
     [Test]
     procedure Legacy02GroupsSameDateAndSkipsIneligiblePayments()
@@ -44,6 +291,7 @@ codeunit 148234 "Banking FI SEPA Tests"
 
         // [THEN] One payment group contains only the two eligible transfers.
         VerifyGroupingAndTransferStates('urn:iso:std:iso:20022:tech:xsd:pain.001.001.02', 1);
+        LibrarySetupStorage.Restore();
     end;
 
     [Test]
@@ -61,6 +309,7 @@ codeunit 148234 "Banking FI SEPA Tests"
 
         // [THEN] One payment group contains only the two eligible transfers.
         VerifyGroupingAndTransferStates('urn:iso:std:iso:20022:tech:xsd:pain.001.001.09', 1);
+        LibrarySetupStorage.Restore();
     end;
 
     [Test]
@@ -78,6 +327,7 @@ codeunit 148234 "Banking FI SEPA Tests"
 
         // [THEN] Each scheduled date has its own payment group.
         VerifyGroupingAndTransferStates('urn:iso:std:iso:20022:tech:xsd:pain.001.001.02', 2);
+        LibrarySetupStorage.Restore();
     end;
 
     [Test]
@@ -95,6 +345,7 @@ codeunit 148234 "Banking FI SEPA Tests"
 
         // [THEN] Each scheduled date has its own payment group.
         VerifyGroupingAndTransferStates('urn:iso:std:iso:20022:tech:xsd:pain.001.001.09', 2);
+        LibrarySetupStorage.Restore();
     end;
 
     [Test]
@@ -235,15 +486,139 @@ codeunit 148234 "Banking FI SEPA Tests"
         DisableFeature();
     end;
 
+    local procedure Initialize()
+    begin
+        Clear(LibrarySetupStorage);
+        LibrarySetupStorage.SaveCompanyInformation();
+        LibrarySetupStorage.SaveGeneralLedgerSetup();
+        LibrarySetupStorage.SavePurchasesSetup();
+        Clear(Subscribers);
+        LibraryBanking.SetCompletedFeatureFixture();
+        CreateExportFixture();
+    end;
+
     procedure GetCapturedXml(): Text
     begin
         exit(CapturedXml);
     end;
 
-    local procedure Initialize()
+    procedure GetCapturedDownloadCount(): Integer
     begin
-        LibraryBanking.SetCompletedFeatureFixture();
-        CreateExportFixture();
+        exit(CapturedDownloadCount);
+    end;
+
+    local procedure RemoveBeneficiaryIBAN(var Payment: Record "Ref. Payment - Exported FI"; var VendorBankAccount: Record "Vendor Bank Account")
+    begin
+        Payment.Get(1);
+        VendorBankAccount.Get(Payment."Vendor No.", Payment."Vendor Account");
+        VendorBankAccount.IBAN := '';
+        VendorBankAccount."Bank Account No." := '2229018-7206';
+        VendorBankAccount.Modify();
+    end;
+
+    local procedure ConfigureNonSEPABeneficiary(var Payment: Record "Ref. Payment - Exported FI"; var VendorBankAccount: Record "Vendor Bank Account")
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        RemoveBeneficiaryIBAN(Payment, VendorBankAccount);
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."SEPA Payments Allowed" := false;
+        CountryRegion.Modify(true);
+        VendorBankAccount."Country/Region Code" := CountryRegion.Code;
+        VendorBankAccount."Bank Account No." := '1234567890';
+        VendorBankAccount.Modify();
+    end;
+
+    local procedure CreateInvalidSecondPayment(var FirstPayment: Record "Ref. Payment - Exported FI"; var SecondPayment: Record "Ref. Payment - Exported FI")
+    begin
+        FirstPayment.Get(1);
+        SecondPayment := FirstPayment;
+        SecondPayment."No." := 2;
+        SecondPayment."Payment Date" := FirstPayment."Payment Date" + 1;
+        SecondPayment."Document No." := '';
+        SecondPayment.Insert();
+        SecondPayment.Get(SecondPayment."No.");
+    end;
+
+    local procedure CreateExcludedPayment(var Payment: Record "Ref. Payment - Exported FI")
+    begin
+        Payment.Get(1);
+        Payment."No." := 2;
+        Payment."Document No." := 'NON-SEPA';
+        Payment."SEPA Payment" := false;
+        Payment.Insert();
+        Payment.Get(Payment."No.");
+    end;
+
+    local procedure VerifyAndCaptureTransferredPayment(var Payment: Record "Ref. Payment - Exported FI")
+    begin
+        Payment.Get(1);
+        Assert.IsTrue(Payment.Transferred, 'The fixture must exercise a payment exported by the production report.');
+        Assert.AreNotEqual('', Payment."Batch Code", 'The first export must assign a real batch identity.');
+        Assert.AreEqual(1, Subscribers.GetCapturedDownloadCount(), 'The first export must produce exactly one file.');
+    end;
+
+    local procedure VerifyFieldValidationFailure(OriginalPayment: Record "Ref. Payment - Exported FI"; ExpectedTableCaption: Text; ExpectedFieldCaption: Text; ExpectedPaymentCount: Integer)
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        Assert.ExpectedError(ExpectedTableCaption);
+        Assert.ExpectedError(ExpectedFieldCaption);
+        Assert.ExpectedErrorCode('TestField');
+        VerifyNoDownload();
+        VerifyUnchangedPayment(OriginalPayment);
+        Assert.AreEqual(ExpectedPaymentCount, Payment.Count(), 'A rejected export must not add or delete payments.');
+    end;
+
+    local procedure VerifyBeneficiaryAccount(OriginalPayment: Record "Ref. Payment - Exported FI"; ExpectedAccountNo: Text; Namespace: Text; AccountIdentifierPath: Text)
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        LibraryXPathXMLReader.InitializeXml(Subscribers.GetCapturedXml(), Namespace);
+        LibraryXPathXMLReader.VerifyXmlNodeCountByXPath('//ns:CdtTrfTxInf', 1);
+        LibraryXPathXMLReader.VerifyXmlNodeValue('//ns:CdtrAcct/ns:Id/ns:' + AccountIdentifierPath, ExpectedAccountNo);
+        LibraryXPathXMLReader.VerifyXmlNodeCountByXPath('//ns:CdtrAcct/ns:Id/ns:IBAN', 0);
+        Assert.AreEqual(1, Subscribers.GetCapturedDownloadCount(), 'A successful export must offer exactly one file.');
+        Payment.Get(OriginalPayment."No.");
+        Assert.IsTrue(Payment.Transferred, 'The exported payment must be marked transferred.');
+        Assert.AreEqual(OriginalPayment.Amount, Payment.Amount, 'Export must preserve the amount.');
+        Assert.AreEqual(OriginalPayment."Vendor Account", Payment."Vendor Account", 'Export must preserve the beneficiary bank selection.');
+        Assert.AreEqual(OriginalPayment."Payment Date", Payment."Payment Execution Date", 'Export must preserve the scheduled payment date.');
+    end;
+
+    local procedure VerifyRepeatExportRejected(OriginalPayment: Record "Ref. Payment - Exported FI"; ExcludedPayment: Record "Ref. Payment - Exported FI")
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        Assert.ExpectedError(NothingToSendErr);
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyNoDownload();
+        VerifyUnchangedPayment(OriginalPayment);
+        VerifyUnchangedPayment(ExcludedPayment);
+        Assert.AreEqual(2, Payment.Count(), 'A repeat export must not create another payment.');
+    end;
+
+    local procedure VerifyNoDownload()
+    begin
+        Assert.AreEqual(0, Subscribers.GetCapturedDownloadCount(), 'A rejected export must not offer a file for download.');
+        Assert.AreEqual('', Subscribers.GetCapturedXml(), 'A rejected export must not publish XML.');
+    end;
+
+    local procedure VerifyUnchangedPayment(OriginalPayment: Record "Ref. Payment - Exported FI")
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        Payment.Get(OriginalPayment."No.");
+        Assert.AreEqual(OriginalPayment.SystemId, Payment.SystemId, 'The payment identity must be preserved.');
+        Assert.AreEqual(OriginalPayment.SystemModifiedAt, Payment.SystemModifiedAt, 'A rejected or excluded payment must not be modified.');
+        Assert.AreEqual(OriginalPayment.Transferred, Payment.Transferred, 'The transfer status must be preserved.');
+        Assert.AreEqual(OriginalPayment."Transfer Date", Payment."Transfer Date", 'The transfer date must be preserved.');
+        Assert.AreEqual(OriginalPayment."Transfer Time", Payment."Transfer Time", 'The transfer time must be preserved.');
+        Assert.AreEqual(OriginalPayment."Batch Code", Payment."Batch Code", 'The batch identity must be preserved.');
+        Assert.AreEqual(OriginalPayment."File Name", Payment."File Name", 'The export file name must be preserved.');
+        Assert.AreEqual(OriginalPayment."Payment Execution Date", Payment."Payment Execution Date", 'The execution date must be preserved.');
+        Assert.AreEqual(OriginalPayment.Amount, Payment.Amount, 'The payment amount must be preserved.');
+        Assert.AreEqual(OriginalPayment."Document No.", Payment."Document No.", 'The document number must be preserved.');
     end;
 
     local procedure CreateGroupingPayments(SecondPaymentDate: Date)
@@ -328,7 +703,6 @@ codeunit 148234 "Banking FI SEPA Tests"
         Exported: Record "Ref. Payment - Exported FI";
         NoSeries: Record "No. Series";
         NoSeriesLine: Record "No. Series Line";
-        LibraryUtility: Codeunit "Library - Utility";
     begin
         if not Country.Get('FI') then begin
             Country.Code := 'FI';
@@ -404,6 +778,7 @@ codeunit 148234 "Banking FI SEPA Tests"
         Input: InStream;
         Line: Text;
     begin
+        CapturedDownloadCount += 1;
         TempBlob.CreateInStream(Input, TextEncoding::UTF8);
         Clear(CapturedXml);
         while not Input.EOS() do begin

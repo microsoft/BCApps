@@ -11,6 +11,7 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
@@ -449,6 +450,55 @@ codeunit 148239 "Banking FI Flow Tests"
         ReleaseSubscriptions();
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmResendYes')]
+    procedure AcceptResendCreatesNewUntransferredPayment()
+    var
+        OriginalPayment: Record "Ref. Payment - Exported FI";
+        NewPayment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Accepting resend for posted invoice "I" creates a new unsent payment without rewriting transferred payment "P".
+        Initialize();
+
+        // [GIVEN] Invoice "I" has transferred payment "P" and a new payment line is prepared for the same vendor.
+        CreateResendFixture(OriginalPayment, NewPayment);
+
+        // [WHEN] The real ledger-entry validation asks to resend "I" and the user accepts.
+        NewPayment.Validate("Entry No.", OriginalPayment."Entry No.");
+        NewPayment.Insert(true);
+
+        // [THEN] The new payment retains "I" while "P" and its transfer history remain unchanged.
+        VerifyAcceptedResend(OriginalPayment, NewPayment);
+        VerifyResendConfirmation(OriginalPayment);
+        ReleaseSubscriptions();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmResendNo')]
+    procedure DeclineResendPreservesOriginalPayment()
+    var
+        OriginalPayment: Record "Ref. Payment - Exported FI";
+        NewPayment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Declining resend for posted invoice "I" clears its new selection without changing transferred payment "P".
+        Initialize();
+
+        // [GIVEN] Invoice "I" has transferred payment "P" and a new payment line is prepared for the same vendor.
+        CreateResendFixture(OriginalPayment, NewPayment);
+
+        // [WHEN] The real ledger-entry validation asks to resend "I" and the user declines.
+        NewPayment.Validate("Entry No.", OriginalPayment."Entry No.");
+
+        // [THEN] No resend is stored and "P" keeps its identity, values and transfer history.
+        VerifyDeclinedResend(OriginalPayment, NewPayment);
+        VerifyResendConfirmation(OriginalPayment);
+        ReleaseSubscriptions();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         ImportedPayment: Record "Ref. Payment - Imported FI";
@@ -739,6 +789,109 @@ codeunit 148239 "Banking FI Flow Tests"
         ExportedPayment.Insert(true);
     end;
 
+    local procedure CreateResendFixture(var OriginalPayment: Record "Ref. Payment - Exported FI"; var NewPayment: Record "Ref. Payment - Exported FI")
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        JournalBatch: Record "Gen. Journal Batch";
+        JournalLine: Record "Gen. Journal Line";
+    begin
+        CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        Vendor.Validate("Currency Code", '');
+        Vendor.Validate("Preferred Bank Account Code", VendorBankAccount.Code);
+        Vendor.Modify(true);
+        CreateJournalBatch(JournalBatch, BankAccount."No.", false);
+        LibraryERM.CreateGeneralJnlLine(
+            JournalLine, JournalBatch."Journal Template Name", JournalBatch.Name,
+            JournalLine."Document Type"::Invoice, JournalLine."Account Type"::Vendor, Vendor."No.", -1000);
+        JournalLine."External Document No." := JournalLine."Document No.";
+        JournalLine."Bank Message Type" := JournalLine."Bank Message Type"::Message;
+        JournalLine."Payment Message" := 'Resend invoice';
+        JournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(JournalLine);
+        VendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
+        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::Invoice);
+        VendorLedgerEntry.SetRange("Document No.", JournalLine."Document No.");
+        VendorLedgerEntry.FindFirst();
+
+        CreateExportPayment(OriginalPayment, BankAccount, VendorBankAccount);
+        OriginalPayment.Validate("Entry No.", VendorLedgerEntry."Entry No.");
+        OriginalPayment.Transferred := true;
+        OriginalPayment."Transfer Date" := Today();
+        OriginalPayment."Transfer Time" := Time();
+        OriginalPayment."Batch Code" := 'ORIGINAL-BATCH';
+        OriginalPayment."Payment Execution Date" := OriginalPayment."Payment Date";
+        OriginalPayment."File Name" := 'original-payment.xml';
+        OriginalPayment.Modify(true);
+        OriginalPayment.Get(OriginalPayment."No.");
+
+        NewPayment.Init();
+        NewPayment."No." := NewPayment.GetLastLineNo() + 1;
+        NewPayment.Validate("Vendor No.", Vendor."No.");
+        NewPayment.Validate("Payment Account", BankAccount."No.");
+    end;
+
+    local procedure VerifyAcceptedResend(OriginalPayment: Record "Ref. Payment - Exported FI"; NewPayment: Record "Ref. Payment - Exported FI")
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        VerifyOriginalResendPayment(OriginalPayment);
+        VerifyExportRowCount(2);
+        Payment.Get(NewPayment."No.");
+        Assert.AreNotEqual(OriginalPayment.SystemId, Payment.SystemId, 'Resend must create a distinct payment identity.');
+        Assert.AreEqual(OriginalPayment."Entry No.", Payment."Entry No.", 'Resend must select the original posted invoice.');
+        Assert.AreEqual(OriginalPayment."Document No.", Payment."Document No.", 'Resend must preserve the invoice document number.');
+        Assert.IsFalse(Payment.Transferred, 'The resend must remain unsent until another actual export.');
+        Assert.IsFalse(Payment."Applied Payments", 'Selecting a resend must not combine the new payment.');
+        Assert.AreEqual('', Payment."Batch Code", 'The resend must not reuse the original export batch.');
+        Assert.AreEqual(0D, Payment."Transfer Date", 'The resend must not inherit the original transfer date.');
+        Assert.AreEqual(0T, Payment."Transfer Time", 'The resend must not inherit the original transfer time.');
+        Assert.AreEqual('', Payment."File Name", 'The resend must not inherit the original file name.');
+        VerifyPaymentData(OriginalPayment, Payment);
+    end;
+
+    local procedure VerifyDeclinedResend(OriginalPayment: Record "Ref. Payment - Exported FI"; NewPayment: Record "Ref. Payment - Exported FI")
+    begin
+        VerifyOriginalResendPayment(OriginalPayment);
+        VerifyExportRowCount(1);
+        Assert.AreEqual(0, NewPayment."Entry No.", 'Declining resend must clear the ledger-entry selection.');
+        Assert.AreEqual('', NewPayment."Document No.", 'Declining resend must clear the invoice document number.');
+        Assert.AreEqual(0, NewPayment.Amount, 'Declining resend must clear the invoice amount.');
+        Assert.AreEqual(OriginalPayment."Vendor No.", NewPayment."Vendor No.", 'Declining resend must retain the selected vendor.');
+        Assert.AreEqual(OriginalPayment."Payment Account", NewPayment."Payment Account", 'Declining resend must retain the selected paying bank.');
+        Assert.IsFalse(NewPayment.Transferred, 'Declining resend must not mark the pending line as sent.');
+    end;
+
+    local procedure VerifyOriginalResendPayment(OriginalPayment: Record "Ref. Payment - Exported FI")
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        VerifyUnchangedExport(OriginalPayment);
+        Payment.Get(OriginalPayment."No.");
+        Assert.AreEqual(OriginalPayment.SystemId, Payment.SystemId, 'The original transfer identity must be preserved.');
+        Assert.AreEqual(OriginalPayment.SystemModifiedAt, Payment.SystemModifiedAt, 'Resend confirmation must not write the original payment.');
+        Assert.AreEqual(OriginalPayment."Entry No.", Payment."Entry No.", 'The original transfer must retain its invoice link.');
+        Assert.AreEqual(OriginalPayment."Document No.", Payment."Document No.", 'The original transfer must retain its document number.');
+        Assert.AreEqual(OriginalPayment."File Name", Payment."File Name", 'The original transfer must retain its file name.');
+        Assert.AreEqual(OriginalPayment."Payment Execution Date", Payment."Payment Execution Date", 'The original transfer must retain its execution date.');
+        VendorLedgerEntry.Get(OriginalPayment."Entry No.");
+        VendorLedgerEntry.CalcFields("Remaining Amount");
+        Assert.IsTrue(VendorLedgerEntry.Open, 'Selecting a resend must not close the posted invoice.');
+        Assert.AreEqual(-OriginalPayment.Amount, VendorLedgerEntry."Remaining Amount", 'Selecting a resend must not post or apply the invoice.');
+    end;
+
+    local procedure VerifyResendConfirmation(OriginalPayment: Record "Ref. Payment - Exported FI")
+    var
+        Question: Text;
+    begin
+        Question := LibraryVariableStorage.DequeueText();
+        Assert.IsTrue(Question.Contains(OriginalPayment."Vendor No."), 'The confirmation must identify the vendor.');
+        Assert.IsTrue(Question.Contains(OriginalPayment."Document No."), 'The confirmation must identify the invoice.');
+    end;
+
     local procedure VerifyExportedPayment(OriginalPayment: Record "Ref. Payment - Exported FI")
     var
         ExportedPayment: Record "Ref. Payment - Exported FI";
@@ -998,5 +1151,19 @@ codeunit 148239 "Banking FI Flow Tests"
     procedure UnmatchedPaymentMessage(Message: Text[1024])
     begin
         LibraryVariableStorage.Enqueue(Message);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmResendYes(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(Question);
+        Reply := true;
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmResendNo(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(Question);
+        Reply := false;
     end;
 }

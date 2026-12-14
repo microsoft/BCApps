@@ -10,7 +10,7 @@ using System.Reflection;
 #endif
 using System.Upgrade;
 
-codeunit 104001 "Upgrade SEPA Country/Region"
+codeunit 9995 "Upgrade SEPA Country/Region"
 {
     Subtype = Upgrade;
 

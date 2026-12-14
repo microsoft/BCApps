@@ -397,8 +397,12 @@ report 13514 "SEPA CT pain.001.001.09 FI"
 
         if VendBankAcc.IBAN <> '' then
             XMLDomMgt.AddElement(XMLNodeCurr, 'IBAN', CopyStr(VendBankAcc.IBAN, 1, 34), '', XMLNewChild)
-        else
-            XMLDomMgt.AddElement(XMLNodeCurr, 'Othr', CopyStr(VendBankAcc."Bank Account No.", 1, 30), '', XMLNewChild);
+        else begin
+            XMLDomMgt.AddElement(XMLNodeCurr, 'Othr', '', '', XMLNewChild);
+            XMLNodeCurr := XMLNewChild;
+            XMLDomMgt.AddElement(XMLNodeCurr, 'Id', CopyStr(VendBankAcc."Bank Account No.", 1, 30), '', XMLNewChild);
+            XMLNodeCurr := XMLNodeCurr.ParentNode;
+        end;
         XMLNodeCurr := XMLNodeCurr.ParentNode;
         XMLNodeCurr := XMLNodeCurr.ParentNode;
 
