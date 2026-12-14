@@ -108,6 +108,25 @@ Describe 'Empty database experiment startup' {
         Should -Invoke New-BcContainer -Times 0
     }
 
+    It 'matches the AL-Go project filter for <Project> (<Event>, <Head>)' -ForEach @(
+        @{ Project = 'build\projects\Test Apps FR'; Event = 'pull_request'; Head = 'aholstrup1-clean-database-gate-experiment'; Expected = $true }
+        @{ Project = 'build/projects/Test Apps FR'; Event = 'pull_request'; Head = 'aholstrup1-clean-database-gate-experiment'; Expected = $true }
+        @{ Project = 'build\projects\Apps FR'; Event = 'pull_request'; Head = 'aholstrup1-clean-database-gate-experiment'; Expected = $false }
+        @{ Project = 'build\projects\Test Apps FR'; Event = 'push'; Head = 'aholstrup1-clean-database-gate-experiment'; Expected = $false }
+        @{ Project = 'build\projects\Test Apps FR'; Event = 'pull_request'; Head = 'main'; Expected = $false }
+    ) {
+        $rules = (Get-Content "$PSScriptRoot\..\..\..\.github\Pull Request Build.settings.json" -Raw | ConvertFrom-Json).conditionalSettings
+        $rule = $rules | Where-Object { $_.settings.PSObject.Properties.Name -contains 'initializeEmptyDatabaseBranch' }
+        # ReadSettings.psm1 at AL-Go da51dc4 matches literal project strings with -like, without separator normalization.
+        $matched = ($rule.projects | Where-Object { $Project -like $_ }) -and ($rule.triggers -contains $Event)
+        $resolved = @{ testType = 'UnitTest' }
+        if ($matched) { $resolved.initializeEmptyDatabaseBranch = $rule.settings.initializeEmptyDatabaseBranch }
+        $env:settings = $resolved | ConvertTo-Json
+        $env:GITHUB_EVENT_NAME = $Event
+        $env:GITHUB_HEAD_REF = $Head
+        Test-EmptyDatabaseExperiment | Should -Be $Expected
+    }
+
     It 'composes a BOM-bearing initializer into a UTF-8 file without an embedded signature' {
         $script:unicodeText = "caf$([char]0xE9)"
         Mock Download-File {

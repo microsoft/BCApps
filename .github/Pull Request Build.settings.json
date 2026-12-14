@@ -5,7 +5,8 @@
         "pull_request"
       ],
       "projects": [
-        "build/projects/Test Apps *"
+        "build/projects/Test Apps *",
+        "build\\projects\\Test Apps *"
       ],
       "settings": {
         "initializeEmptyDatabaseBranch": "aholstrup1-clean-database-gate-experiment"
