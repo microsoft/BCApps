@@ -31,7 +31,6 @@ codeunit 137935 "Item Tracking Code Changes UI"
         LibraryItemTracking: Codeunit "Library - Item Tracking";
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
         LibraryPostInventoryToGL: Codeunit "Library - Post Inventory To GL";
-        LibraryService: Codeunit "Library - Service";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
@@ -908,9 +907,10 @@ codeunit 137935 "Item Tracking Code Changes UI"
 
     local procedure CreateServiceItem(var ServiceItem: Record "Service Item"; ItemNo: Code[20])
     begin
-        LibraryService.CreateServiceItem(ServiceItem, '');
+        ServiceItem.Init();
+        ServiceItem."No." := LibraryUtility.GenerateRandomCode(ServiceItem.FieldNo("No."), Database::"Service Item");
         ServiceItem."Item No." := ItemNo;
-        ServiceItem.Modify();
+        ServiceItem.Insert();
     end;
 
     local procedure TrapTrackingChangeErrors(var Item: Record Item; ItemTrackingCode: Code[10]; var ErrorMessages: TestPage "Error Messages")
