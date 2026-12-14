@@ -117,17 +117,18 @@ codeunit 7438 "EA Receipt Expense Match"
 
     /// <summary>
     /// Returns true when the card expense has a receipt or a lost-receipt declaration that can be replaced: either the expense
-    /// is not on an expense report and is open or released, or it is on an open expense report.
+    /// is not on an expense report and is open or released, or it is on an open expense report. On a report, the
+    /// lost-receipt declaration can also be on the expense report line only.
     /// </summary>
     internal procedure CanReplaceReceipt(Expense: Record Expense): Boolean
     var
         ExpenseReportHeader: Record "Expense Report Header";
         ExpenseReportLine: Record "Expense Report Line";
+        HasReplaceableReceipt: Boolean;
     begin
-        if not Expense."Receipt Attached" and (Expense."No Receipt Type" <> Expense."No Receipt Type"::"Lost Receipt") then
-            exit(false);
+        HasReplaceableReceipt := Expense."Receipt Attached" or (Expense."No Receipt Type" = Expense."No Receipt Type"::"Lost Receipt");
         if Expense."Expense Report No." = '' then
-            exit(Expense.Status in [Expense.Status::Open, Expense.Status::Released]);
+            exit(HasReplaceableReceipt and (Expense.Status in [Expense.Status::Open, Expense.Status::Released]));
 
         if Expense.Status <> Expense.Status::Submitted then
             exit(false);
@@ -137,9 +138,12 @@ codeunit 7438 "EA Receipt Expense Match"
         if ExpenseReportHeader.Status <> ExpenseReportHeader.Status::Open then
             exit(false);
 
+        ExpenseReportLine.SetLoadFields("No Receipt Type");
         ExpenseReportLine.SetRange("Document No.", Expense."Expense Report No.");
         ExpenseReportLine.SetRange("Expense No.", Expense."No.");
-        exit(not ExpenseReportLine.IsEmpty());
+        if not ExpenseReportLine.FindFirst() then
+            exit(false);
+        exit(HasReplaceableReceipt or (ExpenseReportLine."No Receipt Type" = ExpenseReportLine."No Receipt Type"::"Lost Receipt"));
     end;
 
     /// <summary>
@@ -236,12 +240,12 @@ codeunit 7438 "EA Receipt Expense Match"
 
     local procedure SetCandidateFilters(var Expense: Record Expense; ExpenseUserNo: Code[20]; ExpenseDate: Date; DateWindow: Integer; Amount: Decimal; CurrencyCode: Code[10])
     begin
-        // The not-on-a-report or open-report-line part of the rule is checked per record in IsWaitingForReceipt.
+        // The not-on-a-report or open-report-line part of the rule, including the lost-receipt check, is done per record in
+        // IsWaitingForReceipt: on a report, the line can wait for a receipt while the expense keeps its own declaration.
         Expense.SetRange("Expense User No.", ExpenseUserNo);
         Expense.SetRange(Source, Expense.Source::CorporateCard);
         Expense.SetFilter("Credit Card Feed No.", '<>%1', 0);
         Expense.SetRange("Receipt Attached", false);
-        Expense.SetFilter("No Receipt Type", '<>%1', Expense."No Receipt Type"::"Lost Receipt");
         Expense.SetFilter(Status, '%1|%2|%3', Expense.Status::Open, Expense.Status::Released, Expense.Status::Submitted);
         Expense.SetRange(Amount, Amount);
         Expense.SetRange("Expense Date", ExpenseDate - DateWindow, ExpenseDate + DateWindow);

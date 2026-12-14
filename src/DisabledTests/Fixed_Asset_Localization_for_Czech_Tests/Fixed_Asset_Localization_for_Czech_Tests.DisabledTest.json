@@ -2,41 +2,49 @@
   {
     "codeunitId": 148086,
     "codeunitName": "ERM G/L Account Where-Used CZF",
-    "method": "CheckFAExtendedPostingGroup"
+    "method": "CheckFAExtendedPostingGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148086,
     "codeunitName": "ERM G/L Account Where-Used CZF",
-    "method": "ShowDetailsWhereUsedFAExtendedPostingGroup"
+    "method": "ShowDetailsWhereUsedFAExtendedPostingGroup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148087,
     "codeunitName": "Fixed Assets CZF",
-    "method": "CalculateDepreciationDecliningBalance"
+    "method": "CalculateDepreciationDecliningBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148087,
     "codeunitName": "Fixed Assets CZF",
-    "method": "CalculateDepreciationStraightLine"
+    "method": "CalculateDepreciationStraightLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148087,
     "codeunitName": "Fixed Assets CZF",
-    "method": "CalculateDepreciationStraightLineIntangible"
+    "method": "CalculateDepreciationStraightLineIntangible",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148087,
     "codeunitName": "Fixed Assets CZF",
-    "method": "CalculateDepreciationWithInterruption"
+    "method": "CalculateDepreciationWithInterruption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148087,
     "codeunitName": "Fixed Assets CZF",
-    "method": "LoggingFixedAssetChanges"
+    "method": "LoggingFixedAssetChanges",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148087,
     "codeunitName": "Fixed Assets CZF",
-    "method": "PostingFixedAssetDisposal"
+    "method": "PostingFixedAssetDisposal",
+    "scope": "BCApps"
   }
 ]
