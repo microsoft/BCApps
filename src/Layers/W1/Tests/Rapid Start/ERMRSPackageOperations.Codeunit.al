@@ -4801,7 +4801,7 @@ codeunit 136603 "ERM RS Package Operations"
         FileNameForHandler := FileName;
     end;
 
-    local procedure SetExportedXSDType(DataType: Text[30])
+    internal procedure SetExportedXSDType(DataType: Text[30])
     begin
         ExportedXSDTypeForHandler := DataType;
     end;
