@@ -1858,8 +1858,7 @@ codeunit 22 "Item Jnl.-Post Line"
                 OldItemLedgEntry.TestField("Lot No.", ItemLedgEntry."Lot No.");
         end;
 
-        if not SkipTrackingValidation then
-            OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry, OldItemLedgEntry, ItemTrackingCode);
+        OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry, OldItemLedgEntry, ItemTrackingCode);
     end;
 
     local procedure UpdateOldItemLedgerEntryRemainingQuantity(var OldItemLedgerEntry: Record "Item Ledger Entry"; AppliedQty: Decimal)
