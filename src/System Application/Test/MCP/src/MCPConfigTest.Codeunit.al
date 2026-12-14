@@ -23,6 +23,7 @@ codeunit 130130 "MCP Config Test"
         Assert: Codeunit "Library Assert";
         MCPConfig: Codeunit "MCP Config";
         MCPConfigTestLibrary: Codeunit "MCP Config Test Library";
+        ExpectedConfigurationName: Text[100];
         ConfigurationWithMissingAgentJsonTxt: Label '{"name":"Imported configuration","enableAgents":true,"tools":[],"agents":[{"agentId":"%1"}]}', Locked = true;
 
     #region Configurations
@@ -1054,6 +1055,180 @@ codeunit 130130 "MCP Config Test"
     #region Warnings
 
     [Test]
+    procedure TestEmptyConfigurationWarningRespectsReadOnlyDiscovery()
+    var
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, true, true, false);
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+
+        MCPConfig.EnableDiscoverReadOnlyObjects(ConfigId, true);
+        AssertEmptyConfigurationWarning(ConfigId, 0);
+
+        MCPConfig.EnableDynamicToolMode(ConfigId, false);
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+    end;
+
+    [Test]
+    procedure TestEmptyConfigurationWarningIgnoresDisabledAPITools()
+    var
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        CreateMCPConfigTool(ConfigId);
+        MCPConfig.EnableAPITools(ConfigId, false);
+
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+    end;
+
+    [Test]
+    procedure TestNoEmptyConfigurationWarningForConfiguredAPITools()
+    var
+        ConfigId: Guid;
+        OtherConfigId: Guid;
+        ToolId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        OtherConfigId := CreateMCPConfig(false, false, false, false);
+        CreateMCPConfigTool(OtherConfigId);
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+
+        ToolId := CreateMCPConfigTool(ConfigId);
+        MCPConfig.AllowRead(ToolId, false);
+        AssertEmptyConfigurationWarning(ConfigId, 0);
+    end;
+
+    [Test]
+    procedure TestEmptyConfigurationWarningRespectsDataQueryTools()
+    var
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+
+        MCPConfig.EnableDataQueryTools(ConfigId, true);
+        AssertEmptyConfigurationWarning(ConfigId, 0);
+
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+    end;
+
+    [Test]
+    procedure TestNoEmptyConfigurationWarningForConfiguredAgents()
+    var
+        ConfigId: Guid;
+        OtherConfigId: Guid;
+        AgentId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, true);
+        OtherConfigId := CreateMCPConfig(false, false, false, false);
+        AgentId := CreateGuid();
+        InsertConfigurationAgent(OtherConfigId, AgentId, 'Configured agent');
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+
+        InsertConfigurationAgent(ConfigId, AgentId, 'Configured agent');
+        AssertEmptyConfigurationWarning(ConfigId, 0);
+
+        MCPConfig.EnableAgents(ConfigId, false);
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+    end;
+
+    [Test]
+    procedure TestNoEmptyConfigurationWarningForSystemDefault()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+    begin
+        EnsureSystemDefaultExists();
+        MCPConfiguration.Get('');
+
+        AssertEmptyConfigurationWarning(MCPConfiguration.SystemId, 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('EmptyConfigurationCardHandler')]
+    procedure TestEmptyConfigurationRecommendedActionDoesNotGrantAccess()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        TempMCPConfigWarning: Record "MCP Config Warning";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, true, false, false);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        ExpectedConfigurationName := MCPConfiguration.Name;
+        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
+#pragma warning disable AA0210
+        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Empty Configuration");
+#pragma warning restore AA0210
+        TempMCPConfigWarning.FindFirst();
+
+        MCPConfig.ApplyRecommendedAction(TempMCPConfigWarning);
+
+        Assert.RecordCount(TempMCPConfigWarning, 1);
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+    end;
+
+    [Test]
+    [HandlerFunctions('EmptyConfigurationWarningListHandler')]
+    procedure TestValidateEmptyConfigurationShowsWarning()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, true, true, false);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+
+        MCPConfigCard.Validate.Invoke();
+
+        MCPConfigCard.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('SkipConfigurationWarningReview')]
+    procedure TestActivateEmptyConfigurationCanSkipWarningReview()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, true, true, false);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+
+        MCPConfigCard.Active.SetValue(true);
+        MCPConfigCard.Close();
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.Active, 'An empty configuration can be activated after skipping warning review.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ReviewConfigurationWarnings,EmptyConfigurationWarningListHandler')]
+    procedure TestActivateEmptyConfigurationCanReviewWarnings()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, true, true, false);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+
+        MCPConfigCard.Active.SetValue(true);
+        MCPConfigCard.Close();
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.Active, 'Reviewing warnings should leave the configuration inactive.');
+    end;
+
+    [Test]
     procedure TestFindMissingObjectWarningsForConfiguration()
     var
         MCPConfigurationTool: Record "MCP Configuration Tool";
@@ -1331,7 +1506,6 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    [HandlerFunctions('DataQueryBillingNoHandler')]
     procedure TestImportConfiguration()
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -1371,7 +1545,7 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfiguration.EnableDynamicToolMode, 'EnableDynamicToolMode mismatch');
         Assert.IsTrue(MCPConfiguration.DiscoverReadOnlyObjects, 'DiscoverReadOnlyObjects mismatch');
         Assert.IsTrue(MCPConfiguration.EnableApiTools, 'EnableApiTools mismatch');
-        Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be disabled on import');
+        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled on import');
         Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents mismatch');
 
         // [THEN] Tools are imported with correct API version
@@ -1406,8 +1580,7 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
-    [HandlerFunctions('DataQueryBillingYesHandler')]
-    procedure TestImportConfigurationWithAcknowledgedDataQueryTools()
+    procedure TestImportConfigurationWithDataQueryToolsDisabled()
     var
         MCPConfiguration: Record "MCP Configuration";
         TempBlob: Codeunit "Temp Blob";
@@ -1417,34 +1590,35 @@ codeunit 130130 "MCP Config Test"
         NewName: Text[100];
     begin
         TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
-        OutStream.WriteText('{"name":"Imported configuration","enableAlQueryTools":true,"tools":[]}');
+        OutStream.WriteText('{"name":"Imported configuration","enableAlQueryTools":false,"tools":[]}');
         TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
         NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
 
         ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Imported configuration');
 
         MCPConfiguration.GetBySystemId(ImportedConfigId);
-        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled after acknowledgement');
+        Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should remain disabled on import');
     end;
 
     [Test]
-    [HandlerFunctions('DataQueryBillingYesHandler')]
-    procedure TestConfirmDataQueryToolsOnImportYes()
+    procedure TestImportConfigurationWithoutDataQueryTools()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+        ImportedConfigId: Guid;
+        NewName: Text[100];
     begin
-        Assert.IsTrue(MCPConfigTestLibrary.ConfirmDataQueryToolsOnImport(true), 'Data Query Tools should be enabled after confirmation');
-    end;
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
 
-    [Test]
-    [HandlerFunctions('DataQueryBillingNoHandler')]
-    procedure TestConfirmDataQueryToolsOnImportNo()
-    begin
-        Assert.IsFalse(MCPConfigTestLibrary.ConfirmDataQueryToolsOnImport(true), 'Data Query Tools should remain disabled when confirmation is declined');
-    end;
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Imported configuration');
 
-    [Test]
-    procedure TestConfirmDataQueryToolsOnImportWhenNotRequested()
-    begin
-        Assert.IsFalse(MCPConfigTestLibrary.ConfirmDataQueryToolsOnImport(false), 'Data Query Tools should remain disabled when not requested');
+        MCPConfiguration.GetBySystemId(ImportedConfigId);
+        Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should remain disabled when not requested');
     end;
 
     #endregion
@@ -1749,9 +1923,9 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Dynamic Tool Mode row is missing');
         Assert.AreEqual('Dynamic Tool Mode', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected second feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Data Query Tools row is missing');
-        Assert.AreEqual('Data Query Tools (Preview/Billable)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
+        Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected third feature');
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
-        Assert.AreEqual('Agent Tools (Preview/Billable)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
+        Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Next(), 'Unexpected extra feature rows');
     end;
 
@@ -1808,6 +1982,29 @@ codeunit 130130 "MCP Config Test"
         Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Dynamic Tool Mode row is not Active');
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsTrue(MCPConfiguration.EnableDynamicToolMode, 'EnableDynamicToolMode was not set');
+    end;
+
+    [Test]
+    procedure TestActivateDataQueryToolsFromServerFeatures()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+        MCPConfigCard.ServerFeatureList.First(); // API Tools
+        MCPConfigCard.ServerFeatureList.Next(); // Dynamic Tool Mode
+        MCPConfigCard.ServerFeatureList.Next(); // Data Query Tools
+        Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Data Query Tools row');
+
+        MCPConfigCard.ServerFeatureList.Activate.Invoke();
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools was not enabled');
     end;
 
     [Test]
@@ -1943,6 +2140,18 @@ codeunit 130130 "MCP Config Test"
 
     #region Helpers
 
+    local procedure AssertEmptyConfigurationWarning(ConfigId: Guid; ExpectedCount: Integer)
+    var
+        TempMCPConfigWarning: Record "MCP Config Warning";
+    begin
+        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
+#pragma warning disable AA0210
+        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Empty Configuration");
+#pragma warning restore AA0210
+        TempMCPConfigWarning.SetRange("Config Id", ConfigId);
+        Assert.RecordCount(TempMCPConfigWarning, ExpectedCount);
+    end;
+
     local procedure CreateMCPConfig(Active: Boolean; DynamicToolMode: Boolean; AllowCreateUpdateDeleteTools: Boolean; DiscoverReadOnlyObjects: Boolean): Guid
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -2027,7 +2236,7 @@ codeunit 130130 "MCP Config Test"
     local procedure GoToAgentToolsFeature(var MCPConfigCard: TestPage "MCP Config Card")
     begin
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.First(), 'Server Features list is empty');
-        while MCPConfigCard.ServerFeatureList.Feature.Value <> 'Agent Tools (Preview/Billable)' do
+        while MCPConfigCard.ServerFeatureList.Feature.Value <> 'Agent Tools (Preview)' do
             if not MCPConfigCard.ServerFeatureList.Next() then
                 Error('Agent Tools row is missing.');
     end;
@@ -2070,24 +2279,38 @@ codeunit 130130 "MCP Config Test"
 
     #region Handlers
 
+    [PageHandler]
+    procedure EmptyConfigurationCardHandler(var MCPConfigCard: TestPage "MCP Config Card")
+    begin
+        MCPConfigCard.Name.AssertEquals(ExpectedConfigurationName);
+    end;
+
+    [PageHandler]
+    procedure EmptyConfigurationWarningListHandler(var MCPConfigWarningList: TestPage "MCP Config Warning List")
+    begin
+        MCPConfigWarningList."Warning Message".AssertEquals('This configuration does not expose any usable tools.');
+    end;
+
+    [ConfirmHandler]
+    procedure SkipConfigurationWarningReview(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.AreEqual('The configuration is invalid and may not work as expected. Do you want to review warnings before activating?', Question, 'Unexpected confirmation.');
+        Reply := false;
+    end;
+
+    [ConfirmHandler]
+    procedure ReviewConfigurationWarnings(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.AreEqual('The configuration is invalid and may not work as expected. Do you want to review warnings before activating?', Question, 'Unexpected confirmation.');
+        Reply := true;
+    end;
+
 
     [ModalPageHandler]
     procedure LookupAPIObjectsOKHandler(var MCPAPIObjectLookup: TestPage "MCP API Object Lookup")
     begin
         MCPAPIObjectLookup.First();
         MCPAPIObjectLookup.OK().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure DataQueryBillingYesHandler(var MCPBillingConfirmation: TestPage "MCP Billing Confirmation")
-    begin
-        MCPBillingConfirmation.Yes().Invoke();
-    end;
-
-    [ModalPageHandler]
-    procedure DataQueryBillingNoHandler(var MCPBillingConfirmation: TestPage "MCP Billing Confirmation")
-    begin
-        MCPBillingConfirmation.No().Invoke();
     end;
 
     [ModalPageHandler]
