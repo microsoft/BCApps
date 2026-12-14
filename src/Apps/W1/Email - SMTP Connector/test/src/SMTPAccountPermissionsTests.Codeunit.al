@@ -18,6 +18,7 @@ codeunit 139781 "SMTP Account Permissions Tests"
 
     var
         Assert: Codeunit "Library Assert";
+        LibraryPermissions: Codeunit "Library - Permissions";
         PermissionsMock: Codeunit "Permissions Mock";
         PermissionTestHelper: DotNet PermissionTestHelper;
         ManageCredentialsPermissionErr: Label 'You do not have permission to manage SMTP account credentials.';
@@ -63,7 +64,7 @@ codeunit 139781 "SMTP Account Permissions Tests"
         Assert.IsTrue(IsNullGuid(SMTPAccount."Client Id Storage Id"), 'A filtered write must not allocate a client ID key.');
         Assert.IsTrue(IsNullGuid(SMTPAccount."Client Secret Storage Id"), 'A filtered write must not allocate a client secret key.');
         PermissionTestHelper.Dispose();
-        DeleteFilteredPermissions();
+        LibraryPermissions.DeleteTenantPermissionSet('SMTP TEST FILTER');
     end;
 
     [Test]
@@ -232,51 +233,15 @@ codeunit 139781 "SMTP Account Permissions Tests"
 
     local procedure SetFilteredPermissions()
     var
-        TenantPermissionSet: Record "Tenant Permission Set";
-        TenantPermission: Record "Tenant Permission";
         RoleId: Code[20];
     begin
         RoleId := 'SMTP TEST FILTER';
-        if TenantPermissionSet.Get(EmptyGuid, RoleId) then begin
-            TenantPermission.SetRange("App ID", EmptyGuid);
-            TenantPermission.SetRange("Role ID", RoleId);
-            TenantPermission.DeleteAll(true);
-            TenantPermissionSet.Delete(true);
-        end;
-
-        TenantPermissionSet."App ID" := EmptyGuid;
-        TenantPermissionSet."Role ID" := RoleId;
-        TenantPermissionSet.Name := 'SMTP filtered permission test';
-        TenantPermissionSet.Insert(true);
-
-        TenantPermission."App ID" := EmptyGuid;
-        TenantPermission."Role ID" := RoleId;
-        TenantPermission."Object Type" := TenantPermission."Object Type"::"Table Data";
-        TenantPermission."Object ID" := Database::"SMTP Account";
-        TenantPermission."Read Permission" := TenantPermission."Read Permission"::Yes;
-        TenantPermission."Insert Permission" := TenantPermission."Insert Permission"::Yes;
-        TenantPermission."Modify Permission" := TenantPermission."Modify Permission"::Yes;
-        TenantPermission."Delete Permission" := TenantPermission."Delete Permission"::Yes;
-        Evaluate(TenantPermission."Security Filter", 'SMTP Account: Name=Filtered');
-        TenantPermission.Insert(true);
+        LibraryPermissions.CreateFilteredTenantPermissionSet(
+            RoleId, Database::"SMTP Account", 'SMTP Account: Name=Filtered');
 
         PermissionTestHelper := PermissionTestHelper.PermissionTestHelper();
         PermissionTestHelper.AddEffectivePermissionSet('All Objects');
         PermissionTestHelper.AddEffectivePermissionSet(RoleId);
-    end;
-
-    local procedure DeleteFilteredPermissions()
-    var
-        TenantPermissionSet: Record "Tenant Permission Set";
-        TenantPermission: Record "Tenant Permission";
-        RoleId: Code[20];
-    begin
-        RoleId := 'SMTP TEST FILTER';
-        TenantPermission.SetRange("App ID", EmptyGuid);
-        TenantPermission.SetRange("Role ID", RoleId);
-        TenantPermission.DeleteAll(true);
-        if TenantPermissionSet.Get(EmptyGuid, RoleId) then
-            TenantPermissionSet.Delete(true);
     end;
 
     local procedure CreateAccount(var SMTPAccount: Record "SMTP Account")

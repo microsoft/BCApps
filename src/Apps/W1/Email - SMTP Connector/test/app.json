@@ -13,12 +13,6 @@
   "application": "29.1.0.0",
   "dependencies": [
     {
-      "id": "4992eeac-2fd3-4515-a50b-7336a332d47f",
-      "name": "Permission Sets",
-      "publisher": "Microsoft",
-      "version": "29.1.0.0"
-    },
-    {
       "id": "8fc50dfb-d338-4fd9-9499-5e44cc8cbf50",
       "name": "Email - SMTP API",
       "publisher": "Microsoft",
