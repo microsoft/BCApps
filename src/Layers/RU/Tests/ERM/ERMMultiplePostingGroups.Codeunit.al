@@ -20,6 +20,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         LibraryJournals: Codeunit "Library - Journals";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryHumanResource: Codeunit "Library - Human Resource";
+        LibraryDimension: Codeunit "Library - Dimension";
         Assert: Codeunit Assert;
         isInitialized: Boolean;
         PostingGroupNonEditableErr: Label 'Posting Group is not editable in General Journal page';
@@ -1033,8 +1034,110 @@ codeunit 134195 "ERM Multiple Posting Groups"
         LibraryVariableStorage.Enqueue(VoidType::"Void check only");
         VoidCheck(CheckLedgerEntry."Document No.");
 
-        // Verify Vendor Posting Group on Vendor Ledger Entry. 
+        // Verify Vendor Posting Group on Vendor Ledger Entry.
         VerifyPostingGroupOnVendorLedgerEntry(GenJournalLine."Document No.", VendorPostingGroup2.Code);
+    end;
+
+    [Test]
+    [HandlerFunctions('VoidCheckPageHandler')]
+    procedure VoidCheckCustRefundWithAltPostingGroupAndSameCodeDimOnCardReceivables()
+    var
+        BankAccount: Record "Bank Account";
+        Customer: Record Customer;
+        CustomerPostingGroup: Record "Customer Posting Group";
+        AltCustomerPostingGroup: Record "Customer Posting Group";
+        DefaultDimension: Record "Default Dimension";
+        DimensionValue: Record "Dimension Value";
+        RefundDimensionValue: Record "Dimension Value";
+        GenJournalLine: Record "Gen. Journal Line";
+        VoidType: Option "Unapply and void check","Void check only";
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [SCENARIO 662101] Financial void of a customer refund check posted with an alternative posting group uses the posting group of the original ledger entry
+        Initialize();
+
+        // [GIVEN] Allow Multiple Posting Groups in Sales & Receivables Setup
+        SetSalesAllowMultiplePostingGroups(true);
+
+        // [GIVEN] Create Customer with posting group and alternative posting group.
+        LibrarySales.CreateCustomerPostingGroup(CustomerPostingGroup);
+        LibrarySales.CreateCustomerPostingGroup(AltCustomerPostingGroup);
+        LibrarySales.CreateAltCustomerPostingGroup(CustomerPostingGroup.Code, AltCustomerPostingGroup.Code);
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("Customer Posting Group", CustomerPostingGroup.Code);
+        Customer.Validate("Allow Multiple Posting Groups", true);
+        Customer.Modify(true);
+
+        // [GIVEN] Receivables account of Customer Posting Group has default dimension with Value Posting = Same Code.
+        LibraryDimension.CreateDimWithDimValue(DimensionValue);
+        LibraryDimension.CreateDimensionValue(RefundDimensionValue, DimensionValue."Dimension Code");
+        LibraryDimension.CreateDefaultDimensionGLAcc(
+            DefaultDimension, CustomerPostingGroup."Receivables Account", DimensionValue."Dimension Code", DimensionValue.Code);
+        DefaultDimension.Validate("Value Posting", DefaultDimension."Value Posting"::"Same Code");
+        DefaultDimension.Modify(true);
+
+        // [GIVEN] Refund to Customer posted by manual check with alternative posting group and dimension value.
+        LibraryERM.CreateBankAccount(BankAccount);
+        PostManualCheckJournalLine(
+            GenJournalLine, GenJournalLine."Document Type"::Refund, GenJournalLine."Account Type"::Customer, Customer."No.",
+            BankAccount."No.", AltCustomerPostingGroup.Code,
+            LibraryDimension.CreateDimSet(0, RefundDimensionValue."Dimension Code", RefundDimensionValue.Code));
+
+        // [WHEN] Financially void the check with "Void check only".
+        LibraryVariableStorage.Enqueue(VoidType::"Void check only");
+        VoidCheck(GenJournalLine."Document No.");
+
+        // [THEN] Refund and void customer ledger entries of Customer have posting group of the alternative posting group.
+        VerifyPostingGroupOnCustLedgerEntries(Customer."No.", AltCustomerPostingGroup.Code);
+
+        // [THEN] No G/L entries are posted to the receivables account of the original posting group.
+        VerifyNoGLEntriesOnGLAccount(CustomerPostingGroup."Receivables Account");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('VoidCheckPageHandler')]
+    procedure VoidCheckEmplPaymentWithAltPostingGroupUsesLedgerEntryPostingGroup()
+    var
+        BankAccount: Record "Bank Account";
+        Employee: Record Employee;
+        EmployeePostingGroup: Record "Employee Posting Group";
+        AltEmployeePostingGroup: Record "Employee Posting Group";
+        GenJournalLine: Record "Gen. Journal Line";
+        VoidType: Option "Unapply and void check","Void check only";
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [SCENARIO 662101] Financial void of an employee payment check posted with an alternative posting group uses the posting group of the original ledger entry
+        Initialize();
+
+        // [GIVEN] Allow Multiple Posting Groups in Human Resources Setup.
+        SetHRAllowMultiplePostingGroups(true);
+
+        // [GIVEN] Employee with posting group and alternative posting group.
+        LibraryHumanResource.CreateEmployeePostingGroup(EmployeePostingGroup);
+        LibraryHumanResource.CreateEmployeePostingGroup(AltEmployeePostingGroup);
+        LibraryHumanResource.CreateAltEmployeePostingGroup(EmployeePostingGroup.Code, AltEmployeePostingGroup.Code);
+        LibraryHumanResource.CreateEmployee(Employee);
+        Employee.Validate("Employee Posting Group", EmployeePostingGroup.Code);
+        Employee.Validate("Allow Multiple Posting Groups", true);
+        Employee.Modify(true);
+
+        // [GIVEN] Payment to Employee posted by manual check with alternative posting group.
+        LibraryERM.CreateBankAccount(BankAccount);
+        PostManualCheckJournalLine(
+            GenJournalLine, GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Employee, Employee."No.",
+            BankAccount."No.", AltEmployeePostingGroup.Code, 0);
+
+        // [WHEN] Financially void the check with "Void check only"
+        LibraryVariableStorage.Enqueue(VoidType::"Void check only");
+        VoidCheck(GenJournalLine."Document No.");
+
+        // [THEN] Payment and void employee ledger entries of Employee have posting group of the alternative posting group.
+        VerifyPostingGroupOnEmployeeLedgerEntries(Employee."No.", AltEmployeePostingGroup.Code);
+
+        // [THEN] No G/L entries are posted to the payables account of the original posting group.
+        VerifyNoGLEntriesOnGLAccount(EmployeePostingGroup."Payables Account");
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -1506,6 +1609,47 @@ codeunit 134195 "ERM Multiple Posting Groups"
         GenJournalLine.Validate("Bank Payment Type", GenJournalLine."Bank Payment Type"::"Manual Check");
         GenJournalLine.Modify(true);
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
+    local procedure PostManualCheckJournalLine(var GenJournalLine: Record "Gen. Journal Line"; DocumentType: Enum "Gen. Journal Document Type"; AccountType: Enum "Gen. Journal Account Type"; AccountNo: Code[20]; BankAccountNo: Code[20]; PostingGroup: Code[20]; DimSetID: Integer)
+    begin
+        LibraryJournals.CreateGenJournalLineWithBatch(
+          GenJournalLine, DocumentType, AccountType, AccountNo, LibraryRandom.RandIntInRange(1000, 2000));
+        GenJournalLine.Validate("Bal. Account Type", GenJournalLine."Bal. Account Type"::"Bank Account");
+        GenJournalLine.Validate("Bal. Account No.", BankAccountNo);
+        GenJournalLine.Validate("Posting Group", PostingGroup);
+        GenJournalLine.Validate("Bank Payment Type", GenJournalLine."Bank Payment Type"::"Manual Check");
+        GenJournalLine.Validate("Dimension Set ID", DimSetID);
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
+    local procedure VerifyPostingGroupOnCustLedgerEntries(CustomerNo: Code[20]; CustomerPostingGroupCode: Code[20])
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        CustLedgerEntry.SetRange("Customer No.", CustomerNo);
+        Assert.RecordCount(CustLedgerEntry, 2);
+        CustLedgerEntry.SetFilter("Customer Posting Group", '<>%1', CustomerPostingGroupCode);
+        Assert.RecordIsEmpty(CustLedgerEntry);
+    end;
+
+    local procedure VerifyPostingGroupOnEmployeeLedgerEntries(EmployeeNo: Code[20]; EmployeePostingGroupCode: Code[20])
+    var
+        EmployeeLedgerEntry: Record "Employee Ledger Entry";
+    begin
+        EmployeeLedgerEntry.SetRange("Employee No.", EmployeeNo);
+        Assert.RecordCount(EmployeeLedgerEntry, 2);
+        EmployeeLedgerEntry.SetFilter("Employee Posting Group", '<>%1', EmployeePostingGroupCode);
+        Assert.RecordIsEmpty(EmployeeLedgerEntry);
+    end;
+
+    local procedure VerifyNoGLEntriesOnGLAccount(GLAccountNo: Code[20])
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetRange("G/L Account No.", GLAccountNo);
+        Assert.RecordIsEmpty(GLEntry);
     end;
 
     local procedure CreateCurrencyCode(): Code[10]
