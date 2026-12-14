@@ -2,11 +2,13 @@
   {
     "codeunitId": 139684,
     "codeunitName": "Migration Vendor 1099 Tests",
-    "method": "TestDefaultYear"
+    "method": "TestDefaultYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139684,
     "codeunitName": "Migration Vendor 1099 Tests",
-    "method": "TestVendor1099Migration"
+    "method": "TestVendor1099Migration",
+    "scope": "BCApps"
   }
 ]

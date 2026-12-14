@@ -46,7 +46,9 @@ codeunit 148108 "SAF-T Dimension Tests"
         SAFTTestHelper.CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code);
 
         DocNo := LibraryUtility.GenerateGUID();
+#pragma warning disable AA0210
         GLAccount.SetRange("Income/Balance", GLAccount."Income/Balance"::"Balance Sheet");
+#pragma warning restore AA0210
         GLAccount.FindFirst();
         Customer.FindFirst();
         SAFTTestHelper.IncludesNoSourceCodeToTheFirstSAFTSourceCode();

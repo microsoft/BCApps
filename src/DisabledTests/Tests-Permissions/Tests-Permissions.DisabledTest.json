@@ -42,187 +42,224 @@
   {
     "codeunitId": 135404,
     "codeunitName": "Sales Document Plan-based E2E",
-    "method": "TestCustomerOnSalesQuoteWithAssemblyItemTeamMember"
+    "method": "TestCustomerOnSalesQuoteWithAssemblyItemTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135410,
     "codeunitName": "Cost Accounting Plan-based E2E",
-    "method": "UsingCostAccountingAsTeamMember"
+    "method": "UsingCostAccountingAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135410,
     "codeunitName": "Cost Accounting Plan-based E2E",
-    "method": "UsingCostAccountingAsTeamMemberISVEmb"
+    "method": "UsingCostAccountingAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135412,
     "codeunitName": "Budgets & Analysis Reports E2E",
-    "method": "UsingPurchaseBudgetsAndAnalysisReportsAsTeamMember"
+    "method": "UsingPurchaseBudgetsAndAnalysisReportsAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135412,
     "codeunitName": "Budgets & Analysis Reports E2E",
-    "method": "UsingSalesBudgetsAndAnalysisReportsAsTeamMember"
+    "method": "UsingSalesBudgetsAndAnalysisReportsAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestCreateAndPostServiceItemAndServiceOrderAsBusinessManager"
+    "method": "TestCreateAndPostServiceItemAndServiceOrderAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestCreateAndPostServiceItemAndServiceOrderAsDeviceISVEmbUser"
+    "method": "TestCreateAndPostServiceItemAndServiceOrderAsDeviceISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestCreateAndPostServiceItemAndServiceOrderAsEssentialISVEmbUser"
+    "method": "TestCreateAndPostServiceItemAndServiceOrderAsEssentialISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestCreateAndPostServiceItemAndServiceOrderAsExternalAccountant"
+    "method": "TestCreateAndPostServiceItemAndServiceOrderAsExternalAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestCreateAndPostServiceItemAndServiceOrderAsPremiumISVEmbUser"
+    "method": "TestCreateAndPostServiceItemAndServiceOrderAsPremiumISVEmbUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestCreateAndPostServiceItemAndServiceOrderAsPremiumUser"
+    "method": "TestCreateAndPostServiceItemAndServiceOrderAsPremiumUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestCreateAndPostServiceItemAndServiceOrderAsTeamMember"
+    "method": "TestCreateAndPostServiceItemAndServiceOrderAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestCreateAndPostServiceItemAndServiceOrderAsTeamMemberISVEmb"
+    "method": "TestCreateAndPostServiceItemAndServiceOrderAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestCreateAndPostServiceItemAndServiceOrderAsViralSignup"
+    "method": "TestCreateAndPostServiceItemAndServiceOrderAsViralSignup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestSignAndCreateServiceContractAsBusinessManager"
+    "method": "TestSignAndCreateServiceContractAsBusinessManager",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestSignAndCreateServiceContractAsDeviceISVEmb"
+    "method": "TestSignAndCreateServiceContractAsDeviceISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestSignAndCreateServiceContractAsEssentialISVEmb"
+    "method": "TestSignAndCreateServiceContractAsEssentialISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestSignAndCreateServiceContractAsExternalAccountant"
+    "method": "TestSignAndCreateServiceContractAsExternalAccountant",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestSignAndCreateServiceContractAsTeamMember"
+    "method": "TestSignAndCreateServiceContractAsTeamMember",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestSignAndCreateServiceContractAsTeamMemberISVEmb"
+    "method": "TestSignAndCreateServiceContractAsTeamMemberISVEmb",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135413,
     "codeunitName": "Service Mgmt. Plan-based E2E",
-    "method": "TestSignAndCreateServiceContractAsViralSignup"
+    "method": "TestSignAndCreateServiceContractAsViralSignup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136505,
     "codeunitName": "Time Sheets Permissions",
-    "method": "TestCreateTimeSheetsAddSetupSuccess"
+    "method": "TestCreateTimeSheetsAddSetupSuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136505,
     "codeunitName": "Time Sheets Permissions",
-    "method": "TestCreateTimeSheetsAlreadyTimesheetAdminSuccess"
+    "method": "TestCreateTimeSheetsAlreadyTimesheetAdminSuccess",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139451,
     "codeunitName": "O365 Item Permission Test",
-    "method": "TestO365ItemView"
+    "method": "TestO365ItemView",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139452,
     "codeunitName": "O365 Vendor Permission Test",
-    "method": "RunPostedPurchCrMemoUpdateFromCard"
+    "method": "RunPostedPurchCrMemoUpdateFromCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139452,
     "codeunitName": "O365 Vendor Permission Test",
-    "method": "RunPostedPurchCrMemoUpdateFromList"
+    "method": "RunPostedPurchCrMemoUpdateFromList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139452,
     "codeunitName": "O365 Vendor Permission Test",
-    "method": "RunPostedPurchInvoiceUpdateFromCard"
+    "method": "RunPostedPurchInvoiceUpdateFromCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139452,
     "codeunitName": "O365 Vendor Permission Test",
-    "method": "RunPostedPurchInvoiceUpdateFromList"
+    "method": "RunPostedPurchInvoiceUpdateFromList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139452,
     "codeunitName": "O365 Vendor Permission Test",
-    "method": "RunPostedReturnShptUpdateFromCard"
+    "method": "RunPostedReturnShptUpdateFromCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139452,
     "codeunitName": "O365 Vendor Permission Test",
-    "method": "RunPostedReturnShptUpdateFromList"
+    "method": "RunPostedReturnShptUpdateFromList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139452,
     "codeunitName": "O365 Vendor Permission Test",
-    "method": "TestO365VendorView"
+    "method": "TestO365VendorView",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139453,
     "codeunitName": "O365 Customer Permission Test",
-    "method": "RunPostedReturnReceiptUpdateFromCard"
+    "method": "RunPostedReturnReceiptUpdateFromCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139453,
     "codeunitName": "O365 Customer Permission Test",
-    "method": "RunPostedReturnReceiptUpdateFromList"
+    "method": "RunPostedReturnReceiptUpdateFromList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139453,
     "codeunitName": "O365 Customer Permission Test",
-    "method": "RunPostedSalesCrMemoUpdateFromCard"
+    "method": "RunPostedSalesCrMemoUpdateFromCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139453,
     "codeunitName": "O365 Customer Permission Test",
-    "method": "RunPostedSalesCrMemoUpdateFromList"
+    "method": "RunPostedSalesCrMemoUpdateFromList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139453,
     "codeunitName": "O365 Customer Permission Test",
-    "method": "RunPostedSalesShipmentUpdateFromCard"
+    "method": "RunPostedSalesShipmentUpdateFromCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139453,
     "codeunitName": "O365 Customer Permission Test",
-    "method": "RunPostedSalesShipmentUpdateFromList"
+    "method": "RunPostedSalesShipmentUpdateFromList",
+    "scope": "BCApps"
   },
   {
     "method": "StanCanCreateNewTenantPermissionSets",
