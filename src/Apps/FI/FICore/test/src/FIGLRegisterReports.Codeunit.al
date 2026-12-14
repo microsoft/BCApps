@@ -660,6 +660,7 @@ codeunit 148174 "FI G/L Register Reports"
         EntryNo: Integer;
         RowIndex: Integer;
         SeenEntries: List of [Integer];
+        UnreadableNativeDateErr: Label 'Exported native Date "%1" must be readable using the session date settings.', Comment = '%1 = Exported native date value';
     begin
         VerifyFixtureSelection(GLEntry, ExpectedRows);
         LoadReportDataset(ReportId, GLEntry);
@@ -678,7 +679,7 @@ codeunit 148174 "FI G/L Register Reports"
             LibraryReportDataset.FindCurrentRowValue('PostingDate_GLEntry', DateValue);
             Assert.IsTrue(
                 Evaluate(PostingDate, Format(DateValue)),
-                StrSubstNo('Exported native Date "%1" must be readable using the session date settings.', DateValue));
+                StrSubstNo(UnreadableNativeDateErr, DateValue));
             Assert.AreEqual(ActualEntry."Posting Date", PostingDate, 'Posting date must use the ledger date.');
             LibraryReportDataset.AssertCurrentRowValueEquals('NoSeries_GLEntry', ActualEntry."No. Series");
             LibraryReportDataset.AssertCurrentRowValueEquals('DocNo_GLEntry', ActualEntry."Document No.");
