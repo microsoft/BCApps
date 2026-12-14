@@ -54,6 +54,48 @@
   {
     "codeunitId": 139235,
     "codeunitName": "PEPPOL30 Management Tests",
+    "method": "CustomerGLNPartyPreservesBillToIdentityWithForeignVAT",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "CustomerTaxIdentifierUsesVATCountryPrefix",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "CustomerVATPartyFallsBackToBillToCountry",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "CustomerVATPartyUsesDanishVATCountryFormatting",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "CustomerVATPartyUsesDocumentVATCountry",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
+    "method": "CustomerVATPartyUsesVATCountryForNonBIS",
+    "scope": "BCApps",
+    "bug": "Not Provided"
+  },
+  {
+    "codeunitId": 139235,
+    "codeunitName": "PEPPOL30 Management Tests",
     "method": "ElectronicAddressSchemeMustBeEASCode",
     "scope": "BCApps",
     "bug": "Not Provided"
@@ -983,6 +1025,26 @@
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportSalesCreditMemoWithAlternativeVATCountry"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportSalesInvoiceBeforeAndAfterAlternativeVATChange"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportServiceCreditMemoWithDifferentVATCountry"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportServiceInvoiceWithDifferentVATCountry"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
     "method": "ExportXml_PEPPOL_BIS3_SalesCreditMemo_BlankFields"
   },
   {
@@ -1188,6 +1250,31 @@
   {
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXmlSalesCreditMemoBillingReference"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXmlSalesCreditMemoWithoutBillingReference"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXmlServiceCreditMemoBillingReference"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXmlServiceCreditMemoProviderSuppressesBillingReference"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "ExportXmlServiceCreditMemoUsesCustomBillingReference"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
     "method": "ExportXmlToVerifyFileName"
   },
   {
@@ -1199,5 +1286,10 @@
     "codeunitId": 139236,
     "codeunitName": "PEPPOL BIS BillingTests",
     "method": "GetAccountingSupplierPartyLegalEntity_VATRegNo_DK"
+  },
+  {
+    "codeunitId": 139236,
+    "codeunitName": "PEPPOL BIS BillingTests",
+    "method": "SalesCreditMemoBillingReferenceClearsPreviousValues"
   }
 ]
