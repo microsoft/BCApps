@@ -8,9 +8,12 @@ using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Ledger;
 using Microsoft.Intercompany.Partner;
+using Microsoft.Inventory.Ledger;
 using Microsoft.Projects.Project.Job;
+using Microsoft.Projects.Resources.Ledger;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.History;
 using System.Database;
 using System.Diagnostics;
 using System.Environment;
@@ -64,7 +67,7 @@ codeunit 446 "Feature-Specific Indexes"
         case Feature of
             Feature::Intercompany:
                 exit(not ICPartner.IsEmpty());
-            Feature::Projects:
+            Feature::Projects, Feature::"Project Entries and Lines":
                 exit(not Job.IsEmpty());
             Feature::"Sales Tax":
                 exit(not TaxJurisdiction.IsEmpty());
@@ -80,6 +83,8 @@ codeunit 446 "Feature-Specific Indexes"
                 SetProjectIndexes(IndexCompanyName, Enable);
             Feature::"Sales Tax":
                 SetSalesTaxIndexes(IndexCompanyName, Enable);
+            Feature::"Project Entries and Lines":
+                SetProjectEntryAndLineIndexes(IndexCompanyName, Enable);
         end;
     end;
 
@@ -117,8 +122,10 @@ codeunit 446 "Feature-Specific Indexes"
 
         OtherJob.ChangeCompany(Rec.CurrentCompany());
         OtherJob.SetFilter("No.", '<>%1', Rec."No.");
-        if OtherJob.IsEmpty() then
+        if OtherJob.IsEmpty() then begin
             SetFeatureIndexes(Enum::"Feature With Specific Indexes"::Projects, Rec.CurrentCompany(), true);
+            SetFeatureIndexes(Enum::"Feature With Specific Indexes"::"Project Entries and Lines", Rec.CurrentCompany(), true);
+        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Tax Jurisdiction", 'OnAfterInsertEvent', '', false, false)]
@@ -164,6 +171,34 @@ codeunit 446 "Feature-Specific Indexes"
     begin
         KeyFieldNos.AddRange(GLEntry.FieldNo("G/L Account No."), GLEntry.FieldNo("Job No."), GLEntry.FieldNo("Posting Date"));
         SetIndexes(Database::"G/L Entry", KeyFieldNos, IndexCompanyName, Enable);
+    end;
+
+    local procedure SetProjectEntryAndLineIndexes(IndexCompanyName: Text; Enable: Boolean)
+    var
+        ValueEntry: Record "Value Entry";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        ResLedgerEntry: Record "Res. Ledger Entry";
+        ValueEntryKeyFieldNos: List of [Integer];
+        SalesInvoiceLineJobKeyFieldNos: List of [Integer];
+        SalesInvoiceLineContractKeyFieldNos: List of [Integer];
+        SalesCrMemoLineContractKeyFieldNos: List of [Integer];
+        ResLedgerEntryKeyFieldNos: List of [Integer];
+    begin
+        ValueEntryKeyFieldNos.AddRange(ValueEntry.FieldNo("Job No."), ValueEntry.FieldNo("Job Task No."), ValueEntry.FieldNo("Document No."));
+        SetIndexes(Database::"Value Entry", ValueEntryKeyFieldNos, IndexCompanyName, Enable);
+
+        SalesInvoiceLineJobKeyFieldNos.AddRange(SalesInvoiceLine.FieldNo("Job No."), SalesInvoiceLine.FieldNo("Job Task No."));
+        SetIndexes(Database::"Sales Invoice Line", SalesInvoiceLineJobKeyFieldNos, IndexCompanyName, Enable);
+
+        SalesInvoiceLineContractKeyFieldNos.Add(SalesInvoiceLine.FieldNo("Job Contract Entry No."));
+        SetIndexes(Database::"Sales Invoice Line", SalesInvoiceLineContractKeyFieldNos, IndexCompanyName, Enable);
+
+        SalesCrMemoLineContractKeyFieldNos.Add(SalesCrMemoLine.FieldNo("Job Contract Entry No."));
+        SetIndexes(Database::"Sales Cr.Memo Line", SalesCrMemoLineContractKeyFieldNos, IndexCompanyName, Enable);
+
+        ResLedgerEntryKeyFieldNos.Add(ResLedgerEntry.FieldNo("Job No."));
+        SetIndexes(Database::"Res. Ledger Entry", ResLedgerEntryKeyFieldNos, IndexCompanyName, Enable);
     end;
 
     local procedure SetSalesTaxIndexes(IndexCompanyName: Text; Enable: Boolean)

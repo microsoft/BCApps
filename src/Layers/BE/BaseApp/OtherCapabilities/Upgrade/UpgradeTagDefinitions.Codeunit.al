@@ -1439,4 +1439,10 @@ codeunit 9998 "Upgrade Tag Definitions"
         // Not registered as a per-company tag, so that companies created after this upgrade are also handled, at the next upgrade.
         exit('MS-663252-DisableSalesTaxIndexes-20261208');
     end;
+
+    internal procedure GetDisableProjectEntryAndLineIndexesUpgradeTag(): Code[250]
+    begin
+        // Not registered as a per-company tag, so that companies created after this upgrade are also handled, at the next upgrade.
+        exit('MS-663252-DisableProjectEntryAndLineIndexes-20261214');
+    end;
 }
