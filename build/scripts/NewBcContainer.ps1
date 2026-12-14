@@ -12,6 +12,19 @@ if ("$env:GITHUB_RUN_ID" -eq "") {
     $parameters.shortcuts = "none"
 }
 
+Import-Module (Join-Path $PSScriptRoot 'EnlistmentHelperFunctions.psm1') -Force
+
+$isolation = Get-ALGoSetting -Key 'BC_CONTAINER_ISOLATION'
+if ([string]::IsNullOrWhiteSpace($isolation)) {
+    $isolation = 'process'
+}
+elseif ($isolation -cnotin @('process', 'hyperv')) {
+    throw "AL-Go setting BC_CONTAINER_ISOLATION must be 'process' or 'hyperv', or unset to use 'process'."
+}
+
+$parameters['isolation'] = $isolation
+Write-Host "Using '$isolation' isolation for test container '$($parameters.ContainerName)'."
+
 New-BcContainer @parameters
 
 $installedApps = Get-BcContainerAppInfo -containerName $parameters.ContainerName -tenantSpecificProperties -sort DependenciesLast

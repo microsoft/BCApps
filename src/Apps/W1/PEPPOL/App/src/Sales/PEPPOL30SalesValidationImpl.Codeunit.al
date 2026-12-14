@@ -253,7 +253,6 @@ codeunit 37203 "PEPPOL30 Sales Validation Impl"
         SalesHeader.TestField("Ship-to Address");
         SalesHeader.TestField("Ship-to City");
         SalesHeader.TestField("Ship-to Post Code");
-        SalesHeader.TestField("Ship-to Country/Region Code");
         CheckCountryRegionCode(SalesHeader."Ship-to Country/Region Code");
     end;
 

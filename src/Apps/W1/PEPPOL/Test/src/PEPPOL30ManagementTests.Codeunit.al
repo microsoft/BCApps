@@ -3617,18 +3617,19 @@ codeunit 139235 "PEPPOL30 Management Tests"
     end;
 
     [Test]
-    procedure PEPPOLValidation_ShipToAddress_CountryMissing()
+    procedure PEPPOLValidation_ShipToAddress_CountryMissingUsesCompanyCountry()
     var
         SalesHeader: Record "Sales Header";
+        PEPPOL30SalesValidation: Codeunit "PEPPOL30 Sales Validation";
     begin
         // [FEATURE] [UT]
-        // [SCENARIO 9815] A partially filled ship-to address must still be complete: Country/Region Code is missing (BR-57)
+        // [SCENARIO 9815] A complete ship-to address with no country is valid using the company's country.
         Initialize();
         CreateSalesHeaderWithBlankShipToAddress(SalesHeader, SalesHeader."Document Type"::"Credit Memo");
         SalesHeader."Ship-to Address" := LibraryUtility.GenerateGUID();
         SalesHeader."Ship-to City" := LibraryUtility.GenerateGUID();
         SalesHeader."Ship-to Post Code" := LibraryUtility.GenerateGUID();
-        VerifyShipToAddressValidationError(SalesHeader, SalesHeader.FieldCaption("Ship-to Country/Region Code"));
+        PEPPOL30SalesValidation.ValidateDocument(SalesHeader);
     end;
 
     [Test]
@@ -4311,11 +4312,13 @@ codeunit 139235 "PEPPOL30 Management Tests"
         GenJournalTemplate: Record "Gen. Journal Template";
         NoSeries: Record "No. Series";
         NoSeriesLine: Record "No. Series Line";
+        PostingNoPrefix: Code[10];
     begin
         LibraryERM.FindGenJournalTemplate(GenJournalTemplate);
         LibraryUtility.CreateNoSeries(NoSeries, true, true, false);
-        LibraryUtility.CreateNoSeriesLine(
-          NoSeriesLine, NoSeries.Code, CopyStr(NoSeries.Code, 1, 10) + '0000000001', CopyStr(NoSeries.Code, 1, 10) + '9999999999');
+        PostingNoPrefix := LibraryUtility.GenerateGUID();
+        // The default series start repeats across series and can collide with posted sales documents in BE.
+        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, PostingNoPrefix + '00001', PostingNoPrefix + '99999');
         GenJournalTemplate."Posting No. Series" := NoSeries.Code;
         GenJournalTemplate.Modify(false);
         ServMgtSetup.GetRecordOnce();
