@@ -181,23 +181,10 @@ table 149034 "AIT Log Entry"
             Caption = 'Total Tokens Consumed';
             ToolTip = 'Specifies the aggregated number of tokens consumed by the eval. This is applicable only when using Microsoft AI Module. Tokens consumed by agent sessions are not included in this number.';
         }
-        field(60; "Core Score"; Decimal)
+        field(60; "Evaluation Data"; Blob)
         {
-            Caption = 'Core Score';
-            ToolTip = 'Specifies the main quality score that the eval reported.';
-            Editable = false;
-            FieldClass = FlowField;
-            CalcFormula = lookup("AIT Eval Score".Value where("Log Entry No." = field("Entry No."), "Core Score" = const(true)));
-            AutoFormatType = 0;
-            DecimalPlaces = 0 : 5;
-        }
-        field(61; "Core Score Name"; Text[100])
-        {
-            Caption = 'Core Score Name';
-            ToolTip = 'Specifies the name of the main quality score that the eval reported.';
-            Editable = false;
-            FieldClass = FlowField;
-            CalcFormula = lookup("AIT Eval Score".Name where("Log Entry No." = field("Entry No."), "Core Score" = const(true)));
+            DataClassification = CustomerContent;
+            Caption = 'Evaluation Data';
         }
     }
 
@@ -230,48 +217,33 @@ table 149034 "AIT Log Entry"
             "Duration (ms)" := "End Time" - "Start Time";
     end;
 
-    trigger OnDelete()
+    /// <summary>
+    /// Stores the scores, metrics, tags and other values the eval reported, as JSON.
+    /// </summary>
+    /// <param name="Evaluation">The evaluation JSON.</param>
+    procedure SetEvaluation(Evaluation: JsonObject)
     var
-        AITEvalScore: Record "AIT Eval Score";
+        OutStream: OutStream;
     begin
-        AITEvalScore.SetRange("Log Entry No.", "Entry No.");
-        AITEvalScore.DeleteAll();
+        Clear("Evaluation Data");
+        "Evaluation Data".CreateOutStream(OutStream, TextEncoding::UTF8);
+        Evaluation.WriteTo(OutStream);
     end;
 
     /// <summary>
-    /// Gets the scores, metrics and tags that the eval reported, as a JSON object with the properties scores, coreScore, metrics and tags.
+    /// Gets the scores, metrics, tags and other values the eval reported: a JSON object with the groups scores, coreScore, metrics, tags and any custom groups.
     /// </summary>
     /// <returns>The evaluation, or an empty JSON object if the eval reported nothing.</returns>
     procedure GetEvaluation() Evaluation: JsonObject
     var
-        AITEvalScore: Record "AIT Eval Score";
-        Scores, Metrics, Tags : JsonObject;
-        CoreScoreName: Text;
+        InStream: InStream;
     begin
-        AITEvalScore.SetRange("Log Entry No.", "Entry No.");
-        if not AITEvalScore.FindSet() then
+        CalcFields("Evaluation Data");
+        if not "Evaluation Data".HasValue() then
             exit;
-
-        repeat
-            case AITEvalScore.Kind of
-                AITEvalScore.Kind::Score:
-                    begin
-                        Scores.Add(AITEvalScore.Name, AITEvalScore.Value);
-                        if AITEvalScore."Core Score" then
-                            CoreScoreName := AITEvalScore.Name;
-                    end;
-                AITEvalScore.Kind::Metric:
-                    Metrics.Add(AITEvalScore.Name, AITEvalScore.Value);
-                AITEvalScore.Kind::Tag:
-                    Tags.Add(AITEvalScore.Name, AITEvalScore."Text Value");
-            end;
-        until AITEvalScore.Next() = 0;
-
-        Evaluation.Add('scores', Scores);
-        if CoreScoreName <> '' then
-            Evaluation.Add('coreScore', CoreScoreName);
-        Evaluation.Add('metrics', Metrics);
-        Evaluation.Add('tags', Tags);
+        "Evaluation Data".CreateInStream(InStream, TextEncoding::UTF8);
+        if not Evaluation.ReadFrom(InStream) then
+            Clear(Evaluation);
     end;
 
     procedure SetInputBlob(NewInput: Text)
