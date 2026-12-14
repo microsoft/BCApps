@@ -542,6 +542,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
         PurchaseLine.SetRange("Routing No.", ProdOrderRoutingLine."Routing No.");
         PurchaseLine.SetRange("Routing Reference No.", ProdOrderRoutingLine."Routing Reference No.");
         PurchaseLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
+        PurchaseLine.SetRange("Buy-from Vendor No.", ProdOrderRoutingLine.GetEffectiveSubcontractorNo());
         PurchaseLine.SetRange("No.", ProdOrderLine."Item No.");
         PurchaseLine.SetRange("Variant Code", ProdOrderLine."Variant Code");
         PurchaseLine.SetRange("Planning Flexibility", "Reservation Planning Flexibility"::Unlimited);

@@ -267,6 +267,7 @@ report 20505 "Subc. Calculate Subcontracts"
         PurchLine.SetRange("Prod. Order Line No.", ProdOrderLine."Line No.");
         PurchLine.SetRange("Routing No.", ProdOrderRoutingLine."Routing No.");
         PurchLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
+        PurchLine.SetRange("Buy-from Vendor No.", ReqLine."Vendor No.");
         PurchLine.SetRange("Document Type", PurchLine."Document Type"::Order);
         PurchLine.SetRange(Type, PurchLine.Type::Item);
         PurchLine.SetRange("Planning Flexibility", PurchLine."Planning Flexibility"::Unlimited);

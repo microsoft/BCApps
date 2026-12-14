@@ -1043,6 +1043,94 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler')]
+    procedure RecalculatedDemandKeepsConfirmedVendor()
+    var
+        OldHeader: Record "Purchase Header";
+        OldLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] Recalculation after accepting vendor B must not extend vendor A's untouched open order.
+        Initialize();
+
+        // [GIVEN] A saved New suggestion and an open order for A covering four of twelve units.
+        PrepareVendorRoutingResidualPurchase(OldHeader, OldLine);
+
+        // [WHEN] The saved worksheet suggestion confirms B and the remaining demand is recalculated.
+        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
+        CalculateVendorRoutingSuggestions('');
+        FindVendorRoutingSuggestion();
+
+        // [THEN] Only the uncovered eight units become a new purchase for B, without referencing A's order.
+        VerifyVendorRoutingResidualSuggestion();
+        VRReq.SetRecFilter();
+        SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
+        VerifyVendorRoutingResidualPurchase(OldHeader, OldLine);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler')]
+    procedure RoutingResidualDemandKeepsConfirmedVendor()
+    var
+        OldHeader: Record "Purchase Header";
+        OldLine: Record "Purchase Line";
+        Creator: Codeunit "Subc. Purchase Order Creator";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] Direct routing creation after accepting B must not extend A's open order.
+        Initialize();
+
+        // [GIVEN] A saved New suggestion and an open order for A covering four of twelve units.
+        PrepareVendorRoutingResidualPurchase(OldHeader, OldLine);
+
+        // [WHEN] The saved worksheet suggestion confirms B and the routing creator purchases residual demand.
+        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
+        Assert.AreEqual(1, Creator.CreateSubcontractingPurchaseOrderFromRoutingLine(VRRouting[1]), 'The routing creator must purchase the uncovered demand.');
+
+        // [THEN] B receives eight units on a separate order and A's order remains untouched.
+        VerifyVendorRoutingResidualPurchase(OldHeader, OldLine);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler')]
+    procedure SameVendorResidualDemandReusesOpenOrder()
+    var
+        Header: Record "Purchase Header";
+        Line: Record "Purchase Line";
+        Creator: Codeunit "Subc. Purchase Order Creator";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] Both calculation and direct routing creation still extend an eligible same-vendor order.
+        Initialize();
+
+        // [GIVEN] An unchanged vendor A and its open order covering four of twelve units.
+        PrepareVendorRoutingResidualPurchase(Header, Line);
+
+        // [WHEN] Recalculation carries out the remaining demand without a vendor switch.
+        CalculateVendorRoutingSuggestions('');
+        FindVendorRoutingSuggestion();
+
+        // [THEN] The suggestion references A's existing order and carryout extends it to twelve.
+        VerifyVendorRoutingReuseSuggestion(Line);
+        VRReq.SetRecFilter();
+        SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
+        VerifyVendorRoutingReusedPurchase(Header, Line);
+
+        // [GIVEN] The same open order again covers only four units.
+        Line.Validate(Quantity, 4);
+        Line.Modify(true);
+
+        // [WHEN] Direct routing creation purchases the remaining demand.
+        Assert.AreEqual(1, Creator.CreateSubcontractingPurchaseOrderFromRoutingLine(VRRouting[1]), 'The routing creator must extend the same-vendor order.');
+
+        // [THEN] No duplicate order is created and A's original line again covers all twelve units.
+        VerifyVendorRoutingReusedPurchase(Header, Line);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingCardHandler')]
     procedure WorksheetVendorYesKeepsProductionLocation()
     var
@@ -4304,6 +4392,75 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Assert.AreEqual(Routing."Routing Reference No.", Line."Routing Reference No.", 'Purchase must retain its routing reference.');
         Assert.AreEqual(Routing."Routing No.", Line."Routing No.", 'Purchase must retain its routing.');
         Assert.AreEqual(Routing."Operation No.", Line."Operation No.", 'Purchase must retain its exact operation.');
+    end;
+
+    local procedure PrepareVendorRoutingResidualPurchase(var Header: Record "Purchase Header"; var Line: Record "Purchase Line")
+    var
+        ManufacturingSetup: Record "Manufacturing Setup";
+    begin
+        CreateVendorRoutingFixture(0, 12);
+        ManufacturingSetup.Get();
+        Assert.AreNotEqual(ManufacturingSetup."Subcontracting Batch Name", VRBatch.Name, 'The saved suggestion must be retained in a different batch from direct routing creation.');
+        Assert.AreEqual(VRReq."Action Message"::New, VRReq."Action Message", 'The retained suggestion must initially be New.');
+        CreateVendorRoutingPurchase(VRRouting[1], Header, Line);
+        Line.Validate(Quantity, 4);
+        Line.Modify(true);
+        Line.Get(Line."Document Type", Line."Document No.", Line."Line No.");
+        Header.Get(Header."Document Type", Header."No.");
+        ReloadVendorRoutingSuggestion();
+        Assert.AreEqual(VRReq."Action Message"::New, VRReq."Action Message", 'Creating the old-vendor order must preserve the saved New suggestion.');
+        Assert.AreEqual(0, Line."Quantity Received", 'The old-vendor order must remain unreceived.');
+    end;
+
+    local procedure VerifyVendorRoutingResidualPurchase(OldHeader: Record "Purchase Header"; OldLine: Record "Purchase Line")
+    var
+        Header: Record "Purchase Header";
+        Line: Record "Purchase Line";
+    begin
+        Header.Get(OldHeader."Document Type", OldHeader."No.");
+        Assert.AreEqual(OldHeader.SystemRowVersion, Header.SystemRowVersion, 'Residual demand must not rewrite the old-vendor header.');
+        Line.Get(OldLine."Document Type", OldLine."Document No.", OldLine."Line No.");
+        Assert.AreEqual(OldLine.SystemRowVersion, Line.SystemRowVersion, 'Residual demand must not rewrite the old-vendor line.');
+        Assert.AreEqual(4, Line.Quantity, 'The old vendor must retain only its original four units.');
+        FindVendorRoutingPurchase(VRRouting[1], Header, Line);
+        Assert.AreEqual(2, Line.Count(), 'The operation must have exactly the old and new vendor service lines.');
+        Line.SetRange("Buy-from Vendor No.", VRVendor[2]."No.");
+        Assert.AreEqual(1, Line.Count(), 'Exactly one service line must purchase the residual demand from B.');
+        Line.FindFirst();
+        Header.Get(Line."Document Type", Line."Document No.");
+        Assert.AreNotEqual(OldHeader."No.", Header."No.", 'The confirmed vendor must receive a separate purchase order.');
+        Assert.AreEqual(VRVendor[2]."No.", Header."Buy-from Vendor No.", 'The residual demand must go to the confirmed vendor.');
+        Assert.AreEqual(8, Line.Quantity, 'Existing old-vendor coverage must still be subtracted from total demand.');
+        Assert.AreEqual(VRMain.Code, Line."Location Code", 'Residual purchasing must preserve the production receiving location.');
+        VerifyEffectiveVendor(VRRouting[1], VRVendor[2]."No.");
+    end;
+
+    local procedure VerifyVendorRoutingResidualSuggestion()
+    begin
+        Assert.AreEqual(VRVendor[2]."No.", VRReq."Vendor No.", 'Recalculation must retain the confirmed vendor.');
+        Assert.AreEqual(VRReq."Action Message"::New, VRReq."Action Message", 'An old-vendor order must not become a quantity-change target.');
+        Assert.AreEqual('', VRReq."Ref. Order No.", 'The suggestion must not reference the old-vendor purchase header.');
+        Assert.AreEqual(0, VRReq."Ref. Line No.", 'The suggestion must not reference the old-vendor purchase line.');
+        Assert.AreEqual(8, VRReq.Quantity, 'The suggestion must cover only the uncovered eight units.');
+    end;
+
+    local procedure VerifyVendorRoutingReusedPurchase(Header: Record "Purchase Header"; var Line: Record "Purchase Line")
+    begin
+        Line.Get(Line."Document Type", Line."Document No.", Line."Line No.");
+        Assert.AreEqual(Header."No.", Line."Document No.", 'Same-vendor carryout must retain the original purchase order.');
+        Assert.AreEqual(VRVendor[1]."No.", Line."Buy-from Vendor No.", 'The existing order must retain vendor A.');
+        Assert.AreEqual(12, Line.Quantity, 'Same-vendor carryout must extend the existing line to total demand.');
+        FindVendorRoutingPurchase(VRRouting[1], Header, Line);
+        Assert.AreEqual(1, Line.Count(), 'Same-vendor reuse must not create another purchase service line.');
+    end;
+
+    local procedure VerifyVendorRoutingReuseSuggestion(Line: Record "Purchase Line")
+    begin
+        Assert.AreEqual(VRVendor[1]."No.", VRReq."Vendor No.", 'Unchanged routing must still purchase from A.');
+        Assert.AreEqual(VRReq."Action Message"::"Change Qty.", VRReq."Action Message", 'The existing same-vendor order remains eligible for quantity changes.');
+        Assert.AreEqual(Line."Document No.", VRReq."Ref. Order No.", 'The suggestion must reference the eligible same-vendor header.');
+        Assert.AreEqual(Line."Line No.", VRReq."Ref. Line No.", 'The suggestion must reference the eligible same-vendor line.');
+        Assert.AreEqual(12, VRReq.Quantity, 'The quantity-change suggestion must include the existing four and uncovered eight.');
     end;
 
     local procedure EnsureVendorRoutingRoute(FromLocation: Code[10]; ToLocation: Code[10])
