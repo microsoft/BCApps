@@ -1007,6 +1007,10 @@ UpdateDifferenceAmount(SalesHeader, TotalPrepmtInvLineBuffer, TempPrepmtInvLineB
             SalesLine."Quantity (Base)" := 1;
             SalesLine."Unit Price" := SalesLine.Amount;
             SalesLine."Prepayment Amount" := SalesLine.Amount;
+            SalesLine."Prepmt. VAT Calc. Type" := SalesLine."VAT Calculation Type";
+            SalesLine."Prepayment VAT Identifier" := SalesLine."VAT Identifier";
+            SalesLine."Prepayment Tax Group Code" := SalesLine."Tax Group Code";
+            SalesLine."Prepayment VAT %" := SalesLine."VAT %";
             exit(true);
         end;
         SalesLine.Validate(Quantity, 1);

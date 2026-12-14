@@ -1542,6 +1542,10 @@ codeunit 444 "Purchase-Post Prepayments"
             PurchLine."Quantity (Base)" := 1;
             PurchLine."Direct Unit Cost" := PurchLine.Amount;
             PurchLine."Prepayment Amount" := PurchLine.Amount;
+            PurchLine."Prepmt. VAT Calc. Type" := PurchLine."VAT Calculation Type";
+            PurchLine."Prepayment VAT Identifier" := PurchLine."VAT Identifier";
+            PurchLine."Prepayment Tax Group Code" := PurchLine."Tax Group Code";
+            PurchLine."Prepayment VAT %" := PurchLine."VAT %";
             DocumentRoundingExpenseFCY := PurchLine."Tax To Be Expensed";
             Factor := PurchHeader."Currency Factor";
             if Factor = 0 then

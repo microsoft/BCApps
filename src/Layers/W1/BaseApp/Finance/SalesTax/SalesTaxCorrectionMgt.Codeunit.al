@@ -1108,6 +1108,30 @@ codeunit 10023 "Sales Tax Correction Mgt."
         Bind("Sales Tax Document Area"::Purchase, ToPurchaseHeader."Document Type".AsInteger(), ToPurchaseHeader."No.", FromDocNo, SourceHeader."Tax Area Code");
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", 'OnCopySalesDocLineOnAfterCalcCopyThisLine', '', false, false)]
+    local procedure CopySalesPrepaymentLine(ToSalesHeader: Record "Sales Header"; FromSalesHeader: Record "Sales Header"; ToSalesLine: Record "Sales Line"; var CopyThisLine: Boolean)
+    var
+        Binding: Record "Sales Tax Document Snapshot";
+    begin
+        if not ToSalesLine."Prepayment Line" then
+            exit;
+        if Binding.Get(false, "Sales Tax Document Area"::Sales, ToSalesHeader."Document Type".AsInteger(), ToSalesHeader."No.", Binding."Entry Type"::Document, 0) then
+            if not Binding.Ready and (Binding."Source Invoice No." = FromSalesHeader."No.") then
+                CopyThisLine := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", 'OnCopyPurchDocLineOnAfterCalcCopyThisLine', '', false, false)]
+    local procedure CopyPurchasePrepaymentLine(ToPurchHeader: Record "Purchase Header"; FromPurchHeader: Record "Purchase Header"; FromPurchLine: Record "Purchase Line"; var CopyThisLine: Boolean)
+    var
+        Binding: Record "Sales Tax Document Snapshot";
+    begin
+        if not FromPurchLine."Prepayment Line" then
+            exit;
+        if Binding.Get(false, "Sales Tax Document Area"::Purchase, ToPurchHeader."Document Type".AsInteger(), ToPurchHeader."No.", Binding."Entry Type"::Document, 0) then
+            if not Binding.Ready and (Binding."Source Invoice No." = FromPurchHeader."No.") then
+                CopyThisLine := true;
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", 'OnAfterCopySalesLineFromSalesLineBuffer', '', false, false)]
     local procedure AfterCopySalesLine(var ToSalesLine: Record "Sales Line"; FromSalesInvLine: Record "Sales Invoice Line")
     begin

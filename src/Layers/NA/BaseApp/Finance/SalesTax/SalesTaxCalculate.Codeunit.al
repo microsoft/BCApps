@@ -119,7 +119,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
                 TempSalesLine.Insert();
             end;
 
-        if not CalculateSalesDocumentTax(SalesHeader, TempSalesLine, TempSalesTaxAmountLine) then
+        if not CalculateSalesDocumentTax(SalesHeader, TempSalesLine, TempSalesTaxAmountLine, SalesLine.IsTemporary()) then
             exit(false);
         TempPreviewSalesLine.Reset();
         TempPreviewSalesLine.DeleteAll();
@@ -178,7 +178,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
                 TempPurchaseLine.Insert();
             end;
 
-        if not CalculatePurchaseDocumentTax(PurchaseHeader, TempPurchaseLine, TempSalesTaxAmountLine) then
+        if not CalculatePurchaseDocumentTax(PurchaseHeader, TempPurchaseLine, TempSalesTaxAmountLine, PurchaseLine.IsTemporary()) then
             exit(false);
         TempPreviewPurchaseLine.Reset();
         TempPreviewPurchaseLine.DeleteAll();
@@ -629,6 +629,9 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
                 TempSalesTaxAmountLine.SetRange("Expense/Capitalize", TempTaxAmountDifference."Expense/Capitalize");
                 TempSalesTaxAmountLine.SetRange("Tax Type", TempTaxAmountDifference."Tax Type");
                 TempSalesTaxAmountLine.SetRange("Use Tax", TempTaxAmountDifference."Use Tax");
+                TempSalesTaxAmountLine.SetRange(Positive, TempTaxAmountDifference.Positive);
+                if TempTaxAmountDifference."Tax Type" <> TempTaxAmountDifference."Tax Type"::"Excise Tax" then
+                    TempSalesTaxAmountLine.SetFilter("Tax Base Amount", '<>%1', 0);
                 if TempSalesTaxAmountLine.IsEmpty() then
                     TempTaxAmountDifference.Delete();
             until TempTaxAmountDifference.Next() = 0;

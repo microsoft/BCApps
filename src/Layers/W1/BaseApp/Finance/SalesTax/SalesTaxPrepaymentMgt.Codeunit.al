@@ -213,7 +213,7 @@ codeunit 10020 "Sales Tax Prepayment Mgt."
         TempTaxLine.Reset();
         TempTaxLine.SetRange("Tax Group Code", TaxGroupCode);
         TempTaxLine.SetRange("Use Tax", UseTax);
-        TempTaxLine.SetRange(Positive, LineAmount > 0);
+        TempTaxLine.SetRange(Positive, (DocumentArea = DocumentArea::Sales) and (LineAmount > 0));
         TempTaxLine.SetRange("Tax Type", TempTaxLine."Tax Type"::"Sales and Use Tax");
         if TaxCountry = TaxCountry::US then
             TempTaxLine.SetRange("Tax Area Code for Key", TaxAreaCode);
