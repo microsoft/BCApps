@@ -39,7 +39,6 @@ codeunit 8211 "Create Exp. Agent Setup"
         ExpenseAgentSetup.Validate("Enable Agent", false);
         ExpenseAgentSetup.Validate("Exchange Rate for Expenses", Enum::"Expense Exchange Rate"::"Expense Date");
         Evaluate(ExpenseAgentSetup."Do Not Allow Exp. Older Than", '<3M>');
-        ExpenseAgentSetup.Validate("Allow Grp. of Trans. in Report", true);
         ExpenseAgentSetup.Validate("Check Category/SubCat. Usage", true);
         ExpenseAgentSetup.Validate("Standard Rate of Mileage", 1.2);
         ExpenseAgentSetup.Validate("Full Per-Diem Calculation", Enum::"Exp. Full Per Diem Calculation"::"Full Calendar Day");

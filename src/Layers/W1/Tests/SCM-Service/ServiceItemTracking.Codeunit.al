@@ -1218,6 +1218,8 @@ codeunit 136146 "Service Item Tracking"
     var
         PurchaseHeader: Record "Purchase Header";
         Item: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        EmptyDateFormula: DateFormula;
         RecRef: RecordRef;
     begin
         // Verify error message when validate Item Tracking Code in case of open document with tracking exists
@@ -1225,6 +1227,12 @@ codeunit 136146 "Service Item Tracking"
         AssignItemTracking(PurchaseHeader, LibraryUtility.GetGlobalNoSeriesCode(), '', true, false, ItemTrackingAction::AssignLotNo, true);
 
         Item.Get(ItemNo);
+        Item.Validate("Expiration Calculation", EmptyDateFormula);
+        Item.Modify(true);
+        ItemTrackingCode.Get(Item."Item Tracking Code");
+        ItemTrackingCode.Validate("Use Expiration Dates", false);
+        ItemTrackingCode.Modify(true);
+
         asserterror Item.Validate("Item Tracking Code", '');
 
         RecRef.Open(DATABASE::"Purchase Line");

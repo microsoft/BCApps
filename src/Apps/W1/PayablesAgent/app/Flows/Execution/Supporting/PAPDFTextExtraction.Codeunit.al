@@ -6,6 +6,7 @@
 namespace Microsoft.Agent.PayablesAgent;
 
 using System.AI;
+using System.Environment;
 using System.Text;
 using System.Utilities;
 
@@ -72,11 +73,19 @@ codeunit 3336 "PA PDF Text Extraction"
     end;
 
     local procedure GetSystemPrompt() SystemPrompt: Text
+    var
+        Company: Record Company;
+        CompanyDisplayName: Text;
     begin
         // The base-block extraction deliberately uses only bundled instructions, without a separate security prompt.
         SystemPrompt := NavApp.GetResourceAsText(SystemPromptResourceTok, TextEncoding::UTF8);
         if SystemPrompt = '' then
             Error(ExtractionFailedErr);
-        SystemPrompt := StrSubstNo(SystemPrompt, CompanyName());
+
+        CompanyDisplayName := CompanyName();
+        if Company.Get(CompanyName()) then
+            if Company."Display Name" <> '' then
+                CompanyDisplayName := Company."Display Name";
+        SystemPrompt := StrSubstNo(SystemPrompt, CompanyDisplayName);
     end;
 }

@@ -137,6 +137,13 @@ page 6949 "Expense User"
                     end;
 
                 }
+                field(ExpRepInterimApproverName; Rec."Exp. Rep. Interim Appr. Name")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    DrillDown = false;
+                    ToolTip = 'Specifies the name of the interim approver who must approve this expense user''s expense reports before the final approver.';
+                }
                 field("Alternate Approver Name"; AlternateApproverName)
                 {
                     ApplicationArea = Basic, Suite;
@@ -249,7 +256,7 @@ page 6949 "Expense User"
                 RunObject = Page "EA Corp Card Cards";
                 RunPageLink = "Expense User No." = field("No.");
                 RunPageView = sorting("Expense User No.");
-                RunPageMode = Edit;
+                RunPageMode = View;
                 ToolTip = 'Opens the Corporate Cards page filtered to this expense user.';
             }
         }
