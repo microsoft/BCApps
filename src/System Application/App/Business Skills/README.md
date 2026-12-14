@@ -108,9 +108,12 @@ The `Business Skill Group` codeunit provides `Create`, `Update`, `Delete`, `Exis
 - Deleting a group removes its membership. Deleting a skill through the module removes its
   membership, and copying a skill adds the copy to the groups of its source.
 
-Page 4160 **Business Skills** is a groups-only list, including virtual General.
-Its first promoted action, **View All Skills**, opens page 4168 **Business Skill List**,
-showing accessible skills and their accessible group names.
+Page 4160 **Business Skills** lists the readable skills with their status and the names of
+their readable groups (General for skills without a group), and opens page 4161
+**Business Skill Card** to create and edit skills. Its **Skill Groups** action opens
+page 4166 **Business Skill Group List**, which lists the readable groups with a status
+summary and offers **View All Skills** (back to page 4160), **General**, **New Group**,
+group activation and export. As a lookup, page 4166 shows only the groups the user can manage.
 
 Opening a group opens page 4164 **Business Skill Group Card** in this order:
 `General` (name and definition), `Skills` (page 4167 **Business Skill List Part**), then
@@ -120,7 +123,7 @@ actions under `ScopeActions` (caption **Scopes**). The group card uses a tempora
 opens an existing group; blank opens General without storing a group row. Native app
 ownership restricts definition edits, not the extension's scope controls.
 
-The group card and all-skills page reuse the same skill part and actions. Opening a skill
+The group card's skill part has the same actions as page 4160. Opening a skill
 uses the existing skill card. **New** assigns the new skill to the current group.
 **Add Existing Skill** shares an existing readable skill; **Remove from Group** only
 deletes that membership. These membership actions are unavailable in virtual General.

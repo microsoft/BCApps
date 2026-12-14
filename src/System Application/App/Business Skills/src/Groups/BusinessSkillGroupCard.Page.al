@@ -18,6 +18,7 @@ page 4164 "Business Skill Group Card"
     DelayedInsert = true;
     DataCaptionFields = "Code", Name;
     Extensible = true;
+    ApplicationArea = All;
     InherentEntitlements = X;
     InherentPermissions = X;
 

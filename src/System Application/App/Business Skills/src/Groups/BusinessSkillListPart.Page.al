@@ -7,7 +7,7 @@ namespace System.AI.BusinessSkills;
 
 using System.Agents;
 
-/// <summary>Shared skill list and authoring actions for the all-skills page and group cards.</summary>
+/// <summary>Skills of a group, with the same authoring actions as the Business Skills list.</summary>
 page 4167 "Business Skill List Part"
 {
     PageType = ListPart;
@@ -18,6 +18,7 @@ page 4167 "Business Skill List Part"
     ModifyAllowed = false;
     DeleteAllowed = false;
     Extensible = true;
+    ApplicationArea = All;
     InherentEntitlements = X;
     InherentPermissions = X;
 
@@ -125,12 +126,8 @@ page 4167 "Business Skill List Part"
                 Enabled = HasSkill and CanManage;
 
                 trigger OnAction()
-                var
-                    SkillId: BigInteger;
                 begin
-                    SkillId := SkillImpl.CopySkill(Rec.ID);
-                    Commit();
-                    SkillUI.OpenSkill(SkillId, HasGroupContext, GroupCode);
+                    SkillUI.CopyAndOpenSkill(Rec.ID, HasGroupContext, GroupCode);
                 end;
             }
             action(AddExistingSkill)
@@ -144,7 +141,7 @@ page 4167 "Business Skill List Part"
                 trigger OnAction()
                 var
                     SelectedSkill: Record "Business Skill";
-                    SkillList: Page "Business Skill List";
+                    SkillList: Page "Business Skills";
                 begin
                     SkillList.LookupMode(true);
                     if SkillList.RunModal() <> Action::LookupOK then
@@ -183,21 +180,14 @@ page 4167 "Business Skill List Part"
                 Caption = 'Add to Group';
                 Image = Add;
                 ToolTip = 'Add the selected skills to another group.';
-                Visible = not HasGroupContext;
                 Enabled = HasSkill and CanManage;
 
                 trigger OnAction()
                 var
-                    SkillGroup: Record "Business Skill Group";
                     SelectedSkill: Record "Business Skill";
                 begin
-                    if Page.RunModal(Page::"Business Skill Group List", SkillGroup) <> Action::LookupOK then
-                        exit;
                     GetSelectedSkills(SelectedSkill);
-                    if SelectedSkill.FindSet() then
-                        repeat
-                            GroupImpl.AddSkill(SkillGroup.Code, SelectedSkill.ID, GroupImpl.GetModuleId());
-                        until SelectedSkill.Next() = 0;
+                    SkillUI.AddSkillsToGroup(SelectedSkill);
                     CurrPage.Update(false);
                 end;
             }
@@ -246,12 +236,7 @@ page 4167 "Business Skill List Part"
                     SelectedSkill: Record "Business Skill";
                 begin
                     GetSelectedSkills(SelectedSkill);
-                    if not Confirm(DeleteSkillsQst, false) then
-                        exit;
-                    if SelectedSkill.FindSet() then
-                        repeat
-                            SkillImpl.DeleteSkill(SelectedSkill.ID);
-                        until SelectedSkill.Next() = 0;
+                    SkillUI.DeleteSkills(SelectedSkill);
                     CurrPage.Update(false);
                 end;
             }
@@ -271,21 +256,8 @@ page 4167 "Business Skill List Part"
     end;
 
     trigger OnAfterGetRecord()
-    var
-        SkillGroup: Record "Business Skill Group";
-        Codes: List of [Code[20]];
-        Code: Code[20];
     begin
-        Clear(GroupNames);
-        GroupImpl.GetGroups(Rec.ID, Codes);
-        foreach Code in Codes do
-            if SkillAccess.CanReadGroup(Code) and SkillGroup.Get(Code) then begin
-                if GroupNames <> '' then
-                    GroupNames += ', ';
-                GroupNames += SkillGroup.Name;
-            end;
-        if Codes.Count() = 0 then
-            GroupNames := GeneralLbl;
+        GroupNames := SkillUI.GetGroupNames(Rec.ID);
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -321,32 +293,8 @@ page 4167 "Business Skill List Part"
     end;
 
     local procedure LoadSkills()
-    var
-        Skill: Record "Business Skill";
-        IncludeSkill: Boolean;
-        CurrentSkillId: BigInteger;
     begin
-        CurrentSkillId := Rec.ID;
-        Rec.MarkedOnly(false);
-        Rec.ClearMarks();
-        if HasGroupContext then
-            SkillAccess.VerifyReadGroup(GroupCode);
-        if Skill.FindSet() then
-            repeat
-                IncludeSkill := SkillAccess.CanReadSkill(Skill.ID);
-                if HasGroupContext then
-                    if GroupCode = '' then
-                        IncludeSkill := IncludeSkill and GroupImpl.IsInGeneral(Skill.ID)
-                    else
-                        IncludeSkill := IncludeSkill and GroupImpl.HasSkill(GroupCode, Skill.ID);
-                if IncludeSkill then begin
-                    Rec.Get(Skill.ID);
-                    Rec.Mark(true);
-                end;
-            until Skill.Next() = 0;
-        Rec.MarkedOnly(true);
-        if CurrentSkillId <> 0 then
-            if Rec.Get(CurrentSkillId) then;
+        SkillUI.MarkReadableSkills(Rec, HasGroupContext, GroupCode);
     end;
 
     local procedure UpdateActionState()
@@ -374,7 +322,6 @@ page 4167 "Business Skill List Part"
 
     var
         GroupImpl: Codeunit "Business Skill Group Impl.";
-        SkillImpl: Codeunit "Business Skill Impl.";
         SkillAccess: Codeunit "Business Skill Access";
         SkillUI: Codeunit "Business Skill UI";
         HasGroupContext: Boolean;
@@ -387,6 +334,4 @@ page 4167 "Business Skill List Part"
         CanChangeState: Boolean;
         CanActivate: Boolean;
         CanDeactivate: Boolean;
-        GeneralLbl: Label 'General';
-        DeleteSkillsQst: Label 'Delete the selected skills from all groups?';
 }

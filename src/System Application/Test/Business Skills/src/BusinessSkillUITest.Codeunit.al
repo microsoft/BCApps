@@ -1,4 +1,4 @@
-// ------------------------------------------------------------------------------------------------
+﻿// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -186,7 +186,7 @@ codeunit 130052 "Business Skill UI Test"
     procedure SkillListShowsCanonicalSkillsRegardlessOfStatus()
     var
         Skill: Record "Business Skill";
-        SkillList: TestPage "Business Skill List";
+        SkillList: TestPage "Business Skills";
         ActiveSkillId: BigInteger;
         InactiveSkillId: BigInteger;
     begin
@@ -197,35 +197,36 @@ codeunit 130052 "Business Skill UI Test"
         InactiveSkillId := LibraryBusinessSkill.CreateSkill('Inactive skill', SecretStrSubstNo('Body'));
         BusinessSkillImpl.DeactivateSkill(InactiveSkillId);
         Commit();
-        // [WHEN] The skill list is opened and switched to all skills.
+        // [WHEN] The skill list is opened.
         SkillList.OpenView();
         // [THEN] Canonical rows retain their status.
         Skill.Get(ActiveSkillId);
-        SkillList.Skills.GoToKey(Skill.ID);
-        SkillList.Skills.Title.AssertEquals('Active skill');
-        SkillList.Skills.Status.AssertEquals(Format(Skill.Status));
+        SkillList.GoToKey(Skill.ID);
+        SkillList.Title.AssertEquals('Active skill');
+        SkillList.Status.AssertEquals(Format(Skill.Status));
         Skill.Get(InactiveSkillId);
-        SkillList.Skills.GoToKey(Skill.ID);
-        SkillList.Skills.Title.AssertEquals('Inactive skill');
-        SkillList.Skills.Status.AssertEquals(Format(Skill.Status));
-        SkillList.Skills.Groups.AssertEquals('General');
+        SkillList.GoToKey(Skill.ID);
+        SkillList.Title.AssertEquals('Inactive skill');
+        SkillList.Status.AssertEquals(Format(Skill.Status));
+        SkillList.Groups.AssertEquals('General');
         SkillList.Close();
     end;
 
     /// <summary>
-    /// Verifies the list switches to groups, shows skills without a group under General, and drills into the skills of a group.
+    /// Verifies the skill list shows the groups of each skill, opens the group list, and the group list opens a group and all skills.
     /// </summary>
     [Test]
     procedure SkillListShowsGroupsAndSkillsOfGroup()
     var
         SkillGroup: Codeunit "Business Skill Group";
         SkillList: TestPage "Business Skills";
+        GroupList: TestPage "Business Skill Group List";
         GroupCard: TestPage "Business Skill Group Card";
-        AllSkills: TestPage "Business Skill List";
+        AllSkills: TestPage "Business Skills";
         GroupedSkillId: BigInteger;
         UngroupedSkillId: BigInteger;
     begin
-        // [SCENARIO] The groups view lists the groups and General, and a group shows only its skills.
+        // [SCENARIO] The skill list shows the groups of each skill and leads to the groups, and a group shows only its skills.
         // [GIVEN] A skill in a group and a skill without a group.
         Initialize();
         GroupedSkillId := LibraryBusinessSkill.CreateSkill('Grouped skill', SecretStrSubstNo('Body'));
@@ -234,32 +235,43 @@ codeunit 130052 "Business Skill UI Test"
         SkillGroup.AddSkill('FIN', GroupedSkillId);
         Commit();
 
-        // [WHEN] The list is opened, which shows the groups by default.
+        // [WHEN] The skill list is opened.
         SkillList.OpenView();
 
-        // [THEN] The group and General are shown with their skill counts.
-        Assert.IsTrue(GoToGroup(SkillList, 'FIN'), 'The group must be shown.');
-        SkillList.GroupName.AssertEquals('Finance');
-        SkillList.NoOfSkills.AssertEquals(1);
-        Assert.IsTrue(GoToGroup(SkillList, ''), 'Skills without a group must be shown under General.');
-        SkillList.NoOfSkills.AssertEquals(1);
+        // [THEN] Every skill is shown with its groups, and General for the skill without a group.
+        Assert.IsTrue(SkillList.GoToKey(GroupedSkillId), 'The grouped skill must be shown.');
+        SkillList.Groups.AssertEquals('Finance');
+        Assert.IsTrue(SkillList.GoToKey(UngroupedSkillId), 'The skill without a group must be shown.');
+        SkillList.Groups.AssertEquals('General');
 
-        // [WHEN] The skills of the group are shown.
-        Assert.IsTrue(GoToGroup(SkillList, 'FIN'), 'The group must be shown.');
+        // [WHEN] The skill groups are opened from the skill list.
+        GroupList.Trap();
+        SkillList.SkillGroups.Invoke();
+
+        // [THEN] The group is shown with its skill count.
+        Assert.IsTrue(GoToGroup(GroupList, 'FIN'), 'The group must be shown.');
+        GroupList.Name.AssertEquals('Finance');
+        GroupList.NoOfSkills.AssertEquals(1);
+
+        // [WHEN] The group is opened.
         GroupCard.Trap();
-        SkillList.OpenGroupCard.Invoke();
+        GroupList.OpenGroupCard.Invoke();
 
-        // [THEN] Only the skills of the group are listed under a header naming the group, and the full list is available again.
+        // [THEN] Only the skills of the group are listed.
         GroupCard.Name.AssertEquals('Finance');
         Assert.IsTrue(GroupCard.Skills.GoToKey(GroupedSkillId), 'The skill of the group must be shown.');
         Assert.IsFalse(GroupCard.Skills.GoToKey(UngroupedSkillId), 'Skills outside the group must not be shown.');
         GroupCard.Close();
+
+        // [WHEN] All skills are opened from the group list.
         AllSkills.Trap();
-        SkillList.ViewAllSkills.Invoke();
-        Assert.IsTrue(AllSkills.Skills.GoToKey(UngroupedSkillId), 'All skills must be shown.');
-        Assert.IsTrue(AllSkills.Skills.GoToKey(GroupedSkillId), 'Grouped skills must also be shown.');
-        AllSkills.Skills.Groups.AssertEquals('Finance');
+        GroupList.ViewAllSkills.Invoke();
+
+        // [THEN] All skills are shown again.
+        Assert.IsTrue(AllSkills.GoToKey(UngroupedSkillId), 'All skills must be shown.');
+        Assert.IsTrue(AllSkills.GoToKey(GroupedSkillId), 'Grouped skills must also be shown.');
         AllSkills.Close();
+        GroupList.Close();
         SkillList.Close();
     end;
 
@@ -272,7 +284,7 @@ codeunit 130052 "Business Skill UI Test"
         Skill: Record "Business Skill";
         UnselectedSkill: Record "Business Skill";
         Builder: Codeunit "Business Skill Builder";
-        SkillList: TestPage "Business Skill List";
+        SkillList: TestPage "Business Skills";
         UnselectedActiveSkillId: BigInteger;
         UnselectedInactiveSkillId: BigInteger;
     begin
@@ -284,15 +296,15 @@ codeunit 130052 "Business Skill UI Test"
         Skill.Get(LibraryBusinessSkill.CreateSkill('List lifecycle skill', SecretStrSubstNo('Instructions')));
         Commit();
         SkillList.OpenEdit();
-        SkillList.Skills.GoToKey(Skill.ID);
+        SkillList.GoToKey(Skill.ID);
 
         // [WHEN] The selected skill is deactivated and activated from the list.
-        SkillList.Skills.Deactivate.Invoke();
-        SkillList.Skills.Status.AssertEquals(Format(Skill.Status::Inactive));
+        SkillList.Deactivate.Invoke();
+        SkillList.Status.AssertEquals(Format(Skill.Status::Inactive));
         UnselectedSkill.Get(UnselectedActiveSkillId);
         Assert.AreEqual(UnselectedSkill.Status::Active, UnselectedSkill.Status, 'Deactivation must not change an unselected skill.');
-        SkillList.Skills.Activate.Invoke();
-        SkillList.Skills.Status.AssertEquals(Format(Skill.Status::Active));
+        SkillList.Activate.Invoke();
+        SkillList.Status.AssertEquals(Format(Skill.Status::Active));
         SkillList.Close();
 
         // [THEN] Unselected skills, instruction content, and history are unchanged.
@@ -312,7 +324,7 @@ codeunit 130052 "Business Skill UI Test"
     var
         Skill: Record "Business Skill";
         Builder: Codeunit "Business Skill Builder";
-        SkillList: TestPage "Business Skill List";
+        SkillList: TestPage "Business Skills";
     begin
         // [SCENARIO] List activation retains the existing complete-content validation.
         // [GIVEN] An inactive skill without instructions.
@@ -320,10 +332,10 @@ codeunit 130052 "Business Skill UI Test"
         Skill.Get(Builder.Initialize('', 'Incomplete list skill', SecretStrSubstNo('')).SetManual(true).Create());
         Commit();
         SkillList.OpenEdit();
-        SkillList.Skills.GoToKey(Skill.ID);
+        SkillList.GoToKey(Skill.ID);
 
         // [WHEN] Activation is requested from the list.
-        asserterror SkillList.Skills.Activate.Invoke();
+        asserterror SkillList.Activate.Invoke();
 
         // [THEN] The skill remains inactive and has no content history.
         Assert.ExpectedError('title and skill content');
@@ -334,57 +346,56 @@ codeunit 130052 "Business Skill UI Test"
     end;
 
     /// <summary>
-    /// The list opens in the groups view, and each view shows only the actions that apply to it.
+    /// The group list opens General through an action, and the skill list has the skill actions.
     /// </summary>
     [Test]
-    procedure SkillListOpensInGroupsViewWithMatchingActions()
+    procedure GroupListOpensGeneralAndSkillListHasSkillActions()
     var
-        SkillList: TestPage "Business Skills";
-        AllSkills: TestPage "Business Skill List";
+        GroupList: TestPage "Business Skill Group List";
+        AllSkills: TestPage "Business Skills";
         GroupCard: TestPage "Business Skill Group Card";
     begin
-        // [SCENARIO] The list opens with the groups, and the actions follow the shown view.
+        // [SCENARIO] General is opened from the group list, and skill actions live on the skill list.
         // [GIVEN] A skill without a group.
         Initialize();
         LibraryBusinessSkill.CreateSkill('Some skill', SecretStrSubstNo('Body'));
         Commit();
 
-        // [WHEN] The list is opened.
-        SkillList.OpenView();
+        // [WHEN] The group list is opened.
+        GroupList.OpenView();
 
-        // [THEN] The groups are shown with the group actions, and the skill actions are hidden.
-        Assert.IsTrue(GoToGroup(SkillList, ''), 'The list must open in the groups view.');
-        Assert.IsTrue(SkillList.ViewAllSkills.Visible(), 'View All Skills must be visible in the groups view.');
-        Assert.IsTrue(SkillList.NewGroup.Visible(), 'New Group must be visible in the groups view.');
+        // [THEN] The group actions are shown, and General opens as a virtual group.
+        Assert.IsTrue(GroupList.ViewAllSkills.Visible(), 'View All Skills must be visible on the group list.');
+        Assert.IsTrue(GroupList.NewGroup.Visible(), 'New Group must be visible on the group list.');
         GroupCard.Trap();
-        SkillList.OpenGroupCard.Invoke();
+        GroupList.GeneralGroup.Invoke();
         GroupCard.Name.AssertEquals('General');
         Assert.IsFalse(GroupCard.Name.Editable(), 'General is virtual and cannot be renamed.');
         Assert.IsFalse(GroupCard.Skills.AddExistingSkill.Visible(), 'General cannot have explicit members.');
         Assert.IsFalse(GroupCard.Skills.RemoveFromGroup.Visible(), 'General has no explicit membership to remove.');
         GroupCard.Close();
 
-        // [WHEN] The list switches to all skills.
+        // [WHEN] All skills are opened.
         AllSkills.Trap();
-        SkillList.ViewAllSkills.Invoke();
+        GroupList.ViewAllSkills.Invoke();
 
-        // [THEN] Skill actions live on the shared part, not on the groups-only entry page.
-        Assert.IsTrue(AllSkills.Skills.NewSkill.Visible(), 'New must be visible in the skills view.');
-        Assert.IsTrue(AllSkills.Skills.OpenSkillCard.Visible(), 'Open must be visible in the skills view.');
-        Assert.IsTrue(AllSkills.Skills.CopyToEdit.Visible(), 'Copy must be visible in the skills view.');
-        Assert.IsFalse(AllSkills.Skills.RemoveFromGroup.Visible(), 'Remove from Group must be hidden outside a group.');
+        // [THEN] The skill list has the skill actions and leads back to the groups.
+        Assert.IsTrue(AllSkills.Activate.Visible(), 'Activate must be visible on the skill list.');
+        Assert.IsTrue(AllSkills.CopyToEdit.Visible(), 'Copy must be visible on the skill list.');
+        Assert.IsTrue(AllSkills.AddToGroup.Visible(), 'Add to Group must be visible on the skill list.');
+        Assert.IsTrue(AllSkills.SkillGroups.Visible(), 'Skill Groups must be visible on the skill list.');
         AllSkills.Close();
-        SkillList.Close();
+        GroupList.Close();
     end;
 
     /// <summary>
     /// The group status summarizes the status of the skills in the group, with the number of skills.
     /// </summary>
     [Test]
-    procedure SkillListGroupStatusSummarizesSkills()
+    procedure GroupListStatusSummarizesSkills()
     var
         SkillGroup: Codeunit "Business Skill Group";
-        SkillList: TestPage "Business Skills";
+        GroupList: TestPage "Business Skill Group List";
         ActiveSkillId: BigInteger;
         InactiveSkillId: BigInteger;
     begin
@@ -402,33 +413,33 @@ codeunit 130052 "Business Skill UI Test"
         SkillGroup.Create('EMPTY', 'Empty', '');
         Commit();
 
-        // [WHEN] The list is opened.
-        SkillList.OpenView();
+        // [WHEN] The group list is opened.
+        GroupList.OpenView();
 
         // [THEN] Each group shows its status and number of skills, and the actions follow the status.
-        Assert.IsTrue(GoToGroup(SkillList, 'MIXED'), 'The mixed group must be shown.');
-        SkillList.GroupStatus.AssertEquals('Partly active (1 of 2 skills active)');
-        Assert.IsTrue(SkillList.Activate.Visible(), 'Activate must be visible for a partly active group.');
-        Assert.IsTrue(SkillList.Deactivate.Visible(), 'Deactivate must be visible for a partly active group.');
-        Assert.IsTrue(GoToGroup(SkillList, 'ACTIVE'), 'The active group must be shown.');
-        SkillList.GroupStatus.AssertEquals('Active (1 skill)');
-        Assert.IsFalse(SkillList.Activate.Visible(), 'Activate must be hidden for an active group.');
-        Assert.IsTrue(GoToGroup(SkillList, 'EMPTY'), 'The empty group must be shown.');
-        SkillList.GroupStatus.AssertEquals('No skills');
-        Assert.IsFalse(SkillList.Activate.Visible(), 'Activate must be hidden for an empty group.');
-        Assert.IsFalse(SkillList.Deactivate.Visible(), 'Deactivate must be hidden for an empty group.');
-        SkillList.Close();
+        Assert.IsTrue(GoToGroup(GroupList, 'MIXED'), 'The mixed group must be shown.');
+        GroupList.GroupStatus.AssertEquals('Partly active (1 of 2 skills active)');
+        Assert.IsTrue(GroupList.Activate.Visible(), 'Activate must be visible for a partly active group.');
+        Assert.IsTrue(GroupList.Deactivate.Visible(), 'Deactivate must be visible for a partly active group.');
+        Assert.IsTrue(GoToGroup(GroupList, 'ACTIVE'), 'The active group must be shown.');
+        GroupList.GroupStatus.AssertEquals('Active (1 skill)');
+        Assert.IsFalse(GroupList.Activate.Visible(), 'Activate must be hidden for an active group.');
+        Assert.IsTrue(GoToGroup(GroupList, 'EMPTY'), 'The empty group must be shown.');
+        GroupList.GroupStatus.AssertEquals('No skills');
+        Assert.IsFalse(GroupList.Activate.Visible(), 'Activate must be hidden for an empty group.');
+        Assert.IsFalse(GroupList.Deactivate.Visible(), 'Deactivate must be hidden for an empty group.');
+        GroupList.Close();
     end;
 
     /// <summary>
-    /// Activating or deactivating a group changes every skill in it, and General means the skills without a group.
+    /// Activating or deactivating a group changes every skill in it and no skill outside it.
     /// </summary>
     [Test]
-    procedure SkillListGroupActivationChangesAllSkillsInGroup()
+    procedure GroupListActivationChangesAllSkillsInGroup()
     var
         Skill: Record "Business Skill";
         SkillGroup: Codeunit "Business Skill Group";
-        SkillList: TestPage "Business Skills";
+        GroupList: TestPage "Business Skill Group List";
         FirstSkillId: BigInteger;
         SecondSkillId: BigInteger;
         UngroupedSkillId: BigInteger;
@@ -443,11 +454,11 @@ codeunit 130052 "Business Skill UI Test"
         SkillGroup.AddSkill('FIN', FirstSkillId);
         SkillGroup.AddSkill('FIN', SecondSkillId);
         Commit();
-        SkillList.OpenEdit();
+        GroupList.OpenEdit();
 
         // [WHEN] The group is deactivated.
-        Assert.IsTrue(GoToGroup(SkillList, 'FIN'), 'The group must be shown.');
-        SkillList.Deactivate.Invoke();
+        Assert.IsTrue(GoToGroup(GroupList, 'FIN'), 'The group must be shown.');
+        GroupList.Deactivate.Invoke();
 
         // [THEN] All skills in the group are inactive, and the skill without a group is unchanged.
         Skill.Get(FirstSkillId);
@@ -456,23 +467,20 @@ codeunit 130052 "Business Skill UI Test"
         Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'Group deactivation must deactivate every skill in the group.');
         Skill.Get(UngroupedSkillId);
         Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Group deactivation must not change skills outside the group.');
-        Assert.IsTrue(GoToGroup(SkillList, 'FIN'), 'The group must be shown.');
-        SkillList.GroupStatus.AssertEquals('Inactive (2 skills)');
+        Assert.IsTrue(GoToGroup(GroupList, 'FIN'), 'The group must be shown.');
+        GroupList.GroupStatus.AssertEquals('Inactive (2 skills)');
 
-        // [WHEN] General is deactivated and the group is activated again.
-        Assert.IsTrue(GoToGroup(SkillList, ''), 'General must be shown.');
-        SkillList.Deactivate.Invoke();
-        Assert.IsTrue(GoToGroup(SkillList, 'FIN'), 'The group must be shown.');
-        SkillList.Activate.Invoke();
-        SkillList.Close();
+        // [WHEN] The group is activated again.
+        GroupList.Activate.Invoke();
+        GroupList.Close();
 
-        // [THEN] The skill without a group is inactive, and the skills in the group are active.
-        Skill.Get(UngroupedSkillId);
-        Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'Deactivating General must deactivate the skills without a group.');
+        // [THEN] The skills in the group are active, and the skill without a group is unchanged.
         Skill.Get(FirstSkillId);
         Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Group activation must activate every skill in the group.');
         Skill.Get(SecondSkillId);
         Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Group activation must activate every skill in the group.');
+        Skill.Get(UngroupedSkillId);
+        Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Group activation must not change skills outside the group.');
     end;
 
     /// <summary>
@@ -851,7 +859,7 @@ codeunit 130052 "Business Skill UI Test"
     var
         Skill: Record "Business Skill";
         Group: Codeunit "Business Skill Group";
-        Groups: TestPage "Business Skills";
+        Groups: TestPage "Business Skill Group List";
         GroupCard: TestPage "Business Skill Group Card";
         SkillCard: TestPage "Business Skill Card";
     begin
@@ -884,7 +892,7 @@ codeunit 130052 "Business Skill UI Test"
         Skill: Record "Business Skill";
         Member: Record "Business Skill Group Member";
         Group: Codeunit "Business Skill Group";
-        Groups: TestPage "Business Skills";
+        Groups: TestPage "Business Skill Group List";
         GroupCard: TestPage "Business Skill Group Card";
         SharedSkillId: BigInteger;
     begin
@@ -925,7 +933,7 @@ codeunit 130052 "Business Skill UI Test"
         Skill: Record "Business Skill";
         Group: Codeunit "Business Skill Group";
         Policy: Codeunit "Business Skill UI Test";
-        Groups: TestPage "Business Skills";
+        Groups: TestPage "Business Skill Group List";
         GroupCard: TestPage "Business Skill Group Card";
         SkillCard: TestPage "Business Skill Card";
         SkillId: BigInteger;
@@ -973,7 +981,7 @@ codeunit 130052 "Business Skill UI Test"
     var
         Skill: Record "Business Skill";
         Group: Codeunit "Business Skill Group";
-        Groups: TestPage "Business Skills";
+        Groups: TestPage "Business Skill Group List";
         GroupCard: TestPage "Business Skill Group Card";
     begin
         // [SCENARIO] Membership actions reuse the same skill and removal returns the last member to General.
@@ -993,9 +1001,8 @@ codeunit 130052 "Business Skill UI Test"
         Assert.IsTrue(Skill.Get(ExistingSkillToPick), 'The skill must not be deleted.');
         Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Removing a membership must not deactivate the skill.');
         GroupCard.Close();
-        GoToGroup(Groups, '');
         GroupCard.Trap();
-        Groups.OpenGroupCard.Invoke();
+        Groups.GeneralGroup.Invoke();
         Assert.IsTrue(GroupCard.Skills.GoToKey(ExistingSkillToPick), 'Removing the last membership puts the skill in virtual General.');
         GroupCard.Close();
         Groups.Close();
@@ -1007,8 +1014,8 @@ codeunit 130052 "Business Skill UI Test"
         Skill: Record "Business Skill";
         Group: Codeunit "Business Skill Group";
         Policy: Codeunit "Business Skill UI Test";
-        Groups: TestPage "Business Skills";
-        AllSkills: TestPage "Business Skill List";
+        Groups: TestPage "Business Skill Group List";
+        AllSkills: TestPage "Business Skills";
         UnreadableSkillId: BigInteger;
         VisibleSkillId: BigInteger;
     begin
@@ -1025,8 +1032,8 @@ codeunit 130052 "Business Skill UI Test"
         Assert.IsFalse(GoToGroup(Groups, 'HIDDEN'), 'Unreadable groups must not be listed.');
         Groups.Close();
         AllSkills.OpenView();
-        Assert.IsFalse(AllSkills.Skills.GoToKey(UnreadableSkillId), 'Unreadable skills must not be listed.');
-        Assert.IsTrue(AllSkills.Skills.GoToKey(VisibleSkillId), 'Readable skills remain available.');
+        Assert.IsFalse(AllSkills.GoToKey(UnreadableSkillId), 'Unreadable skills must not be listed.');
+        Assert.IsTrue(AllSkills.GoToKey(VisibleSkillId), 'Readable skills remain available.');
         AllSkills.Close();
         Skill.Get(UnreadableSkillId);
         asserterror BusinessSkillImpl.GetContent(Skill);
@@ -1045,9 +1052,9 @@ codeunit 130052 "Business Skill UI Test"
     end;
 
     [ModalPageHandler]
-    procedure PickExistingSkill(var SkillList: TestPage "Business Skill List")
+    procedure PickExistingSkill(var SkillList: TestPage "Business Skills")
     begin
-        Assert.IsTrue(SkillList.Skills.GoToKey(ExistingSkillToPick), 'The readable existing skill must be selectable.');
+        Assert.IsTrue(SkillList.GoToKey(ExistingSkillToPick), 'The readable existing skill must be selectable.');
         SkillList.OK().Invoke();
     end;
 
@@ -1099,13 +1106,9 @@ codeunit 130052 "Business Skill UI Test"
         Commit();
     end;
 
-    local procedure GoToGroup(var SkillList: TestPage "Business Skills"; GroupCode: Code[20]): Boolean
-    var
-        NoSkillId: BigInteger;
+    local procedure GoToGroup(var GroupList: TestPage "Business Skill Group List"; GroupCode: Code[20]): Boolean
     begin
-        // GoToKey only matches when each value has the key field's type, so the BigInteger "Skill ID" cannot be passed as the literal 0.
-        NoSkillId := 0;
-        exit(SkillList.GoToKey(true, GroupCode, NoSkillId));
+        exit(GroupList.GoToKey(GroupCode));
     end;
 
     local procedure AssertContentEquals(Expected: SecretText; Actual: SecretText; Message: Text)
