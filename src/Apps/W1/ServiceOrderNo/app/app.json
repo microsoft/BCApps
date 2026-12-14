@@ -1,0 +1,22 @@
+{
+  "id": "7d16bfc3-1a2e-4d33-a275-c00608f0c83b",
+  "name": "Service Order No.",
+  "publisher": "Microsoft",
+  "brief": "Adds a service order number to purchase invoices.",
+  "description": "Adds a service order number field to purchase headers and purchase invoices.",
+  "version": "30.0.0.0",
+  "application": "30.0.0.0",
+  "platform": "30.0.0.0",
+  "target": "OnPrem",
+  "url": "https://example.com",
+  "idRanges": [
+    {
+      "from": 50100,
+      "to": 50149
+    }
+  ],
+  "features": [
+    "TranslationFile",
+    "NoImplicitWith"
+  ]
+}
