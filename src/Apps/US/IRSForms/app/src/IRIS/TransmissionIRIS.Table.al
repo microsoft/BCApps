@@ -84,10 +84,11 @@ table 10050 "Transmission IRIS"
 
     internal procedure InitTransmissionRecord()
     var
+        LastTransmission: Record "Transmission IRIS";
         DocID: Integer;
     begin
-        if Rec.FindLast() then
-            DocID := Rec."Document ID";
+        if LastTransmission.FindLast() then
+            DocID := LastTransmission."Document ID";
         DocID += 1;
 
         Rec.Init();
