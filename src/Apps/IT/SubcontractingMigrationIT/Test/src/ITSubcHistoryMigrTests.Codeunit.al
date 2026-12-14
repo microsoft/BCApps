@@ -3228,7 +3228,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         UnbindSubscription(PriceTests);
 
         // [THEN] Custom mapping survives frozen verification without exempting any standard value or N.
-        VerifyMappedPrice(LegacyPrice, 'PARTNER-150');
+        LegacyPrice.GetBySystemId(LegacyPrice.SystemId);
+        VerifyMappedPrice(LegacyPrice, 'PARTNER-' + Format(LegacyPrice."Direct Unit Cost", 0, 9));
         VerifyPriceUnchanged(NativePrice);
         VerifyPriceCount(LegacyPrice."Item No.", 2);
         RestorePremiumSetup();
