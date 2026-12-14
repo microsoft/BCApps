@@ -14,8 +14,7 @@ using Microsoft.Foundation.Company;
 
 report 13511 "FI G/L Register"
 {
-    DefaultLayout = RDLC;
-    RDLCLayout = './src/Reports/Layouts/GLRegisterFI.rdlc';
+    DefaultRenderingLayout = GLRegisterFI;
     ApplicationArea = Basic, Suite;
     Caption = 'G/L Register FI';
     PreviewMode = PrintLayout;
@@ -140,6 +139,17 @@ report 13511 "FI G/L Register"
 
         actions
         {
+        }
+    }
+
+    rendering
+    {
+        layout(GLRegisterFI)
+        {
+            Type = RDLC;
+            LayoutFile = './src/Reports/Layouts/GLRegisterFI.rdlc';
+            Caption = 'G/L Register FI';
+            Summary = 'View Finnish general ledger entries with debit and credit amounts.';
         }
     }
 
