@@ -179,14 +179,21 @@ codeunit 148063 "Date Order Invt. Change CZL"
     local procedure VerifyCostAdjustmentPostingDate(CZPostingDate: Date; ExpectedPostingDate: Date)
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        ItemJournalPostingSetup: Record "General Posting Setup";
+        InventoryPostingGroup: Record "Inventory Posting Group";
+        Location: Record Location;
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         TestItem: Record Item;
         NegativeItemLedgerEntry: Record "Item Ledger Entry";
         UserSetup: Record "User Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
         ValueEntry: Record "Value Entry";
+        Vendor: Record Vendor;
         LibraryCosting: Codeunit "Library - Costing";
+        LibraryERM: Codeunit "Library - ERM";
         LibraryPurchase: Codeunit "Library - Purchase";
         BlankDateFormula: DateFormula;
         OriginalPostingDate: Date;
@@ -211,8 +218,26 @@ codeunit 148063 "Date Order Invt. Change CZL"
         LibraryPurchase.SetPostedNoSeriesInSetup();
 
         OriginalPostingDate := CalcDate('<-2M>', Today());
+        LibraryERM.CreateGeneralPostingSetupInvt(GeneralPostingSetup);
+        LibraryERM.SetGeneralPostingSetupInvtAccounts(GeneralPostingSetup);
+        LibraryERM.SetGeneralPostingSetupMfgAccounts(GeneralPostingSetup);
+        GeneralPostingSetup.Modify(true);
+        ItemJournalPostingSetup := GeneralPostingSetup;
+        ItemJournalPostingSetup."Gen. Bus. Posting Group" := '';
+        ItemJournalPostingSetup.Insert(true);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 0);
+        LibraryInventory.CreateInventoryPostingGroup(InventoryPostingGroup);
+        LibraryInventory.UpdateInventoryPostingSetup(Location, InventoryPostingGroup.Code);
         LibraryInventory.CreateItem(TestItem);
-        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
+        TestItem.Validate("Gen. Prod. Posting Group", GeneralPostingSetup."Gen. Prod. Posting Group");
+        TestItem.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        TestItem.Validate("Inventory Posting Group", InventoryPostingGroup.Code);
+        TestItem.Modify(true);
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Gen. Bus. Posting Group", GeneralPostingSetup."Gen. Bus. Posting Group");
+        Vendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        Vendor.Modify(true);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
         PurchaseHeader.Validate("Posting Date", OriginalPostingDate);
         PurchaseHeader.Modify(true);
         LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, TestItem."No.", 1);
