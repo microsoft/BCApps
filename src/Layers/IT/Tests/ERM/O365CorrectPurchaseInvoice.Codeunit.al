@@ -32,6 +32,9 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         CorrectPostedInvoiceFromDeletedOrderQst: Label 'The invoice was posted from an order. The order has been deleted, and the invoice will be cancelled. You can create a new invoice or order by using the Copy Document action.\ \Do you want to continue?';
         CorrectPostedInvoiceFromMultipleOrderQst: Label 'The invoice was posted from multiple orders. It will now be cancelled, and you can make a correction manually in the original orders.\ \Do you want to continue?';
         CorrectiveCreditMemoQtyIncreaseErr: Label 'must not be greater than %1 because a corrective credit memo can only reverse the original posted invoice, not add quantity.', Comment = '%1 - the quantity copied from the posted purchase invoice';
+        ReturnShipmentQtyExceededErr: Label 'The quantity that you are trying to invoice is greater than the quantity in return shipment %1.', Comment = '%1 - the return shipment number';
+        PostingShouldUseDifferentNoSeriesErr: Label 'Posting should use the different number series.';
+        InvoiceShouldBeCancelledErr: Label 'The invoice should be cancelled.';
 
     [Test]
     [HandlerFunctions('ConfirmHandler')]
@@ -1787,6 +1790,102 @@ codeunit 138025 "O365 Correct Purchase Invoice"
 
     [Test]
     [Scope('OnPrem')]
+    procedure GetReturnShipmentLinesOnCreditMemoForNonInventoryItemCopiedFromPostedInvoice()
+    var
+        Vendor: Record Vendor;
+        Item: Record Item;
+        PurchInvHeader: Record "Purch. Inv. Header";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReturnShipmentLine: Record "Return Shipment Line";
+        OriginalQty: Decimal;
+        ReturnShipmentNo: Code[20];
+    begin
+        // [FEATURE] [Corrective Credit Memo] [Return Order]
+        // [SCENARIO 659545] "Get Return Shipment Lines" on a purchase credit memo works for a Non-Inventory item when the return order was copied from a posted invoice.
+        Initialize();
+
+        // [GIVEN] A posted purchase invoice for a Non-Inventory item
+        OriginalQty := LibraryRandom.RandIntInRange(2, 10);
+        CreateAndPostPurchaseInvForNewItemAndVendor(Item, Item.Type::"Non-Inventory", Vendor, LibraryRandom.RandDecInRange(10, 100, 2), OriginalQty, PurchInvHeader);
+
+        // [GIVEN] A purchase return order copied from the posted invoice and posted as shipped only
+        ReturnShipmentNo := CreateAndShipReturnOrderCopiedFromPostedInvoice(Vendor, PurchInvHeader);
+
+        // [GIVEN] A new purchase credit memo for the same vendor
+        LibraryPurchase.CreatePurchHeader(CreditMemoPurchaseHeader, CreditMemoPurchaseHeader."Document Type"::"Credit Memo", Vendor."No.");
+
+        // [WHEN] Running "Get Return Shipment Lines" for the posted return shipment
+        GetReturnShipmentLinesOnCreditMemo(CreditMemoPurchaseHeader, ReturnShipmentNo, PurchaseLine);
+
+        // [THEN] The credit memo line is created with the shipped quantity and no error is raised
+        PurchaseLine.TestField("No.", Item."No.");
+        PurchaseLine.TestField(Quantity, OriginalQty);
+        PurchaseLine.TestField("Return Shipment No.", ReturnShipmentNo);
+
+        // [WHEN] Posting the credit memo
+        CreditMemoPurchaseHeader.Find();
+        LibraryPurchase.PostPurchaseDocument(CreditMemoPurchaseHeader, false, true);
+
+        // [THEN] The return shipment line is fully invoiced
+        FindReturnShipmentItemLine(ReturnShipmentLine, ReturnShipmentNo);
+        ReturnShipmentLine.TestField("Quantity Invoiced", OriginalQty);
+        ReturnShipmentLine.TestField("Return Qty. Shipped Not Invd.", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CreditMemoQtyAboveRemainingReturnShipmentQtyBlockedForNonInventoryItemCopiedFromPostedInvoice()
+    var
+        Vendor: Record Vendor;
+        Item: Record Item;
+        PurchInvHeader: Record "Purch. Inv. Header";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReturnShipmentLine: Record "Return Shipment Line";
+        OriginalQty: Decimal;
+        PartialQty: Decimal;
+        RemainingQty: Decimal;
+        ReturnShipmentNo: Code[20];
+    begin
+        // [FEATURE] [Corrective Credit Memo] [Return Order]
+        // [SCENARIO 659545] A credit memo line created by "Get Return Shipment Lines" for a Non-Inventory item copied from a posted invoice cannot be increased above the remaining uninvoiced return shipment quantity.
+        Initialize();
+
+        // [GIVEN] A posted purchase invoice for a Non-Inventory item
+        OriginalQty := LibraryRandom.RandIntInRange(3, 10);
+        PartialQty := LibraryRandom.RandIntInRange(1, OriginalQty - 2);
+        RemainingQty := OriginalQty - PartialQty;
+        CreateAndPostPurchaseInvForNewItemAndVendor(Item, Item.Type::"Non-Inventory", Vendor, LibraryRandom.RandDecInRange(10, 100, 2), OriginalQty, PurchInvHeader);
+
+        // [GIVEN] A purchase return order copied from the posted invoice and posted as shipped only
+        ReturnShipmentNo := CreateAndShipReturnOrderCopiedFromPostedInvoice(Vendor, PurchInvHeader);
+
+        // [GIVEN] A credit memo created by "Get Return Shipment Lines", reduced to a partial quantity and posted
+        LibraryPurchase.CreatePurchHeader(CreditMemoPurchaseHeader, CreditMemoPurchaseHeader."Document Type"::"Credit Memo", Vendor."No.");
+        GetReturnShipmentLinesOnCreditMemo(CreditMemoPurchaseHeader, ReturnShipmentNo, PurchaseLine);
+        PurchaseLine.Validate(Quantity, PartialQty);
+        PurchaseLine.Modify(true);
+        CreditMemoPurchaseHeader.Find();
+        LibraryPurchase.PostPurchaseDocument(CreditMemoPurchaseHeader, false, true);
+
+        FindReturnShipmentItemLine(ReturnShipmentLine, ReturnShipmentNo);
+        ReturnShipmentLine.TestField("Quantity Invoiced", PartialQty);
+
+        // [GIVEN] A second credit memo created by "Get Return Shipment Lines" for the remaining uninvoiced quantity
+        LibraryPurchase.CreatePurchHeader(CreditMemoPurchaseHeader, CreditMemoPurchaseHeader."Document Type"::"Credit Memo", Vendor."No.");
+        GetReturnShipmentLinesOnCreditMemo(CreditMemoPurchaseHeader, ReturnShipmentNo, PurchaseLine);
+        PurchaseLine.TestField(Quantity, RemainingQty);
+
+        // [WHEN] Increasing the credit memo line quantity above the remaining uninvoiced return shipment quantity
+        asserterror PurchaseLine.Validate(Quantity, RemainingQty + 1);
+
+        // [THEN] The return shipment quantity check blocks the increase
+        Assert.ExpectedError(StrSubstNo(ReturnShipmentQtyExceededErr, ReturnShipmentNo));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure ManualCreditMemoQtyIncreaseAllowed()
     var
         Vendor: Record Vendor;
@@ -1872,6 +1971,105 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure CorrectInvoiceWithMandatoryExtDocNoAndSameCreditMemoSeries()
+    begin
+        VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(false, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CancelInvoiceWithMandatoryExtDocNoAndSameCreditMemoSeries()
+    begin
+        VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(true, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CorrectInvoiceWithMandatoryExtDocNoAndDifferentCreditMemoSeries()
+    begin
+        VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CancelInvoiceWithMandatoryExtDocNoAndDifferentCreditMemoSeries()
+    begin
+        VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(true, false);
+    end;
+
+    local procedure VerifyCorrectOrCancelInvoiceWithMandatoryExtDocNo(Cancelling: Boolean; SameCreditMemoSeries: Boolean)
+    var
+        Vendor: Record Vendor;
+        Item: Record Item;
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        PurchaseHeaderCorrection: Record "Purchase Header";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        CancelledDocument: Record "Cancelled Document";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
+    begin
+        // [SCENARIO 659717] Correct and Cancel preserve the external document number when invoice discount calculation reloads the credit memo.
+        Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Journal Templ. Name Mandatory" := false;
+        GeneralLedgerSetup.Modify();
+
+        // [GIVEN] A posted purchase invoice and mandatory external document numbers with automatic invoice discount calculation.
+        CreateAndPostPurchaseInvForNewItemAndVendor(Item, Item.Type::Service, Vendor, 10, 1, PurchInvHeader);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Ext. Doc. No. Mandatory", true);
+        PurchasesPayablesSetup.Validate("Calc. Inv. Discount", true);
+        PurchasesPayablesSetup.Validate("Return Shipment on Credit Memo", false);
+        // Copying the invoice restores its operation type as the posting series in Italy.
+        PurchInvHeader.TestField("Operation Type");
+        NoSeries.Get(PurchInvHeader."Operation Type");
+        NoSeries.TestField("Date Order", true);
+        PurchasesPayablesSetup.Validate("Posted Credit Memo Nos.", NoSeries.Code);
+        if not SameCreditMemoSeries then begin
+            Clear(NoSeries);
+            LibraryUtility.CreateNoSeries(NoSeries, true, false, true);
+            NoSeries.Validate("Date Order", true);
+            NoSeries.Modify(true);
+            LibraryUtility.CreateNoSeriesLine(
+                NoSeriesLine, NoSeries.Code,
+                CopyStr(NoSeries.Code + '000', 1, MaxStrLen(NoSeriesLine."Starting No.")),
+                CopyStr(NoSeries.Code + '999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
+        end;
+        PurchasesPayablesSetup.Validate("Credit Memo Nos.", NoSeries.Code);
+        PurchasesPayablesSetup.Modify(true);
+        Commit();
+
+        // [WHEN] The invoice is corrected or cancelled.
+        if Cancelling then
+            Assert.IsTrue(CorrectPostedPurchInvoice.CancelPostedInvoice(PurchInvHeader), InvoiceShouldBeCancelledErr)
+        else
+            CorrectPostedPurchInvoice.CancelPostedInvoiceStartNewInvoice(PurchInvHeader, PurchaseHeaderCorrection);
+
+        // [THEN] The corrective credit memo posts with its original number preserved as the vendor reference.
+        CancelledDocument.Get(Database::"Purch. Inv. Header", PurchInvHeader."No.");
+        PurchCrMemoHdr.Get(CancelledDocument."Cancelled By Doc. No.");
+        PurchCrMemoHdr.TestField("Applies-to Doc. No.", PurchInvHeader."No.");
+        PurchCrMemoHdr.TestField("Vendor Cr. Memo No.", PurchCrMemoHdr."Pre-Assigned No.");
+        PurchCrMemoHdr.TestField("Vendor Cr. Memo No.");
+        if SameCreditMemoSeries then
+            PurchCrMemoHdr.TestField("No.", PurchCrMemoHdr."Pre-Assigned No.")
+        else
+            Assert.AreNotEqual(PurchCrMemoHdr."Pre-Assigned No.", PurchCrMemoHdr."No.", PostingShouldUseDifferentNoSeriesErr);
+        GetPurchaseInvoiceHeaderAndCheckCancelled(PurchInvHeader, PurchInvHeader."No.", true);
+
+        // [THEN] Only Correct creates a replacement purchase invoice.
+        if not Cancelling then begin
+            PurchaseHeaderCorrection.TestField("Document Type", PurchaseHeaderCorrection."Document Type"::Invoice);
+            PurchaseHeaderCorrection.Get(PurchaseHeaderCorrection."Document Type", PurchaseHeaderCorrection."No.");
+        end;
+    end;
+
     local procedure Initialize()
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
@@ -1903,6 +2101,7 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         LibraryPurchase.SetDiscountPostingSilent(PurchasesPayablesSetup."Discount Posting"::"All Discounts");
 
         LibrarySetupStorage.Save(DATABASE::"Purchases & Payables Setup");
+        LibrarySetupStorage.SaveGeneralLedgerSetup();
 
         IsInitialized := true;
         Commit();
@@ -2058,6 +2257,43 @@ codeunit 138025 "O365 Correct Purchase Invoice"
         CreateVendor(BuyFromVendor);
         BuyFromVendor.Validate("Pay-to Vendor No.", PayToVendor."No.");
         BuyFromVendor.Modify(true);
+    end;
+
+    local procedure CreateAndShipReturnOrderCopiedFromPostedInvoice(Vendor: Record Vendor; PurchInvHeader: Record "Purch. Inv. Header"): Code[20]
+    var
+        ReturnOrderPurchaseHeader: Record "Purchase Header";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+    begin
+        LibraryPurchase.CreatePurchHeader(ReturnOrderPurchaseHeader, ReturnOrderPurchaseHeader."Document Type"::"Return Order", Vendor."No.");
+        CopyDocumentMgt.SetProperties(true, false, false, false, true, false, false);
+        CopyDocumentMgt.CopyPurchDoc("Purchase Document Type From"::"Posted Invoice", PurchInvHeader."No.", ReturnOrderPurchaseHeader);
+        ReturnOrderPurchaseHeader.Find();
+        ReturnOrderPurchaseHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
+        ReturnOrderPurchaseHeader.Modify(true);
+        exit(LibraryPurchase.PostPurchaseDocument(ReturnOrderPurchaseHeader, true, false));
+    end;
+
+    local procedure GetReturnShipmentLinesOnCreditMemo(CreditMemoPurchaseHeader: Record "Purchase Header"; ReturnShipmentNo: Code[20]; var PurchaseLine: Record "Purchase Line")
+    var
+        ReturnShipmentLine: Record "Return Shipment Line";
+        PurchGetReturnShipments: Codeunit "Purch.-Get Return Shipments";
+    begin
+        ReturnShipmentLine.SetRange("Document No.", ReturnShipmentNo);
+        ReturnShipmentLine.SetRange(Type, ReturnShipmentLine.Type::Item);
+        PurchGetReturnShipments.SetPurchHeader(CreditMemoPurchaseHeader);
+        PurchGetReturnShipments.CreateInvLines(ReturnShipmentLine);
+
+        PurchaseLine.SetRange("Document Type", CreditMemoPurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", CreditMemoPurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
+        PurchaseLine.FindFirst();
+    end;
+
+    local procedure FindReturnShipmentItemLine(var ReturnShipmentLine: Record "Return Shipment Line"; ReturnShipmentNo: Code[20])
+    begin
+        ReturnShipmentLine.SetRange("Document No.", ReturnShipmentNo);
+        ReturnShipmentLine.SetRange(Type, ReturnShipmentLine.Type::Item);
+        ReturnShipmentLine.FindFirst();
     end;
 
     local procedure CreateAndPostPurchaseInvForNewItemAndVendor(var Item: Record Item; Type: Enum "Item Type"; var Vendor: Record Vendor; UnitCost: Decimal; Qty: Decimal; var PurchInvHeader: Record "Purch. Inv. Header")

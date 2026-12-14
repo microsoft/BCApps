@@ -6,12 +6,14 @@ namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
 using Microsoft.Finance.SpendRequest;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Setup;
 using System.Environment.Configuration;
 using System.Security.AccessControl;
 using System.Security.User;
 
+// [FEATURE] [Expense Agent] [Permissions]
 codeunit 148338 "Expense Permissions Test"
 {
     Subtype = Test;
@@ -43,6 +45,56 @@ codeunit 148338 "Expense Permissions Test"
         CannotDeleteEmployeeWithPostedExpenseReportErr: Label 'You cannot delete Employee %1 because they have posted expense report.', Comment = '%1 = Employee No.';
 
     [Test]
+    procedure ExpenseAgentReadsAndValidatesCorporateCards()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        Expense: Record Expense;
+        ExpenseReportLine: Record "Expense Report Line";
+        CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
+        CorpCardCanRead: Boolean;
+        CorpCardTransCanRead: Boolean;
+    begin
+        // [SCENARIO] The Expense Agent retains inherited corporate card reads and validates expense and report line card selections.
+        Initialize();
+
+        // [GIVEN] An expense and report line reference a corporate card and its feed transaction.
+        CorpCardTestLib.InitializeCorpCardData();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCardTestLib.CreateTransaction(CorpCardTrans, CorpCard);
+        CorpCardTestLib.InsertExpense(Expense, CorpCard);
+        Expense."Credit Card Feed No." := CorpCardTrans."Entry No.";
+        Expense.Modify();
+        ExpenseReportLine."Expense No." := Expense."No.";
+        ExpenseReportLine."Expense User No." := Expense."Expense User No.";
+        ExpenseReportLine."Reimbursement Type" := Expense."Reimbursement Type";
+        ExpenseReportLine."Expense Date" := Expense."Expense Date";
+        ExpenseReportLine."Expense Currency Code" := Expense."Currency Code";
+        ExpenseReportLine.Amount := Expense.Amount;
+        ExpenseReportLine."Corporate Card Id" := CorpCard."Card Id";
+        ExpenseReportLine."Credit Card Feed No." := CorpCardTrans."Entry No.";
+
+        // [GIVEN] The current user has the Expense Agent permission set, including corporate card reads inherited through D365 READ.
+        LibraryLowerPermissions.StartLoggingNAVPermissions();
+        LibraryLowerPermissions.SetExactPermissionSet(ExpenseAgentPermissionSetTok);
+
+        // [WHEN] The agent checks direct read access and validates both corporate card selections.
+        CorpCardCanRead := CorpCard.ReadPermission();
+        CorpCardTransCanRead := CorpCardTrans.ReadPermission();
+
+        CorpCardSelectionMgt.ValidateExpenseCard(Expense, true);
+        CorpCardSelectionMgt.ValidateReportLine(ExpenseReportLine, true);
+
+        RestoreFullPermissions();
+        LibraryLowerPermissions.StopLoggingNAVPermissions();
+
+        // [THEN] Both validations succeed, and the agent retains inherited read access to both corporate card tables.
+        Assert.IsTrue(CorpCardCanRead, 'The agent must retain inherited corporate card read permission.');
+        Assert.IsTrue(CorpCardTransCanRead, 'The agent must retain inherited corporate card transaction read permission.');
+    end;
+
+    [Test]
     procedure ExpenseMgmtReadRetainsAppPermissions()
     begin
         // [SCENARIO] The read role retains app-owned reads without granting BaseApp request access.
@@ -61,6 +113,20 @@ codeunit 148338 "Expense Permissions Test"
     begin
         // [SCENARIO] The admin role retains app-owned writes without granting BaseApp request access.
         VerifyExpenseMgmtPermissions('Expense Mgmt. Admin', true, true);
+    end;
+
+    [Test]
+    procedure ExpenseMgmtEditCreatesAutomaticallyNumberedCard()
+    begin
+        // [SCENARIO] The Expense Management edit role can create an automatically numbered corporate card through the card page.
+        VerifyAutomaticCardCreationWithRole('Expense Mgmt. Edit');
+    end;
+
+    [Test]
+    procedure ExpenseMgmtAdminCreatesAutomaticallyNumberedCard()
+    begin
+        // [SCENARIO] The Expense Management admin role inherits permission to create an automatically numbered corporate card through the card page.
+        VerifyAutomaticCardCreationWithRole('Expense Mgmt. Admin');
     end;
 
     [Test]
@@ -647,6 +713,40 @@ codeunit 148338 "Expense Permissions Test"
         AccessControl.SetRange(Scope, AggregatePermissionSet.Scope);
         AccessControl.SetRange("App ID", AggregatePermissionSet."App ID");
         Assert.AreEqual(ExpectedCount, AccessControl.Count(), 'The number of matching Expense Agent permissions is incorrect.');
+    end;
+
+    local procedure VerifyAutomaticCardCreationWithRole(PermissionSetId: Code[20])
+    var
+        CorpCard: Record "EA Corp Card";
+        NoSeriesLine: Record "No. Series Line";
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
+        CorpCardPage: TestPage "EA Corp Card Card";
+        SeriesCode: Code[20];
+    begin
+        Initialize();
+
+        // [GIVEN] A provider has an automatic card number series, and the caller has only the selected Expense Management role.
+        CorpCardTestLib.InitializeCorpCardData();
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        LibraryLowerPermissions.StartLoggingNAVPermissions();
+        LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
+
+        // [WHEN] A card is created through its page without entering an identifier.
+        CorpCardPage.OpenNew();
+        CorpCardPage."Provider Code".SetValue('CORPCARDCSV');
+        CorpCardPage."Masked Card No.".SetValue('0001');
+        CorpCardPage.Close();
+
+        RestoreFullPermissions();
+        LibraryLowerPermissions.StopLoggingNAVPermissions();
+
+        // [THEN] The card is saved with the first automatic identifier, and the number series records its use.
+        CorpCard.Get('CSV0001');
+        CorpCard.TestField("Provider Code", 'CORPCARDCSV');
+        CorpCard.TestField("No. Series", SeriesCode);
+        NoSeriesLine.SetRange("Series Code", SeriesCode);
+        NoSeriesLine.FindFirst();
+        NoSeriesLine.TestField("Last No. Used", 'CSV0001');
     end;
 
     local procedure VerifyExpenseMgmtPermissions(PermissionSetId: Code[20]; CanEdit: Boolean; CanMaintainSetup: Boolean)

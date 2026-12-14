@@ -468,7 +468,7 @@ codeunit 7434 "EA Corp Card Data Exch Prov" implements "EA Corp Card Provider"
                         FieldValueByColumnNo.Add(DataExchField."Column No.", DataExchField.GetValue());
                 if FieldMappingRecordIdByColumnNo.Get(DataExchField."Column No.", FieldMappingRecordId) then begin
                     TempDataExchFieldMapping.Get(FieldMappingRecordId);
-                    if TempDataExchFieldMapping."Field ID" = CorpCardTrans.FieldNo("Card Last 4") then
+                    if TempDataExchFieldMapping."Field ID" in [CorpCardTrans.FieldNo("Card Last 4"), CorpCardTrans.FieldNo("Card Identification Digits")] then
                         CardLast4 := DataExchField.GetValue()
                     else begin
                         NormalizeMappedCurrencyCode(TempDataExchFieldMapping, DataExchField, CorpCardTrans, CorpCardValidateMgt);
@@ -518,6 +518,8 @@ codeunit 7434 "EA Corp Card Data Exch Prov" implements "EA Corp Card Provider"
         until not HasNextField;
 
         CorpCardStatement.Modify();
+        if (CorpCardStatement.Imported = 0) and (CorpCardStatement.Duplicates = 0) and (CorpCardStatement.Rejected > 0) then
+            MarkAllRowsRejected(CorpCardStatement, DataExch."File Name");
     end;
 
     local procedure NormalizeMappedCurrencyCode(DataExchFieldMapping: Record "Data Exch. Field Mapping"; var DataExchField: Record "Data Exch. Field"; CorpCardTrans: Record "EA Corp Card Trans"; CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt")
