@@ -11,9 +11,10 @@ using System.IO;
 using System.TestLibraries.Utilities;
 using System.Text;
 using System.Utilities;
+
+// [FEATURE] [INTERVAT] [XML]
 codeunit 144064 "INTERVAT XML Output"
 {
-    // [FEATURE] [INTERVAT] [XML]
     // Pins the exact serialized INTERVAT files (byte for byte) produced by
     // report 11307 "VAT - Form", report 11309 "VAT Annual Listing - Disk" and report 11315 "VAT-VIES Declaration Disk BE".
 
@@ -52,8 +53,8 @@ codeunit 144064 "INTERVAT XML Output"
         FileName: Text;
         Xml: TextBuilder;
     begin
-        // [FEATURE] [VAT - Form]
         // [SCENARIO] VAT - Form writes the INTERVAT VAT declaration without a representative exactly as expected
+        // [GIVEN] The company has no November sales and its last VAT declaration was number 5
         Initialize();
         SetSequenceNumbers(5, 0, 0);
 
@@ -85,8 +86,8 @@ codeunit 144064 "INTERVAT XML Output"
         FileName: Text;
         Xml: TextBuilder;
     begin
-        // [FEATURE] [VAT - Form] [Representative]
         // [SCENARIO] VAT - Form writes the INTERVAT VAT correction declaration with a representative exactly as expected
+        // [GIVEN] The company has a representative and its last VAT declaration was number 6
         Initialize();
         SetSequenceNumbers(6, 0, 0);
 
@@ -121,8 +122,8 @@ codeunit 144064 "INTERVAT XML Output"
         FileName: Text;
         Xml: TextBuilder;
     begin
-        // [FEATURE] [VAT Annual Listing - Disk]
         // [SCENARIO] VAT Annual Listing - Disk writes the INTERVAT client listing without a representative exactly as expected
+        // [GIVEN] Two Belgian customers were invoiced in July and the last annual listing was number 1
         Initialize();
         SetSequenceNumbers(0, 1, 0);
 
@@ -145,8 +146,8 @@ codeunit 144064 "INTERVAT XML Output"
         FileName: Text;
         Xml: TextBuilder;
     begin
-        // [FEATURE] [VAT Annual Listing - Disk] [Representative]
         // [SCENARIO] VAT Annual Listing - Disk writes the INTERVAT client listing with a representative exactly as expected
+        // [GIVEN] The company has a representative, July invoices for two Belgian customers and an annual listing counter set to 2
         Initialize();
         SetSequenceNumbers(0, 2, 0);
 
@@ -170,8 +171,8 @@ codeunit 144064 "INTERVAT XML Output"
         FileName: Text;
         Xml: TextBuilder;
     begin
-        // [FEATURE] [VAT-VIES Declaration Disk BE]
         // [SCENARIO] VAT-VIES Declaration Disk BE writes the INTERVAT intra-community listing without a representative exactly as expected
+        // [GIVEN] March invoices cover goods, three-party trade and services. The last EU sales list was number 12.
         Initialize();
         SetSequenceNumbers(0, 0, 12);
 
@@ -194,8 +195,8 @@ codeunit 144064 "INTERVAT XML Output"
         FileName: Text;
         Xml: TextBuilder;
     begin
-        // [FEATURE] [VAT-VIES Declaration Disk BE] [Representative]
         // [SCENARIO] VAT-VIES Declaration Disk BE writes the INTERVAT intra-community listing with a representative exactly as expected
+        // [GIVEN] The company has a representative, three March EU sales and an EU sales list counter set to 13
         Initialize();
         SetSequenceNumbers(0, 0, 13);
 
@@ -222,14 +223,13 @@ codeunit 144064 "INTERVAT XML Output"
         Node: XmlNode;
         FileName: Text;
     begin
-        // [FEATURE] [VAT-VIES Declaration Disk BE] [VIES Correction]
         // [SCENARIO] Pins the existing structure of the VIES file: every IntraClient that follows an IntraClient with a CorrectingPeriod
         // is written inside that IntraClient instead of directly under IntraListing.
         // This is a long-standing defect kept for compatibility; fixing it is a separate, behavior-changing change that must update this test.
+        // [GIVEN] April includes a sale to a German customer, a January correction for that customer and a service to a Dutch customer
         Initialize();
         SetSequenceNumbers(0, 0, 20);
 
-        // [GIVEN] April: a sale to the DE customer, a VIES correction for the DE customer with a correction period, and a service to the NL customer
         InsertVIESCorrection(DECustomerNo, 'DE', 'DE123456789', 4, 1, TestYear, 100);
 
         // [WHEN] VAT-VIES Declaration Disk BE runs for April

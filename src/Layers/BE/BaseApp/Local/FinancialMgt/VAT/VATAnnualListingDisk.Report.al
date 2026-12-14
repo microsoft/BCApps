@@ -448,7 +448,7 @@ report 11309 "VAT Annual Listing - Disk"
 
     local procedure CreateDocument(var XMLDocOut: XmlDocument)
     var
-        DocumentTxt: Label '<?xml version="1.0" encoding="UTF-8"?><ClientListingConsignment ClientListingsNbr="1" xmlns="%1" xmlns:common="%2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="%1 NewLK-in_v0_7.xsd" />', Locked = true;
+        DocumentTxt: Label '<?xml version="1.0" encoding="UTF-8"?><ClientListingConsignment ClientListingsNbr="1" xmlns="%1" xmlns:common="%2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="%1 NewLK-in_v0_7.xsd" />', Locked = true, Comment = '%1 = ClientListingConsignment namespace URI, %2 = InputCommon namespace URI';
     begin
         xmlnsCommon := 'http://www.minfin.fgov.be/InputCommon';
         xmlnsClientListingConsignment := 'http://www.minfin.fgov.be/ClientListingConsignment';
