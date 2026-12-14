@@ -304,23 +304,56 @@ codeunit 148239 "Banking FI Flow Tests"
         BankAccount: Record "Bank Account";
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
+        AlternateVendorBankAccount: Record "Vendor Bank Account";
         FirstPayment: Record "Ref. Payment - Exported FI";
         SecondPayment: Record "Ref. Payment - Exported FI";
+        CurrencyCode: Code[10];
     begin
-        // [FEATURE] [AI test 0.3]
-        // [SCENARIO] Foreign payments "P1" and "P2" retain totals and source affiliations when combined.
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy ValidateCombineLineForeign preserves currency totals and the first vendor bank.
         Initialize();
 
-        // [GIVEN] Bank "B" permits combination of two foreign payments for vendor "V".
+        // [GIVEN] Foreign payments "P1" and "P2" share a currency but use different banks for vendor "V".
         CreateForeignExportSetup(BankAccount, Vendor, VendorBankAccount, true);
-        CreateExportPayment(FirstPayment, BankAccount, VendorBankAccount);
+        CreateAlternateForeignVendorBank(AlternateVendorBankAccount, VendorBankAccount);
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5);
+        CreateExportPayment(FirstPayment, BankAccount, AlternateVendorBankAccount);
+        SetPaymentCurrency(FirstPayment, CurrencyCode);
         CreateExportPayment(SecondPayment, BankAccount, VendorBankAccount);
+        SetPaymentCurrency(SecondPayment, CurrencyCode);
 
         // [WHEN] Production payment management combines foreign payments.
         Payments.CombineVendPmt(1);
 
         // [THEN] The combined foreign row retains both amounts and the source group.
         VerifyCombinedPayments(FirstPayment, SecondPayment);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure SEPACombinationPreservesLegacyGrouping()
+    var
+        SourcePayments: array[11] of Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Legacy ValidateMultipleCombinedLines keeps bank, vendor, date and currency groups separate.
+        Initialize();
+
+        // [GIVEN] Five payment pairs and a singleton vary bank "B", vendor "V", date and currency.
+        CreateLegacySEPACombinationFixture(SourcePayments);
+
+        // [WHEN] Production payment management combines SEPA payments.
+        Payments.CombineVendPmt(2);
+
+        // [THEN] Each pair keeps its own totals and affiliation; the singleton remains available.
+        VerifyCombinedPaymentGroup(SourcePayments[1], SourcePayments[2]);
+        VerifyCombinedPaymentGroup(SourcePayments[3], SourcePayments[4]);
+        VerifyCombinedPaymentGroup(SourcePayments[5], SourcePayments[6]);
+        VerifyCombinedPaymentGroup(SourcePayments[7], SourcePayments[8]);
+        VerifyCombinedPaymentGroup(SourcePayments[9], SourcePayments[10]);
+        VerifyUnchangedExport(SourcePayments[11]);
+        VerifyAvailablePaymentCount(6);
+        VerifyExportRowCount(16);
         ReleaseSubscriptions();
     end;
 
@@ -789,6 +822,72 @@ codeunit 148239 "Banking FI Flow Tests"
         ExportedPayment.Insert(true);
     end;
 
+    local procedure CreateAlternateForeignVendorBank(var AlternateVendorBankAccount: Record "Vendor Bank Account"; VendorBankAccount: Record "Vendor Bank Account")
+    begin
+        LibraryPurchase.CreateVendorBankAccount(AlternateVendorBankAccount, VendorBankAccount."Vendor No.");
+        AlternateVendorBankAccount."Country/Region Code" := VendorBankAccount."Country/Region Code";
+        AlternateVendorBankAccount."Bank Account No." := VendorBankAccount."Bank Account No.";
+        AlternateVendorBankAccount.IBAN := VendorBankAccount.IBAN;
+        AlternateVendorBankAccount."SEPA Payment Enabled" := false;
+        AlternateVendorBankAccount.Modify(true);
+    end;
+
+    local procedure SetPaymentCurrency(var Payment: Record "Ref. Payment - Exported FI"; CurrencyCode: Code[10])
+    begin
+        Payment."Posting Date" := WorkDate();
+        Payment.Validate("Currency Code", CurrencyCode);
+        Payment.Modify(true);
+    end;
+
+    local procedure CreateLegacySEPACombinationFixture(var SourcePayments: array[11] of Record "Ref. Payment - Exported FI")
+    var
+        FirstBankAccount: Record "Bank Account";
+        SecondBankAccount: Record "Bank Account";
+        FirstVendor: Record Vendor;
+        SecondVendor: Record Vendor;
+        FirstVendorBankAccount: Record "Vendor Bank Account";
+        SecondVendorBankAccount: Record "Vendor Bank Account";
+        FirstCurrencyCode: Code[10];
+        SecondCurrencyCode: Code[10];
+    begin
+        CreateExportSetup(FirstBankAccount, FirstVendor, FirstVendorBankAccount, true);
+        CreateExportSetup(SecondBankAccount, SecondVendor, SecondVendorBankAccount, true);
+        EnableSEPACombination(FirstBankAccount, FirstVendorBankAccount);
+        EnableSEPACombination(SecondBankAccount, SecondVendorBankAccount);
+        FirstCurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5);
+        SecondCurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 2, 2);
+
+        CreateSEPACombinationPayment(SourcePayments[1], FirstBankAccount, FirstVendorBankAccount, FirstCurrencyCode, WorkDate());
+        CreateSEPACombinationPayment(SourcePayments[2], FirstBankAccount, FirstVendorBankAccount, FirstCurrencyCode, WorkDate());
+        CreateSEPACombinationPayment(SourcePayments[3], SecondBankAccount, FirstVendorBankAccount, FirstCurrencyCode, WorkDate());
+        CreateSEPACombinationPayment(SourcePayments[4], SecondBankAccount, FirstVendorBankAccount, FirstCurrencyCode, WorkDate());
+        CreateSEPACombinationPayment(SourcePayments[5], FirstBankAccount, SecondVendorBankAccount, FirstCurrencyCode, WorkDate());
+        CreateSEPACombinationPayment(SourcePayments[6], FirstBankAccount, SecondVendorBankAccount, FirstCurrencyCode, WorkDate());
+        CreateSEPACombinationPayment(SourcePayments[7], FirstBankAccount, FirstVendorBankAccount, FirstCurrencyCode, WorkDate() + 1);
+        CreateSEPACombinationPayment(SourcePayments[8], FirstBankAccount, FirstVendorBankAccount, FirstCurrencyCode, WorkDate() + 1);
+        CreateSEPACombinationPayment(SourcePayments[9], FirstBankAccount, FirstVendorBankAccount, SecondCurrencyCode, WorkDate());
+        CreateSEPACombinationPayment(SourcePayments[10], FirstBankAccount, FirstVendorBankAccount, SecondCurrencyCode, WorkDate());
+        CreateSEPACombinationPayment(SourcePayments[11], SecondBankAccount, SecondVendorBankAccount, SecondCurrencyCode, WorkDate() + 1);
+    end;
+
+    local procedure EnableSEPACombination(BankAccount: Record "Bank Account"; var VendorBankAccount: Record "Vendor Bank Account")
+    var
+        ReferenceFileSetup: Record "Reference File Setup FI";
+    begin
+        ReferenceFileSetup.Get(BankAccount."No.");
+        ReferenceFileSetup."Allow Comb. SEPA Pmts." := true;
+        ReferenceFileSetup.Modify(true);
+        VendorBankAccount."SEPA Payment Enabled" := true;
+        VendorBankAccount.Modify(true);
+    end;
+
+    local procedure CreateSEPACombinationPayment(var Payment: Record "Ref. Payment - Exported FI"; BankAccount: Record "Bank Account"; VendorBankAccount: Record "Vendor Bank Account"; CurrencyCode: Code[10]; PaymentDate: Date)
+    begin
+        CreateExportPayment(Payment, BankAccount, VendorBankAccount);
+        Payment.Validate("Payment Date", PaymentDate);
+        SetPaymentCurrency(Payment, CurrencyCode);
+    end;
+
     local procedure CreateResendFixture(var OriginalPayment: Record "Ref. Payment - Exported FI"; var NewPayment: Record "Ref. Payment - Exported FI")
     var
         BankAccount: Record "Bank Account";
@@ -1031,11 +1130,22 @@ codeunit 148239 "Banking FI Flow Tests"
     end;
 
     local procedure VerifyCombinedPayments(FirstPayment: Record "Ref. Payment - Exported FI"; SecondPayment: Record "Ref. Payment - Exported FI")
+    begin
+        VerifyCombinedPaymentGroup(FirstPayment, SecondPayment);
+        VerifyAvailablePaymentCount(1);
+        VerifyExportRowCount(3);
+    end;
+
+    local procedure VerifyCombinedPaymentGroup(FirstPayment: Record "Ref. Payment - Exported FI"; SecondPayment: Record "Ref. Payment - Exported FI")
     var
         CombinedPayment: Record "Ref. Payment - Exported FI";
     begin
         CombinedPayment.SetRange("Applied Payments", false);
-        Assert.AreEqual(1, CombinedPayment.Count(), 'Only one combined row must remain available.');
+        CombinedPayment.SetRange("Payment Account", FirstPayment."Payment Account");
+        CombinedPayment.SetRange("Vendor No.", FirstPayment."Vendor No.");
+        CombinedPayment.SetRange("Currency Code", FirstPayment."Currency Code");
+        CombinedPayment.SetRange("Payment Date", FirstPayment."Payment Date");
+        Assert.AreEqual(1, CombinedPayment.Count(), 'Only one combined row must remain available in each group.');
         CombinedPayment.FindFirst();
         Assert.AreEqual(FirstPayment."Foreign Payment", CombinedPayment."Foreign Payment", 'Combination must preserve the foreign classification.');
         Assert.AreEqual(FirstPayment."SEPA Payment", CombinedPayment."SEPA Payment", 'Combination must preserve the SEPA classification.');
@@ -1050,7 +1160,14 @@ codeunit 148239 "Banking FI Flow Tests"
         Assert.IsFalse(CombinedPayment.Transferred, 'Combination must not transfer a payment.');
         VerifyAffiliatedSource(FirstPayment, CombinedPayment."Affiliated to Line");
         VerifyAffiliatedSource(SecondPayment, CombinedPayment."Affiliated to Line");
-        VerifyExportRowCount(3);
+    end;
+
+    local procedure VerifyAvailablePaymentCount(ExpectedCount: Integer)
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        Payment.SetRange("Applied Payments", false);
+        Assert.AreEqual(ExpectedCount, Payment.Count(), 'Unexpected number of payment groups available for export.');
     end;
 
     local procedure VerifyAffiliatedSource(OriginalPayment: Record "Ref. Payment - Exported FI"; AffiliatedLineNo: Integer)
