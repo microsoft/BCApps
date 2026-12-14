@@ -29,6 +29,19 @@ page 8351 "MCP Config Card"
                 {
                     ShowCaption = false;
 
+                    field(BillingNotice; BillingNoticeLbl)
+                    {
+                        ShowCaption = false;
+                        Editable = false;
+                        DrillDown = true;
+                        Style = StrongAccent;
+                        ToolTip = 'Learn more about billing for MCP tool calls.';
+
+                        trigger OnDrillDown()
+                        begin
+                            Hyperlink(BillingLearnMoreUrlLbl);
+                        end;
+                    }
                     field(Name; Rec.Name)
                     {
                         ToolTip = 'Specifies the name of the MCP configuration.';
@@ -100,6 +113,14 @@ page 8351 "MCP Config Card"
                 SubPageLink = ID = field(SystemId);
                 UpdatePropagation = Both;
                 Visible = not IsDefault and APIToolsActive;
+                Editable = not Rec.Active;
+            }
+            part(AgentList; "MCP Config Agent List")
+            {
+                ApplicationArea = All;
+                SubPageLink = ID = field(SystemId);
+                UpdatePropagation = Both;
+                Visible = not IsDefault and AgentToolsActive;
                 Editable = not Rec.Active;
             }
         }
@@ -255,7 +276,10 @@ page 8351 "MCP Config Card"
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
         IsDefault: Boolean;
         APIToolsActive: Boolean;
+        AgentToolsActive: Boolean;
         DesignatedDefaultCannotBeDeactivatedErr: Label 'The designated default configuration cannot be deactivated. Clear the default designation first.';
+        BillingNoticeLbl: Label 'MCP tools use Copilot credits. Learn more';
+        BillingLearnMoreUrlLbl: Label 'https://go.microsoft.com/fwlink/?LinkId=2383165', Locked = true;
 
     local procedure RefreshSubPages()
     var
@@ -264,7 +288,10 @@ page 8351 "MCP Config Card"
         CurrPage.ServerFeatureList.Page.Reload(Rec.SystemId, not IsDefault and not Rec.Active);
         ServerFeature := "MCP Server Feature"::"API Tools";
         APIToolsActive := ServerFeature.IsActive(Rec.SystemId);
+        ServerFeature := "MCP Server Feature"::"Agent Tools";
+        AgentToolsActive := ServerFeature.IsActive(Rec.SystemId);
         CurrPage.SystemToolList.Page.Reload(Rec.SystemId);
         CurrPage.ToolList.Page.SetConfigActive(Rec.Active);
+        CurrPage.AgentList.Page.SetConfigActive(Rec.Active);
     end;
 }

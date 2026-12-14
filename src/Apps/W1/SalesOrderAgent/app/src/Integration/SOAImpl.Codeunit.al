@@ -263,4 +263,5 @@ codeunit 4587 "SOA Impl"
         else
             CopilotCapability.RegisterCapability(Enum::"Copilot Capability"::"Sales Order Agent", Enum::"Copilot Availability"::"Generally Available", Enum::"Copilot Billing Type"::"Microsoft Billed", LearnMoreUrlTxt);
     end;
+
 }

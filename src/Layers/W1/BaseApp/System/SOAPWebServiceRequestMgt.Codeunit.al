@@ -59,6 +59,8 @@ codeunit 1290 "SOAP Web Service Request Mgt."
         UsernameTokenNamepsaceTxt: Label 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText', Locked = true;
         InternalErr: Label 'The remote service has returned the following error message:\\';
         InvalidTokenFormatErr: Label 'The token must be in JWS or JWE Compact Serialization Format.';
+        InvalidUriErr: Label 'The URI is not valid.';
+        NonSecureUriErr: Label 'The URI is not secure.';
         ConnectionErr: Label 'Connection to the remote service could not be established.\\';
         ProcessingWindowMsg: Label 'Please wait while the server is processing your request.\This may take several minutes.';
         EnvironmentBlocksErr: Label 'Environment blocks an outgoing HTTP request to ''%1''.', Comment = '%1 - url, e.g. https://microsoft.com';
@@ -408,7 +410,7 @@ codeunit 1290 "SOAP Web Service Request Mgt."
 
     local procedure CheckGlobals()
     var
-        WebRequestHelper: Codeunit "Web Request Helper";
+        Uri: Codeunit Uri;
     begin
         if GlobalRequestBodyInStream.EOS then
             Error(NoRequestBodyErr);
@@ -416,10 +418,14 @@ codeunit 1290 "SOAP Web Service Request Mgt."
         if GlobalURL = '' then
             Error(NoServiceAddressErr);
 
-        if GlobalSkipCheckHttps then
-            WebRequestHelper.IsValidUri(GlobalURL)
-        else
-            WebRequestHelper.IsSecureHttpUrl(GlobalURL);
+        if not Uri.IsValidUri(GlobalURL) then
+            Error(InvalidUriErr);
+
+        if not GlobalSkipCheckHttps then begin
+            Uri.Init(GlobalURL);
+            if not Uri.IsSecureHttpUrl() then
+                Error(NonSecureUriErr);
+        end;
     end;
 
     local procedure TraceLogStreamToTempFile(var ToLogInStream: InStream; Name: Text; var TempBlobTraceLog: Codeunit "Temp Blob")
