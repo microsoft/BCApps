@@ -372,7 +372,7 @@ page 6988 "Expense"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Corporate Card';
-                    ToolTip = 'Specifies the provider short name and last four card digits. Choose a credit card payment method to select a card belonging to the expense user.';
+                    ToolTip = 'Specifies the provider short name and configured card identification digits. Choose a credit card payment method to select a card belonging to the expense user.';
                     Editable = CorporateCardEditable;
                     ShowMandatory = CorporateCardMandatory;
 
