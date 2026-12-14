@@ -4267,6 +4267,60 @@
       </DefaultValue>
       <Prompt>DueDateLabel</Prompt>
     </ReportParameter>
+    <ReportParameter Name="DocumentTypeLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>DocumentTypeLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>DocumentTypeLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="DocumentNoLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>DocumentNoLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>DocumentNoLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="DescriptionLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>DescriptionLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>DescriptionLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="CustomerNoLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>CustomerNoLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>CustomerNoLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="AppliesToDocNoLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>AppliesToDocNoLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>AppliesToDocNoLabel</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="EntryNoLabel">
+      <DataType>String</DataType>
+      <DefaultValue>
+        <Values>
+          <Value>EntryNoLabel</Value>
+        </Values>
+      </DefaultValue>
+      <Prompt>EntryNoLabel</Prompt>
+    </ReportParameter>
     <ReportParameter Name="CustomerNameLabel">
       <DataType>String</DataType>
       <DefaultValue>
@@ -4411,42 +4465,6 @@
       </DefaultValue>
       <Prompt>DocumentationLabel</Prompt>
     </ReportParameter>
-    <ReportParameter Name="Cust__Ledger_Entry__Document_Type_Caption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>Cust__Ledger_Entry__Document_Type_Caption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>Cust__Ledger_Entry__Document_Type_Caption</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="Cust__Ledger_Entry__Document_No__Caption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>Cust__Ledger_Entry__Document_No__Caption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>Cust__Ledger_Entry__Document_No__Caption</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="Cust__Ledger_Entry_DescriptionCaption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>Cust__Ledger_Entry_DescriptionCaption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>Cust__Ledger_Entry_DescriptionCaption</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="Cust__Ledger_Entry__Customer_No__Caption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>Cust__Ledger_Entry__Customer_No__Caption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>Cust__Ledger_Entry__Customer_No__Caption</Prompt>
-    </ReportParameter>
     <ReportParameter Name="Cust__Ledger_Entry__Currency_Code_Caption">
       <DataType>String</DataType>
       <DefaultValue>
@@ -4455,24 +4473,6 @@
         </Values>
       </DefaultValue>
       <Prompt>Cust__Ledger_Entry__Currency_Code_Caption</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="Cust__Ledger_Entry__Applies_to_Doc__No__Caption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>Cust__Ledger_Entry__Applies_to_Doc__No__Caption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>Cust__Ledger_Entry__Applies_to_Doc__No__Caption</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="Cust__Ledger_Entry__Entry_No__Caption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>Cust__Ledger_Entry__Entry_No__Caption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>Cust__Ledger_Entry__Entry_No__Caption</Prompt>
     </ReportParameter>
     <ReportParameter Name="ExternalDocumentNoCaption">
       <DataType>String</DataType>
@@ -4580,14 +4580,32 @@ End Function
         <Field Name="Cust__Ledger_Entry__Posting_Date_Caption">
           <DataField>Cust__Ledger_Entry__Posting_Date_Caption</DataField>
         </Field>
+        <Field Name="Cust__Ledger_Entry__Document_Type_Caption">
+          <DataField>Cust__Ledger_Entry__Document_Type_Caption</DataField>
+        </Field>
+        <Field Name="Cust__Ledger_Entry__Document_No__Caption">
+          <DataField>Cust__Ledger_Entry__Document_No__Caption</DataField>
+        </Field>
+        <Field Name="Cust__Ledger_Entry_DescriptionCaption">
+          <DataField>Cust__Ledger_Entry_DescriptionCaption</DataField>
+        </Field>
+        <Field Name="Cust__Ledger_Entry__Customer_No__Caption">
+          <DataField>Cust__Ledger_Entry__Customer_No__Caption</DataField>
+        </Field>
         <Field Name="Cust_NameCaption">
           <DataField>Cust_NameCaption</DataField>
         </Field>
         <Field Name="CustAmountCaption">
           <DataField>CustAmountCaption</DataField>
         </Field>
+        <Field Name="Cust__Ledger_Entry__Applies_to_Doc__No__Caption">
+          <DataField>Cust__Ledger_Entry__Applies_to_Doc__No__Caption</DataField>
+        </Field>
         <Field Name="Cust__Ledger_Entry__Due_Date_Caption">
           <DataField>Cust__Ledger_Entry__Due_Date_Caption</DataField>
+        </Field>
+        <Field Name="Cust__Ledger_Entry__Entry_No__Caption">
+          <DataField>Cust__Ledger_Entry__Entry_No__Caption</DataField>
         </Field>
         <Field Name="G_L_Register__No__Caption">
           <DataField>G_L_Register__No__Caption</DataField>
