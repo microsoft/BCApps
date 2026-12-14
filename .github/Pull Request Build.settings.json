@@ -2,6 +2,17 @@
   "conditionalSettings": [
     {
       "triggers": [
+        "pull_request"
+      ],
+      "projects": [
+        "build/projects/Test Apps *"
+      ],
+      "settings": {
+        "initializeEmptyDatabaseBranch": "aholstrup1-clean-database-gate-experiment"
+      }
+    },
+    {
+      "triggers": [
         "merge_group"
       ],
       "settings": {

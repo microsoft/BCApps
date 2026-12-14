@@ -747,6 +747,22 @@ function Initialize-DemoToolResources() {
     Remove-Item $stagingPath -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+function Complete-EmptyDatabaseBootstrap {
+    param([string]$ContainerName)
+
+    if (!(Test-EmptyDatabaseExperiment)) { return }
+    if ((Get-BcContainerServerConfiguration -containerName $ContainerName).UsePermissionSetsFromExtensions -eq 'true') { return }
+
+    $foundationApps = @(Get-BcContainerAppInfo -containerName $ContainerName -tenantSpecificProperties |
+        Where-Object { $_.IsInstalled -and $_.Name -in @('System Application', 'Base Application') })
+    if (@($foundationApps.Name | Sort-Object -Unique).Count -ne 2) {
+        throw "Cannot enable extension permission sets before System Application and Base Application are installed."
+    }
+    Set-BcContainerServerConfiguration -containerName $ContainerName -keyName 'UsePermissionSetsFromExtensions' -keyValue 'true'
+    Restart-BcContainer -containerName $ContainerName
+    Wait-ForTenantReady -ContainerName $ContainerName
+}
+
 <#
 .SYNOPSIS
     Installs all published apps in the container on the default tenant.
@@ -769,6 +785,7 @@ function Install-AllApps() {
 
     if ($uninstalledApps.Count -eq 0) {
         Write-Host "All apps already installed"
+        Complete-EmptyDatabaseBootstrap -ContainerName $ContainerName
         return
     }
 
@@ -778,6 +795,7 @@ function Install-AllApps() {
         Install-BcContainerApp -containerName $ContainerName -appName $app.Name -appVersion $app.Version
     }
     Write-Host "All apps installed"
+    Complete-EmptyDatabaseBootstrap -ContainerName $ContainerName
 }
 
 <#
@@ -827,6 +845,7 @@ function Install-BaseAppsForDemoTool() {
         Install-BcContainerApp -containerName $ContainerName -appName $app.Name -appVersion $app.Version
     }
     Write-Host "Base apps installed"
+    Complete-EmptyDatabaseBootstrap -ContainerName $ContainerName
 }
 
 <#
@@ -961,6 +980,7 @@ foreach ($app in (Get-BcContainerAppInfo -containerName $ContainerName -tenantSp
 
 Wait-ForTenantReady -ContainerName $parameters.ContainerName
 
+$fixtureTimer = [System.Diagnostics.Stopwatch]::StartNew()
 try {
     Invoke-DemoDataGeneration -ContainerName $parameters.ContainerName -TestType (Get-ALGoSetting -Key "testType") -Credential $parameters.credential -Tenant $parameters.tenant
 } catch {
@@ -983,3 +1003,4 @@ New-AdditionalTenants -ContainerName $parameters.ContainerName -NumberOfTenants 
 # are created before tests run. Without this, SCM Item Journal Post Preview tests fail with
 # "Invalid object name 'dbo.$SEQ$NumberSequence$PreviewTableSeq32$CRONUS International Ltd_'".
 Sync-AppsAcrossTenants -ContainerName $parameters.ContainerName
+Write-Host "Test container fixtures took $([int]$fixtureTimer.Elapsed.TotalSeconds) seconds"
