@@ -101,6 +101,20 @@ codeunit 4613 "SMTP Message"
         exit(SMTPMessageImpl.AddAttachment(AttachmentInStream, AttachmentName));
     end;
 
+    /// <summary>
+    /// Adds an inline attachment as a linked resource of the HTML body with the given Content-ID, so the HTML body can reference it with cid:ContentId.
+    /// Call it after SetBody. Without an HTML body or a content id, or when the message already holds the maximum number of linked resources,
+    /// the attachment is added as a regular attachment instead.
+    /// </summary>
+    /// <param name="AttachmentInStream">The content of the attachment.</param>
+    /// <param name="AttachmentName">The name of the attachment.</param>
+    /// <param name="ContentId">The content id of the attachment, as referenced in the HTML body.</param>
+    /// <returns>True if the attachment was added.</returns>
+    internal procedure AddInlineAttachment(AttachmentInStream: InStream; AttachmentName: Text; ContentId: Text): Boolean
+    begin
+        exit(SMTPMessageImpl.AddInlineAttachment(AttachmentInStream, AttachmentName, ContentId));
+    end;
+
     internal procedure GetMessage(var EmailMimeMessage: DotNet MimeMessage)
     begin
         SMTPMessageImpl.GetMessage(EmailMimeMessage);

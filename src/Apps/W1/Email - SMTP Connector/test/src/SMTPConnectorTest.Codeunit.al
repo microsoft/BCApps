@@ -463,8 +463,66 @@ codeunit 139760 "SMTP Connector Test"
         end;
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure OnlyInlineAttachmentWithContentIdOfHtmlEmailIsLinkedResource()
+    var
+        SMTPConnector: Codeunit "SMTP Connector Impl.";
+        EmailMessage: Codeunit "Email Message";
+    begin
+        // [Scenario] Only an inline attachment with a content id of an HTML email is sent as a linked resource with its Content-ID
+        // [Given] An HTML email with an inline attachment with a content id, an inline attachment without one and a regular attachment with one
+        EmailMessage.Create('recipient@contoso.com', 'Subject', '<img src="cid:test-1">', true);
+        AddAttachment(EmailMessage, 'inline.png', true, 'test-1');
+        AddAttachment(EmailMessage, 'inline-no-id.png', true, '');
+        AddAttachment(EmailMessage, 'regular.png', false, 'test-2');
+
+        // [When] The connector decides for each attachment whether it is a linked resource
+        // [Then] Only the inline attachment with a content id is a linked resource
+        Assert.IsTrue(EmailMessage.Attachments_First(), 'The email should have attachments.');
+        repeat
+            Assert.AreEqual(
+                EmailMessage.Attachments_GetName() = 'inline.png',
+                SMTPConnector.IsLinkedResource(EmailMessage),
+                StrSubstNo(WrongAttachmentHandlingErr, EmailMessage.Attachments_GetName()));
+        until EmailMessage.Attachments_Next() = 0;
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure InlineAttachmentOfPlainTextEmailIsRegularAttachment()
+    var
+        SMTPConnector: Codeunit "SMTP Connector Impl.";
+        EmailMessage: Codeunit "Email Message";
+    begin
+        // [Scenario] A plain text email is unchanged: an inline attachment with a content id is sent as a regular attachment
+        // [Given] A plain text email with an inline attachment with a content id
+        EmailMessage.Create('recipient@contoso.com', 'Subject', 'Plain text body', false);
+        AddAttachment(EmailMessage, 'inline.png', true, 'test-1');
+
+        // [When] The connector decides whether the attachment is a linked resource
+        // [Then] The attachment is not a linked resource
+        Assert.IsTrue(EmailMessage.Attachments_First(), 'The email should have an attachment.');
+        Assert.IsFalse(SMTPConnector.IsLinkedResource(EmailMessage), 'An attachment of a plain text email should not be a linked resource.');
+    end;
+
+    local procedure AddAttachment(var EmailMessage: Codeunit "Email Message"; AttachmentName: Text[250]; IsInline: Boolean; ContentId: Text[40])
+    var
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+        InStr: InStream;
+    begin
+        TempBlob.CreateOutStream(OutStr);
+        OutStr.WriteText('Attachment content');
+        TempBlob.CreateInStream(InStr);
+        EmailMessage.AddAttachment(AttachmentName, 'image/png', IsInline, ContentId, InStr);
+    end;
+
     var
         Any: Codeunit Any;
         Assert: Codeunit "Library Assert";
         SMTPAccountMock: Codeunit "SMTP Account Mock";
+        WrongAttachmentHandlingErr: Label 'Wrong handling of attachment %1.', Comment = '%1 = attachment name', Locked = true;
 }
