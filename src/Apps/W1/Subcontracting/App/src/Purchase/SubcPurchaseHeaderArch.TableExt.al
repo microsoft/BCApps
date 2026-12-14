@@ -6,7 +6,6 @@ namespace Microsoft.Manufacturing.Subcontracting;
 
 using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Archive;
-using Microsoft.Purchases.Document;
 
 tableextension 20511 "Subc. Purchase Header Arch" extends "Purchase Header Archive"
 {
