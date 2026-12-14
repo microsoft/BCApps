@@ -286,7 +286,8 @@ codeunit 1151 "COHUB Core"
         LinkToCompare := GetLinkForComparison(CurrentCOHUBEnviroment.Link);
         COHUBEnviroment.SetLoadFields(COHUBEnviroment.Link, COHUBEnviroment.Name);
         COHUBEnviroment.SetFilter("No.", '<>%1', CurrentCOHUBEnviroment."No.");
-        COHUBEnviroment.SetFilter(Link, '<>%1', '');
+        // Equivalent links contain the same route, even with legacy whitespace, casing or signup suffixes.
+        COHUBEnviroment.SetFilter(Link, '%1', '@*' + LinkToCompare.Split('?').Get(1) + '*');
         if COHUBEnviroment.FindSet() then
             repeat
                 if LinkToCompare = GetLinkForComparison(COHUBEnviroment.Link) then

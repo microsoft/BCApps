@@ -190,6 +190,30 @@ codeunit 142000 "COHUB Environment Link Test"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure DuplicateLookupIncludesUnnormalizedStoredLinks()
+    var
+        Existing: Record "COHUB Enviroment";
+        Candidate: Record "COHUB Enviroment";
+    begin
+        // [SCENARIO] Route filtering must find an older stored link without treating the route alone as a duplicate.
+        // [GIVEN] A stored link with leading whitespace, mixed case, and the old signup suffix.
+        PermissionsMock.Assign(CompanyHubRoleTok);
+        Existing."No." := LibraryUtility.GenerateRandomCode20(Existing.FieldNo("No."), Database::"COHUB Enviroment");
+        Existing.Link := '  ' + ClientBaseTok + 'EXAMPLE.test/Preview_2/?company=Demo?redirectedfromsignup=1';
+        Existing.Insert();
+        Candidate."No." := LibraryUtility.GenerateRandomCode20(Candidate.FieldNo("No."), Database::"COHUB Enviroment");
+        // [WHEN] A different record uses the equivalent normalized link.
+        Candidate.Link := ClientBaseTok + 'example.test/preview_2?company=Demo&redirectedfromsignup=1';
+        asserterror Core.VerifyForDuplicates(Candidate);
+        // [THEN] It is a duplicate, but the same record and a shorter route with the same prefix are not.
+        Assert.ExpectedError('already exists');
+        Core.VerifyForDuplicates(Existing);
+        Candidate.Link := ClientBaseTok + 'example.test/preview?company=Demo&redirectedfromsignup=1';
+        Core.VerifyForDuplicates(Candidate);
+    end;
+
+    [Test]
     procedure CachedTaskCanOnlyBeCompletedAtItsSource()
     var
         TempUserTask: Record "COHUB User Task" temporary;
