@@ -1962,6 +1962,7 @@ codeunit 149952 "IT Subc. WIP Capture"
         Actual: RecordRef;
         ExpectedField: FieldRef;
         ActualField: FieldRef;
+        VerificationError: ErrorInfo;
         FieldIndex: Integer;
     begin
         Expected.GetTable(Original);
@@ -1981,8 +1982,12 @@ codeunit 149952 "IT Subc. WIP Capture"
                     ExpectedField := Expected.FieldIndex(FieldIndex);
                     if (ExpectedField.Class = FieldClass::Normal) and (ExpectedField.Number < 2000000000) then begin
                         ActualField := Actual.Field(ExpectedField.Number);
-                        if Format(ExpectedField.Value, 0, 9) <> Format(ActualField.Value, 0, 9) then
-                            Error(OriginalChangedErr, Expected.RecordId, ExpectedField.Name);
+                        if Format(ExpectedField.Value, 0, 9) <> Format(ActualField.Value, 0, 9) then begin
+                            VerificationError := ErrorInfo.Create(
+                                StrSubstNo(OriginalChangedErr, Expected.RecordId, ExpectedField.Name), false);
+                            VerificationError.ErrorType := ErrorType::Internal;
+                            Error(VerificationError);
+                        end;
                     end;
                 end;
             until Expected.Next() = 0;

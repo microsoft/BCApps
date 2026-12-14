@@ -261,7 +261,7 @@ codeunit 20582 "Subc. WIP Consumer Guard"
     var
         Header: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
-        ProjectedLine: Record "Transfer Line" temporary;
+        TempProjectedLine: Record "Transfer Line" temporary;
         WarehouseSelection: Record "Warehouse Receipt Line";
         ReceiptPosting: Codeunit "TransferOrder-Post Receipt";
     begin
@@ -283,29 +283,29 @@ codeunit 20582 "Subc. WIP Consumer Guard"
         TransferLine.SetRange("Derived From Line No.", 0);
         if TransferLine.FindSet() then
             repeat
-                ProjectWarehouseReceiptLine(TransferLine, WarehouseSelection, ProjectedLine);
+                ProjectWarehouseReceiptLine(TransferLine, WarehouseSelection, TempProjectedLine);
                 // Quantity validation itself is guarded, including actual clearing of an unselected source.
-                if ProjectedLine."Qty. to Receive" <> TransferLine."Qty. to Receive" then
-                    Manager.AssertTransferCanOperate(ProjectedLine, 'apply warehouse receipt quantity');
-                ReceiptPosting.CheckPostingLine(ProjectedLine);
-                AssertTransferPostingLine(Header, ProjectedLine, "Transfer Direction"::Inbound);
+                if TempProjectedLine."Qty. to Receive" <> TransferLine."Qty. to Receive" then
+                    Manager.AssertTransferCanOperate(TempProjectedLine, 'apply warehouse receipt quantity');
+                ReceiptPosting.CheckPostingLine(TempProjectedLine);
+                AssertTransferPostingLine(Header, TempProjectedLine, "Transfer Direction"::Inbound);
             until TransferLine.Next() = 0;
     end;
 
-    local procedure ProjectWarehouseReceiptLine(TransferLine: Record "Transfer Line"; var WarehouseSelection: Record "Warehouse Receipt Line"; var ProjectedLine: Record "Transfer Line" temporary)
+    local procedure ProjectWarehouseReceiptLine(TransferLine: Record "Transfer Line"; var WarehouseSelection: Record "Warehouse Receipt Line"; var TempProjectedLine: Record "Transfer Line" temporary)
     var
         UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
         ReceiptQuantity: Decimal;
     begin
-        ProjectedLine := TransferLine;
+        TempProjectedLine := TransferLine;
         WarehouseSelection.SetRange("Source Line No.", TransferLine."Line No.");
         // Whse.-Post Receipt.InitSourceDocumentLines uses the first selected row, not a sum.
         if WarehouseSelection.FindFirst() then
             ReceiptQuantity := WarehouseSelection."Qty. to Receive";
         if ReceiptQuantity = TransferLine."Qty. to Receive" then
             exit;
-        ProjectedLine."Qty. to Receive" := ReceiptQuantity;
-        ProjectedLine."Qty. to Receive (Base)" :=
+        TempProjectedLine."Qty. to Receive" := ReceiptQuantity;
+        TempProjectedLine."Qty. to Receive (Base)" :=
             UnitOfMeasureManagement.CalcBaseQty(
                 TransferLine."Item No.", TransferLine."Variant Code", TransferLine."Unit of Measure Code",
                 ReceiptQuantity, TransferLine."Qty. per Unit of Measure", TransferLine."Qty. Rounding Precision (Base)",

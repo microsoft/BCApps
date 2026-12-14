@@ -1871,7 +1871,7 @@ codeunit 149951 "IT Subc. Migration"
             SubcontractorPrice."Direct Unit Cost" := TempExpectedPrice."Direct Unit Cost";
             SubcontractorPrice."Minimum Amount" := TempExpectedPrice."Minimum Amount";
             ExpectedStandardPrice := SubcontractorPrice;
-            OnAfterMapSubcontractorPrice(LegacySubcontractorPrice, SubcontractorPrice);
+            OnMigrateSubcontractorPricesOnAfterMapSubcontractorPrice(LegacySubcontractorPrice, SubcontractorPrice);
             AssertProtectedPriceFieldsUnchanged(ExpectedStandardPrice, SubcontractorPrice);
             if SubcontractorPriceExists then
                 SubcontractorPrice.Modify()
@@ -3520,7 +3520,7 @@ codeunit 149951 "IT Subc. Migration"
 
     /// <summary>Maps partner fields only. Standard fields and keys are immutable; subscribers must not persist or commit records.</summary>
     [IntegrationEvent(false, false)]
-    local procedure OnAfterMapSubcontractorPrice(LegacySubcontractorPrice: Record "Subcontractor Prices"; var SubcontractorPrice: Record "Subcontractor Price")
+    local procedure OnMigrateSubcontractorPricesOnAfterMapSubcontractorPrice(LegacySubcontractorPrice: Record "Subcontractor Prices"; var SubcontractorPrice: Record "Subcontractor Price")
     begin
     end;
 

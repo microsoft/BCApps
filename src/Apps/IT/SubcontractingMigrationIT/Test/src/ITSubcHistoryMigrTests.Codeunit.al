@@ -6873,7 +6873,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.IsTrue(ManufacturingSetup."Legacy Subcontracting", 'A failed conversion must not disable legacy.');
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"IT Subc. Migration", 'OnAfterMapSubcontractorPrice', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"IT Subc. Migration", 'OnMigrateSubcontractorPricesOnAfterMapSubcontractorPrice', '', false, false)]
     local procedure MapPartnerPrice(LegacySubcontractorPrice: Record "Subcontractor Prices"; var SubcontractorPrice: Record "Subcontractor Price")
     var
         NativePrice: Record "Subcontractor Price";

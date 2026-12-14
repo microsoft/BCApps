@@ -992,7 +992,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         ProductionLine: Record "Prod. Order Line";
         Routing: Record "Prod. Order Routing Line";
         MakeSupplyOrders: Codeunit "Make Supply Orders (Yes/No)";
-        UserTemplate: Record "Manufacturing User Template" temporary;
+        TempUserTemplate: Record "Manufacturing User Template" temporary;
         ManufacturingSetup: Record "Manufacturing Setup";
     begin
         // [FEATURE] [AI test 1.0]
@@ -1004,9 +1004,9 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         Migration.RunMigration();
         DisableLegacyForConsumer();
         LibraryUtility.UpdateSetupNoSeriesCode(Database::"Manufacturing Setup", ManufacturingSetup.FieldNo("Firm Planned Order Nos."));
-        UserTemplate."Make Orders" := UserTemplate."Make Orders"::"All Lines";
-        UserTemplate."Create Production Order" := UserTemplate."Create Production Order"::"Firm Planned";
-        MakeSupplyOrders.SetManufUserTemplate(UserTemplate);
+        TempUserTemplate."Make Orders" := TempUserTemplate."Make Orders"::"All Lines";
+        TempUserTemplate."Create Production Order" := TempUserTemplate."Create Production Order"::"Firm Planned";
+        MakeSupplyOrders.SetManufUserTemplate(TempUserTemplate);
         MakeSupplyOrders.SetBlockForm();
         RequisitionLine.SetRecFilter();
 
