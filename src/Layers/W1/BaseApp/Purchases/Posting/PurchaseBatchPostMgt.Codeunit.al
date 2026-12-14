@@ -144,6 +144,7 @@ codeunit 1372 "Purchase Batch Post Mgt."
         CalcInvoiceDiscount: Boolean;
         ReplacePostingDate, ReplaceVATDate, ReplaceDocumentDate : Boolean;
         PostingDate, VATDate : Date;
+        OriginalPostingDate: Date;
     begin
         BatchProcessingMgt.GetBooleanParameter(PurchaseHeader.RecordId, Enum::"Batch Posting Parameter Type"::"Calculate Invoice Discount", CalcInvoiceDiscount);
         BatchProcessingMgt.GetBooleanParameter(PurchaseHeader.RecordId, Enum::"Batch Posting Parameter Type"::"Replace Posting Date", ReplacePostingDate);
@@ -155,17 +156,20 @@ codeunit 1372 "Purchase Batch Post Mgt."
         if CalcInvoiceDiscount then
             CalculateInvoiceDiscount(PurchaseHeader);
 
+        OriginalPostingDate := PurchaseHeader."Posting Date";
         PurchaseHeader.BatchConfirmUpdateDeferralDate(BatchConfirm, ReplacePostingDate, PostingDate, ReplaceVATDate, VATDate);
         PurchaseHeader.BatchConfirmUpdatePostingDate(ReplacePostingDate, PostingDate, ReplaceDocumentDate);
 
         // The batch job posts the persisted header after the batch parameters have been cleared.
-        // If deferral updates were declined, retain the schedules but apply the requested invoice posting date.
+        // Retain the schedules, but apply the requested invoice posting date and its exchange rate.
         if SharedBatchJob and (BatchConfirm = BatchConfirm::Skip) and ReplacePostingDate and
-           (PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::Invoice) and (PurchaseHeader."Posting Date" <> PostingDate)
+           (PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::Invoice) and (OriginalPostingDate <> PostingDate)
         then
-            if PurchaseHeader.DeferralHeadersExist() then
+            if PurchaseHeader.DeferralHeadersExist() then begin
                 PurchaseHeader."Posting Date" := PostingDate;
-
+                if PurchaseHeader."Currency Code" <> '' then
+                    PurchaseHeader.Validate("Currency Code");
+            end;
 
         BatchProcessingMgt.GetBooleanParameter(PurchaseHeader.RecordId, Enum::"Batch Posting Parameter Type"::Receive, PurchaseHeader.Receive);
         BatchProcessingMgt.GetBooleanParameter(PurchaseHeader.RecordId, Enum::"Batch Posting Parameter Type"::Invoice, PurchaseHeader.Invoice);

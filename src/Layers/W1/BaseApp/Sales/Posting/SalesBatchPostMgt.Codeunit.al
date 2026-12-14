@@ -180,6 +180,7 @@ codeunit 1371 "Sales Batch Post Mgt."
         ReplacePostingDate, ReplaceVATDate, ReplaceDocumentDate : Boolean;
         ManualReopen: Boolean;
         PostingDate, VATDate : Date;
+        OriginalPostingDate: Date;
     begin
         BatchProcessingMgt.GetBooleanParameter(SalesHeader.RecordId, Enum::"Batch Posting Parameter Type"::"Calculate Invoice Discount", CalcInvoiceDiscount);
         BatchProcessingMgt.GetBooleanParameter(SalesHeader.RecordId, Enum::"Batch Posting Parameter Type"::"Replace Posting Date", ReplacePostingDate);
@@ -191,17 +192,21 @@ codeunit 1371 "Sales Batch Post Mgt."
         if CalcInvoiceDiscount then
             CalculateInvoiceDiscount(SalesHeader);
 
+        OriginalPostingDate := SalesHeader."Posting Date";
         SalesHeader.BatchConfirmUpdateDeferralDate(BatchConfirm, ReplacePostingDate, PostingDate, ReplaceVATDate, VATDate);
         PerformManualReleaseOrReopenSalesHeader(SalesHeader, ManualReopen, ReplacePostingDate, PostingDate);
         SalesHeader.BatchConfirmUpdatePostingDate(ReplacePostingDate, PostingDate, ReplaceVATDate, VATDate, ReplaceDocumentDate);
 
         // The batch job posts the persisted header after the batch parameters have been cleared.
-        // If deferral updates were declined, retain the schedules but apply the requested invoice posting date.
+        // Retain the schedules, but apply the requested invoice posting date and its exchange rate.
         if SharedBatchJob and (BatchConfirm = BatchConfirm::Skip) and ReplacePostingDate and
-           (SalesHeader."Document Type" = SalesHeader."Document Type"::Invoice) and (SalesHeader."Posting Date" <> PostingDate)
+           (SalesHeader."Document Type" = SalesHeader."Document Type"::Invoice) and (OriginalPostingDate <> PostingDate)
         then
-            if SalesHeader.DeferralHeadersExist() then
+            if SalesHeader.DeferralHeadersExist() then begin
                 SalesHeader."Posting Date" := PostingDate;
+                if SalesHeader."Currency Code" <> '' then
+                    SalesHeader.Validate("Currency Code");
+            end;
 
         PerformManualReleaseOrReopenSalesHeader(SalesHeader, ManualReopen, ReplacePostingDate, PostingDate);
         OnPrepareSalesHeaderOnAfterBatchConfirmUpdateDeferralDate(SalesHeader, BatchProcessingMgt);

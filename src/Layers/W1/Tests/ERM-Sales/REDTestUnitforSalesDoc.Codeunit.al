@@ -32,6 +32,8 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         ConfirmCallOnceErr: Label 'Confirm should be called once.';
         DeferralLineQst: Label 'Do you want to update the deferral schedules for the lines?';
         PreparedPostingDateErr: Label 'Prepared posting date for invoice %1.', Comment = '%1 = Draft invoice number';
+        ExchangeRatesMustDifferErr: Label 'The fixture must use different exchange rates.';
+        PreparedCurrencyFactorErr: Label 'The prepared invoice must use the replacement posting date exchange rate.';
 
     [Test]
     [Scope('OnPrem')]
@@ -1082,7 +1084,7 @@ codeunit 134805 "RED Test Unit for Sales Doc"
     [Scope('OnPrem')]
     procedure ReplacePostingDateWithDeferralConfirmNoWhenSchedulingBatch()
     begin
-        VerifyReplacementDateWithUnchangedDeferrals(true);
+        VerifyReplacementDateWithUnchangedDeferrals(true, false);
     end;
 
     [Test]
@@ -1090,10 +1092,18 @@ codeunit 134805 "RED Test Unit for Sales Doc"
     [Scope('OnPrem')]
     procedure ReplacePostingDateWithDeferralConfirmNoInBatchJob()
     begin
-        VerifyReplacementDateWithUnchangedDeferrals(false);
+        VerifyReplacementDateWithUnchangedDeferrals(false, false);
     end;
 
-    local procedure VerifyReplacementDateWithUnchangedDeferrals(VerifyPreparedDates: Boolean)
+    [Test]
+    [HandlerFunctions('BatchPostSalesInvoicesRequestPageHandler,MessageHandler,ConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure ReplacePostingDateWithDeferralConfirmNoAndCurrencyInBatchJob()
+    begin
+        VerifyReplacementDateWithUnchangedDeferrals(false, true);
+    end;
+
+    local procedure VerifyReplacementDateWithUnchangedDeferrals(VerifyPreparedDates: Boolean; ForeignCurrency: Boolean)
     var
         SalesHeader: array[2] of Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -1101,16 +1111,21 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         NoSeries: Record "No. Series";
         NoSeriesLine: Record "No. Series Line";
         JobQueueEntry: Record "Job Queue Entry";
+        CurrExchRate: Record "Currency Exchange Rate";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryJobQueue: Codeunit "Library - Job Queue";
         DeferralTemplateCode: Code[10];
+        CurrencyCode: Code[10];
         ItemNo: Code[20];
         PostedInvoiceNo: Code[20];
         OriginalPostingDate: Date;
         NewPostingDate: Date;
         PreparedPostingDates: array[2] of Date;
+        PreparedCurrencyFactors: array[2] of Decimal;
         AmountToDefer: array[2] of Decimal;
+        ExpectedCurrencyFactor: Decimal;
+        ExpectedAmountToDeferLCY: Decimal;
         Index: Integer;
     begin
         // [SCENARIO] Replacing invoice posting dates is independent of the deferral schedule confirmation.
@@ -1124,15 +1139,31 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         // [GIVEN] Two invoices on the same original date with deferrals and an isolated ordinary posting series.
         // An ordinary series isolates the deferral behavior from chronological batch ordering.
         OriginalPostingDate := SetDateDay(1, WorkDate());
+        if ForeignCurrency then begin
+            CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(OriginalPostingDate, 1, 1);
+            LibraryERM.CreateExchangeRate(CurrencyCode, CalcDate('<+1M>', OriginalPostingDate), 2, 2);
+            ExpectedCurrencyFactor := CurrExchRate.ExchangeRate(CalcDate('<+1M>', OriginalPostingDate), CurrencyCode);
+            Assert.AreNotEqual(CurrExchRate.ExchangeRate(OriginalPostingDate, CurrencyCode), ExpectedCurrencyFactor, ExchangeRatesMustDifferErr);
+        end;
         CreateItemWithDefaultDeferralCode(DeferralTemplateCode, ItemNo, CalcMethod::"Straight-Line", StartDate::"Posting Date", 2);
         LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
         LibraryUtility.CreateNoSeriesLine(
             NoSeriesLine, NoSeries.Code, CopyStr(NoSeries.Code + '00001', 1, MaxStrLen(NoSeriesLine."Starting No.")),
             CopyStr(NoSeries.Code + '99999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
         for Index := 1 to ArrayLen(SalesHeader) do begin
-            CreateSalesDocWithLine(
-                SalesHeader[Index], SalesLine, SalesHeader[Index]."Document Type"::Invoice,
-                SalesLine.Type::Item, ItemNo, OriginalPostingDate);
+            if ForeignCurrency then begin
+                LibrarySales.CreateSalesHeader(SalesHeader[Index], SalesHeader[Index]."Document Type"::Invoice, CreateCustomer());
+                SalesHeader[Index].Validate("Posting Date", OriginalPostingDate);
+                SalesHeader[Index].Validate("Currency Code", CurrencyCode);
+                SalesHeader[Index].Modify(true);
+                SalesHeader[Index].TestField("Currency Factor", CurrExchRate.ExchangeRate(OriginalPostingDate, CurrencyCode));
+                LibrarySales.CreateSalesLine(SalesLine, SalesHeader[Index], SalesLine.Type::Item, ItemNo, 2);
+                SalesLine.Validate("Unit Price", 100);
+                SalesLine.Modify(true);
+            end else
+                CreateSalesDocWithLine(
+                    SalesHeader[Index], SalesLine, SalesHeader[Index]."Document Type"::Invoice,
+                    SalesLine.Type::Item, ItemNo, OriginalPostingDate);
             SalesHeader[Index]."Posting No. Series" := NoSeries.Code;
             SalesHeader[Index].Modify(true);
             AmountToDefer[Index] := SalesLine.GetDeferralAmount();
@@ -1155,6 +1186,7 @@ codeunit 134805 "RED Test Unit for Sales Doc"
             SalesHeader[Index].TestField("Job Queue Entry ID", JobQueueEntry.ID);
             SalesHeader[Index].TestField("Job Queue Status", SalesHeader[Index]."Job Queue Status"::"Scheduled for Posting");
             PreparedPostingDates[Index] := SalesHeader[Index]."Posting Date";
+            PreparedCurrencyFactors[Index] := SalesHeader[Index]."Currency Factor";
         end;
 
         // Execute the actual batch posting codeunit before checking the captured preparation state.
@@ -1176,9 +1208,16 @@ codeunit 134805 "RED Test Unit for Sales Doc"
             SalesInvoiceHeader.Get(PostedInvoiceNo);
             SalesInvoiceHeader.TestField("Sell-to Customer No.", SalesHeader[Index]."Sell-to Customer No.");
             SalesInvoiceHeader.TestField("Posting Date", NewPostingDate);
+            ExpectedAmountToDeferLCY := AmountToDefer[Index];
+            if ForeignCurrency then begin
+                SalesInvoiceHeader.TestField("Currency Code", CurrencyCode);
+                SalesInvoiceHeader.TestField("Currency Factor", ExpectedCurrencyFactor);
+                Assert.AreEqual(ExpectedCurrencyFactor, PreparedCurrencyFactors[Index], PreparedCurrencyFactorErr);
+                ExpectedAmountToDeferLCY := Round(CurrExchRate.ExchangeAmtFCYToLCY(NewPostingDate, CurrencyCode, AmountToDefer[Index], ExpectedCurrencyFactor));
+            end;
             VerifyPostedInvoiceDeferralsAndGL(
                 PostedInvoiceNo, DeferralTemplateCode, GetDeferralTemplateAccount(DeferralTemplateCode),
-                AmountToDefer[Index], AmountToDefer[Index], 2, 3, OriginalPostingDate, false);
+                AmountToDefer[Index], ExpectedAmountToDeferLCY, 2, 3, OriginalPostingDate, false);
             PostedInvoiceNo := CopyStr(IncStr(PostedInvoiceNo), 1, MaxStrLen(PostedInvoiceNo));
         end;
         LibraryVariableStorage.AssertEmpty();
