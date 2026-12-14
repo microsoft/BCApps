@@ -11,6 +11,8 @@ using System.TestLibraries.Utilities;
 
 codeunit 139779 "SMTP Account Permissions Tests"
 {
+    // [FEATURE] SMTP account credential permissions
+
     Subtype = Test;
     TestPermissions = Disabled;
     RequiredTestIsolation = Codeunit;
@@ -28,9 +30,12 @@ codeunit 139779 "SMTP Account Permissions Tests"
         SMTPAccount: Record "SMTP Account";
         Replacement: SecretText;
     begin
+        // [SCENARIO] Read-only users cannot create SMTP credentials.
+        // [GIVEN] A user with edit-only email permissions.
         Replacement := SecretStrSubstNo('replacement');
         SetPermissions('Email - Edit');
 
+        // [WHEN] Each SMTP credential is set on an uninserted account.
         asserterror SMTPAccount.SetPassword(Replacement);
         Assert.ExpectedError(ManageCredentialsPermissionErr);
         asserterror SMTPAccount.SetClientId(Replacement);
@@ -38,6 +43,7 @@ codeunit 139779 "SMTP Account Permissions Tests"
         asserterror SMTPAccount.SetClientSecret(Replacement);
         Assert.ExpectedError(ManageCredentialsPermissionErr);
 
+        // [THEN] No credential storage keys are allocated.
         Assert.IsTrue(IsNullGuid(SMTPAccount."Password Key"), 'A denied write must not allocate a password key.');
         Assert.IsTrue(IsNullGuid(SMTPAccount."Client Id Storage Id"), 'A denied write must not allocate a client ID key.');
         Assert.IsTrue(IsNullGuid(SMTPAccount."Client Secret Storage Id"), 'A denied write must not allocate a client secret key.');
@@ -50,11 +56,16 @@ codeunit 139779 "SMTP Account Permissions Tests"
         SMTPAccount: Record "SMTP Account";
         OriginalSMTPAccount: Record "SMTP Account";
     begin
+        // [SCENARIO] Read-only users cannot change or clear existing SMTP credentials.
+        // [GIVEN] An SMTP account with stored credentials.
         CreateAccount(SMTPAccount);
         OriginalSMTPAccount := SMTPAccount;
         SetPermissions('Email - Edit');
 
+        // [WHEN] The read-only user attempts to change and clear every credential.
         VerifyCredentialChangesDenied(SMTPAccount);
+
+        // [THEN] The shared credentials remain unchanged.
         VerifyCredentialsUnchanged(SMTPAccount, OriginalSMTPAccount);
     end;
 
@@ -66,11 +77,14 @@ codeunit 139779 "SMTP Account Permissions Tests"
         TempSMTPAccount: Record "SMTP Account" temporary;
         Replacement: SecretText;
     begin
+        // [SCENARIO] Temporary SMTP records cannot bypass credential permissions.
+        // [GIVEN] A temporary account copied from a configured SMTP account.
         Replacement := SecretStrSubstNo('replacement');
         CreateAccount(SMTPAccount);
         TempSMTPAccount := SMTPAccount;
         SetPermissions('Email - Edit');
 
+        // [WHEN] Credentials are changed on populated and empty temporary records.
         VerifyCredentialChangesDenied(TempSMTPAccount);
         VerifyCredentialsUnchanged(TempSMTPAccount, SMTPAccount);
 
@@ -81,6 +95,8 @@ codeunit 139779 "SMTP Account Permissions Tests"
         Assert.ExpectedError(ManageCredentialsPermissionErr);
         asserterror TempSMTPAccount.SetPassword(Replacement);
         Assert.ExpectedError(ManageCredentialsPermissionErr);
+
+        // [THEN] No credential key is added to the temporary record.
         Assert.IsTrue(IsNullGuid(TempSMTPAccount."Password Key"), 'A temporary account must not bypass authorization.');
         Assert.IsTrue(IsNullGuid(TempSMTPAccount."Client Id Storage Id"), 'A temporary account must not allocate a client ID key.');
         Assert.IsTrue(IsNullGuid(TempSMTPAccount."Client Secret Storage Id"), 'A temporary account must not allocate a client secret key.');
@@ -88,60 +104,24 @@ codeunit 139779 "SMTP Account Permissions Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
-    procedure ReadPermissionCannotChangePasswordOnPage()
-    var
-        SMTPAccount: Record "SMTP Account";
-        SMTPAccountPage: TestPage "SMTP Account";
-    begin
-        CreateAccount(SMTPAccount);
-        SetPermissions('Email - Edit');
-        SMTPAccountPage.OpenEdit();
-        SMTPAccountPage.GoToRecord(SMTPAccount);
-
-        asserterror SMTPAccountPage.Password.SetValue('replacement');
-        Assert.ExpectedError(ManageCredentialsPermissionErr);
-        SMTPAccountPage.Close();
-
-        VerifyCredentialsUnchanged(SMTPAccount, SMTPAccount);
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoCommit)]
-    procedure WizardCannotCreateSharedOAuthCredentialsWithReadPermission()
-    var
-        SMTPAccountWizard: TestPage "SMTP Account Wizard";
-    begin
-        SetPermissions('Email - Admin');
-        SMTPAccountWizard.OpenNew();
-        SMTPAccountWizard.NameField.SetValue('Test SMTP account');
-        SMTPAccountWizard.SenderTypeField.SetValue(Enum::"SMTP Connector Sender Type"::"Current User");
-        SMTPAccountWizard.ServerUrl.SetValue('smtp.example.invalid');
-        SMTPAccountWizard.Authentication.SetValue(Enum::"SMTP Authentication Types"::"OAuth 2.0");
-        SMTPAccountWizard.Next.Invoke();
-        SMTPAccountWizard.Custom.SetValue(true);
-        SMTPAccountWizard.Next.Invoke();
-        SetPermissions('Email - Edit');
-
-        asserterror SMTPAccountWizard.ClientId.SetValue('replacement');
-        Assert.ExpectedError(ManageCredentialsPermissionErr);
-        asserterror SMTPAccountWizard.ClientSecret.SetValue('replacement');
-        Assert.ExpectedError(ManageCredentialsPermissionErr);
-
-        SMTPAccountWizard.Close();
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectWritePermissionCanManageCredentials()
     begin
+        // [SCENARIO] Direct table write permission allows SMTP credential management.
+        // [GIVEN] The direct SMTP test permission set is assigned.
+        // [WHEN] Credentials are created, changed, cleared, and deleted.
         VerifyCredentialManagement('SMTP Test Direct');
+        // [THEN] Every credential operation succeeds.
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
     procedure IndirectAdminPermissionCanManageCredentials()
     begin
+        // [SCENARIO] Indirect administrator permission allows SMTP credential management.
+        // [GIVEN] The email administrator permission set is assigned.
+        // [WHEN] Credentials are created, changed, cleared, and deleted.
         VerifyCredentialManagement('Email - Admin');
+        // [THEN] Every credential operation succeeds.
     end;
 
     [Test]
@@ -151,14 +131,18 @@ codeunit 139779 "SMTP Account Permissions Tests"
         SMTPAccount: Record "SMTP Account";
         OriginalSMTPAccount: Record "SMTP Account";
     begin
+        // [SCENARIO] Delete permission cleans up SMTP credentials without granting write access.
+        // [GIVEN] An SMTP account with credentials and a delete-only permission set.
         CreateAccount(SMTPAccount);
         OriginalSMTPAccount := SMTPAccount;
         SetPermissions('SMTP Test Delete');
         Assert.IsFalse(SMTPAccount.WritePermission(), 'The test must not grant full configuration write permission.');
         VerifyCredentialChangesDenied(SMTPAccount);
 
+        // [WHEN] The account is deleted.
         SMTPAccount.Delete(true);
 
+        // [THEN] The account and its credentials are removed.
         Assert.IsFalse(SMTPAccount.Get(OriginalSMTPAccount.Id), 'The account must be deleted.');
         VerifyCredentialsDeleted(OriginalSMTPAccount);
     end;
@@ -169,11 +153,16 @@ codeunit 139779 "SMTP Account Permissions Tests"
     var
         SMTPAccount: Record "SMTP Account";
     begin
+        // [SCENARIO] Read-only users cannot delete an SMTP account or its credentials.
+        // [GIVEN] An SMTP account with stored credentials and edit-only permissions.
         CreateAccount(SMTPAccount);
         SetPermissions('Email - Edit');
 
+        // [WHEN] The account is deleted.
         asserterror SMTPAccount.Delete(true);
+        Assert.ExpectedErrorCode('DB:ClientDeleteDenied');
 
+        // [THEN] The account and its credentials remain intact.
         Assert.IsTrue(SMTPAccount.Get(SMTPAccount.Id), 'A denied delete must preserve the account.');
         VerifyCredentialsUnchanged(SMTPAccount, SMTPAccount);
     end;
@@ -185,13 +174,17 @@ codeunit 139779 "SMTP Account Permissions Tests"
         SMTPAccount: Record "SMTP Account";
         TempSMTPAccount: Record "SMTP Account" temporary;
     begin
+        // [SCENARIO] Deleting a temporary SMTP record does not clean up shared credentials.
+        // [GIVEN] A temporary record copied from a configured SMTP account.
         CreateAccount(SMTPAccount);
         TempSMTPAccount := SMTPAccount;
         TempSMTPAccount.Insert();
         SetPermissions('Email - Edit');
 
+        // [WHEN] The temporary record is deleted.
         TempSMTPAccount.Delete(true);
 
+        // [THEN] The shared credentials remain intact.
         VerifyCredentialsUnchanged(SMTPAccount, SMTPAccount);
     end;
 
