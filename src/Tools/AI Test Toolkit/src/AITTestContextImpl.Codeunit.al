@@ -16,10 +16,10 @@ codeunit 149043 "AIT Test Context Impl."
     Access = Internal;
 
     var
-        TempPendingEvalScore: Record "AIT Eval Score" temporary;
         AITTestSuiteMgt: Codeunit "AIT Test Suite Mgt.";
         GlobalTestOutputJson: Codeunit "Test Output Json";
         GlobalSuiteSetupJson: Codeunit "Test Input Json";
+        GlobalEvaluation: JsonObject;
         GlobalAccuracy: Decimal;
         CurrentTurn: Integer;
         NumberOfTurns: Integer;
@@ -27,7 +27,13 @@ codeunit 149043 "AIT Test Context Impl."
         AccuracySetManually: Boolean;
         AccuracyErr: Label 'Accuracy must be between 0 and 1.';
         ScoreRangeErr: Label 'The score %1 must be between 0 and 1. The value was %2.', Comment = '%1 = score name, %2 = value';
-        ScoreNameErr: Label 'The name of a score, metric or tag must be between 1 and %1 characters.', Comment = '%1 = maximum length';
+        EvalNameErr: Label 'The name of a score, metric, tag or group must not be empty.';
+        ReservedGroupErr: Label 'The group %1 is set with SetScore, SetCoreScore, SetMetric or SetTag.', Comment = '%1 = group name';
+        EvalValueTypeErr: Label 'The value %1 must be text, a number or a boolean.', Comment = '%1 = value name';
+        ScoresTok: Label 'scores', Locked = true;
+        CoreScoreTok: Label 'coreScore', Locked = true;
+        MetricsTok: Label 'metrics', Locked = true;
+        TagsTok: Label 'tags', Locked = true;
         OnlySingleTurnErr: Label 'A query-and-response pair cannot be used in multi-turn evals. Use AddMessage instead.';
         AnswerTok: Label 'answer', Locked = true;
         ContextTok: Label 'context', Locked = true;
@@ -319,75 +325,82 @@ codeunit 149043 "AIT Test Context Impl."
         exit(false);
     end;
 
-    procedure SetScore(Name: Text; Value: Decimal)
-    begin
-        CheckScoreRange(Name, Value);
-        SetPendingEvalScore(Enum::"AIT Eval Score Kind"::Score, Name, Value, '');
-    end;
-
-    procedure SetCoreScore(Name: Text; Value: Decimal)
-    begin
-        CheckScoreRange(Name, Value);
-        TempPendingEvalScore.Reset();
-        TempPendingEvalScore.ModifyAll("Core Score", false);
-        SetPendingEvalScore(Enum::"AIT Eval Score Kind"::Score, Name, Value, '');
-        TempPendingEvalScore."Core Score" := true;
-        TempPendingEvalScore.Modify();
-    end;
-
-    procedure SetMetric(Name: Text; Value: Decimal)
-    begin
-        SetPendingEvalScore(Enum::"AIT Eval Score Kind"::Metric, Name, Value, '');
-    end;
-
-    procedure SetTag(Name: Text; Value: Text)
-    begin
-        SetPendingEvalScore(Enum::"AIT Eval Score Kind"::Tag, Name, 0, CopyStr(Value, 1, MaxStrLen(TempPendingEvalScore."Text Value")));
-    end;
-
-    /// <summary>
-    /// Stores the scores, metrics and tags that the current eval set with the eval's log entry.
-    /// </summary>
-    /// <param name="AITLogEntry">The log entry of the eval.</param>
-    internal procedure SavePendingEvalScores(AITLogEntry: Record "AIT Log Entry")
-    var
-        AITEvalScore: Record "AIT Eval Score";
-    begin
-        TempPendingEvalScore.Reset();
-        if TempPendingEvalScore.FindSet() then
-            repeat
-                AITEvalScore := TempPendingEvalScore;
-                AITEvalScore."Log Entry No." := AITLogEntry."Entry No.";
-                AITEvalScore."Test Suite Code" := AITLogEntry."Test Suite Code";
-                AITEvalScore."Test Method Line No." := AITLogEntry."Test Method Line No.";
-                AITEvalScore.Version := AITLogEntry.Version;
-                AITEvalScore."No. of Evals" := 1;
-                AITEvalScore.Insert();
-            until TempPendingEvalScore.Next() = 0;
-        TempPendingEvalScore.DeleteAll();
-    end;
-
-    local procedure SetPendingEvalScore(Kind: Enum "AIT Eval Score Kind"; Name: Text; Value: Decimal; TextValue: Text[250])
-    begin
-        if (Name = '') or (StrLen(Name) > MaxStrLen(TempPendingEvalScore.Name)) then
-            Error(ScoreNameErr, MaxStrLen(TempPendingEvalScore.Name));
-
-        TempPendingEvalScore.Reset();
-        if not TempPendingEvalScore.Get(0, Kind, Name) then begin
-            TempPendingEvalScore.Init();
-            TempPendingEvalScore.Kind := Kind;
-            TempPendingEvalScore.Name := CopyStr(Name, 1, MaxStrLen(TempPendingEvalScore.Name));
-            TempPendingEvalScore.Insert();
-        end;
-        TempPendingEvalScore.Value := Value;
-        TempPendingEvalScore."Text Value" := TextValue;
-        TempPendingEvalScore.Modify();
-    end;
-
-    local procedure CheckScoreRange(Name: Text; Value: Decimal)
+    procedure SetEvalScore(Name: Text; Value: Decimal; IsCoreScore: Boolean)
     begin
         if (Value < 0) or (Value > 1) then
             Error(ScoreRangeErr, Name, Value);
+        SetEvalValue(ScoresTok, Name, Value);
+        if IsCoreScore then
+            SetJsonValue(GlobalEvaluation, CoreScoreTok, Name);
+    end;
+
+    procedure SetCustomEvalValue(GroupName: Text; Name: Text; Value: Variant)
+    begin
+        if GroupName in [ScoresTok, CoreScoreTok, MetricsTok, TagsTok] then
+            Error(ReservedGroupErr, GroupName);
+        SetEvalValue(GroupName, Name, Value);
+    end;
+
+    procedure SetEvalValue(GroupName: Text; Name: Text; Value: Variant)
+    var
+        Group: JsonObject;
+        Token: JsonToken;
+    begin
+        if (GroupName = '') or (Name = '') then
+            Error(EvalNameErr);
+        if GlobalEvaluation.Get(GroupName, Token) then
+            if Token.IsObject() then
+                Group := Token.AsObject();
+        SetJsonValue(Group, Name, Value);
+        if GlobalEvaluation.Contains(GroupName) then
+            GlobalEvaluation.Replace(GroupName, Group)
+        else
+            GlobalEvaluation.Add(GroupName, Group);
+    end;
+
+    procedure GetEvaluation(): JsonObject
+    begin
+        exit(GlobalEvaluation.Clone().AsObject());
+    end;
+
+    /// <summary>
+    /// Adds what the current eval reported through AIT Eval Scores to the eval's log entry, before the log entry is inserted.
+    /// </summary>
+    /// <param name="AITLogEntry">The log entry of the eval.</param>
+    internal procedure TransferEvaluation(var AITLogEntry: Record "AIT Log Entry")
+    begin
+        if GlobalEvaluation.Keys().Count() = 0 then
+            exit;
+        AITLogEntry.SetEvaluation(GlobalEvaluation);
+        Clear(GlobalEvaluation);
+    end;
+
+    local procedure SetJsonValue(var Target: JsonObject; Name: Text; Value: Variant)
+    var
+        JsonValue: JsonValue;
+        Number: Decimal;
+        Flag: Boolean;
+    begin
+        case true of
+            Value.IsDecimal(), Value.IsInteger(), Value.IsBigInteger():
+                begin
+                    Number := Value;
+                    JsonValue.SetValue(Number);
+                end;
+            Value.IsBoolean():
+                begin
+                    Flag := Value;
+                    JsonValue.SetValue(Flag);
+                end;
+            Value.IsText(), Value.IsCode():
+                JsonValue.SetValue(Format(Value));
+            else
+                Error(EvalValueTypeErr, Name);
+        end;
+        if Target.Contains(Name) then
+            Target.Replace(Name, JsonValue)
+        else
+            Target.Add(Name, JsonValue);
     end;
 
     /// <summary>
@@ -471,8 +484,7 @@ codeunit 149043 "AIT Test Context Impl."
     begin
         AccuracySetManually := false;
         GlobalAccuracy := 0;
-        TempPendingEvalScore.Reset();
-        TempPendingEvalScore.DeleteAll();
+        Clear(GlobalEvaluation);
         CurrentTurn := 1;
         GlobalTestOutputJson.Initialize();
         TurnsInputJson := TestInput.GetTestInput().ElementExists(TurnsTok, IsMultiTurn);
