@@ -10,6 +10,12 @@
     "method": "TestModifyCompanyInformation"
   },
   {
+    "codeunitId": 139830,
+    "codeunitName": "APIV2 - GLEntries E2E",
+    "method": "TestGetGLEntries",
+    "scope": "BCApps"
+  },
+  {
     "codeunitId": 139809,
     "codeunitName": "APIV2 - Sales Invoices E2E",
     "method": "TestActionCancelAndSendInvoice",
