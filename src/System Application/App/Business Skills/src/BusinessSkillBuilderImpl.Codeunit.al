@@ -117,6 +117,7 @@ codeunit 4162 "Business Skill Builder Impl."
     procedure Create(): BigInteger
     var
         Skill: Record "Business Skill";
+        BusinessSkill: Codeunit "Business Skill";
         SkillContent: SecretText;
     begin
         VerifyReady();
@@ -137,6 +138,8 @@ codeunit 4162 "Business Skill Builder Impl."
         Skill.Insert(true);
         BusinessSkillContentHistory.RecordContentVersion(Skill.ID, SkillContent, Skill.Version);
         ApplyGroups(Skill.ID);
+        if CreateChangeType = CreateChangeType::Create then
+            BusinessSkill.OnAfterCreateSkill(Skill.ID, CallingAppId);
         Created := true;
         exit(Skill.ID);
     end;
@@ -191,7 +194,7 @@ codeunit 4162 "Business Skill Builder Impl."
         if Skill.Manual <> TempBusinessSkill.Manual then
             Error(SkillIdentityMismatchErr);
         SkillContent := BusinessSkillImpl.GetContentFromBuffer(TempBusinessSkill);
-        ContentChanged := not BusinessSkillImpl.ContentEquals(BusinessSkillImpl.GetContent(Skill), SkillContent);
+        ContentChanged := not BusinessSkillImpl.ContentEquals(BusinessSkillImpl.GetContentForValidation(Skill), SkillContent);
         VersionChanged := ContentVersionSpecified and (Skill.Version <> TempBusinessSkill.Version);
         Changed := ContentChanged or VersionChanged or (Skill.Title <> TempBusinessSkill.Title) or
             (DescriptionSpecified and (Skill.Description <> TempBusinessSkill.Description)) or

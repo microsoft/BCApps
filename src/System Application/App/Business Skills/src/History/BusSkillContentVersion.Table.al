@@ -104,6 +104,14 @@ table 4160 "Bus Skill Content Version"
     /// </summary>
     procedure GetContent(): SecretText
     var
+        SkillAccess: Codeunit "Business Skill Access";
+    begin
+        SkillAccess.VerifyReadSkill("Skill ID");
+        exit(GetContentForRecording());
+    end;
+
+    internal procedure GetContentForRecording(): SecretText
+    var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         InStr: InStream;
     begin

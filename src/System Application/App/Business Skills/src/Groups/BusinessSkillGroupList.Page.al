@@ -30,6 +30,18 @@ page 4166 "Business Skill Group List"
                 field(Description; Rec.Description) { }
                 field("No. of Skills"; Rec."No. of Skills") { }
             }
+
         }
     }
+
+    trigger OnOpenPage()
+    var
+        SkillAccess: Codeunit "Business Skill Access";
+    begin
+        if Rec.FindSet() then
+            repeat
+                Rec.Mark(SkillAccess.CanReadGroup(Rec.Code) and SkillAccess.CanManageGroup(Rec.Code));
+            until Rec.Next() = 0;
+        Rec.MarkedOnly(true);
+    end;
 }

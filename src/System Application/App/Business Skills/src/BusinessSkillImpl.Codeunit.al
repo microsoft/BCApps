@@ -58,7 +58,7 @@ codeunit 4163 "Business Skill Impl."
         then
             Error(SkillIdentityImmutableErr);
         Skill.TestField(Version);
-        ContentChanged := not ContentEquals(GetContentFromBuffer(Skill), GetContent(StoredSkill));
+        ContentChanged := not ContentEquals(GetContentFromBuffer(Skill), GetContentForValidation(StoredSkill));
         if (Skill.Version <> StoredSkill.Version) and not IsManualSkill(Skill) then
             if not ContentChanged then
                 Error(ProgrammaticVersionRequiresContentErr);
@@ -151,7 +151,7 @@ codeunit 4163 "Business Skill Impl."
         if Skill.IsTemporary() or (Skill.ID = 0) then
             exit;
         StoredSkill.Get(Skill.ID);
-        if ContentEquals(GetContent(StoredSkill), NewContent) then begin
+        if ContentEquals(GetContentForValidation(StoredSkill), NewContent) then begin
             if IsManualSkill(StoredSkill) then
                 Skill.Version := StoredSkill.Version;
             exit;
@@ -207,12 +207,17 @@ codeunit 4163 "Business Skill Impl."
         Builder: Codeunit "Business Skill Builder";
         SkillContent: SecretText;
         CopyId: BigInteger;
+        GroupCodes: List of [Code[20]];
+        GroupCode: Code[20];
     begin
         SourceSkill.Get(SkillId);
         RaiseOnBeforeChangeSkill(SourceSkill, "Business Skill Change Type"::Copy);
         SkillContent := BusinessSkillContentHistory.GetLatestContent(SourceSkill);
-        CopyId := Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetDescription(SourceSkill.Description).Create();
-        BusinessSkillGroupImpl.CopyGroups(SkillId, CopyId, BusinessSkillGroupImpl.GetModuleId());
+        Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetDescription(SourceSkill.Description);
+        BusinessSkillGroupImpl.GetGroups(SkillId, GroupCodes);
+        foreach GroupCode in GroupCodes do
+            Builder.AddToGroup(GroupCode);
+        CopyId := Builder.Create();
         exit(CopyId);
     end;
 
@@ -264,7 +269,7 @@ codeunit 4163 "Business Skill Impl."
         ContentChanged: Boolean;
         VersionChanged: Boolean;
     begin
-        ContentChanged := not ContentEquals(GetContent(BusinessSkill), SkillContent);
+        ContentChanged := not ContentEquals(GetContentForValidation(BusinessSkill), SkillContent);
         VersionChanged := BusinessSkill.Version <> SkillVersion;
         if (BusinessSkill.Title = Title) and (BusinessSkill.Description = Description) and not ContentChanged and not VersionChanged then
             exit(true);
@@ -291,7 +296,7 @@ codeunit 4163 "Business Skill Impl."
     begin
         BusinessSkill.Get(SkillId);
         BusinessSkill.Status := BusinessSkill.Status::Active;
-        ValidateContent(BusinessSkill, GetContent(BusinessSkill), ActivationContentRequiredErr);
+        ValidateContent(BusinessSkill, GetContentForValidation(BusinessSkill), ActivationContentRequiredErr);
         RaiseOnBeforeChangeSkill(BusinessSkill, "Business Skill Change Type"::Activate);
         BusinessSkill.Modify(true);
     end;
@@ -419,7 +424,7 @@ codeunit 4163 "Business Skill Impl."
         ContentChanged: Boolean;
     begin
         BusinessSkill.Get(SkillId);
-        ContentChanged := not ContentEquals(GetContent(BusinessSkill), SkillContent);
+        ContentChanged := not ContentEquals(GetContentForValidation(BusinessSkill), SkillContent);
         if not ContentChanged and (BusinessSkill.Version = NewVersion) then
             exit;
         BusinessSkill.Version := NewVersion;
@@ -452,7 +457,7 @@ codeunit 4163 "Business Skill Impl."
     begin
         SetCallerAppId(CallerAppId);
         GetAppOwnedSkill(CallerAppId, SkillCode, BusinessSkill);
-        UpdateSkill(BusinessSkill, Name, Description, GetContent(BusinessSkill));
+        UpdateSkill(BusinessSkill, Name, Description, GetContentForValidation(BusinessSkill));
     end;
 
     local procedure GetAppOwnedSkill(CallerAppId: Guid; SkillCode: Code[100]; var Skill: Record "Business Skill")
@@ -500,6 +505,18 @@ codeunit 4163 "Business Skill Impl."
     /// Returns the instructions of the skill, loaded from the database.
     /// </summary>
     procedure GetContent(var Skill: Record "Business Skill"): SecretText
+    var
+        SkillAccess: Codeunit "Business Skill Access";
+    begin
+        SkillAccess.VerifyReadSkill(Skill.ID);
+        exit(GetContentForValidation(Skill));
+    end;
+
+    /// <summary>
+    /// Reads stored instructions for internal validation. Write paths still enforce their change events and owning-app rules.
+    /// Never use this helper to return content to a user.
+    /// </summary>
+    procedure GetContentForValidation(var Skill: Record "Business Skill"): SecretText
     begin
         Skill.CalcFields("Skill Text");
         exit(GetContentFromBuffer(Skill));

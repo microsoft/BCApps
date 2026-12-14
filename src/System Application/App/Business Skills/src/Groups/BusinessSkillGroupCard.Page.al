@@ -14,6 +14,8 @@ page 4164 "Business Skill Group Card"
     PageType = Card;
     Caption = 'Business Skill Group';
     SourceTable = "Business Skill Group";
+    SourceTableTemporary = true;
+    DelayedInsert = true;
     DataCaptionFields = "Code", Name;
     Extensible = true;
     InherentEntitlements = X;
@@ -40,48 +42,110 @@ page 4164 "Business Skill Group Card"
                     Editable = CanEdit;
                     MultiLine = true;
                 }
-                field("No. of Skills"; Rec."No. of Skills") { }
+            }
+            part(Skills; "Business Skill List Part")
+            {
+                ApplicationArea = All;
+                Visible = HasGroup;
+                UpdatePropagation = Both;
+            }
+            group(Scopes)
+            {
+                Caption = 'Scopes';
+                Visible = HasGroup;
             }
         }
     }
+
+    actions
+    {
+        area(Navigation)
+        {
+            group(ScopeActions)
+            {
+                Caption = 'Scopes';
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        if Rec.Code <> '' then
+            SetGroup(Rec.Code);
+    end;
 
     trigger OnAfterGetCurrRecord()
     var
         ChangeError: Text;
     begin
-        IsNew := Rec.Code = '';
-        CanEdit := IsNew or BusinessSkillGroupImpl.CanChangeGroup(Rec, BusinessSkillGroupImpl.GetModuleId(), ChangeError);
+        IsNew := not HasGroup;
+        CanEdit := not IsGeneral and (IsNew or BusinessSkillGroupImpl.CanChangeGroup(Rec, BusinessSkillGroupImpl.GetModuleId(), ChangeError));
+        if HasGroup then
+            CanEdit := CanEdit and SkillAccess.CanManageGroup(Rec.Code);
+        if HasGroup then
+            CurrPage.Skills.Page.SetGroup(Rec.Code);
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
+        IsGeneral := false;
         IsNew := true;
         CanEdit := true;
+        HasGroup := false;
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     begin
         BusinessSkillGroupImpl.CreateGroup(Rec.Code, Rec.Name, Rec.Description, BusinessSkillGroupImpl.GetModuleId());
-        Rec.Get(Rec.Code);
+        HasGroup := true;
         IsNew := false;
-        exit(false);
+        CurrPage.Skills.Page.SetGroup(Rec.Code);
+        exit(true);
     end;
 
     trigger OnModifyRecord(): Boolean
     begin
         BusinessSkillGroupImpl.UpdateGroup(Rec.Code, Rec.Name, Rec.Description, BusinessSkillGroupImpl.GetModuleId());
-        Rec.Get(Rec.Code);
-        exit(false);
+        exit(true);
     end;
 
     trigger OnDeleteRecord(): Boolean
     begin
+        if IsGeneral then
+            Error(DeleteGeneralErr);
         BusinessSkillGroupImpl.DeleteGroup(Rec.Code, BusinessSkillGroupImpl.GetModuleId());
-        exit(false);
+        exit(true);
+    end;
+
+    /// <summary>Opens a persisted group, or the virtual General group when the code is blank.</summary>
+    procedure SetGroup(GroupCode: Code[20])
+    var
+        SkillGroup: Record "Business Skill Group";
+    begin
+        SkillAccess.VerifyReadGroup(GroupCode);
+        Rec.Reset();
+        Rec.DeleteAll();
+        IsGeneral := GroupCode = '';
+        if IsGeneral then begin
+            Rec.Init();
+            Rec.Code := '';
+            Rec.Name := GeneralLbl;
+        end else begin
+            SkillGroup.Get(GroupCode);
+            Rec := SkillGroup;
+        end;
+        Rec.Insert();
+        HasGroup := true;
+        IsNew := false;
     end;
 
     var
         BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        SkillAccess: Codeunit "Business Skill Access";
         IsNew: Boolean;
         CanEdit: Boolean;
+        HasGroup: Boolean;
+        IsGeneral: Boolean;
+        GeneralLbl: Label 'General';
+        DeleteGeneralErr: Label 'The virtual General group cannot be deleted.';
 }

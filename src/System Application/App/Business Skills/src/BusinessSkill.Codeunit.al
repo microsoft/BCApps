@@ -30,8 +30,19 @@ codeunit 4160 "Business Skill"
     internal procedure GetContentFromBuffer(var BusinessSkill: Record "Business Skill"): SecretText
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        SkillAccess: Codeunit "Business Skill Access";
     begin
+        SkillAccess.VerifyReadSkill(BusinessSkill.ID);
         exit(BusinessSkillImpl.GetContentFromBuffer(BusinessSkill));
+    end;
+
+    /// <summary>
+    /// Raised after normal creation, history and builder group assignments, before the transaction commits.
+    /// Import uses OnAfterImportSkill instead, once its final memberships and metadata are available.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    procedure OnAfterCreateSkill(SkillId: BigInteger; CallerAppId: Guid)
+    begin
     end;
 
     /// <summary>

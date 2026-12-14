@@ -622,6 +622,72 @@ codeunit 130053 "Business Skill Events Test"
         Assert.IsTrue(SkillGroup.HasSkill('FIN', CopyId), 'Deleting a skill must not change other skills.');
     end;
 
+    [Test]
+    procedure AfterCreateSeesFinalGroupsAndCanRollback()
+    var
+        Skill: Record "Business Skill";
+        Member: Record "Business Skill Group Member";
+        History: Record "Bus Skill Content Version";
+        Group: Codeunit "Business Skill Group";
+        Builder: Codeunit "Business Skill Builder";
+        Recorder: Codeunit "Business Skill Events Test";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] The final creation hook sees memberships, including on copy, and an error rolls back all creation effects.
+        Initialize();
+        Group.Create('FIN', 'Finance', '');
+        Commit();
+        BindSubscription(Recorder);
+        SkillId := Builder.Initialize('', 'Grouped', SecretStrSubstNo('Body')).SetManual(true).AddToGroup('FIN').Create();
+        Assert.AreEqual('FIN', Recorder.GetCreatedGroup(), 'Creation must report the final groups.');
+        Assert.AreEqual(CurrentAppId(), Recorder.GetCreatedCaller(), 'Creation must report the builder caller.');
+        BusinessSkillImpl.CopySkill(SkillId);
+        Assert.AreEqual('FIN', Recorder.GetCreatedGroup(), 'Copy must assign groups before final creation authorization.');
+        UnbindSubscription(Recorder);
+
+        LibraryBusinessSkill.DeleteAll();
+        Group.Create('FIN', 'Finance', '');
+        Commit();
+        Clear(Builder);
+        Recorder.RejectCreation();
+        BindSubscription(Recorder);
+        asserterror Builder.Initialize('', 'Rejected', SecretStrSubstNo('Body')).SetManual(true).AddToGroup('FIN').Create();
+        Assert.ExpectedError(RejectedErr);
+        UnbindSubscription(Recorder);
+        Assert.IsTrue(Skill.IsEmpty(), 'Rejected creation must roll back the skill.');
+        Assert.IsTrue(Member.IsEmpty(), 'Rejected creation must roll back membership.');
+        Assert.IsTrue(History.IsEmpty(), 'Rejected creation must roll back history.');
+    end;
+
+    internal procedure RejectCreation()
+    begin
+        RejectAfterCreate := true;
+    end;
+
+    internal procedure GetCreatedGroup(): Code[20]
+    begin
+        exit(CreatedGroupCode);
+    end;
+
+    internal procedure GetCreatedCaller(): Guid
+    begin
+        exit(CreatedCallerAppId);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill", 'OnAfterCreateSkill', '', false, false)]
+    local procedure AfterCreateSkill(SkillId: BigInteger; CallerAppId: Guid)
+    var
+        Member: Record "Business Skill Group Member";
+    begin
+        Clear(CreatedGroupCode);
+        Member.SetRange("Skill ID", SkillId);
+        if Member.FindFirst() then
+            CreatedGroupCode := Member."Group Code";
+        CreatedCallerAppId := CallerAppId;
+        if RejectAfterCreate then
+            Error(RejectedErr);
+    end;
+
     local procedure AddToNewGroup(SkillId: BigInteger; GroupCode: Code[20]; GroupName: Text[100])
     var
         SkillGroup: Codeunit "Business Skill Group";
@@ -861,6 +927,9 @@ codeunit 130053 "Business Skill Events Test"
         PackageImport: Codeunit "Business Skill Package Import";
         RejectChangeType: Enum "Business Skill Change Type";
         RejectEnabled: Boolean;
+        RejectAfterCreate: Boolean;
+        CreatedGroupCode: Code[20];
+        CreatedCallerAppId: Guid;
         ChangeTypes: Text;
         LastCallerAppId: Guid;
         DeletedSkillId: BigInteger;

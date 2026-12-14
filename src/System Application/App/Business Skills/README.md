@@ -11,6 +11,7 @@ native pages, and SKILL.md, zip and XML import/export in
 | `Business Skill` | Stored SecretText content reads, owning-app content/metadata updates, lifecycle, and availability |
 | `Business Skill Builder` | One-shot app-owned creation; captures the calling extension's App ID |
 | `Business Skill Group` | Skill groups and group membership; captures the calling extension's App ID |
+| `Business Skill Access` | Read, group-management, content-editing and global-state access-policy queries |
 
 `Business Skill Impl.` owns lifecycle and content validation, encoding, and length
 helpers. History capture, restoration, and version-deletion guards live in
@@ -107,21 +108,55 @@ The `Business Skill Group` codeunit provides `Create`, `Update`, `Delete`, `Exis
 - Deleting a group removes its membership. Deleting a skill through the module removes its
   membership, and copying a skill adds the copy to the groups of its source.
 
-The Business Skills list has two views and opens in the groups view. **View Groups** replaces
-the skills with the groups, including General, and their skill counts. **Show Skills** (or
-drilling down on a group) lists the skills of that group under a header that names the group,
-and **View All Skills** returns to the full list. The view actions are promoted first, and the
-other actions follow the shown view in the same way as on the Business Skill card: skill
-actions (New, Open, Copy, Add to Group) appear only for skills, Remove from Group only inside
-a group, and group actions (New Group, Edit Group, Show Skills) only for groups. Activate and
-Deactivate appear according to the status of the selected row.
+Page 4160 **Business Skills** is a groups-only list, including virtual General.
+Its first promoted action, **View All Skills**, opens page 4168 **Business Skill List**,
+showing accessible skills and their accessible group names.
 
-On a group, **Activate** and **Deactivate** change every skill in the group; on General they
-change the skills without a group. Skills that already have the requested status are left
-unchanged. The group status is Active or Inactive when all its skills share that status,
-Partly active (with the number of active skills) when they differ, and No skills when the
-group is empty, together with the number of skills. Bricks show the name, the status and the
-description of a skill or group.
+Opening a group opens page 4164 **Business Skill Group Card** in this order:
+`General` (name and definition), `Skills` (page 4167 **Business Skill List Part**), then
+`Scopes`. Extensions can add company/user scope controls to `Scopes` and configuration
+actions under `ScopeActions` (caption **Scopes**). The group card uses a temporary
+`Business Skill Group` record and writes through the group API. Its public `SetGroup(Code)`
+opens an existing group; blank opens General without storing a group row. Native app
+ownership restricts definition edits, not the extension's scope controls.
+
+The group card and all-skills page reuse the same skill part and actions. Opening a skill
+uses the existing skill card. **New** assigns the new skill to the current group.
+**Add Existing Skill** shares an existing readable skill; **Remove from Group** only
+deletes that membership. These membership actions are unavailable in virtual General.
+Removing the last membership returns a skill to General without changing its status.
+
+Activation is global, never membership-local. A shared skill prompts before changing
+status, explaining that all groups are affected and that **Remove from Group** is the
+group-only alternative. Cancel leaves the selection unchanged. The same confirmation
+helper is used by the group list, skill part and skill card. Already-matching statuses
+are skipped. Group status summarizes readable members: Active, Inactive, Partly active,
+or No skills, with counts.
+
+### Access-policy hooks
+
+Codeunit 4172 **Business Skill Access** exposes `CanReadGroup(GroupCode)`,
+`CanReadSkill(SkillId)`, `CanManageGroup(GroupCode)`, `CanEditSkill(SkillId)` and
+`CanChangeSkillState(SkillId, HasGroupContext, GroupCode)`. Each has a synchronous
+`OnCan...` event with identical inputs plus `var Allowed: Boolean`. Blank group code
+means General; skill ID 0 in `CanEditSkill` means a new, unsaved card.
+Subscribers restrict access with `Allowed := Allowed and <policy>`.
+Read defaults to allowed; management additionally requires native management permission.
+Content locks and installed-app ownership cannot be overridden by these queries.
+
+Lists filter unreadable rows; the skill card, current-content facade, buffered facade,
+exports and historical-content reads reject unreadable skills. Internal write-validation
+and history-deduplication reads are separate, so an owning app can maintain its skills
+without requiring user-facing read scope. Raw table access and privileged friend-app
+implementation calls are not a security boundary.
+
+The skill card preserves group context for state authorization. Content editing is queried
+separately, allowing a subscriber to require management of **every** containing group,
+while global activation from a group requires management of that group and actual
+membership. The all-skills view has no group context. Existing `OnBeforeChangeSkill`
+and `OnBeforeChangeSkillGroup` events remain the transactional write-veto points for
+API calls as well as native pages. Scope storage and access-policy decisions belong
+to the subscribing extension, not this module.
 
 ## Extension events
 
@@ -132,6 +167,7 @@ caller's transaction.
 | Event | Timing |
 |---|---|
 | `OnBeforeChangeSkill(Skill: Record "Business Skill"; ChangeType: Enum "Business Skill Change Type"; CallerAppId: Guid)` | After module validation, before the write |
+| `OnAfterCreateSkill(SkillId: BigInteger; CallerAppId: Guid)` | After normal creation, history and builder group assignments, before returning or committing; also used by copy. Imports use their final import hook instead |
 | `OnAfterImportSkill(SkillId: BigInteger; SkillSystemId: Guid; Metadata: JsonObject; Groups: JsonArray)` | After each imported or updated skill is written, before that file's import commits |
 | `OnExportSkillMetadata(SkillId: BigInteger; SkillSystemId: Guid; var Metadata: JsonObject)` | Per exported skill, while writing SKILL.md front matter or XML |
 | `OnAfterDeleteSkill(SkillId: BigInteger; SkillSystemId: Guid)` | After the skill, its manual history and its group membership are deleted, in the same transaction |

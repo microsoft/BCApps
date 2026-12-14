@@ -105,7 +105,7 @@ page 4161 "Business Skill Card"
                 Caption = 'Activate';
                 ToolTip = 'Set the skill to Active, making it visible to the Business Skill Service.';
                 Image = Approve;
-                Enabled = CanMaintainSkill;
+                Enabled = CanChangeState;
                 Visible = HasSavedSkill and IsInactive;
 
                 trigger OnAction()
@@ -118,15 +118,13 @@ page 4161 "Business Skill Card"
                 Caption = 'Deactivate';
                 ToolTip = 'Stop including this skill in discovery without deleting its content.';
                 Image = Cancel;
-                Enabled = CanMaintainSkill;
+                Enabled = CanChangeState;
                 Visible = not IsInactive;
 
                 trigger OnAction()
-                var
-                    BusinessSkillImpl: Codeunit "Business Skill Impl.";
                 begin
                     CurrPage.SaveRecord();
-                    BusinessSkillImpl.DeactivateSkill(Rec.ID);
+                    SetSkillActive(false);
                     Rec.Get(Rec.ID);
                     UpdateEditorState();
                     CurrPage.SkillContentEditor.Page.RefreshSkill();
@@ -183,6 +181,7 @@ page 4161 "Business Skill Card"
 
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        SkillAccess: Codeunit "Business Skill Access";
         ActivateOnCloseQst: Label 'This skill is inactive. Do you want to activate it before closing?';
         CanMaintainSkill: Boolean;
         HasSavedSkill: Boolean;
@@ -190,9 +189,16 @@ page 4161 "Business Skill Card"
         CanEditContent: Boolean;
         CanEditVersion: Boolean;
         CanExport: Boolean;
+        CanChangeState: Boolean;
+        HasGroupContext: Boolean;
+        NewSkillGroupSet: Boolean;
+        GroupCode: Code[20];
 
     trigger OnOpenPage()
     begin
+        if NewSkillGroupSet then
+            Rec.SetRange(ID, 0);
+        SkillAccess.VerifyReadSkill(Rec.ID);
         Rec.SetAutoCalcFields("Skill Text");
         UpdateEditorState();
     end;
@@ -206,6 +212,7 @@ page 4161 "Business Skill Card"
 
     trigger OnAfterGetCurrRecord()
     begin
+        SkillAccess.VerifyReadSkill(Rec.ID);
         UpdateEditorState();
         CurrPage.SkillContentEditor.Page.SetSkillId(Rec.ID, CurrPage.Editable() and CanEditContent);
     end;
@@ -221,7 +228,10 @@ page 4161 "Business Skill Card"
             .SetActive(Rec.Status = Rec.Status::Active);
         if Rec.Version <> '' then
             Builder.SetContentVersion(Rec.Version);
+        if NewSkillGroupSet and (GroupCode <> '') then
+            Builder.AddToGroup(GroupCode);
         Rec.Get(Builder.Create());
+        Rec.SetRange(ID);
         UpdateEditorState();
         exit(false);
     end;
@@ -248,7 +258,7 @@ page 4161 "Business Skill Card"
         if not CurrPage.Editable() or (Rec.ID = 0) then
             exit(true);
         CurrPage.SaveRecord();
-        if Rec.Status = Rec.Status::Inactive then
+        if (Rec.Status = Rec.Status::Inactive) and CanChangeState then
             if Confirm(ActivateOnCloseQst, false) then
                 ActivateSkill();
         exit(true);
@@ -257,7 +267,7 @@ page 4161 "Business Skill Card"
     local procedure ActivateSkill()
     begin
         CurrPage.SaveRecord();
-        BusinessSkillImpl.ActivateSkill(Rec.ID);
+        SetSkillActive(true);
         Rec.Get(Rec.ID);
         UpdateEditorState();
         CurrPage.SkillContentEditor.Page.RefreshSkill();
@@ -282,10 +292,32 @@ page 4161 "Business Skill Card"
             CanMaintainSkill := true
         else
             CanMaintainSkill := BusinessSkillImpl.SkillExists(Rec.ID);
-        CanMaintainSkill := CanMaintainSkill and AgentUtilities.CanCurrentUserManageBusinessSkills();
+        CanMaintainSkill := CanMaintainSkill and AgentUtilities.CanCurrentUserManageBusinessSkills() and SkillAccess.CanEditSkill(Rec.ID);
+        CanChangeState := HasSavedSkill and SkillAccess.CanChangeSkillState(Rec.ID, HasGroupContext, GroupCode);
         CanEditContent := CanMaintainSkill and BusinessSkillImpl.CanEditContent(Rec);
         CanEditVersion := CanEditContent;
         CanExport := HasSavedSkill and BusinessSkillImpl.IsManualSkill(Rec);
     end;
 
+    /// <summary>Preserves the current group for global activation authorization, not for content editing.</summary>
+    procedure SetGroupContext(NewGroupCode: Code[20])
+    begin
+        HasGroupContext := true;
+        GroupCode := NewGroupCode;
+    end;
+
+    internal procedure SetNewSkillGroup(NewGroupCode: Code[20])
+    begin
+        SetGroupContext(NewGroupCode);
+        NewSkillGroupSet := true;
+    end;
+
+    local procedure SetSkillActive(Active: Boolean)
+    var
+        Skill: Record "Business Skill";
+        SkillUI: Codeunit "Business Skill UI";
+    begin
+        Skill.SetRange(ID, Rec.ID);
+        SkillUI.SetSkillsActive(Skill, Active, HasGroupContext, GroupCode);
+    end;
 }
