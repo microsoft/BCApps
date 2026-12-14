@@ -9,7 +9,7 @@ using System.Email;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
-codeunit 139950 "SMTP Account Permissions UI Tests"
+codeunit 139950 "SMTP Account Permissions UI"
 {
     // [FEATURE] SMTP account credential permission UI
 
