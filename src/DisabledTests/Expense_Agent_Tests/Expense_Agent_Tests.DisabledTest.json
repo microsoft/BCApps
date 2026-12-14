@@ -2,12 +2,14 @@
   {
     "codeunitId": 148318,
     "codeunitName": "Expense Capabilities API Test",
-    "method": "CapabilitiesProjectsEnabledViaAPI"
+    "method": "CapabilitiesProjectsEnabledViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148318,
     "codeunitName": "Expense Capabilities API Test",
-    "method": "CapabilitiesConsolidatedProjectsFollowsProjectFieldsViaAPI"
+    "method": "CapabilitiesConsolidatedProjectsFollowsProjectFieldsViaAPI",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148337,

@@ -28,6 +28,7 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         IsInitialized: Boolean;
         QtyErr: Label '%1 is wrong';
         CancelQtyErr: Label '%1 is wrong after cancel';
+        CorrectiveCrMemoQtyErr: Label '%1 is wrong after posting the corrective credit memo', Comment = '%1 = field caption';
         CannotCancelSalesInvInventoryPeriodClosedErr: Label 'You cannot cancel this posted sales invoice because the posting inventory period is already closed.';
         CannotCancelPurchInvInventoryPeriodClosedErr: Label 'You cannot cancel this posted purchase invoice because the posting inventory period is already closed.';
         SalesBlockedGLAccountErr: Label 'You cannot correct this posted sales invoice because G/L Account %1 is blocked.';
@@ -2355,10 +2356,112 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         Workflow.Delete(true);
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandlerReplyFromQueue')]
+    procedure PostCorrectiveCreditMemoFromListRestoresOrderQtyWhenRestoreQtyEnabled()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        PurchaseCreditMemos: TestPage "Purchase Credit Memos";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661730] Posting a corrective credit memo from the Purchase Credit Memos list restores the quantities on the purchase order.
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Purchase order with Quantity = 9, received 7 and invoiced 5.
+        CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
+
+        // [GIVEN] Corrective credit memo for the posted invoice, created with the order quantity correction confirmed.
+        LibraryVariableStorage.Enqueue(true);
+        PostPurchaseOrderAndCreateCorrectiveCreditMemo(PurchaseHeader, CreditMemoPurchaseHeader);
+
+        // [WHEN] The credit memo is posted from the Purchase Credit Memos list.
+        LibraryVariableStorage.Enqueue(true);
+        PurchaseCreditMemos.OpenView();
+        PurchaseCreditMemos.GotoRecord(CreditMemoPurchaseHeader);
+        PurchaseCreditMemos.Post.Invoke();
+
+        // [THEN] The order line has "Quantity Received" = 2 and "Quantity Invoiced" = 0.
+        PurchaseLine.Find();
+        Assert.AreEqual(2, PurchaseLine."Quantity Received", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Received")));
+        Assert.AreEqual(0, PurchaseLine."Quantity Invoiced", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Invoiced")));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerReplyFromQueue')]
+    procedure PostCorrectiveCreditMemoFromCardRestoresOrderQtyWhenRestoreQtyEnabled()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        PurchaseCreditMemo: TestPage "Purchase Credit Memo";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661730] Posting a corrective credit memo from the Purchase Credit Memo card restores the quantities on the purchase order.
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(true);
+
+        // [GIVEN] Purchase order with Quantity = 9, received 7 and invoiced 5.
+        CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
+
+        // [GIVEN] Corrective credit memo for the posted invoice, created with the order quantity correction confirmed.
+        LibraryVariableStorage.Enqueue(true);
+        PostPurchaseOrderAndCreateCorrectiveCreditMemo(PurchaseHeader, CreditMemoPurchaseHeader);
+
+        // [WHEN] The credit memo is posted from the Purchase Credit Memo card.
+        LibraryVariableStorage.Enqueue(true);
+        PurchaseCreditMemo.OpenEdit();
+        PurchaseCreditMemo.GotoRecord(CreditMemoPurchaseHeader);
+        PurchaseCreditMemo.Post.Invoke();
+
+        // [THEN] The order line has "Quantity Received" = 2 and "Quantity Invoiced" = 0.
+        PurchaseLine.Find();
+        Assert.AreEqual(2, PurchaseLine."Quantity Received", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Received")));
+        Assert.AreEqual(0, PurchaseLine."Quantity Invoiced", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Invoiced")));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerReplyFromQueue')]
+    procedure PostCorrectiveCreditMemoFromListDoesNotRestoreOrderQtyWhenRestoreQtyDisabled()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        CreditMemoPurchaseHeader: Record "Purchase Header";
+        PurchaseCreditMemos: TestPage "Purchase Credit Memos";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 661730] Posting a corrective credit memo from the Purchase Credit Memos list keeps the order quantities when "Restore Order Qty. on Return" is disabled.
+        Initialize();
+        SetPurchaseRestoreOrderQtyOnReturn(false);
+
+        // [GIVEN] Purchase order with Quantity = 9, received 7 and invoiced 5.
+        CreatePurchaseOrder(PurchaseHeader, PurchaseLine);
+
+        // [GIVEN] Corrective credit memo for the posted invoice.
+        PostPurchaseOrderAndCreateCorrectiveCreditMemo(PurchaseHeader, CreditMemoPurchaseHeader);
+
+        // [WHEN] The credit memo is posted from the Purchase Credit Memos list.
+        LibraryVariableStorage.Enqueue(true);
+        PurchaseCreditMemos.OpenView();
+        PurchaseCreditMemos.GotoRecord(CreditMemoPurchaseHeader);
+        PurchaseCreditMemos.Post.Invoke();
+
+        // [THEN] The order line keeps "Quantity Received" = 7 and "Quantity Invoiced" = 5.
+        PurchaseLine.Find();
+        Assert.AreEqual(7, PurchaseLine."Quantity Received", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Received")));
+        Assert.AreEqual(5, PurchaseLine."Quantity Invoiced", StrSubstNo(CorrectiveCrMemoQtyErr, PurchaseLine.FieldName("Quantity Invoiced")));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Sales/Purch. Correct. Docs");
         LibrarySetupStorage.Restore();
+        LibraryVariableStorage.Clear();
 
         if IsInitialized then
             exit;
@@ -2598,6 +2701,22 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
         PurchaseLine.Validate("Qty. to Receive", 7);
         PurchaseLine.Validate("Qty. to Invoice", 5);
         PurchaseLine.Modify(true);
+    end;
+
+    local procedure PostPurchaseOrderAndCreateCorrectiveCreditMemo(var PurchaseHeader: Record "Purchase Header"; var CreditMemoPurchaseHeader: Record "Purchase Header")
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        CorrectPostedPurchInvoice: Codeunit "Correct Posted Purch. Invoice";
+        InstructionMgt: Codeunit "Instruction Mgt.";
+    begin
+        InstructionMgt.DisableMessageForCurrentUser(InstructionMgt.ShowPostedConfirmationMessageCode());
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        CorrectPostedPurchInvoice.CreateCreditMemoCopyDocument(PurchInvHeader, CreditMemoPurchaseHeader);
+        CreditMemoPurchaseHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
+        CreditMemoPurchaseHeader.Modify(true);
+        // Releasing through the library also sets the document total check that some localizations require for posting.
+        LibraryPurchase.ReleasePurchaseDocument(CreditMemoPurchaseHeader);
+        Commit();
     end;
 
     local procedure CreatePurchaseOrderWithTrackedItem(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")
@@ -3035,6 +3154,12 @@ codeunit 134398 "ERM Sales/Purch. Correct. Docs"
     begin
         LibraryVariableStorage.Enqueue(Question);
         Reply := true;
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmHandlerReplyFromQueue(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := LibraryVariableStorage.DequeueBoolean();
     end;
 }
 

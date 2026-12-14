@@ -2,32 +2,38 @@
   {
     "codeunitId": 134037,
     "codeunitName": "ERM Date Compression GL Budget",
-    "method": "CopyGLBudgetToItselfWithTimeShift"
+    "method": "CopyGLBudgetToItselfWithTimeShift",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134037,
     "codeunitName": "ERM Date Compression GL Budget",
-    "method": "DateCompressionByDay"
+    "method": "DateCompressionByDay",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134037,
     "codeunitName": "ERM Date Compression GL Budget",
-    "method": "DateCompressionByMonth"
+    "method": "DateCompressionByMonth",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134037,
     "codeunitName": "ERM Date Compression GL Budget",
-    "method": "DateCompressionByPeriod"
+    "method": "DateCompressionByPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134037,
     "codeunitName": "ERM Date Compression GL Budget",
-    "method": "DateCompressionByWeek"
+    "method": "DateCompressionByWeek",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134037,
     "codeunitName": "ERM Date Compression GL Budget",
-    "method": "DateCompressionByYear"
+    "method": "DateCompressionByYear",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134043,
@@ -37,37 +43,44 @@
   {
     "codeunitId": 134043,
     "codeunitName": "ERM Additional Currency",
-    "method": "GeneralLineWithCurr"
+    "method": "GeneralLineWithCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134043,
     "codeunitName": "ERM Additional Currency",
-    "method": "GeneralLineWithoutCurr"
+    "method": "GeneralLineWithoutCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134043,
     "codeunitName": "ERM Additional Currency",
-    "method": "PurchaseAdditionalCurrencyAmt"
+    "method": "PurchaseAdditionalCurrencyAmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134043,
     "codeunitName": "ERM Additional Currency",
-    "method": "SalesAdditionalCurrencyAmt"
+    "method": "SalesAdditionalCurrencyAmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134043,
     "codeunitName": "ERM Additional Currency",
-    "method": "SalesInvAdditionalCurr"
+    "method": "SalesInvAdditionalCurr",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134043,
     "codeunitName": "ERM Additional Currency",
-    "method": "SalesInvAdditionalCurrGLAct"
+    "method": "SalesInvAdditionalCurrGLAct",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134043,
     "codeunitName": "ERM Additional Currency",
-    "method": "SalesInvAdditionalCurrWithPmt"
+    "method": "SalesInvAdditionalCurrWithPmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134043,
@@ -77,7 +90,8 @@
   {
     "codeunitId": 134078,
     "codeunitName": "ERM Currency With Ledger Entry",
-    "method": "CreditMemoAndVendorLedgerEntry"
+    "method": "CreditMemoAndVendorLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134078,
@@ -92,7 +106,8 @@
   {
     "codeunitId": 134078,
     "codeunitName": "ERM Currency With Ledger Entry",
-    "method": "InvoiceAndVendorLedgerEntry"
+    "method": "InvoiceAndVendorLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134078,
@@ -102,1157 +117,1388 @@
   {
     "codeunitId": 134078,
     "codeunitName": "ERM Currency With Ledger Entry",
-    "method": "OrderAndVendorLedgerEntry"
+    "method": "OrderAndVendorLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvDiscAmountOnSalesLine"
+    "method": "InvDiscAmountOnSalesLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvDiscAmountOnSalesLineNM"
+    "method": "InvDiscAmountOnSalesLineNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvDiscForPartialPurchOrder"
+    "method": "InvDiscForPartialPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvDiscForPartialSalesOrder"
+    "method": "InvDiscForPartialSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvDiscForPartialSalesOrderNM"
+    "method": "InvDiscForPartialSalesOrderNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvDiscountForPartialPurchOrder"
+    "method": "InvDiscountForPartialPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvoiceDiscForSalesCreditMemo"
+    "method": "InvoiceDiscForSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvoiceDiscForSalesInvoice"
+    "method": "InvoiceDiscForSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvoiceDiscountAmountsOnSalesOrderStatistics"
+    "method": "InvoiceDiscountAmountsOnSalesOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "InvoiceDiscountAmountsOnSalesOrderStatisticsNM"
+    "method": "InvoiceDiscountAmountsOnSalesOrderStatisticsNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "VariousVATAmountsOnSalesOrderStatistics"
+    "method": "VariousVATAmountsOnSalesOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "VariousVATAmountsOnSalesOrderStatisticsNM"
+    "method": "VariousVATAmountsOnSalesOrderStatisticsNM",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134079,
     "codeunitName": "ERM Inv Discount by Currency",
-    "method": "VerifyCostAdjustAmountonSalesOrderStatistics"
+    "method": "VerifyCostAdjustAmountonSalesOrderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "ChangeCurrencyOnCreditMemo"
+    "method": "ChangeCurrencyOnCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "ChangeCurrencyOnQuote"
+    "method": "ChangeCurrencyOnQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "ChangePostingDateOnCreditMemo"
+    "method": "ChangePostingDateOnCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "CheckCurrencyOnVendor"
+    "method": "CheckCurrencyOnVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "ExchRateAdjustmentWithPurchaseInvoice"
+    "method": "ExchRateAdjustmentWithPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "ExchRateAdjustmentWithVendor"
+    "method": "ExchRateAdjustmentWithVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "FlowCurrencyOnCreditMemo"
+    "method": "FlowCurrencyOnCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "FlowCurrencyOnInvoice"
+    "method": "FlowCurrencyOnInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "FlowCurrencyOnOrder"
+    "method": "FlowCurrencyOnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "FlowCurrencyOnQuote"
+    "method": "FlowCurrencyOnQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "ModifyAmountOnCreditMemo"
+    "method": "ModifyAmountOnCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "ModifyAmountOnQuote"
+    "method": "ModifyAmountOnQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "ModifyVendWithCurrencyOnOrder"
+    "method": "ModifyVendWithCurrencyOnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "PostCreditMemoWithCurrency"
+    "method": "PostCreditMemoWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "PostInvoiceWithCurrency"
+    "method": "PostInvoiceWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "PostOderWithCurrency"
+    "method": "PostOderWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "UpdateCurrencyCodeOnGenJournalLine"
+    "method": "UpdateCurrencyCodeOnGenJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "UpdateCurrencyOnCreditMemo"
+    "method": "UpdateCurrencyOnCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "VendorPaymentWithComputerCheck"
+    "method": "VendorPaymentWithComputerCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134086,
     "codeunitName": "ERM Update Currency - Purchase",
-    "method": "VendorPaymentWithManualCheck"
+    "method": "VendorPaymentWithManualCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "CreateAndPostInvoice"
+    "method": "CreateAndPostInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "EntriesAfterExchRateAdjustment"
+    "method": "EntriesAfterExchRateAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ExchRateAdjustmentForBank"
+    "method": "ExchRateAdjustmentForBank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ExchRateAdjustmentInvoice"
+    "method": "ExchRateAdjustmentInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ExchRateAdjustmentOrder"
+    "method": "ExchRateAdjustmentOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "FlowCurrencyOnCreditMemo"
+    "method": "FlowCurrencyOnCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "FlowCurrencyOnInvoice"
+    "method": "FlowCurrencyOnInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "FlowCurrencyOnOrder"
+    "method": "FlowCurrencyOnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "FlowCurrencyOnQuote"
+    "method": "FlowCurrencyOnQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "LossEntryExchRateAdjustment"
+    "method": "LossEntryExchRateAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "LossExchRateAdjustmentForBank"
+    "method": "LossExchRateAdjustmentForBank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyAmountOnInvoice"
+    "method": "ModifyAmountOnInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyCurrencyCreditMemo"
+    "method": "ModifyCurrencyCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyCurrencyCreditMemoHeader"
+    "method": "ModifyCurrencyCreditMemoHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyCurrencyInvoice"
+    "method": "ModifyCurrencyInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyCurrencyInvoiceHeader"
+    "method": "ModifyCurrencyInvoiceHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyCurrencyOrder"
+    "method": "ModifyCurrencyOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyCurrencyOrderHeader"
+    "method": "ModifyCurrencyOrderHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyCurrencyQuote"
+    "method": "ModifyCurrencyQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyCurrencyQuoteHeader"
+    "method": "ModifyCurrencyQuoteHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyCustWithCurrencyOnOrder"
+    "method": "ModifyCustWithCurrencyOnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "ModifyPostingDateOnInvoice"
+    "method": "ModifyPostingDateOnInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "PaymentAfterExchRateAdjustment"
+    "method": "PaymentAfterExchRateAdjustment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "PostCreditMemoWithCurrency"
+    "method": "PostCreditMemoWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "PostInvoiceWithCurrency"
+    "method": "PostInvoiceWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "PostJournalLineWithInvoice"
+    "method": "PostJournalLineWithInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "PostOrderWithCurrency"
+    "method": "PostOrderWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134087,
     "codeunitName": "ERM Update Currency - Sales",
-    "method": "UpdateCurrencyCodeOnGenJournalLine"
+    "method": "UpdateCurrencyCodeOnGenJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134091,
     "codeunitName": "ERM Additional Currency II",
-    "method": "PurchInvoiceWithFCY"
+    "method": "PurchInvoiceWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134091,
     "codeunitName": "ERM Additional Currency II",
-    "method": "PurchInvoiceWithPaymentGeneral"
+    "method": "PurchInvoiceWithPaymentGeneral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134091,
     "codeunitName": "ERM Additional Currency II",
-    "method": "PurchInvoiceWithPaymentGeneralAndRealizedGain"
+    "method": "PurchInvoiceWithPaymentGeneralAndRealizedGain",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134091,
     "codeunitName": "ERM Additional Currency II",
-    "method": "PurchInvoiceWithPaymentGeneralAndRealizedLoss"
+    "method": "PurchInvoiceWithPaymentGeneralAndRealizedLoss",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134091,
     "codeunitName": "ERM Additional Currency II",
-    "method": "SalesInvoiceWithFCY"
+    "method": "SalesInvoiceWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134091,
     "codeunitName": "ERM Additional Currency II",
-    "method": "SalesInvoiceWithPaymentGeneral"
+    "method": "SalesInvoiceWithPaymentGeneral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134091,
     "codeunitName": "ERM Additional Currency II",
-    "method": "SalesInvoiceWithPaymentGeneralAndRealizedGain"
+    "method": "SalesInvoiceWithPaymentGeneralAndRealizedGain",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134091,
     "codeunitName": "ERM Additional Currency II",
-    "method": "SalesInvoiceWithPaymentGeneralAndRealizedLoss"
+    "method": "SalesInvoiceWithPaymentGeneralAndRealizedLoss",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134091,
     "codeunitName": "ERM Additional Currency II",
-    "method": "ServiceInvoiceWithPmtBalAccountNo"
+    "method": "ServiceInvoiceWithPmtBalAccountNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134229,
     "codeunitName": "ERM Analysis View",
-    "method": "CheckUpdateOnPostingForGL"
+    "method": "CheckUpdateOnPostingForGL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134236,
     "codeunitName": "ERM Analysis View Excel Export",
-    "method": "AnalysisViewDataSheetColumnCaptions"
+    "method": "AnalysisViewDataSheetColumnCaptions",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134375,
     "codeunitName": "ERM Reminders With Min Amount",
-    "method": "ReminderAboveMinimumAmount"
+    "method": "ReminderAboveMinimumAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134375,
     "codeunitName": "ERM Reminders With Min Amount",
-    "method": "ReminderAboveMinimumAmountFCY"
+    "method": "ReminderAboveMinimumAmountFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134375,
     "codeunitName": "ERM Reminders With Min Amount",
-    "method": "ReminderBelowMinimumAmount"
+    "method": "ReminderBelowMinimumAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134375,
     "codeunitName": "ERM Reminders With Min Amount",
-    "method": "ReminderBelowMinimumAmountFCY"
+    "method": "ReminderBelowMinimumAmountFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134375,
     "codeunitName": "ERM Reminders With Min Amount",
-    "method": "ReminderOnMinimumAmount"
+    "method": "ReminderOnMinimumAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134375,
     "codeunitName": "ERM Reminders With Min Amount",
-    "method": "ReminderWithEarlierDueDate"
+    "method": "ReminderWithEarlierDueDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderAfterGracePeriod"
+    "method": "ReminderAfterGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderAfterSecondGracePeriod"
+    "method": "ReminderAfterSecondGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderAfterThirdGracePeriod"
+    "method": "ReminderAfterThirdGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderBeforeGracePeriod"
+    "method": "ReminderBeforeGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderBothGracePeriod"
+    "method": "ReminderBothGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderForMultipleInvoices"
+    "method": "ReminderForMultipleInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderLineCheck"
+    "method": "ReminderLineCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderNegativeAmount"
+    "method": "ReminderNegativeAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderNotOverdue"
+    "method": "ReminderNotOverdue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderOnDueDatSecGracePeriod"
+    "method": "ReminderOnDueDatSecGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderOnFirstGracePeriod"
+    "method": "ReminderOnFirstGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderOnFirstReminderDueDate"
+    "method": "ReminderOnFirstReminderDueDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderOnGracePeriod"
+    "method": "ReminderOnGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderOnGracePeriodDueDate"
+    "method": "ReminderOnGracePeriodDueDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderOnSecondGracePeriod"
+    "method": "ReminderOnSecondGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderOnThirdGracePeriod"
+    "method": "ReminderOnThirdGracePeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderWhenOneInvoiceGraceExpiredOneInvoiceGraceNotExpired"
+    "method": "ReminderWhenOneInvoiceGraceExpiredOneInvoiceGraceNotExpired",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderWhenTwoInvoicesGraceExpired"
+    "method": "ReminderWhenTwoInvoicesGraceExpired",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderWithGracePeriodBoardDate"
+    "method": "ReminderWithGracePeriodBoardDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderWithGracePeriodNotDue"
+    "method": "ReminderWithGracePeriodNotDue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderWithGracePeriodOverdue"
+    "method": "ReminderWithGracePeriodOverdue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderWithGRacePeriodPaymentOrRefund"
+    "method": "ReminderWithGRacePeriodPaymentOrRefund",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderWithOverdueEntriesNo"
+    "method": "ReminderWithOverdueEntriesNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "ReminderWithOverdueEntriesYes"
+    "method": "ReminderWithOverdueEntriesYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134376,
     "codeunitName": "ERM Reminders - Grace Period",
-    "method": "TwoRemLinesWithDiffLevelAfterTwoIssuedReminders"
+    "method": "TwoRemLinesWithDiffLevelAfterTwoIssuedReminders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostAndPrintInvoices_OneJobQueue"
+    "method": "BatchPostAndPrintInvoices_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostCreditMemos_OneJobQueue"
+    "method": "BatchPostCreditMemos_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostInvoices_OneJobQueue"
+    "method": "BatchPostInvoices_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostInvoicesOneWithErrorBeforePosting_OneJobQueue"
+    "method": "BatchPostInvoicesOneWithErrorBeforePosting_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostInvoicesOneWithErrorWhilePosting_OneJobQueue"
+    "method": "BatchPostInvoicesOneWithErrorWhilePosting_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostInvoicesWithAnalysisView"
+    "method": "BatchPostInvoicesWithAnalysisView",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostInvoicesWithEmptyJobQueueCategoryCode_OneJobQueue"
+    "method": "BatchPostInvoicesWithEmptyJobQueueCategoryCode_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostOrders_OneJobQueue"
+    "method": "BatchPostOrders_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostRetrySalesOrderWithJobQueueAndZeroQuantity"
+    "method": "BatchPostRetrySalesOrderWithJobQueueAndZeroQuantity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostReturnOrders_OneJobQueue"
+    "method": "BatchPostReturnOrders_OneJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSaleInvoiceWithReplacePostingDateAndCurrencyCode"
+    "method": "BatchPostSaleInvoiceWithReplacePostingDateAndCurrencyCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSaleOrderCompleteShipmentWithReplacePostingDateAndCurrencyCode"
+    "method": "BatchPostSaleOrderCompleteShipmentWithReplacePostingDateAndCurrencyCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesCrMemo"
+    "method": "BatchPostSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesCrMemoCalcInvDisc"
+    "method": "BatchPostSalesCrMemoCalcInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesCrMemoDiffPostingDate"
+    "method": "BatchPostSalesCrMemoDiffPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesCrMemos"
+    "method": "BatchPostSalesCrMemos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesCrMemosWithApprovals"
+    "method": "BatchPostSalesCrMemosWithApprovals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoice"
+    "method": "BatchPostSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoiceCalcInvDisc"
+    "method": "BatchPostSalesInvoiceCalcInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoiceCalcInvDiscAndReplacePostingDate"
+    "method": "BatchPostSalesInvoiceCalcInvDiscAndReplacePostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoiceCalcInvDiscAndReplacePostingDateJobQueue"
+    "method": "BatchPostSalesInvoiceCalcInvDiscAndReplacePostingDateJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoiceDiffPostingDate"
+    "method": "BatchPostSalesInvoiceDiffPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoices"
+    "method": "BatchPostSalesInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoicesWithApprovals"
+    "method": "BatchPostSalesInvoicesWithApprovals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoiceWithConcurrentBatch"
+    "method": "BatchPostSalesInvoiceWithConcurrentBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoiceWithVATDifference"
+    "method": "BatchPostSalesInvoiceWithVATDifference",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoiceWithVATDifferenceAndPriceInclVAT"
+    "method": "BatchPostSalesInvoiceWithVATDifferenceAndPriceInclVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoiceWithVATDifferenceAndPriceInclVATNonModal"
+    "method": "BatchPostSalesInvoiceWithVATDifferenceAndPriceInclVATNonModal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesInvoiceWithVATDifferenceNonModal"
+    "method": "BatchPostSalesInvoiceWithVATDifferenceNonModal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesOrderForICPartner"
+    "method": "BatchPostSalesOrderForICPartner",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesOrderReplacePostingDate"
+    "method": "BatchPostSalesOrderReplacePostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesOrdersWithApprovals"
+    "method": "BatchPostSalesOrdersWithApprovals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesOrderWithInvoiceDiscountAndJobQueue"
+    "method": "BatchPostSalesOrderWithInvoiceDiscountAndJobQueue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "BatchPostSalesReturnOrdersWithApprovals"
+    "method": "BatchPostSalesReturnOrdersWithApprovals",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "PrintBatchPostSalesInvoices"
+    "method": "PrintBatchPostSalesInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "PrintBatchPostSalesInvoicesBackground"
+    "method": "PrintBatchPostSalesInvoicesBackground",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "VerifySalesOrderStatusBatchPostSaleOrderWithReplacePostingDateAndCurrencyCode"
+    "method": "VerifySalesOrderStatusBatchPostSaleOrderWithReplacePostingDateAndCurrencyCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "VerifySalesOrderStatusBatchPostSaleOrderWithReplacePostingDateAndCurrencyCodeandWithoutShipment"
+    "method": "VerifySalesOrderStatusBatchPostSaleOrderWithReplacePostingDateAndCurrencyCodeandWithoutShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134443,
     "codeunitName": "Acc. Schedule Creation Test",
-    "method": "AccountSchedulesForReporting"
+    "method": "AccountSchedulesForReporting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134880,
     "codeunitName": "ERM Exch. Rate Adjmt. Customer",
-    "method": "AdjustExchRateAfterApplyingCustomerEntries"
+    "method": "AdjustExchRateAfterApplyingCustomerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134880,
     "codeunitName": "ERM Exch. Rate Adjmt. Customer",
-    "method": "AdjustExchRateAfterApplyingVendorEntries"
+    "method": "AdjustExchRateAfterApplyingVendorEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134880,
     "codeunitName": "ERM Exch. Rate Adjmt. Customer",
-    "method": "ApplyCustomerEntriesWithDiffExchangeRates"
+    "method": "ApplyCustomerEntriesWithDiffExchangeRates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134880,
     "codeunitName": "ERM Exch. Rate Adjmt. Customer",
-    "method": "ApplyVendorEntriesWithDiffExchangeRates"
+    "method": "ApplyVendorEntriesWithDiffExchangeRates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134880,
     "codeunitName": "ERM Exch. Rate Adjmt. Customer",
-    "method": "PurchaseInvoiceAndPaymentWithDiffExchangeRates"
+    "method": "PurchaseInvoiceAndPaymentWithDiffExchangeRates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134880,
     "codeunitName": "ERM Exch. Rate Adjmt. Customer",
-    "method": "SalesInvoiceAndPaymentWithDiffExchangeRates"
+    "method": "SalesInvoiceAndPaymentWithDiffExchangeRates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134883,
     "codeunitName": "ERM Exch. Rate Adjustment",
-    "method": "AdjustExchRateACYStartDate"
+    "method": "AdjustExchRateACYStartDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134883,
     "codeunitName": "ERM Exch. Rate Adjustment",
-    "method": "ExchRateAdjmtRegisterSyncWithLedgerEntries"
+    "method": "ExchRateAdjmtRegisterSyncWithLedgerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "GenJournalPurchaseNormalVATFCY"
+    "method": "GenJournalPurchaseNormalVATFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "GenJournalPurchaseNormalVATLCY"
+    "method": "GenJournalPurchaseNormalVATLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "GenJournalSalesNormalVATFCY"
+    "method": "GenJournalSalesNormalVATFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "GenJournalSalesNormalVATLCY"
+    "method": "GenJournalSalesNormalVATLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceFullVATFCY"
+    "method": "PurchaseInvoiceFullVATFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceFullVATLCY"
+    "method": "PurchaseInvoiceFullVATLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceNormalVATFCY"
+    "method": "PurchaseInvoiceNormalVATFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceNormalVATFCYDeferral"
+    "method": "PurchaseInvoiceNormalVATFCYDeferral",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceNormalVATFCYPaymentGain"
+    "method": "PurchaseInvoiceNormalVATFCYPaymentGain",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceNormalVATFCYPaymentLoss"
+    "method": "PurchaseInvoiceNormalVATFCYPaymentLoss",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceNormalVATLCY"
+    "method": "PurchaseInvoiceNormalVATLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceReverseChargeVATFCY"
+    "method": "PurchaseInvoiceReverseChargeVATFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceReverseChargeVATLCY"
+    "method": "PurchaseInvoiceReverseChargeVATLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceSourceCurrencyRoundingPrecision"
+    "method": "PurchaseInvoiceSourceCurrencyRoundingPrecision",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "PurchaseInvoiceWithChangedCurrencyFactor"
+    "method": "PurchaseInvoiceWithChangedCurrencyFactor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "SalesInvoiceFullVATFCY"
+    "method": "SalesInvoiceFullVATFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "SalesInvoiceFullVATLCY"
+    "method": "SalesInvoiceFullVATLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "SalesInvoiceNormalVATFCY"
+    "method": "SalesInvoiceNormalVATFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "SalesInvoiceNormalVATLCY"
+    "method": "SalesInvoiceNormalVATLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "SalesInvoiceReverseChargeVATFCY"
+    "method": "SalesInvoiceReverseChargeVATFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "SalesInvoiceReverseChargeVATLCY"
+    "method": "SalesInvoiceReverseChargeVATLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134897,
     "codeunitName": "ERM Source Currency",
-    "method": "SalesInvoiceWithChangedCurrencyFactor"
+    "method": "SalesInvoiceWithChangedCurrencyFactor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "ArchiveDropShipmentPurchOrder"
+    "method": "ArchiveDropShipmentPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "ArchivePostedPurchaseOrder"
+    "method": "ArchivePostedPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "ArchivePostedSalesOrder"
+    "method": "ArchivePostedSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "BatchPostPurchaseOrdersWithEmptyCategoryCode"
+    "method": "BatchPostPurchaseOrdersWithEmptyCategoryCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "BatchPostPurchOrdeRepDocDate"
+    "method": "BatchPostPurchOrdeRepDocDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "BatchPostPurchOrderInvDisc"
+    "method": "BatchPostPurchOrderInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "BatchPostPurchOrderInvoice"
+    "method": "BatchPostPurchOrderInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "BatchPostPurchOrderPostDate"
+    "method": "BatchPostPurchOrderPostDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "BatchPostPurchOrderRepPostDate"
+    "method": "BatchPostPurchOrderRepPostDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "BatchPostSalesOrderWithChangedDefaultBankAccountCode"
+    "method": "BatchPostSalesOrderWithChangedDefaultBankAccountCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "ChangeBuyFromVendorNoOnPurchOrderWhenDropShipmentSalesOrderIsPosted"
+    "method": "ChangeBuyFromVendorNoOnPurchOrderWhenDropShipmentSalesOrderIsPosted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "CopyDocumentOnPurchOrder"
+    "method": "CopyDocumentOnPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "CopyDocumentOnSalesOrder"
+    "method": "CopyDocumentOnSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "CreateFinanceChargeMemo"
+    "method": "CreateFinanceChargeMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DeleteAssemblyOrderAutomaticallyAfterRunningDeleteInvoicedSalesOrders"
+    "method": "DeleteAssemblyOrderAutomaticallyAfterRunningDeleteInvoicedSalesOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DeleteInvdBlanketPurchaseOrder"
+    "method": "DeleteInvdBlanketPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DeleteInvdBlanketSalesOrder"
+    "method": "DeleteInvdBlanketSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DeleteInvoicedSalesOrder"
+    "method": "DeleteInvoicedSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DeletePurchaseOrderAfterRunningDeleteInvoicedSalesOrders"
+    "method": "DeletePurchaseOrderAfterRunningDeleteInvoicedSalesOrders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DeleteSalesOrderAfterGetShipmentLines"
+    "method": "DeleteSalesOrderAfterGetShipmentLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DropShipmentCopyLinksOnPostingReceiptShipment"
+    "method": "DropShipmentCopyLinksOnPostingReceiptShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DropShipmentPurchaseOrderApprovalNotRequiredWhenPurchaseOrderReleased"
+    "method": "DropShipmentPurchaseOrderApprovalNotRequiredWhenPurchaseOrderReleased",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DropShipmentPurchaseOrderApprovalRequiredToPostSalesOrder"
+    "method": "DropShipmentPurchaseOrderApprovalRequiredToPostSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DropShipmentSalesOrderApprovalNotRequiredWhenSalesOrderReleased"
+    "method": "DropShipmentSalesOrderApprovalNotRequiredWhenSalesOrderReleased",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DropShipmentSalesOrderApprovalRequiredToPostPurchaseOrderReceipt"
+    "method": "DropShipmentSalesOrderApprovalRequiredToPostPurchaseOrderReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DropShipmentSalesOrderPartialPost"
+    "method": "DropShipmentSalesOrderPartialPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "DropShipmentWithShipToCodeAndSalesOrderPost"
+    "method": "DropShipmentWithShipToCodeAndSalesOrderPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "NoArchiveOfUnpostedPurchOrder"
+    "method": "NoArchiveOfUnpostedPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "NoArchiveOfUnpostedSalesOrder"
+    "method": "NoArchiveOfUnpostedSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "PostInventoryPickWithOtherDateWhenSalesOrderIsApproved"
+    "method": "PostInventoryPickWithOtherDateWhenSalesOrderIsApproved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "PostInventoryPutAwayWithOtherDateWhenPurchaseOrderIsApproved"
+    "method": "PostInventoryPutAwayWithOtherDateWhenPurchaseOrderIsApproved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "PostWhseReceiptWithOtherDateWhenPurchaseOrderIsApproved"
+    "method": "PostWhseReceiptWithOtherDateWhenPurchaseOrderIsApproved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "PostWhseReceiptWithOtherDateWhenSalesRetOrderIsApproved"
+    "method": "PostWhseReceiptWithOtherDateWhenSalesRetOrderIsApproved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "PostWhseShipWithOtherDateWhenPurchaseReturnOrderIsApproved"
+    "method": "PostWhseShipWithOtherDateWhenPurchaseReturnOrderIsApproved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "PostWhseShipWithOtherDateWhenSalesOrderIsApproved"
+    "method": "PostWhseShipWithOtherDateWhenSalesOrderIsApproved",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "SuggestFinanceChargeMemo"
+    "method": "SuggestFinanceChargeMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134904,
     "codeunitName": "ERM Reminder For Additinal Fee",
-    "method": "DimensionsInGeneralLedgerEntriesWhenDimensionsModifiedInReminderBeforeIssuing"
+    "method": "DimensionsInGeneralLedgerEntriesWhenDimensionsModifiedInReminderBeforeIssuing",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134904,
     "codeunitName": "ERM Reminder For Additinal Fee",
-    "method": "IssuedReminderAdditionalFeeLineDimensionCombine"
+    "method": "IssuedReminderAdditionalFeeLineDimensionCombine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134904,
     "codeunitName": "ERM Reminder For Additinal Fee",
-    "method": "IssuedReminderAdditionalFeeLineShortcutDimension"
+    "method": "IssuedReminderAdditionalFeeLineShortcutDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134904,
     "codeunitName": "ERM Reminder For Additinal Fee",
-    "method": "ReminderWithAdditionalFee"
+    "method": "ReminderWithAdditionalFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134904,
     "codeunitName": "ERM Reminder For Additinal Fee",
-    "method": "ReminderWithRounding"
+    "method": "ReminderWithRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "CreateReminderForCustomerLedgerEntriesWithDifferentLevelWhenUseHeaderLevelTrue"
+    "method": "CreateReminderForCustomerLedgerEntriesWithDifferentLevelWhenUseHeaderLevelTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "CreateReminderForMultipleCustomerLedgerEntriesWithCalculateInterestEnabledAndFinanceChargeInterestRate"
+    "method": "CreateReminderForMultipleCustomerLedgerEntriesWithCalculateInterestEnabledAndFinanceChargeInterestRate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "CreateSalesInvoiceAndReminder"
+    "method": "CreateSalesInvoiceAndReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "CustomerCreateReminderCheckAutoInsertReminderNo"
+    "method": "CustomerCreateReminderCheckAutoInsertReminderNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "ManualReminderMultipleInvoices"
+    "method": "ManualReminderMultipleInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "ReminderLevelInReminderFinChargeEntry"
+    "method": "ReminderLevelInReminderFinChargeEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "ReminderWithFCY"
+    "method": "ReminderWithFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "ReminderWithLCY"
+    "method": "ReminderWithLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "TestIfReminderCanBeIssuedAfterCancellation"
+    "method": "TestIfReminderCanBeIssuedAfterCancellation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "UpdateReminderText"
+    "method": "UpdateReminderText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "VerifyDueDateAfterUpdateDueDateInCustLedgerEntry"
+    "method": "VerifyDueDateAfterUpdateDueDateInCustLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "VerifyDueDateInReminderFinChargeEntryAfterUpdateDueDateInCustLedgerEntry"
+    "method": "VerifyDueDateInReminderFinChargeEntryAfterUpdateDueDateInCustLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "VerifyEmailOnReminderPageWhenCustomerHasNoContacts"
+    "method": "VerifyEmailOnReminderPageWhenCustomerHasNoContacts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134906,
     "codeunitName": "ERM Finance Charge Memo Text",
-    "method": "FinanceChargeMemoDescription"
+    "method": "FinanceChargeMemoDescription",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134906,
     "codeunitName": "ERM Finance Charge Memo Text",
-    "method": "FinanceChargeMemoFromRefund"
+    "method": "FinanceChargeMemoFromRefund",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134906,
     "codeunitName": "ERM Finance Charge Memo Text",
-    "method": "IssueAndCancelFinChargeMemoWithInvRoundingAndWithoutAdditionalFeePosting"
+    "method": "IssueAndCancelFinChargeMemoWithInvRoundingAndWithoutAdditionalFeePosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134906,
     "codeunitName": "ERM Finance Charge Memo Text",
-    "method": "IssuedFinanceChargeMemo"
+    "method": "IssuedFinanceChargeMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
@@ -1262,72 +1508,86 @@
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "CreateInvoiceAndModifyReminder"
+    "method": "CreateInvoiceAndModifyReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "CreateInvoiceAndReminder"
+    "method": "CreateInvoiceAndReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "CreateRemindersWhenLastIssuedReminderLevelIsSpecifiedNotStartingFromZero"
+    "method": "CreateRemindersWhenLastIssuedReminderLevelIsSpecifiedNotStartingFromZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "CreateRemindersWhenLastIssuedReminderLevelIsSpecifiedStartingFromZero"
+    "method": "CreateRemindersWhenLastIssuedReminderLevelIsSpecifiedStartingFromZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "IssueReminderForMultipleInvoicesWithDifferentReminderLevels"
+    "method": "IssueReminderForMultipleInvoicesWithDifferentReminderLevels",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "MakeReminderWithDueDateFilter"
+    "method": "MakeReminderWithDueDateFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "SuggestReminderLinesOutOfGracePeriodOverduesOnlyFalse"
+    "method": "SuggestReminderLinesOutOfGracePeriodOverduesOnlyFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "SuggestReminderLinesOutOfGracePeriodOverduesOnlyTrue"
+    "method": "SuggestReminderLinesOutOfGracePeriodOverduesOnlyTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "SuggestReminderLinesWithCorrectCalculationReminderLevel"
+    "method": "SuggestReminderLinesWithCorrectCalculationReminderLevel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134907,
     "codeunitName": "ERM Invoice and Reminder",
-    "method": "TestReminderReportCalculateAmountCorrectly"
+    "method": "TestReminderReportCalculateAmountCorrectly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "BatchCancelFinChargeMemos"
+    "method": "BatchCancelFinChargeMemos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "BatchCancelFinChargeMemosShowErrors"
+    "method": "BatchCancelFinChargeMemosShowErrors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "BatchCancelReminders"
+    "method": "BatchCancelReminders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "BatchCancelRemindersShowErrors"
+    "method": "BatchCancelRemindersShowErrors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
@@ -1337,7 +1597,8 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelAlreadyCancelledReminder"
+    "method": "CancelAlreadyCancelledReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
@@ -1367,17 +1628,20 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelIssuedReminderCancelsCorrectAmount"
+    "method": "CancelIssuedReminderCancelsCorrectAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelIssuedReminderMultipleTimesWithInterestAmount"
+    "method": "CancelIssuedReminderMultipleTimesWithInterestAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelIssuedReminderWithInterestAmount"
+    "method": "CancelIssuedReminderWithInterestAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
@@ -1387,42 +1651,50 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelMultilevelReminderLastLevel"
+    "method": "CancelMultilevelReminderLastLevel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelReminderDontUseSameDocumentNo"
+    "method": "CancelReminderDontUseSameDocumentNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelReminderNoGLPosting"
+    "method": "CancelReminderNoGLPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelReminderSunshine"
+    "method": "CancelReminderSunshine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelReminderUseNewPostingDate"
+    "method": "CancelReminderUseNewPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelReminderWhenCustLedgerEntryAlreadyApplied"
+    "method": "CancelReminderWhenCustLedgerEntryAlreadyApplied",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelReminderWithPostLineFee"
+    "method": "CancelReminderWithPostLineFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelReminderWithPostLineFeeSeveralInvoices"
+    "method": "CancelReminderWithPostLineFeeSeveralInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
@@ -1432,17 +1704,20 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CreateReminderAfterCancel"
+    "method": "CreateReminderAfterCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "DeleteFinChargeCommentLineAfterIssueFinCharge"
+    "method": "DeleteFinChargeCommentLineAfterIssueFinCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "DeleteReminderCommentLineAfterIssueReminder"
+    "method": "DeleteReminderCommentLineAfterIssueReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
@@ -1457,247 +1732,296 @@
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "DocumentEntriesForIssuedReminderInFCY"
+    "method": "DocumentEntriesForIssuedReminderInFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "DocumentEntriesForIssuedReminderInLCY"
+    "method": "DocumentEntriesForIssuedReminderInLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "NoSeriesOfIssuedFinChargeMemo"
+    "method": "NoSeriesOfIssuedFinChargeMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "NotDueReminderLineNotChangesLastIssuedReminderLevel"
+    "method": "NotDueReminderLineNotChangesLastIssuedReminderLevel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "ReminderWithCurrencyRounding"
+    "method": "ReminderWithCurrencyRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134910,
     "codeunitName": "ERM Suggest Reminder",
-    "method": "NoReminderLinesBeforeDueDate"
+    "method": "NoReminderLinesBeforeDueDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134910,
     "codeunitName": "ERM Suggest Reminder",
-    "method": "SuggestReminderforCustomer"
+    "method": "SuggestReminderforCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134910,
     "codeunitName": "ERM Suggest Reminder",
-    "method": "SuggestReminderLinesForMultipleReminders"
+    "method": "SuggestReminderLinesForMultipleReminders",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134910,
     "codeunitName": "ERM Suggest Reminder",
-    "method": "SuggestReminderWithBlankDefaultVATProdPostGrpAndCalcInterest"
+    "method": "SuggestReminderWithBlankDefaultVATProdPostGrpAndCalcInterest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134910,
     "codeunitName": "ERM Suggest Reminder",
-    "method": "SuggestReminderWithBlankDefaultVATProdPostGrpAndNoCalcInterest"
+    "method": "SuggestReminderWithBlankDefaultVATProdPostGrpAndNoCalcInterest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134911,
     "codeunitName": "ERM Create Finance Charge Memo",
-    "method": "FinChargeMemoWithCurrency"
+    "method": "FinChargeMemoWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134911,
     "codeunitName": "ERM Create Finance Charge Memo",
-    "method": "FinChargeMemoWithOutCurrency"
+    "method": "FinChargeMemoWithOutCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134911,
     "codeunitName": "ERM Create Finance Charge Memo",
-    "method": "SuggestFinanceChargeMemoWithCurrencies"
+    "method": "SuggestFinanceChargeMemoWithCurrencies",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134919,
     "codeunitName": "ERM Batch Job II",
-    "method": "IsCorrectNumbersOfJobLedjerEntries"
+    "method": "IsCorrectNumbersOfJobLedjerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134919,
     "codeunitName": "ERM Batch Job II",
-    "method": "POHavingPurchLineWithJobPlanningLineNoIsReceivedAndInvoiced"
+    "method": "POHavingPurchLineWithJobPlanningLineNoIsReceivedAndInvoiced",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134922,
     "codeunitName": "ERM Budget",
-    "method": "BudgetEntriesPageGetFirstBusUnitCodeLength"
+    "method": "BudgetEntriesPageGetFirstBusUnitCodeLength",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134922,
     "codeunitName": "ERM Budget",
-    "method": "GLBudgetEntriesLookupBudgetDimension1"
+    "method": "GLBudgetEntriesLookupBudgetDimension1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134922,
     "codeunitName": "ERM Budget",
-    "method": "GLBudgetEntriesLookupBudgetDimension2"
+    "method": "GLBudgetEntriesLookupBudgetDimension2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134922,
     "codeunitName": "ERM Budget",
-    "method": "GLBudgetEntriesLookupBudgetDimension3"
+    "method": "GLBudgetEntriesLookupBudgetDimension3",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134922,
     "codeunitName": "ERM Budget",
-    "method": "GLBudgetEntriesLookupBudgetDimension4"
+    "method": "GLBudgetEntriesLookupBudgetDimension4",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134922,
     "codeunitName": "ERM Budget",
-    "method": "InsertBudgetedSalesAmountOnSalesBudgetOverviewMatrixWithRoundingFactor"
+    "method": "InsertBudgetedSalesAmountOnSalesBudgetOverviewMatrixWithRoundingFactor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134923,
     "codeunitName": "ERM Finance Performance",
-    "method": "LinesInstructionMgt_SalesCheckAllLinesHaveQuantityAssigned"
+    "method": "LinesInstructionMgt_SalesCheckAllLinesHaveQuantityAssigned",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134923,
     "codeunitName": "ERM Finance Performance",
-    "method": "TestStandardSalesInvoiceReportBlankOrderNoPerformance"
+    "method": "TestStandardSalesInvoiceReportBlankOrderNoPerformance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134924,
     "codeunitName": "ERM Cues",
-    "method": "CompletelyReservedFromStockActivitiesCue"
+    "method": "CompletelyReservedFromStockActivitiesCue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134924,
     "codeunitName": "ERM Cues",
-    "method": "CompletelyReservedFromStockSalesCue"
+    "method": "CompletelyReservedFromStockSalesCue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134924,
     "codeunitName": "ERM Cues",
-    "method": "DelayedOrdersCountOnSalesCue"
+    "method": "DelayedOrdersCountOnSalesCue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134924,
     "codeunitName": "ERM Cues",
-    "method": "ReservedFromStockActivitiesCueWithNonInventoryItem"
+    "method": "ReservedFromStockActivitiesCueWithNonInventoryItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "SendIssuedReminderByEmailAndEntryCreatedInEmailRelatedRecords"
+    "method": "SendIssuedReminderByEmailAndEntryCreatedInEmailRelatedRecords",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestCreateReminderAutomationCreatesEntries"
+    "method": "TestCreateReminderAutomationCreatesEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestCreateReminderAutomationCreatesEntriesForMultipleCustomers"
+    "method": "TestCreateReminderAutomationCreatesEntriesForMultipleCustomers",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestCreateReminderAutomationDoesNotCreateEntries"
+    "method": "TestCreateReminderAutomationDoesNotCreateEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestCreateReminderAutomationExcludesEntriesFromOtherPaymentTerms"
+    "method": "TestCreateReminderAutomationExcludesEntriesFromOtherPaymentTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestCreateReminderAutomationRunTwice"
+    "method": "TestCreateReminderAutomationRunTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestCreateRemindersAutomationIsAbleToCreateMissingRemindersAfterBeingStoppedByError"
+    "method": "TestCreateRemindersAutomationIsAbleToCreateMissingRemindersAfterBeingStoppedByError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestIssueReminderAutomation"
+    "method": "TestIssueReminderAutomation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestIssueReminderAutomationExcludesEntriesFromOtherPaymentTerms"
+    "method": "TestIssueReminderAutomationExcludesEntriesFromOtherPaymentTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestIssueReminderAutomationMultipleCustomers"
+    "method": "TestIssueReminderAutomationMultipleCustomers",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestIssueReminderAutomationRunTwice"
+    "method": "TestIssueReminderAutomationRunTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestSendReminderAutomation"
+    "method": "TestSendReminderAutomation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestSendReminderAutomationExcludesEntriesFromOtherPaymentTerms"
+    "method": "TestSendReminderAutomationExcludesEntriesFromOtherPaymentTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestSendReminderAutomationMultipleCustomers"
+    "method": "TestSendReminderAutomationMultipleCustomers",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestSendReminderAutomationRunTwice"
+    "method": "TestSendReminderAutomationRunTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestSendReminderAutomationWithInvoiceAttachmentsNoDuplicates"
+    "method": "TestSendReminderAutomationWithInvoiceAttachmentsNoDuplicates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134979,
     "codeunitName": "Reminder Automation Tests",
-    "method": "TestSendReminderByEmailWithAttachment"
+    "method": "TestSendReminderByEmailWithAttachment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "CheckAdjustExchangeRatesReport"
+    "method": "CheckAdjustExchangeRatesReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "CompanyLogoOnlyInFirstRowRemindersReport"
+    "method": "CompanyLogoOnlyInFirstRowRemindersReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "InterestAmountOnIssuedReminderStatistics"
+    "method": "InterestAmountOnIssuedReminderStatistics",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "InterestAmountOnReminderReport"
+    "method": "InterestAmountOnReminderReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "InterestAmountOnreminderReportForNormalVAT"
+    "method": "InterestAmountOnreminderReportForNormalVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134986,
@@ -1707,107 +2031,128 @@
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "InterestAmountOnTestReminderReport"
+    "method": "InterestAmountOnTestReminderReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "InterestAmountOnTestReminderReportForNormalVAT"
+    "method": "InterestAmountOnTestReminderReportForNormalVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "PreviewPostDisabledInExchRateAdjustmentReport"
+    "method": "PreviewPostDisabledInExchRateAdjustmentReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134986,
     "codeunitName": "ERM Financial Reports II",
-    "method": "VATReconciliationShowsDifferentAmountsForSamePostingDateAndDocumentNo"
+    "method": "VATReconciliationShowsDifferentAmountsForSamePostingDateAndDocumentNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "AmountInFCYOnDocumentEntriesReport"
+    "method": "AmountInFCYOnDocumentEntriesReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "AmountInLCYOnDocumentEntriesReport"
+    "method": "AmountInLCYOnDocumentEntriesReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "AmountTextOnCheckPreview"
+    "method": "AmountTextOnCheckPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "AmountTextOnCheckPreviewWithCurrency"
+    "method": "AmountTextOnCheckPreviewWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "BalCompPrevYear1000000Rounding"
+    "method": "BalCompPrevYear1000000Rounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "BalCompPrevYear1000Rounding"
+    "method": "BalCompPrevYear1000Rounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "BalCompPrevYear1Rounding"
+    "method": "BalCompPrevYear1Rounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "BalCompPrevYearNoneRounding"
+    "method": "BalCompPrevYearNoneRounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "BalCompPrevYearNoOption"
+    "method": "BalCompPrevYearNoOption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "CheckBankAccountStatementReport"
+    "method": "CheckBankAccountStatementReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "CustomerCheckForPaymentExceedingSumOfMaxIterationsInvoices"
+    "method": "CustomerCheckForPaymentExceedingSumOfMaxIterationsInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "ForeignCurrencyBalance"
+    "method": "ForeignCurrencyBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "OnAfterGetRecordGenJnlLineCustPaymentJnlPreCheck"
+    "method": "OnAfterGetRecordGenJnlLineCustPaymentJnlPreCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "OnAfterGetRecordGenJnlLineCustPaymtToleranceJnlPreChk"
+    "method": "OnAfterGetRecordGenJnlLineCustPaymtToleranceJnlPreChk",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "OnAfterGetRecordGenJnlLineVendPaymentJnlPreCheck"
+    "method": "OnAfterGetRecordGenJnlLineVendPaymentJnlPreCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "OnAfterGetRecordGenJnlLineVendPaymtToleranceJnlPreChk"
+    "method": "OnAfterGetRecordGenJnlLineVendPaymtToleranceJnlPreChk",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "PrintVendCheckForAmountLessThanAppliedAmountSum"
+    "method": "PrintVendCheckForAmountLessThanAppliedAmountSum",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
@@ -1832,72 +2177,86 @@
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "PrintVendorPrePaymentJournal_SameDocumentNoAndOneVendor_WithoutApplications"
+    "method": "PrintVendorPrePaymentJournal_SameDocumentNoAndOneVendor_WithoutApplications",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "PrintVendorPrePaymentJournal_SameDocumentNoAndTwoVendors_WithApplications"
+    "method": "PrintVendorPrePaymentJournal_SameDocumentNoAndTwoVendors_WithApplications",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "PrintVendorPrePaymentJournalTwoPurchaseInvoiceandCrMemoWithSameVendorWithApplications"
+    "method": "PrintVendorPrePaymentJournalTwoPurchaseInvoiceandCrMemoWithSameVendorWithApplications",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "PrintVendorPrePaymentJournalWithPmtDisc"
+    "method": "PrintVendorPrePaymentJournalWithPmtDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "ReprintCheckUsingOneCheckPerVendorPerDoc"
+    "method": "ReprintCheckUsingOneCheckPerVendorPerDoc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "TrialBalByPeriod100000Rounding"
+    "method": "TrialBalByPeriod100000Rounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "TrialBalByPeriod1000Rounding"
+    "method": "TrialBalByPeriod1000Rounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "TrialBalByPeriod1Rounding"
+    "method": "TrialBalByPeriod1Rounding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "TrialBalByPeriodNoneOption"
+    "method": "TrialBalByPeriodNoneOption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "TrialBalByPeriodNoOption"
+    "method": "TrialBalByPeriodNoOption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "VendorCheckForPaymentExceedingSumOfMaxIterationsInvoices"
+    "method": "VendorCheckForPaymentExceedingSumOfMaxIterationsInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "VendorPrePaymentJournalPrintTwoDifferentWithOneDocumentNo"
+    "method": "VendorPrePaymentJournalPrintTwoDifferentWithOneDocumentNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "VendorPrePmtOnPurchInvWithPmtDiscAndCrMemo"
+    "method": "VendorPrePmtOnPurchInvWithPmtDiscAndCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "VendorPrePmtOnSalesInvWithPmtDiscAndCrMemo"
+    "method": "VendorPrePmtOnSalesInvWithPmtDiscAndCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
@@ -1912,357 +2271,428 @@
   {
     "codeunitId": 134992,
     "codeunitName": "ERM Financial Reports IV",
-    "method": "CalculateVATSettlementAfterPostPurchaseOrder"
+    "method": "CalculateVATSettlementAfterPostPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134992,
     "codeunitName": "ERM Financial Reports IV",
-    "method": "CheckCompanyNameInPurchaseReceiptReport"
+    "method": "CheckCompanyNameInPurchaseReceiptReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134992,
     "codeunitName": "ERM Financial Reports IV",
-    "method": "VATVIESDeclarationReport"
+    "method": "VATVIESDeclarationReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134993,
     "codeunitName": "Reminder - Line Fee on Reports",
-    "method": "PrintServiceInvoiceTextonInvoiceTranslated"
+    "method": "PrintServiceInvoiceTextonInvoiceTranslated",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134993,
     "codeunitName": "Reminder - Line Fee on Reports",
-    "method": "PrintServiceInvoiceWithAddFeePerLine"
+    "method": "PrintServiceInvoiceWithAddFeePerLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134993,
     "codeunitName": "Reminder - Line Fee on Reports",
-    "method": "PrintServiceInvoiceWithFCYAddFeePerLine"
+    "method": "PrintServiceInvoiceWithFCYAddFeePerLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134993,
     "codeunitName": "Reminder - Line Fee on Reports",
-    "method": "PrintServiceInvoiceWithMarginalPerc"
+    "method": "PrintServiceInvoiceWithMarginalPerc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134993,
     "codeunitName": "Reminder - Line Fee on Reports",
-    "method": "PrintServiceInvoiceWithMultipleAddFeePerLine"
+    "method": "PrintServiceInvoiceWithMultipleAddFeePerLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134993,
     "codeunitName": "Reminder - Line Fee on Reports",
-    "method": "PrintServiceInvoiceWithoutAddFeePerLine"
+    "method": "PrintServiceInvoiceWithoutAddFeePerLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "CreateLineFeeSumOnReminder"
+    "method": "CreateLineFeeSumOnReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "CreateReminderAlreadyExists"
+    "method": "CreateReminderAlreadyExists",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "CreateReminderEmptyRmdTerms"
+    "method": "CreateReminderEmptyRmdTerms",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "CreateReminderNoLevels"
+    "method": "CreateReminderNoLevels",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "CreateReminderSingleCustomer"
+    "method": "CreateReminderSingleCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "CreateReminderTwoCustomers"
+    "method": "CreateReminderTwoCustomers",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeAmount"
+    "method": "EditChangeAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeAmountNegative"
+    "method": "EditChangeAmountNegative",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeAppliesTo"
+    "method": "EditChangeAppliesTo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeAppliesToLevelAlreadyApplied"
+    "method": "EditChangeAppliesToLevelAlreadyApplied",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeAppliesToLevelDoesNotExists"
+    "method": "EditChangeAppliesToLevelDoesNotExists",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeAppliesToLevelDoesNotExistsNoGLAcc"
+    "method": "EditChangeAppliesToLevelDoesNotExistsNoGLAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeAppliesToLevelWithoutLineFee"
+    "method": "EditChangeAppliesToLevelWithoutLineFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeAppliesToNotOverDue"
+    "method": "EditChangeAppliesToNotOverDue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeAppliesToNotSameCustomer"
+    "method": "EditChangeAppliesToNotSameCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeDescription"
+    "method": "EditChangeDescription",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeDueDate"
+    "method": "EditChangeDueDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeGLAccount"
+    "method": "EditChangeGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangeGLAccountExistingDesc"
+    "method": "EditChangeGLAccountExistingDesc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditChangePostingDate"
+    "method": "EditChangePostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "EditDeleteLineFeeLine"
+    "method": "EditDeleteLineFeeLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "Issue1stRmdMultipleInvoiceMixedLineFees"
+    "method": "Issue1stRmdMultipleInvoiceMixedLineFees",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "Issue1stRmdMultipleInvoiceNoFee"
+    "method": "Issue1stRmdMultipleInvoiceNoFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "Issue1stRmdSingleInvoiceNoFee"
+    "method": "Issue1stRmdSingleInvoiceNoFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "Issue1stRmdSingleInvoiceNoFeeNoPost"
+    "method": "Issue1stRmdSingleInvoiceNoFeeNoPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "Issue1stRmdSingleInvoiceWithFee"
+    "method": "Issue1stRmdSingleInvoiceWithFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "Issue2ndRmdSingleInvoiceWithNewLineFee"
+    "method": "Issue2ndRmdSingleInvoiceWithNewLineFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "IssueValidateAmount"
+    "method": "IssueValidateAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "IssueValidateAmountNegative"
+    "method": "IssueValidateAmountNegative",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "IssueValidateAppliesToAnotherCustomer"
+    "method": "IssueValidateAppliesToAnotherCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "IssueValidateAppliesToEmpty"
+    "method": "IssueValidateAppliesToEmpty",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "IssueValidateAppliesToMultipleFees"
+    "method": "IssueValidateAppliesToMultipleFees",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "IssueValidateAppliesToNotOverDue"
+    "method": "IssueValidateAppliesToNotOverDue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "IssueValidateGLAccount"
+    "method": "IssueValidateGLAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "IssueVATOnLineFee"
+    "method": "IssueVATOnLineFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "PostInterestOnLineFeeFinCharge"
+    "method": "PostInterestOnLineFeeFinCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "PostInterestOnLineFeeReminder"
+    "method": "PostInterestOnLineFeeReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "PostNoInterestOnLineFeeFinCharge"
+    "method": "PostNoInterestOnLineFeeFinCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "PostNoInterestOnLineFeeFinChargeNoAddFee"
+    "method": "PostNoInterestOnLineFeeFinChargeNoAddFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "PostNoInterestOnLineFeeReminder"
+    "method": "PostNoInterestOnLineFeeReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestDifferentCurrencyExists"
+    "method": "SuggestDifferentCurrencyExists",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestDifferentCurrencyNotExists"
+    "method": "SuggestDifferentCurrencyNotExists",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestLineFeeEmptyDocumentType"
+    "method": "SuggestLineFeeEmptyDocumentType",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestLineFeeGLAccountSetup"
+    "method": "SuggestLineFeeGLAccountSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestLineFeeGLAccountSetupVAT"
+    "method": "SuggestLineFeeGLAccountSetupVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestLineFeeSumOnSelectedDocType"
+    "method": "SuggestLineFeeSumOnSelectedDocType",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestSalesInvoiceValidateLineFeeText"
+    "method": "SuggestSalesInvoiceValidateLineFeeText",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestSalesInvWith12LineFee2ndRmd"
+    "method": "SuggestSalesInvWith12LineFee2ndRmd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestSalesInvWith1LineFee2ndRmd"
+    "method": "SuggestSalesInvWith1LineFee2ndRmd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestSalesInvWithDynamicAddFee"
+    "method": "SuggestSalesInvWithDynamicAddFee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestSalesInvWithLineFee1stRmd"
+    "method": "SuggestSalesInvWithLineFee1stRmd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestSalesInvWithLineFee2ndRmdMultiple"
+    "method": "SuggestSalesInvWithLineFee2ndRmdMultiple",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestSalesInvWithLineFee2ndRmdNotAppliedBefore"
+    "method": "SuggestSalesInvWithLineFee2ndRmdNotAppliedBefore",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestSalesInvWithoutLineFee1stRmd"
+    "method": "SuggestSalesInvWithoutLineFee1stRmd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestTCalcInterestCPost"
+    "method": "SuggestTCalcInterestCPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestTCalcInterestTPostCNoPost"
+    "method": "SuggestTCalcInterestTPostCNoPost",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestTNoInterest"
+    "method": "SuggestTNoInterest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestTwiceInvoke"
+    "method": "SuggestTwiceInvoke",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestUpdateReminderTextLineFeeAmountChanged"
+    "method": "SuggestUpdateReminderTextLineFeeAmountChanged",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestUpdateReminderTextTotalCorrect"
+    "method": "SuggestUpdateReminderTextTotalCorrect",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134997,
     "codeunitName": "Reminder - Add. Line fee",
-    "method": "SuggestValidatePostingAndDueDate"
+    "method": "SuggestValidatePostingAndDueDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134998,
     "codeunitName": "Reminder - Add. Fee Setup",
-    "method": "AddFeeChartOnOpenPageUT"
+    "method": "AddFeeChartOnOpenPageUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134999,
@@ -2287,73 +2717,87 @@
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "AmountTextOnCheckPreviewWithCurrency"
+    "method": "AmountTextOnCheckPreviewWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134987,
     "codeunitName": "ERM Financial Reports III",
-    "method": "AmountTextOnCheckPreview"
+    "method": "AmountTextOnCheckPreview",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134911,
     "codeunitName": "ERM Create Finance Charge Memo",
-    "method": "FinChrgMemoClosedEntryNrOfDaysUsesClosedAtDate"
+    "method": "FinChrgMemoClosedEntryNrOfDaysUsesClosedAtDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134391,
     "codeunitName": "ERM Sales Batch Posting",
-    "method": "PmtDiscCalculatedOnSalesOrderWhenNoCustInvDisc"
+    "method": "PmtDiscCalculatedOnSalesOrderWhenNoCustInvDisc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelFinChargeMemoWithClosedEntriesAndMandatoryDimension"
+    "method": "CancelFinChargeMemoWithClosedEntriesAndMandatoryDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "CreateInvoiceAndReminder"
+    "method": "CreateInvoiceAndReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "CreateRemindersBatch"
+    "method": "CreateRemindersBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "SuggestReminderLinesBatch"
+    "method": "SuggestReminderLinesBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134909,
     "codeunitName": "ERM Reminder/Fin.Charge Memo",
-    "method": "CancelFinChargeMemoWithClosedEntriesAndMandatoryDimension"
+    "method": "CancelFinChargeMemoWithClosedEntriesAndMandatoryDimension",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134900,
     "codeunitName": "ERM Batch Job",
-    "method": "CreateInvoiceAndReminder"
+    "method": "CreateInvoiceAndReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "CreateRemindersBatch"
+    "method": "CreateRemindersBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134905,
     "codeunitName": "ERM Issued Reminder Addnl Fee",
-    "method": "SuggestReminderLinesBatch"
+    "method": "SuggestReminderLinesBatch",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134911,
     "codeunitName": "ERM Create Finance Charge Memo",
     "method": "SuggestFinanceChargeMemo",
-    "bug": "RU: shared W1 test fails under RU base-app behavior in the merged RU build; runs+passes for W1/other countries. Disabled globally (low value, RU pipeline enablement)."
+    "bug": "RU: shared W1 test fails under RU base-app behavior in the merged RU build; runs+passes for W1/other countries. Disabled globally (low value, RU pipeline enablement).",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134911,
     "codeunitName": "ERM Create Finance Charge Memo",
     "method": "SuggestFinanceChargeMemoLine",
-    "bug": "RU: shared W1 test fails under RU base-app behavior in the merged RU build; runs+passes for W1/other countries. Disabled globally (low value, RU pipeline enablement)."
+    "bug": "RU: shared W1 test fails under RU base-app behavior in the merged RU build; runs+passes for W1/other countries. Disabled globally (low value, RU pipeline enablement).",
+    "scope": "BCApps"
   }
 ]
