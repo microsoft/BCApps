@@ -183,18 +183,9 @@ report 25 "Account Schedule"
                         column(ColumnNo; "Column No.")
                         {
                         }
-#if not CLEAN27
-                        column(Header; Header50)
-                        {
-                            ObsoleteState = Pending;
-                            ObsoleteReason = 'The text length limit will be removed in a future release.';
-                            ObsoleteTag = '27.0';
-                        }
-#else
                         column(Header; Header)
                         {
                         }
-#endif
                         column(RoundingHeader; RoundingHeader)
                         {
                             AutoCalcField = false;
@@ -225,9 +216,6 @@ report 25 "Account Schedule"
                                 end;
 
                             ColumnValuesAsText := CalcColumnValueAsText("Acc. Schedule Line", "Column Layout", Header, ValueIsEmpty);
-#if not CLEAN27
-                            Header50 := CopyStr(Header, 1, MaxStrLen(Header50));
-#endif
                             ColumnValuesArrayIndex += 1;
                             if ColumnValuesArrayIndex <= ArrayLen(ColumnValuesArrayText) then
                                 ColumnValuesArrayText[ColumnValuesArrayIndex] := ColumnValuesAsText;
@@ -892,6 +880,8 @@ report 25 "Account Schedule"
         ShowRoundingHeader: Boolean;
         DateFilter: Text;
         UseHiddenFilters: Boolean;
+        UseAmtsInAddCurrHidden: Boolean;
+        UseHiddenAmtsInAddCurr: Boolean;
         DateFilterHidden: Text;
         GLBudgetFilter: Text;
         GLBudgetFilterHidden: Text;
@@ -916,9 +906,6 @@ report 25 "Account Schedule"
         PeriodText: Text;
         AccSchedLineFilter: Text;
         Header: Text;
-#if not CLEAN27
-        Header50: Text[50];
-#endif
         RoundingHeader: Text[30];
         BusinessUnitFilterVisible: Boolean;
         BudgetFilterEnable: Boolean;
@@ -1047,6 +1034,7 @@ report 25 "Account Schedule"
                 AccountSchedule.SetFilters(
                     DateFilter, GLBudgetFilter, CostBudgetFilter, BusinessUnitFilter,
                     Dim1Filter, Dim2Filter, Dim3Filter, Dim4Filter, CashFlowFilter, NegativeAmountFormat);
+                AccountSchedule.SetUseAmtsInAddCurr(UseAmtsInAddCurr);
                 AccountSchedule.SetFilteredByDimPerspective(true);
                 AccountSchedule.SetBudgetFilterEnable();
 
@@ -1295,6 +1283,17 @@ report 25 "Account Schedule"
         UseHiddenDateFilter := true;
     end;
 
+    /// <summary>
+    /// Sets whether the report shows amounts in the additional reporting currency.
+    /// The value is applied when the request page opens, so the user can still change it there.
+    /// </summary>
+    /// <param name="NewUseAmtsInAddCurr">True to show amounts in the additional reporting currency</param>
+    procedure SetUseAmtsInAddCurr(NewUseAmtsInAddCurr: Boolean)
+    begin
+        UseAmtsInAddCurrHidden := NewUseAmtsInAddCurr;
+        UseHiddenAmtsInAddCurr := true;
+    end;
+
     procedure SetRunForExport()
     begin
         RunForExport := true;
@@ -1527,6 +1526,8 @@ report 25 "Account Schedule"
                 CashFlowFilter := CashFlowFilterHidden;
             if UseHiddenFilters then
                 NegativeAmountFormat := NegativeAmountFormatHidden;
+            if UseHiddenAmtsInAddCurr then
+                UseAmtsInAddCurr := UseAmtsInAddCurrHidden and UseAmtsInAddCurrVisible;
         end;
 
         if FinancialReportName <> '' then
