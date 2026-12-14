@@ -14,6 +14,80 @@ codeunit 142067 "UT COD VATSTAT"
         SameValueMsg: Label 'Value must be same.';
 
     [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure ServiceDeclarationReportTypeUpgradePreservesConfiguration()
+    var
+        TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        UpgLocalFunctionality: Codeunit "Upg Local Functionality";
+        OriginalSystemId: Guid;
+    begin
+        TempVATReportsConfiguration.Validate("VAT Report Type", 3);
+        TempVATReportsConfiguration."VAT Report Version" := 'LEGACY';
+        TempVATReportsConfiguration."VAT Statement Name" := 'ORIGINAL';
+        TempVATReportsConfiguration.Insert();
+        OriginalSystemId := TempVATReportsConfiguration.SystemId;
+        TempVATReportsConfiguration.Init();
+        TempVATReportsConfiguration.Validate("VAT Report Type", 1);
+        TempVATReportsConfiguration."VAT Report Version" := 'COMMON';
+        TempVATReportsConfiguration.Insert();
+
+        UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
+
+#if not CLEAN30
+        TempVATReportsConfiguration.Get(3, 'LEGACY');
+#else
+        TempVATReportsConfiguration.Get(5010, 'LEGACY');
+#endif
+        TempVATReportsConfiguration.TestField("VAT Statement Name", 'ORIGINAL');
+        Assert.AreEqual(OriginalSystemId, TempVATReportsConfiguration.SystemId, 'The configuration identity must be preserved.');
+        TempVATReportsConfiguration.Reset();
+        Assert.RecordCount(TempVATReportsConfiguration, 2);
+        TempVATReportsConfiguration.Get(1, 'COMMON');
+        UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
+        TempVATReportsConfiguration.Reset();
+        Assert.RecordCount(TempVATReportsConfiguration, 2);
+    end;
+
+#if CLEAN30
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure ServiceDeclarationReportTypeUpgradeRejectsCollision()
+    var
+        TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        UpgLocalFunctionality: Codeunit "Upg Local Functionality";
+    begin
+        TempVATReportsConfiguration.Validate("VAT Report Type", 3);
+        TempVATReportsConfiguration."VAT Report Version" := 'LEGACY';
+        TempVATReportsConfiguration.Insert();
+        TempVATReportsConfiguration.Validate("VAT Report Type", 5010);
+        Clear(TempVATReportsConfiguration.SystemId);
+        TempVATReportsConfiguration.Insert();
+
+        asserterror UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
+        Assert.ExpectedError('report type 5010 already has that version');
+    end;
+#else
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure ServiceDeclarationReportTypeUpgradeDoesNotMarkLegacyBuild()
+    var
+        UpgLocalFunctionality: Codeunit "Upg Local Functionality";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefCountry: Codeunit "Upgrade Tag Def - Country";
+        HadUpgradeTag: Boolean;
+    begin
+        HadUpgradeTag := UpgradeTag.HasUpgradeTag(UpgradeTagDefCountry.GetServiceDeclarationReportTypeTag());
+
+        UpgLocalFunctionality.UpgradeServiceDeclarationReportType();
+
+        Assert.AreEqual(HadUpgradeTag, UpgradeTag.HasUpgradeTag(UpgradeTagDefCountry.GetServiceDeclarationReportTypeTag()), 'An Option-backed build must not complete the migration.');
+    end;
+#endif
+
+    [Test]
     [HandlerFunctions('GLVATReconciliationRequestPageHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]

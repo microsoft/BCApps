@@ -19,7 +19,13 @@ page 744 "VAT Report List"
     Editable = false;
     PageType = List;
     SourceTable = "VAT Report Header";
+#if not CLEAN30
+#pragma warning disable AL0432
     SourceTableView = where("VAT Report Config. Code" = const("BAS Report"));
+#pragma warning restore AL0432
+#else
+    SourceTableView = where("VAT Report Config. Code" = const("BAS Report AU"));
+#endif
     UsageCategory = ReportsAndAnalysis;
 
     layout

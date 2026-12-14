@@ -228,13 +228,22 @@ codeunit 740 "VAT Report Mediator"
     procedure GetVATReportConfiguration(var VATReportsConfiguration: Record "VAT Reports Configuration"; VATReportHeader: Record "VAT Report Header")
     begin
         if VATReportHeader."VAT Report Config. Code" in
-            [VATReportHeader."VAT Report Config. Code"::"VAT Return", VATReportHeader."VAT Report Config. Code"::"EC Sales List", VATReportHeader."VAT Report Config. Code"::"BAS Report"]
+            [VATReportHeader."VAT Report Config. Code"::"VAT Return", VATReportHeader."VAT Report Config. Code"::"EC Sales List", GetBASReportType()]
         then
             VATReportsConfiguration.SetRange("VAT Report Type", VATReportHeader."VAT Report Config. Code");
         if VATReportHeader."VAT Report Version" <> '' then
             VATReportsConfiguration.SetRange("VAT Report Version", VATReportHeader."VAT Report Version");
         OnGetVATReportConfigurationOnAfterVATReportsConfigurationSetFilters(VATReportsConfiguration, VATReportHeader);
         VATReportsConfiguration.FindFirst();
+    end;
+
+    procedure GetBASReportType(): Enum "VAT Report Configuration"
+    begin
+#if not CLEAN30
+        exit(Enum::"VAT Report Configuration".FromInteger(3));
+#else
+        exit(Enum::"VAT Report Configuration"::"BAS Report AU");
+#endif
     end;
 
     procedure AllowedToCalcAndPostVATSettlement(VATReportHeader: Record "VAT Report Header"): Boolean
