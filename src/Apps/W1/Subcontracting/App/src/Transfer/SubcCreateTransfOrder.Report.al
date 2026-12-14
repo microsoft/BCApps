@@ -642,10 +642,11 @@ report 20501 "Subc. Create Transf. Order"
                             end;
                         until Entry.Next() = 0;
                 end;
-                if not HasHistory and not HasPrecursorCommitment(ProductionLine, Predecessor) then begin
-                    AddWIPSource(TempSource, SourceNo, Predecessor."Operation No.", PlannedLocation, Demand, false);
-                    SourceCount := 1;
-                end;
+                if not HasHistory then
+                    if not HasPrecursorCommitment(ProductionLine, Predecessor) then begin
+                        AddWIPSource(TempSource, SourceNo, Predecessor."Operation No.", PlannedLocation, Demand, false);
+                        SourceCount := 1;
+                    end;
                 if SourceCount <> 1 then
                     Compatible := false;
             until Predecessor.Next() = 0;

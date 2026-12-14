@@ -310,7 +310,10 @@ codeunit 20505 "Subcontracting Management"
         Evidence: Record "Subcontractor WIP Ledger Entry";
         DirectLine: Record "Direct Trans. Line";
         DirectHeader: Record "Direct Trans. Header";
+        DirectTransferOrderNos: Dictionary of [Code[20], Code[20]];
+        VerifiedShipmentKeys: Dictionary of [Text, Boolean];
         PreviousOperation: Code[10];
+        TransferOrderNo: Code[20];
         FirstSourceEntryNo: Integer;
         Debited: Boolean;
         MissingDebit, QuantityBase : Decimal;
@@ -320,6 +323,7 @@ codeunit 20505 "Subcontracting Management"
         Shipment.ReadIsolation := IsolationLevel::ReadCommitted;
         DirectLine.ReadIsolation := IsolationLevel::ReadCommitted;
         DirectHeader.ReadIsolation := IsolationLevel::ReadCommitted;
+        DirectHeader.SetLoadFields("Transfer Order No.");
         Receipt.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
         Receipt.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
         Receipt.SetRange("Subc. Routing No.", Routing."Routing No.");
@@ -365,11 +369,10 @@ codeunit 20505 "Subcontracting Management"
             Evidence.SetRange("Document Type", Evidence."Document Type"::"Transfer Order");
             if Evidence.FindSet() then
                 repeat
-                    if not Receipt.Get(Evidence."Document No.", Evidence."Document Line No.") and
-                       not DirectLine.Get(Evidence."Document No.", Evidence."Document Line No.")
-                    then
-                        if not CanVerifyWIPReceiptEvidence(ProductionLine, Routing, Evidence, FirstSourceEntryNo) then
-                            Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, Evidence."Document No.");
+                    if not Receipt.Get(Evidence."Document No.", Evidence."Document Line No.") then
+                        if not DirectLine.Get(Evidence."Document No.", Evidence."Document Line No.") then
+                            if not CanVerifyWIPReceiptEvidence(ProductionLine, Routing, Evidence, FirstSourceEntryNo, VerifiedShipmentKeys) then
+                                Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, Evidence."Document No.");
                 until Evidence.Next() = 0;
         end;
         Shipment.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
@@ -408,9 +411,13 @@ codeunit 20505 "Subcontracting Management"
             repeat
                 QuantityBase := WIPQuantityBase(ProductionLine, DirectLine."Unit of Measure Code", DirectLine.Quantity);
                 if QuantityBase <> 0 then begin
-                    DirectHeader.Get(DirectLine."Document No.");
+                    if not DirectTransferOrderNos.Get(DirectLine."Document No.", TransferOrderNo) then begin
+                        DirectHeader.Get(DirectLine."Document No.");
+                        TransferOrderNo := DirectHeader."Transfer Order No.";
+                        DirectTransferOrderNos.Add(DirectLine."Document No.", TransferOrderNo);
+                    end;
                     if not ResolveWIPPostedSource(ProductionLine, Routing, SourceLocation,
-                         DirectLine."Document No.", DirectLine."Line No.", DirectHeader."Transfer Order No.",
+                         DirectLine."Document No.", DirectLine."Line No.", TransferOrderNo,
                          DirectLine."Line No.", 0, DirectLine."Operation No.", DirectLine."Return Order",
                          QuantityBase, PreviousOperation, Debited)
                     then
@@ -422,10 +429,11 @@ codeunit 20505 "Subcontracting Management"
         exit(MissingDebit);
     end;
 
-    local procedure CanVerifyWIPReceiptEvidence(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; Evidence: Record "Subcontractor WIP Ledger Entry"; FirstSourceEntryNo: Integer): Boolean
+    local procedure CanVerifyWIPReceiptEvidence(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; Evidence: Record "Subcontractor WIP Ledger Entry"; FirstSourceEntryNo: Integer; var VerifiedShipmentKeys: Dictionary of [Text, Boolean]): Boolean
     var
         ReceiptTransit, ShipmentTransit : Record "Subcontractor WIP Ledger Entry";
         Shipment: Record "Transfer Shipment Line";
+        ShipmentKey: Text;
     begin
         FilterWIPSourceIdentity(ReceiptTransit, ProductionLine, Routing);
         ReceiptTransit.SetRange("Operation No.", Evidence."Operation No.");
@@ -454,8 +462,14 @@ codeunit 20505 "Subcontracting Management"
         Shipment.ReadIsolation := IsolationLevel::ReadCommitted;
         if ShipmentTransit.FindSet() then
             repeat
-                if not Shipment.Get(ShipmentTransit."Document No.", ShipmentTransit."Document Line No.") then
-                    exit(false);
+                Shipment."Document No." := ShipmentTransit."Document No.";
+                Shipment."Line No." := ShipmentTransit."Document Line No.";
+                ShipmentKey := Format(Shipment.RecordId);
+                if not VerifiedShipmentKeys.ContainsKey(ShipmentKey) then begin
+                    if not Shipment.Get(ShipmentTransit."Document No.", ShipmentTransit."Document Line No.") then
+                        exit(false);
+                    VerifiedShipmentKeys.Add(ShipmentKey, true);
+                end;
             until ShipmentTransit.Next() = 0;
         exit(true);
     end;

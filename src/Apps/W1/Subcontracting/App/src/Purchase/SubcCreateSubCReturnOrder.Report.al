@@ -424,7 +424,9 @@ report 20502 "Subc. Create SubCReturnOrder"
             exit(false);
         if not Routing.Get(Routing.Status::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", PurchaseLine."Operation No.") then
             exit(false);
-        if not Routing."Transfer WIP Item" or WIPReturnTransferLineAlreadyExists(PurchaseLine) then
+        if not Routing."Transfer WIP Item" then
+            exit(false);
+        if WIPReturnTransferLineAlreadyExists(PurchaseLine) then
             exit(false);
         Header.ReadIsolation := IsolationLevel::UpdLock;
         Header.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");

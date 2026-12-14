@@ -1095,37 +1095,31 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler')]
-    procedure SameVendorResidualDemandReusesOpenOrder()
+    procedure SameVendorResidualDemandReuseFlow()
     var
         Header: Record "Purchase Header";
         Line: Record "Purchase Line";
         Creator: Codeunit "Subc. Purchase Order Creator";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 654802] Both calculation and direct routing creation still extend an eligible same-vendor order.
+        // [SCENARIO 654802] A recalculation-to-direct-creation flow retains the same eligible vendor and purchase line.
         Initialize();
 
         // [GIVEN] An unchanged vendor A and its open order covering four of twelve units.
         PrepareVendorRoutingResidualPurchase(Header, Line);
 
-        // [WHEN] Recalculation carries out the remaining demand without a vendor switch.
+        // [WHEN] Recalculation carries out residual demand, then direct creation replenishes a second reduction.
         CalculateVendorRoutingSuggestions('');
         FindVendorRoutingSuggestion();
-
-        // [THEN] The suggestion references A's existing order and carryout extends it to twelve.
         VerifyVendorRoutingReuseSuggestion(Line);
         VRReq.SetRecFilter();
         SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
         VerifyVendorRoutingReusedPurchase(Header, Line);
-
-        // [GIVEN] The same open order again covers only four units.
         Line.Validate(Quantity, 4);
         Line.Modify(true);
-
-        // [WHEN] Direct routing creation purchases the remaining demand.
         Assert.AreEqual(1, Creator.CreateSubcontractingPurchaseOrderFromRoutingLine(VRRouting[1]), 'The routing creator must extend the same-vendor order.');
 
-        // [THEN] No duplicate order is created and A's original line again covers all twelve units.
+        // [THEN] Both entry points have reused A's original line, which covers all twelve units without a duplicate.
         VerifyVendorRoutingReusedPurchase(Header, Line);
         FinishVendorRoutingFixture();
     end;
