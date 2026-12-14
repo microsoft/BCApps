@@ -20,6 +20,7 @@ codeunit 139400 "Permissions Test"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         Assert: Codeunit Assert;
         BaseAppID: Codeunit "BaseApp ID";
+        D365ReadTok: Label 'D365 READ', Locked = true;
         PermissionSetNonExistentTxt: Label 'Non-existent';
         PlanSmallBusinessTxt: Label 'Plan-SmallB-Test';
         PlanOffice365Txt: Label 'Plan-Office365-Test';
@@ -692,19 +693,14 @@ codeunit 139400 "Permissions Test"
 
     [Test]
     [HandlerFunctions('CheckObjectTypeInLookup')]
-    [TransactionModel(TransactionModel::AutoRollback)]
     procedure PermOverviewObjectIDLookupTable()
     var
         ExpandedPermission: Record "Expanded Permission";
-        TenantPermissionSet: Record "Tenant Permission Set";
         PermissionsOverview: TestPage "Permissions Overview";
     begin
         // [SCENARIO] The Table lookup offers table objects, not table data with the same ID.
-        // [GIVEN] A permission set with both Customer table and table data permissions, filtered to Table
-        CreatePermSetData(TenantPermissionSet, NullGuid);
-        LibraryPermissions.AddTenantPermission(TenantPermissionSet."App ID", TenantPermissionSet."Role ID", ExpandedPermission."Object Type"::Table, Database::Customer);
+        // [GIVEN] The overview is filtered to table objects
         PermissionsOverview.OpenEdit();
-        PermissionsOverview.RoleIDFilter.SetValue(TenantPermissionSet."Role ID");
         PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::Table + 1);
 
         // [WHEN] Customer is selected from the Table lookup
@@ -717,19 +713,13 @@ codeunit 139400 "Permissions Test"
 
     [Test]
     [HandlerFunctions('CheckObjectTypeInLookup')]
-    [TransactionModel(TransactionModel::AutoRollback)]
     procedure PermOverviewObjectIDLookupTableData()
     var
-        ExpandedPermission: Record "Expanded Permission";
-        TenantPermissionSet: Record "Tenant Permission Set";
         PermissionsOverview: TestPage "Permissions Overview";
     begin
         // [SCENARIO] Selecting a table data ID narrows the permission rows to that table's data.
         // [GIVEN] A permission set with Customer and Vendor table data permissions, filtered to Table Data
-        CreatePermSetData(TenantPermissionSet, NullGuid);
-        PermissionsOverview.OpenEdit();
-        PermissionsOverview.RoleIDFilter.SetValue(TenantPermissionSet."Role ID");
-        PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::"Table Data" + 1);
+        OpenReadTableDataPermissions(PermissionsOverview);
 
         // [WHEN] Vendor is selected from the Table Data lookup
         LookupPermissionObject(PermissionsOverview, true, false);
@@ -744,25 +734,77 @@ codeunit 139400 "Permissions Test"
 
     [Test]
     [HandlerFunctions('CheckObjectTypeInLookup')]
-    [TransactionModel(TransactionModel::AutoRollback)]
     procedure PermOverviewObjectIDLookupCancel()
     var
-        ExpandedPermission: Record "Expanded Permission";
         PermissionsOverview: TestPage "Permissions Overview";
+        ObjectIDFilter: Text;
     begin
         // [SCENARIO] Cancelling the unrestricted lookup preserves the previous Object ID filter.
-        // [GIVEN] Vendor is the current ID and the Table Data type filter has been cleared
-        PermissionsOverview.OpenEdit();
-        PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::"Table Data" + 1);
-        PermissionsOverview.ObjIDFilter.SetValue(Database::Vendor);
+        // [GIVEN] The user has entered a noncontiguous ID filter and cleared the Table Data type
+        OpenReadTableDataPermissions(PermissionsOverview);
+        ObjectIDFilter := StrSubstNo('%1|%2', Database::Customer, Database::Item);
+        PermissionsOverview.ObjIDFilter.SetValue(ObjectIDFilter);
         PermissionsOverview.ObjTypeFilter.SetValue(0);
 
         // [WHEN] The user navigates to Customer Card in the unrestricted lookup and cancels
         LookupPermissionObject(PermissionsOverview, true, true);
 
-        // [THEN] The Object ID filter still contains the Vendor ID
-        Assert.AreEqual(Format(Database::Vendor), PermissionsOverview.ObjIDFilter.Value, 'Cancel must preserve the previous ID filter.');
+        // [THEN] The whole expression is preserved, not replaced with the highlighted ID
+        Assert.AreEqual(ObjectIDFilter, PermissionsOverview.ObjIDFilter.Value, 'Cancel must preserve the typed ID filter.');
         LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure PermOverviewObjectIDFilterRange()
+    var
+        PermissionsOverview: TestPage "Permissions Overview";
+    begin
+        // [SCENARIO] A typed range includes both endpoints and IDs between them.
+        // [GIVEN] D365 READ has table data permissions for Customer, Cust. Ledger Entry, Vendor and Item
+        OpenReadTableDataPermissions(PermissionsOverview);
+
+        // [WHEN] The user types the range from Customer to Vendor (18..23)
+        PermissionsOverview.ObjIDFilter.SetValue(StrSubstNo('%1..%2', Database::Customer, Database::Vendor));
+
+        // [THEN] Both endpoints and the intervening ledger entry are present, but Item is outside the range
+        Assert.IsTrue(PermissionsOverview.FindFirstField(ObjectID, Database::Customer), 'Customer should be included at the start of the range.');
+        Assert.IsTrue(PermissionsOverview.FindFirstField(ObjectID, Database::"Cust. Ledger Entry"), 'Cust. Ledger Entry should be included inside the range.');
+        Assert.IsTrue(PermissionsOverview.FindFirstField(ObjectID, Database::Vendor), 'Vendor should be included at the end of the range.');
+        Assert.IsFalse(PermissionsOverview.FindFirstField(ObjectID, Database::Item), 'Item should be outside the range.');
+    end;
+
+    [Test]
+    procedure PermOverviewObjectIDFilterOr()
+    var
+        ExpandedPermission: Record "Expanded Permission";
+        PermissionsOverview: TestPage "Permissions Overview";
+        VisibleIDs: List of [Integer];
+    begin
+        // [SCENARIO] A typed OR filter returns just the requested table data rows.
+        // [GIVEN] D365 READ has table data permissions for Customer, Vendor and Item
+        OpenReadTableDataPermissions(PermissionsOverview);
+
+        // [WHEN] The user types Customer or Item (18|27), skipping Vendor (23)
+        PermissionsOverview.ObjIDFilter.SetValue(StrSubstNo('%1|%2', Database::Customer, Database::Item));
+
+        // [THEN] Exactly the Customer and Item table data rows are shown
+        Assert.IsTrue(PermissionsOverview.First(), 'The OR filter should match permission rows.');
+        repeat
+            PermissionsOverview.ObjectType.AssertEquals(ExpandedPermission."Object Type"::"Table Data");
+            VisibleIDs.Add(PermissionsOverview.ObjectID.AsInteger());
+        until not PermissionsOverview.Next();
+        Assert.AreEqual(2, VisibleIDs.Count(), 'Only the two specified IDs should match.');
+        Assert.IsTrue(VisibleIDs.Contains(Database::Customer), 'The Customer permission should be visible.');
+        Assert.IsTrue(VisibleIDs.Contains(Database::Item), 'The Item permission should be visible.');
+    end;
+
+    local procedure OpenReadTableDataPermissions(var PermissionsOverview: TestPage "Permissions Overview")
+    var
+        ExpandedPermission: Record "Expanded Permission";
+    begin
+        PermissionsOverview.OpenEdit();
+        PermissionsOverview.RoleIDFilter.SetValue(D365ReadTok);
+        PermissionsOverview.ObjTypeFilter.SetValue(ExpandedPermission."Object Type"::"Table Data" + 1);
     end;
 
     local procedure LookupPermissionObject(var PermissionsOverview: TestPage "Permissions Overview"; ExpectTableData: Boolean; ExpectTable: Boolean)

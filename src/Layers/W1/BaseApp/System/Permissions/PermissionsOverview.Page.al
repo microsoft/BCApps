@@ -53,8 +53,7 @@ page 9883 "Permissions Overview"
                     field(ObjIDFilter; ObjIDFilter)
                     {
                         Caption = 'Object ID';
-                        TableRelation = AllObjWithCaption."Object ID";
-                        ToolTip = 'Specifies the object ID filter.';
+                        ToolTip = 'Specifies the object ID filter. Enter a range such as 18..23 or a list such as 18|27, or use the lookup to select one ID.';
 
                         trigger OnLookup(var Text: Text): Boolean
                         var
