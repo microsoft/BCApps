@@ -6,11 +6,13 @@
 namespace System.Agents;
 
 using System.AI;
+using System.Environment.Consumption;
 
 codeunit 4333 "Agent Consumption Overview"
 {
     InherentEntitlements = X;
     InherentPermissions = X;
+    Permissions = tabledata "AI Consumption Log Entry" = r;
 
     /// <summary>
     /// Gets the total Copilot credits consumed by the agent task.
@@ -19,16 +21,23 @@ codeunit 4333 "Agent Consumption Overview"
     /// When the new AI consumption model is active for the tenant, credits are read only from retained consumption summaries, not legacy consumption.
     /// AI credits are calculated after the consumption is reported, so the value for a task that ran in the last few minutes can still increase.
     /// Totals can decrease as consumption history expires; they are not lifetime totals.
-    /// Task totals are tenant-wide and independent of the current user's agent access. A nonzero task ID must exist.
+    /// Task totals are tenant-wide and independent of the current user's agent access.
+    /// V2 totals return zero when the caller cannot read AI Consumption Log Entry. Otherwise, a nonzero task ID must exist.
     /// </remarks>
     /// <param name="TaskId">The ID of the agent task to get consumed credits for.</param>
     /// <returns>The total Copilot credits consumed by the agent task.</returns>
     procedure GetCopilotCreditsConsumed(TaskId: BigInteger): Decimal
     var
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
         AgentUtilities: Codeunit "Agent Utilities";
+        CopilotQuota: Codeunit "Copilot Quota";
     begin
         if TaskId = 0 then
             exit(0);
+
+        if CopilotQuota.IsV2ConsumptionActive() then
+            if not AIConsumptionLogEntry.ReadPermission() then
+                exit(0);
 
         exit(AgentUtilities.GetConsumedCopilotCredits(TaskId));
     end;
