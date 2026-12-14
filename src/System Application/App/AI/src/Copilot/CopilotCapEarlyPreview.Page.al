@@ -27,7 +27,7 @@ page 7770 "Copilot Cap. Early Preview"
         {
             repeater(Capabilities)
             {
-                field(Capability; Rec.Capability)
+                field(Capability; Rec.GetCapabilityDisplayName())
                 {
                     ApplicationArea = All;
                     Caption = 'Capability';

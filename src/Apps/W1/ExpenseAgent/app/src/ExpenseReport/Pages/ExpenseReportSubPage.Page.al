@@ -121,7 +121,7 @@ page 6999 "Expense Report SubPage"
                 {
                     ApplicationArea = Basic, Suite;
                     Caption = 'Corporate Card';
-                    ToolTip = 'Specifies the provider short name and last four card digits. Expenses copied to a report retain the card selected on the expense.';
+                    ToolTip = 'Specifies the provider short name and configured card identification digits. Expenses copied to a report retain the card selected on the expense.';
                     Editable = CardFieldsEditable and (Rec."Expense No." = '');
                     ShowMandatory = CorporateCardMandatory;
 
@@ -520,6 +520,21 @@ page 6999 "Expense Report SubPage"
                     begin
                         Rec.ShowExpenseBillingInformation();
                         CurrPage.Update(true);
+                    end;
+                }
+                action(ChangeHistory)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Change History';
+                    Image = ChangeLog;
+                    ToolTip = 'View the changes to the line that were made after the expense report was submitted, including who made each change.';
+                    Visible = (Rec."Document No." <> '') and (Rec."Line No." <> 0);
+
+                    trigger OnAction()
+                    var
+                        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
+                    begin
+                        ExpReportChangeLogMgt.ShowChangeLog(Rec);
                     end;
                 }
                 action("Participants")
