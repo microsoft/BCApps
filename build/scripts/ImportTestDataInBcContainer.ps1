@@ -755,7 +755,7 @@ function Complete-EmptyDatabaseBootstrap {
 
     $foundationApps = @(Get-BcContainerAppInfo -containerName $ContainerName -tenantSpecificProperties |
         Where-Object { $_.IsInstalled -and $_.Name -in @('System Application', 'Base Application') })
-    if (@($foundationApps.Name | Sort-Object -Unique).Count -ne 2) {
+    if (@($foundationApps | Select-Object -ExpandProperty Name -Unique).Count -ne 2) {
         throw "Cannot enable extension permission sets before System Application and Base Application are installed."
     }
     Set-BcContainerServerConfiguration -containerName $ContainerName -keyName 'UsePermissionSetsFromExtensions' -keyValue 'true'

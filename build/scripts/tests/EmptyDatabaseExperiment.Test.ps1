@@ -233,6 +233,7 @@ Describe 'Permission bootstrap and fixture order' {
     }
 
     It 'fails before restart if the permission-bearing apps are missing' {
+        Set-StrictMode -Version 2.0
         Mock Get-BcContainerAppInfo { @() }
         { Complete-EmptyDatabaseBootstrap -ContainerName 'test' } | Should -Throw '*before System Application and Base Application*'
         Should -Invoke Set-BcContainerServerConfiguration -Times 0
