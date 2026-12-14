@@ -60,5 +60,6 @@ permissionset 3352 "E-Documents MX User"
         codeunit "Carta Porte Fields Copy MX" = X,
         codeunit "EDoc CFDI Data MX" = X,
         page "E-Doc. CFDI Data MX" = X,
+        page "EDoc CFDI Data Part MX" = X,
         tabledata "CFDI Transport Operator" = RIMD;
 }

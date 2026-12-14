@@ -16,8 +16,19 @@ pageextension 3352 FixedAssets extends "Fixed Asset Card"
             field("Property tax account No"; Rec."Property tax account No")
             {
                 ApplicationArea = All;
+                Visible = MXFeatureEnabled;
                 ToolTip = 'Specifies the property tax account number for the fixed asset.';
             }
         }
     }
+
+    trigger OnOpenPage()
+    var
+        MXEDocumentFeature: Codeunit "MX E-Document Feature";
+    begin
+        MXFeatureEnabled := MXEDocumentFeature.IsEnabled();
+    end;
+
+    var
+        MXFeatureEnabled: Boolean;
 }

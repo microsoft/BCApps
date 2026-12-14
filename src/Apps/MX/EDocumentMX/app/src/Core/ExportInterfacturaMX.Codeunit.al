@@ -18,6 +18,7 @@ using Microsoft.Inventory.Transfer;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
+using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using System.Reflection;
 using System.Security.Encryption;
@@ -700,7 +701,7 @@ codeunit 3354 "Export Interfactura MX"
                 ConceptoNode := CreateCFDIElement('Concepto');
                 LineAmount := ServiceInvoiceLine.Quantity * ServiceInvoiceLine."Unit Price";
                 LineDiscount := ServiceInvoiceLine."Line Discount Amount";
-                ConceptoNode.SetAttribute('ClaveProdServ', SATUtilities.GetSATClassification(ServiceInvoiceLine.Type, ServiceInvoiceLine."No."));
+                ConceptoNode.SetAttribute('ClaveProdServ', SATUtilities.GetSATClassification(MapServiceTypeToSalesType(ServiceInvoiceLine.Type), ServiceInvoiceLine."No."));
                 ConceptoNode.SetAttribute('NoIdentificacion', ServiceInvoiceLine."No.");
                 ConceptoNode.SetAttribute('Cantidad', Format(ServiceInvoiceLine.Quantity, 0, 9));
                 ConceptoNode.SetAttribute('ClaveUnidad', SATUtilities.GetSATUnitofMeasure(ServiceInvoiceLine."Unit of Measure Code"));
@@ -837,7 +838,7 @@ codeunit 3354 "Export Interfactura MX"
                 ConceptoNode := CreateCFDIElement('Concepto');
                 LineAmount := ServiceCrMemoLine.Quantity * ServiceCrMemoLine."Unit Price";
                 LineDiscount := ServiceCrMemoLine."Line Discount Amount";
-                ConceptoNode.SetAttribute('ClaveProdServ', SATUtilities.GetSATClassification(ServiceCrMemoLine.Type, ServiceCrMemoLine."No."));
+                ConceptoNode.SetAttribute('ClaveProdServ', SATUtilities.GetSATClassification(MapServiceTypeToSalesType(ServiceCrMemoLine.Type), ServiceCrMemoLine."No."));
                 ConceptoNode.SetAttribute('NoIdentificacion', ServiceCrMemoLine."No.");
                 ConceptoNode.SetAttribute('Cantidad', Format(ServiceCrMemoLine.Quantity, 0, 9));
                 ConceptoNode.SetAttribute('ClaveUnidad', SATUtilities.GetSATUnitofMeasure(ServiceCrMemoLine."Unit of Measure Code"));
@@ -2113,7 +2114,8 @@ codeunit 3354 "Export Interfactura MX"
                 ConceptsSubTotal += Round(LineAmount, 0.000001);
                 ConceptsDiscount += Round(LineDiscount, 0.000001);
                 AddNodeImpuestoPerLine(ConceptoNode.AsXmlElement(), SalesInvoiceLine, SalesInvoiceRetentionLine);
-                AddNodeCuentaPredial(ConceptoNode, SalesInvoiceLine."No.");
+                if SalesInvoiceLine.Type = SalesInvoiceLine.Type::"Fixed Asset" then
+                    AddNodeCuentaPredial(ConceptoNode, SalesInvoiceLine."No.");
             until SalesInvoiceLine.Next() = 0;
 
         AddDocumentTaxNode(RootNode, SalesInvoiceHeader, SalesInvoiceLine, CorrectedTotalTax);
@@ -3377,12 +3379,12 @@ codeunit 3354 "Export Interfactura MX"
         exit(true);
     end;
 
-    local procedure AddNodeCuentaPredial(var ConceptoNode: XmlNode; ItemOrAssetNo: Code[20])
+    local procedure AddNodeCuentaPredial(var ConceptoNode: XmlNode; FixedAssetNo: Code[20])
     var
         FixedAsset: Record "Fixed Asset";
         CuentaPredialNode: XmlNode;
     begin
-        if not FixedAsset.Get(ItemOrAssetNo) then
+        if not FixedAsset.Get(FixedAssetNo) then
             exit;
 
         if FixedAsset."Property tax account No" = '' then
@@ -3620,6 +3622,20 @@ codeunit 3354 "Export Interfactura MX"
         if TransportType = '' then
             exit(DefaultTransportTypeTok);
         exit(TransportType);
+    end;
+
+    local procedure MapServiceTypeToSalesType(Type: Enum "Service Line Type") LineType: Enum "Sales Line Type"
+    begin
+        case Type of
+            Type::Item:
+                exit(LineType::Item);
+            Type::Resource:
+                exit(LineType::Resource);
+            Type::"G/L Account":
+                exit(LineType::"G/L Account");
+            else
+                exit(LineType::" ");
+        end;
     end;
 
     var

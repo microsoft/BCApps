@@ -6,6 +6,8 @@ namespace Microsoft.EServices.EDocument.Interfactura;
 
 using Microsoft.eServices.EDocument;
 using Microsoft.Inventory.Transfer;
+using Microsoft.Projects.Resources.Resource;
+using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 
 codeunit 3373 "EDoc CFDI Data MX"
@@ -109,7 +111,8 @@ codeunit 3373 "EDoc CFDI Data MX"
                 begin
                     SourceDocumentHeader.SetTable(SalesInvoiceHeader);
                     EDocument."CFDI Export Code" := SalesInvoiceHeader."CFDI Export Code";
-                    EDocument."CFDI Exchange Rate USD" := SalesInvoiceHeader."Exchange Rate USD";
+                    if SalesInvoiceHeader."Foreign Trade" then
+                        EDocument."CFDI Exchange Rate USD" := SalesInvoiceHeader."Exchange Rate USD";
                     EDocument."CFDI Foreign Trade" := SalesInvoiceHeader."Foreign Trade";
                     EDocument."CFDI SAT Address ID" := SalesInvoiceHeader."SAT Address ID";
                     EDocument."CFDI Intl. Trade Term" := SalesInvoiceHeader."SAT International Trade Term";
@@ -119,7 +122,8 @@ codeunit 3373 "EDoc CFDI Data MX"
                 begin
                     SourceDocumentHeader.SetTable(SalesCrMemoHeader);
                     EDocument."CFDI Export Code" := SalesCrMemoHeader."CFDI Export Code";
-                    EDocument."CFDI Exchange Rate USD" := SalesCrMemoHeader."Exchange Rate USD";
+                    if SalesCrMemoHeader."Foreign Trade" then
+                        EDocument."CFDI Exchange Rate USD" := SalesCrMemoHeader."Exchange Rate USD";
                     EDocument."CFDI Foreign Trade" := SalesCrMemoHeader."Foreign Trade";
                     EDocument."CFDI SAT Address ID" := SalesCrMemoHeader."SAT Address ID";
                     EDocument."CFDI Intl. Trade Term" := SalesCrMemoHeader."SAT International Trade Term";
@@ -129,7 +133,8 @@ codeunit 3373 "EDoc CFDI Data MX"
                 begin
                     SourceDocumentHeader.SetTable(SalesShipmentHeader);
                     EDocument."CFDI Export Code" := SalesShipmentHeader."CFDI Export Code";
-                    EDocument."CFDI Exchange Rate USD" := SalesShipmentHeader."Exchange Rate USD";
+                    if SalesShipmentHeader."Foreign Trade" then
+                        EDocument."CFDI Exchange Rate USD" := SalesShipmentHeader."Exchange Rate USD";
                     EDocument."CFDI Foreign Trade" := SalesShipmentHeader."Foreign Trade";
                     EDocument."CFDI SAT Address ID" := SalesShipmentHeader."SAT Address ID";
                     EDocument."CFDI Intl. Trade Term" := SalesShipmentHeader."SAT International Trade Term";
@@ -156,7 +161,8 @@ codeunit 3373 "EDoc CFDI Data MX"
                 begin
                     SourceDocumentHeader.SetTable(TransferShipmentHeader);
                     EDocument."CFDI Export Code" := TransferShipmentHeader."CFDI Export Code";
-                    EDocument."CFDI Exchange Rate USD" := TransferShipmentHeader."Exchange Rate USD";
+                    if TransferShipmentHeader."Foreign Trade" then
+                        EDocument."CFDI Exchange Rate USD" := TransferShipmentHeader."Exchange Rate USD";
                     EDocument."CFDI Foreign Trade" := TransferShipmentHeader."Foreign Trade";
                     EDocument."CFDI Intl. Trade Term" := TransferShipmentHeader."SAT International Trade Term";
                     EDocument."CFDI Transport Type" := TransferShipmentHeader."SAT Transport Type";
@@ -289,6 +295,24 @@ codeunit 3373 "EDoc CFDI Data MX"
             exit;
         CopyFromSourceDocument(EDocument, SourceDocumentHeader);
         EDocument.Modify();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"SAT Utilities", 'OnBeforeGetSATClassification', '', false, false)]
+    local procedure OnBeforeGetSATClassification(LineType: Enum "Sales Line Type"; ReferenceCode: Code[20]; var SATClassification: Code[10]; var IsHandled: Boolean)
+    var
+        Resource: Record Resource;
+        MXEDocumentFeature: Codeunit "MX E-Document Feature";
+    begin
+        if LineType <> LineType::Resource then
+            exit;
+        if not MXEDocumentFeature.IsEnabled() then
+            exit;
+        if not Resource.Get(ReferenceCode) then
+            exit;
+        if Resource."SAT Classification Code" = '' then
+            exit;
+        SATClassification := Resource."SAT Classification Code";
+        IsHandled := true;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"E-Document", 'OnAfterDeleteEvent', '', false, false)]
