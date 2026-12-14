@@ -170,7 +170,9 @@ The allocation search found no existing enumextension `11600` or VAT report conf
 
 ### 4.3 AU migration coverage
 
-`src\Layers\AU\BaseApp\OtherCapabilities\Upgrade\UpgradeBASReportType.Codeunit.al` introduces upgrade codeunit 104011 `"Upgrade BAS Report Type"` in the `CLEAN30` variant.
+`src\Layers\AU\BaseApp\OtherCapabilities\Upgrade\UpgradeBASReportType.Codeunit.al` introduces upgrade codeunit 11699 `"Upgrade BAS Report Type"` in the `CLEAN30` variant.
+
+The initial ID `104011` was rejected by the new-production-object CI range check. Upgrade codeunits are not exempt from that check. ID `11699` is inside the allowed `1..49999` range and had no existing codeunit declaration in the inspected repository. All call sites reference the object by name and require no change.
 
 | Table | Field | Update |
 |---|---|---|
@@ -243,6 +245,7 @@ Existing AU BAS tests were updated to obtain the active report type through the 
 | `Test-PreprocessorSymbols` on changed AL files | Passed | Cleanup symbol spelling and allowed ranges |
 | `Test-ObsoleteTagPreprocessors` on changed AL files | Passed | Obsolete tags are inside preprocessor blocks |
 | `git diff HEAD --check` | Passed | Tracked-diff whitespace |
+| `Test-ObjectIDsInAddedALFilesAreInAllowedRange` | Passed after correcting the AU upgrade codeunit ID | Both added production AL files, using the CI-approved ranges; `104011` rejected and `11699` accepted |
 | Session-local source invariant checker | Passed before documentation | Both cleanup variants, exact clean DACH field definition versus W1, AU ordinal isolation, country tag guards, conflict markers |
 | AU `AS0083` pragma-balance source check | Passed after the scope correction | Disable/restore balance in both cleanup variants |
 | Documentation integrity check | Passed | ASCII text, balanced code fences, no trailing whitespace or conflict markers |

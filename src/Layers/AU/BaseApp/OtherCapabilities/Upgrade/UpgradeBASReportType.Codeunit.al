@@ -11,7 +11,7 @@ using System.Environment.Configuration;
 using System.Upgrade;
 
 #if CLEAN30
-codeunit 104011 "Upgrade BAS Report Type"
+codeunit 11699 "Upgrade BAS Report Type"
 {
     Subtype = Upgrade;
 
