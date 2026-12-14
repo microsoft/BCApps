@@ -862,6 +862,7 @@ codeunit 412 "Sales Tax Document Integration"
         TempSalesLine: Record "Sales Line" temporary;
         TempCurrentTaxLine: Record "Sales Tax Amount Line" temporary;
         TempUneditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        TempScopedTaxDifference: Record "Sales Tax Amount Difference" temporary;
         Currency: Record Currency;
         SalesSetup: Record "Sales & Receivables Setup";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
@@ -880,6 +881,9 @@ codeunit 412 "Sales Tax Document Integration"
             TempEditedTaxLine, TempCurrentTaxLine, "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.",
             SalesHeader."Currency Code", SalesHeader."Currency Factor", SalesSetup."Allow VAT Difference");
         if UpdateInvoiceDiscount then begin
+            SalesTaxCalculate.LoadDocumentTaxDifferences(
+                TempScopedTaxDifference, "Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.");
+            SalesTaxCalculate.RemoveUnappliedDocumentTaxDifferences(TempScopedTaxDifference, TempCurrentTaxLine);
             Currency.Initialize(SalesHeader."Currency Code");
             TempSalesLine.SetRange("Allow Invoice Disc.", true);
             TempSalesLine.SetFilter(Type, '<>%1', TempSalesLine.Type::" ");
@@ -904,6 +908,8 @@ codeunit 412 "Sales Tax Document Integration"
             SalesHeader.Modify();
         end;
         CalculateSalesQuantity(SalesHeader, SalesLine, 1, false, false, TempSalesLine, TempCurrentTaxLine);
+        if UpdateInvoiceDiscount then
+            SalesTaxCalculate.CheckDocumentTaxDifferenceBases(TempCurrentTaxLine, TempScopedTaxDifference);
         UpdateSalesStatistics(SalesHeader, TempUneditedTaxLine, false, 0);
     end;
 
@@ -915,6 +921,7 @@ codeunit 412 "Sales Tax Document Integration"
         TempPurchaseLine: Record "Purchase Line" temporary;
         TempCurrentTaxLine: Record "Sales Tax Amount Line" temporary;
         TempUneditedTaxLine: Record "Sales Tax Amount Line" temporary;
+        TempScopedTaxDifference: Record "Sales Tax Amount Difference" temporary;
         Currency: Record Currency;
         PurchaseSetup: Record "Purchases & Payables Setup";
         SalesTaxCalculate: Codeunit "Sales Tax Calculate";
@@ -933,6 +940,9 @@ codeunit 412 "Sales Tax Document Integration"
             TempEditedTaxLine, TempCurrentTaxLine, "Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.",
             PurchaseHeader."Currency Code", PurchaseHeader."Currency Factor", PurchaseSetup."Allow VAT Difference");
         if UpdateInvoiceDiscount then begin
+            SalesTaxCalculate.LoadDocumentTaxDifferences(
+                TempScopedTaxDifference, "Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.");
+            SalesTaxCalculate.RemoveUnappliedDocumentTaxDifferences(TempScopedTaxDifference, TempCurrentTaxLine);
             Currency.Initialize(PurchaseHeader."Currency Code");
             TempPurchaseLine.SetRange("Allow Invoice Disc.", true);
             TempPurchaseLine.SetFilter(Type, '<>%1', TempPurchaseLine.Type::" ");
@@ -957,6 +967,8 @@ codeunit 412 "Sales Tax Document Integration"
             PurchaseHeader.Modify();
         end;
         CalculatePurchaseQuantity(PurchaseHeader, PurchaseLine, 1, false, TempPurchaseLine, TempCurrentTaxLine);
+        if UpdateInvoiceDiscount then
+            SalesTaxCalculate.CheckDocumentTaxDifferenceBases(TempCurrentTaxLine, TempScopedTaxDifference);
         UpdatePurchaseStatistics(PurchaseHeader, TempUneditedTaxLine, false, 0);
     end;
 

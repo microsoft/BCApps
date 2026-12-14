@@ -1132,6 +1132,37 @@ codeunit 10023 "Sales Tax Correction Mgt."
                 CopyThisLine := true;
     end;
 
+    [EventSubscriber(ObjectType::Table, Database::"Sales Line", 'OnBeforeMaxQtyToInvoice', '', false, false)]
+    local procedure KeepSalesPrepaymentQuantity(SalesLine: Record "Sales Line"; var MaxQty: Decimal; var IsHandled: Boolean)
+    var
+        Binding: Record "Sales Tax Document Snapshot";
+    begin
+        if not SalesLine."Prepayment Line" then
+            exit;
+        if not Binding.Get(false, "Sales Tax Document Area"::Sales, SalesLine."Document Type".AsInteger(), SalesLine."Document No.", Binding."Entry Type"::Document, 0) or
+           (Binding."Source Invoice No." = '')
+        then
+            exit;
+        // The binding already exists while copied deduction lines are being initialized.
+        MaxQty := SalesLine.Quantity - SalesLine."Quantity Invoiced";
+        IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchase Line", 'OnBeforeMaxQtyToInvoice', '', false, false)]
+    local procedure KeepPurchasePrepaymentQuantity(PurchaseLine: Record "Purchase Line"; var MaxQty: Decimal; var IsHandled: Boolean)
+    var
+        Binding: Record "Sales Tax Document Snapshot";
+    begin
+        if not PurchaseLine."Prepayment Line" then
+            exit;
+        if not Binding.Get(false, "Sales Tax Document Area"::Purchase, PurchaseLine."Document Type".AsInteger(), PurchaseLine."Document No.", Binding."Entry Type"::Document, 0) or
+           (Binding."Source Invoice No." = '')
+        then
+            exit;
+        MaxQty := PurchaseLine.Quantity - PurchaseLine."Quantity Invoiced";
+        IsHandled := true;
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", 'OnAfterCopySalesLineFromSalesLineBuffer', '', false, false)]
     local procedure AfterCopySalesLine(var ToSalesLine: Record "Sales Line"; FromSalesInvLine: Record "Sales Invoice Line")
     begin

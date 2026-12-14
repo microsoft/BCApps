@@ -1852,8 +1852,89 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         TotalSalesLine.TestField("Amount Including VAT", 99.02);
         Commit();
         asserterror SalesTaxIntegration.UpdateSalesInvoicingStatistics(SalesHeader, TempTaxLine, true, 100);
+        Assert.ExpectedError('before reducing its tax base to zero');
         SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
         SalesLine.TestField("Inv. Disc. Amount to Invoice", 10);
+        SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 1);
+        TempTaxLine.FindFirst();
+        TempTaxLine.Validate("Tax Amount", TempTaxLine."Tax Amount" - TempTaxLine."Tax Difference");
+        TempTaxLine.Modified := true;
+        TempTaxLine.Modify();
+
+        SalesTaxIntegration.UpdateSalesInvoicingStatistics(SalesHeader, TempTaxLine, true, 100);
+
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField("Inv. Discount Amount", 0);
+        SalesLine.TestField("Inv. Disc. Amount to Invoice", 100);
+        SalesTaxCalculate.PreviewSalesDocumentStatistics(
+            SalesHeader, SalesLine, TempPreview, TempTaxLine, TotalSalesLine, TotalSalesLineLCY, AdjustedCost, 1);
+        TotalSalesLine.TestField(Amount, 0);
+        TotalSalesLine.TestField("Amount Including VAT", 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PurchaseInvoicingDiscountRejectsOrphanedTaxDifference()
+    var
+        TaxArea: Record "Tax Area";
+        TaxDetail: Record "Tax Detail";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempPreview: Record "Purchase Line" temporary;
+        TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        TotalPurchaseLine: Record "Purchase Line";
+        TotalPurchaseLineLCY: Record "Purchase Line";
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+        SalesTaxIntegration: Codeunit "Sales Tax Document Integration";
+    begin
+        // [SCENARIO] An invoice-scope discount cannot orphan a purchase tax adjustment until the adjustment is cleared.
+        if not TaxArea.IsDocumentTaxModeConfigurable() then
+            exit;
+        Initialize();
+        SetStatisticsEditingSetup();
+        CreatePolicySalesTaxSetup(TaxArea, TaxDetail, TaxArea."Sales Tax Calculation Mode"::"CA Document");
+        CreateDocumentTaxPurchaseOrder(PurchaseHeader, PurchaseLine, TaxArea.Code, TaxDetail."Tax Group Code");
+        PurchaseLine.Validate("Qty. to Receive", 5);
+        PurchaseLine.Validate("Qty. to Invoice", 5);
+        PurchaseLine.Modify(true);
+        SalesTaxCalculate.PreviewPurchaseDocumentStatistics(
+            PurchaseHeader, PurchaseLine, TempPreview, TempTaxLine, TotalPurchaseLine, TotalPurchaseLineLCY, 1);
+        TempTaxLine.FindFirst();
+        TempTaxLine.Validate("Tax Amount", TempTaxLine."Tax Amount" + 0.02);
+        TempTaxLine.Modified := true;
+        TempTaxLine.Modify();
+        SalesTaxIntegration.UpdatePurchaseInvoicingStatistics(PurchaseHeader, TempTaxLine, true, 10);
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Inv. Discount Amount", 0);
+        PurchaseLine.TestField("Inv. Disc. Amount to Invoice", 10);
+        SalesTaxCalculate.PreviewPurchaseDocumentStatistics(
+            PurchaseHeader, PurchaseLine, TempPreview, TempTaxLine, TotalPurchaseLine, TotalPurchaseLineLCY, 1);
+        TotalPurchaseLine.TestField(Amount, 90);
+        TotalPurchaseLine.TestField("Amount Including VAT", 99.02);
+        Commit();
+
+        asserterror SalesTaxIntegration.UpdatePurchaseInvoicingStatistics(PurchaseHeader, TempTaxLine, true, 100);
+
+        Assert.ExpectedError('before reducing its tax base to zero');
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Inv. Disc. Amount to Invoice", 10);
+        SalesTaxCalculate.PreviewPurchaseDocumentStatistics(
+            PurchaseHeader, PurchaseLine, TempPreview, TempTaxLine, TotalPurchaseLine, TotalPurchaseLineLCY, 1);
+        TempTaxLine.FindFirst();
+        TempTaxLine.Validate("Tax Amount", TempTaxLine."Tax Amount" - TempTaxLine."Tax Difference");
+        TempTaxLine.Modified := true;
+        TempTaxLine.Modify();
+
+        SalesTaxIntegration.UpdatePurchaseInvoicingStatistics(PurchaseHeader, TempTaxLine, true, 100);
+
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Inv. Discount Amount", 0);
+        PurchaseLine.TestField("Inv. Disc. Amount to Invoice", 100);
+        SalesTaxCalculate.PreviewPurchaseDocumentStatistics(
+            PurchaseHeader, PurchaseLine, TempPreview, TempTaxLine, TotalPurchaseLine, TotalPurchaseLineLCY, 1);
+        TotalPurchaseLine.TestField(Amount, 0);
+        TotalPurchaseLine.TestField("Amount Including VAT", 0);
     end;
 
     [Test]

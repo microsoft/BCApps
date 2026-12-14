@@ -599,7 +599,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         exit(true);
     end;
 
-    local procedure RemoveUnappliedDocumentTaxDifferences(
+    internal procedure RemoveUnappliedDocumentTaxDifferences(
         var TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary;
         var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
     begin
@@ -623,7 +623,7 @@ codeunit 398 "Sales Tax Calculate" implements "Sales Tax Document Events", "Sale
         TempTaxAmountDifference.Reset();
     end;
 
-    local procedure CheckDocumentTaxDifferenceBases(
+    internal procedure CheckDocumentTaxDifferenceBases(
         var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
         var TempTaxAmountDifference: Record "Sales Tax Amount Difference" temporary)
     begin
