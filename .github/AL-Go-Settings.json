@@ -9,7 +9,7 @@
   "usePsSessionForBc28": true,
   "gitHubRunner": "windows-latest",
   "githubRunnerShell": "pwsh",
-  "artifact": "bcinsider/Sandbox/30.0.59670.0//latest",
+  "artifact": "bcinsider/Sandbox/30.0.59779.0//latest",
   "country": "base",
   "useProjectDependencies": true,
   "skipDraftPullRequests": true,
@@ -146,7 +146,7 @@
   "enableUICop": true,
   "enableCodeAnalyzersOnTestApps": true,
   "BCQuality": {
-    "version": "1.9",
+    "version": "1.11",
     "enabledLayers": [
       "microsoft"
     ]
