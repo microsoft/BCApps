@@ -450,12 +450,19 @@ codeunit 148174 "FI G/L Register Reports"
         GLEntry: Record "G/L Entry";
         FeatureHandler: Codeunit "FI GLRegister Feature Handler";
     begin
-        // [SCENARIO] Direct invocation cannot bypass feature enablement.
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Direct invocation is rejected with navigation to Feature Management when the feature is disabled.
         Initialize();
+
+        // [GIVEN] The Finnish G/L register feature is disabled.
         BindFeature(FeatureHandler, false);
+
+        // [WHEN] The replacement report is invoked directly.
         asserterror LibraryReportDataset.RunReportAndLoad(Report::"FI G/L Register", GLEntry, '');
+
+        // [THEN] The error retains the feature guard and directs the user to Feature Management.
+        VerifyFeatureDisabledError();
         UnbindSubscription(FeatureHandler);
-        Assert.ExpectedError('Enable the Finnish G/L register feature on the Feature Management page before running this report.');
     end;
 #endif
 
@@ -479,6 +486,18 @@ codeunit 148174 "FI G/L Register Reports"
     begin
         FeatureHandler.SetEnabled(Enabled);
         BindSubscription(FeatureHandler);
+    end;
+
+    local procedure VerifyFeatureDisabledError()
+    var
+        FICoreFeatureManagement: Codeunit "FI Core Feature Management";
+        FeatureDisabledErrorInfo: ErrorInfo;
+    begin
+        Assert.ExpectedError('Enable the Finnish G/L register feature on the Feature Management page before running this report.');
+        Assert.ExpectedErrorCode('Dialog');
+        FeatureDisabledErrorInfo := FICoreFeatureManagement.GetGLRegisterDisabledErrorInfo();
+        Assert.AreEqual(Page::"Feature Management", FeatureDisabledErrorInfo.PageNo, 'The error must navigate to Feature Management.');
+        Assert.IsFalse(FeatureDisabledErrorInfo.Collectible, 'The feature-disabled error must stop the report even when the caller collects errors.');
     end;
 #endif
 

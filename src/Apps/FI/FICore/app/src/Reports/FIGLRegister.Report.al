@@ -165,7 +165,7 @@ report 13511 "FI G/L Register"
     begin
 #if not CLEAN30
         if not FICoreFeatureManagement.IsGLRegisterEnabled() then
-            Error(FeatureDisabledErr);
+            Error(FICoreFeatureManagement.GetGLRegisterDisabledErrorInfo());
 #endif
         CompanyInfo.Get();
     end;
@@ -182,7 +182,4 @@ report 13511 "FI G/L Register"
         TotalCaptionLbl: Label 'Total';
         TotalAmountCaptionLbl: Label 'Total Amount';
         CounterCaptionLbl: Label 'Entry Qty.';
-#if not CLEAN30
-        FeatureDisabledErr: Label 'Enable the Finnish G/L register feature on the Feature Management page before running this report.';
-#endif
 }

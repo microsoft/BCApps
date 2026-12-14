@@ -15,6 +15,8 @@ codeunit 13518 "FI Core Feature Management"
     var
 #if not CLEAN30
         GLRegisterFeatureIdTok: Label 'FIGLRegister', Locked = true, MaxLength = 50;
+        GLRegisterFeatureDisabledErr: Label 'Enable the Finnish G/L register feature on the Feature Management page before running this report.';
+        OpenFeatureManagementLbl: Label 'Open Feature Management';
 #endif
         VIESDeclarationFeatureIdTok: Label 'FIVATVIESDeclaration', Locked = true, MaxLength = 50;
 
@@ -30,6 +32,13 @@ codeunit 13518 "FI Core Feature Management"
     procedure IsGLRegisterEnabled(): Boolean
     begin
         exit(IsEnabled(GetGLRegisterFeatureKey()));
+    end;
+
+    procedure GetGLRegisterDisabledErrorInfo() FeatureDisabledErrorInfo: ErrorInfo
+    begin
+        FeatureDisabledErrorInfo := ErrorInfo.Create(GLRegisterFeatureDisabledErr, false);
+        FeatureDisabledErrorInfo.PageNo := Page::"Feature Management";
+        FeatureDisabledErrorInfo.AddNavigationAction(OpenFeatureManagementLbl);
     end;
 
     procedure GetGLRegisterFeatureKey(): Text[50]
