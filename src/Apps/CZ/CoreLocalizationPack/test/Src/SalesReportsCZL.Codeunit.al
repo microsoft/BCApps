@@ -90,7 +90,7 @@ codeunit 148099 "Sales Reports CZL"
         SetupSalesRmdrInteractionTemplate();
 
         // [GIVEN] The customer linked to a contact has been created.
-        LibraryMarketing.CreateContactWithCustomer(Contact, Customer);
+        CreateCustomerWithContact(Contact, Customer);
 
         // [GIVEN] The issued reminder whose posting description still holds the pre-assigned (unissued) reminder number has been created.
         PreAssignedNo :=
@@ -131,7 +131,7 @@ codeunit 148099 "Sales Reports CZL"
         SetupSalesRmdrInteractionTemplate();
 
         // [GIVEN] The customer linked to a contact has been created.
-        LibraryMarketing.CreateContactWithCustomer(Contact, Customer);
+        CreateCustomerWithContact(Contact, Customer);
 
         // [GIVEN] The issued reminder with a customized posting description has been created.
         PreAssignedNo :=
@@ -187,6 +187,16 @@ codeunit 148099 "Sales Reports CZL"
         end;
         InteractionTemplateSetup.Validate("Sales Rmdr.", InteractionTemplate.Code);
         InteractionTemplateSetup.Modify(true);
+    end;
+
+    local procedure CreateCustomerWithContact(var Contact: Record Contact; var Customer: Record Customer)
+    var
+        SalespersonPurchaser: Record "Salesperson/Purchaser";
+    begin
+        // Library - Marketing assigns the first existing salesperson to the new contact.
+        if SalespersonPurchaser.IsEmpty() then
+            LibrarySales.CreateSalesperson(SalespersonPurchaser);
+        LibraryMarketing.CreateContactWithCustomer(Contact, Customer);
     end;
 
     local procedure MockIssuedReminder(var IssuedReminderHeader: Record "Issued Reminder Header"; CustomerNo: Code[20]; PreAssignedNo: Code[20]; PostingDescription: Text)
