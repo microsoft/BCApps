@@ -6,7 +6,7 @@
 namespace System.AI.BusinessSkills;
 
 /// <summary>
-/// Serializes prepared manual skill buffers as portable UTF-8 XML.
+/// Serializes prepared skill buffers as portable UTF-8 XML.
 /// Uses document-local skill references and reads complete instruction text from the stored skill. The file carries no skill ID or owner.
 /// </summary>
 xmlport 4160 "Business Skill Export"
@@ -39,12 +39,9 @@ xmlport 4160 "Business Skill Export"
                         trigger OnBeforePassVariable()
                         var
                             PersistedSkill: Record "Business Skill";
-                            BusinessSkillImpl: Codeunit "Business Skill Impl.";
                         begin
                             Clear(Content);
                             PersistedSkill.Get(Skill.ID);
-                            if not BusinessSkillImpl.IsManualSkill(PersistedSkill) then
-                                Error(ManualSkillsOnlyErr);
                             SetExportContent(PersistedSkill);
                         end;
 
@@ -89,7 +86,4 @@ xmlport 4160 "Business Skill Export"
     begin
         Content.AddText(BusinessSkillImpl.GetContent(PersistedSkill).Unwrap());
     end;
-
-    var
-        ManualSkillsOnlyErr: Label 'Only manually owned skills can be exported.';
 }

@@ -9,8 +9,9 @@ using System.IO;
 using System.Utilities;
 
 /// <summary>
-/// Imports and exports manual skills with their complete instruction text, as SKILL.md files, zip files in the plugin layout and XML.
-/// Imported skills are new manual skills: the platform assigns their skill IDs, and the file carries no skill ID or owner.
+/// Imports and exports skills with their complete instruction text, as SKILL.md files, zip files in the plugin layout and XML.
+/// Any readable skill can be exported, including app-owned skills. Imported skills are always new manual skills or updates of
+/// manual skills: the platform assigns their skill IDs, and an exported app-owned identity is used only to detect duplicates.
 /// </summary>
 codeunit 4167 "Business Skill Port"
 {
@@ -53,13 +54,13 @@ codeunit 4167 "Business Skill Port"
 
     local procedure RunExport(var TempSkill: Record "Business Skill" temporary; var TempBlob: Codeunit "Temp Blob")
     var
+        SkillAccess: Codeunit "Business Skill Access";
         ExportPort: XmlPort "Business Skill Export";
         OutStr: OutStream;
     begin
         if TempSkill.FindSet() then
             repeat
-                if not BusinessSkillImpl.IsManualSkill(TempSkill) then
-                    Error(ManualSkillsOnlyErr, TempSkill."Skill ID");
+                SkillAccess.VerifyReadSkill(TempSkill.ID);
             until TempSkill.Next() = 0;
         TempBlob.CreateOutStream(OutStr, BusinessSkillImpl.GetEncoding());
         ExportPort.SetBuffer(TempSkill);
@@ -90,7 +91,8 @@ codeunit 4167 "Business Skill Port"
     end;
 
     /// <summary>
-    /// Downloads the selected manual skills as a zip file in the plugin layout, with standard skill folders or flat Markdown files.
+    /// Downloads the selected skills, manual or app-owned, as a zip file in the plugin layout, with standard skill folders or flat
+    /// Markdown files. Every skill must be readable by the current user.
     /// </summary>
     procedure ExportSkillsToZip(var Skill: Record "Business Skill")
     var
@@ -109,7 +111,7 @@ codeunit 4167 "Business Skill Port"
     end;
 
     /// <summary>
-    /// Downloads one manual skill as a SKILL.md file.
+    /// Downloads one readable skill as a SKILL.md file.
     /// </summary>
     procedure ExportSkillToMarkdown(SkillId: BigInteger)
     var
@@ -206,13 +208,14 @@ codeunit 4167 "Business Skill Port"
     var
         SkillGroup: Record "Business Skill Group";
         BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        SkillAccess: Codeunit "Business Skill Access";
         GroupCodes: List of [Code[20]];
         GroupCode: Code[20];
         Group: JsonObject;
     begin
         BusinessSkillGroupImpl.GetGroups(Skill.ID, GroupCodes);
         foreach GroupCode in GroupCodes do
-            if SkillGroup.Get(GroupCode) then begin
+            if SkillAccess.CanReadGroup(GroupCode) and SkillGroup.Get(GroupCode) then begin
                 Clear(Group);
                 Group.Add('code', SkillGroup.Code);
                 Group.Add('name', SkillGroup.Name);
@@ -269,12 +272,15 @@ codeunit 4167 "Business Skill Port"
     local procedure WriteSkillMarkdown(var Skill: Record "Business Skill"; SkillName: Text; GroupCodes: Text; var Output: OutStream)
     var
         Description: Text;
+        OwningAppId: Guid;
     begin
         Description := Skill.Description;
         if Description.Trim() = '' then
             Description := Skill.Title;
+        if not Skill.Manual then
+            OwningAppId := Skill."Owning App ID";
         BusinessSkillMarkdown.Write(Output, SkillName, Description, Skill.Version, Skill.Status = Skill.Status::Active, GroupCodes,
-            BusinessSkillImpl.GetExportMetadata(Skill), BusinessSkillContentHistory.GetLatestContent(Skill));
+            OwningAppId, Skill."Skill ID", BusinessSkillImpl.GetExportMetadata(Skill), BusinessSkillContentHistory.GetLatestContent(Skill));
     end;
 
     local procedure GetGroupCodes(Groups: JsonArray) GroupCodes: Text
@@ -335,9 +341,10 @@ codeunit 4167 "Business Skill Port"
     end;
 
     local procedure CheckMarkdownExportable(Skill: Record "Business Skill")
+    var
+        SkillAccess: Codeunit "Business Skill Access";
     begin
-        if not BusinessSkillImpl.IsManualSkill(Skill) then
-            Error(ManualSkillsOnlyErr, Skill."Skill ID");
+        SkillAccess.VerifyReadSkill(Skill.ID);
         if StrLen(Skill.Description) > BusinessSkillMarkdown.MaxDescriptionLength() then
             Error(DescriptionTooLongForExportErr, Skill.Title, StrLen(Skill.Description), BusinessSkillMarkdown.MaxDescriptionLength());
     end;
@@ -426,7 +433,6 @@ codeunit 4167 "Business Skill Port"
         SkillReferences: Dictionary of [BigInteger, BigInteger];
         SkillsCreated: Integer;
         InvalidReferenceErr: Label 'The document contains an invalid or duplicate skill reference.';
-        ManualSkillsOnlyErr: Label 'Skill %1 is app-owned. Only manually owned skills can be exported.', Comment = '%1 = skill ID';
         NothingToImportErr: Label 'The uploaded files contain no files to import.';
         DescriptionTooLongForExportErr: Label 'Skill %1 cannot be exported because its description has %2 characters, and a SKILL.md description must not exceed %3 characters. Shorten the description and export again.', Comment = '%1 = skill title, %2 = description length, %3 = maximum length';
         ZipFileNameTok: Label 'BusinessSkills.zip', Locked = true;

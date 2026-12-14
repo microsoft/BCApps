@@ -151,7 +151,7 @@ page 4160 "Business Skills"
             action(Export)
             {
                 Caption = 'Export';
-                ToolTip = 'Export the manual skills of the selected groups, including their memberships.';
+                ToolTip = 'Export the readable skills of the selected groups, including app-owned skills, with their memberships.';
                 Image = Export;
 
                 trigger OnAction()

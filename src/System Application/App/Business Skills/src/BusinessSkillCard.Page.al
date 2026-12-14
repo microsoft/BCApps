@@ -296,7 +296,7 @@ page 4161 "Business Skill Card"
         CanChangeState := HasSavedSkill and SkillAccess.CanChangeSkillState(Rec.ID, HasGroupContext, GroupCode);
         CanEditContent := CanMaintainSkill and BusinessSkillImpl.CanEditContent(Rec);
         CanEditVersion := CanEditContent;
-        CanExport := HasSavedSkill and BusinessSkillImpl.IsManualSkill(Rec);
+        CanExport := HasSavedSkill;
     end;
 
     /// <summary>Preserves the current group for global activation authorization, not for content editing.</summary>

@@ -222,7 +222,7 @@ page 4167 "Business Skill List Part"
             {
                 Caption = 'Export';
                 Image = Export;
-                ToolTip = 'Export the selected manual skills and their groups to a zip file.';
+                ToolTip = 'Export the selected skills, including app-owned skills, and their groups to a zip file.';
                 Enabled = HasSkill;
 
                 trigger OnAction()
@@ -311,6 +311,13 @@ page 4167 "Business Skill List Part"
     begin
         Skill.Copy(Rec);
         CurrPage.SetSelectionFilter(Skill);
+    end;
+
+    /// <summary>Returns all readable skills shown in the part, for example to export a whole group.</summary>
+    procedure GetAllSkills(var Skill: Record "Business Skill")
+    begin
+        LoadSkills();
+        Skill.Copy(Rec);
     end;
 
     local procedure LoadSkills()

@@ -389,6 +389,7 @@ codeunit 4164 "Business Skill Package Import"
         Name: Text;
         Description: Text;
         Version: Text;
+        AppSkillTitle: Text;
         Body: SecretText;
     begin
         InsertRow(TempBuffer, Path, Input);
@@ -419,11 +420,43 @@ codeunit 4164 "Business Skill Package Import"
         if ExistingSkill.FindFirst() then
             TempBuffer."Existing Skill ID" := ExistingSkill.ID;
         ExistingSkill.SetRange(Manual);
-        if not ExistingSkill.IsEmpty() and ProposeImport then begin
-            TempBuffer.Action := TempBuffer.Action::Skip;
-            TempBuffer.Reason := CopyStr(AppendText(StrSubstNo(DuplicateLbl, TempBuffer."Skill Name"), TempBuffer.Reason, ' '), 1, MaxStrLen(TempBuffer.Reason));
-        end;
+        if ProposeImport then
+            if IsExportedAppSkill(FrontMatter, AppSkillTitle) or ((TempBuffer."Existing Skill ID" = 0) and not ExistingSkill.IsEmpty()) then begin
+                if AppSkillTitle = '' then
+                    AppSkillTitle := TempBuffer."Skill Name";
+                TempBuffer.Action := TempBuffer.Action::Skip;
+                TempBuffer.Reason := CopyStr(AppendText(StrSubstNo(AppOwnedDuplicateLbl, AppSkillTitle), TempBuffer.Reason, ' '), 1, MaxStrLen(TempBuffer.Reason));
+            end else
+                if not ExistingSkill.IsEmpty() then begin
+                    TempBuffer.Action := TempBuffer.Action::Skip;
+                    TempBuffer.Reason := CopyStr(AppendText(StrSubstNo(DuplicateLbl, TempBuffer."Skill Name"), TempBuffer.Reason, ' '), 1, MaxStrLen(TempBuffer.Reason));
+                end;
         TempBuffer.Modify();
+    end;
+
+    /// <summary>
+    /// Returns whether the file was exported from an app-owned skill that still exists, and the title of that skill. Such a file can
+    /// only be imported as a separate manual skill, because app-owned skills are maintained by their app.
+    /// </summary>
+    local procedure IsExportedAppSkill(FrontMatter: JsonObject; var AppSkillTitle: Text): Boolean
+    var
+        AppSkill: Record "Business Skill";
+        BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
+        OwningAppId: Guid;
+        SkillCode: Text;
+    begin
+        Clear(AppSkillTitle);
+        if not BusinessSkillMarkdown.GetAppSkillIdentity(FrontMatter, OwningAppId, SkillCode) then
+            exit(false);
+        if StrLen(SkillCode) > MaxStrLen(AppSkill."Skill ID") then
+            exit(false);
+        AppSkill.SetRange(Manual, false);
+        AppSkill.SetRange("Owning App ID", OwningAppId);
+        AppSkill.SetRange("Skill ID", SkillCode);
+        if not AppSkill.FindFirst() then
+            exit(false);
+        AppSkillTitle := AppSkill.Title;
+        exit(true);
     end;
 
     local procedure AddXml(var TempBuffer: Record "Business Skill Import Buffer" temporary; Path: Text; var Input: InStream)
@@ -705,6 +738,7 @@ codeunit 4164 "Business Skill Package Import"
         NoSkillFrontMatterLbl: Label 'The file has no skill front matter with a name and description.';
         NotSupportedLbl: Label 'Only Markdown skill files are imported.';
         DuplicateLbl: Label 'A skill named %1 already exists. Choose Import to create another skill or Update existing to replace it.', Comment = '%1 = skill name';
+        AppOwnedDuplicateLbl: Label 'The app-owned skill %1 already exists. App-owned skills are maintained by their app and cannot be updated from a file. Choose Import to create a separate manual skill.', Comment = '%1 = skill name';
         SameNameLbl: Label 'A skill with this name is also in: %1.', Comment = '%1 = list of groups';
         InvalidManifestLbl: Label 'The plugin.json of %1 is not valid JSON, so the folder name is used as the group.', Comment = '%1 = folder name';
         NoGroupLbl: Label '(no group)';

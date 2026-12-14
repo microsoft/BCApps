@@ -277,13 +277,20 @@ Direct table writes, history-version deletion and reads do not raise these event
   result. Each file is imported and committed separately, so one failing file, including
   a subscriber error, is reported while the others continue; the import cannot run
   inside an outer transaction. New skills are created as inactive manual skills.
-- Export is manual-only. The list exports a zip in the same plugin layout, with one
+- Export covers every skill the user can read, including app-owned skills and groups
+  (for example the Sales Order Agent group); read access is checked per skill and only
+  readable groups are written. The groups list, the group card, the skills view and the
+  skill card export a zip in the same plugin layout, with one
   `plugin.json` per group and a skill copied into each of its groups; folder names are the
   kebab-cased title, with a numeric suffix on clashes. The user chooses the layout:
   standard folders (`<name>/SKILL.md`, the default) or flat files (`skills/<name>.md` at the
   root for General and `<group>/skills/<name>.md` for groups), which import back the same
-  way. Version and active state are
-  written as strings under front matter `metadata`. The card exports one SKILL.md.
+  way. Version, active state and group codes (`businesscentral.groups`) are
+  written as strings under front matter `metadata`; app-owned skills also carry
+  `businesscentral.appId` and `businesscentral.skillCode`. The card exports one SKILL.md.
+  Importing a file exported from an app-owned skill that still exists proposes Skip;
+  the user can choose Import to create a separate manual skill, but cannot update the
+  app-owned skill. Imports never create app-owned skills.
   Titles do not round-trip losslessly. A skill whose description exceeds 1024
   characters fails the SKILL.md or zip export with an error naming it, before any file
   is produced.

@@ -19,6 +19,7 @@ codeunit 130054 "Business Skill Package Test"
     TestType = IntegrationTest;
     TestPermissions = Disabled;
     RequiredTestIsolation = Codeunit;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -313,18 +314,94 @@ codeunit 130054 "Business Skill Package Test"
     end;
 
     [Test]
-    procedure ExportRejectsAppOwnedSkills()
+    procedure ExportIncludesAppOwnedGroupsAndSkills()
     var
         Selection: Record "Business Skill";
+        SkillGroup: Codeunit "Business Skill Group";
+        DataCompression: Codeunit "Data Compression";
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        Entries: List of [Text];
+        ExportedText: Text;
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] App-owned skills and their groups are exported in the plugin layout with their groups and app identity.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateAppOwnedSkill('APPSKILL', 'App skill', SecretStrSubstNo('App body'));
+        SkillGroup.Create('APPGROUP', 'App group', '');
+        SkillGroup.AddSkill('APPGROUP', SkillId);
+        Selection.SetRange(ID, SkillId);
+        Port.BuildExportZip(Selection, TempBlob);
+
+        TempBlob.CreateInStream(Input);
+        DataCompression.OpenZipArchive(Input, false);
+        DataCompression.GetEntryList(Entries);
+        Assert.IsTrue(Entries.Contains('appgroup/.claude-plugin/plugin.json'), 'The group of the app-owned skill must be exported.');
+        Assert.IsTrue(Entries.Contains('appgroup/skills/app-skill/SKILL.md'), 'The app-owned skill must be exported in its group folder.');
+        ExportedText := ExtractZipText(DataCompression, 'appgroup/skills/app-skill/SKILL.md');
+        DataCompression.CloseZipArchive();
+        Assert.IsTrue(ExportedText.Contains('businesscentral.groups: "APPGROUP"'), 'The group membership must be exported.');
+        Assert.IsTrue(ExportedText.Contains('businesscentral.appId: "'), 'The owning app must be exported.');
+        Assert.IsTrue(ExportedText.Contains('businesscentral.skillCode: "APPSKILL"'), 'The skill code must be exported.');
+        Assert.IsTrue(ExportedText.Contains('App body'), 'The content must be exported.');
+    end;
+
+    [Test]
+    procedure ReimportedAppOwnedSkillIsProposedAsNewManualSkill()
+    var
+        Selection: Record "Business Skill";
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        Skill: Record "Business Skill";
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] An exported app-owned skill that still exists is skipped by default and can only be imported as a new manual skill.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateAppOwnedSkill('APPSKILL', 'App skill', SecretStrSubstNo('App body'));
+        Selection.SetRange(ID, SkillId);
+        Port.BuildExportZip(Selection, TempBlob);
+
+        TempBlob.CreateInStream(Input);
+        PackageImport.AddFile('BusinessSkills.zip', Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+        FindRow(TempImportBuffer, 'app-skill/SKILL.md');
+        Assert.AreEqual(TempImportBuffer.Action::Skip, TempImportBuffer.Action, 'An existing app-owned skill must be proposed to be skipped.');
+        Assert.AreEqual(0, TempImportBuffer."Existing Skill ID", 'An app-owned skill must not be offered for update.');
+        Assert.IsTrue(TempImportBuffer.Reason.Contains('The app-owned skill App skill already exists.'), 'Unexpected reason: ' + TempImportBuffer.Reason);
+        TempImportBuffer.Validate(Action, TempImportBuffer.Action::Import);
+        TempImportBuffer.Modify();
+
+        TempImportBuffer.Reset();
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'The file must be imported as a new skill.');
+        Assert.AreEqual(2, Skill.Count(), 'The app-owned skill must be kept.');
+        Skill.Get(SkillId);
+        Assert.IsFalse(Skill.Manual, 'The app-owned skill must stay app-owned.');
+        Skill.SetRange(Manual, true);
+        Assert.AreEqual(1, Skill.Count(), 'The import must create a manual skill.');
+    end;
+
+    [Test]
+    procedure ExportRequiresReadAccess()
+    var
+        Selection: Record "Business Skill";
+        Policy: Codeunit "Business Skill Package Test";
         TempBlob: Codeunit "Temp Blob";
         SkillId: BigInteger;
     begin
-        // [SCENARIO] Only manual skills can be exported.
+        // [SCENARIO] Skills that the user cannot read cannot be exported.
         Initialize();
-        SkillId := LibraryBusinessSkill.CreateAppOwnedSkill('APPSKILL', 'App skill', SecretStrSubstNo('Body'));
+        SkillId := LibraryBusinessSkill.CreateAppOwnedSkill('APPSKILL', 'App skill', SecretStrSubstNo('App body'));
+        Policy.SetHiddenSkill(SkillId);
+        BindSubscription(Policy);
         Selection.SetRange(ID, SkillId);
         asserterror Port.BuildExportZip(Selection, TempBlob);
-        Assert.ExpectedError('Only manually owned skills can be exported.');
+        Assert.ExpectedError('You do not have permission to read this business skill.');
+        asserterror Port.ExportSkillToMarkdown(SkillId);
+        Assert.ExpectedError('You do not have permission to read this business skill.');
+        asserterror Port.BuildExportXml(Selection);
+        Assert.ExpectedError('You do not have permission to read this business skill.');
+        UnbindSubscription(Policy);
     end;
 
     [Test]
@@ -350,6 +427,33 @@ codeunit 130054 "Business Skill Package Test"
     local procedure Initialize()
     begin
         LibraryBusinessSkill.DeleteAll();
+    end;
+
+    procedure SetHiddenSkill(SkillId: BigInteger)
+    begin
+        HiddenSkillId := SkillId;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill Access", 'OnCanReadSkill', '', false, false)]
+    local procedure RestrictSkillReading(SkillId: BigInteger; var Allowed: Boolean)
+    begin
+        Allowed := Allowed and (SkillId <> HiddenSkillId);
+    end;
+
+    local procedure ExtractZipText(var DataCompression: Codeunit "Data Compression"; EntryPath: Text): Text
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        Result: TextBuilder;
+        Line: Text;
+    begin
+        DataCompression.ExtractEntry(EntryPath, TempBlob);
+        TempBlob.CreateInStream(Input, TextEncoding::UTF8);
+        while not Input.EOS() do begin
+            Input.ReadText(Line);
+            Result.Append(Line + LF());
+        end;
+        exit(Result.ToText());
     end;
 
     local procedure AddMarkdownFile(var TempImportBuffer: Record "Business Skill Import Buffer" temporary; FileName: Text; Value: Text)
@@ -445,4 +549,5 @@ codeunit 130054 "Business Skill Package Test"
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         Port: Codeunit "Business Skill Port";
         PackageImport: Codeunit "Business Skill Package Import";
+        HiddenSkillId: BigInteger;
 }

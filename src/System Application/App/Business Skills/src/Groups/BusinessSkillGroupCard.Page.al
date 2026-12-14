@@ -59,6 +59,25 @@ page 4164 "Business Skill Group Card"
 
     actions
     {
+        area(Processing)
+        {
+            action(ExportGroup)
+            {
+                Caption = 'Export Group';
+                ToolTip = 'Export all skills of the group that you can read, including app-owned skills, to a zip file.';
+                Image = Export;
+                Visible = HasGroup;
+
+                trigger OnAction()
+                var
+                    Skill: Record "Business Skill";
+                    BusinessSkillPort: Codeunit "Business Skill Port";
+                begin
+                    CurrPage.Skills.Page.GetAllSkills(Skill);
+                    BusinessSkillPort.ExportSkillsToZip(Skill);
+                end;
+            }
+        }
         area(Navigation)
         {
             group(ScopeActions)

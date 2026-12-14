@@ -220,7 +220,7 @@ codeunit 4168 "Business Skill Markdown"
     /// and subscriber metadata as additional top-level front matter keys. Values are written in JSON notation, which is valid YAML.
     /// </summary>
     [NonDebuggable]
-    procedure Write(var Output: OutStream; Name: Text; Description: Text; Version: Text; Active: Boolean; GroupCodes: Text; ExtraMetadata: JsonObject; Content: SecretText)
+    procedure Write(var Output: OutStream; Name: Text; Description: Text; Version: Text; Active: Boolean; GroupCodes: Text; OwningAppId: Guid; SkillCode: Text; ExtraMetadata: JsonObject; Content: SecretText)
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         Value: JsonValue;
@@ -247,8 +247,33 @@ codeunit 4168 "Business Skill Markdown"
             Value.SetValue(GroupCodes);
             WriteLine(Output, '  ' + FlatGroupsKeyTok + ': ' + ValueText(Value));
         end;
+        if not IsNullGuid(OwningAppId) then begin
+            Value.SetValue(Format(OwningAppId, 0, 4).ToLower());
+            WriteLine(Output, '  ' + FlatAppIdKeyTok + ': ' + ValueText(Value));
+            Value.SetValue(SkillCode);
+            WriteLine(Output, '  ' + FlatSkillCodeKeyTok + ': ' + ValueText(Value));
+        end;
         WriteLine(Output, FrontmatterDelimiterTok);
         BusinessSkillImpl.WriteText(Output, Content);
+    end;
+
+    /// <summary>
+    /// Reads the owning app and skill code that an export writes for an app-owned skill. Returns false when the file has none.
+    /// </summary>
+    procedure GetAppSkillIdentity(FrontMatter: JsonObject; var OwningAppId: Guid; var SkillCode: Text): Boolean
+    var
+        Token: JsonToken;
+    begin
+        Clear(OwningAppId);
+        Clear(SkillCode);
+        if not FrontMatter.Get(MetadataKeyTok, Token) then
+            exit(false);
+        if not Token.IsObject() then
+            exit(false);
+        if not Evaluate(OwningAppId, GetTextValue(Token.AsObject(), FlatAppIdKeyTok)) then
+            exit(false);
+        SkillCode := GetTextValue(Token.AsObject(), FlatSkillCodeKeyTok);
+        exit(not IsNullGuid(OwningAppId) and (SkillCode <> ''));
     end;
 
     local procedure WriteLine(var Output: OutStream; Line: Text)
@@ -328,6 +353,8 @@ codeunit 4168 "Business Skill Markdown"
         BusinessCentralKeyTok: Label 'businesscentral', Locked = true;
         GroupsKeyTok: Label 'groups', Locked = true;
         FlatGroupsKeyTok: Label 'businesscentral.groups', Locked = true;
+        FlatAppIdKeyTok: Label 'businesscentral.appId', Locked = true;
+        FlatSkillCodeKeyTok: Label 'businesscentral.skillCode', Locked = true;
         MissingFrontmatterErr: Label 'The file must start with YAML front matter between --- lines.';
         InvalidFrontmatterErr: Label 'The file contains invalid YAML front matter.';
         MissingNameErr: Label 'The front matter must contain a name.';
