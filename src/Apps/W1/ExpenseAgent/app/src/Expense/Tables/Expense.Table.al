@@ -1354,7 +1354,11 @@ table 6900 Expense
     var
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
     begin
+        if IsNullGuid(Rec."No Receipt Declaration ID") then
+            exit;
         NoReceiptDeclarationMgt.MarkDeclarationOutdated(Rec);
+        if IsNullGuid(Rec."No Receipt Declaration ID") then
+            UpdateNoReceiptType();
     end;
 
     internal procedure SetSkipRuleApplication(NewSkipRuleApplication: Boolean)
@@ -1470,6 +1474,8 @@ table 6900 Expense
         UpdateNoReceiptType();
     end;
 
+    // A current lost-receipt declaration is kept under the category's no-receipt limit, because the user declared it on purpose.
+    // Only a Lost Receipt expense without a current declaration, for example after a change outdated it, becomes Receipt not needed.
     local procedure UpdateNoReceiptType()
     var
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
@@ -1477,6 +1483,8 @@ table 6900 Expense
     begin
         if ReceiptRequirement.IsReceiptNotNeeded(Rec."Expense Category", Rec."Amount (LCY)") then begin
             if Rec."No Receipt Type" = Rec."No Receipt Type"::"Lost Receipt" then begin
+                if NoReceiptDeclarationMgt.HasCurrentDeclaration(Rec) then
+                    exit;
                 // Category validation temporarily resets the amount before the API applies the final amount.
                 if Rec.Amount = 0 then
                     exit;
