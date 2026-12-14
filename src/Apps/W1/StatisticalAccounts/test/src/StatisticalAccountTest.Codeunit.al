@@ -69,6 +69,100 @@ codeunit 139683 "Statistical Account Test"
         AnalysisViewCard.Close();
     end;
 
+    [Test]
+    procedure FinancialReportStatisticalAccountRespectsDimensionPerspectives()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        AccScheduleLine: Record "Acc. Schedule Line";
+        AnalysisView: Record "Analysis View";
+        AnalysisViewEntry: Record "Analysis View Entry";
+        ColumnLayout: Record "Column Layout";
+        DimPerspectiveName: Record "Dimension Perspective Name";
+        DimPerspectiveLine: Record "Dimension Perspective Line";
+        StatisticalAccount: Record "Statistical Account";
+        StatisticalLedgerEntry: Record "Statistical Ledger Entry";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        DimPerspectiveHandler: Codeunit DimPerspectiveAccSchMgtHandler;
+    begin
+        Initialize();
+        CreateStatisticalAccount(StatisticalAccount);
+        AccScheduleName.Name := CopyStr(Any.AlphabeticText(10), 1, MaxStrLen(AccScheduleName.Name));
+        AccScheduleName.Insert();
+        AccScheduleLine."Schedule Name" := AccScheduleName.Name;
+        AccScheduleLine."Line No." := 10000;
+        AccScheduleLine."Totaling Type" := AccScheduleLine."Totaling Type"::"Statistical Account";
+        AccScheduleLine.Totaling := StatisticalAccount."No.";
+        AccScheduleLine."Row Type" := AccScheduleLine."Row Type"::"Net Change";
+        AccScheduleLine.SetRange("Date Filter", WorkDate(), WorkDate());
+        ColumnLayout."Line No." := 10000;
+        ColumnLayout."Column Type" := ColumnLayout."Column Type"::"Net Change";
+
+        StatisticalLedgerEntry."Entry No." := 1;
+        StatisticalLedgerEntry."Statistical Account No." := StatisticalAccount."No.";
+        StatisticalLedgerEntry."Posting Date" := WorkDate();
+        StatisticalLedgerEntry."Global Dimension 1 Code" := 'SALES';
+        StatisticalLedgerEntry.Amount := 10;
+        StatisticalLedgerEntry.Insert();
+        StatisticalLedgerEntry."Entry No." := 2;
+        StatisticalLedgerEntry."Global Dimension 1 Code" := 'ADMIN';
+        StatisticalLedgerEntry.Amount := 5;
+        StatisticalLedgerEntry.Insert();
+
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(15, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Unfiltered amount is incorrect.');
+
+        DimPerspectiveName."Perspective Type" := DimPerspectiveName."Perspective Type"::Custom;
+        DimPerspectiveLine."Dimension 1 Totaling" := 'SALES';
+        DimPerspectiveHandler.SetDimPerspectiveName(DimPerspectiveName);
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        BindSubscription(DimPerspectiveHandler);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(10, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'SALES perspective amount is incorrect.');
+
+        DimPerspectiveLine."Dimension 1 Totaling" := 'ADMIN';
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(5, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'ADMIN perspective amount is incorrect.');
+
+        AccScheduleLine.SetRange("Dimension 1 Filter", 'SALES');
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(0, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Report and perspective filters must intersect.');
+
+        UnbindSubscription(DimPerspectiveHandler);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(10, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Perspective filter remained active after unbinding.');
+
+        AnalysisView.Code := CopyStr(Any.AlphabeticText(10), 1, MaxStrLen(AnalysisView.Code));
+        AnalysisView."Account Source" := AnalysisView."Account Source"::"Statistical Account";
+        AnalysisView.Insert();
+        AccScheduleName."Analysis View Name" := AnalysisView.Code;
+        AccScheduleName.Modify();
+        AnalysisViewEntry."Analysis View Code" := AnalysisView.Code;
+        AnalysisViewEntry."Account Source" := AnalysisViewEntry."Account Source"::"Statistical Account";
+        AnalysisViewEntry."Account No." := StatisticalAccount."No.";
+        AnalysisViewEntry."Dimension 1 Value Code" := 'SALES';
+        AnalysisViewEntry."Posting Date" := WorkDate();
+        AnalysisViewEntry."Entry No." := 1;
+        AnalysisViewEntry.Amount := 10;
+        AnalysisViewEntry.Insert();
+        AnalysisViewEntry."Dimension 1 Value Code" := 'ADMIN';
+        AnalysisViewEntry."Entry No." := 2;
+        AnalysisViewEntry.Amount := 5;
+        AnalysisViewEntry.Insert();
+
+        AccScheduleLine.SetRange("Dimension 1 Filter");
+        DimPerspectiveLine."Dimension 1 Totaling" := 'SALES';
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        BindSubscription(DimPerspectiveHandler);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(10, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Analysis view SALES perspective amount is incorrect.');
+        DimPerspectiveLine."Dimension 1 Totaling" := 'ADMIN';
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(5, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Analysis view ADMIN perspective amount is incorrect.');
+        UnbindSubscription(DimPerspectiveHandler);
+    end;
+
     local procedure Initialize()
     var
         AnalysisView: Record "Analysis View";
