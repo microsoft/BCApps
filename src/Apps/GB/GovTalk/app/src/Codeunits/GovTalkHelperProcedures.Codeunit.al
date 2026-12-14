@@ -15,6 +15,7 @@ codeunit 10561 "GovTalk Helper Procedures"
 
     var
         GovTalkApplicationAppIdTok: Label '{80672d74-d90a-4eb0-8f90-5b9bcea58dca}', Locked = true;
+        GovTalkSetupMigrationConflictErr: Label 'GovTalk setup migration cannot continue because the GovTalk app already contains settings that differ from the legacy setup. Review both setups and resolve the differences before retrying the data upgrade. No existing settings have been overwritten.';
 
     procedure TransferRecords(SourceTableId: Integer; TargetTableId: Integer)
     var
@@ -44,7 +45,10 @@ codeunit 10561 "GovTalk Helper Procedures"
                         TargetFieldRef := TargetRecRef.Field(SourceFieldRefNo);
                         TargetFieldRef.VALUE := SourceFieldRef.VALUE;
                     until SourceField.Next() = 0;
-                TargetRecRef.Insert();
+                if (SourceTableId = 10523) and (TargetTableId = Database::"Gov Talk Setup") then
+                    InsertOrUpdateGovTalkSetup(TargetRecRef)
+                else
+                    TargetRecRef.Insert();
             until SourceRecRef.Next() = 0;
         SourceRecRef.Close();
         TargetRecRef.Close();
@@ -87,6 +91,43 @@ codeunit 10561 "GovTalk Helper Procedures"
     procedure SetDefaultReportLayouts()
     begin
         SetDefaultReportLayout(Report::"EC Sales List");
+    end;
+
+    local procedure InsertOrUpdateGovTalkSetup(TargetRecRef: RecordRef)
+    var
+        ExistingGovTalkSetup: Record "Gov Talk Setup";
+        MigratedGovTalkSetup: Record "Gov Talk Setup";
+        GovTalkSetupManagement: Codeunit "Gov Talk Setup";
+    begin
+        TargetRecRef.SetTable(MigratedGovTalkSetup);
+        ExistingGovTalkSetup.LockTable();
+        if not ExistingGovTalkSetup.Get(MigratedGovTalkSetup.Id) then begin
+            MigratedGovTalkSetup.Insert();
+            exit;
+        end;
+
+        if HasSameGovTalkSetupValues(ExistingGovTalkSetup, MigratedGovTalkSetup) then
+            exit;
+
+        if not GovTalkSetupManagement.IsDefaultSetup(ExistingGovTalkSetup) then
+            Error(GovTalkSetupMigrationConflictErr);
+
+        ExistingGovTalkSetup.Username := MigratedGovTalkSetup.Username;
+        ExistingGovTalkSetup.Password := MigratedGovTalkSetup.Password;
+        ExistingGovTalkSetup.Endpoint := MigratedGovTalkSetup.Endpoint;
+        ExistingGovTalkSetup."Vendor ID" := MigratedGovTalkSetup."Vendor ID";
+        ExistingGovTalkSetup."Test Mode" := MigratedGovTalkSetup."Test Mode";
+        ExistingGovTalkSetup.Modify();
+    end;
+
+    local procedure HasSameGovTalkSetupValues(ExistingGovTalkSetup: Record "Gov Talk Setup"; MigratedGovTalkSetup: Record "Gov Talk Setup"): Boolean
+    begin
+        exit(
+            (ExistingGovTalkSetup.Username = MigratedGovTalkSetup.Username) and
+            (ExistingGovTalkSetup.Password = MigratedGovTalkSetup.Password) and
+            (ExistingGovTalkSetup.Endpoint = MigratedGovTalkSetup.Endpoint) and
+            (ExistingGovTalkSetup."Vendor ID" = MigratedGovTalkSetup."Vendor ID") and
+            (ExistingGovTalkSetup."Test Mode" = MigratedGovTalkSetup."Test Mode"));
     end;
 
     local procedure SetDefaultReportLayout(ReportID: Integer)

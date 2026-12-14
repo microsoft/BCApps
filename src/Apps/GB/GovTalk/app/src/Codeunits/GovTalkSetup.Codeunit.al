@@ -20,6 +20,17 @@ codeunit 10575 "Gov Talk Setup"
         GovTalkSetupLbl: Label 'GovTalk Setup';
         GovTalkVendorIdTok: Label '7572';
 
+    internal procedure IsDefaultSetup(GovTalkSetup: Record "Gov Talk Setup"): Boolean
+    begin
+        exit(
+            (GovTalkSetup.Id = '') and
+            (GovTalkSetup.Username = '') and
+            IsNullGuid(GovTalkSetup.Password) and
+            IsNullGuid(GovTalkSetup."Vendor ID") and
+            (not GovTalkSetup."Test Mode") and
+            (GovTalkSetup.Endpoint in ['', GovTalkGatewayTok, GovTalkGatewayTestTok]));
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"Service Connection", 'OnRegisterServiceConnection', '', false, false)]
     local procedure RegisterServiceInServiceConnections(var ServiceConnection: Record "Service Connection")
     var
