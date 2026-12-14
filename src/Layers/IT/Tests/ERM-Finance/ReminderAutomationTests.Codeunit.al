@@ -821,6 +821,168 @@ codeunit 134979 "Reminder Automation Tests"
     end;
 
     [Test]
+    [HandlerFunctions('CreateReminderFilterPageHandler')]
+    procedure RemovingOneOverdueEntriesFilterKeepsOtherFilters()
+    var
+        CreateRemindersSetup: Record "Create Reminders Setup";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        CustomerNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659632] Removing one Overdue Entries filter keeps the other filters
+        Initialize();
+
+        // [GIVEN] Create Reminders Setup with Overdue Entries filters "Customer No." = "C" and "Document No." = "D"
+        CreateRemindersSetupRecord(CreateRemindersSetup);
+        CustomerNo := LibraryUtility.GenerateGUID();
+        DocumentNo := LibraryUtility.GenerateGUID();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Customer No."), CustomerNo, true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
+
+        // [WHEN] Only the "Document No." filter is removed
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), '', true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
+
+        // [THEN] The "Customer No." filter is kept and the "Document No." filter is removed
+        VerifyOverdueEntriesFilters(CreateRemindersSetup, CustomerNo, '');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateReminderFilterPageHandler')]
+    procedure AddingOverdueEntriesFilterAfterRemovalKeepsAllFilters()
+    var
+        CreateRemindersSetup: Record "Create Reminders Setup";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        CustomerNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659632] A filter can be added again after one Overdue Entries filter was removed
+        Initialize();
+
+        // [GIVEN] Create Reminders Setup with Overdue Entries filters "Customer No." = "C" and "Document No." = "D"
+        CreateRemindersSetupRecord(CreateRemindersSetup);
+        CustomerNo := LibraryUtility.GenerateGUID();
+        DocumentNo := LibraryUtility.GenerateGUID();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Customer No."), CustomerNo, true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
+
+        // [GIVEN] The "Document No." filter was removed
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), '', true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
+
+        // [WHEN] The "Document No." filter is added again
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
+        CreateRemindersSetup.SetCustomerLedgerEntriesSelectionFilter();
+
+        // [THEN] Both filters are stored
+        VerifyOverdueEntriesFilters(CreateRemindersSetup, CustomerNo, DocumentNo);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateReminderFilterPageHandler')]
+    procedure RemovingOneApplyFeeEntriesFilterKeepsOtherFilters()
+    var
+        CreateRemindersSetup: Record "Create Reminders Setup";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        CustomerNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659632] Removing one Apply Fee Entries filter keeps the other filters
+        Initialize();
+
+        // [GIVEN] Create Reminders Setup with Apply Fee Entries filters "Customer No." = "C" and "Document No." = "D"
+        CreateRemindersSetupRecord(CreateRemindersSetup);
+        CustomerNo := LibraryUtility.GenerateGUID();
+        DocumentNo := LibraryUtility.GenerateGUID();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Customer No."), CustomerNo, true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
+
+        // [WHEN] Only the "Document No." filter is removed
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), '', true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
+
+        // [THEN] The "Customer No." filter is kept and the "Document No." filter is removed
+        VerifyApplyFeeEntriesFilters(CreateRemindersSetup, CustomerNo, '');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateReminderFilterPageHandler')]
+    procedure AddingApplyFeeEntriesFilterAfterRemovalKeepsAllFilters()
+    var
+        CreateRemindersSetup: Record "Create Reminders Setup";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        CustomerNo: Code[20];
+        DocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659632] A filter can be added again after one Apply Fee Entries filter was removed
+        Initialize();
+
+        // [GIVEN] Create Reminders Setup with Apply Fee Entries filters "Customer No." = "C" and "Document No." = "D"
+        CreateRemindersSetupRecord(CreateRemindersSetup);
+        CustomerNo := LibraryUtility.GenerateGUID();
+        DocumentNo := LibraryUtility.GenerateGUID();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Customer No."), CustomerNo, true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
+
+        // [GIVEN] The "Document No." filter was removed
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), '', true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
+
+        // [WHEN] The "Document No." filter is added again
+        EnqueueFilterSelection(CustLedgerEntry.FieldNo("Document No."), DocumentNo, true);
+        CreateRemindersSetup.SetFeeCustomerLedgerEntriesSelectionFilter();
+
+        // [THEN] Both filters are stored
+        VerifyApplyFeeEntriesFilters(CreateRemindersSetup, CustomerNo, DocumentNo);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateReminderFilterPageHandler')]
+    procedure CancellingCustomerFilterDialogKeepsStoredFilter()
+    var
+        CreateRemindersSetup: Record "Create Reminders Setup";
+        Customer: Record Customer;
+        StoredFilter: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659632] Cancelling the Customer Filter dialog keeps the stored filter when the setup is saved afterwards
+        Initialize();
+
+        // [GIVEN] Create Reminders Setup with a Customer Filter on "No."
+        CreateRemindersSetupRecord(CreateRemindersSetup);
+        EnqueueFilterSelection(Customer.FieldNo("No."), LibraryUtility.GenerateGUID(), true);
+        CreateRemindersSetup.SetCustomerSelectionFilter();
+        StoredFilter := CreateRemindersSetup.GetCustomerSelectionFilter();
+
+        // [WHEN] The Customer Filter dialog is cancelled, then another field of the setup is changed and saved
+        EnqueueFilterSelection(Customer.FieldNo("Customer Posting Group"), LibraryUtility.GenerateGUID(), false);
+        CreateRemindersSetup.SetCustomerSelectionFilter();
+        CreateRemindersSetup.Validate("Only Overdue Amount Entries", true);
+        CreateRemindersSetup.Modify(true);
+
+        // [THEN] The stored Customer Filter is unchanged
+        CreateRemindersSetup.Get(CreateRemindersSetup.Code, CreateRemindersSetup."Action Group Code");
+        Assert.AreEqual(StoredFilter, CreateRemindersSetup.GetCustomerSelectionFilter(), CustomerFilterChangedOnCancelErr);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('ConfirmHandlerFalse,ReminderLevelCommunicationPageHandler,LanguagesPageHandler')]
     procedure AddTextforLanguageInReminderLevelCommunication()
     var
@@ -948,9 +1110,6 @@ codeunit 134979 "Reminder Automation Tests"
         // [SCENARIO 609485] When using Transfer Texts from the old reminder term text to the new customer communications the used language is not considered
         Initialize();
 
-        // [GIVEN] Disable Feature Reminder Terms Communication Texts
-        this.CheckFeatureReminderTermsCommunicationTexts('ReminderTermsCommunicationTexts', false);
-
         // [GIVEN] Set Region and Global Language to Dutch (Netherlands)
         // Save old company region so we can restore it in tear down
         CompanyInfo.Get();
@@ -966,9 +1125,6 @@ codeunit 134979 "Reminder Automation Tests"
 
         // [GIVEN] Create reminder term with levels
         CreateReminderTerm(ReminderTerms);
-
-        // [GIVEN] Enable Feature Reminder Terms Communication Texts
-        this.CheckFeatureReminderTermsCommunicationTexts('ReminderTermsCommunicationTexts', true);
 
         // [WHEN] Page Reminder Term Invoke Action Transfer Texts 
         ReminderTermList.OpenEdit();
@@ -1280,6 +1436,44 @@ codeunit 134979 "Reminder Automation Tests"
           ReminderText.Position::Beginning, LibraryUtility.GenerateGUID());
     end;
 
+    local procedure CreateRemindersSetupRecord(var CreateRemindersSetup: Record "Create Reminders Setup")
+    begin
+        CreateRemindersSetup.Code := LibraryUtility.GenerateGUID();
+        CreateRemindersSetup.Insert();
+    end;
+
+    local procedure EnqueueFilterSelection(FilterFieldNo: Integer; FilterValue: Text; ConfirmDialog: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(FilterFieldNo);
+        LibraryVariableStorage.Enqueue(FilterValue);
+        LibraryVariableStorage.Enqueue(ConfirmDialog);
+    end;
+
+    local procedure VerifyOverdueEntriesFilters(var CreateRemindersSetup: Record "Create Reminders Setup"; CustomerNoFilter: Text; DocumentNoFilter: Text)
+    begin
+        CreateRemindersSetup.Get(CreateRemindersSetup.Code, CreateRemindersSetup."Action Group Code");
+        VerifyEntriesFilters(
+          CreateRemindersSetup.GetCustomerLedgerEntriesSelectionViewFilter(), CreateRemindersSetup.GetCustomerLedgerEntriesSelectionFilter(),
+          OverdueEntriesFilterNotKeptErr, CustomerNoFilter, DocumentNoFilter);
+    end;
+
+    local procedure VerifyApplyFeeEntriesFilters(var CreateRemindersSetup: Record "Create Reminders Setup"; CustomerNoFilter: Text; DocumentNoFilter: Text)
+    begin
+        CreateRemindersSetup.Get(CreateRemindersSetup.Code, CreateRemindersSetup."Action Group Code");
+        VerifyEntriesFilters(
+          CreateRemindersSetup.GetFeeCustomerLedgerEntriesSelectionViewFilter(), CreateRemindersSetup.GetFeeCustomerLegerEntriesSelectionFilter(),
+          ApplyFeeEntriesFilterNotKeptErr, CustomerNoFilter, DocumentNoFilter);
+    end;
+
+    local procedure VerifyEntriesFilters(ViewFilter: Text; StoredFilter: Text; ErrorMessage: Text; CustomerNoFilter: Text; DocumentNoFilter: Text)
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        CustLedgerEntry.SetView(ViewFilter);
+        Assert.AreEqual(CustomerNoFilter, CustLedgerEntry.GetFilter("Customer No."), StrSubstNo(ErrorMessage, StoredFilter));
+        Assert.AreEqual(DocumentNoFilter, CustLedgerEntry.GetFilter("Document No."), StrSubstNo(ErrorMessage, StoredFilter));
+    end;
+
     local procedure SetLanguageInUserPersonalization(ID: Integer)
     var
         UserPersonalization: Record "User Personalization";
@@ -1307,15 +1501,11 @@ codeunit 134979 "Reminder Automation Tests"
         ReminderLevel: Record "Reminder Level";
         ReminderAttachmentText: Record "Reminder Attachment Text";
     begin
-        ReminderAttachmentText.Id := CreateGuid();
-        ReminderAttachmentText."Language Code" := LanguageCode;
-        ReminderAttachmentText."File Name" := CopyStr(LibraryRandom.RandText(20), 1, MaxStrLen(ReminderAttachmentText."File Name"));
-        ReminderAttachmentText.Insert();
-
         ReminderLevel.SetRange("Reminder Terms Code", ReminderTerms.Code);
         ReminderLevel.FindFirst();
-        ReminderLevel."Reminder Attachment Text" := ReminderAttachmentText.Id;
-        ReminderLevel.Modify();
+        LibraryERM.CreateReminderAttachmentText(ReminderAttachmentText, ReminderLevel, LanguageCode);
+        ReminderAttachmentText.Validate("File Name", CopyStr(LibraryRandom.RandText(20), 1, MaxStrLen(ReminderAttachmentText."File Name")));
+        ReminderAttachmentText.Modify(true);
 
         LibraryVariableStorage.Enqueue(ReminderAttachmentText."File Name" + '.pdf');
     end;
@@ -1669,19 +1859,6 @@ codeunit 134979 "Reminder Automation Tests"
         ReportSelections.SendEmailToCust(ReportUsage.AsInteger(), Document, '', '', true, CustomerNo);
     end;
 
-    local procedure CheckFeatureReminderTermsCommunicationTexts(FeatureKeyCode: Code[100]; Enable: Boolean)
-    var
-        FeatureKey: Record "Feature Key";
-    begin
-        FeatureKey.Get(FeatureKeyCode);
-        if Enable then
-            FeatureKey.Validate(Enabled, FeatureKey.Enabled::"All Users")
-        else
-            FeatureKey.Validate(Enabled, FeatureKey.Enabled::None);
-
-        FeatureKey.Modify(true);
-    end;
-
     local procedure CreateCustomerWithContactAndOverdueEntries(var Customer: Record Customer; var Contact: Record Contact; var ReminderTerms: Record "Reminder Terms"; NumberOfEntries: Integer)
     var
         Item: Record Item;
@@ -1821,6 +1998,16 @@ codeunit 134979 "Reminder Automation Tests"
         exit(true);
     end;
 
+    [FilterPageHandler]
+    procedure CreateReminderFilterPageHandler(var FilterRecordRef: RecordRef): Boolean
+    var
+        FilterFieldRef: FieldRef;
+    begin
+        FilterFieldRef := FilterRecordRef.Field(LibraryVariableStorage.DequeueInteger());
+        FilterFieldRef.SetFilter(LibraryVariableStorage.DequeueText());
+        exit(LibraryVariableStorage.DequeueBoolean());
+    end;
+
     [ConfirmHandler]
     procedure ConfirmHandlerFalse(QuestionText: Text[1024]; var Relpy: Boolean)
     begin
@@ -1854,6 +2041,9 @@ codeunit 134979 "Reminder Automation Tests"
         IsInitialized: Boolean;
         ReminderPostingDescriptionLbl: Label 'Reminder %1', Comment = '%1 = Reminder No.';
         FiltersAreNotSavedErr: Label 'Filters are not saved';
+        OverdueEntriesFilterNotKeptErr: Label 'Overdue Entries Filter must contain only the filters that were not removed. Stored filter: %1', Comment = '%1 = stored filter parameters';
+        ApplyFeeEntriesFilterNotKeptErr: Label 'Apply Fee Entries Filter must contain only the filters that were not removed. Stored filter: %1', Comment = '%1 = stored filter parameters';
+        CustomerFilterChangedOnCancelErr: Label 'Customer Filter must not change when the filter dialog is cancelled.';
         EmailRelatedRecordNotFoundErr: Label 'Email related record not found';
         ReminderLevelNotFoundErr: Label 'No Reminder Level found for the created Reminder Terms';
         LanguageDoesNotMatchErr: Label 'Attachment language does not match global language';

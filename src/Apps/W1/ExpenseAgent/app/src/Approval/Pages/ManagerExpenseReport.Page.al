@@ -8,7 +8,6 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Enums;
 using Microsoft.Utilities;
-using System.Security.User;
 
 page 6980 "Manager Expense Report"
 {
@@ -203,6 +202,14 @@ page 6980 "Manager Expense Report"
                 Provider = "Expense Report Subform";
                 UpdatePropagation = Both;
                 SubPageLink = "Expense Report No." = field("Document No."), "Report Line No." = field("Line No.");
+                Visible = Rec."No." <> '';
+            }
+            part(Activity; "Expense Activity Log FactBox")
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'History';
+                SubPageLink = "Source Table ID" = const(Database::"Expense Report Header"),
+                              "Source Record System ID" = field(SystemId);
                 Visible = Rec."No." <> '';
             }
             part("Expense Picture"; "Expense Picture")
@@ -411,6 +418,21 @@ page 6980 "Manager Expense Report"
                     RunPageLink = "No." = field("No.");
                     ToolTip = 'View statistical information, such as VAT amounts, for the expense report.';
                 }
+                action(ChangeHistory)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Change History';
+                    Image = ChangeLog;
+                    ToolTip = 'View the changes to dimensions, accounts, billing, purchase invoice, merchant, project, and VAT information that were made after the expense report was submitted, including who made each change.';
+                    Enabled = Rec."No." <> '';
+
+                    trigger OnAction()
+                    var
+                        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
+                    begin
+                        ExpReportChangeLogMgt.ShowChangeLog(Rec);
+                    end;
+                }
             }
         }
         area(Promoted)
@@ -482,6 +504,9 @@ page 6980 "Manager Expense Report"
                 actionref(Statistics_Promoted; Statistics)
                 {
                 }
+                actionref(ChangeHistory_Promoted; ChangeHistory)
+                {
+                }
             }
         }
     }
@@ -489,17 +514,15 @@ page 6980 "Manager Expense Report"
     trigger OnOpenPage()
     var
         ExpenseUser: Record "Expense User";
-        UserSetup: Record "User Setup";
         ExpenseReportApprovalMgmt: Codeunit "Expense Report Approval Mgmt";
     begin
         ExpenseAgentSetup.GetRecordOnce();
 
         if ExpenseAgentSetup."Enable Approval Workflow" then begin
-            UserSetup.Get(UserId());
-            if not UserSetup."Unlimited Expense Approval" then begin
+            ExpenseReportApprovalMgmt.GetCurrentExpenseUserForApproval(ExpenseUser);
+            if not ExpenseUser."Unlimited Approval" then begin
                 CheckSetDefaultOwnerFilter();
-                ExpenseUserNo := ExpenseReportApprovalMgmt.GetExpenseUserNo();
-                ExpenseUser.Get(ExpenseUserNo);
+                ExpenseUserNo := ExpenseUser."No.";
             end else
                 ManagerExpense := true;
         end;

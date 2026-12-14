@@ -8,9 +8,9 @@ using Microsoft.Inventory.Ledger;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Purchases.Document;
 
-codeunit 99001562 "Subc. Comp. Factbox Mgmt."
+codeunit 20562 "Subc. Comp. Factbox Mgmt."
 {
-#if not CLEAN29
+#if not CLEAN28
     var
 #pragma warning disable AL0432
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
@@ -27,7 +27,7 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
         ItemLedgerEntry: Record "Item Ledger Entry";
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -57,7 +57,7 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
         ItemLedgerEntry: Record "Item Ledger Entry";
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -84,8 +84,9 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
     var
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         PurchaseLine: Record "Purchase Line";
+        TotalQty: Decimal;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -99,15 +100,13 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
 
         GetProdOrderRtngLineFromProdOrderComp(ProdOrderRoutingLine, ProdOrderComponent);
 
-        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
-        PurchaseLine.SetRange("Subc. Prod. Order No.", ProdOrderRoutingLine."Prod. Order No.");
-        PurchaseLine.SetRange("Subc. Prod. Order Line No.", ProdOrderRoutingLine."Routing Reference No.");
-        PurchaseLine.SetRange("Subc. Routing No.", ProdOrderRoutingLine."Routing No.");
-        PurchaseLine.SetRange("Subc. Operation No.", ProdOrderRoutingLine."Operation No.");
-        PurchaseLine.SetRange("Subc. Work Center No.", ProdOrderRoutingLine."Work Center No.");
-        PurchaseLine.SetRange("No.", ProdOrderComponent."Item No.");
-        PurchaseLine.CalcSums("Outstanding Qty. (Base)");
-        exit(PurchaseLine."Outstanding Qty. (Base)");
+        SetPurchaseLineFiltersForProdOrderComponent(PurchaseLine, ProdOrderComponent, ProdOrderRoutingLine);
+        PurchaseLine.SetLoadFields("Outstanding Qty. (Base)");
+        if PurchaseLine.FindSet() then
+            repeat
+                TotalQty += PurchaseLine."Outstanding Qty. (Base)";
+            until PurchaseLine.Next() = 0;
+        exit(TotalQty);
     end;
 
     /// <summary>
@@ -119,7 +118,7 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         PurchaseLine: Record "Purchase Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -132,13 +131,7 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
 
         GetProdOrderRtngLineFromProdOrderComp(ProdOrderRoutingLine, ProdOrderComponent);
 
-        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
-        PurchaseLine.SetRange("Subc. Prod. Order No.", ProdOrderRoutingLine."Prod. Order No.");
-        PurchaseLine.SetRange("Subc. Prod. Order Line No.", ProdOrderRoutingLine."Routing Reference No.");
-        PurchaseLine.SetRange("Subc. Routing No.", ProdOrderRoutingLine."Routing No.");
-        PurchaseLine.SetRange("Subc. Operation No.", ProdOrderRoutingLine."Operation No.");
-        PurchaseLine.SetRange("Subc. Work Center No.", ProdOrderRoutingLine."Work Center No.");
-        PurchaseLine.SetRange("No.", ProdOrderComponent."Item No.");
+        SetPurchaseLineFiltersForProdOrderComponent(PurchaseLine, ProdOrderComponent, ProdOrderRoutingLine);
         Page.Run(Page::"Purchase Lines", PurchaseLine);
     end;
 
@@ -151,8 +144,9 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
     var
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         PurchaseLine: Record "Purchase Line";
+        TotalQty: Decimal;
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -166,15 +160,13 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
 
         GetProdOrderRtngLineFromProdOrderComp(ProdOrderRoutingLine, ProdOrderComponent);
 
-        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
-        PurchaseLine.SetRange("Subc. Prod. Order No.", ProdOrderRoutingLine."Prod. Order No.");
-        PurchaseLine.SetRange("Subc. Prod. Order Line No.", ProdOrderRoutingLine."Routing Reference No.");
-        PurchaseLine.SetRange("Subc. Routing No.", ProdOrderRoutingLine."Routing No.");
-        PurchaseLine.SetRange("Subc. Operation No.", ProdOrderRoutingLine."Operation No.");
-        PurchaseLine.SetRange("Subc. Work Center No.", ProdOrderRoutingLine."Work Center No.");
-        PurchaseLine.SetRange("No.", ProdOrderComponent."Item No.");
-        PurchaseLine.CalcSums("Qty. Received (Base)");
-        exit(PurchaseLine."Qty. Received (Base)");
+        SetPurchaseLineFiltersForProdOrderComponent(PurchaseLine, ProdOrderComponent, ProdOrderRoutingLine);
+        PurchaseLine.SetLoadFields("Qty. Received (Base)");
+        if PurchaseLine.FindSet() then
+            repeat
+                TotalQty += PurchaseLine."Qty. Received (Base)";
+            until PurchaseLine.Next() = 0;
+        exit(TotalQty);
     end;
 
     /// <summary>
@@ -186,7 +178,7 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         PurchaseLine: Record "Purchase Line";
     begin
-#if not CLEAN29
+#if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
 #pragma warning restore AL0432
@@ -198,14 +190,34 @@ codeunit 99001562 "Subc. Comp. Factbox Mgmt."
             exit;
         GetProdOrderRtngLineFromProdOrderComp(ProdOrderRoutingLine, ProdOrderComponent);
 
-        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
-        PurchaseLine.SetRange("Subc. Prod. Order No.", ProdOrderRoutingLine."Prod. Order No.");
-        PurchaseLine.SetRange("Subc. Prod. Order Line No.", ProdOrderRoutingLine."Routing Reference No.");
-        PurchaseLine.SetRange("Subc. Routing No.", ProdOrderRoutingLine."Routing No.");
-        PurchaseLine.SetRange("Subc. Operation No.", ProdOrderRoutingLine."Operation No.");
-        PurchaseLine.SetRange("Subc. Work Center No.", ProdOrderRoutingLine."Work Center No.");
-        PurchaseLine.SetRange("No.", ProdOrderComponent."Item No.");
+        SetPurchaseLineFiltersForProdOrderComponent(PurchaseLine, ProdOrderComponent, ProdOrderRoutingLine);
         Page.Run(Page::"Purchase Lines", PurchaseLine);
+    end;
+
+    local procedure SetPurchaseLineFiltersForProdOrderComponent(var PurchaseLine: Record "Purchase Line"; ProdOrderComponent: Record "Prod. Order Component"; ProdOrderRoutingLine: Record "Prod. Order Routing Line")
+    var
+        FilteredPurchaseLine: Record "Purchase Line";
+        SubcReqWkshMakeOrd: Codeunit "Subc. Req. Wksh. Make Ord.";
+    begin
+        PurchaseLine.Reset();
+        PurchaseLine.ClearMarks();
+
+        SubcReqWkshMakeOrd.SetExactComponentPurchaseLineFilters(FilteredPurchaseLine, ProdOrderComponent, ProdOrderRoutingLine, '');
+        MarkPurchaseLines(PurchaseLine, FilteredPurchaseLine);
+
+        SubcReqWkshMakeOrd.SetLegacyComponentPurchaseLineFilters(FilteredPurchaseLine, ProdOrderComponent, ProdOrderRoutingLine, '');
+        MarkPurchaseLines(PurchaseLine, FilteredPurchaseLine);
+
+        PurchaseLine.MarkedOnly(true);
+    end;
+
+    local procedure MarkPurchaseLines(var PurchaseLine: Record "Purchase Line"; var FilteredPurchaseLine: Record "Purchase Line")
+    begin
+        if FilteredPurchaseLine.FindSet() then
+            repeat
+                PurchaseLine := FilteredPurchaseLine;
+                PurchaseLine.Mark(true);
+            until FilteredPurchaseLine.Next() = 0;
     end;
 
     local procedure GetProdOrderRtngLineFromProdOrderComp(var ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ProdOrderComponent: Record "Prod. Order Component")

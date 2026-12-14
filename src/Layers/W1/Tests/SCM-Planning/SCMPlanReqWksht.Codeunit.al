@@ -21,6 +21,7 @@
         LibraryPlanning: Codeunit "Library - Planning";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryManufacturing: Codeunit "Library - Manufacturing";
+        LibraryAssembly: Codeunit "Library - Assembly";
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryWarehouse: Codeunit "Library - Warehouse";
@@ -34,6 +35,7 @@
         LibraryERM: Codeunit "Library - ERM";
         AvailabilityMgt: Codeunit AvailabilityManagement;
         LibraryReportDataset: Codeunit "Library - Report Dataset";
+        LibraryPriceCalculation: Codeunit "Library - Price Calculation";
         isInitialized: Boolean;
         RequisitionLineMustNotExistTxt: Label 'Requisition Line must not exist for Item %1.', Comment = '%1 = Item No.';
         ShipmentDateMessageTxt: Label 'Shipment Date';
@@ -5665,6 +5667,462 @@
         Assert.AreEqual(ExpectedQty, PlanningComponent."Expected Quantity", 'Expected Quantity should be rounded up by Qty. Rounding Precision');
     end;
 
+    [Test]
+    procedure CurrentPriceWhenUsingOldDate()
+    var
+        Item: Record Item;
+        ItemVendor: Record "Item Vendor";
+        PriceListLine: Record "Price List Line";
+        RequisitionLine: Record "Requisition Line";
+        Vendor: Record Vendor;
+    begin
+        // [SCENARIO] Rush orders should not get an old price
+        // [FEATURE] [Requisition Line] [Purchase Price Calculation]
+        Initialize();
+
+        // [GIVEN] New pricing enabled
+        LibraryPriceCalculation.EnableExtendedPriceCalculation();
+
+        // [GIVEN] Default price calculation is 'V16'
+        LibraryPriceCalculation.SetupDefaultHandler("Price Calculation Handler"::"Business Central (Version 16.0)");
+
+        // [GIVEN] Item with vendor.
+        LibraryInventory.CreateItem(Item);
+        LibraryPurchase.CreateVendor(Vendor);
+        UpdateItemVendorNo(Item, Vendor."No.");
+
+        // [GIVEN] Item Vendor with Lead Time Calculation
+        LibraryInventory.CreateItemVendor(ItemVendor, Vendor."No.", Item."No.");
+        Evaluate(ItemVendor."Lead Time Calculation", '<1W>');
+        ItemVendor.Modify();
+
+        // [GIVEN] Price List Line for the item and vendor using an old date range.
+        LibraryPriceCalculation.CreatePurchPriceLine(
+            PriceListLine, PriceListLine."Price List Code",
+            "Price Source Type"::Vendor, Vendor."No.", "Price Asset Type"::Item, Item."No.");
+        PriceListLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 20, 2));
+        PriceListLine.Status := PriceListLine.Status::Active;
+        PriceListLine.Validate("Ending Date", WorkDate() - 1);
+        PriceListLine.Modify(true);
+
+        // [GIVEN] Price List Line for the item and vendor using a new date range.
+        PriceListLine.Init();
+        LibraryPriceCalculation.CreatePurchPriceLine(
+            PriceListLine, PriceListLine."Price List Code",
+            "Price Source Type"::Vendor, Vendor."No.", "Price Asset Type"::Item, Item."No.");
+        PriceListLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(30, 60, 2));
+        PriceListLine.Status := PriceListLine.Status::Active;
+        PriceListLine.Validate("Starting Date", WorkDate());
+        PriceListLine.Modify(true);
+
+        // [GIVEN] A requisition line for the item and vendor
+        CreateRequisitionLine(RequisitionLine);
+        RequisitionLine.Validate(Type, RequisitionLine.Type::Item);
+        RequisitionLine.Validate("No.", Item."No.");
+        RequisitionLine.Validate("Vendor No.", Vendor."No.");
+        RequisitionLine.Validate(Quantity, LibraryRandom.RandIntInRange(1, 10));
+        RequisitionLine.Modify(true);
+
+        // [WHEN] Setting ending date to workdate, requiring the item to be ordered in the past according to the lead time
+        RequisitionLine.Validate("Ending Date", WorkDate());
+        RequisitionLine.Modify(true);
+
+        // [THEN] The price should still be current and not pick the price when the order should have been placed.
+        Assert.AreEqual(PriceListLine."Direct Unit Cost", RequisitionLine."Direct Unit Cost", 'Price Calculation did not pick new price');
+
+        // [THEN] Order date should be later than starting date.
+        Assert.AreEqual(RequisitionLine."Order Date", WorkDate(), 'Order Date is not set to current date');
+        Assert.IsTrue(RequisitionLine."Starting Date" < RequisitionLine."Order Date", 'Starting Date is not earlier than Order Date');
+    end;
+
+    [Test]
+    [HandlerFunctions('CarryOutProdOrderToReqWkshRequestPageHandler')]
+    procedure CopyingProdOrderFromPlanningWkshToReqWkshFromRequestPage()
+    var
+        Item: Record Item;
+        PlanningWkshName: Record "Requisition Wksh. Name";
+        ProductionOrder: Record "Production Order";
+        ReqLineInPlanWksh: Record "Requisition Line";
+        ReqLineInReqWksh: Record "Requisition Line";
+        ReqWkshName: Record "Requisition Wksh. Name";
+        PlanningWorksheet: TestPage "Planning Worksheet";
+    begin
+        // [SCENARIO 649803] A production planning line can be copied to a selected requisition worksheet from the Planning Worksheet request page.
+        Initialize();
+        LibraryApplicationArea.EnablePremiumSetup();
+
+        // [GIVEN] An accepted production line in the planning worksheet and a destination requisition worksheet.
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Modify(true);
+        LibraryPlanning.SelectRequisitionWkshName(PlanningWkshName, PlanningWkshName."Template Type"::Planning);
+        LibraryPlanning.CreateRequisitionLine(ReqLineInPlanWksh, PlanningWkshName."Worksheet Template Name", PlanningWkshName.Name);
+        ReqLineInPlanWksh.Validate(Type, ReqLineInPlanWksh.Type::Item);
+        ReqLineInPlanWksh.Validate("No.", Item."No.");
+        ReqLineInPlanWksh.Validate("Action Message", ReqLineInPlanWksh."Action Message"::New);
+        ReqLineInPlanWksh.Validate("Accept Action Message", true);
+        ReqLineInPlanWksh.Validate("Replenishment System", ReqLineInPlanWksh."Replenishment System"::"Prod. Order");
+        ReqLineInPlanWksh.Validate("Ref. Order Type", ReqLineInPlanWksh."Ref. Order Type"::"Prod. Order");
+        ReqLineInPlanWksh.Validate(Quantity, LibraryRandom.RandInt(10));
+        ReqLineInPlanWksh.Validate("Due Date", WorkDate());
+        ReqLineInPlanWksh.Modify(true);
+        LibraryPlanning.SelectRequisitionWkshName(ReqWkshName, ReqWkshName."Template Type"::"Req.");
+
+        // [WHEN] Production Order is set to Copy to Req. Wksh and the destination is selected on the request page.
+        LibraryVariableStorage.Enqueue(ReqWkshName."Worksheet Template Name");
+        LibraryVariableStorage.Enqueue(ReqWkshName.Name);
+        Commit();
+        OpenPlanningWorksheetPage(PlanningWorksheet, PlanningWkshName.Name);
+        PlanningWorksheet.CarryOutActionMessage.Invoke();
+
+        // [THEN] The accepted production planning line and its planning data are copied to the destination.
+        ReqLineInReqWksh.SetRange("Worksheet Template Name", ReqWkshName."Worksheet Template Name");
+        ReqLineInReqWksh.SetRange("Journal Batch Name", ReqWkshName.Name);
+        ReqLineInReqWksh.SetRange("No.", Item."No.");
+        ReqLineInReqWksh.FindFirst();
+
+        ReqLineInReqWksh.TestField(Quantity, ReqLineInPlanWksh.Quantity);
+        ReqLineInReqWksh.TestField("Due Date", ReqLineInPlanWksh."Due Date");
+        ReqLineInReqWksh.TestField("Replenishment System", ReqLineInReqWksh."Replenishment System"::"Prod. Order");
+
+        // [THEN] No production order is created.
+        ProductionOrder.SetRange("Source No.", Item."No.");
+        Assert.RecordIsEmpty(ProductionOrder);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure ManualDirectUnitCostOnReqWkshIsPreservedOnCarryOut()
+    var
+        Item: Record Item;
+        PriceListLine: Record "Price List Line";
+        PurchaseLine: Record "Purchase Line";
+        RequisitionLine: Record "Requisition Line";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Vendor: Record Vendor;
+    begin
+        // [SCENARIO 652545] Carry Out overwrites manually changed Requisition Worksheet Direct Unit Cost
+        // [FEATURE] [Requisition Worksheet] [Purchase Price Calculation]
+        Initialize();
+
+        // [GIVEN] Active purchase price of 500 for an item with a vendor.
+        LibraryPriceCalculation.EnableExtendedPriceCalculation();
+        LibraryPriceCalculation.SetupDefaultHandler("Price Calculation Handler"::"Business Central (Version 16.0)");
+
+        CreateLotForLotItem(Item, 0, '<1D>');
+        LibraryPurchase.CreateVendor(Vendor);
+        UpdateItemVendorNo(Item, Vendor."No.");
+
+        LibraryPriceCalculation.CreatePurchPriceLine(
+            PriceListLine, PriceListLine."Price List Code",
+            "Price Source Type"::Vendor, Vendor."No.", "Price Asset Type"::Item, Item."No.");
+        PriceListLine.Validate("Direct Unit Cost", 500);
+        PriceListLine.Validate("Unit of Measure Code", Item."Base Unit of Measure");
+        PriceListLine.Status := PriceListLine.Status::Active;
+        PriceListLine.Validate("Starting Date", WorkDate());
+        PriceListLine.Modify(true);
+
+        CreateSalesOrder(SalesHeader, SalesLine, Item."No.", 1);
+        CalculatePlanForRequisitionWorksheet(RequisitionWkshName, Item, WorkDate(), WorkDate());
+        SelectRequisitionLine(RequisitionLine, Item."No.");
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Direct Unit Cost", 500);
+
+        // [WHEN] Change Direct Unit Cost to 450 and carry out the action message.
+        RequisitionLine.Validate("Direct Unit Cost", 450);
+        RequisitionLine.Validate("Accept Action Message", true);
+        RequisitionLine.Modify(true);
+        RequisitionLine.TestField("Direct Unit Cost", 450);
+
+        LibraryPlanning.CarryOutReqWksh(RequisitionLine, WorkDate(), WorkDate(), WorkDate(), WorkDate(), '');
+
+        // [THEN] The purchase order line retains the manually entered Direct Unit Cost.
+        SelectPurchaseLine(PurchaseLine, Item."No.");
+        PurchaseLine.TestField("Direct Unit Cost", 450);
+    end;
+
+    [Test]
+    procedure UntouchedReqWkshDirectUnitCostIsCarriedOutAfterPriceListUpdateOnSameOrderDate()
+    var
+        Item: Record Item;
+        PriceListLine: Record "Price List Line";
+        PurchaseLine: Record "Purchase Line";
+        RequisitionLine: Record "Requisition Line";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Vendor: Record Vendor;
+    begin
+        // [SCENARIO 652545] Carry Out with an unchanged order date uses the worksheet Direct Unit Cost even if the price list changed after calculation
+        // [FEATURE] [Requisition Worksheet] [Purchase Price Calculation]
+        Initialize();
+
+        // [GIVEN] Active purchase price of 500; requisition line calculated with Direct Unit Cost = 500.
+        CreateItemWithPurchPriceAndCalcReqWksh(Item, Vendor, PriceListLine, RequisitionLine, RequisitionWkshName, SalesHeader, SalesLine, 500);
+
+        // [GIVEN] Purchase price changed to 550 with the same date applicability; requisition line left untouched.
+        PriceListLine."Direct Unit Cost" := 550;
+        PriceListLine.Modify();
+
+        // [WHEN] Carry out the action message with the same order date as the requisition line.
+        RequisitionLine.Validate("Accept Action Message", true);
+        RequisitionLine.Modify(true);
+        LibraryPlanning.CarryOutReqWksh(
+            RequisitionLine, WorkDate(), RequisitionLine."Order Date", WorkDate(), WorkDate(), '');
+
+        // [THEN] The purchase order line gets the Direct Unit Cost shown on the worksheet.
+        SelectPurchaseLine(PurchaseLine, Item."No.");
+        PurchaseLine.TestField("Direct Unit Cost", 500);
+    end;
+
+    [Test]
+    procedure ReqWkshDirectUnitCostIsRepricedAfterPriceListUpdateOnChangedOrderDate()
+    var
+        Item: Record Item;
+        PriceListLine: Record "Price List Line";
+        PurchaseLine: Record "Purchase Line";
+        RequisitionLine: Record "Requisition Line";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Vendor: Record Vendor;
+    begin
+        // [SCENARIO 652545] Carry Out with a different order date reprices the line from the current price list
+        // [FEATURE] [Requisition Worksheet] [Purchase Price Calculation]
+        Initialize();
+
+        // [GIVEN] Active purchase price of 500; requisition line calculated with Direct Unit Cost = 500.
+        CreateItemWithPurchPriceAndCalcReqWksh(Item, Vendor, PriceListLine, RequisitionLine, RequisitionWkshName, SalesHeader, SalesLine, 500);
+
+        // [GIVEN] Purchase price changed to 550 with the same date applicability.
+        PriceListLine."Direct Unit Cost" := 550;
+        PriceListLine.Modify();
+
+        // [WHEN] Carry out the action message with an order date later than the requisition line order date.
+        RequisitionLine.Validate("Accept Action Message", true);
+        RequisitionLine.Modify(true);
+        LibraryPlanning.CarryOutReqWksh(
+            RequisitionLine, WorkDate(), RequisitionLine."Order Date" + 1, WorkDate(), WorkDate(), '');
+
+        // [THEN] The purchase order line is repriced to 550.
+        SelectPurchaseLine(PurchaseLine, Item."No.");
+        PurchaseLine.TestField("Direct Unit Cost", 550);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure AcceptAllActionMessagesOnReqWorksheetUpdatesOnlyFilteredLinesOfBatch()
+    var
+        RequisitionWkshName: array[2] of Record "Requisition Wksh. Name";
+        RequisitionLine: array[3] of Record "Requisition Line";
+        ReqWorksheet: TestPage "Req. Worksheet";
+        ItemNo: array[2] of Code[20];
+    begin
+        // [FEATURE] [Accept Action Message]
+        // [SCENARIO 321912] Accept All Action Messages on the Requisition Worksheet selects Accept Action Message on all lines in the filtered view of the current batch.
+        Initialize();
+        ItemNo[1] := LibraryInventory.CreateItemNo();
+        ItemNo[2] := LibraryInventory.CreateItemNo();
+
+        // [GIVEN] Requisition worksheet batch "B1" with line "L1" for item "I1" and line "L2" for item "I2".
+        // [GIVEN] Requisition worksheet batch "B2" with line "L3" for item "I1".
+        // [GIVEN] Accept Action Message is not selected on any line.
+        CreateReqWorksheetName(RequisitionWkshName[1]);
+        CreateReqWorksheetName(RequisitionWkshName[2]);
+        CreateItemRequisitionLine(RequisitionLine[1], RequisitionWkshName[1], ItemNo[1], false);
+        CreateItemRequisitionLine(RequisitionLine[2], RequisitionWkshName[1], ItemNo[2], false);
+        CreateItemRequisitionLine(RequisitionLine[3], RequisitionWkshName[2], ItemNo[1], false);
+
+        // [GIVEN] Requisition Worksheet for batch "B1" filtered by item "I1".
+        OpenRequisitionWorksheetPage(ReqWorksheet, RequisitionWkshName[1].Name);
+        ReqWorksheet.Filter.SetFilter("No.", ItemNo[1]);
+
+        // [WHEN] Choose Accept All Action Messages.
+        ReqWorksheet.AcceptAllActionMessages.Invoke();
+
+        // [THEN] Accept Action Message is selected on "L1" only.
+        VerifyAcceptActionMessage(RequisitionLine[1], true);
+        VerifyAcceptActionMessage(RequisitionLine[2], false);
+        VerifyAcceptActionMessage(RequisitionLine[3], false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ClearAllAcceptancesOnReqWorksheetUpdatesAllLinesOfBatch()
+    var
+        RequisitionWkshName: array[2] of Record "Requisition Wksh. Name";
+        RequisitionLine: array[3] of Record "Requisition Line";
+        ReqWorksheet: TestPage "Req. Worksheet";
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [Accept Action Message]
+        // [SCENARIO 321912] Clear All Acceptances on the Requisition Worksheet clears Accept Action Message on all lines of the current batch.
+        Initialize();
+        ItemNo := LibraryInventory.CreateItemNo();
+
+        // [GIVEN] Requisition worksheet batch "B1" with lines "L1" and "L2", and batch "B2" with line "L3".
+        // [GIVEN] Accept Action Message is selected on all lines.
+        CreateReqWorksheetName(RequisitionWkshName[1]);
+        CreateReqWorksheetName(RequisitionWkshName[2]);
+        CreateItemRequisitionLine(RequisitionLine[1], RequisitionWkshName[1], ItemNo, true);
+        CreateItemRequisitionLine(RequisitionLine[2], RequisitionWkshName[1], ItemNo, true);
+        CreateItemRequisitionLine(RequisitionLine[3], RequisitionWkshName[2], ItemNo, true);
+
+        // [GIVEN] Requisition Worksheet for batch "B1".
+        OpenRequisitionWorksheetPage(ReqWorksheet, RequisitionWkshName[1].Name);
+
+        // [WHEN] Choose Clear All Acceptances.
+        ReqWorksheet.ClearAllAcceptances.Invoke();
+
+        // [THEN] Accept Action Message is cleared on "L1" and "L2", and still selected on "L3".
+        VerifyAcceptActionMessage(RequisitionLine[1], false);
+        VerifyAcceptActionMessage(RequisitionLine[2], false);
+        VerifyAcceptActionMessage(RequisitionLine[3], true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure AcceptAllActionMessagesOnPlanningWorksheetFilteredOnUnacceptedLines()
+    var
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        RequisitionLine: array[2] of Record "Requisition Line";
+        PlanningWorksheet: TestPage "Planning Worksheet";
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [Accept Action Message]
+        // [SCENARIO 321912] Accept All Action Messages updates all lines of a view filtered on Accept Action Message = No, although the lines leave the view when they are updated.
+        Initialize();
+        ItemNo := LibraryInventory.CreateItemNo();
+
+        // [GIVEN] Planning worksheet batch with lines "L1" and "L2" where Accept Action Message is not selected.
+        CreateRequisitionWorksheetName(RequisitionWkshName);
+        CreateItemRequisitionLine(RequisitionLine[1], RequisitionWkshName, ItemNo, false);
+        CreateItemRequisitionLine(RequisitionLine[2], RequisitionWkshName, ItemNo, false);
+
+        // [GIVEN] Planning Worksheet filtered on Accept Action Message = No.
+        OpenPlanningWorksheetPage(PlanningWorksheet, RequisitionWkshName.Name);
+        PlanningWorksheet.Filter.SetFilter("Accept Action Message", Format(false));
+
+        // [WHEN] Choose Accept All Action Messages.
+        PlanningWorksheet.AcceptAllActionMessages.Invoke();
+
+        // [THEN] Accept Action Message is selected on "L1" and "L2".
+        VerifyAcceptActionMessage(RequisitionLine[1], true);
+        VerifyAcceptActionMessage(RequisitionLine[2], true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure AcceptAllActionMessagesSetsActionMessageNewOnLineWithBlankActionMessage()
+    var
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        RequisitionLine: Record "Requisition Line";
+        PlanningWorksheet: TestPage "Planning Worksheet";
+    begin
+        // [FEATURE] [Accept Action Message]
+        // [SCENARIO 321912] Accept All Action Messages validates Accept Action Message, so a blank Action Message becomes New as when the checkbox is selected manually.
+        Initialize();
+
+        // [GIVEN] Planning worksheet line with a blank Action Message where Accept Action Message is not selected.
+        CreateRequisitionWorksheetName(RequisitionWkshName);
+        CreateItemRequisitionLine(RequisitionLine, RequisitionWkshName, LibraryInventory.CreateItemNo(), false);
+        RequisitionLine."Action Message" := RequisitionLine."Action Message"::" ";
+        RequisitionLine.Modify();
+
+        // [WHEN] Choose Accept All Action Messages on the Planning Worksheet.
+        OpenPlanningWorksheetPage(PlanningWorksheet, RequisitionWkshName.Name);
+        PlanningWorksheet.AcceptAllActionMessages.Invoke();
+
+        // [THEN] Accept Action Message is selected and Action Message is New.
+        RequisitionLine.Find();
+        RequisitionLine.TestField("Accept Action Message", true);
+        RequisitionLine.TestField("Action Message", RequisitionLine."Action Message"::New);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ResetAcceptancesOnPlanningWorksheetAcceptsOnlyLinesWithoutPlanningWarnings()
+    var
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        RequisitionLine: array[2] of Record "Requisition Line";
+        PlanningWorksheet: TestPage "Planning Worksheet";
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [Accept Action Message]
+        // [SCENARIO 321912] Reset Acceptances on the Planning Worksheet selects Accept Action Message on lines without planning warnings and clears it on lines with planning warnings.
+        Initialize();
+        ItemNo := LibraryInventory.CreateItemNo();
+
+        // [GIVEN] Planning worksheet line "L1" with a planning warning where Accept Action Message is selected.
+        // [GIVEN] Planning worksheet line "L2" without planning warnings where Accept Action Message is not selected.
+        CreateRequisitionWorksheetName(RequisitionWkshName);
+        CreateItemRequisitionLine(RequisitionLine[1], RequisitionWkshName, ItemNo, true);
+        LogPlanningWarning(RequisitionLine[1]);
+        CreateItemRequisitionLine(RequisitionLine[2], RequisitionWkshName, ItemNo, false);
+
+        // [WHEN] Choose Reset Acceptances on the Planning Worksheet.
+        OpenPlanningWorksheetPage(PlanningWorksheet, RequisitionWkshName.Name);
+        PlanningWorksheet.ResetAcceptances.Invoke();
+
+        // [THEN] Accept Action Message is cleared on "L1" and selected on "L2".
+        VerifyAcceptActionMessage(RequisitionLine[1], false);
+        VerifyAcceptActionMessage(RequisitionLine[2], true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ResetAcceptancesKeepsCancelProposalForReleasedAssemblyOrderUnaccepted()
+    var
+        AssemblyItem: Record Item;
+        ComponentItem: Record Item;
+        BOMComponent: Record "BOM Component";
+        Location: Record Location;
+        AssemblyHeader: Record "Assembly Header";
+        RequisitionLine: Record "Requisition Line";
+        PlanningWorksheet: TestPage "Planning Worksheet";
+    begin
+        // [FEATURE] [Accept Action Message] [Assembly]
+        // [SCENARIO 321912] Reset Acceptances leaves a proposal to cancel a released assembly order unaccepted, as planning does.
+        Initialize();
+        LibraryAssembly.SetStockoutWarning(false);
+
+        // [GIVEN] Lot-for-lot assembly item "A" with a BOM component.
+        LibraryInventory.CreateItem(AssemblyItem);
+        AssemblyItem.Validate("Replenishment System", AssemblyItem."Replenishment System"::Assembly);
+        AssemblyItem.Validate("Reordering Policy", AssemblyItem."Reordering Policy"::"Lot-for-Lot");
+        AssemblyItem.Modify(true);
+        LibraryInventory.CreateItem(ComponentItem);
+        LibraryInventory.CreateBOMComponent(
+            BOMComponent, AssemblyItem."No.", BOMComponent.Type::Item, ComponentItem."No.", 1, ComponentItem."Base Unit of Measure");
+
+        // [GIVEN] Released assembly order for "A" and no demand for "A".
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LibraryAssembly.CreateAssemblyHeader(
+            AssemblyHeader, CalcDate('<+10D>', WorkDate()), AssemblyItem."No.", Location.Code, LibraryRandom.RandInt(10), '');
+        LibraryAssembly.ReleaseAO(AssemblyHeader);
+
+        // [GIVEN] Regenerative plan proposes to cancel the assembly order and leaves Accept Action Message cleared.
+        LibraryPlanning.CalcRegenPlanForPlanWksh(AssemblyItem, WorkDate(), CalcDate('<+30D>', WorkDate()));
+        SelectRequisitionLine(RequisitionLine, AssemblyItem."No.");
+        RequisitionLine.TestField("Ref. Order Type", RequisitionLine."Ref. Order Type"::Assembly);
+        RequisitionLine.TestField("Ref. Order No.", AssemblyHeader."No.");
+        RequisitionLine.TestField("Action Message", RequisitionLine."Action Message"::Cancel);
+        RequisitionLine.TestField("Accept Action Message", false);
+
+        // [GIVEN] Accept Action Message is selected on the cancel proposal.
+        RequisitionLine.Validate("Accept Action Message", true);
+        RequisitionLine.Modify(true);
+
+        // [WHEN] Choose Reset Acceptances on the Planning Worksheet.
+        OpenPlanningWorksheetPage(PlanningWorksheet, RequisitionLine."Journal Batch Name");
+        PlanningWorksheet.ResetAcceptances.Invoke();
+
+        // [THEN] Accept Action Message is cleared on the cancel proposal.
+        VerifyAcceptActionMessage(RequisitionLine, false);
+    end;
+
     local procedure Initialize()
     var
         AllProfile: Record "All Profile";
@@ -5707,6 +6165,31 @@
         isInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"SCM Plan-Req. Wksht");
+    end;
+
+    local procedure CreateItemWithPurchPriceAndCalcReqWksh(var Item: Record Item; var Vendor: Record Vendor; var PriceListLine: Record "Price List Line"; var RequisitionLine: Record "Requisition Line"; var RequisitionWkshName: Record "Requisition Wksh. Name"; var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; DirectUnitCost: Decimal)
+    begin
+        LibraryPriceCalculation.EnableExtendedPriceCalculation();
+        LibraryPriceCalculation.SetupDefaultHandler("Price Calculation Handler"::"Business Central (Version 16.0)");
+
+        CreateLotForLotItem(Item, 0, '<1D>');
+        LibraryPurchase.CreateVendor(Vendor);
+        UpdateItemVendorNo(Item, Vendor."No.");
+
+        LibraryPriceCalculation.CreatePurchPriceLine(
+            PriceListLine, PriceListLine."Price List Code",
+            "Price Source Type"::Vendor, Vendor."No.", "Price Asset Type"::Item, Item."No.");
+        PriceListLine.Validate("Direct Unit Cost", DirectUnitCost);
+        PriceListLine.Validate("Unit of Measure Code", Item."Base Unit of Measure");
+        PriceListLine.Status := PriceListLine.Status::Active;
+        PriceListLine.Validate("Starting Date", WorkDate());
+        PriceListLine.Modify(true);
+
+        CreateSalesOrder(SalesHeader, SalesLine, Item."No.", 1);
+        CalculatePlanForRequisitionWorksheet(RequisitionWkshName, Item, WorkDate(), WorkDate());
+        SelectRequisitionLine(RequisitionLine, Item."No.");
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Direct Unit Cost", DirectUnitCost);
     end;
 
     local procedure InitializeOrderPlanRecalculdationScenario(var Item: Record Item; ReorderingPolicy: Enum "Reordering Policy")
@@ -6172,6 +6655,40 @@
     begin
         SelectRequisitionTemplate(ReqWkshTemplate, ReqWkshTemplate.Type::Planning);
         LibraryPlanning.CreateRequisitionWkshName(RequisitionWkshName, ReqWkshTemplate.Name);
+    end;
+
+    local procedure CreateReqWorksheetName(var RequisitionWkshName: Record "Requisition Wksh. Name")
+    var
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+    begin
+        SelectRequisitionTemplate(ReqWkshTemplate, ReqWkshTemplate.Type::"Req.");
+        LibraryPlanning.CreateRequisitionWkshName(RequisitionWkshName, ReqWkshTemplate.Name);
+    end;
+
+    local procedure CreateItemRequisitionLine(var RequisitionLine: Record "Requisition Line"; RequisitionWkshName: Record "Requisition Wksh. Name"; ItemNo: Code[20]; NewAcceptActionMessage: Boolean)
+    begin
+        LibraryPlanning.CreateRequisitionLine(RequisitionLine, RequisitionWkshName."Worksheet Template Name", RequisitionWkshName.Name);
+        UpdateRequisitionLineTypeAndNo(RequisitionLine, RequisitionLine.Type::Item, ItemNo);
+        RequisitionLine.Validate("Accept Action Message", NewAcceptActionMessage);
+        RequisitionLine.Modify(true);
+    end;
+
+    local procedure LogPlanningWarning(RequisitionLine: Record "Requisition Line")
+    var
+        UntrackedPlanningElement: Record "Untracked Planning Element";
+    begin
+        UntrackedPlanningElement."Worksheet Template Name" := RequisitionLine."Worksheet Template Name";
+        UntrackedPlanningElement."Worksheet Batch Name" := RequisitionLine."Journal Batch Name";
+        UntrackedPlanningElement."Worksheet Line No." := RequisitionLine."Line No.";
+        UntrackedPlanningElement."Track Line No." := 1;
+        UntrackedPlanningElement."Warning Level" := UntrackedPlanningElement."Warning Level"::Attention;
+        UntrackedPlanningElement.Insert();
+    end;
+
+    local procedure VerifyAcceptActionMessage(RequisitionLine: Record "Requisition Line"; ExpectedAcceptActionMessage: Boolean)
+    begin
+        RequisitionLine.Find();
+        RequisitionLine.TestField("Accept Action Message", ExpectedAcceptActionMessage);
     end;
 
     local procedure CreateAndCertifyProductionBOM(var ProductionBOMHeader: Record "Production BOM Header"; ItemNo: Code[20])
@@ -7747,6 +8264,20 @@ ItemJournalLine, ItemJournalBatch."Journal Template Name", ItemJournalBatch.Name
     procedure PurchaseOrderPageHandler(var PurchaseOrder: TestPage "Purchase Order")
     begin
         PurchaseOrder.Close();
+    end;
+
+    [RequestPageHandler]
+    procedure CarryOutProdOrderToReqWkshRequestPageHandler(var CarryOutActionMsgPlan: TestRequestPage "Carry Out Action Msg. - Plan.")
+    begin
+        CarryOutActionMsgPlan.ProductionOrder.SetValue(Enum::"Planning Create Prod. Order"::"Copy to Req. Wksh");
+        Assert.IsTrue(CarryOutActionMsgPlan.ProdTemp.Visible(), 'Planning worksheet template must be visible for production copy.');
+        Assert.IsTrue(CarryOutActionMsgPlan.ProdTemp.Enabled(), 'Planning worksheet template must be enabled for production copy.');
+        Assert.IsTrue(CarryOutActionMsgPlan.ProdName.Visible(), 'Planning worksheet name must be visible for production copy.');
+        Assert.IsTrue(CarryOutActionMsgPlan.ProdName.Enabled(), 'Planning worksheet name must be enabled for production copy.');
+        CarryOutActionMsgPlan.ProdTemp.SetValue(LibraryVariableStorage.DequeueText());
+        CarryOutActionMsgPlan.ProdName.SetValue(LibraryVariableStorage.DequeueText());
+        CarryOutActionMsgPlan.OK().Invoke();
+        Commit();
     end;
 
 }

@@ -56,7 +56,7 @@ codeunit 137405 "SCM Item Tracking"
         FieldNotFoundErr: Label 'The field with ID';
         FieldNotFoundCodeErr: Label 'TestFieldNotFound';
         BeforeExpirationDateShortErr: Label 'Expiration Date is before the posting date';
-        CannotChangeItemWhseEntriesExistErr: Label 'You cannot change %1 because there are one or more warehouse entries for this item.', Comment = '%1: Changed field name';
+        CannotChangeItemRecordsExistErr: Label 'You cannot change %1 for item %2 because one or more %3 records exist.', Comment = '%1 - Changed field name, %2 - Item No., %3 - Table caption';
         CannotChangeITWhseEntriesExistErr: Label 'You cannot change %1 because there are one or more warehouse entries for item %2.', Comment = '%1: Changed field name; %2: Item No.';
         LotNoMustNotBeBlankErr: Label 'Lot No. must not be blank.';
         SerialNoMustNotBeBlankErr: Label 'Serial No. must not be blank.';
@@ -66,6 +66,9 @@ codeunit 137405 "SCM Item Tracking"
         DerivedLinePositiveQtyErr: Label 'Derived line should have positive quantity.';
         DerivedLineTrackedQtyErr: Label 'Derived line should be tracked for the full picked lot quantity.';
         ReceivedQtyErr: Label 'Received quantity for the picked lot does not match the expected quantity.';
+        ConsumptionAllocationQtyErr: Label 'Consumption tracking must count the production allocation once and retain the unregistered pick allocation.';
+        SalesPickAllocationQtyErr: Label 'The sales pick allocation must remain included in lot availability.';
+        RemainingProductionQtyErr: Label 'Removing the unregistered pick must leave only the production allocation.';
 
     [Test]
     [HandlerFunctions('ItemTrackingAssignTrackingNoAndVerifyQuantityHandler,EnterQuantityToCreateHandler')]
@@ -4043,12 +4046,14 @@ codeunit 137405 "SCM Item Tracking"
     end;
 
     [Test]
+    [HandlerFunctions('WarehouseTrackingErrorsPageHandler')]
     [Scope('OnPrem')]
     procedure CannotSelectNewItemTrackingCodeWithEnabledLotWhseTrkg()
     var
         ItemTrackingCodeWithoutWhse: Record "Item Tracking Code";
         ItemTrackingCodeWithWhse: Record "Item Tracking Code";
         Item: Record Item;
+        WarehouseEntry: Record "Warehouse Entry";
     begin
         // [FEATURE] [Warehouse Item Tracking] [Item] [UT]
         // [SCENARIO 368394] A user cannot change item tracking code on item when warehouse entries exist for the item and "Lot Warehouse Tracking" setting changes.
@@ -4061,20 +4066,26 @@ codeunit 137405 "SCM Item Tracking"
 
         LibraryInventory.CreateTrackedItem(Item, '', '', ItemTrackingCodeWithoutWhse.Code);
         MockWarehouseEntry(Item."No.");
+        Commit();
 
+        LibraryVariableStorage.Enqueue(
+            StrSubstNo(CannotChangeItemRecordsExistErr, Item.FieldCaption("Item Tracking Code"), Item."No.", WarehouseEntry.TableCaption()));
         asserterror Item.Validate("Item Tracking Code", ItemTrackingCodeWithWhse.Code);
 
-        Assert.ExpectedErrorCode('Dialog');
-        Assert.ExpectedError(StrSubstNo(CannotChangeItemWhseEntriesExistErr, Item.FieldCaption("Item Tracking Code")));
+        Item.Get(Item."No.");
+        Item.TestField("Item Tracking Code", ItemTrackingCodeWithoutWhse.Code);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
+    [HandlerFunctions('WarehouseTrackingErrorsPageHandler')]
     [Scope('OnPrem')]
     procedure CannotSelectNewItemTrackingCodeWithDisabledSNWhseTrkg()
     var
         ItemTrackingCodeWithoutWhse: Record "Item Tracking Code";
         ItemTrackingCodeWithWhse: Record "Item Tracking Code";
         Item: Record Item;
+        WarehouseEntry: Record "Warehouse Entry";
     begin
         // [FEATURE] [Warehouse Item Tracking] [Item] [UT]
         // [SCENARIO 368394] A user cannot change item tracking code on item when warehouse entries exist for the item and "SN Warehouse Tracking" setting changes.
@@ -4087,11 +4098,15 @@ codeunit 137405 "SCM Item Tracking"
 
         LibraryInventory.CreateTrackedItem(Item, '', '', ItemTrackingCodeWithWhse.Code);
         MockWarehouseEntry(Item."No.");
+        Commit();
 
+        LibraryVariableStorage.Enqueue(
+            StrSubstNo(CannotChangeItemRecordsExistErr, Item.FieldCaption("Item Tracking Code"), Item."No.", WarehouseEntry.TableCaption()));
         asserterror Item.Validate("Item Tracking Code", ItemTrackingCodeWithoutWhse.Code);
 
-        Assert.ExpectedErrorCode('Dialog');
-        Assert.ExpectedError(StrSubstNo(CannotChangeItemWhseEntriesExistErr, Item.FieldCaption("Item Tracking Code")));
+        Item.Get(Item."No.");
+        Item.TestField("Item Tracking Code", ItemTrackingCodeWithWhse.Code);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -5691,17 +5706,415 @@ codeunit 137405 "SCM Item Tracking"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('ItemTrackingLinesLotSNQtyModalPageHandler')]
+    [Scope('OnPrem')]
+    procedure GetAvailableLotQtyExcludesUnregisteredWhsePickAllocation()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+        TrackingSpecification: Record "Tracking Specification";
+        ItemTrackingDataCollection: Codeunit "Item Tracking Data Collection";
+        LotNo: Code[50];
+        Qty: Integer;
+    begin
+        // [Bug 638344] Available lot quantity must exclude quantities committed to an unregistered warehouse pick
+        // [SCENARIO] A lot fully allocated to an unregistered warehouse-pick Take line is not reported as available for a different demand source
+        Initialize();
+
+        // [GIVEN] Lot-tracked item with lot warehouse tracking, in stock at a location for lot "L" with qty "Q"
+        Qty := LibraryRandom.RandIntInRange(20, 50);
+        LotNo := LibraryUtility.GenerateGUID();
+        CreateLotTrackedItemAtLocation(Item, Location);
+        CreateAndPostLotStockForPick(Item."No.", Location.Code, LotNo, Qty);
+
+        // [GIVEN] An unregistered warehouse pick Take line reserves the full lot quantity for a different sales line
+        CreateUnregisteredWhsePickTakeLine(
+            WarehouseActivityHeader, WarehouseActivityLine, Item."No.", Location.Code, LotNo, Qty,
+            Database::"Sales Line", 1, LibraryUtility.GenerateGUID(), 10000);
+
+        // [WHEN] Available lot quantity is retrieved for a new demand on the same lot
+        SetTrackingSpecItemLotLocation(TrackingSpecification, Item."No.", Location.Code, LotNo);
+
+        // [THEN] Available quantity is zero because the on-hand lot is fully committed to the unregistered pick
+        Assert.AreEqual(
+            0, ItemTrackingDataCollection.GetAvailableLotQty(TrackingSpecification),
+            'Available lot quantity must exclude quantities allocated to unregistered warehouse picks.');
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingLinesLotSNQtyModalPageHandler')]
+    [Scope('OnPrem')]
+    procedure GetAvailableLotQtyExcludesUnregisteredInvtPickAllocation()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+        TrackingSpecification: Record "Tracking Specification";
+        ItemTrackingDataCollection: Codeunit "Item Tracking Data Collection";
+        LotNo: Code[50];
+        Qty: Integer;
+    begin
+        // [Bug 638344] Available lot quantity must exclude quantities committed to an unregistered inventory pick
+        // [SCENARIO] A lot fully allocated to an unregistered Invt. Pick line (blank Action Type) is not reported as available for a different demand source
+        Initialize();
+
+        // [GIVEN] Lot-tracked item with lot warehouse tracking, in stock at a location for lot "L" with qty "Q"
+        Qty := LibraryRandom.RandIntInRange(20, 50);
+        LotNo := LibraryUtility.GenerateGUID();
+        CreateLotTrackedItemAtLocation(Item, Location);
+        CreateAndPostLotStockForPick(Item."No.", Location.Code, LotNo, Qty);
+
+        // [GIVEN] An unregistered inventory pick line reserves the full lot quantity for a different sales line
+        CreateUnregisteredInvtPickLine(
+            WarehouseActivityHeader, WarehouseActivityLine, Item."No.", Location.Code, LotNo, Qty,
+            Database::"Sales Line", 1, LibraryUtility.GenerateGUID(), 10000);
+
+        // [WHEN] Available lot quantity is retrieved for a new demand on the same lot
+        SetTrackingSpecItemLotLocation(TrackingSpecification, Item."No.", Location.Code, LotNo);
+
+        // [THEN] Available quantity is zero because the on-hand lot is fully committed to the unregistered inventory pick
+        Assert.AreEqual(
+            0, ItemTrackingDataCollection.GetAvailableLotQty(TrackingSpecification),
+            'Available lot quantity must exclude quantities allocated to unregistered inventory picks.');
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingLinesLotSNQtyModalPageHandler')]
+    [Scope('OnPrem')]
+    procedure GetAvailableLotQtyDoesNotDoubleCountPickWithSourceLineTracking()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+        TrackingSpecification: Record "Tracking Specification";
+        ItemTrackingDataCollection: Codeunit "Item Tracking Data Collection";
+        LotNo: Code[50];
+        SalesOrderNo: Code[20];
+        OnHandQty: Integer;
+        PickQty: Integer;
+    begin
+        // [Bug 638344] An unregistered pick whose source line already carries item-tracking reservation must not be counted twice
+        // [SCENARIO] Production flow assigns source-line tracking (reservation entry) and then creates a pick for the same lot; the pick and reservation are one allocation
+        Initialize();
+
+        // [GIVEN] Lot-tracked item with lot warehouse tracking, on hand qty "Q" for lot "L"
+        OnHandQty := LibraryRandom.RandIntInRange(40, 60);
+        PickQty := LibraryRandom.RandIntInRange(10, 20);
+        LotNo := LibraryUtility.GenerateGUID();
+        SalesOrderNo := LibraryUtility.GenerateGUID();
+        CreateLotTrackedItemAtLocation(Item, Location);
+        CreateAndPostLotStockForPick(Item."No.", Location.Code, LotNo, OnHandQty);
+
+        // [GIVEN] Source-line item tracking on a sales line reserves "P" of the lot (as production flow assigns tracking)
+        CreateOutboundLotReservationForSalesLine(Item."No.", Location.Code, LotNo, SalesOrderNo, 10000, PickQty);
+
+        // [GIVEN] An unregistered warehouse pick Take line for the SAME sales line and lot moves the same "P"
+        CreateUnregisteredWhsePickTakeLine(
+            WarehouseActivityHeader, WarehouseActivityLine, Item."No.", Location.Code, LotNo, PickQty,
+            Database::"Sales Line", 1, SalesOrderNo, 10000);
+
+        // [WHEN] Available lot quantity is retrieved for a new demand on the same lot
+        SetTrackingSpecItemLotLocation(TrackingSpecification, Item."No.", Location.Code, LotNo);
+
+        // [THEN] Available equals on hand minus the single allocation, not minus both the reservation and the pick
+        Assert.AreEqual(
+            OnHandQty - PickQty, ItemTrackingDataCollection.GetAvailableLotQty(TrackingSpecification),
+            'Available lot quantity must not double-count a pick already represented by a source-line reservation.');
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingLinesLotSNQtyModalPageHandler')]
+    [Scope('OnPrem')]
+    procedure GetAvailableLotQtyNetsSourceReservationOnceAcrossSplitPickTakeLines()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+        TrackingSpecification: Record "Tracking Specification";
+        ItemTrackingDataCollection: Codeunit "Item Tracking Data Collection";
+        LotNo: Code[50];
+        SalesOrderNo: Code[20];
+        OnHandQty: Integer;
+        ReservedQty: Integer;
+        FirstTakeQty: Integer;
+        SecondTakeQty: Integer;
+    begin
+        // [Bug 638344] A partial source reservation must be netted only once against the aggregate of split Take lines
+        // [SCENARIO] A pick has two Take lines (e.g. after SplitLine or when taken from multiple bins) for the same source and lot, with a smaller source reservation; the full picked quantity must be committed
+        Initialize();
+
+        // [GIVEN] Lot-tracked item with lot warehouse tracking, on hand qty "Q" for lot "L"
+        // [GIVEN] Take lines of 7 and 3 with a partial source reservation of 5 (the exact case that used to overstate availability by 3)
+        OnHandQty := LibraryRandom.RandIntInRange(40, 60);
+        FirstTakeQty := 7;
+        SecondTakeQty := 3;
+        ReservedQty := 5;
+        LotNo := LibraryUtility.GenerateGUID();
+        SalesOrderNo := LibraryUtility.GenerateGUID();
+        CreateLotTrackedItemAtLocation(Item, Location);
+        CreateAndPostLotStockForPick(Item."No.", Location.Code, LotNo, OnHandQty);
+
+        // [GIVEN] Source-line item tracking on the sales line reserves only part of the lot ("R" < total picked)
+        CreateOutboundLotReservationForSalesLine(Item."No.", Location.Code, LotNo, SalesOrderNo, 10000, ReservedQty);
+
+        // [GIVEN] Two unregistered warehouse pick Take lines for the SAME sales line and lot (split pick)
+        CreateUnregisteredWhsePickTakeLine(
+            WarehouseActivityHeader, WarehouseActivityLine, Item."No.", Location.Code, LotNo, FirstTakeQty,
+            Database::"Sales Line", 1, SalesOrderNo, 10000);
+        AddWhsePickTakeLine(
+            WarehouseActivityHeader, Item."No.", Location.Code, LotNo, SecondTakeQty,
+            Database::"Sales Line", 1, SalesOrderNo, 10000, 20000);
+
+        // [WHEN] Available lot quantity is retrieved for a new demand on the same lot
+        SetTrackingSpecItemLotLocation(TrackingSpecification, Item."No.", Location.Code, LotNo);
+
+        // [THEN] Available equals on hand minus the full picked quantity; the reservation is netted only once, not once per Take line
+        Assert.AreEqual(
+            OnHandQty - (FirstTakeQty + SecondTakeQty), ItemTrackingDataCollection.GetAvailableLotQty(TrackingSpecification),
+            'A partial source reservation must be netted only once against the aggregate of split Take lines.');
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingLinesLotSNQtyModalPageHandler')]
+    [Scope('OnPrem')]
+    procedure GetAvailableLotQtyNetsProductionComponentReservationOnce()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        ReservationEntry: Record "Reservation Entry";
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+        TrackingSpecification: Record "Tracking Specification";
+        ItemTrackingDataCollection: Codeunit "Item Tracking Data Collection";
+        LotNo: Code[50];
+        ProductionOrderNo: Code[20];
+        OnHandQty: Integer;
+        PickQty: Integer;
+        ProductionOrderLineNo: Integer;
+        ComponentLineNo: Integer;
+        NextEntryNo: Integer;
+    begin
+        // [Bug 638344] Production component source pointers must net the pick reservation once
+        // [SCENARIO] A production component reservation and its unregistered pick represent one allocation
+        Initialize();
+
+        OnHandQty := LibraryRandom.RandIntInRange(40, 60);
+        PickQty := LibraryRandom.RandIntInRange(10, 20);
+        LotNo := LibraryUtility.GenerateGUID();
+        ProductionOrderNo := LibraryUtility.GenerateGUID();
+        ProductionOrderLineNo := 10000;
+        ComponentLineNo := 20000;
+        CreateLotTrackedItemAtLocation(Item, Location);
+        CreateAndPostLotStockForPick(Item."No.", Location.Code, LotNo, OnHandQty);
+
+        ReservationEntry.LockTable();
+        if ReservationEntry.FindLast() then
+            NextEntryNo := ReservationEntry."Entry No." + 1
+        else
+            NextEntryNo := 1;
+        ReservationEntry.Init();
+        ReservationEntry."Entry No." := NextEntryNo;
+        ReservationEntry.Positive := false;
+        ReservationEntry."Reservation Status" := ReservationEntry."Reservation Status"::Surplus;
+        ReservationEntry."Item No." := Item."No.";
+        ReservationEntry."Location Code" := Location.Code;
+        ReservationEntry."Quantity (Base)" := -PickQty;
+        ReservationEntry.Quantity := -PickQty;
+        ReservationEntry."Qty. to Handle (Base)" := -PickQty;
+        ReservationEntry."Source Type" := Database::"Prod. Order Component";
+        ReservationEntry."Source Subtype" := 1;
+        ReservationEntry."Source ID" := ProductionOrderNo;
+        ReservationEntry."Source Prod. Order Line" := ProductionOrderLineNo;
+        ReservationEntry."Source Ref. No." := ComponentLineNo;
+        ReservationEntry."Lot No." := LotNo;
+        ReservationEntry."Item Tracking" := ReservationEntry."Item Tracking"::"Lot No.";
+        ReservationEntry.Insert(false);
+
+        WarehouseActivityHeader.Init();
+        WarehouseActivityHeader.Type := WarehouseActivityHeader.Type::Pick;
+        WarehouseActivityHeader."No." := LibraryUtility.GenerateGUID();
+        WarehouseActivityHeader."Location Code" := Location.Code;
+        WarehouseActivityHeader.Insert(false);
+        WarehouseActivityLine.Init();
+        WarehouseActivityLine."Activity Type" := WarehouseActivityLine."Activity Type"::Pick;
+        WarehouseActivityLine."No." := WarehouseActivityHeader."No.";
+        WarehouseActivityLine."Line No." := 10000;
+        WarehouseActivityLine."Action Type" := WarehouseActivityLine."Action Type"::Take;
+        WarehouseActivityLine."Item No." := Item."No.";
+        WarehouseActivityLine."Location Code" := Location.Code;
+        WarehouseActivityLine."Lot No." := LotNo;
+        WarehouseActivityLine."Qty. Outstanding" := PickQty;
+        WarehouseActivityLine."Qty. Outstanding (Base)" := PickQty;
+        WarehouseActivityLine."Breakbulk No." := 0;
+        WarehouseActivityLine."Source Type" := Database::"Prod. Order Component";
+        WarehouseActivityLine."Source Subtype" := 1;
+        WarehouseActivityLine."Source No." := ProductionOrderNo;
+        WarehouseActivityLine."Source Line No." := ProductionOrderLineNo;
+        WarehouseActivityLine."Source Subline No." := ComponentLineNo;
+        WarehouseActivityLine.Insert(false);
+
+        SetTrackingSpecItemLotLocation(TrackingSpecification, Item."No.", Location.Code, LotNo);
+
+        Assert.AreEqual(
+            OnHandQty - PickQty, ItemTrackingDataCollection.GetAvailableLotQty(TrackingSpecification),
+            'A production component reservation and its unregistered pick must be counted as one allocation.');
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    local procedure CreateOutboundLotReservationForSalesLine(ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; SourceNo: Code[20]; SourceLineNo: Integer; Qty: Decimal)
+    var
+        ReservationEntry: Record "Reservation Entry";
+        NextEntryNo: Integer;
+    begin
+        ReservationEntry.LockTable();
+        if ReservationEntry.FindLast() then
+            NextEntryNo := ReservationEntry."Entry No." + 1
+        else
+            NextEntryNo := 1;
+
+        ReservationEntry.Init();
+        ReservationEntry."Entry No." := NextEntryNo;
+        ReservationEntry.Positive := false;
+        ReservationEntry."Reservation Status" := ReservationEntry."Reservation Status"::Surplus;
+        ReservationEntry."Item No." := ItemNo;
+        ReservationEntry."Location Code" := LocationCode;
+        ReservationEntry."Quantity (Base)" := -Qty;
+        ReservationEntry.Quantity := -Qty;
+        ReservationEntry."Qty. to Handle (Base)" := -Qty;
+        ReservationEntry."Source Type" := Database::"Sales Line";
+        ReservationEntry."Source Subtype" := 1;
+        ReservationEntry."Source ID" := SourceNo;
+        ReservationEntry."Source Ref. No." := SourceLineNo;
+        ReservationEntry."Lot No." := LotNo;
+        ReservationEntry."Item Tracking" := ReservationEntry."Item Tracking"::"Lot No.";
+        ReservationEntry.Insert(false);
+    end;
+
+    local procedure CreateLotTrackedItemAtLocation(var Item: Record Item; var Location: Record Location)
+    var
+        InventoryPostingSetup: Record "Inventory Posting Setup";
+        ItemTrackingCodeCode: Code[10];
+    begin
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        Location.Validate("Require Pick", true);
+        Location.Validate("Require Shipment", true);
+        Location.Modify(true);
+
+        ItemTrackingCodeCode := CreateItemTrackingCodeLotSpecificWhseTracking(true);
+        CreateItem(Item, ItemTrackingCodeCode, '', LibraryUtility.GetGlobalNoSeriesCode());
+
+        if not InventoryPostingSetup.Get(Location.Code, Item."Inventory Posting Group") then
+            LibraryInventory.CreateInventoryPostingSetup(InventoryPostingSetup, Location.Code, Item."Inventory Posting Group");
+    end;
+
+    local procedure SetTrackingSpecItemLotLocation(var TrackingSpecification: Record "Tracking Specification"; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50])
+    begin
+        Clear(TrackingSpecification);
+        TrackingSpecification."Item No." := ItemNo;
+        TrackingSpecification."Location Code" := LocationCode;
+        TrackingSpecification."Lot No." := LotNo;
+    end;
+
+    local procedure CreateUnregisteredWhsePickTakeLine(var WarehouseActivityHeader: Record "Warehouse Activity Header"; var WarehouseActivityLine: Record "Warehouse Activity Line"; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Qty: Decimal; SourceType: Integer; SourceSubtype: Integer; SourceNo: Code[20]; SourceLineNo: Integer)
+    begin
+        WarehouseActivityHeader.Init();
+        WarehouseActivityHeader.Type := WarehouseActivityHeader.Type::Pick;
+        WarehouseActivityHeader."No." := LibraryUtility.GenerateGUID();
+        WarehouseActivityHeader."Location Code" := LocationCode;
+        WarehouseActivityHeader.Insert(false);
+
+        WarehouseActivityLine.Init();
+        WarehouseActivityLine."Activity Type" := WarehouseActivityLine."Activity Type"::Pick;
+        WarehouseActivityLine."No." := WarehouseActivityHeader."No.";
+        WarehouseActivityLine."Line No." := 10000;
+        WarehouseActivityLine."Action Type" := WarehouseActivityLine."Action Type"::Take;
+        WarehouseActivityLine."Item No." := ItemNo;
+        WarehouseActivityLine."Location Code" := LocationCode;
+        WarehouseActivityLine."Lot No." := LotNo;
+        WarehouseActivityLine."Qty. Outstanding" := Qty;
+        WarehouseActivityLine."Qty. Outstanding (Base)" := Qty;
+        WarehouseActivityLine."Breakbulk No." := 0;
+        WarehouseActivityLine."Source Type" := SourceType;
+        WarehouseActivityLine."Source Subtype" := SourceSubtype;
+        WarehouseActivityLine."Source No." := SourceNo;
+        WarehouseActivityLine."Source Line No." := SourceLineNo;
+        WarehouseActivityLine.Insert(false);
+    end;
+
+    local procedure AddWhsePickTakeLine(WarehouseActivityHeader: Record "Warehouse Activity Header"; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Qty: Decimal; SourceType: Integer; SourceSubtype: Integer; SourceNo: Code[20]; SourceLineNo: Integer; LineNo: Integer)
+    var
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+    begin
+        WarehouseActivityLine.Init();
+        WarehouseActivityLine."Activity Type" := WarehouseActivityLine."Activity Type"::Pick;
+        WarehouseActivityLine."No." := WarehouseActivityHeader."No.";
+        WarehouseActivityLine."Line No." := LineNo;
+        WarehouseActivityLine."Action Type" := WarehouseActivityLine."Action Type"::Take;
+        WarehouseActivityLine."Item No." := ItemNo;
+        WarehouseActivityLine."Location Code" := LocationCode;
+        WarehouseActivityLine."Lot No." := LotNo;
+        WarehouseActivityLine."Qty. Outstanding" := Qty;
+        WarehouseActivityLine."Qty. Outstanding (Base)" := Qty;
+        WarehouseActivityLine."Breakbulk No." := 0;
+        WarehouseActivityLine."Source Type" := SourceType;
+        WarehouseActivityLine."Source Subtype" := SourceSubtype;
+        WarehouseActivityLine."Source No." := SourceNo;
+        WarehouseActivityLine."Source Line No." := SourceLineNo;
+        WarehouseActivityLine.Insert(false);
+    end;
+
+    local procedure CreateUnregisteredInvtPickLine(var WarehouseActivityHeader: Record "Warehouse Activity Header"; var WarehouseActivityLine: Record "Warehouse Activity Line"; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Qty: Decimal; SourceType: Integer; SourceSubtype: Integer; SourceNo: Code[20]; SourceLineNo: Integer)
+    begin
+        WarehouseActivityHeader.Init();
+        WarehouseActivityHeader.Type := WarehouseActivityHeader.Type::"Invt. Pick";
+        WarehouseActivityHeader."No." := LibraryUtility.GenerateGUID();
+        WarehouseActivityHeader."Location Code" := LocationCode;
+        WarehouseActivityHeader.Insert(false);
+
+        WarehouseActivityLine.Init();
+        WarehouseActivityLine."Activity Type" := WarehouseActivityLine."Activity Type"::"Invt. Pick";
+        WarehouseActivityLine."No." := WarehouseActivityHeader."No.";
+        WarehouseActivityLine."Line No." := 10000;
+        WarehouseActivityLine."Action Type" := WarehouseActivityLine."Action Type"::" ";
+        WarehouseActivityLine."Item No." := ItemNo;
+        WarehouseActivityLine."Location Code" := LocationCode;
+        WarehouseActivityLine."Lot No." := LotNo;
+        WarehouseActivityLine."Qty. Outstanding" := Qty;
+        WarehouseActivityLine."Qty. Outstanding (Base)" := Qty;
+        WarehouseActivityLine."Breakbulk No." := 0;
+        WarehouseActivityLine."Source Type" := SourceType;
+        WarehouseActivityLine."Source Subtype" := SourceSubtype;
+        WarehouseActivityLine."Source No." := SourceNo;
+        WarehouseActivityLine."Source Line No." := SourceLineNo;
+        WarehouseActivityLine.Insert(false);
+    end;
+
     local procedure CreateAndPostLotStockForPick(ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Qty: Integer)
     var
+        Item: Record Item;
+        ItemJournalBatch: Record "Item Journal Batch";
         ItemJournalLine: Record "Item Journal Line";
-        ItemJournalLineToDelete: Record "Item Journal Line";
     begin
-        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, ItemNo, LocationCode, '', Qty);
-        // Full codeunit runs can leave lines in the shared item journal batch; keep only this line.
-        ItemJournalLineToDelete.SetRange("Journal Template Name", ItemJournalLine."Journal Template Name");
-        ItemJournalLineToDelete.SetRange("Journal Batch Name", ItemJournalLine."Journal Batch Name");
-        ItemJournalLineToDelete.SetFilter("Line No.", '<>%1', ItemJournalLine."Line No.");
-        ItemJournalLineToDelete.DeleteAll(true);
+        Item.Get(ItemNo);
+        LibraryInventory.CreateItemJournalBatchByType(ItemJournalBatch, ItemJournalBatch."Template Type"::Item);
+        LibraryInventory.CreateItemJournalLine(
+            ItemJournalLine, ItemJournalBatch, Item, LocationCode, '', WorkDate(),
+            ItemJournalLine."Entry Type"::"Positive Adjmt.", Qty, 0);
         EnqueueSNLotNoAndQtyToReserve('', LotNo, '', Qty);
         ItemJournalLine.OpenItemTrackingLines(false);
         LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
@@ -5730,6 +6143,117 @@ codeunit 137405 "SCM Item Tracking"
         ItemLedgerEntry.SetRange("Lot No.", LotNo);
         ItemLedgerEntry.CalcSums(Quantity);
         exit(ItemLedgerEntry.Quantity);
+    end;
+
+
+    [Test]
+    [HandlerFunctions('ItemTrackingLinesLotSNQtyModalPageHandler')]
+    [Scope('OnPrem')]
+    procedure ConsumptionAvailabilityWithUnregisteredPickOnSameLot()
+    begin
+        // [SCENARIO 662045] Consumption adjustments and an unregistered sales pick on the same lot use distinct temporary reservation entries.
+        VerifyConsumptionAvailabilityWithUnregisteredPick(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('ItemTrackingLinesLotSNQtyModalPageHandler')]
+    [Scope('OnPrem')]
+    procedure ConsumptionAvailabilityWithUnregisteredPickOnDifferentLot()
+    begin
+        // [SCENARIO 662045] A pick on another lot must not collide with the consumption adjustment for the picked production component.
+        VerifyConsumptionAvailabilityWithUnregisteredPick(false);
+    end;
+
+    local procedure VerifyConsumptionAvailabilityWithUnregisteredPick(SameLot: Boolean)
+    var
+        Item: Record Item;
+        Location: Record Location;
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+        TrackingSpecification: Record "Tracking Specification";
+        ItemTrackingDataCollection: Codeunit "Item Tracking Data Collection";
+        ProductionLotNo: Code[50];
+        SalesLotNo: Code[50];
+        ExpectedAvailableQty: Decimal;
+        ExpectedSalesAvailableQty: Decimal;
+    begin
+        Initialize();
+
+        CreateLotTrackedItemAtLocation(Item, Location);
+        ProductionLotNo := LibraryUtility.GenerateGUID();
+        CreateAndPostLotStockForPick(Item."No.", Location.Code, ProductionLotNo, 100);
+
+        SalesLotNo := ProductionLotNo;
+        ExpectedAvailableQty := 20;
+        ExpectedSalesAvailableQty := 20;
+        if not SameLot then begin
+            SalesLotNo := LibraryUtility.GenerateGUID();
+            CreateAndPostLotStockForPick(Item."No.", Location.Code, SalesLotNo, 100);
+            ExpectedAvailableQty := 70;
+            ExpectedSalesAvailableQty := 50;
+        end;
+        CreateTrackedConsumptionForPickedComponent(Item."No.", Location.Code, ProductionLotNo, 30);
+        CreateUnregisteredWhsePickTakeLine(
+            WarehouseActivityHeader, WarehouseActivityLine, Item."No.", Location.Code, SalesLotNo, 50,
+            Database::"Sales Line", 1, LibraryUtility.GenerateGUID(), 10000);
+
+        SetTrackingSpecItemLotLocation(TrackingSpecification, Item."No.", Location.Code, ProductionLotNo);
+        Assert.AreEqual(
+            ExpectedAvailableQty, ItemTrackingDataCollection.GetAvailableLotQty(TrackingSpecification),
+            ConsumptionAllocationQtyErr);
+
+        SetTrackingSpecItemLotLocation(TrackingSpecification, Item."No.", Location.Code, SalesLotNo);
+        Assert.AreEqual(
+            ExpectedSalesAvailableQty, ItemTrackingDataCollection.GetAvailableLotQty(TrackingSpecification),
+            SalesPickAllocationQtyErr);
+
+        WarehouseActivityLine.Delete(false);
+        Clear(ItemTrackingDataCollection);
+        SetTrackingSpecItemLotLocation(TrackingSpecification, Item."No.", Location.Code, ProductionLotNo);
+        Assert.AreEqual(
+            70, ItemTrackingDataCollection.GetAvailableLotQty(TrackingSpecification),
+            RemainingProductionQtyErr);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    local procedure CreateTrackedConsumptionForPickedComponent(ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Qty: Decimal)
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        LibraryInventory.CreateItemJnlLine(
+            ItemJournalLine, ItemJournalLine."Entry Type"::Consumption, WorkDate(), ItemNo, Qty, LocationCode);
+        ItemJournalLine."Order Type" := ItemJournalLine."Order Type"::Production;
+        ItemJournalLine."Order No." := LibraryUtility.GenerateGUID();
+        ItemJournalLine."Order Line No." := 10000;
+        ItemJournalLine."Prod. Order Comp. Line No." := 10000;
+        ItemJournalLine.Modify(false);
+
+        ReservationEntry.LockTable();
+        if ReservationEntry.FindLast() then;
+        ReservationEntry."Entry No." += 1;
+        ReservationEntry.Init();
+        ReservationEntry.Positive := false;
+        ReservationEntry."Item No." := ItemNo;
+        ReservationEntry."Location Code" := LocationCode;
+        ReservationEntry."Lot No." := LotNo;
+        ReservationEntry."Item Tracking" := ReservationEntry."Item Tracking"::"Lot No.";
+        ReservationEntry.Quantity := -Qty;
+        ReservationEntry."Quantity (Base)" := -Qty;
+        ReservationEntry."Qty. to Handle (Base)" := -Qty;
+        ReservationEntry."Qty. per Unit of Measure" := 1;
+        ReservationEntry."Reservation Status" := ReservationEntry."Reservation Status"::Surplus;
+        ReservationEntry.SetSource(
+            Database::"Prod. Order Component", 3, ItemJournalLine."Order No.", ItemJournalLine."Prod. Order Comp. Line No.",
+            '', ItemJournalLine."Order Line No.");
+        ReservationEntry.Insert(false);
+
+        ReservationEntry."Entry No." += 1;
+        ReservationEntry."Reservation Status" := ReservationEntry."Reservation Status"::Prospect;
+        ReservationEntry.SetSource(
+            Database::"Item Journal Line", ItemJournalLine."Entry Type".AsInteger(), ItemJournalLine."Journal Template Name",
+            ItemJournalLine."Line No.", ItemJournalLine."Journal Batch Name", 0);
+        ReservationEntry.Insert(false);
     end;
 
     local procedure Initialize()
@@ -7590,6 +8114,22 @@ codeunit 137405 "SCM Item Tracking"
         Item.Validate("Reordering Policy", Item."Reordering Policy"::"Lot-for-Lot");
         Item.Validate("Replenishment System", Item."Replenishment System"::Purchase);
         Item.Modify(true);
+    end;
+
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure WarehouseTrackingErrorsPageHandler(var ErrorMessages: TestPage "Error Messages")
+    var
+        ExpectedErrorMessage: Text;
+        ErrorMessageFound: Boolean;
+    begin
+        ExpectedErrorMessage := LibraryVariableStorage.DequeueText();
+        if ErrorMessages.First() then
+            repeat
+                ErrorMessageFound := ErrorMessageFound or (ErrorMessages.Description.Value = ExpectedErrorMessage);
+            until not ErrorMessages.Next();
+        Assert.IsTrue(ErrorMessageFound, ExpectedErrorMessage);
+        ErrorMessages.OK().Invoke();
     end;
 
     [ModalPageHandler]

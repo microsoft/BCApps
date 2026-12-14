@@ -5,6 +5,7 @@
 namespace System.Test.Agents;
 
 using System.Agents;
+using System.Agents.Troubleshooting;
 using System.Environment.Configuration;
 using System.Reflection;
 using System.Security.AccessControl;
@@ -22,6 +23,7 @@ codeunit 133961 "Agent Test"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         DeactivateBeforeArchivingErr: Label 'Deactivate the agent before archiving it.', Locked = true;
         AgentArchivedCannotBeModifiedErr: Label 'The agent is archived and cannot be modified.', Locked = true;
+        ArchivingNotSupportedErr: Label 'Archiving agents of type ''%1'' is not supported.', Locked = true;
 
     local procedure Initialize()
     begin
@@ -216,6 +218,146 @@ codeunit 133961 "Agent Test"
         // [THEN] The display name should be updated
         RetrievedDisplayName := Agent.GetDisplayName(AgentId);
         Assert.AreEqual(NewDisplayName, RetrievedDisplayName, 'Display name should be updated');
+    end;
+
+    #endregion
+
+    #region Description Tests
+
+    [Test]
+    procedure GetDescriptionReturnsPerAgentMetadata()
+    var
+        FirstAgentId: Guid;
+        SecondAgentId: Guid;
+        FirstDescription: Text;
+        SecondDescription: Text;
+    begin
+        Initialize();
+
+        // [SCENARIO] SDK discovery returns each agent's own description.
+        // [GIVEN] Two agents sharing a provider have different descriptions.
+        FirstAgentId := CreateAgentWithDescription('First agent description');
+        SecondAgentId := CreateAgentWithDescription('Second agent description');
+
+        // [WHEN] Both descriptions are read through the SDK.
+        FirstDescription := Agent.GetDescription(FirstAgentId);
+        SecondDescription := Agent.GetDescription(SecondAgentId);
+
+        // [THEN] Each agent's own description is returned.
+        Assert.AreEqual('First agent description', FirstDescription, 'The first agent description should match.');
+        Assert.AreEqual('Second agent description', SecondDescription, 'The second agent description should match.');
+    end;
+
+    [Test]
+    procedure GetDescriptionReturnsSavedChanges()
+    var
+        MockAgentSetup: Record "Mock Agent Setup";
+        AgentId: Guid;
+        Description: Text;
+    begin
+        Initialize();
+
+        // [SCENARIO] A saved description edit is reflected on the next SDK read.
+        // [GIVEN] An agent's description has been read and then edited.
+        AgentId := CreateAgentWithDescription('Original description');
+        Assert.AreEqual('Original description', Agent.GetDescription(AgentId), 'The initial description should match.');
+        MockAgentSetup.Get(AgentId);
+        MockAgentSetup.Description := 'Updated description';
+        MockAgentSetup.Modify(true);
+
+        // [WHEN] The description is read again.
+        Description := Agent.GetDescription(AgentId);
+
+        // [THEN] The saved edit is returned.
+        Assert.AreEqual('Updated description', Description, 'The updated description should match.');
+    end;
+
+    [Test]
+    procedure GetDescriptionReturnsEmptyForClearedDescription()
+    var
+        MockAgentSetup: Record "Mock Agent Setup";
+        AgentId: Guid;
+        Description: Text;
+    begin
+        Initialize();
+
+        // [SCENARIO] Clearing discovery text does not expose agent instructions.
+        // [GIVEN] An agent's description is cleared while its instructions remain.
+        AgentId := CreateAgentWithDescription('Description to clear');
+        MockAgentSetup.Get(AgentId);
+        Clear(MockAgentSetup.Description);
+        MockAgentSetup.TestField(Instructions);
+        MockAgentSetup.Modify(true);
+
+        // [WHEN] The description is read.
+        Description := Agent.GetDescription(AgentId);
+
+        // [THEN] Instructions are not substituted for the cleared description.
+        Assert.AreEqual('', Description, 'A cleared description should remain empty.');
+    end;
+
+    [Test]
+    procedure GetDescriptionReturnsEmptyForMissingAgents()
+    var
+        EmptyGuid: Guid;
+        UnknownAgentId: Guid;
+        NullIdDescription: Text;
+        UnknownIdDescription: Text;
+    begin
+        Initialize();
+
+        // [SCENARIO] Missing agents have no discovery description.
+        // [GIVEN] A null ID and an unknown agent ID.
+        UnknownAgentId := CreateGuid();
+
+        // [WHEN] Descriptions are read for a null ID and an unknown agent.
+        NullIdDescription := Agent.GetDescription(EmptyGuid);
+        UnknownIdDescription := Agent.GetDescription(UnknownAgentId);
+
+        // [THEN] Neither lookup returns a description.
+        Assert.AreEqual('', NullIdDescription, 'A null agent ID should have no description.');
+        Assert.AreEqual('', UnknownIdDescription, 'An unknown agent should have no description.');
+    end;
+
+    [Test]
+    procedure GetDescriptionReturnsEmptyWithoutCompanyAccess()
+    var
+        AgentRecord: Record Agent;
+        AccessControl: Record "Access Control";
+        AgentId: Guid;
+        Description: Text;
+    begin
+        Initialize();
+
+        // [SCENARIO] SDK discovery does not expose descriptions from inaccessible companies.
+        // [GIVEN] An agent has a description but no company permissions.
+        AgentId := CreateAgentWithDescription('Description without company access');
+        AccessControl.SetRange("User Security ID", AgentId);
+        AccessControl.DeleteAll(true);
+        Commit();
+        AgentRecord.Get(AgentId);
+        Assert.IsFalse(AgentRecord."Can Access Current Company", 'The agent should not have company access.');
+
+        // [WHEN] The description is read.
+        Description := Agent.GetDescription(AgentId);
+
+        // [THEN] The inaccessible agent's description is not exposed.
+        Assert.AreEqual('', Description, 'An agent without company access should have no description.');
+    end;
+
+    local procedure CreateAgentWithDescription(Description: Text[250]): Guid
+    var
+        AgentRecord: Record Agent;
+        MockAgentSetup: Record "Mock Agent Setup";
+        Any: Codeunit Any;
+        AgentId: Guid;
+    begin
+        AgentId := LibraryTestAgent.GetOrCreateDefaultAgent(
+            AgentRecord, CopyStr(Any.AlphanumericText(MaxStrLen(AgentRecord."User Name")), 1, MaxStrLen(AgentRecord."User Name")), 'Description test agent', 'Mock agent instructions');
+        MockAgentSetup.Get(AgentId);
+        MockAgentSetup.Description := Description;
+        MockAgentSetup.Modify(true);
+        exit(AgentId);
     end;
 
     #endregion
@@ -992,6 +1134,7 @@ codeunit 133961 "Agent Test"
 
         Agent.Deactivate(AgentId);
         Assert.IsFalse(Agent.IsArchived(AgentId), 'Agent should not be archived initially');
+        Assert.IsTrue(Agent.IsArchivingSupported(AgentId), 'Archiving should be supported for a type that does not opt out');
 
         // [WHEN] Archiving the agent
         Agent.Archive(AgentId);
@@ -1002,6 +1145,37 @@ codeunit 133961 "Agent Test"
         // [THEN] The agent record substate should be Archived
         AgentRecord.Get(AgentId);
         Assert.AreEqual(AgentRecord.Substate::Archived, AgentRecord.Substate, 'Agent substate should be Archived');
+    end;
+
+    [Test]
+    procedure ArchiveAgentOfUnsupportedTypeErrors()
+    var
+        AgentRecord: Record Agent;
+        TempAgentAccessControl: Record "Agent Access Control" temporary;
+        Any: Codeunit Any;
+        AgentId: Guid;
+        AgentUserName: Code[50];
+    begin
+        Initialize();
+
+        // [SCENARIO] Archiving an agent whose type opts out of archiving is rejected
+
+        // [GIVEN] An agent of a type that reports archiving as unsupported
+        AgentUserName := CopyStr(Any.AlphanumericText(MaxStrLen(AgentRecord."User Name")), 1, MaxStrLen(AgentRecord."User Name"));
+        AgentId := Agent.Create(
+            "Agent Metadata Provider"::"SDK Mock Agent No Archiving",
+            AgentUserName,
+            CopyStr(Any.AlphanumericText(80), 1, 80),
+            TempAgentAccessControl);
+
+        // [THEN] Archiving is reported as unsupported for that agent
+        Assert.IsFalse(Agent.IsArchivingSupported(AgentId), 'Archiving should not be supported for this agent type');
+
+        // [WHEN] Archiving the agent
+        // [THEN] An error is raised and the agent is not archived
+        asserterror Agent.Archive(AgentId);
+        Assert.ExpectedError(StrSubstNo(ArchivingNotSupportedErr, "Agent Metadata Provider"::"SDK Mock Agent No Archiving"));
+        Assert.IsFalse(Agent.IsArchived(AgentId), 'Agent should not be archived');
     end;
 
     [Test]
@@ -1616,6 +1790,67 @@ codeunit 133961 "Agent Test"
         Assert.IsFalse(Agent.IsArchived(AgentId), 'An active agent should not be archived; it must be deactivated first');
     end;
 
+    [Test]
+    [HandlerFunctions('SendArchivedAgentNotificationHandler,AgentCardPageHandler')]
+    procedure ArchivedAgentLinkOpensAgentCard()
+    var
+        AgentRecord: Record Agent;
+        Any: Codeunit Any;
+        AgentImpl: Codeunit "Agent Impl.";
+        AgentId: Guid;
+        DisplayName: Text[80];
+    begin
+        Initialize();
+
+        // [SCENARIO] A reference link to an archived agent opens the agent card, because the client cannot
+        // resolve an archived agent and the task pane would fail to open
+
+        // [GIVEN] An archived agent
+        DisplayName := CopyStr(Any.AlphanumericText(80), 1, 80);
+        AgentId := CreateDeactivatedAgent(AgentRecord, DisplayName);
+        Agent.Archive(AgentId);
+
+        // [WHEN] The agent reference link is followed
+        AgentImpl.ShowAgent(AgentId);
+
+        // [THEN] The agent card is opened for that agent
+        Assert.AreEqual(DisplayName, LibraryVariableStorage.DequeueText(), 'The agent card should be opened for the archived agent.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('AgentTaskLogEntryListPageHandler')]
+    procedure ArchivedAgentTaskLinkOpensTaskLogEntries()
+    var
+        AgentRecord: Record Agent;
+        AgentTaskRecord: Record "Agent Task";
+        AgentTaskBuilder: Codeunit "Agent Task Builder";
+        AgentTaskImpl: Codeunit "Agent Task Impl.";
+        Any: Codeunit Any;
+        AgentId: Guid;
+    begin
+        Initialize();
+
+        // [SCENARIO] A reference link to the task of an archived agent opens the task log entries, because the
+        // client cannot resolve the archived agent and the task pane would fail to open
+
+        // [GIVEN] An agent with a task, that is then archived
+        AgentId := CreateActiveAgent(AgentRecord, CopyStr(Any.AlphanumericText(80), 1, 80));
+        AgentTaskBuilder.Initialize(AgentId, 'Task of an agent that gets archived');
+        AgentTaskRecord := AgentTaskBuilder.Create(false, false); // Allow for tasks without message.
+
+        Agent.Deactivate(AgentId);
+        Agent.Archive(AgentId);
+
+        // [WHEN] The task reference link is followed
+        AgentTaskRecord.Get(AgentTaskRecord.ID);
+        AgentTaskImpl.ShowTask(AgentTaskRecord);
+
+        // [THEN] The log entries of that task are opened
+        Assert.AreEqual(Format(AgentTaskRecord.ID), LibraryVariableStorage.DequeueText(), 'The log entries should be opened for the task of the archived agent.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     [ModalPageHandler]
     procedure AgentArchiveConfirmationModalHandler(var AgentArchiveConfirmation: TestPage "Agent Archive Confirmation")
     var
@@ -1636,6 +1871,21 @@ codeunit 133961 "Agent Test"
     begin
         Assert.AreEqual('This agent is archived and can no longer be modified. Its tasks and logs remain available for auditing.', ArchivedNotification.Message(), 'Unexpected notification was raised on the archived agent card.');
         exit(true);
+    end;
+
+    [PageHandler]
+    procedure AgentCardPageHandler(var AgentCard: TestPage "Agent Card")
+    begin
+        LibraryVariableStorage.Enqueue(AgentCard.DisplayName.Value());
+        AgentCard.Close();
+    end;
+
+    [PageHandler]
+    procedure AgentTaskLogEntryListPageHandler(var AgentTaskLogEntryList: TestPage "Agent Task Log Entry List")
+    begin
+        // The page can be empty when the task has no log entries yet, so assert on the filter rather than a row.
+        LibraryVariableStorage.Enqueue(AgentTaskLogEntryList.Filter.GetFilter("Task ID"));
+        AgentTaskLogEntryList.Close();
     end;
 
     local procedure CreateDeactivatedAgent(var AgentRecord: Record Agent; DisplayName: Text[80]) AgentId: Guid

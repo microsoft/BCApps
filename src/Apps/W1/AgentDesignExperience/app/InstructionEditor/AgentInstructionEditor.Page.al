@@ -7,7 +7,6 @@ namespace System.Agents.Designer;
 
 using System.Agents;
 using System.Agents.Designer.CustomAgent;
-using System.Environment.Consumption;
 using System.Reflection;
 
 page 4363 "Agent Instruction Editor"
@@ -32,7 +31,7 @@ page 4363 "Agent Instruction Editor"
             {
                 ShowCaption = false;
 
-                part(InstructionsPart; "Custom Agent Instructions Part")
+                part(InstructionsPart; "Custom Agent Markdown Part")
                 {
                     ApplicationArea = All;
                     Caption = 'Instructions';
@@ -286,10 +285,9 @@ page 4363 "Agent Instruction Editor"
 
                 trigger OnAction()
                 var
-                    UserAIConsumptionData: Record "User AI Consumption Data";
+                    AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
                 begin
-                    UserAIConsumptionData.SetRange("User ID", Rec."User Security ID");
-                    Page.Run(Page::"Agent Consumption Overview", UserAIConsumptionData);
+                    AgentConsumptionOverview.OpenAgentConsumptionOverview(Rec."User Security ID");
                 end;
             }
             group(InstructionsGroupActions)
@@ -311,7 +309,7 @@ page 4363 "Agent Instruction Editor"
                         if not CustomAgentInstructions.SaveInstructionsAsNewVersion(CurrPage.InstructionsPart.Page.GetInstructions(), GlobalAgentUserSecurityId) then
                             exit;
 
-                        CurrPage.InstructionsPart.Page.RefreshInstructionsAddin(true);
+                        CurrPage.InstructionsPart.Page.RefreshInstructions();
                         CurrPage.Update(false);
                     end;
                 }
@@ -331,7 +329,7 @@ page 4363 "Agent Instruction Editor"
                         if not CustomAgentInstructionsLog.GetRestoredPreviousVersionOfInstructions() then
                             exit;
 
-                        CurrPage.InstructionsPart.Page.RefreshInstructionsAddin(true);
+                        CurrPage.InstructionsPart.Page.RefreshInstructions();
                         CurrPage.Update(false);
                     end;
                 }
@@ -468,6 +466,10 @@ page 4363 "Agent Instruction Editor"
     trigger OnOpenPage()
     begin
         SetupFiltering();
+
+        if GlobalAgent.Substate = GlobalAgent.Substate::Archived then
+            ThrowArchivedAgentCannotBeTestedError(GlobalAgentUserSecurityId);
+
         InitializeControls();
     end;
 
@@ -481,7 +483,6 @@ page 4363 "Agent Instruction Editor"
         IsProfileEditable := CustomAgentProfileMgt.IsProfileEditable(GlobalAgentUserSecurityId);
         IsWebClient := CustomAgentProfileMgt.IsWebClient();
         CurrPage.InstructionsPart.Page.SetUserSecurityId(GlobalAgentUserSecurityId);
-        CurrPage.InstructionsPart.Page.SetHideDeveloperUI(true);
 
         CurrPage.AgentTaskLogEntryPart.Page.SetUserSecurityId(GlobalAgentUserSecurityId);
         DataCaptionTxt := GetPageCaption();
@@ -498,6 +499,24 @@ page 4363 "Agent Instruction Editor"
     procedure SetUserSecurityId(NewUserSecId: Guid)
     begin
         GlobalAgentUserSecurityId := NewUserSecId;
+    end;
+
+    internal procedure ThrowArchivedAgentCannotBeTestedError(AgentSecurityId: Guid)
+    var
+        Agent: Record Agent;
+        AgentArchivedErrorInfo: ErrorInfo;
+    begin
+        AgentArchivedErrorInfo.DataClassification := DataClassification::SystemMetadata;
+        AgentArchivedErrorInfo.Title := ArchivedAgentCannotBeTestedTitleErr;
+        AgentArchivedErrorInfo.Message := ArchivedAgentCannotBeTestedErr;
+
+        if Agent.Get(AgentSecurityId) then begin
+            AgentArchivedErrorInfo.PageNo := Page::"Agent Card";
+            AgentArchivedErrorInfo.RecordId := Agent.RecordId();
+            AgentArchivedErrorInfo.AddNavigationAction(ShowAgentCardLbl);
+        end;
+
+        Error(AgentArchivedErrorInfo);
     end;
 
     local procedure ValidateUserSecurityId()
@@ -545,4 +564,7 @@ page 4363 "Agent Instruction Editor"
         EditTemplateQst: Label 'Template was created. Do you want to edit the template now?';
         AgentNotFoundErr: Label 'The agent with ID ''%1'' was not found.', Comment = '%1 is the agent user security ID.';
         AgentTaskNotFoundErr: Label 'The agent task with ID ''%1'' was not found.', Comment = '%1 is the agent task ID.';
+        ArchivedAgentCannotBeTestedTitleErr: Label 'This agent is archived';
+        ArchivedAgentCannotBeTestedErr: Label 'This agent is archived and can no longer be tested. Its instructions, tasks, and logs remain available for auditing from the agent card.';
+        ShowAgentCardLbl: Label 'Show agent card';
 }

@@ -62,6 +62,14 @@ page 6918 "Expense Users API"
                 {
                     Caption = 'Employee Status';
                 }
+                field(approvalLimitLCY; Rec."Approval Limit (LCY)")
+                {
+                    Caption = 'Approval Limit (LCY)';
+                }
+                field(unlimitedApproval; Rec."Unlimited Approval")
+                {
+                    Caption = 'Unlimited Approval';
+                }
 
                 part(employees; "Employees API")
                 {
@@ -83,6 +91,21 @@ page 6918 "Expense Users API"
                     SubPageLink = "Expense User No." = field("No.");
                 }
 
+                part(travelRequests; "Travel Requests API")
+                {
+                    EntityName = 'travelRequest';
+                    EntitySetName = 'travelRequests';
+                    SubPageLink = "Requested By User Id Filter" = field(SystemId);
+                }
+
+                part(activityHistory; "Expense Activity Log API")
+                {
+                    EntityName = 'expenseActivityLogEntry';
+                    EntitySetName = 'expenseActivityLogEntries';
+                    SubPageLink = "History Actor Table ID Filter" = const(Database::"Expense User"),
+                                  "History Actor System ID Filter" = field(SystemId);
+                }
+
                 part(approverView; "Approver View API")
                 {
                     EntityName = 'approverView';
@@ -90,6 +113,12 @@ page 6918 "Expense Users API"
                     SubPageLink = "No." = field("No."),
                                   "Can Approve" = const(true);
                     Multiplicity = ZeroOrOne;
+                }
+
+                part(availableApprovers; "Available Approvers API")
+                {
+                    EntityName = 'availableApprover';
+                    EntitySetName = 'availableApprovers';
                 }
 
                 part(expenseApprovalSetup; "Expense Approval Setup API")
@@ -105,6 +134,27 @@ page 6918 "Expense Users API"
                     EntityName = 'expenseProject';
                     EntitySetName = 'expenseProjects';
                     SubPageLink = "Expense User SystemId" = field(SystemId);
+                }
+
+                part(cardExpenseMatches; "EA Card Expense Matches API")
+                {
+                    EntityName = 'cardExpenseMatch';
+                    EntitySetName = 'cardExpenseMatches';
+                    SubPageLink = "Expense User SystemId" = field(SystemId);
+                }
+
+                part(receiptRequirementChecks; "EA Receipt Req. Checks API")
+                {
+                    EntityName = 'receiptRequirementCheck';
+                    EntitySetName = 'receiptRequirementChecks';
+                    SubPageLink = "Expense User SystemId" = field(SystemId);
+                }
+
+                part(corporateCards; "Expense Corporate Cards API")
+                {
+                    EntityName = 'corporateCard';
+                    EntitySetName = 'corporateCards';
+                    SubPageLink = "Expense User No." = field("No.");
                 }
             }
         }

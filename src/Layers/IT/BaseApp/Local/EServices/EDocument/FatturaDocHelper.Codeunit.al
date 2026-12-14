@@ -96,6 +96,7 @@ codeunit 12184 "Fattura Doc. Helper"
         FixedAssetTransferTxt: Label 'Fixed assed transfer or internal  transfer  (ex art.36 DPR 633/72)';
         SelfConsumingInvoiceTxt: Label 'Invoice for self-consuming or free gift without VAT Compensation';
         FatturaDocTypeDiffQst: Label 'There are one or more different values of Fattura document type coming from the VAT posting setup of lines. As it''''s not possible to identify the value, %1 from the header will be used.\\Do you want to continue?', Comment = '%1 = the value of Fattura Document type from the header';
+        InvalidCAPErr: Label 'The Post Code must contain exactly five numeric characters for FatturaPA.';
 
     [Scope('OnPrem')]
     procedure CollectDocumentInformation(var TempFatturaHeader: Record "Fattura Header" temporary; var TempFatturaLine: Record "Fattura Line" temporary; HeaderRecRef: RecordRef)
@@ -429,6 +430,11 @@ codeunit 12184 "Fattura Doc. Helper"
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo("Country/Region Code"), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo(Address), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo("Post Code"), ErrorMessage."Message Type"::Error);
+        if (Customer."Country/Region Code" = CompanyInformation."Country/Region Code") and
+           (Customer."Post Code" <> '')
+        then
+            if not IsValidFatturaPACAP(Customer."Post Code") then
+                ErrorMessage.LogMessage(Customer, Customer.FieldNo("Post Code"), ErrorMessage."Message Type"::Error, InvalidCAPErr);
         ErrorMessage.LogIfEmpty(Customer, Customer.FieldNo(City), ErrorMessage."Message Type"::Error);
         if Customer."Individual Person" then begin
             ErrorMessage.LogIfEmpty(
@@ -477,10 +483,21 @@ codeunit 12184 "Fattura Doc. Helper"
           CompanyInformation, CompanyInformation.FieldNo("Company Type"), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo(Address), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo("Post Code"), ErrorMessage."Message Type"::Error);
+        if CompanyInformation."Post Code" <> '' then
+            if not IsValidFatturaPACAP(CompanyInformation."Post Code") then
+                ErrorMessage.LogMessage(CompanyInformation, CompanyInformation.FieldNo("Post Code"), ErrorMessage."Message Type"::Error, InvalidCAPErr);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo(City), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(CompanyInformation, CompanyInformation.FieldNo("REA No."), ErrorMessage."Message Type"::Error);
         ErrorMessage.LogIfEmpty(
           CompanyInformation, CompanyInformation.FieldNo("Registry Office Province"), ErrorMessage."Message Type"::Error);
+    end;
+
+    local procedure IsValidFatturaPACAP(PostCode: Code[20]): Boolean
+    begin
+        if StrLen(PostCode) <> 5 then
+            exit(false);
+
+        exit(DelChr(PostCode, '=', '0123456789') = '');
     end;
 
     local procedure CheckFatturaPANos(var ErrorMessage: Record "Error Message")
@@ -636,15 +653,23 @@ codeunit 12184 "Fattura Doc. Helper"
     [Scope('OnPrem')]
     procedure GetFileName(ProgressiveNo: Code[20]): Text[40]
     var
-        ZeroNo: Code[10];
         BaseString: Text;
     begin
-        // - country code + the transmitter's unique identity code + unique progressive number of the file
+        // - country code + the transmitter's unique identity code + unique progressive number of the file (max 5 chars)
         CompanyInformation.Get();
-        BaseString := CopyStr(DelChr(ProgressiveNo, '=', ',?;.:/-_ '), 1, 10);
-        ZeroNo := PadStr('', 10 - StrLen(BaseString), '0');
+        BaseString := DelChr(ProgressiveNo, '=', ',?;.:/-_ ');
+        if StrLen(BaseString) > 5 then
+            BaseString := CopyStr(BaseString, StrLen(BaseString) - 4);
         exit(CompanyInformation."Country/Region Code" +
-          CompanyInformation."Fiscal Code" + '_' + ZeroNo + BaseString);
+          GetCompanyTransmitterId(CompanyInformation) + '_' + PadStr('', 5 - StrLen(BaseString), '0') + BaseString);
+    end;
+
+    internal procedure GetCompanyTransmitterId(CompanyInfo: Record "Company Information"): Text[20]
+    begin
+        if CompanyInfo."Fiscal Code" <> '' then
+            exit(CompanyInfo."Fiscal Code");
+
+        exit(CompanyInfo."VAT Registration No.");
     end;
 
     local procedure GetTransmissionType(Customer: Record Customer): Text[5]

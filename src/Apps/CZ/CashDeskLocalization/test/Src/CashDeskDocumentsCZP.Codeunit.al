@@ -1,3 +1,16 @@
+namespace Microsoft.Finance.CashDesk;
+
+using Microsoft.Bank.BankAccount;
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Ledger;
+using Microsoft.Finance.VAT.Setup;
+using Microsoft.FixedAssets.Ledger;
+using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
+using Microsoft.Sales.Receivables;
+
 codeunit 148070 "Cash Desk Documents CZP"
 {
     Subtype = Test;
@@ -19,15 +32,18 @@ codeunit 148070 "Cash Desk Documents CZP"
         LibraryRandom: Codeunit "Library - Random";
         LibraryCashDeskCZP: Codeunit "Library - Cash Desk CZP";
         LibraryCashDocumentCZP: Codeunit "Library - Cash Document CZP";
+        LibraryUtility: Codeunit "Library - Utility";
         AmountLimitErr: Label 'Cash Document Amount exceeded maximal limit (%1).', Comment = '%1 = Cash Desk Maximal Limit';
         PostCashDocNotExistErr: Label 'Posted Cash Document does not exist.';
         CashDocStatusErr: Label 'Status in Cash Document must be Released.';
         NoOfEntriesMustBeEqualErr: Label 'Number of entries must be equal.';
         AmountMustBePositiveErr: Label 'Amount Including VAT must be positive in Cash Document Header Cash Desk No.=''%1'',No.=''%2''.', Comment = '%1 = Cash Desk No., %2 = Cash Document No.';
+        LinesNotExistsErr: Label 'There are no Cash Document Lines to release.';
         isInitialized: Boolean;
 
     local procedure Initialize()
     var
+        GeneralLedgerSetup: Record "General Ledger Setup";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Cash Desk Documents CZP");
@@ -35,6 +51,11 @@ codeunit 148070 "Cash Desk Documents CZP"
         if isInitialized then
             exit;
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Cash Desk Documents CZP");
+        GeneralLedgerSetup.Get();
+        if GeneralLedgerSetup."Cash Desk Nos. CZP" = '' then begin
+            GeneralLedgerSetup.Validate("Cash Desk Nos. CZP", LibraryUtility.GetGlobalNoSeriesCode());
+            GeneralLedgerSetup.Modify(true);
+        end;
 
         LibraryCashDeskCZP.CreateCashDeskCZP(CashDeskCZP);
         LibraryCashDeskCZP.SetupCashDeskCZP(CashDeskCZP, true);
@@ -391,6 +412,55 @@ codeunit 148070 "Cash Desk Documents CZP"
     end;
 
     [Test]
+    [HandlerFunctions('YesConfirmHandler')]
+    procedure ReleaseCashDocumentChecksAmountsByDefault()
+    var
+        CashDocumentHeaderCZP: Record "Cash Document Header CZP";
+        CashDocumentLineCZP: Record "Cash Document Line CZP";
+    begin
+        // [SCENARIO] Amount mandatory fields are checked on release when no subscriber skips them
+        Initialize();
+
+        // [GIVEN] Create Receipt Cash Document with zero amount
+        CreateCashDocument(CashDocumentHeaderCZP, CashDocumentLineCZP, CashDocumentHeaderCZP."Document Type"::Receipt, CashDeskCZP."No.");
+        CashDocumentLineCZP.Validate(Amount, 0);
+        CashDocumentLineCZP.Modify();
+
+        // [WHEN] Release Cash Document
+        asserterror ReleaseCashDocumentCZP(CashDocumentHeaderCZP);
+
+        // [THEN] Error on empty Amount Including VAT occurs
+        Assert.ExpectedTestFieldError(CashDocumentHeaderCZP.FieldCaption("Amount Including VAT"), '');
+    end;
+
+    [Test]
+    [HandlerFunctions('YesConfirmHandler')]
+    procedure ReleaseCashDocumentSkipsAmountsWithSubscriber()
+    var
+        CashDocumentHeaderCZP: Record "Cash Document Header CZP";
+        CashDocumentLineCZP: Record "Cash Document Line CZP";
+        CashDocReleaseHandlerCZP: Codeunit "Cash Doc. Release Handler CZP";
+    begin
+        // [SCENARIO] Amount mandatory fields are skipped on release when a subscriber sets SkipAmountsTestFields
+        Initialize();
+
+        // [GIVEN] Create Receipt Cash Document with zero amount
+        CreateCashDocument(CashDocumentHeaderCZP, CashDocumentLineCZP, CashDocumentHeaderCZP."Document Type"::Receipt, CashDeskCZP."No.");
+        CashDocumentLineCZP.Validate(Amount, 0);
+        CashDocumentLineCZP.Modify();
+
+        // [GIVEN] Subscriber that skips the amount mandatory fields is bound
+        BindSubscription(CashDocReleaseHandlerCZP);
+
+        // [WHEN] Release Cash Document
+        asserterror ReleaseCashDocumentCZP(CashDocumentHeaderCZP);
+        UnbindSubscription(CashDocReleaseHandlerCZP);
+
+        // [THEN] Amount check is skipped and release fails later on the missing lines instead
+        Assert.ExpectedError(LinesNotExistsErr);
+    end;
+
+    [Test]
     procedure CreateCashDocumentWithoutPermissions()
     var
         CashDocumentHeaderCZP: Record "Cash Document Header CZP";
@@ -411,7 +481,7 @@ codeunit 148070 "Cash Desk Documents CZP"
     end;
 
     [Test]
-    [HandlerFunctions('YesConfirmHandler,CashDocumentStatisticsCZPModalPageHandler')]
+    [HandlerFunctions('YesConfirmHandler,CashDocumentStatisticsCZPPageHandler')]
     procedure TestDocumentRounding()
     var
         CashDocumentHeaderCZP: Record "Cash Document Header CZP";
@@ -437,11 +507,7 @@ codeunit 148070 "Cash Desk Documents CZP"
         // [WHEN] Open Cash Document Statistics
         CashDocumentCZP.OpenEdit();
         CashDocumentCZP.GoToRecord(CashDocumentHeaderCZP);
-#if not CLEAN27
-        CashDocumentCZP.Statistics.Invoke();
-#else
         CashDocumentCZP.CashDocumentStatistics.Invoke();
-#endif
 
         // [THEN] Rounding line must be created and rounding amount must be calculated
         RoundingCashDocumentLineCZP.Reset();
@@ -460,22 +526,14 @@ codeunit 148070 "Cash Desk Documents CZP"
         CashDocumentLineCZP.Modify();
 
         // [WHEN] Open Cash Document Statistics
-#if not CLEAN27
-        CashDocumentCZP.Statistics.Invoke();
-#else
         CashDocumentCZP.CashDocumentStatistics.Invoke();
-#endif
 
         // [THEN] Amount in rounding line must be recalculated
         RoundingCashDocumentLineCZP.FindFirst();
         Assert.AreEqual(0.30, RoundingCashDocumentLineCZP.Amount, AmountNotMatchErr);
 
         // [WHEN] Open Cash Document Statistics again
-#if not CLEAN27
-        CashDocumentCZP.Statistics.Invoke();
-#else
         CashDocumentCZP.CashDocumentStatistics.Invoke();
-#endif
 
         // [THEN] Amount in rounding line mustn't be recalculated but the amount must be the same as before
         RoundingCashDocumentLineCZP.FindFirst();
@@ -597,15 +655,9 @@ codeunit 148070 "Cash Desk Documents CZP"
     begin
         Reply := true;
     end;
-#if not CLEAN27
-    [ModalPageHandler]
-    procedure CashDocumentStatisticsCZPModalPageHandler(var CashDocumentStatisticsCZP: TestPage "Cash Document Statistics CZP")
+
+    [PageHandler]
+    procedure CashDocumentStatisticsCZPPageHandler(var CashDocStatisticsCZP: TestPage "Cash Doc. Statistics CZP")
     begin
     end;
-#else
-    [ModalPageHandler]
-    procedure CashDocumentStatisticsCZPModalPageHandler(var CashDocStatisticsCZP: TestPage "Cash Doc. Statistics CZP")
-    begin
-    end;
-#endif
 }

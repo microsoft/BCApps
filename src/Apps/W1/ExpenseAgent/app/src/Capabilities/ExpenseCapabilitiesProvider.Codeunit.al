@@ -30,6 +30,27 @@ codeunit 6906 "Expense Capabilities Provider"
                 exit(IsPerDiemLocationsEnabled());
             Capability::ConsolidatedProjects:
                 exit(IsConsolidatedProjectsEnabled());
+            Capability::VATSpecifications:
+                exit(IsVATSpecificationsEnabled());
+            Capability::AiAssistedPolicyEvaluation:
+                exit(IsAiAssistedPolicyEvaluationEnabled());
+            Capability::InterimApprover:
+                exit(IsInterimApproverEnabled());
+            Capability::NoReceipt,
+            Capability::ReceiptCompliance:
+                exit(IsNoReceiptEnabled());
+            Capability::InterimApproverOverwrite:
+                exit(IsInterimApproverOverwriteEnabled());
+            Capability::ActivityLog,
+            Capability::MileageRateSetup,
+            Capability::ApprovalConversation,
+            Capability::TravelRequest,
+            Capability::CreditCardFeed,
+            Capability::ActiveApproverRouting,
+            Capability::ApprovalsWithOutcome,
+            Capability::CardReceiptReplace,
+            Capability::ItemizationForPolicies:
+                exit(true);
         end;
         exit(false);
     end;
@@ -43,6 +64,15 @@ codeunit 6906 "Expense Capabilities Provider"
         exit(ExpenseAgentSetup."Enable Project Fields");
     end;
 
+    local procedure IsNoReceiptEnabled(): Boolean
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        if not ExpenseAgentSetup.Get() then
+            exit(false);
+        exit(ExpenseAgentSetup."Allow No Receipt");
+    end;
+
     local procedure IsPerDiemLocationsEnabled(): Boolean
     begin
         exit(true);
@@ -51,6 +81,38 @@ codeunit 6906 "Expense Capabilities Provider"
     local procedure IsConsolidatedProjectsEnabled(): Boolean
     begin
         exit(IsProjectsEnabled());
+    end;
+
+    local procedure IsVATSpecificationsEnabled(): Boolean
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        if not ExpenseAgentSetup.Get() then
+            exit(false);
+        exit(ExpenseAgentSetup."Allow VAT Reclaim");
+    end;
+
+    local procedure IsAiAssistedPolicyEvaluationEnabled(): Boolean
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.GetRecordOnce();
+        exit(ExpenseAgentSetup."Evaluate Policies");
+    end;
+
+    local procedure IsInterimApproverEnabled(): Boolean
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.GetRecordOnce();
+        exit(ExpenseAgentSetup."Allow Interim Approvers");
+    end;
+
+    local procedure IsInterimApproverOverwriteEnabled(): Boolean
+    var
+        ExpenseReportApprovalMgmt: Codeunit "Expense Report Approval Mgmt";
+    begin
+        exit(ExpenseReportApprovalMgmt.IsInterimApproverOverwriteAllowed());
     end;
 
     /// <summary>

@@ -12,7 +12,7 @@ using Microsoft.Manufacturing.Document;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 
-report 99001502 "Subc. Create SubCReturnOrder"
+report 20502 "Subc. Create SubCReturnOrder"
 {
     ApplicationArea = Subcontracting;
     Caption = 'Create Subcontracting Return Order';
@@ -40,8 +40,10 @@ report 99001502 "Subc. Create SubCReturnOrder"
                 if not "Subc. Order" then
                     Error(OrderNoIsNotSubcontractorErr, PurchOrderNo);
 
-                if not CheckTransferToCreate() then
+                if not CheckTransferToCreate() then begin
+                    CheckExistingReturnTransferOrder();
                     Error(NothingToCreateErr);
+                end;
 
                 Vendor.Get("Purchase Header"."Buy-from Vendor No.");
             end;
@@ -60,7 +62,7 @@ report 99001502 "Subc. Create SubCReturnOrder"
         }
     }
 
-#if not CLEAN29
+#if not CLEAN28
     trigger OnInitReport()
     var
 #pragma warning disable AL0432
@@ -81,6 +83,7 @@ report 99001502 "Subc. Create SubCReturnOrder"
         PurchOrderNo: Code[20];
         LineNo: Integer;
         NothingToCreateErr: Label 'Nothing to create. No components or WIP items to return for the specified subcontracting order.';
+        ReturnTransferOrderAlreadyExistsErr: Label 'Return transfer order %1 already exists for subcontracting purchase order %2. Post or delete the existing return transfer order before creating another return.', Comment = '%1=Transfer Order No., %2=Subcontracting Purchase Order No.';
         OrderNoDoesNotExistInProdOrderErr: Label 'Operation %1 in the subcontracting order %2 does not exist in the routing %3 of the production order %4.', Comment = '%1=Operation No., %2=Purchase Order No., %3=Routing No., %4=Production Order No.';
         OrderNoIsNotSubcontractorErr: Label 'Order %1 is not a Subcontractor work.', Comment = '%1=Purchase Order No.';
         SubcLocationCodeMissingErr: Label 'The Subc. Location Code must be specified on Vendor %1 or the Subcontracting Purchase Order to create return orders.', Comment = '%1=Vendor No.';
@@ -99,6 +102,7 @@ report 99001502 "Subc. Create SubCReturnOrder"
         TransferHeader.SetRange("Transfer-from Code", TransferFromLocationCode);
         TransferHeader.SetRange("Transfer-to Code", TransferToLocationCode);
         TransferHeader.SetRange("Subc. Return Order", true);
+        TransferHeader.SetRange("Subcontr. Purch. Order No.", "Purchase Header"."No.");
         if not TransferHeader.FindFirst() then begin
             TransferHeader.Init();
             TransferHeader."No." := '';
@@ -127,6 +131,7 @@ report 99001502 "Subc. Create SubCReturnOrder"
             TransferHeader."Trsf.-from Country/Region Code" := Vendor."Country/Region Code";
 
             TransferHeader.Modify();
+            OnAfterInsertTransferHeader(TransferHeader, Vendor);
             LineNo := 0;
         end else begin
             TransferLine.SetRange("Document No.", TransferHeader."No.");
@@ -135,6 +140,18 @@ report 99001502 "Subc. Create SubCReturnOrder"
             else
                 LineNo := 0;
         end;
+    end;
+
+    local procedure CheckExistingReturnTransferOrder()
+    var
+        ReturnTransferLine: Record "Transfer Line";
+    begin
+        ReturnTransferLine.SetLoadFields("Document No.");
+        ReturnTransferLine.SetRange("Subc. Purch. Order No.", PurchOrderNo);
+        ReturnTransferLine.SetRange("Derived From Line No.", 0);
+        ReturnTransferLine.SetRange("Subc. Return Order", true);
+        if ReturnTransferLine.FindFirst() then
+            Error(ReturnTransferOrderAlreadyExistsErr, ReturnTransferLine."Document No.", PurchOrderNo);
     end;
 
     local procedure CheckTransferToCreate(): Boolean
@@ -166,6 +183,7 @@ report 99001502 "Subc. Create SubCReturnOrder"
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         MfgCostCalculationMgt: Codeunit "Mfg. Cost Calculation Mgt.";
         SubcTransferManagement: Codeunit "Subc. Transfer Management";
+        SubcontractingManagement: Codeunit "Subcontracting Management";
         UnitofMeasureManagement: Codeunit "Unit of Measure Management";
         SubcFromLocationCode: Code[10];
         AvailableToReturn: Decimal;
@@ -246,10 +264,8 @@ report 99001502 "Subc. Create SubCReturnOrder"
 
                         if ProdOrderComponent."Subc. Orig. Bin Code" = '' then
                             ProdOrderComponent."Subc. Orig. Bin Code" := ProdOrderComponent."Bin Code";
-                        if TransferHeader."Transfer-to Code" <> ProdOrderComponent."Location Code" then begin
-                            ProdOrderComponent.Validate("Location Code", TransferHeader."Transfer-to Code");
-                            ProdOrderComponent.GetDefaultBin();
-                        end;
+                        if TransferHeader."Transfer-to Code" <> ProdOrderComponent."Location Code" then
+                            SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(ProdOrderComponent, TransferHeader."Transfer-to Code");
                         ProdOrderComponent.Modify();
 
                         SubcTransferManagement.CreateReservEntryForTransferReceiptToProdOrderComp(TransferLine, ProdOrderComponent);
@@ -263,10 +279,16 @@ report 99001502 "Subc. Create SubCReturnOrder"
     local procedure ShowDocument()
     var
         SubcPurchFactboxMgmt: Codeunit "Subc. Purch. Factbox Mgmt.";
+        IsHandled: Boolean;
     begin
+        IsHandled := false;
+        OnBeforeShowDocument(TransferHeader, IsHandled);
+        if IsHandled then
+            exit;
+
         Commit(); // Used for following call of Transfer Pages
 
-        SubcPurchFactboxMgmt.ShowTransferOrdersAndReturnOrder("Purchase Line", true, true);
+        SubcPurchFactboxMgmt.ShowTransferOrdersFromPurchaseOrder("Purchase Header", true);
     end;
 
     local procedure TransferLineAlreadyExists(PurchaseLine: Record "Purchase Line"): Boolean
@@ -279,6 +301,7 @@ report 99001502 "Subc. Create SubCReturnOrder"
         TransferLine2.SetRange("Subc. Purch. Order Line No.", PurchaseLine."Line No.");
         TransferLine2.SetRange("Subc. Prod. Order No.", PurchaseLine."Prod. Order No.");
         TransferLine2.SetRange("Subc. Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
+        TransferLine2.SetRange("Derived From Line No.", 0);
         TransferLine2.SetRange("Subc. Return Order", true);
         exit(not TransferLine2.IsEmpty());
     end;
@@ -412,8 +435,19 @@ report 99001502 "Subc. Create SubCReturnOrder"
         TransferLineToCheck.SetRange("Subc. Prod. Order No.", PurchaseLine."Prod. Order No.");
         TransferLineToCheck.SetRange("Subc. Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
         TransferLineToCheck.SetRange("Subc. Operation No.", PurchaseLine."Operation No.");
+        TransferLineToCheck.SetRange("Derived From Line No.", 0);
         TransferLineToCheck.SetRange("Transfer WIP Item", true);
         TransferLineToCheck.SetRange("Subc. Return Order", true);
         exit(not TransferLineToCheck.IsEmpty());
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterInsertTransferHeader(var TransferHeader: Record "Transfer Header"; Vendor: Record Vendor)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeShowDocument(var TransferHeader: Record "Transfer Header"; var IsHandled: Boolean)
+    begin
     end;
 }

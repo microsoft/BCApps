@@ -49,12 +49,17 @@ codeunit 7230 "Master Data Mgt. Setup Default"
         JobQueueEntryNameTok: Label ' %1 - %2 synchronization job.', Comment = '%1 = The Integration Table Name to synchronized (ex. CUSTOMER), %2 = Business Central product name';
         UncoupleJobQueueEntryNameTok: Label ' %1 uncouple job.', Comment = '%1 = Integration mapping description, for example, CUSTOMER <-> CUSTOMER';
         CoupleJobQueueEntryNameTok: Label ' %1 coupling job.', Comment = '%1 = Integration mapping description, for example, CUSTOMER <-> CUSTOMER';
+        ChangeDetectorJobDescriptionTxt: Label 'Master Data Management cross-environment change detection.';
         IntegrationTablePrefixTok: Label 'Business Central', Comment = 'Product name', Locked = true;
         CustomerConfigTemplateCodeTok: Label 'MDMCUST', Comment = 'Customer template code for new customers created from source company data. Max length 10.', Locked = true;
         VendorConfigTemplateCodeTok: Label 'MDMVEND', Comment = 'Vendor template code for new vendors created from source company data. Max length 10.', Locked = true;
         PersonTok: Label 'Person', Comment = 'Non-localized option name for Contact Type Person.', Locked = true;
         CustomerConfigTemplateDescTxt: Label 'New customers were created during synch.', Comment = 'Max. length 50.';
         VendorConfigTemplateDescTxt: Label 'New vendors were created during synch.', Comment = 'Max. length 50.';
+        SystemTableErr: Label 'Table %1 is a system table. System tables can''t be synchronized. Choose another table.', Comment = '%1 - a table name';
+        TableMetadataNotFoundErr: Label 'Metadata for table %1 cannot be loaded. Choose another table.', Comment = '%1 - a table name';
+        TableNotPerCompanyErr: Label 'Table %1 is shared across all companies of this environment. Choose another table.', Comment = '%1 - a table name';
+        TableNotOfTypeNormalErr: Label 'Table %1 is either declared as temporary, a query or as an interface for accessing an external entity. Choose another table.', Comment = '%1 - a table name';
 
     internal procedure ResetConfiguration(var MasterDataManagementSetup: Record "Master Data Management Setup")
     var
@@ -97,6 +102,8 @@ codeunit 7230 "Master Data Mgt. Setup Default"
         ResetDimensionValueMapping('MDM_DIMENSIONVALUE', (not MasterDataManagementSetup."Delay Job Scheduling"));
 
         SetCustomIntegrationsTableMappings(MasterDataManagementSetup);
+
+        UpdateChangeDetectorJob(MasterDataManagementSetup);
     end;
 
     internal procedure ResetSalesPeopleSystemUserMapping(IntegrationTableMappingName: Code[20]; ShouldRecreateJobQueueEntry: Boolean)
@@ -1293,6 +1300,7 @@ codeunit 7230 "Master Data Mgt. Setup Default"
         TableField: Record Field;
         LocalRecordRef: RecordRef;
     begin
+        CheckNotSystemTable(TableID);
         LocalRecordRef.Open(TableID);
         InsertIntegrationTableMapping(IntegrationTableMapping, IntegrationTableMappingName, TableID, TableID, LocalRecordRef.SystemIdNo(), LocalRecordRef.SystemModifiedAtNo(), ConfigTemplateCode, '', SynchOnlyCoupledRecords);
         TableField.SetRange(TableNo, TableID);
@@ -1356,6 +1364,50 @@ codeunit 7230 "Master Data Mgt. Setup Default"
             exit('');
 
         exit(ObjectTranslation.TranslateObject(ObjectTranslation."Object Type"::Table, TableID));
+    end;
+
+    // Add Table offers only per-company tables of type Normal, and never system tables (ID 2000000000 and above).
+    internal procedure CheckTableCanBeSynchronized(TableID: Integer)
+    var
+        TableMetadata: Record "Table Metadata";
+    begin
+        CheckNotSystemTable(TableID);
+        if not TableMetadata.Get(TableID) then
+            Error(TableMetadataNotFoundErr, TableID);
+        if not TableMetadata.DataPerCompany then
+            Error(TableNotPerCompanyErr, GetTableCaption(TableID));
+        if TableMetadata.TableType <> TableMetadata.TableType::Normal then
+            Error(TableNotOfTypeNormalErr, GetTableCaption(TableID));
+    end;
+
+    // System tables can never be synchronized, whichever path adds the synchronization table: Add Table, Import Setup,
+    // or GenerateIntegrationTableMapping. Import Setup checks only this, because an exported setup can contain tables that
+    // Add Table doesn't offer, such as a default table that is shared across companies in some localizations.
+    internal procedure CheckNotSystemTable(TableID: Integer)
+    begin
+        if IsSystemTable(TableID) then
+            Error(SystemTableErr, GetTableCaption(TableID));
+    end;
+
+    internal procedure CanTableBeSynchronized(TableID: Integer): Boolean
+    var
+        TableMetadata: Record "Table Metadata";
+    begin
+        if IsSystemTable(TableID) then
+            exit(false);
+        if not TableMetadata.Get(TableID) then
+            exit(false);
+        exit(TableMetadata.DataPerCompany and (TableMetadata.TableType = TableMetadata.TableType::Normal));
+    end;
+
+    internal procedure IsSystemTable(TableID: Integer): Boolean
+    begin
+        exit(TableID >= FirstSystemTableID());
+    end;
+
+    internal procedure FirstSystemTableID(): Integer
+    begin
+        exit(2000000000);
     end;
 
     local procedure SetIntegrationFieldMappingClearValueOnFailedSync(var IntegrationTableMapping: Record "Integration Table Mapping"; FieldNo: Integer)
@@ -1433,6 +1485,50 @@ codeunit 7230 "Master Data Mgt. Setup Default"
         JobQueueEntry."Rerun Delay (sec.)" := 30;
         JobQueueEntry.Description := CopyStr(JobDescription, 1, MaxStrLen(JobQueueEntry.Description));
         exit(Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry))
+    end;
+
+    // One recurring detector job per subsidiary; the cross-environment analog of same-env's event-driven reschedule.
+    internal procedure UpdateChangeDetectorJob(MasterDataManagementSetup: Record "Master Data Management Setup")
+    begin
+        if MasterDataManagementSetup."Is Enabled" and (MasterDataManagementSetup."Source Environment Name" <> '') then
+            EnsureChangeDetectorJob()
+        else
+            RemoveChangeDetectorJob();
+    end;
+
+    local procedure EnsureChangeDetectorJob()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"MDM Cross-Env Change Detector");
+        if not JobQueueEntry.IsEmpty() then
+            exit;
+
+        JobQueueEntry.InitRecurringJob(ChangeDetectorIntervalInMinutes());
+        JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
+        JobQueueEntry."Object ID to Run" := Codeunit::"MDM Cross-Env Change Detector";
+        JobQueueEntry."Run in User Session" := false;
+        JobQueueEntry.Description := CopyStr(ChangeDetectorJobDescriptionTxt, 1, MaxStrLen(JobQueueEntry.Description));
+        JobQueueEntry."Maximum No. of Attempts to Run" := 10;
+        JobQueueEntry.Status := JobQueueEntry.Status::Ready;
+        JobQueueEntry."Rerun Delay (sec.)" := 30;
+        JobQueueEntry."Job Queue Category Code" := JobQueueCategoryLbl;
+        Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
+    end;
+
+    local procedure RemoveChangeDetectorJob()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"MDM Cross-Env Change Detector");
+        JobQueueEntry.DeleteTasks();
+    end;
+
+    local procedure ChangeDetectorIntervalInMinutes(): Integer
+    begin
+        exit(1);
     end;
 
     internal procedure RecreateJobQueueEntryFromIntTableMapping(IntegrationTableMapping: Record "Integration Table Mapping"; IntervalInMinutes: Integer; ShouldRecreateJobQueueEntry: Boolean; InactivityTimeoutPeriod: Integer)
@@ -1527,37 +1623,33 @@ codeunit 7230 "Master Data Mgt. Setup Default"
         "Field": Record "Field";
         IntegrationTableMapping: Record "Integration Table Mapping";
     begin
-        with IntegrationTableMapping do begin
-            Reset();
-            SetRange("Delete After Synchronization", false);
-            if TableID > 0 then
-                SetRange("Table ID", TableID);
-            if IntegrationTableID > 0 then
-                SetRange("Integration Table ID", IntegrationTableID);
-            SetRange("Int. Table UID Field Type", Field.Type::GUID);
-            if FindSet() then
-                repeat
-                    AddPrioritizedMappingToList(NameValueBuffer, Priority, Name);
-                until Next() = 0;
-        end;
+        IntegrationTableMapping.Reset();
+        IntegrationTableMapping.SetRange("Delete After Synchronization", false);
+        if TableID > 0 then
+            IntegrationTableMapping.SetRange("Table ID", TableID);
+        if IntegrationTableID > 0 then
+            IntegrationTableMapping.SetRange("Integration Table ID", IntegrationTableID);
+        IntegrationTableMapping.SetRange("Int. Table UID Field Type", Field.Type::GUID);
+        if IntegrationTableMapping.FindSet() then
+            repeat
+                AddPrioritizedMappingToList(NameValueBuffer, Priority, IntegrationTableMapping.Name);
+            until IntegrationTableMapping.Next() = 0;
     end;
 
     local procedure AddPrioritizedMappingToList(var NameValueBuffer: Record "Name/Value Buffer"; var Priority: Integer; MappingName: Code[20])
     begin
-        with NameValueBuffer do begin
-            SetRange(Value, MappingName);
+        NameValueBuffer.SetRange(Value, MappingName);
 
-            if not FindFirst() then begin
-                Init();
-                ID := Priority;
-                Name := Format(Priority);
-                Value := MappingName;
-                Insert();
-                Priority := Priority + 1;
-            end;
-
-            Reset();
+        if not NameValueBuffer.FindFirst() then begin
+            NameValueBuffer.Init();
+            NameValueBuffer.ID := Priority;
+            NameValueBuffer.Name := Format(Priority);
+            NameValueBuffer.Value := MappingName;
+            NameValueBuffer.Insert();
+            Priority := Priority + 1;
         end;
+
+        NameValueBuffer.Reset();
     end;
 
     local procedure ResetBCAccountConfigTemplate(TableNo: Integer): Code[10]
