@@ -5,6 +5,7 @@
 namespace Microsoft.Purchases.Vendor;
 
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
 using Microsoft.Sales.Receivables;
 
@@ -92,7 +93,16 @@ page 9094 "Vendor Statistics FactBox"
                 AutoFormatExpression = '';
                 Caption = 'Matched Order Amount (LCY)';
                 Editable = false;
+                Visible = MatchedOrderAmountAvailable;
                 ToolTip = 'Specifies the purchase order amount already included in outstanding purchase invoices. This amount is subtracted when calculating Total (LCY) to avoid counting the same purchase twice.';
+            }
+            field(MatchedOrderAmountUnavailable; AmountUnavailableTxt)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Matched Order Amount (LCY)';
+                Editable = false;
+                Visible = not MatchedOrderAmountAvailable;
+                ToolTip = 'The matched order amount is unavailable because you do not have permission to read purchase receipt lines.';
             }
             field(GetInvoicedPrepmtAmountLCY; InvoicedPrepmtAmountLCY)
             {
@@ -118,7 +128,16 @@ page 9094 "Vendor Statistics FactBox"
                 AutoFormatType = 1;
                 AutoFormatExpression = '';
                 Caption = 'Total (LCY)';
+                Visible = MatchedOrderAmountAvailable;
                 ToolTip = 'Specifies the payment amount that you owe the vendor for completed purchases plus purchases that are still ongoing.';
+            }
+            field(TotalAmountUnavailable; AmountUnavailableTxt)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Total (LCY)';
+                Editable = false;
+                Visible = not MatchedOrderAmountAvailable;
+                ToolTip = 'The total is unavailable because calculating the matched order amount requires permission to read purchase receipt lines.';
             }
             field("Balance Due (LCY)"; OverDueBalance)
             {
@@ -202,7 +221,10 @@ page 9094 "Vendor Statistics FactBox"
     }
 
     trigger OnOpenPage()
+    var
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
     begin
+        MatchedOrderAmountAvailable := PurchaseReceiptLine.ReadPermission();
         Rec.SetAutoCalcFields("Balance (LCY)", "Outstanding Orders (LCY)", "Amt. Rcd. Not Invoiced (LCY)", "Outstanding Invoices (LCY)");
     end;
 
@@ -219,12 +241,15 @@ page 9094 "Vendor Statistics FactBox"
             VendorNoFilter := Rec.GetFilter("No.");
         end;
 
-        MatchedOrderAmountLCY := Rec.GetMatchedOrderAmountLCY();
+        MatchedOrderAmountAvailable := Rec.TryGetMatchedOrderAmountLCY(MatchedOrderAmountLCY);
         ReturnShpdNotInvAmountLCY := Rec.GetReturnShpdNotInvAmountLCY();
-        TotalAmountLCY :=
-            Rec."Balance (LCY)" + Rec."Outstanding Orders (LCY)" + Rec."Amt. Rcd. Not Invoiced (LCY)" +
-            Rec."Outstanding Invoices (LCY)" - Rec.GetInvoicedPrepmtAmountLCY() - MatchedOrderAmountLCY -
-            ReturnShpdNotInvAmountLCY;
+        InvoicedPrepmtAmountLCY := Rec.GetInvoicedPrepmtAmountLCY();
+        Clear(TotalAmountLCY);
+        if MatchedOrderAmountAvailable then
+            TotalAmountLCY :=
+                Rec."Balance (LCY)" + Rec."Outstanding Orders (LCY)" + Rec."Amt. Rcd. Not Invoiced (LCY)" +
+                Rec."Outstanding Invoices (LCY)" - InvoicedPrepmtAmountLCY - MatchedOrderAmountLCY -
+                ReturnShpdNotInvAmountLCY;
 
         VendorNo := CopyStr(VendorNoFilter, 1, MaxStrLen(VendorNo));
         if VendorNo <> CurrVendorNo then begin
@@ -247,6 +272,8 @@ page 9094 "Vendor Statistics FactBox"
         TaskIdCalculateCue: Integer;
         CurrVendorNo: Code[20];
         MatchedOrderAmountLCY: Decimal;
+        MatchedOrderAmountAvailable: Boolean;
+        AmountUnavailableTxt: Label 'Not available';
         ReturnShpdNotInvAmountLCY: Decimal;
         LinkedCustomerNo: Code[20];
         BalanceAsCustomerEnabled: Boolean;
@@ -268,7 +295,6 @@ page 9094 "Vendor Statistics FactBox"
 
         Clear(LastPaymentDate);
         Clear(OverdueBalance);
-        Clear(InvoicedPrepmtAmountLCY);
         Clear(LinkedCustomerNo);
         Clear(BalanceAsCustomer);
         Clear(BalanceAsCustomerEnabled);
@@ -294,9 +320,6 @@ page 9094 "Vendor Statistics FactBox"
 
             if TryGetDictionaryValueFromKey(Results, CalculateVendorStats.GetOverdueBalanceLabel(), DictionaryValue) then
                 Evaluate(OverdueBalance, DictionaryValue);
-
-            if TryGetDictionaryValueFromKey(Results, CalculateVendorStats.GetInvoicedPrepmtAmountLCYLabel(), DictionaryValue) then
-                Evaluate(InvoicedPrepmtAmountLCY, DictionaryValue);
 
             if TryGetDictionaryValueFromKey(Results, CalculateVendorStats.GetLinkedCustomerNoLabel(), DictionaryValue) then
                 LinkedCustomerNo := CopyStr(DictionaryValue, 1, MaxStrLen(LinkedCustomerNo));

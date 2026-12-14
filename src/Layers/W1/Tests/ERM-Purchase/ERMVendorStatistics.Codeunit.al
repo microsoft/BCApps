@@ -22,6 +22,18 @@ codeunit 134334 "ERM Vendor Statistics"
         OverDueBalanceErr: Label 'Vendor OverDue Balance is not correct';
         FieldIsNotHiddenErr: Label 'Field is hidden';
         MatchedPurchasesTotalErr: Label 'The vendor total must include matched purchases only once and retain unmatched amounts.';
+        NoInvoiceQueryCountGrowthErr: Label 'No-invoice SQL count must not grow with unrelated orders: 10 orders = %1, 1000 orders = %2.', Comment = '%1 = SQL statement count for 10 orders, %2 = SQL statement count for 1000 orders';
+        SparseMatchQueryCountGrowthErr: Label 'Sparse-match SQL count must not grow with unrelated orders: 10 orders = %1, 1000 orders = %2.', Comment = '%1 = SQL statement count for 10 orders, %2 = SQL statement count for 1000 orders';
+        MatchingCalculationDurationErr: Label 'Matching calculation must finish within five seconds for up to 1000 orders. Actual duration: %1.', Comment = '%1 = Calculation duration';
+        ReceiptDependentAmountErr: Label 'The receipt-dependent amount must be unavailable.';
+        UnavailableAmountRetainedErr: Label 'An unavailable calculation must not retain an earlier amount.';
+        ReceiptReadPermissionErr: Label 'Vendor-view users must not have purchase receipt line read permission.';
+        NoInvoiceReceiptReadErr: Label 'Without eligible invoices the calculation must not read purchase receipts.';
+        UnavailableMatchedAmountErr: Label 'The unavailable matched amount must not be displayed as zero.';
+        IncompleteTotalDisplayedErr: Label 'An incomplete total must not be displayed.';
+        MatchedAmountExplanationErr: Label 'The unavailable matched amount must be explained.';
+        TotalAmountExplanationErr: Label 'The unavailable total must be explained.';
+        AmountUnavailableTxt: Label 'Not available';
 
     [Test]
     [Scope('OnPrem')]
@@ -1886,6 +1898,104 @@ codeunit 134334 "ERM Vendor Statistics"
 
     [Test]
     [Scope('OnPrem')]
+    procedure VendorMatchingQueriesIgnoreUnrelatedOrders()
+    var
+        Vendor: Record Vendor;
+        PurchaseLineOrder: Record "Purchase Line";
+        UnrelatedPurchaseLine: Record "Purchase Line";
+        PurchaseLineInvoice: Record "Purchase Line";
+        NoInvoiceSmallQueryCount: BigInteger;
+        NoInvoiceLargeQueryCount: BigInteger;
+        SparseSmallQueryCount: BigInteger;
+        SparseLargeQueryCount: BigInteger;
+        OrderIndex: Integer;
+    begin
+        Initialize();
+        LibraryPurchase.CreateVendor(Vendor);
+        MockVendorPurchaseLine(PurchaseLineOrder, Vendor."No.", PurchaseLineOrder."Document Type"::Order, 10, 100);
+        for OrderIndex := 2 to 10 do
+            MockVendorPurchaseLine(UnrelatedPurchaseLine, Vendor."No.", UnrelatedPurchaseLine."Document Type"::Order, 10, 100);
+        NoInvoiceSmallQueryCount := MeasureVendorMatchingQueryCount(Vendor, 0);
+
+        MockVendorPurchaseLine(PurchaseLineInvoice, Vendor."No.", PurchaseLineInvoice."Document Type"::Invoice, 4, 60);
+        MockVendorOrderMatch(PurchaseLineInvoice, PurchaseLineOrder, 4);
+        SparseSmallQueryCount := MeasureVendorMatchingQueryCount(Vendor, 40);
+
+        for OrderIndex := 11 to 1000 do
+            MockVendorPurchaseLine(UnrelatedPurchaseLine, Vendor."No.", UnrelatedPurchaseLine."Document Type"::Order, 10, 100);
+        SparseLargeQueryCount := MeasureVendorMatchingQueryCount(Vendor, 40);
+        PurchaseLineInvoice.Delete();
+        NoInvoiceLargeQueryCount := MeasureVendorMatchingQueryCount(Vendor, 0);
+
+        Assert.IsTrue(
+            NoInvoiceLargeQueryCount <= NoInvoiceSmallQueryCount + 2,
+            StrSubstNo(NoInvoiceQueryCountGrowthErr,
+                NoInvoiceSmallQueryCount, NoInvoiceLargeQueryCount));
+        Assert.IsTrue(
+            SparseLargeQueryCount <= SparseSmallQueryCount + 2,
+            StrSubstNo(SparseMatchQueryCountGrowthErr,
+                SparseSmallQueryCount, SparseLargeQueryCount));
+    end;
+
+    local procedure MeasureVendorMatchingQueryCount(Vendor: Record Vendor; ExpectedAmountLCY: Decimal): BigInteger
+    var
+        StatementsBefore: BigInteger;
+        StatementsExecuted: BigInteger;
+        MatchedOrderAmountLCY: Decimal;
+        CalculationStartedAt: DateTime;
+        CalculationDuration: Duration;
+    begin
+        SelectLatestVersion();
+        StatementsBefore := SessionInformation.SqlStatementsExecuted;
+        CalculationStartedAt := CurrentDateTime();
+        MatchedOrderAmountLCY := Vendor.GetMatchedOrderAmountLCY();
+        CalculationDuration := CurrentDateTime() - CalculationStartedAt;
+        StatementsExecuted := SessionInformation.SqlStatementsExecuted - StatementsBefore;
+        Assert.AreEqual(ExpectedAmountLCY, MatchedOrderAmountLCY, MatchedPurchasesTotalErr);
+        Assert.IsTrue(
+            CalculationDuration <= 5000,
+            StrSubstNo(MatchingCalculationDurationErr, CalculationDuration));
+        exit(StatementsExecuted);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure VendorFactBoxWithoutReceiptReadPermission()
+    var
+        Vendor: Record Vendor;
+        PurchaseLine: Record "Purchase Line";
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        VendorStatisticsFactBox: TestPage "Vendor Statistics FactBox";
+        MatchedOrderAmountLCY: Decimal;
+    begin
+        Initialize();
+        LibraryPurchase.CreateVendor(Vendor);
+        MockVendorPurchaseLine(PurchaseLine, Vendor."No.", PurchaseLine."Document Type"::Order, 1, 100);
+
+        LibraryLowerPermissions.SetExactPermissionSet('D365 BASIC');
+        LibraryLowerPermissions.AddPermissionSet('D365 VENDOR, VIEW');
+        Assert.IsFalse(PurchaseReceiptLine.ReadPermission(), ReceiptReadPermissionErr);
+        Assert.AreEqual(0, Vendor.GetMatchedOrderAmountLCY(), NoInvoiceReceiptReadErr);
+        MatchedOrderAmountLCY := 1;
+        Assert.IsFalse(Vendor.TryGetMatchedOrderAmountLCY(MatchedOrderAmountLCY), ReceiptDependentAmountErr);
+        Assert.AreEqual(0, MatchedOrderAmountLCY, UnavailableAmountRetainedErr);
+
+        Vendor.SetRange("No.", Vendor."No.");
+        VendorStatisticsFactBox.Trap();
+        Page.Run(Page::"Vendor Statistics FactBox", Vendor);
+        Assert.IsFalse(VendorStatisticsFactBox.MatchedOrderAmountLCY.Visible(), UnavailableMatchedAmountErr);
+        Assert.IsFalse(VendorStatisticsFactBox.TotalAmountLCY.Visible(), IncompleteTotalDisplayedErr);
+        Assert.IsTrue(VendorStatisticsFactBox.MatchedOrderAmountUnavailable.Visible(), MatchedAmountExplanationErr);
+        Assert.IsTrue(VendorStatisticsFactBox.TotalAmountUnavailable.Visible(), TotalAmountExplanationErr);
+        VendorStatisticsFactBox.MatchedOrderAmountUnavailable.AssertEquals(AmountUnavailableTxt);
+        VendorStatisticsFactBox.TotalAmountUnavailable.AssertEquals(AmountUnavailableTxt);
+        VendorStatisticsFactBox.Close();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure VendorTotalPrepaymentsRespectFlowFilters()
     var
         Vendor: Record Vendor;
@@ -2106,6 +2216,7 @@ codeunit 134334 "ERM Vendor Statistics"
         Assert.AreEqual(ExpectedAmountLCY, VendorList.VendorStatisticsFactBox.TotalAmountLCY.AsDecimal(), 'Vendor Statistics FactBox total with the selected FlowFilters.');
         VendorList.VendorStatisticsFactBox.MatchedOrderAmountLCY.AssertEquals(Vendor.GetMatchedOrderAmountLCY());
         VendorList.VendorStatisticsFactBox.ReturnShpdNotInvAmountLCY.AssertEquals(Vendor.GetReturnShpdNotInvAmountLCY());
+        VendorList.VendorStatisticsFactBox.GetInvoicedPrepmtAmountLCY.AssertEquals(Vendor.GetInvoicedPrepmtAmountLCY());
         VendorList.Close();
     end;
 

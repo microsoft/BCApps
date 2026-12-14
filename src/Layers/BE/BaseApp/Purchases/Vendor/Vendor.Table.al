@@ -2264,6 +2264,18 @@ table 23 Vendor
         exit(PurchaseLine."Return Shpd. Not Invd. (LCY)");
     end;
 
+    internal procedure TryGetMatchedOrderAmountLCY(var MatchedOrderAmountLCY: Decimal): Boolean
+    var
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+    begin
+        Clear(MatchedOrderAmountLCY);
+        if not PurchaseReceiptLine.ReadPermission() then
+            exit(false);
+
+        MatchedOrderAmountLCY := GetMatchedOrderAmountLCY();
+        exit(true);
+    end;
+
     /// <summary>
     /// Gets the order amount in LCY already represented by matched or receipt-linked purchase invoices within the vendor's flowfilters.
     /// </summary>
@@ -2281,6 +2293,7 @@ table 23 Vendor
         InvoiceRemainingQuantities: Dictionary of [Guid, Decimal];
         ReceiptRemainingQuantities: Dictionary of [Guid, Decimal];
         ReceiptLinkedInvoices: Dictionary of [Guid, Boolean];
+        MatchedOrderFilter: Text;
         EmptyGuid: Guid;
         RemainingQuantityBase: Decimal;
         MatchedQuantityBase: Decimal;
@@ -2295,7 +2308,14 @@ table 23 Vendor
         CopyFilter("Currency Filter", PurchaseLineOrder."Currency Code");
         PurchaseLineInvoice.CopyFilters(PurchaseLineOrder);
         PurchaseLineInvoice.SetRange("Document Type", PurchaseLineInvoice."Document Type"::Invoice);
+        PurchaseLineInvoice.SetFilter("Outstanding Qty. (Base)", '<>0');
+        if PurchaseLineInvoice.IsEmpty() then
+            exit(0);
 
+        MatchedOrderFilter := GetMatchedPurchaseOrderFilter(PurchaseLineOrder, PurchaseLineInvoice);
+        if MatchedOrderFilter = '' then
+            exit(0);
+        PurchaseLineOrder.SetFilter(SystemId, MatchedOrderFilter);
         MatchedOrderLine.SetCurrentKey("Matched Order Line SystemId");
         MatchedOrderLine.SetRange("Matched Rcpt./Shpt. Line SysId", EmptyGuid);
         if PurchaseLineOrder.FindSet() then begin
@@ -2368,6 +2388,43 @@ table 23 Vendor
                     end;
                 end;
             until PurchaseLineOrder.Next() = 0;
+        end;
+    end;
+
+    local procedure GetMatchedPurchaseOrderFilter(var PurchaseLineOrder: Record "Purchase Line"; var PurchaseLineInvoice: Record "Purchase Line") MatchedOrderFilter: Text
+    var
+        [SecurityFiltering(SecurityFilter::Filtered)]
+        PurchaseReceiptLine: Record "Purch. Rcpt. Line";
+        MatchedOrderLine: Record "Matched Order Line";
+        MatchedOrderSystemIds: Dictionary of [Guid, Boolean];
+        MatchedOrderSystemId: Guid;
+        EmptyGuid: Guid;
+    begin
+        MatchedOrderLine.SetRange("Matched Rcpt./Shpt. Line SysId", EmptyGuid);
+        if PurchaseLineInvoice.FindSet() then
+            repeat
+                if (PurchaseLineInvoice."Receipt No." <> '') and
+                   PurchaseReceiptLine.Get(PurchaseLineInvoice."Receipt No.", PurchaseLineInvoice."Receipt Line No.")
+                then begin
+                    PurchaseLineOrder.SetRange("Document No.", PurchaseReceiptLine."Order No.");
+                    PurchaseLineOrder.SetRange("Line No.", PurchaseReceiptLine."Order Line No.");
+                    if PurchaseLineOrder.FindFirst() then
+                        MatchedOrderSystemIds.Set(PurchaseLineOrder.SystemId, true);
+                    PurchaseLineOrder.SetRange("Document No.");
+                    PurchaseLineOrder.SetRange("Line No.");
+                end;
+
+                MatchedOrderLine.SetRange("Document Line SystemId", PurchaseLineInvoice.SystemId);
+                if MatchedOrderLine.FindSet() then
+                    repeat
+                        MatchedOrderSystemIds.Set(MatchedOrderLine."Matched Order Line SystemId", true);
+                    until MatchedOrderLine.Next() = 0;
+            until PurchaseLineInvoice.Next() = 0;
+
+        foreach MatchedOrderSystemId in MatchedOrderSystemIds.Keys() do begin
+            if MatchedOrderFilter <> '' then
+                MatchedOrderFilter += '|';
+            MatchedOrderFilter += Format(MatchedOrderSystemId);
         end;
     end;
 
