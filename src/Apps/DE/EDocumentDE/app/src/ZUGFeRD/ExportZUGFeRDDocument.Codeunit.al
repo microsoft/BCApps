@@ -73,6 +73,8 @@ codeunit 13917 "Export ZUGFeRD Document"
 #endif
         DocumentLanguageCode: Code[10];
         CurrentZUGFeRDProfile: Enum "ZUGFeRD Profile";
+        LineDeliveryFirstDate: Date;
+        LineDeliveryLastDate: Date;
         VATBreakdownKeys: List of [Text];
         VATBreakdownBasisAmounts: Dictionary of [Text, Decimal];
         VATBreakdownVATAmounts: Dictionary of [Text, Decimal];
@@ -961,7 +963,7 @@ codeunit 13917 "Export ZUGFeRD Document"
             SalesInvoiceHeader."Ship-to Contact", SalesInvoiceHeader."Ship-to Phone No.");
         if IsExtendedProfile() then
             InsertShipFromTradeParty(DeliveryElement, SalesInvoiceHeader."Location Code");
-        InsertActualDeliveryDate(DeliveryElement, SalesInvoiceHeader."Shipment Date");
+        InsertActualDeliveryDate(DeliveryElement, GetHeaderActualDeliveryDate(SalesInvoiceHeader."Shipment Date"));
 
         RaiseOnAfterInsertApplicableHeaderTradeDelivery(DeliveryElement, SalesInvoiceHeader);
         RootXMLNode.Add(DeliveryElement);
@@ -1182,6 +1184,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         InsertCurrencyExchange(SettlementElement, SalesInvHeader."Currency Code", SalesInvHeader."Currency Factor", SalesInvHeader."Posting Date");
         InsertPaymentMethod(SettlementElement, SalesInvHeader."Payment Method Code", SalesInvHeader."Company Bank Account Code", SalesInvHeader."Direct Debit Mandate ID", SalesInvHeader);
         InsertTradeTax(SettlementElement, SalesInvLine);
+        InsertHeaderDeliveryPeriod(SettlementElement);
         InsertInvDiscountAllowanceCharge(SettlementElement, SalesInvLine, LineDiscAmount, LineAmounts);
         InsertItemChargeAllowanceCharges(SettlementElement, SalesInvLine);
 
@@ -1393,6 +1396,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         SupplyChainTradeTransactionElement: XmlElement;
     begin
         SupplyChainTradeTransactionElement := XmlElement.Create('SupplyChainTradeTransaction', XmlNamespaceRSM);
+        Clear(LineDeliveryFirstDate);
+        Clear(LineDeliveryLastDate);
         if SalesInvoiceLine.FindSet() then
             repeat
                 if not IsItemChargeAllowanceCharge(SalesInvoiceLine."Line No.") then
@@ -1489,6 +1494,7 @@ codeunit 13917 "Export ZUGFeRD Document"
             BilledQuantityElement := CreateBilledQuantityElement(SalesInvoiceLine);
             SpecifiedLineTradeDeliveryElement.Add(BilledQuantityElement);
             InsertLineDeliveryNote(SpecifiedLineTradeDeliveryElement, SalesInvoiceLine);
+            OnAfterInsertLineTradeDelivery(SpecifiedLineTradeDeliveryElement, LineRecordRef, CurrentZUGFeRDProfile);
             InvoiceLineElement.Add(SpecifiedLineTradeDeliveryElement);
 
             // Trade Settlement - VAT
@@ -1525,6 +1531,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         SupplyChainTradeTransactionElement: XmlElement;
     begin
         SupplyChainTradeTransactionElement := XmlElement.Create('SupplyChainTradeTransaction', XmlNamespaceRSM);
+        Clear(LineDeliveryFirstDate);
+        Clear(LineDeliveryLastDate);
         if SalesCrMemoLine.FindSet() then
             repeat
                 if not IsItemChargeAllowanceCharge(SalesCrMemoLine."Line No.") then
@@ -1580,6 +1588,7 @@ codeunit 13917 "Export ZUGFeRD Document"
             SpecifiedLineTradeDeliveryElement := XmlElement.Create('SpecifiedLineTradeDelivery', XmlNamespaceRAM);
             BilledQuantityElement := CreateBilledQuantityElement(SalesCrMemoLine);
             SpecifiedLineTradeDeliveryElement.Add(BilledQuantityElement);
+            OnAfterInsertLineTradeDelivery(SpecifiedLineTradeDeliveryElement, LineRecordRef, CurrentZUGFeRDProfile);
             CrMemoLineElement.Add(SpecifiedLineTradeDeliveryElement);
 
             // Trade Settlement - VAT
@@ -2833,7 +2842,7 @@ codeunit 13917 "Export ZUGFeRD Document"
     end;
 
     /// <summary>
-    /// BT-X-85 delivery date and BG-X-83 delivery note of the line, EXTENDED only: the posted shipment the invoice line
+    /// Ship-to (BG-X-7), delivery date (BT-X-85) and delivery note (BG-X-83) of the line, EXTENDED only: the posted shipment the invoice line
     /// comes from (combined invoices), either linked directly or through the item ledger entries.
     /// </summary>
     local procedure InsertLineDeliveryNote(var LineTradeDeliveryElement: XmlElement; SalesInvoiceLine: Record "Sales Invoice Line")
@@ -2858,11 +2867,85 @@ codeunit 13917 "Export ZUGFeRD Document"
             end;
         if ShipmentNo = '' then
             exit;
-        SalesShipmentHeader.SetLoadFields("Posting Date");
+        SalesShipmentHeader.SetLoadFields(
+            "Posting Date", "Sell-to Customer No.", "Ship-to Code", "Ship-to Name", "Ship-to Address", "Ship-to Address 2",
+            "Ship-to City", "Ship-to Post Code", "Ship-to County", "Ship-to Country/Region Code", "Ship-to Contact");
         if not SalesShipmentHeader.Get(ShipmentNo) then
             Clear(SalesShipmentHeader);
+        InsertLineShipToTradeParty(LineTradeDeliveryElement, SalesShipmentHeader, SalesInvoiceLine."Document No.");
         InsertActualDeliveryDate(LineTradeDeliveryElement, SalesShipmentHeader."Posting Date");
         InsertReferencedDocument(LineTradeDeliveryElement, 'DeliveryNoteReferencedDocument', ShipmentNo, ShipmentLineNo, SalesShipmentHeader."Posting Date");
+        UpdateLineDeliveryDateRange(SalesShipmentHeader."Posting Date");
+    end;
+
+    /// <summary>
+    /// BG-X-7 line ship-to, EXTENDED only: the ship-to of the line's posted shipment, when it differs from the invoice's ship-to.
+    /// A combined invoice can bill shipments to different delivery sites.
+    /// </summary>
+    local procedure InsertLineShipToTradeParty(var LineTradeDeliveryElement: XmlElement; SalesShipmentHeader: Record "Sales Shipment Header"; InvoiceNo: Code[20])
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        DeliveryAddress: Record "Standard Address";
+    begin
+        if SalesShipmentHeader."Sell-to Customer No." = '' then
+            exit;
+        SalesInvoiceHeader.SetLoadFields("Ship-to Name", "Ship-to Address", "Ship-to Address 2", "Ship-to City", "Ship-to Post Code", "Ship-to County", "Ship-to Country/Region Code");
+        if SalesInvoiceHeader.Get(InvoiceNo) then
+            if (SalesInvoiceHeader."Ship-to Name" = SalesShipmentHeader."Ship-to Name") and
+               (SalesInvoiceHeader."Ship-to Address" = SalesShipmentHeader."Ship-to Address") and
+               (SalesInvoiceHeader."Ship-to Address 2" = SalesShipmentHeader."Ship-to Address 2") and
+               (SalesInvoiceHeader."Ship-to City" = SalesShipmentHeader."Ship-to City") and
+               (SalesInvoiceHeader."Ship-to Post Code" = SalesShipmentHeader."Ship-to Post Code") and
+               (SalesInvoiceHeader."Ship-to County" = SalesShipmentHeader."Ship-to County") and
+               (SalesInvoiceHeader."Ship-to Country/Region Code" = SalesShipmentHeader."Ship-to Country/Region Code")
+            then
+                exit;
+        DeliveryAddress.Address := SalesShipmentHeader."Ship-to Address";
+        DeliveryAddress."Address 2" := SalesShipmentHeader."Ship-to Address 2";
+        DeliveryAddress.City := SalesShipmentHeader."Ship-to City";
+        DeliveryAddress."Post Code" := SalesShipmentHeader."Ship-to Post Code";
+        DeliveryAddress.County := SalesShipmentHeader."Ship-to County";
+        DeliveryAddress."Country/Region Code" := SalesShipmentHeader."Ship-to Country/Region Code";
+        InsertShipToTradeParty(
+            LineTradeDeliveryElement, SalesShipmentHeader."Ship-to Name", DeliveryAddress,
+            GetDeliveryGLN(SalesShipmentHeader."Sell-to Customer No.", SalesShipmentHeader."Ship-to Code"), SalesShipmentHeader."Ship-to Contact", '');
+    end;
+
+    local procedure UpdateLineDeliveryDateRange(DeliveryDate: Date)
+    begin
+        if DeliveryDate = 0D then
+            exit;
+        if (LineDeliveryFirstDate = 0D) or (DeliveryDate < LineDeliveryFirstDate) then
+            LineDeliveryFirstDate := DeliveryDate;
+        if DeliveryDate > LineDeliveryLastDate then
+            LineDeliveryLastDate := DeliveryDate;
+    end;
+
+    /// <summary>
+    /// BT-72 actual delivery date. In EXTENDED the posting dates of the shipments the lines come from replace the header's
+    /// planned shipment date. When the shipments have different dates, no single date is true for all of them:
+    /// BT-72 is left out, the lines carry their own dates and the header carries the invoicing period (BG-14).
+    /// </summary>
+    local procedure GetHeaderActualDeliveryDate(HeaderShipmentDate: Date): Date
+    begin
+        if not IsExtendedProfile() or (LineDeliveryFirstDate = 0D) then
+            exit(HeaderShipmentDate);
+        if LineDeliveryFirstDate <> LineDeliveryLastDate then
+            exit(0D);
+        exit(LineDeliveryFirstDate);
+    end;
+
+    /// <summary>
+    /// BG-14 invoicing period, EXTENDED only: from the first to the last shipment date, when the shipments have different dates.
+    /// BillingSpecifiedPeriod follows ApplicableTradeTax in the header settlement.
+    /// </summary>
+    local procedure InsertHeaderDeliveryPeriod(var SettlementElement: XmlElement)
+    begin
+        if not IsExtendedProfile() then
+            exit;
+        if LineDeliveryFirstDate = LineDeliveryLastDate then
+            exit;
+        InsertBillingSpecifiedPeriod(SettlementElement, LineDeliveryFirstDate, LineDeliveryLastDate);
     end;
 
     local procedure InsertReferencedDocument(var ParentElement: XmlElement; ElementName: Text; IssuerAssignedID: Text; LineNo: Integer; IssueDate: Date)
@@ -3562,6 +3645,19 @@ codeunit 13917 "Export ZUGFeRD Document"
     /// <param name="ZUGFeRDProfile">The profile that is exported.</param>
     [IntegrationEvent(false, false)]
     local procedure OnAfterInsertApplicableHeaderTradeDelivery(var DeliveryElement: XmlElement; HeaderRecordRef: RecordRef; ZUGFeRDProfile: Enum "ZUGFeRD Profile")
+    begin
+    end;
+
+    /// <summary>
+    /// Fires immediately before the line delivery block (SpecifiedLineTradeDelivery) is added to the line.
+    /// Subscribe to add line delivery data, for example a ship-to (BG-X-7) or a despatch advice reference (BG-X-79) of the line.
+    /// Elements must follow the XSD sequence of the block: billed quantity, ship-to, delivery date, references.
+    /// </summary>
+    /// <param name="LineTradeDeliveryElement">The line delivery block.</param>
+    /// <param name="LineRecordRef">The line that is exported: sales invoice or credit memo line, also for service documents.</param>
+    /// <param name="ZUGFeRDProfile">The profile that is exported.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterInsertLineTradeDelivery(var LineTradeDeliveryElement: XmlElement; LineRecordRef: RecordRef; ZUGFeRDProfile: Enum "ZUGFeRD Profile")
     begin
     end;
 

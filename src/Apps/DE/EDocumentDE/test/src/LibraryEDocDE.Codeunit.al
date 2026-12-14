@@ -35,6 +35,7 @@ codeunit 13925 "Library - E-Doc DE"
         ZUGFeRDUsedPartAmount: Decimal;
         ZUGFeRDAdditionalLineNo: Integer;
         ZUGFeRDDespatchAdviceNo: Code[20];
+        ZUGFeRDLineDespatchAdviceNo: Code[20];
         ZUGFeRDLineIDPrefix: Text;
         ZUGFeRDUsedPartNoteTxt: Label 'The invoice amount includes VAT on the value of the old part.', Locked = true;
         ZUGFeRDRegisterNoteTxt: Label 'Managing director: Jane Doe, Register court: Musterstadt HRB 12345', Locked = true;
@@ -203,6 +204,7 @@ codeunit 13925 "Library - E-Doc DE"
         Clear(ZUGFeRDUsedPartAmount);
         Clear(ZUGFeRDAdditionalLineNo);
         Clear(ZUGFeRDDespatchAdviceNo);
+        Clear(ZUGFeRDLineDespatchAdviceNo);
         Clear(ZUGFeRDLineIDPrefix);
     end;
 
@@ -346,6 +348,34 @@ codeunit 13925 "Library - E-Doc DE"
         DeliveryElement.Add(
             XmlElement.Create('DespatchAdviceReferencedDocument', RAMNamespaceTok,
                 XmlElement.Create('IssuerAssignedID', RAMNamespaceTok, ZUGFeRDDespatchAdviceNo)));
+    end;
+
+    /// <summary>
+    /// Makes the line delivery subscriber of this codeunit add the given despatch advice (BG-X-79) to every line.
+    /// </summary>
+    procedure SetZUGFeRDLineDespatchAdvice(DespatchAdviceNo: Code[20])
+    begin
+        ZUGFeRDLineDespatchAdviceNo := DespatchAdviceNo;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertLineTradeDelivery, '', false, false)]
+    local procedure AddDespatchAdviceOnAfterInsertLineTradeDelivery(var LineTradeDeliveryElement: XmlElement; LineRecordRef: RecordRef; ZUGFeRDProfile: Enum "ZUGFeRD Profile")
+    var
+        RAMNamespaceTok: Label 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100', Locked = true;
+        DespatchAdviceElement: XmlElement;
+        ChildNodes: XmlNodeList;
+        ChildNode: XmlNode;
+    begin
+        if ZUGFeRDLineDespatchAdviceNo = '' then
+            exit;
+        // BG-X-79 precedes the delivery note (BG-X-83) in the line delivery block
+        DespatchAdviceElement := XmlElement.Create('DespatchAdviceReferencedDocument', RAMNamespaceTok,
+            XmlElement.Create('IssuerAssignedID', RAMNamespaceTok, ZUGFeRDLineDespatchAdviceNo));
+        ChildNodes := LineTradeDeliveryElement.GetChildElements('DeliveryNoteReferencedDocument', RAMNamespaceTok);
+        if ChildNodes.Get(1, ChildNode) then
+            ChildNode.AddBeforeSelf(DespatchAdviceElement)
+        else
+            LineTradeDeliveryElement.Add(DespatchAdviceElement);
     end;
 
     /// <summary>

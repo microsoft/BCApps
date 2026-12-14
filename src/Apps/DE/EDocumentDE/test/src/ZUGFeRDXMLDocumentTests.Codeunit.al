@@ -8399,6 +8399,183 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
     #endregion
 
+    #region Combined invoices: delivery notes, line ship-to and delivery dates
+    [Test]
+    procedure ExtendedCombinedInvoiceWritesDeliveryNotePerLine()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesShipmentLine: Record "Sales Shipment Line";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CustomerNo: Code[20];
+        ShipmentNo: array[2] of Code[20];
+        ShipmentDate: array[2] of Date;
+        i: Integer;
+    begin
+        // [SCENARIO] An EXTENDED invoice that combines two shipments writes each line's own delivery note (BG-X-83) and
+        // date, and no single header delivery date (BT-72) but the invoicing period (BG-14)
+        Initialize();
+
+        // [GIVEN] Two orders of one customer, shipped on different dates and invoiced together through Get Shipment Lines
+        CustomerNo := CreateCustomer();
+        ShipmentDate[1] := WorkDate();
+        ShipmentDate[2] := WorkDate() + 7;
+        for i := 1 to 2 do
+            ShipmentNo[i] := CreateAndShipSalesOrder(CustomerNo, '', ShipmentDate[i]);
+        SalesInvoiceHeader.Get(CreateAndPostCombinedSalesInvoice(CustomerNo, ShipmentNo));
+        // [GIVEN] The EXTENDED profile
+        SetZUGFeRDProfile("ZUGFeRD Profile"::Extended);
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Every item line carries its own shipment no., shipment line no. and shipment date
+        Assert.AreEqual(2, GetNodeCountByPath(TempXMLBuffer, LineDeliveryTok + '/ram:DeliveryNoteReferencedDocument'), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+        for i := 1 to 2 do begin
+            SalesShipmentLine.SetRange("Document No.", ShipmentNo[i]);
+            SalesShipmentLine.SetRange(Type, SalesShipmentLine.Type::Item);
+            SalesShipmentLine.FindFirst();
+            Assert.IsTrue(NodeValueExists(TempXMLBuffer, LineDeliveryTok + '/ram:DeliveryNoteReferencedDocument/ram:IssuerAssignedID', ShipmentNo[i]), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+            Assert.IsTrue(NodeValueExists(TempXMLBuffer, LineDeliveryTok + '/ram:DeliveryNoteReferencedDocument/ram:LineID', Format(SalesShipmentLine."Line No.")), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+            Assert.IsTrue(NodeValueExists(TempXMLBuffer, LineDeliveryTok + '/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString', FormatDate(ShipmentDate[i])), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+        end;
+        // [THEN] No header delivery date, but the period from the first to the last shipment
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, DeliveryTok + '/ram:ActualDeliverySupplyChainEvent'), StrSubstNo(IncorrectValueErr, DeliveryTok));
+        Assert.AreEqual(FormatDate(ShipmentDate[1]), GetNodeByPathWithError(TempXMLBuffer, SettlementTok + '/ram:BillingSpecifiedPeriod/ram:StartDateTime/udt:DateTimeString'), StrSubstNo(IncorrectValueErr, SettlementTok));
+        Assert.AreEqual(FormatDate(ShipmentDate[2]), GetNodeByPathWithError(TempXMLBuffer, SettlementTok + '/ram:BillingSpecifiedPeriod/ram:EndDateTime/udt:DateTimeString'), StrSubstNo(IncorrectValueErr, SettlementTok));
+    end;
+
+    [Test]
+    procedure ExtendedCombinedInvoiceWritesLineShipToFromShipment()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ShipToAddress: array[2] of Record "Ship-to Address";
+        CustomerNo: Code[20];
+        ShipmentNo: array[2] of Code[20];
+        i: Integer;
+    begin
+        // [SCENARIO] An EXTENDED invoice that combines shipments to two delivery sites writes each line's ship-to (BG-X-7)
+        Initialize();
+
+        // [GIVEN] Two orders of one customer, shipped on the same date to two ship-to addresses and invoiced together
+        CustomerNo := CreateCustomer();
+        for i := 1 to 2 do begin
+            CreateShipToAddressWithFullAddress(ShipToAddress[i], CustomerNo);
+            ShipmentNo[i] := CreateAndShipSalesOrder(CustomerNo, ShipToAddress[i].Code, WorkDate());
+        end;
+        SalesInvoiceHeader.Get(CreateAndPostCombinedSalesInvoice(CustomerNo, ShipmentNo));
+        // [GIVEN] The EXTENDED profile
+        SetZUGFeRDProfile("ZUGFeRD Profile"::Extended);
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Every line carries the name and address of its shipment's ship-to
+        Assert.AreEqual(2, GetNodeCountByPath(TempXMLBuffer, LineDeliveryTok + '/ram:ShipToTradeParty'), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+        for i := 1 to 2 do begin
+            Assert.IsTrue(NodeValueExists(TempXMLBuffer, LineDeliveryTok + '/ram:ShipToTradeParty/ram:Name', ShipToAddress[i].Name), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+            Assert.IsTrue(NodeValueExists(TempXMLBuffer, LineDeliveryTok + '/ram:ShipToTradeParty/ram:PostalTradeAddress/ram:CityName', ShipToAddress[i].City), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+            Assert.IsTrue(NodeValueExists(TempXMLBuffer, LineDeliveryTok + '/ram:ShipToTradeParty/ram:PostalTradeAddress/ram:PostcodeCode', ShipToAddress[i]."Post Code"), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+        end;
+        // [THEN] Both shipments have the same date, so it is the header delivery date (BT-72) and there is no invoicing period
+        Assert.AreEqual(FormatDate(WorkDate()), GetNodeByPathWithError(TempXMLBuffer, DeliveryTok + '/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime/udt:DateTimeString'), StrSubstNo(IncorrectValueErr, DeliveryTok));
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, SettlementTok + '/ram:BillingSpecifiedPeriod'), StrSubstNo(IncorrectValueErr, SettlementTok));
+    end;
+
+    [Test]
+    procedure XRechnungCombinedInvoiceWritesNoLineDeliveryData()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ShipToAddress: array[2] of Record "Ship-to Address";
+        CustomerNo: Code[20];
+        ShipmentNo: array[2] of Code[20];
+        i: Integer;
+    begin
+        // [SCENARIO] The XRechnung profile keeps its output for a combined invoice: no line ship-to, delivery note or invoicing period
+        Initialize();
+
+        // [GIVEN] Two orders of one customer, shipped on different dates to two ship-to addresses and invoiced together
+        CustomerNo := CreateCustomer();
+        for i := 1 to 2 do begin
+            CreateShipToAddressWithFullAddress(ShipToAddress[i], CustomerNo);
+            ShipmentNo[i] := CreateAndShipSalesOrder(CustomerNo, ShipToAddress[i].Code, WorkDate() + i);
+        end;
+        SalesInvoiceHeader.Get(CreateAndPostCombinedSalesInvoice(CustomerNo, ShipmentNo));
+        // [GIVEN] The XRechnung profile (default)
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] No line ship-to, no delivery note, no header invoicing period
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, LineDeliveryTok + '/ram:ShipToTradeParty'), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, LineDeliveryTok + '/ram:DeliveryNoteReferencedDocument'), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, SettlementTok + '/ram:BillingSpecifiedPeriod'), StrSubstNo(IncorrectValueErr, SettlementTok));
+    end;
+
+    [Test]
+    procedure LineTradeDeliveryEventAddsDespatchAdvice()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        DespatchAdviceNo: Code[20];
+    begin
+        // [SCENARIO] A subscriber of OnAfterInsertLineTradeDelivery adds a line despatch advice (BG-X-79) at its schema position
+        Initialize();
+
+        // [GIVEN] An order posted as shipped and invoiced, so that the line also carries a delivery note
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoiceFromOrder());
+        // [GIVEN] The EXTENDED profile and a subscriber that adds despatch advice D to every line
+        SetZUGFeRDProfile("ZUGFeRD Profile"::Extended);
+        DespatchAdviceNo := LibraryUtility.GenerateGUID();
+        LibraryEDocDE.SetZUGFeRDLineDespatchAdvice(DespatchAdviceNo);
+        BindSubscription(LibraryEDocDE);
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+        LibraryEDocDE.ResetZUGFeRDScenario();
+
+        // [THEN] The line carries despatch advice D before its delivery note; the export validates against the XSD
+        Assert.AreEqual(DespatchAdviceNo, GetNodeByPathWithError(TempXMLBuffer, LineDeliveryTok + '/ram:DespatchAdviceReferencedDocument/ram:IssuerAssignedID'), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+        Assert.IsTrue(
+            GetFirstEntryNoByPath(TempXMLBuffer, LineDeliveryTok + '/ram:DespatchAdviceReferencedDocument') <
+            GetFirstEntryNoByPath(TempXMLBuffer, LineDeliveryTok + '/ram:DeliveryNoteReferencedDocument'), StrSubstNo(IncorrectValueErr, LineDeliveryTok));
+    end;
+
+    local procedure CreateAndShipSalesOrder(CustomerNo: Code[20]; ShipToCode: Code[10]; PostingDate: Date): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+    begin
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Order, CustomerNo);
+        if ShipToCode <> '' then
+            SalesHeader.Validate("Ship-to Code", ShipToCode);
+        SalesHeader.Validate("Posting Date", PostingDate);
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        ResetSalesPostingNoSeriesDateUsage();
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+        SalesShipmentHeader.SetRange("Order No.", SalesHeader."No.");
+        SalesShipmentHeader.FindFirst();
+        exit(SalesShipmentHeader."No.");
+    end;
+
+    local procedure CreateAndPostCombinedSalesInvoice(CustomerNo: Code[20]; ShipmentNo: array[2] of Code[20]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesShipmentLine: Record "Sales Shipment Line";
+        SalesGetShipment: Codeunit "Sales-Get Shipment";
+    begin
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CustomerNo);
+        SalesShipmentLine.SetFilter("Document No.", '%1|%2', ShipmentNo[1], ShipmentNo[2]);
+        SalesGetShipment.SetSalesHeader(SalesHeader);
+        SalesGetShipment.CreateInvLines(SalesShipmentLine);
+        ResetSalesPostingNoSeriesDateUsage();
+        exit(LibrarySales.PostSalesDocument(SalesHeader, false, true));
+    end;
+    #endregion
+
     local procedure CreateJob(var Job: Record Job)
     begin
         Job.Init();
