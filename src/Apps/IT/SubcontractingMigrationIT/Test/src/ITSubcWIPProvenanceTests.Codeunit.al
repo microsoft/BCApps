@@ -1,6 +1,7 @@
 #if not CLEAN28
 namespace Microsoft.Manufacturing.Subcontracting.Migration.Test;
 
+using Microsoft.Foundation.Enums;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
@@ -2886,7 +2887,6 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Purchase Line", SourceLine.SystemId);
         SourceHeader.Receive := true;
         PostPurchase.SetSuppressCommit(true);
-        PostPurchase.SetHideProgressWindow(true);
 
         // [WHEN] The actual posting preflight is invoked.
         asserterror PostPurchase.Run(SourceHeader);
@@ -4857,7 +4857,6 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Header.Receive := true;
         Header.Invoice := false;
         PostPurchase.SetSuppressCommit(true);
-        PostPurchase.SetHideProgressWindow(true);
         PostPurchase.Run(Header);
         Header.Get(Header."Document Type", Header."No.");
         exit(Header."Last Receiving No.");
@@ -5211,6 +5210,13 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         EmptyRoots: Record "Production Order" temporary;
     begin
         Manager.CompleteMigration(GenerationID, Expected, TempOperations, EmptyRoots);
+    end;
+
+    local procedure CompleteCaptureEmpty()
+    var
+        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+    begin
+        CompleteCapture(EmptyRecords);
     end;
 
     local procedure CreateCapturedPurchase(var Expected: Record "Subc. WIP Record Provenance" temporary; State: Enum "Subc. WIP Evidence State")
