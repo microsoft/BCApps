@@ -224,6 +224,7 @@ table 296 "Reminder Line"
                     exit;
 
                 TestField(Type, Type::"Customer Ledger Entry");
+                "Reference No." := '';
                 "Entry No." := 0;
                 if "Document No." <> '' then begin
                     SetCustLedgEntryView();

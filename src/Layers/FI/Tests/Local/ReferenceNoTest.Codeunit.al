@@ -280,6 +280,47 @@ codeunit 144005 "Reference No Test"
         ReminderLine.TestField("Reference No.", SalesInvoiceHeader."Reference No.");
     end;
 
+    [Test]
+    procedure VerifyRefNoClearedOnReminderLineWhenDocumentNoIsCleared()
+    var
+        Customer: Record Customer;
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        ReminderHeader: Record "Reminder Header";
+        ReminderLine: Record "Reminder Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        DocumentNo: Code[20];
+    begin
+        // [SCENARIO 659766] Reference No. on Reminder Line is cleared when Document No. is cleared
+        Initialize();
+
+        // [GIVEN] Reference No. generation is set up
+        SetupRefNumOnSalesAndReceivablesSetup(RefNoNoSeriesCode, true);
+
+        // [GIVEN] Posted Sales Invoice "SI" with "Reference No." = "R" and open Customer Ledger Entry
+        LibrarySales.CreateCustomer(Customer);
+        DocumentNo := CreateAndPostSalesInvoiceWithOpenEntry(Customer);
+        SalesInvoiceHeader.Get(DocumentNo);
+        SalesInvoiceHeader.TestField("Reference No.");
+        CustLedgerEntry.SetRange("Customer No.", Customer."No.");
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::Invoice);
+        CustLedgerEntry.FindFirst();
+
+        // [GIVEN] Reminder Line of type Customer Ledger Entry for "SI" with "Reference No." = "R"
+        LibraryERM.CreateReminderHeader(ReminderHeader);
+        ReminderHeader.Validate("Customer No.", Customer."No.");
+        ReminderHeader.Modify(true);
+        LibraryERM.CreateReminderLine(ReminderLine, ReminderHeader."No.", ReminderLine.Type::"Customer Ledger Entry");
+        ReminderLine.Validate("Entry No.", CustLedgerEntry."Entry No.");
+        ReminderLine.TestField("Reference No.", SalesInvoiceHeader."Reference No.");
+
+        // [WHEN] Document No. on the Reminder Line is cleared
+        ReminderLine.Validate("Document No.", '');
+
+        // [THEN] Entry No. and Reference No. are cleared
+        ReminderLine.TestField("Entry No.", 0);
+        ReminderLine.TestField("Reference No.", '');
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"Reference No Test");
