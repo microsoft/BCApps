@@ -319,7 +319,7 @@ report 12115 "Calculate End Year Costs"
                 until (BefStartItemCost.Next() = 0) or (EndYearInv <= 0);
         end;
         if EndYearInv > 0 then
-            if ItemCostHistPrevYear.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 CalcCosts(
                   false, EndYearInv, FIFOCost, ItemCostHistPrevYear."End Year Inventory",
                   ItemCostHistPrevYear."End Year Inventory" * ItemCostHistPrevYear."FIFO Cost");
@@ -342,7 +342,7 @@ report 12115 "Calculate End Year Costs"
     begin
         EndYearInv := ItemCostHistory."End Year Inventory";
         if EndYearInv > 0 then
-            if ItemCostHistPrevYear.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 CalcCosts(
                   false, EndYearInv, LIFOCost, ItemCostHistPrevYear."End Year Inventory",
                   ItemCostHistPrevYear."End Year Inventory" * ItemCostHistPrevYear."LIFO Cost");
@@ -365,7 +365,7 @@ report 12115 "Calculate End Year Costs"
                 until (BefStartItemCost.Next() = 0) or (EndYearInv <= 0);
 
         if EndYearInv > 0 then begin
-            SetItemLedgerEntryFilters(ItemLedgEntry, StartDate, ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Purchase);
+            SetItemLedgerEntryFilters(ItemLedgEntry, GetLIFOLedgerEntryStartDate(StartDate), ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Purchase);
             if ItemLedgEntry.FindSet() then
                 repeat
                     PurchAmt := GetPurchAmt(ItemLedgEntry);
@@ -407,7 +407,7 @@ report 12115 "Calculate End Year Costs"
                 until (BefStartItemCost.Next() = 0) or (EndYearInv <= 0);
         end;
         if EndYearInv > 0 then
-            if ItemCostHistPrevYear.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 CalcCosts(
                   false, EndYearInv, FIFOCost, ItemCostHistPrevYear."End Year Inventory",
                   ItemCostHistPrevYear."End Year Inventory" * ItemCostHistPrevYear."FIFO Cost");
@@ -432,7 +432,7 @@ report 12115 "Calculate End Year Costs"
     begin
         EndYearInv := ItemCostHistory."End Year Inventory";
         if EndYearInv > 0 then
-            if ItemCostHistPrevYear.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 CalcCosts(
                   false, EndYearInv, LIFOCost, ItemCostHistPrevYear."End Year Inventory",
                   ItemCostHistPrevYear."End Year Inventory" * ItemCostHistPrevYear."LIFO Cost");
@@ -455,10 +455,13 @@ report 12115 "Calculate End Year Costs"
                 until (BefStartItemCost.Next() = 0) or (EndYearInv <= 0);
 
         if EndYearInv > 0 then begin
-            SetItemLedgerEntryFilters(ItemLedgEntry, StartDate, ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Output);
+            SetItemLedgerEntryFilters(ItemLedgEntry, GetLIFOLedgerEntryStartDate(StartDate), ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Output);
             if ItemLedgEntry.FindSet() then
                 repeat
-                    ProdAmt := GetProdAmt(ItemLedgEntry, true);
+                    if ItemLedgEntry."Posting Date" < StartingDate then
+                        ProdAmt := GetPostedCostAmt(ItemLedgEntry)
+                    else
+                        ProdAmt := GetProdAmt(ItemLedgEntry, true);
                     CalcCosts(true, EndYearInv, LIFOCost, ItemLedgEntry.Quantity, ProdAmt);
                 until (EndYearInv <= 0) or (ItemLedgEntry.Next() = 0);
         end;
@@ -537,7 +540,7 @@ report 12115 "Calculate End Year Costs"
         InvWeighCost: Decimal;
         EndYearInv: Decimal;
     begin
-        if ItemCostHistory2.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then begin
+        if ItemCostHistory2.Get(Item."No.", GetPrevFiscalYearEndDate()) then begin
             InvWeighCost := ItemCostHistory2."Weighted Average Cost" * ItemCostHistory2."End Year Inventory";
             EndYearInv := ItemCostHistory2."End Year Inventory";
             if Item."Replenishment System" = Item."Replenishment System"::Purchase then begin
@@ -877,6 +880,10 @@ report 12115 "Calculate End Year Costs"
         if IsHandled then
             exit(ProdAmt);
 
+        // Output and reversed output of the order cancel each other, so the order adds no quantity or value to inventory.
+        if ProdOrdOutput = 0 then
+            exit(0);
+
         ItemCompCost := GetComponentCost();
         GetRoutingCost(DirectRtgAmt, SubconAmt, OverheadRtgAmt);
         ProdAmt := (ItemCompCost + DirectRtgAmt + OverheadRtgAmt + SubconAmt) * ItemLedgEntry.Quantity / ProdOrdOutput;
@@ -954,6 +961,27 @@ report 12115 "Calculate End Year Costs"
         end else
             ProdAmt := UpdateCosts(UpdateItemCostHistory);
         exit(ProdAmt);
+    end;
+
+    local procedure GetPostedCostAmt(ItemLedgerEntry: Record "Item Ledger Entry"): Decimal
+    begin
+        ItemLedgerEntry.CalcFields("Cost Amount (Actual)", "Cost Amount (Expected)");
+        exit(ItemLedgerEntry."Cost Amount (Actual)" + ItemLedgerEntry."Cost Amount (Expected)");
+    end;
+
+    local procedure GetPrevFiscalYearEndDate(): Date
+    begin
+        exit(StartingDate - 1);
+    end;
+
+    local procedure GetLIFOLedgerEntryStartDate(StartDate: Date): Date
+    var
+        ItemCostHistPrevYear: Record "Item Cost History";
+    begin
+        if StartDate < StartingDate then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
+                exit(StartingDate);
+        exit(StartDate);
     end;
 
     [Scope('OnPrem')]
