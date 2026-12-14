@@ -12,8 +12,10 @@ using Microsoft.Intercompany.Partner;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Projects.Project.Job;
 using Microsoft.Projects.Resources.Ledger;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using System.Database;
 using System.Diagnostics;
@@ -187,11 +189,15 @@ codeunit 446 "Feature-Specific Indexes"
         SalesInvoiceLine: Record "Sales Invoice Line";
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
         ResLedgerEntry: Record "Res. Ledger Entry";
+        PurchaseLine: Record "Purchase Line";
+        SalesLine: Record "Sales Line";
         ValueEntryKeyFieldNos: List of [Integer];
         SalesInvoiceLineJobKeyFieldNos: List of [Integer];
         SalesInvoiceLineContractKeyFieldNos: List of [Integer];
         SalesCrMemoLineContractKeyFieldNos: List of [Integer];
         ResLedgerEntryKeyFieldNos: List of [Integer];
+        PurchaseLineKeyFieldNos: List of [Integer];
+        SalesLineContractKeyFieldNos: List of [Integer];
     begin
         ValueEntryKeyFieldNos.AddRange(ValueEntry.FieldNo("Job No."), ValueEntry.FieldNo("Job Task No."), ValueEntry.FieldNo("Document No."));
         SetIndexes(Database::"Value Entry", ValueEntryKeyFieldNos, IndexCompanyName, Enable);
@@ -207,6 +213,12 @@ codeunit 446 "Feature-Specific Indexes"
 
         ResLedgerEntryKeyFieldNos.Add(ResLedgerEntry.FieldNo("Job No."));
         SetIndexes(Database::"Res. Ledger Entry", ResLedgerEntryKeyFieldNos, IndexCompanyName, Enable);
+
+        PurchaseLineKeyFieldNos.AddRange(PurchaseLine.FieldNo("Document Type"), PurchaseLine.FieldNo("Job No."), PurchaseLine.FieldNo("Job Task No."), PurchaseLine.FieldNo("Document No."));
+        SetIndexes(Database::"Purchase Line", PurchaseLineKeyFieldNos, IndexCompanyName, Enable);
+
+        SalesLineContractKeyFieldNos.Add(SalesLine.FieldNo("Job Contract Entry No."));
+        SetIndexes(Database::"Sales Line", SalesLineContractKeyFieldNos, IndexCompanyName, Enable);
     end;
 
     local procedure SetSalesTaxIndexes(IndexCompanyName: Text; Enable: Boolean)
