@@ -192,6 +192,7 @@ codeunit 148063 "Date Order Invt. Change CZL"
         VATPostingSetup: Record "VAT Posting Setup";
         ValueEntry: Record "Value Entry";
         Vendor: Record Vendor;
+        VendorPostingGroup: Record "Vendor Posting Group";
         LibraryCosting: Codeunit "Library - Costing";
         LibraryERM: Codeunit "Library - ERM";
         LibraryPurchase: Codeunit "Library - Purchase";
@@ -234,8 +235,10 @@ codeunit 148063 "Date Order Invt. Change CZL"
         TestItem.Validate("Inventory Posting Group", InventoryPostingGroup.Code);
         TestItem.Modify(true);
         LibraryPurchase.CreateVendor(Vendor);
+        LibraryPurchase.CreateVendorPostingGroup(VendorPostingGroup);
         Vendor.Validate("Gen. Bus. Posting Group", GeneralPostingSetup."Gen. Bus. Posting Group");
         Vendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        Vendor.Validate("Vendor Posting Group", VendorPostingGroup.Code);
         Vendor.Modify(true);
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
         PurchaseHeader.Validate("Posting Date", OriginalPostingDate);
