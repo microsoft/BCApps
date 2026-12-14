@@ -41,7 +41,6 @@ tableextension 20510 "Subc. RequisitionLine" extends "Requisition Line"
         }
         field(20517; "Base UM Qty/PL UM Qty"; Decimal)
         {
-            Access = Internal;
             AutoFormatType = 0;
             Caption = 'Base UM Qty/Price list UM Qty';
             DataClassification = CustomerContent;
@@ -52,7 +51,6 @@ tableextension 20510 "Subc. RequisitionLine" extends "Requisition Line"
         }
         field(20518; "PL UM Qty/Base UM Qty"; Decimal)
         {
-            Access = Internal;
             AutoFormatType = 0;
             Caption = 'Price list UM Qty/Base UM Qty';
             DataClassification = CustomerContent;
@@ -100,7 +98,6 @@ tableextension 20510 "Subc. RequisitionLine" extends "Requisition Line"
         }
         field(20520; "Subc. Pricelist Cost"; Decimal)
         {
-            Access = Internal;
             AutoFormatExpression = "Currency Code";
             AutoFormatType = 2;
             Caption = 'Price list Cost';
