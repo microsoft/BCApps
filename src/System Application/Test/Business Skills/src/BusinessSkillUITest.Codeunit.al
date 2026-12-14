@@ -729,8 +729,8 @@ codeunit 130052 "Business Skill UI Test"
         Assert.IsFalse(SkillCard.Activate.Visible(), 'An active protected skill must not offer activation.');
         Assert.IsTrue(SkillCard.Deactivate.Visible(), 'An active protected skill must offer deactivation.');
         Assert.IsTrue(SkillCard.Deactivate.Enabled(), 'Protected skills must still allow deactivation.');
-        Assert.IsFalse(SkillCard.Export.Enabled(), 'An app-owned skill must not offer export.');
-        Assert.IsFalse(SkillCard.Export.Visible(), 'Export must be hidden for an app-owned skill.');
+        Assert.IsTrue(SkillCard.Export.Enabled(), 'A readable app-owned skill must offer export.');
+        Assert.IsTrue(SkillCard.Export.Visible(), 'Export must be visible for a readable app-owned skill.');
         Assert.IsTrue(SkillCard.CopyToEdit.Visible(), 'A saved app-owned skill must offer copy.');
         SkillCard.Version.AssertEquals('2.4');
         Assert.IsFalse(SkillCard.Version.Editable(), 'App-owned versions must not be editable.');

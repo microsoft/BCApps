@@ -367,7 +367,7 @@ codeunit 130054 "Business Skill Package Test"
         PackageImport.FinalizePlan(TempImportBuffer);
         FindRow(TempImportBuffer, 'app-skill/SKILL.md');
         Assert.AreEqual(TempImportBuffer.Action::Skip, TempImportBuffer.Action, 'An existing app-owned skill must be proposed to be skipped.');
-        Assert.AreEqual(0, TempImportBuffer."Existing Skill ID", 'An app-owned skill must not be offered for update.');
+        Assert.IsTrue(TempImportBuffer."Existing Skill ID" = 0, 'An app-owned skill must not be offered for update.');
         Assert.IsTrue(TempImportBuffer.Reason.Contains('The app-owned skill App skill already exists.'), 'Unexpected reason: ' + TempImportBuffer.Reason);
         TempImportBuffer.Validate(Action, TempImportBuffer.Action::Import);
         TempImportBuffer.Modify();
@@ -392,6 +392,7 @@ codeunit 130054 "Business Skill Package Test"
         // [SCENARIO] Skills that the user cannot read cannot be exported.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateAppOwnedSkill('APPSKILL', 'App skill', SecretStrSubstNo('App body'));
+        Commit();
         Policy.SetHiddenSkill(SkillId);
         BindSubscription(Policy);
         Selection.SetRange(ID, SkillId);
