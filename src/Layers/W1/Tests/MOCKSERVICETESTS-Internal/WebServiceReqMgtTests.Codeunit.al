@@ -18,7 +18,8 @@ codeunit 132581 WebServiceReqMgtTests
         InvalidUriErr: Label 'The URI is not valid.';
         MockServiceURLTxt: Label 'https://localhost:8080/', Locked = true;
         NonExistingServiceURLTxt: Label 'nonexistingserviceurl';
-        NotFoundErr: Label 'There was an error while executing the HTTP request.';
+        ConnectionErr: Label 'Connection to the remote service could not be established.\\';
+        HttpRequestErr: Label 'There was an error while executing the HTTP request', Comment = 'The platform may append a period or additional transport diagnostics.';
         ServiceURLTxt: Label '\\Service URL: https://localhost:8080/.', Locked = true;
         SupportURLErr: Label '\\For more information, go to %1';
         LibraryUtility: Codeunit "Library - Utility";
@@ -189,7 +190,7 @@ codeunit 132581 WebServiceReqMgtTests
         // [WHEN] Send a POST request to the Web service, providing the Service URL, username and password.
         // [THEN] The webservice call fails with an appropriate error mesage.
         TestErrorConditions(StrSubstNo('https://%1:8080/', NonExistingServiceURLTxt), '<data>Can Be Anything</data>',
-          NotFoundErr, 'User1', 'Password1');
+          ConnectionErr + HttpRequestErr, 'User1', 'Password1');
     end;
 
     [Test]
@@ -299,7 +300,7 @@ codeunit 132581 WebServiceReqMgtTests
         asserterror SOAPWebServiceRequestMgt.SendRequestToWebService();
 
         // Validation - No errors should occur, but it should have failed the connection attempt
-        Assert.ExpectedError(NotFoundErr);
+        Assert.ExpectedError(HttpRequestErr);
     end;
 
     [Test]
