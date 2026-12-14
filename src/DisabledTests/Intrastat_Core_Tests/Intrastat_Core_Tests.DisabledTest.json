@@ -2,356 +2,427 @@
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckCountryOfOriginFromItemCard"
+    "method": "CheckCountryOfOriginFromItemCard",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckCountryOfOriginFromLotInfoAuto"
+    "method": "CheckCountryOfOriginFromLotInfoAuto",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckCountryOfOriginFromLotInfoManual"
+    "method": "CheckCountryOfOriginFromLotInfoManual",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckCountryOfOriginFromPackInfoManual"
+    "method": "CheckCountryOfOriginFromPackInfoManual",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckCountryOfOriginFromSerialInfoAuto"
+    "method": "CheckCountryOfOriginFromSerialInfoAuto",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckCountryOfOriginFromSerialInfoManual"
+    "method": "CheckCountryOfOriginFromSerialInfoManual",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryShipmentMethodOnServiceDocument"
+    "method": "CheckMandatoryShipmentMethodOnServiceDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryShipmentMethodOnTransferDocument"
+    "method": "CheckMandatoryShipmentMethodOnTransferDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryTransactionSpecificationOnTransferDocument"
+    "method": "CheckMandatoryTransactionSpecificationOnTransferDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryTransactionSpecOnServiceDocument"
+    "method": "CheckMandatoryTransactionSpecOnServiceDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryTransactionTypeOnServiceDocument"
+    "method": "CheckMandatoryTransactionTypeOnServiceDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryTransactionTypeOnTransferDocument"
+    "method": "CheckMandatoryTransactionTypeOnTransferDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryTransportMethodOnServiceDocument"
+    "method": "CheckMandatoryTransportMethodOnServiceDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "CheckMandatoryTransportMethodOnTransferDocument"
+    "method": "CheckMandatoryTransportMethodOnTransferDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "E2EErrorHandlingOfIntrastatReport"
+    "method": "E2EErrorHandlingOfIntrastatReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "E2EIntrastatReportFileCreation"
+    "method": "E2EIntrastatReportFileCreation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "E2EIntrastatReportNoSplitFileCreation"
+    "method": "E2EIntrastatReportNoSplitFileCreation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "E2EIntrastatReportSplitFileCreation"
+    "method": "E2EIntrastatReportSplitFileCreation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfFixedAssetPurchase"
+    "method": "GetPartnerIDFromVATRegNoOfFixedAssetPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfFixedAssetSale"
+    "method": "GetPartnerIDFromVATRegNoOfFixedAssetSale",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfPurchaseCrMemo"
+    "method": "GetPartnerIDFromVATRegNoOfPurchaseCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfPurchaseInvoice"
+    "method": "GetPartnerIDFromVATRegNoOfPurchaseInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfPurchaseReceipt"
+    "method": "GetPartnerIDFromVATRegNoOfPurchaseReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfPurchaseRetShpmt"
+    "method": "GetPartnerIDFromVATRegNoOfPurchaseRetShpmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfSalesCrMemo"
+    "method": "GetPartnerIDFromVATRegNoOfSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfSalesInvoice"
+    "method": "GetPartnerIDFromVATRegNoOfSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfSalesReturnReceipt"
+    "method": "GetPartnerIDFromVATRegNoOfSalesReturnReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfSalesShipment"
+    "method": "GetPartnerIDFromVATRegNoOfSalesShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfServiceCrMemo"
+    "method": "GetPartnerIDFromVATRegNoOfServiceCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfServiceInvoice"
+    "method": "GetPartnerIDFromVATRegNoOfServiceInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfServiceShipment"
+    "method": "GetPartnerIDFromVATRegNoOfServiceShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfTransferReceipt"
+    "method": "GetPartnerIDFromVATRegNoOfTransferReceipt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "GetPartnerIDFromVATRegNoOfTransferShipment"
+    "method": "GetPartnerIDFromVATRegNoOfTransferShipment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntraCommunityEUPurchase"
+    "method": "IntraCommunityEUPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntraCommunityEUSales"
+    "method": "IntraCommunityEUSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatGetEntriesUndoReceiptSameItem"
+    "method": "IntrastatGetEntriesUndoReceiptSameItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatGetEntriesUndoReturnReceiptSameItem"
+    "method": "IntrastatGetEntriesUndoReturnReceiptSameItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatGetEntriesUndoReturnShipmentSameItem"
+    "method": "IntrastatGetEntriesUndoReturnShipmentSameItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatGetEntriesUndoShipmentSameItem"
+    "method": "IntrastatGetEntriesUndoShipmentSameItem",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatLineAfterUndoSales"
+    "method": "IntrastatLineAfterUndoSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatLineForSales"
+    "method": "IntrastatLineForSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatReportGetEntriesProcessesLinesWithoutLocation"
+    "method": "IntrastatReportGetEntriesProcessesLinesWithoutLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatReportLineForFixedAssetPurchase"
+    "method": "IntrastatReportLineForFixedAssetPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatReportLineForFixedAssetSale"
+    "method": "IntrastatReportLineForFixedAssetSale",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatReportLineForPurchase"
+    "method": "IntrastatReportLineForPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatReportLineUsesIntrastatCode"
+    "method": "IntrastatReportLineUsesIntrastatCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatReportWithItemChargeAssignmentAfterPurchaseCreditMemo"
+    "method": "IntrastatReportWithItemChargeAssignmentAfterPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatReportWithItemChargeAssignmentAfterSalesCreditMemo"
+    "method": "IntrastatReportWithItemChargeAssignmentAfterSalesCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatReportWithPurchaseOrder"
+    "method": "IntrastatReportWithPurchaseOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "IntrastatReportWithSalesOrder"
+    "method": "IntrastatReportWithSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "NoIntrastatLineForSales"
+    "method": "NoIntrastatLineForSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "ShptMethodCodeJobJournal"
+    "method": "ShptMethodCodeJobJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestBillToCountry"
+    "method": "TestBillToCountry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestEmptyCountryCodeIsBlocking"
+    "method": "TestEmptyCountryCodeIsBlocking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestEmptyCountryOfOriginIsBlocking"
+    "method": "TestEmptyCountryOfOriginIsBlocking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestEmptyNonEmptyCountryOfOriginConflict"
+    "method": "TestEmptyNonEmptyCountryOfOriginConflict",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestEmptyPartnerVATIDIsBlocking"
+    "method": "TestEmptyPartnerVATIDIsBlocking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestEmptyQtyIsBlocking"
+    "method": "TestEmptyQtyIsBlocking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestEmptyTariffNoIsBlocking"
+    "method": "TestEmptyTariffNoIsBlocking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestEmptyTotalWeightIsBlocking"
+    "method": "TestEmptyTotalWeightIsBlocking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestEmptyTransactionTypeIsBlocking"
+    "method": "TestEmptyTransactionTypeIsBlocking",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestNonEmptyCountryOfOriginIsBlockingReceipts"
+    "method": "TestNonEmptyCountryOfOriginIsBlockingReceipts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestSellToCountry"
+    "method": "TestSellToCountry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "TestShipToCountry"
+    "method": "TestShipToCountry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "VerifyIntrastatRcptInDirectTransfer"
+    "method": "VerifyIntrastatRcptInDirectTransfer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "VerifyIntrastatRcptInDirectTransferRcptAndShpt"
+    "method": "VerifyIntrastatRcptInDirectTransferRcptAndShpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "VerifyIntrastatRcptInTransferRcptAndShpt"
+    "method": "VerifyIntrastatRcptInTransferRcptAndShpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "VerifyIntrastatShptInDirectTransfer"
+    "method": "VerifyIntrastatShptInDirectTransfer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "VerifyIntrastatShptInDirectTransferRcptAndShpt"
+    "method": "VerifyIntrastatShptInDirectTransferRcptAndShpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "VerifyIntrastatShptInTransferRcptAndShpt"
+    "method": "VerifyIntrastatShptInTransferRcptAndShpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139550,
     "codeunitName": "Intrastat Report Test",
-    "method": "VerifyNoIntraLinesCreatedForCrossedBoardItemChargeInNextPeriod"
+    "method": "VerifyNoIntraLinesCreatedForCrossedBoardItemChargeInNextPeriod",
+    "scope": "BCApps"
   }
 ]

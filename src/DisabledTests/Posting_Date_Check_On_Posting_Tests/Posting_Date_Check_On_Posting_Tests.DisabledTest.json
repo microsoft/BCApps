@@ -2,11 +2,13 @@
   {
     "codeunitId": 144000,
     "codeunitName": "Init Posting Date Check",
-    "method": "SalesSetupInitialDefaultCheckOnPostingMethod"
+    "method": "SalesSetupInitialDefaultCheckOnPostingMethod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144000,
     "codeunitName": "Init Posting Date Check",
-    "method": "PurchSetupInitialDefaultCheckOnPostingMethod"
+    "method": "PurchSetupInitialDefaultCheckOnPostingMethod",
+    "scope": "BCApps"
   }
 ]
