@@ -45,5 +45,19 @@
         "HelpURL": "https://learn.microsoft.com/dynamics365/business-central/subcontract-order#create-subcontracting-purchase-orders-with-the-worksheet",
         "VideoURL": "",
         "ADOSliceIds": [634223]
+    },
+    {
+        "FeatureName": "Preview financial report row and column definitions",
+        "ReleaseVersion": "30.0",
+        "Description": "Preview a row definition with a chosen column definition, or the reverse, in a view-only report to check your work before you build a financial report.",
+        "GettingStartedSteps": [
+            "On the Financial Reports page, select a report and choose Definitions > Edit Row Definition.",
+            "In the Column Definition (for Preview) field, choose the column definition to preview with. The choice is saved with the row definition.",
+            "Choose Preview to see the row definition with real amounts in a view-only report.",
+            "To start from columns instead, open a column definition, choose a row definition in the Row Definition (for Preview) field, and choose Preview."
+        ],
+        "Category": "Finance",
+        "HelpURL": "https://github.com/microsoft/BCApps/blob/main/docs/early-access-preview/preview-financial-report-definitions.md",
+        "VideoURL": "https://github.com/user-attachments/assets/a5ebe983-69aa-4698-a772-a86ed9f52f5d"
     }
 ]
