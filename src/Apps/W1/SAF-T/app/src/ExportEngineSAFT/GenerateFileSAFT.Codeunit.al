@@ -48,8 +48,10 @@ codeunit 5289 "Generate File SAF-T"
         GlobalVendor: Record Vendor;
         SAFTDataMgt: Codeunit "SAF-T Data Mgt.";
         XmlHelper: Codeunit "Xml Helper SAF-T";
+        SAFTExportOptions: Codeunit "Xml Helper SAF-T Public";
         PayablesAccounts: Dictionary of [Code[20], Code[20]];
         ReceivablesAccounts: Dictionary of [Code[20], Code[20]];
+        LCYISOCode: Code[10];
         ProgressDialog: Dialog;
         IsSAFTSetupLoaded: Boolean;
         GeneratingHeaderTxt: label 'Generating header...';
@@ -92,6 +94,7 @@ codeunit 5289 "Generate File SAF-T"
         if GuiAllowed() then
             ProgressDialog.Open('#1#################### #2###');
         AuditFileExportHeader.Get(AuditFileExportLine.ID);
+        InitExportOptions(AuditFileExportHeader);
         ExportHeader(AuditFileExportHeader);
 
         case AuditFileExportLine."Data Class" of
@@ -99,14 +102,22 @@ codeunit 5289 "Generate File SAF-T"
                 begin
                     ExportMasterFiles(AuditFileExportHeader);
                     XmlHelper.AfterAppendXmlNode('MasterFiles');
+                    if SAFTExportOptions.ExportMandatorySectionsInEachFile() then
+                        ExportEmptyGeneralLedgerEntries();
                 end;
             Enum::"Audit File Export Data Class"::GeneralLedgerEntries:
                 begin
+                    if SAFTExportOptions.ExportMandatorySectionsInEachFile() then
+                        ExportMandatoryMasterFiles(AuditFileExportHeader);
                     ExportGeneralLedgerEntries(AuditFileExportHeader, AuditFileExportLine);
                     XmlHelper.AfterAppendXmlNode('GeneralLedgerEntries');
                 end;
             Enum::"Audit File Export Data Class"::SourceDocuments:
                 begin
+                    if SAFTExportOptions.ExportMandatorySectionsInEachFile() then begin
+                        ExportMandatoryMasterFiles(AuditFileExportHeader);
+                        ExportEmptyGeneralLedgerEntries();
+                    end;
                     ExportSourceDocuments(AuditFileExportHeader);
                     XmlHelper.AfterAppendXmlNode('SourceDocuments');
                 end;
@@ -194,11 +205,62 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.FinalizeXmlNode();
     end;
 
+    local procedure InitExportOptions(AuditFileExportHeader: Record "Audit File Export Header")
+    var
+        ExportOptionsSAFT: Interface ExportOptionsSAFT;
+    begin
+        GetSAFTSetup();
+        ExportOptionsSAFT := GlobalAuditFileExportSetup."SAF-T Modification";
+        ExportOptionsSAFT.GetExportOptions(AuditFileExportHeader, SAFTExportOptions);
+        XmlHelper.SetExportContext(AuditFileExportHeader.ID, SAFTExportOptions.GetAuditFileVersion());
+    end;
+
+    local procedure ExportMandatoryMasterFiles(AuditFileExportHeader: Record "Audit File Export Header")
+    begin
+        // The keys referenced by the general ledger entries and source documents must exist in the same file
+        XmlHelper.AddNewXmlNode('MasterFiles', '');
+        XmlHelper.SetNodeModificationAllowed(Enum::"Audit File Export Data Type"::GeneralLedgerAccounts);
+        ExportGeneralLedgerAccounts(AuditFileExportHeader);
+        XmlHelper.AfterAppendXmlNode(Format(Enum::"Audit File Export Data Type"::GeneralLedgerAccounts));
+        XmlHelper.SetNodeModificationAllowed(Enum::"Audit File Export Data Type"::TaxTable);
+        ExportTaxTable();
+        XmlHelper.AfterAppendXmlNode(Format(Enum::"Audit File Export Data Type"::TaxTable));
+        XmlHelper.FinalizeXmlNode();
+        XmlHelper.SetHeaderModificationAllowed();
+    end;
+
+    local procedure ExportEmptyGeneralLedgerEntries()
+    begin
+        XmlHelper.SetHeaderModificationAllowed();
+        XmlHelper.AddNewXmlNode('GeneralLedgerEntries', '');
+        XmlHelper.AppendXmlNode('NumberOfEntries', FormatAmount(0));
+        XmlHelper.AppendXmlNode('TotalDebit', FormatAmount(0));
+        XmlHelper.AppendXmlNode('TotalCredit', FormatAmount(0));
+        ExportEmptyJournal();
+        XmlHelper.FinalizeXmlNode();
+    end;
+
+    local procedure ExportEmptyJournal()
+    var
+        SourceCodeSAFT: Record "Source Code SAF-T";
+        MappingHelperSAFT: Codeunit "Mapping Helper SAF-T";
+    begin
+        if not SourceCodeSAFT.Get(MappingHelperSAFT.GetGenLedgerSourceCodeSAFT()) then
+            SourceCodeSAFT.Code := MappingHelperSAFT.GetGenLedgerSourceCodeSAFT();
+        if SourceCodeSAFT.Description = '' then
+            SourceCodeSAFT.Description := SourceCodeSAFT.Code;
+
+        XmlHelper.AddNewXmlNode('Journal', '');
+        XmlHelper.AppendXmlNode('JournalID', SourceCodeSAFT.Code);
+        XmlHelper.AppendXmlNode('Description', SourceCodeSAFT.Description);
+        XmlHelper.AppendXmlNode('Type', SAFTExportOptions.GetJournalType(SourceCodeSAFT.Code));
+        XmlHelper.FinalizeXmlNode();
+    end;
+
     local procedure ExportHeader(AuditFileExportHeader: Record "Audit File Export Header")
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
         CompanyInformation: Record "Company Information";
-        ApplicationSystemConstants: Codeunit "Application System Constants";
     begin
         XmlHelper.Initialize();
         XmlHelper.SetHeaderModificationAllowed();
@@ -207,12 +269,12 @@ codeunit 5289 "Generate File SAF-T"
         CompanyInformation.Get();
         XmlHelper.SetCurrentRec(CompanyInformation);
         XmlHelper.AddNewXmlNode('Header', '');
-        XmlHelper.AppendXmlNode('AuditFileVersion', '1.0');
+        XmlHelper.AppendXmlNode('AuditFileVersion', SAFTExportOptions.GetAuditFileVersion());
         XmlHelper.AppendXmlNode('AuditFileCountry', SAFTDataMgt.GetISOCountryCode(CompanyInformation."Country/Region Code"));
         XmlHelper.AppendXmlNode('AuditFileDateCreated', FormatDate(Today()));
         XmlHelper.AppendXmlNode('SoftwareCompanyName', 'Microsoft');
         XmlHelper.AppendXmlNode('SoftwareID', 'Microsoft Dynamics 365 Business Central');
-        XmlHelper.AppendXmlNode('SoftwareVersion', ApplicationSystemConstants.ApplicationVersion());
+        XmlHelper.AppendXmlNode('SoftwareVersion', GetSoftwareVersion());
 
         ExportCompanyInfo();
 
@@ -220,6 +282,10 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('DefaultCurrencyCode', GeneralLedgerSetup."LCY Code");
 
         XmlHelper.AddNewXmlNode('SelectionCriteria', '');
+        if SAFTExportOptions.ExportSelectionDates() then begin
+            XmlHelper.AppendXmlNode('SelectionStartDate', FormatDate(AuditFileExportHeader."Starting Date"));
+            XmlHelper.AppendXmlNode('SelectionEndDate', FormatDate(AuditFileExportHeader."Ending Date"));
+        end;
         XmlHelper.AppendXmlNode('PeriodStart', Format(Date2DMY(AuditFileExportHeader."Starting Date", 2)));
         XmlHelper.AppendXmlNode('PeriodStartYear', Format(Date2DMY(AuditFileExportHeader."Starting Date", 3)));
         XmlHelper.AppendXmlNode('PeriodEnd', Format(Date2DMY(AuditFileExportHeader."Ending Date", 2)));
@@ -273,9 +339,55 @@ codeunit 5289 "Generate File SAF-T"
             PostalCode := GlobalAuditFileExportSetup."Default Post Code";
         end;
         XmlHelper.AppendXmlNode('PostalCode', SAFTDataMgt.GetSAFTShortText(PostalCode));
+        if (Country = '') and SAFTExportOptions.EnforceSchemaCompliance() then
+            Country := GetCompanyCountryCode();
         XmlHelper.AppendXmlNode('Country', SAFTDataMgt.GetISOCountryCode(Country));
         XmlHelper.AppendXmlNode('AddressType', AddressType);
         XmlHelper.FinalizeXmlNode();
+    end;
+
+    local procedure IsAddressIncomplete(StreetName: Text; City: Text): Boolean
+    begin
+        // The street name and the city are mandatory in an address of the schema
+        if not SAFTExportOptions.EnforceSchemaCompliance() then
+            exit(false);
+        exit((StreetName.Trim() = '') or (City.Trim() = ''));
+    end;
+
+    local procedure ExportCustomerBillingAddress(CustomerNo: Code[20]; StreetName: Text; City: Text; PostalCode: Text; Country: Text)
+    var
+        Customer: Record Customer;
+    begin
+        // The billing address is mandatory, so the address of the customer is exported when the address of the posted document is incomplete
+        if IsAddressIncomplete(StreetName, City) then begin
+            Customer.SetLoadFields(Address, "Address 2", City, "Post Code", "Country/Region Code");
+            if Customer.Get(CustomerNo) then
+                if not IsAddressIncomplete(CombineWithSpace(Customer.Address, Customer."Address 2"), Customer.City) then begin
+                    StreetName := CombineWithSpace(Customer.Address, Customer."Address 2");
+                    City := Customer.City;
+                    PostalCode := Customer."Post Code";
+                    Country := Customer."Country/Region Code";
+                end;
+        end;
+        ExportAddress(BillingAddressTxt, StreetName, City, PostalCode, Country, BillingAddressTxt);
+    end;
+
+    local procedure ExportVendorBillingAddress(VendorNo: Code[20]; StreetName: Text; City: Text; PostalCode: Text; Country: Text)
+    var
+        Vendor: Record Vendor;
+    begin
+        // The billing address is mandatory, so the address of the vendor is exported when the address of the posted document is incomplete
+        if IsAddressIncomplete(StreetName, City) then begin
+            Vendor.SetLoadFields(Address, "Address 2", City, "Post Code", "Country/Region Code");
+            if Vendor.Get(VendorNo) then
+                if not IsAddressIncomplete(CombineWithSpace(Vendor.Address, Vendor."Address 2"), Vendor.City) then begin
+                    StreetName := CombineWithSpace(Vendor.Address, Vendor."Address 2");
+                    City := Vendor.City;
+                    PostalCode := Vendor."Post Code";
+                    Country := Vendor."Country/Region Code";
+                end;
+        end;
+        ExportAddress(BillingAddressTxt, StreetName, City, PostalCode, Country, BillingAddressTxt);
     end;
 
     local procedure ExportContact(FirstName: Text; LastName: Text; Telephone: Text; Fax: Text; Email: Text; Website: Text; MobilePhone: Text)
@@ -467,6 +579,9 @@ codeunit 5289 "Generate File SAF-T"
             "Phone No.", "Fax No.", "E-Mail", "Home Page", "Customer Posting Group", "Currency Code", "Payment Terms Code");
         if not Customer.FindSet() then
             exit;
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            if not CustLedgerEntriesExist(AuditFileExportHeader) then
+                exit;
 
         XmlHelper.AddNewXmlNode('Customers', '');
         UpdateDataSourceInProgressDialog(ExportingCustomersTxt);
@@ -562,6 +677,9 @@ codeunit 5289 "Generate File SAF-T"
             "Phone No.", "Fax No.", "E-Mail", "Home Page", "Vendor Posting Group", "Currency Code", "Payment Terms Code");
         if not Vendor.FindSet() then
             exit;
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            if not VendorLedgerEntriesExist(AuditFileExportHeader) then
+                exit;
 
         XmlHelper.AddNewXmlNode('Suppliers', '');
         UpdateDataSourceInProgressDialog(ExportingVendorsTxt);
@@ -724,6 +842,9 @@ codeunit 5289 "Generate File SAF-T"
     begin
         if not DimensionValue.FindSet() then
             exit;
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            if not ExportedDimensionValuesExist() then
+                exit;
         UpdateDataSourceInProgressDialog(ExportingDimensionsTxt);
         UpdateProgressDialog(2, '');
 
@@ -750,6 +871,8 @@ codeunit 5289 "Generate File SAF-T"
     local procedure ExportMovementTypeTable()
     var
         CurrItemLedgerEntryType: Enum "Item Ledger Entry Type";
+        MovementType: Text;
+        ExportedMovementTypes: List of [Text];
     begin
         if Enum::"Item Ledger Entry Type".Ordinals().Count = 0 then
             exit;
@@ -758,10 +881,17 @@ codeunit 5289 "Generate File SAF-T"
 
         XmlHelper.AddNewXmlNode('MovementTypeTable', '');
         foreach CurrItemLedgerEntryType in Enum::"Item Ledger Entry Type".Ordinals() do begin
-            XmlHelper.AddNewXmlNode('MovementTypeTableEntry', '');
-            XmlHelper.AppendXmlNode('MovementType', Format(CurrItemLedgerEntryType.AsInteger()));
-            XmlHelper.AppendXmlNode('Description', Format(CurrItemLedgerEntryType));
-            XmlHelper.FinalizeXmlNode();
+            // The stock movements refer to the movement types by the same code
+            MovementType := Format(CurrItemLedgerEntryType.AsInteger());
+            if SAFTExportOptions.EnforceSchemaCompliance() then
+                MovementType := SAFTDataMgt.GetMovementEntryType(CurrItemLedgerEntryType);
+            if (MovementType <> '') and not ExportedMovementTypes.Contains(MovementType) then begin
+                ExportedMovementTypes.Add(MovementType);
+                XmlHelper.AddNewXmlNode('MovementTypeTableEntry', '');
+                XmlHelper.AppendXmlNode('MovementType', MovementType);
+                XmlHelper.AppendXmlNode('Description', Format(CurrItemLedgerEntryType));
+                XmlHelper.FinalizeXmlNode();
+            end;
         end;
         XmlHelper.FinalizeXmlNode();
     end;
@@ -775,68 +905,121 @@ codeunit 5289 "Generate File SAF-T"
         ProductNumberCode: Text;
         ValuationMethod: Text;
         IsService: Boolean;
+        ItemsExist: Boolean;
+        ResourcesExist: Boolean;
     begin
-        if not Item.FindSet() and not Resource.FindSet() then
+        Item.SetLoadFields(Type, "Item Category Code", Description, "Tariff No.", "Base Unit of Measure", "Costing Method", "VAT Prod. Posting Group");
+        Resource.SetLoadFields("Resource Group No.", Name, "Base Unit of Measure", "VAT Prod. Posting Group");
+        ItemsExist := Item.FindSet();
+        ResourcesExist := Resource.FindSet();
+        if not ItemsExist and not ResourcesExist then
             exit;
         UpdateDataSourceInProgressDialog(ExportingProductsTxt);
         UpdateProgressDialog(2, '');
 
         XmlHelper.AddNewXmlNode('Products', '');
 
-        Item.SetLoadFields(Type, "Item Category Code", Description, "Tariff No.", "Base Unit of Measure", "Costing Method", "VAT Prod. Posting Group");
-        repeat
-            IsService := (Item.Type = "Item Type"::Service) or (Item.Type = "Item Type"::"Non-Inventory");
-            if not IsService then
-                ValuationMethod := Format(Item."Costing Method");
-            Clear(Params);
-            Params.Add('IsService', Format(IsService));
-            XmlHelper.SetAdditionalParams(Params);
+        // Items and resources are only exported when they exist, otherwise an empty product without product code would be exported
+        if ItemsExist then
+            repeat
+                IsService := (Item.Type = "Item Type"::Service) or (Item.Type = "Item Type"::"Non-Inventory");
+                ValuationMethod := '';
+                if not IsService then
+                    ValuationMethod := Format(Item."Costing Method");
+                Clear(Params);
+                Params.Add('IsService', Format(IsService));
+                XmlHelper.SetAdditionalParams(Params);
 
-            ItemReference.SetRange("Item No.", Item."No.");
-            ItemReference.SetRange("Reference Type", ItemReference."Reference Type"::"Bar Code");
-            ItemReference.SetFilter("Reference No.", '<>%1', '');
-            if ItemReference.FindFirst() then;
-            ProductNumberCode := ItemReference."Reference No.";
+                ItemReference.SetRange("Item No.", Item."No.");
+                ItemReference.SetRange("Reference Type", ItemReference."Reference Type"::"Bar Code");
+                ItemReference.SetFilter("Reference No.", '<>%1', '');
+                ProductNumberCode := '';
+                if ItemReference.FindFirst() then
+                    ProductNumberCode := ItemReference."Reference No.";
 
-            XmlHelper.SetCurrentRec(Item);
-            XmlHelper.AddNewXmlNode('Product', '');
-            XmlHelper.AppendXmlNode('ProductCode', Item."No.");
-            XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-            XmlHelper.AppendXmlNode('ProductGroup', Item."Item Category Code");
-            XmlHelper.AppendXmlNode('Description', Item.Description);
-            XmlHelper.AppendXmlNode('ProductCommodityCode', Item."Tariff No.");
-            XmlHelper.AppendXmlNode('ProductNumberCode', ProductNumberCode);
-            XmlHelper.AppendXmlNode('ValuationMethod', SAFTDataMgt.GetSAFTCodeText(ValuationMethod));
-            XmlHelper.AppendXmlNode('UOMBase', SAFTDataMgt.GetSAFTCodeText(Item."Base Unit of Measure"));
-            XmlHelper.AddNewXmlNode('Tax', '');
-            XmlHelper.AppendXmlNode('TaxType', 'VAT');
-            XmlHelper.AppendXmlNode('TaxCode', SAFTDataMgt.GetSAFTCodeText(Item."VAT Prod. Posting Group"));
-            XmlHelper.FinalizeXmlNode();
-            XmlHelper.FinalizeXmlNode();
-        until Item.Next() = 0;
+                XmlHelper.SetCurrentRec(Item);
+                XmlHelper.AddNewXmlNode('Product', '');
+                XmlHelper.AppendXmlNode('ProductCode', Item."No.");
+                XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
+                XmlHelper.AppendXmlNode('ProductGroup', Item."Item Category Code");
+                XmlHelper.AppendXmlNode('Description', Item.Description);
+                XmlHelper.AppendXmlNode('ProductCommodityCode', Item."Tariff No.");
+                XmlHelper.AppendXmlNode('ProductNumberCode', ProductNumberCode);
+                XmlHelper.AppendXmlNode('ValuationMethod', SAFTDataMgt.GetSAFTCodeText(ValuationMethod));
+                XmlHelper.AppendXmlNode('UOMBase', SAFTDataMgt.GetSAFTCodeText(Item."Base Unit of Measure"));
+                ExportProductTax(Item."VAT Prod. Posting Group");
+                XmlHelper.FinalizeXmlNode();
+            until Item.Next() = 0;
 
-        Resource.SetLoadFields("Resource Group No.", Name, "Base Unit of Measure", "VAT Prod. Posting Group");
-        repeat
-            IsService := true;
-            Clear(Params);
-            Params.Add('IsService', Format(IsService));
-            XmlHelper.SetAdditionalParams(Params);
+        if ResourcesExist then
+            repeat
+                IsService := true;
+                Clear(Params);
+                Params.Add('IsService', Format(IsService));
+                XmlHelper.SetAdditionalParams(Params);
 
-            XmlHelper.SetCurrentRec(Resource);
-            XmlHelper.AddNewXmlNode('Product', '');
-            XmlHelper.AppendXmlNode('ProductCode', Resource."No.");
-            XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-            XmlHelper.AppendXmlNode('ProductGroup', Resource."Resource Group No.");
-            XmlHelper.AppendXmlNode('Description', Resource.Name);
-            XmlHelper.AppendXmlNode('UOMBase', SAFTDataMgt.GetSAFTCodeText(Resource."Base Unit of Measure"));
-            XmlHelper.AddNewXmlNode('Tax', '');
-            XmlHelper.AppendXmlNode('TaxType', 'VAT');
-            XmlHelper.AppendXmlNode('TaxCode', SAFTDataMgt.GetSAFTCodeText(Resource."VAT Prod. Posting Group"));
-            XmlHelper.FinalizeXmlNode();
-            XmlHelper.FinalizeXmlNode();
-        until Resource.Next() = 0;
+                XmlHelper.SetCurrentRec(Resource);
+                XmlHelper.AddNewXmlNode('Product', '');
+                XmlHelper.AppendXmlNode('ProductCode', Resource."No.");
+                XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
+                XmlHelper.AppendXmlNode('ProductGroup', Resource."Resource Group No.");
+                XmlHelper.AppendXmlNode('Description', Resource.Name);
+                XmlHelper.AppendXmlNode('UOMBase', SAFTDataMgt.GetSAFTCodeText(Resource."Base Unit of Measure"));
+                ExportProductTax(Resource."VAT Prod. Posting Group");
+                XmlHelper.FinalizeXmlNode();
+            until Resource.Next() = 0;
 
         XmlHelper.FinalizeXmlNode();
+    end;
+
+    local procedure GetLineProductCode(IsProduct: Boolean; No: Code[20]): Code[20]
+    begin
+        // Only items and resources are exported as products, so the product code of other lines would refer to no product
+        if IsProduct then
+            exit(No);
+        exit('');
+    end;
+
+    local procedure ExportProductTax(VATProdPostingGroup: Code[20])
+    var
+        TaxCode: Code[9];
+    begin
+        if SAFTExportOptions.EnforceSchemaCompliance() then begin
+            // The tax code must be a tax code of the tax table
+            foreach TaxCode in GetProductTaxCodes(VATProdPostingGroup) do
+                ExportProductTaxCode(TaxCode);
+            exit;
+        end;
+
+        ExportProductTaxCode(SAFTDataMgt.GetSAFTCodeText(VATProdPostingGroup));
+    end;
+
+    local procedure ExportProductTaxCode(TaxCode: Text)
+    begin
+        XmlHelper.AddNewXmlNode('Tax', '');
+        XmlHelper.AppendXmlNode('TaxType', 'VAT');
+        XmlHelper.AppendXmlNode('TaxCode', TaxCode);
+        XmlHelper.FinalizeXmlNode();
+    end;
+
+    local procedure GetProductTaxCodes(VATProdPostingGroup: Code[20]) TaxCodes: List of [Code[9]]
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        if VATProdPostingGroup = '' then
+            exit;
+        VATPostingSetup.SetLoadFields("Sales VAT Account", "Purchase VAT Account", "Sales Tax Code SAF-T", "Purchase Tax Code SAF-T");
+        VATPostingSetup.SetRange("VAT Prod. Posting Group", VATProdPostingGroup);
+        if VATPostingSetup.FindSet() then
+            repeat
+                // Same conditions as for the tax code details of the tax table
+                if (VATPostingSetup."Sales VAT Account" <> '') and (VATPostingSetup."Sales Tax Code SAF-T" <> '') then
+                    if not TaxCodes.Contains(VATPostingSetup."Sales Tax Code SAF-T") then
+                        TaxCodes.Add(VATPostingSetup."Sales Tax Code SAF-T");
+                if (VATPostingSetup."Purchase VAT Account" <> '') and (VATPostingSetup."Purchase Tax Code SAF-T" <> '') then
+                    if not TaxCodes.Contains(VATPostingSetup."Purchase Tax Code SAF-T") then
+                        TaxCodes.Add(VATPostingSetup."Purchase Tax Code SAF-T");
+            until VATPostingSetup.Next() = 0;
     end;
 
     local procedure ExportUOMTable()
@@ -897,6 +1080,10 @@ codeunit 5289 "Generate File SAF-T"
         TempItemLedgerEntryEnd.SetFilter(Quantity, '<>%1', 0);
         if TempItemLedgerEntryStart.IsEmpty() and TempItemLedgerEntryEnd.IsEmpty() then
             exit;
+        // Only positive stock is exported, and the PhysicalStock node must have at least one entry
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            if not PositiveStockExists(TempItemLedgerEntryStart, TempItemLedgerEntryEnd) then
+                exit;
 
         UpdateDataSourceInProgressDialog(ExportingPhysicalStockTxt);
         UpdateProgressDialog(2, '');
@@ -977,39 +1164,69 @@ codeunit 5289 "Generate File SAF-T"
         FAPostingGroup: Record "FA Posting Group";
         FALedgerEntry: Record "FA Ledger Entry";
         VendorNo: Code[20];
+        AssetsNodeAdded: Boolean;
     begin
         if not FixedAsset.FindSet() then
             exit;
         UpdateDataSourceInProgressDialog(ExportingAssetsTxt);
         UpdateProgressDialog(2, '');
 
-        XmlHelper.AddNewXmlNode('Assets', '');
+        // The Assets node must have at least one asset, so with schema compliance it is added together with the first exportable asset
+        AssetsNodeAdded := not SAFTExportOptions.EnforceSchemaCompliance();
+        if AssetsNodeAdded then
+            XmlHelper.AddNewXmlNode('Assets', '');
 
         repeat
-            FAPostingGroup.SetLoadFields("Acquisition Cost Account");
-            FAPostingGroup.Get(FixedAsset."FA Posting Group");
+            if IsFixedAssetExportable(FixedAsset, FAPostingGroup, FALedgerEntry) then begin
+                if not AssetsNodeAdded then begin
+                    XmlHelper.AddNewXmlNode('Assets', '');
+                    AssetsNodeAdded := true;
+                end;
+                VendorNo := SAFTDataMgt.GetFixedAssetAcquisitionVendorNo(FALedgerEntry);
 
-            SAFTDataMgt.GetFixedAssetAcquisitionLedgerEntry(FALedgerEntry, FixedAsset."No.");
-            VendorNo := SAFTDataMgt.GetFixedAssetAcquisitionVendorNo(FALedgerEntry);
+                XmlHelper.SetCurrentRec(FixedAsset);
+                XmlHelper.AddNewXmlNode('Asset', '');
+                XmlHelper.AppendXmlNode('AssetID', FixedAsset."No.");
+                XmlHelper.AppendXmlNode('AccountID', FAPostingGroup."Acquisition Cost Account");
+                XmlHelper.AppendXmlNode('Description', FixedAsset.Description);
 
-            XmlHelper.SetCurrentRec(FixedAsset);
-            XmlHelper.AddNewXmlNode('Asset', '');
-            XmlHelper.AppendXmlNode('AssetID', FixedAsset."No.");
-            XmlHelper.AppendXmlNode('AccountID', FAPostingGroup."Acquisition Cost Account");
-            XmlHelper.AppendXmlNode('Description', FixedAsset.Description);
+                ExportAssetSupplier(VendorNo);
 
-            ExportAssetSupplier(VendorNo);
+                XmlHelper.SetCurrentRec(FALedgerEntry);
+                XmlHelper.AppendXmlNode('PurchaseOrderDate', FormatDate(FALedgerEntry."Document Date"));
+                XmlHelper.AppendXmlNode('DateOfAcquisition', FormatDate(FALedgerEntry."Posting Date"));
+                XmlHelper.AppendXmlNode('StartUpDate', FormatDate(FALedgerEntry."Depreciation Starting Date"));
 
-            XmlHelper.SetCurrentRec(FALedgerEntry);
-            XmlHelper.AppendXmlNode('PurchaseOrderDate', FormatDate(FALedgerEntry."Document Date"));
-            XmlHelper.AppendXmlNode('DateOfAcquisition', FormatDate(FALedgerEntry."Posting Date"));
-            XmlHelper.AppendXmlNode('StartUpDate', FormatDate(FALedgerEntry."Depreciation Starting Date"));
+                ExportAssetValuations(FixedAsset, AuditFileExportHeader);
 
-            ExportAssetValuations(FixedAsset, AuditFileExportHeader);
-
-            XmlHelper.FinalizeXmlNode();
+                XmlHelper.FinalizeXmlNode();
+            end;
         until FixedAsset.Next() = 0;
-        XmlHelper.FinalizeXmlNode();
+        if AssetsNodeAdded then
+            XmlHelper.FinalizeXmlNode();
+    end;
+
+    local procedure IsFixedAssetExportable(var FixedAsset: Record "Fixed Asset"; var FAPostingGroup: Record "FA Posting Group"; var FALedgerEntry: Record "FA Ledger Entry"): Boolean
+    var
+        FADepreciationBook: Record "FA Depreciation Book";
+    begin
+        // Loads the posting group and the acquisition ledger entry that are exported for the asset
+        FAPostingGroup.SetLoadFields("Acquisition Cost Account");
+        if not SAFTExportOptions.EnforceSchemaCompliance() then begin
+            FAPostingGroup.Get(FixedAsset."FA Posting Group");
+            SAFTDataMgt.GetFixedAssetAcquisitionLedgerEntry(FALedgerEntry, FixedAsset."No.");
+            exit(true);
+        end;
+
+        // The date of acquisition and the valuations are mandatory for an asset
+        if not FAPostingGroup.Get(FixedAsset."FA Posting Group") then
+            exit(false);
+        FADepreciationBook.SetRange("FA No.", FixedAsset."No.");
+        if FADepreciationBook.IsEmpty() then
+            exit(false);
+        Clear(FALedgerEntry);
+        SAFTDataMgt.GetFixedAssetAcquisitionLedgerEntry(FALedgerEntry, FixedAsset."No.");
+        exit(FALedgerEntry."Posting Date" <> 0D);
     end;
 
     local procedure ExportAssetSupplier(VendorNo: Code[20])
@@ -1018,6 +1235,8 @@ codeunit 5289 "Generate File SAF-T"
     begin
         Vendor.SetLoadFields(Name, "Name 2", Address, "Address 2", City, "Post Code", "Country/Region Code");
         if not Vendor.Get(VendorNo) then
+            exit;
+        if IsAddressIncomplete(CombineWithSpace(Vendor.Address, Vendor."Address 2"), Vendor.City) then
             exit;
 
         XmlHelper.SetCurrentRec(Vendor);
@@ -1050,8 +1269,11 @@ codeunit 5289 "Generate File SAF-T"
 
         XmlHelper.AddNewXmlNode('Valuations', '');
         repeat
+            FALedgerEntry.Reset();
             FALedgerEntry.SetRange("FA No.", FADepreciationBook."FA No.");
+            FALedgerEntry.SetRange("Depreciation Book Code", FADepreciationBook."Depreciation Book Code");
 
+            // The acquisition costs are the purchases of the asset
             FALedgerEntry.SetRange("FA Posting Type", "FA Ledger Entry FA Posting Type"::"Acquisition Cost");
             FALedgerEntry.SetRange("Gen. Posting Type", "General Posting Type"::Purchase);
             FALedgerEntry.SetFilter("Posting Date", '<%1', AuditFileExportHeader."Starting Date");
@@ -1062,6 +1284,16 @@ codeunit 5289 "Generate File SAF-T"
             FALedgerEntry.SetFilter("Posting Date", '<=%1', AuditFileExportHeader."Ending Date");
             FALedgerEntry.CalcSums("Amount (LCY)");
             AcquisitionCostEnd := FALedgerEntry."Amount (LCY)";
+
+            FALedgerEntry.SetRange("FA Posting Type");
+            FALedgerEntry.SetRange("Posting Date");
+            FALedgerEntry.SetFilter("Amount (LCY)", '>%1', 0);
+            FALedgerEntry.CalcSums("Amount (LCY)");
+            InvestmentSupport := FALedgerEntry."Amount (LCY)";
+            FALedgerEntry.SetRange("Amount (LCY)");
+
+            // Disposals, depreciations, appreciations and book values include the entries of all general posting types
+            FALedgerEntry.SetRange("Gen. Posting Type");
 
             FALedgerEntry.SetRange("FA Posting Type", "FA Ledger Entry FA Posting Type"::"Proceeds on Disposal");
             FALedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", AuditFileExportHeader."Ending Date");
@@ -1074,7 +1306,7 @@ codeunit 5289 "Generate File SAF-T"
             DepreciationForPeriod := FALedgerEntry."Amount (LCY)";
 
             FALedgerEntry.SetRange("FA Posting Type", "FA Ledger Entry FA Posting Type"::Depreciation);
-            FALedgerEntry.SetRange("Posting Date");
+            FALedgerEntry.SetFilter("Posting Date", '<=%1', AuditFileExportHeader."Ending Date");
             FALedgerEntry.CalcSums("Amount (LCY)");
             AccumulatedDepreciation := FALedgerEntry."Amount (LCY)";
 
@@ -1084,20 +1316,14 @@ codeunit 5289 "Generate File SAF-T"
             AppreciationForPeriod := FALedgerEntry."Amount (LCY)";
 
             FALedgerEntry.SetRange("FA Posting Type");
+            FALedgerEntry.SetRange("Part of Book Value", true);
             FALedgerEntry.SetFilter("Posting Date", '<%1', AuditFileExportHeader."Starting Date");
             FALedgerEntry.CalcSums("Amount (LCY)");
             BookValueBegin := FALedgerEntry."Amount (LCY)";
 
-            FALedgerEntry.SetRange("FA Posting Type");
             FALedgerEntry.SetFilter("Posting Date", '<=%1', AuditFileExportHeader."Ending Date");
             FALedgerEntry.CalcSums("Amount (LCY)");
             BookValueEnd := FALedgerEntry."Amount (LCY)";
-
-            FALedgerEntry.SetRange("FA Posting Type");
-            FALedgerEntry.SetRange("Posting Date");
-            FALedgerEntry.SetFilter("Amount (LCY)", '>%1', 0);
-            FALedgerEntry.CalcSums("Amount (LCY)");
-            InvestmentSupport := FALedgerEntry."Amount (LCY)";
 
             DepreciationPercentage := 0;
             if (FADepreciationBook."Depreciation Method" = "FA Depreciation Method"::"Straight-Line") and
@@ -1137,10 +1363,14 @@ codeunit 5289 "Generate File SAF-T"
         SourceCodeFilter: Text;
         TotalCount: Integer;
         NumberOfEntries: Integer;
+        JournalExported: Boolean;
     begin
         GLEntry.SetRange("Posting Date", AuditFileExportLine."Starting Date", AuditFileExportLine."Ending Date");
-        if GLEntry.IsEmpty() then
+        if GLEntry.IsEmpty() then begin
+            if SAFTExportOptions.ExportMandatorySectionsInEachFile() then
+                ExportEmptyGeneralLedgerEntries();
             exit;
+        end;
 
         UpdateDataSourceInProgressDialog(ExportingGLEntriesTxt);
         TotalCount := GLEntry.Count();
@@ -1168,13 +1398,17 @@ codeunit 5289 "Generate File SAF-T"
                     SourceCodeSAFT.Description := MappingHelperSAFT.GetAssortedSourceCodeSAFTDescr();
                 end;
 
-                ExportGLEntriesBySourceCode(SourceCodeSAFT, SourceCodeFilter, AuditFileExportHeader, AuditFileExportLine, NumberOfEntries, TotalCount);
+                if ExportGLEntriesBySourceCode(SourceCodeSAFT, SourceCodeFilter, AuditFileExportHeader, AuditFileExportLine, NumberOfEntries, TotalCount) then
+                    JournalExported := true;
             until SourceCodeSAFT.Next() = 0;
+
+        if (not JournalExported) and SAFTExportOptions.ExportMandatorySectionsInEachFile() then
+            ExportEmptyJournal();
 
         XmlHelper.FinalizeXmlNode();
     end;
 
-    local procedure ExportGLEntriesBySourceCode(SourceCodeSAFT: Record "Source Code SAF-T"; SourceCodeFilter: Text; var AuditFileExportHeader: Record "Audit File Export Header"; AuditFileExportLine: Record "Audit File Export Line"; var NumberOfEntries: Integer; TotalCount: Integer)
+    local procedure ExportGLEntriesBySourceCode(SourceCodeSAFT: Record "Source Code SAF-T"; SourceCodeFilter: Text; var AuditFileExportHeader: Record "Audit File Export Header"; AuditFileExportLine: Record "Audit File Export Line"; var NumberOfEntries: Integer; TotalCount: Integer) JournalExported: Boolean
     var
         GLEntry: Record "G/L Entry";
         GLEntrySAFT: Query "G/L Entry SAF-T";
@@ -1194,10 +1428,11 @@ codeunit 5289 "Generate File SAF-T"
         if not GLEntriesExist then
             exit;
 
+        JournalExported := true;
         XmlHelper.AddNewXmlNode('Journal', '');
         XmlHelper.AppendXmlNode('JournalID', SourceCodeSAFT.Code);
         XmlHelper.AppendXmlNode('Description', SourceCodeSAFT.Description);
-        XmlHelper.AppendXmlNode('Type', SourceCodeSAFT.Code);
+        XmlHelper.AppendXmlNode('Type', SAFTExportOptions.GetJournalType(SourceCodeSAFT.Code));
 
         repeat
             NumberOfEntries += 1;
@@ -1248,6 +1483,8 @@ codeunit 5289 "Generate File SAF-T"
             SystemEntryDate := DT2Date(GLEntry."Last Modified DateTime");
         XmlHelper.AppendXmlNode('SystemEntryDate', FormatDate(SystemEntryDate));
         XmlHelper.AppendXmlNode('GLPostingDate', FormatDate(GLEntry."Posting Date"));
+        if SAFTExportOptions.ExportSystemID() then
+            XmlHelper.AppendXmlNode('SystemID', Format(GLEntry."Transaction No."));
     end;
 
     local procedure ExportGLEntryLine(var GLEntry: Record "G/L Entry"; CurrencyCode: Code[10]; ExchangeRate: Decimal)
@@ -1264,8 +1501,9 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AddNewXmlNode('Line', '');
         XmlHelper.AppendXmlNode('RecordID', Format(GLEntry."Entry No."));
         XmlHelper.AppendXmlNode('AccountID', GLEntry."G/L Account No.");
+        SAFTDataMgt.GetAmountInfoFromGLEntry(AmountXMLNode, Amount, GLEntry);
         CopyDimeSetIDToDimIDBuffer(TempDimIDBuffer, GLEntry."Dimension Set ID");
-        ExportAnalysisInfo(TempDimIDBuffer);
+        ExportAnalysisInfo(TempDimIDBuffer, Amount);
         if GLEntry."VAT Reporting Date" <> GLEntry."Document Date" then
             XmlHelper.AppendXmlNode('ValueDate', FormatDate(GLEntry."VAT Reporting Date"));
         XmlHelper.AppendXmlNode('SourceDocumentID', GLEntry."Document No.");
@@ -1288,12 +1526,11 @@ codeunit 5289 "Generate File SAF-T"
                 end;
         end;
         XmlHelper.AppendXmlNode('Description', GetGLEntryDescription(GLEntry));
-        SAFTDataMgt.GetAmountInfoFromGLEntry(AmountXMLNode, Amount, GLEntry);
         ExportAmountWithCurrencyInfo(AmountXMLNode, GLEntry."G/L Account No.", CurrencyCode, ExchangeRate, Amount);
         if (GLEntry."VAT Bus. Posting Group" <> '') or (GLEntry."VAT Prod. Posting Group" <> '') then begin
             GLEntryVATEntryLink.SetRange("G/L Entry No.", GLEntry."Entry No.");
             if GLEntryVATEntryLink.FindFirst() then begin
-                VATEntry.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group", Base, Amount);
+                VATEntry.SetLoadFields(Type, "VAT Bus. Posting Group", "VAT Prod. Posting Group", Base, Amount, "Non-Deductible VAT Amount");
                 VATEntry.Get(GLEntryVATEntryLink."VAT Entry No.");
                 ExportTaxInformation(VATEntry, TaxInformationTxt);
             end;
@@ -1342,17 +1579,62 @@ codeunit 5289 "Generate File SAF-T"
         OnBeforeExportVATEntryAmountInfo(XmlHelper, VATEntry, IsHandled);
         if not IsHandled then
             ExportAmountInfo('TaxAmount', Abs(VATEntry.Amount));
+        if (TaxInformationTagName = TaxInformationTxt) and SAFTExportOptions.ExportDeductibles() then
+            ExportDeductibles(VATEntry);
+        XmlHelper.FinalizeXmlNode();
+    end;
+
+    local procedure ExportDeductibles(var VATEntry: Record "VAT Entry")
+    begin
+        if VATEntry."Non-Deductible VAT Amount" = 0 then
+            exit;
+
+        XmlHelper.AddNewXmlNode('Deductibles', '');
+        XmlHelper.AppendXmlNode('NonDeductibleAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(Abs(VATEntry."Non-Deductible VAT Amount")));
+        XmlHelper.AppendXmlNode('DeductibleAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(Abs(VATEntry.Amount)));
         XmlHelper.FinalizeXmlNode();
     end;
 
     local procedure ExportTaxInformation(TaxCode: Code[9]; StandardTaxCode: Code[20]; VATPercentage: Decimal; TaxBase: Decimal; TaxAmount: Decimal)
+    begin
+        ExportTaxInformation(TaxInformationTxt, TaxCode, StandardTaxCode, VATPercentage, TaxBase, TaxAmount);
+    end;
+
+    local procedure ExportTaxInformation(TaxCode: Code[9]; StandardTaxCode: Code[20]; VATPercentage: Decimal; TaxBase: Decimal; TaxAmount: Decimal; CurrencyCode: Code[10]; ExchangeRate: Decimal)
+    var
+        Params: Dictionary of [Text, Text];
+    begin
+        // Without the currency information the amounts are exported as they are, see ExportTaxInformation without currency code
+        if (CurrencyCode = '') or not SAFTExportOptions.ExportCurrencyInfoForLCYAmounts() then begin
+            ExportTaxInformation(TaxCode, StandardTaxCode, VATPercentage, TaxBase, TaxAmount);
+            exit;
+        end;
+
+        Params.Add('StandardTaxCode', StandardTaxCode);
+        XmlHelper.SetAdditionalParams(Params);
+
+        XmlHelper.AddNewXmlNode(TaxInformationTxt, '');
+        XmlHelper.AppendXmlNode('TaxType', TaxTypeVATTxt);
+        XmlHelper.AppendXmlNode('TaxCode', Format(TaxCode));
+        XmlHelper.AppendXmlNode('TaxPercentage', FormatAmount(VATPercentage));
+        XmlHelper.AppendXmlNode('TaxBase', FormatAmount(Abs(TaxBase * ExchangeRate)));
+        XmlHelper.AddNewXmlNode('TaxAmount', '');
+        XmlHelper.AppendXmlNode('Amount', SAFTDataMgt.GetSAFTMonetaryDecimal(Abs(TaxAmount * ExchangeRate)));
+        XmlHelper.AppendXmlNode('CurrencyCode', SAFTDataMgt.GetISOCurrencyCode(CurrencyCode));
+        XmlHelper.AppendXmlNode('CurrencyAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(Abs(TaxAmount)));
+        XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(ExchangeRate));
+        XmlHelper.FinalizeXmlNode();
+        XmlHelper.FinalizeXmlNode();
+    end;
+
+    local procedure ExportTaxInformation(TaxInformationTagName: Text; TaxCode: Code[9]; StandardTaxCode: Code[20]; VATPercentage: Decimal; TaxBase: Decimal; TaxAmount: Decimal)
     var
         Params: Dictionary of [Text, Text];
     begin
         Params.Add('StandardTaxCode', StandardTaxCode);
         XmlHelper.SetAdditionalParams(Params);
 
-        XmlHelper.AddNewXmlNode(TaxInformationTxt, '');
+        XmlHelper.AddNewXmlNode(TaxInformationTagName, '');
         XmlHelper.AppendXmlNode('TaxType', TaxTypeVATTxt);
         XmlHelper.AppendXmlNode('TaxCode', Format(TaxCode));
         XmlHelper.AppendXmlNode('TaxPercentage', FormatAmount(VATPercentage));
@@ -1361,11 +1643,74 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.FinalizeXmlNode();
     end;
 
+    local procedure AddTaxBaseWithoutVATEntries(var TaxBases: Dictionary of [Text, Decimal]; var TaxAmounts: Dictionary of [Text, Decimal]; var TaxPercentages: Dictionary of [Text, Decimal]; var StandardTaxCodes: Dictionary of [Text, Text]; VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]; IsSales: Boolean; TaxBase: Decimal; TaxAmount: Decimal; VATPercentage: Decimal)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        TaxCode: Text;
+        StandardTaxCode: Text;
+    begin
+        // A missing VAT posting setup is reported by the data check of the SAF-T modification
+        VATPostingSetup.SetLoadFields(
+            "Sales Tax Code SAF-T", "Sale VAT Reporting Code", "Purchase Tax Code SAF-T", "Purch. VAT Reporting Code", "VAT Calculation Type", "VAT %");
+        if not VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
+            exit;
+
+        if IsSales then begin
+            TaxCode := VATPostingSetup."Sales Tax Code SAF-T";
+            StandardTaxCode := VATPostingSetup."Sale VAT Reporting Code";
+        end else begin
+            TaxCode := VATPostingSetup."Purchase Tax Code SAF-T";
+            StandardTaxCode := VATPostingSetup."Purch. VAT Reporting Code";
+            // Purchase lines with reverse charge VAT have no VAT amount and no VAT percentage, but the VAT is posted with the VAT percentage of the setup
+            if VATPostingSetup."VAT Calculation Type" = VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT" then begin
+                VATPercentage := VATPostingSetup."VAT %";
+                TaxAmount := TaxBase * VATPercentage / 100;
+            end;
+        end;
+
+        if TaxBases.ContainsKey(TaxCode) then begin
+            TaxBases.Set(TaxCode, TaxBases.Get(TaxCode) + TaxBase);
+            TaxAmounts.Set(TaxCode, TaxAmounts.Get(TaxCode) + TaxAmount);
+        end else begin
+            TaxBases.Add(TaxCode, TaxBase);
+            TaxAmounts.Add(TaxCode, TaxAmount);
+            TaxPercentages.Add(TaxCode, VATPercentage);
+            StandardTaxCodes.Add(TaxCode, StandardTaxCode);
+        end;
+    end;
+
+    local procedure ExportTaxInfoTotalsWithoutVATEntries(var TaxBases: Dictionary of [Text, Decimal]; var TaxAmounts: Dictionary of [Text, Decimal]; var TaxPercentages: Dictionary of [Text, Decimal]; var StandardTaxCodes: Dictionary of [Text, Text])
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        TaxCode: Text;
+    begin
+        // The VAT is posted with the amount rounding precision of the local currency
+        GeneralLedgerSetup.SetLoadFields("Amount Rounding Precision");
+        GeneralLedgerSetup.Get();
+        foreach TaxCode in TaxBases.Keys() do
+            ExportTaxInformation(
+                TaxInformationTotalsTxt, CopyStr(TaxCode, 1, 9), CopyStr(StandardTaxCodes.Get(TaxCode), 1, 20),
+                TaxPercentages.Get(TaxCode), TaxBases.Get(TaxCode), Round(TaxAmounts.Get(TaxCode), GeneralLedgerSetup."Amount Rounding Precision"));
+    end;
+
     local procedure ExportAmountInfo(ParentNodeName: Text; Amount: Decimal)
     begin
         XmlHelper.AddNewXmlNode(ParentNodeName, '');
         XmlHelper.AppendXmlNode('Amount', SAFTDataMgt.GetSAFTMonetaryDecimal(Amount));
+        ExportLCYCurrencyInfo(Amount);
         XmlHelper.FinalizeXmlNode();
+    end;
+
+    local procedure ExportLCYCurrencyInfo(Amount: Decimal)
+    begin
+        if not SAFTExportOptions.ExportCurrencyInfoForLCYAmounts() then
+            exit;
+
+        if LCYISOCode = '' then
+            LCYISOCode := SAFTDataMgt.GetISOCurrencyCode('');
+        XmlHelper.AppendXmlNode('CurrencyCode', LCYISOCode);
+        XmlHelper.AppendXmlNode('CurrencyAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(Amount));
+        XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(1));
     end;
 
     local procedure ExportAmountWithCurrencyInfo(ParentNodeName: Text; GLAccNo: Code[20]; CurrencyCode: Code[10]; ExchangeRate: Decimal; Amount: Decimal)
@@ -1384,19 +1729,24 @@ codeunit 5289 "Generate File SAF-T"
 
         XmlHelper.AddNewXmlNode(ParentNodeName, '');
         XmlHelper.AppendXmlNode('Amount', SAFTDataMgt.GetSAFTMonetaryDecimal(Amount));
-        XmlHelper.AppendXmlNode('CurrencyCode', CurrencyCode);
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            XmlHelper.AppendXmlNode('CurrencyCode', SAFTDataMgt.GetISOCurrencyCode(CurrencyCode))
+        else
+            XmlHelper.AppendXmlNode('CurrencyCode', CurrencyCode);
         XmlHelper.AppendXmlNode('CurrencyAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(Amount / ExchangeRate));
         XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(ExchangeRate));
         XmlHelper.FinalizeXmlNode();
     end;
 
-    local procedure ExportAnalysisInfo(var TempDimIDBuffer: Record "Dimension ID Buffer" temporary)
+    local procedure ExportAnalysisInfo(var TempDimIDBuffer: Record "Dimension ID Buffer" temporary; Amount: Decimal)
     begin
         if TempDimIDBuffer.FindSet() then
             repeat
                 XmlHelper.AddNewXmlNode('Analysis', '');
                 XmlHelper.AppendXmlNode('AnalysisType', TempDimIDBuffer."Dimension Code");
                 XmlHelper.AppendXmlNode('AnalysisID', TempDimIDBuffer."Dimension Value");
+                if SAFTExportOptions.ExportAnalysisAmount() then
+                    ExportAmountInfo('AnalysisAmount', Amount);
                 XmlHelper.FinalizeXmlNode();
             until TempDimIDBuffer.Next() = 0;
     end;
@@ -1494,6 +1844,10 @@ codeunit 5289 "Generate File SAF-T"
         ShipFromInfoEmpty: Boolean;
         ShipFromAddressEmpty: Boolean;
         ShipToAddressEmpty: Boolean;
+        TaxBases: Dictionary of [Text, Decimal];
+        TaxAmounts: Dictionary of [Text, Decimal];
+        TaxPercentages: Dictionary of [Text, Decimal];
+        StandardTaxCodes: Dictionary of [Text, Text];
     begin
         if SalesInvoiceHeader."No." = '' then
             exit;
@@ -1503,9 +1857,9 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('InvoiceNo', SalesInvoiceHeader."No.");
         XmlHelper.AddNewXmlNode('CustomerInfo', '');
         XmlHelper.AppendXmlNode('CustomerID', SalesInvoiceHeader."Bill-to Customer No.");
-        ExportAddress(
-            BillingAddressTxt, CombineWithSpace(SalesInvoiceHeader."Bill-to Address", SalesInvoiceHeader."Bill-to Address 2"),
-            SalesInvoiceHeader."Bill-to City", SalesInvoiceHeader."Bill-to Post Code", SalesInvoiceHeader."Bill-to Country/Region Code", BillingAddressTxt);
+        ExportCustomerBillingAddress(
+            SalesInvoiceHeader."Bill-to Customer No.", CombineWithSpace(SalesInvoiceHeader."Bill-to Address", SalesInvoiceHeader."Bill-to Address 2"),
+            SalesInvoiceHeader."Bill-to City", SalesInvoiceHeader."Bill-to Post Code", SalesInvoiceHeader."Bill-to Country/Region Code");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.AppendXmlNode('AccountID', GetReceivablesAccount(SalesInvoiceHeader."Customer Posting Group"));
@@ -1517,7 +1871,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (SalesInvoiceHeader."Ship-to Address" = '') and (SalesInvoiceHeader."Ship-to Address 2" = '') and (SalesInvoiceHeader."Ship-to City" = '') and
             (SalesInvoiceHeader."Ship-to Post Code" = '') and (SalesInvoiceHeader."Ship-to Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(SalesInvoiceHeader."Ship-to Address", SalesInvoiceHeader."Ship-to Address 2"), SalesInvoiceHeader."Ship-to City") then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(SalesInvoiceHeader."Ship-to Address", SalesInvoiceHeader."Ship-to Address 2"),
@@ -1529,8 +1883,11 @@ codeunit 5289 "Generate File SAF-T"
         if Location.Get(SalesInvoiceHeader."Location Code") then;
         ShipFromInfoEmpty := (SalesInvoiceHeader."Package Tracking No." = '') and (SalesInvoiceHeader."Location Code" = '');
         ShipFromAddressEmpty :=
-            (Location.Address = '') and (Location."Address 2" = '') and (Location.City = '') and (Location."Post Code" = '') and (Location."Country/Region Code" = '');
-        if not ShipFromInfoEmpty or not ShipFromAddressEmpty then begin
+            (Location.Address = '') and (Location."Address 2" = '') and (Location.City = '') and (Location."Post Code" = '') and (Location."Country/Region Code" = '') or
+            IsAddressIncomplete(CombineWithSpace(Location.Address, Location."Address 2"), Location.City);
+        if (not ShipFromInfoEmpty or not ShipFromAddressEmpty) and
+           not (ShipFromAddressEmpty and SAFTExportOptions.SkipShippingPointWithoutAddress())
+        then begin
             XmlHelper.AddNewXmlNode('ShipFrom', '');
             XmlHelper.AppendXmlNode('DeliveryID', SalesInvoiceHeader."Package Tracking No.");
             XmlHelper.AppendXmlNode('WarehouseID', SalesInvoiceHeader."Location Code");
@@ -1557,13 +1914,17 @@ codeunit 5289 "Generate File SAF-T"
             ExchangeRate := 1;
 
         XmlHelper.AppendXmlNode('BatchID', Format(CustLedgerEntry."Transaction No."));
-        XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(CustLedgerEntry));
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date", CustLedgerEntry."Transaction No."))
+        else
+            XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(CustLedgerEntry));
 
         AppliedCreditMemoNos := SAFTDataMgt.GetAppliedSalesDocuments(CustLedgerEntry."Entry No.", "Gen. Journal Document Type"::"Credit Memo");
 
         SalesInvoiceLine.SetLoadFields(
             Type, "Dimension Set ID", "No.", Description, Quantity, "Unit of Measure Code", "Qty. per Unit of Measure", "Unit Price",
-            "VAT Bus. Posting Group", "VAT Prod. Posting Group", "VAT %", "VAT Base Amount", Amount, "Amount Including VAT");
+            "VAT Bus. Posting Group", "VAT Prod. Posting Group", "VAT %", "VAT Base Amount", Amount, "Amount Including VAT",
+            "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "Posting Group");
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
         if SalesInvoiceLine.FindSet() then
             repeat
@@ -1576,12 +1937,24 @@ codeunit 5289 "Generate File SAF-T"
         VATEntry.SetRange("Document Type", "Gen. Journal Document Type"::Invoice);
         VATEntry.SetRange("Document No.", SalesInvoiceHeader."No.");
         VATEntry.SetRange("Posting Date", SalesInvoiceHeader."Posting Date");
+        SalesInvoiceHeader.CalcFields(Amount, "Amount Including VAT");
         if VATEntry.FindSet() then
             repeat
                 ExportTaxInformation(VATEntry, TaxInformationTotalsTxt);
-            until VATEntry.Next() = 0;
+            until VATEntry.Next() = 0
+        else
+            if SAFTExportOptions.ExportTaxInfoTotalsWithoutVATEntries() then begin
+                // The tax base and the tax amount of each tax code are the sums of the lines with this tax code
+                SalesInvoiceLine.SetFilter(Type, '<>%1', "Sales Line Type"::" ");
+                if SalesInvoiceLine.FindSet() then
+                    repeat
+                        AddTaxBaseWithoutVATEntries(
+                            TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes, SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group", true,
+                            SalesInvoiceLine."VAT Base Amount" * ExchangeRate, (SalesInvoiceLine."Amount Including VAT" - SalesInvoiceLine.Amount) * ExchangeRate, SalesInvoiceLine."VAT %");
+                    until SalesInvoiceLine.Next() = 0;
+                ExportTaxInfoTotalsWithoutVATEntries(TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes);
+            end;
 
-        SalesInvoiceHeader.CalcFields(Amount, "Amount Including VAT");
         XmlHelper.AppendXmlNode('NetTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesInvoiceHeader.Amount));
         XmlHelper.AppendXmlNode('GrossTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesInvoiceHeader."Amount Including VAT"));
         XmlHelper.FinalizeXmlNode();
@@ -1594,7 +1967,6 @@ codeunit 5289 "Generate File SAF-T"
         TempDimIDBuffer: Record "Dimension ID Buffer" temporary;
         VATPostingSetup: Record "VAT Posting Setup";
         Params: Dictionary of [Text, Text];
-        CreditMemoNo: Code[20];
         IsService: Boolean;
     begin
         if SalesInvoiceLine.Type = "Sales Line Type"::" " then      // skip comment lines
@@ -1603,8 +1975,10 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.SetCurrentRec(SalesInvoiceLine);
         XmlHelper.AddNewXmlNode('Line', '');
         XmlHelper.AppendXmlNode('LineNumber', Format(SalesInvoiceLine."Line No."));
+        if SAFTExportOptions.ExportInvoiceLineAccountID() then
+            XmlHelper.AppendXmlNode('AccountID', SAFTDataMgt.GetSalesInvoiceLineAccount(SalesInvoiceLine, SalesInvoiceHeader."Posting Date"));
         CopyDimeSetIDToDimIDBuffer(TempDimIDBuffer, SalesInvoiceLine."Dimension Set ID");
-        ExportAnalysisInfo(TempDimIDBuffer);
+        ExportAnalysisInfo(TempDimIDBuffer, SalesInvoiceLine.Amount * ExchangeRate);
 
         if SalesInvoiceHeader."Order No." <> '' then begin
             XmlHelper.AddNewXmlNode('OrderReferences', '');
@@ -1617,7 +1991,7 @@ codeunit 5289 "Generate File SAF-T"
         Params.Add('IsService', Format(IsService));
         XmlHelper.SetAdditionalParams(Params);
         XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-        XmlHelper.AppendXmlNode('ProductCode', SalesInvoiceLine."No.");
+        XmlHelper.AppendXmlNode('ProductCode', GetLineProductCode(SalesInvoiceLine.Type in [SalesInvoiceLine.Type::Item, SalesInvoiceLine.Type::Resource], SalesInvoiceLine."No."));
         XmlHelper.AppendXmlNode('ProductDescription', SalesInvoiceLine.Description);
         XmlHelper.AppendXmlNode('Quantity', FormatAmount(SalesInvoiceLine.Quantity));
         XmlHelper.AppendXmlNode('InvoiceUOM', SAFTDataMgt.GetSAFTCodeText(SalesInvoiceLine."Unit of Measure Code"));
@@ -1626,15 +2000,7 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('UnitPrice', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesInvoiceLine."Unit Price"));
         XmlHelper.AppendXmlNode('InvoiceDate', FormatDate(SalesInvoiceHeader."Document Date"));
 
-        if AppliedCreditMemoNos.Count > 0 then begin
-            XmlHelper.AddNewXmlNode('References', '');
-            foreach CreditMemoNo in AppliedCreditMemoNos do begin
-                XmlHelper.AddNewXmlNode('CreditNote', '');
-                XmlHelper.AppendXmlNode('Reference', CreditMemoNo);
-                XmlHelper.FinalizeXmlNode();
-            end;
-            XmlHelper.FinalizeXmlNode();
-        end;
+        ExportCreditNoteReferences(AppliedCreditMemoNos);
 
         XmlHelper.AppendXmlNode('Description', SalesInvoiceLine.Description);
 
@@ -1644,16 +2010,18 @@ codeunit 5289 "Generate File SAF-T"
             XmlHelper.AppendXmlNode('CurrencyCode', SAFTDataMgt.GetISOCurrencyCode(SalesInvoiceHeader."Currency Code"));
             XmlHelper.AppendXmlNode('CurrencyAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesInvoiceLine.Amount));
             XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(ExchangeRate));
-        end;
+        end else
+            ExportLCYCurrencyInfo(SalesInvoiceLine.Amount * ExchangeRate);
         XmlHelper.FinalizeXmlNode();
 
-        XmlHelper.AppendXmlNode('DebitCreditIndicator', SAFTDataMgt.GetDebitCreditIndicator(SalesInvoiceLine.Amount));
+        XmlHelper.AppendXmlNode('DebitCreditIndicator', GetDebitCreditIndicator(SalesInvoiceLine.Amount));
 
         VATPostingSetup.SetLoadFields("Sales Tax Code SAF-T", "Sale VAT Reporting Code");
         if VATPostingSetup.Get(SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group") then
             ExportTaxInformation(
                 VATPostingSetup."Sales Tax Code SAF-T", VATPostingSetup."Sale VAT Reporting Code", SalesInvoiceLine."VAT %",
-                SalesInvoiceLine."VAT Base Amount", SalesInvoiceLine."Amount Including VAT" - SalesInvoiceLine.Amount);
+                SalesInvoiceLine."VAT Base Amount", SalesInvoiceLine."Amount Including VAT" - SalesInvoiceLine.Amount,
+                SalesInvoiceHeader."Currency Code", ExchangeRate);
 
         XmlHelper.FinalizeXmlNode();
     end;
@@ -1665,6 +2033,10 @@ codeunit 5289 "Generate File SAF-T"
         VATEntry: Record "VAT Entry";
         ExchangeRate: Decimal;
         ShipToAddressEmpty: Boolean;
+        TaxBases: Dictionary of [Text, Decimal];
+        TaxAmounts: Dictionary of [Text, Decimal];
+        TaxPercentages: Dictionary of [Text, Decimal];
+        StandardTaxCodes: Dictionary of [Text, Text];
     begin
         if SalesCrMemoHeader."No." = '' then
             exit;
@@ -1674,9 +2046,9 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('InvoiceNo', SalesCrMemoHeader."No.");
         XmlHelper.AddNewXmlNode('CustomerInfo', '');
         XmlHelper.AppendXmlNode('CustomerID', SalesCrMemoHeader."Bill-to Customer No.");
-        ExportAddress(
-            BillingAddressTxt, CombineWithSpace(SalesCrMemoHeader."Bill-to Address", SalesCrMemoHeader."Bill-to Address 2"),
-            SalesCrMemoHeader."Bill-to City", SalesCrMemoHeader."Bill-to Post Code", SalesCrMemoHeader."Bill-to Country/Region Code", BillingAddressTxt);
+        ExportCustomerBillingAddress(
+            SalesCrMemoHeader."Bill-to Customer No.", CombineWithSpace(SalesCrMemoHeader."Bill-to Address", SalesCrMemoHeader."Bill-to Address 2"),
+            SalesCrMemoHeader."Bill-to City", SalesCrMemoHeader."Bill-to Post Code", SalesCrMemoHeader."Bill-to Country/Region Code");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.AppendXmlNode('AccountID', GetReceivablesAccount(SalesCrMemoHeader."Customer Posting Group"));
@@ -1688,7 +2060,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (SalesCrMemoHeader."Ship-to Address" = '') and (SalesCrMemoHeader."Ship-to Address 2" = '') and (SalesCrMemoHeader."Ship-to City" = '') and
             (SalesCrMemoHeader."Ship-to Post Code" = '') and (SalesCrMemoHeader."Ship-to Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(SalesCrMemoHeader."Ship-to Address", SalesCrMemoHeader."Ship-to Address 2"), SalesCrMemoHeader."Ship-to City") then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(SalesCrMemoHeader."Ship-to Address", SalesCrMemoHeader."Ship-to Address 2"),
@@ -1696,7 +2068,7 @@ codeunit 5289 "Generate File SAF-T"
             XmlHelper.FinalizeXmlNode();
         end;
 
-        if SalesCrMemoHeader."Package Tracking No." <> '' then begin
+        if (SalesCrMemoHeader."Package Tracking No." <> '') and not SAFTExportOptions.SkipShippingPointWithoutAddress() then begin
             XmlHelper.AddNewXmlNode('ShipFrom', '');
             XmlHelper.AppendXmlNode('DeliveryID', SalesCrMemoHeader."Package Tracking No.");
             XmlHelper.FinalizeXmlNode();
@@ -1718,11 +2090,15 @@ codeunit 5289 "Generate File SAF-T"
             ExchangeRate := 1;
 
         XmlHelper.AppendXmlNode('BatchID', Format(CustLedgerEntry."Transaction No."));
-        XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(CustLedgerEntry));
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date", CustLedgerEntry."Transaction No."))
+        else
+            XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(CustLedgerEntry));
 
         SalesCrMemoLine.SetLoadFields(
             Type, "Dimension Set ID", "No.", Description, Quantity, "Unit of Measure Code", "Qty. per Unit of Measure", "Unit Price",
-            "VAT Bus. Posting Group", "VAT Prod. Posting Group", "VAT %", "VAT Base Amount", Amount, "Amount Including VAT");
+            "VAT Bus. Posting Group", "VAT Prod. Posting Group", "VAT %", "VAT Base Amount", Amount, "Amount Including VAT",
+            "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "Posting Group");
         SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
         if SalesCrMemoLine.FindSet() then
             repeat
@@ -1735,12 +2111,24 @@ codeunit 5289 "Generate File SAF-T"
         VATEntry.SetRange("Document Type", "Gen. Journal Document Type"::"Credit Memo");
         VATEntry.SetRange("Document No.", SalesCrMemoHeader."No.");
         VATEntry.SetRange("Posting Date", SalesCrMemoHeader."Posting Date");
+        SalesCrMemoHeader.CalcFields(Amount, "Amount Including VAT");
         if VATEntry.FindSet() then
             repeat
                 ExportTaxInformation(VATEntry, TaxInformationTotalsTxt);
-            until VATEntry.Next() = 0;
+            until VATEntry.Next() = 0
+        else
+            if SAFTExportOptions.ExportTaxInfoTotalsWithoutVATEntries() then begin
+                // The tax base and the tax amount of each tax code are the sums of the lines with this tax code
+                SalesCrMemoLine.SetFilter(Type, '<>%1', "Sales Line Type"::" ");
+                if SalesCrMemoLine.FindSet() then
+                    repeat
+                        AddTaxBaseWithoutVATEntries(
+                            TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes, SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group", true,
+                            SalesCrMemoLine."VAT Base Amount" * ExchangeRate, (SalesCrMemoLine."Amount Including VAT" - SalesCrMemoLine.Amount) * ExchangeRate, SalesCrMemoLine."VAT %");
+                    until SalesCrMemoLine.Next() = 0;
+                ExportTaxInfoTotalsWithoutVATEntries(TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes);
+            end;
 
-        SalesCrMemoHeader.CalcFields(Amount, "Amount Including VAT");
         XmlHelper.AppendXmlNode('NetTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesCrMemoHeader.Amount));
         XmlHelper.AppendXmlNode('GrossTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesCrMemoHeader."Amount Including VAT"));
         XmlHelper.FinalizeXmlNode();
@@ -1761,8 +2149,10 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.SetCurrentRec(SalesCrMemoLine);
         XmlHelper.AddNewXmlNode('Line', '');
         XmlHelper.AppendXmlNode('LineNumber', Format(SalesCrMemoLine."Line No."));
+        if SAFTExportOptions.ExportInvoiceLineAccountID() then
+            XmlHelper.AppendXmlNode('AccountID', SAFTDataMgt.GetSalesCrMemoLineAccount(SalesCrMemoLine, SalesCrMemoHeader."Posting Date"));
         CopyDimeSetIDToDimIDBuffer(TempDimIDBuffer, SalesCrMemoLine."Dimension Set ID");
-        ExportAnalysisInfo(TempDimIDBuffer);
+        ExportAnalysisInfo(TempDimIDBuffer, SalesCrMemoLine.Amount * ExchangeRate);
 
         if SalesCrMemoHeader."Return Order No." <> '' then begin
             XmlHelper.AddNewXmlNode('OrderReferences', '');
@@ -1774,7 +2164,7 @@ codeunit 5289 "Generate File SAF-T"
         Params.Add('IsService', Format(IsService));
         XmlHelper.SetAdditionalParams(Params);
         XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-        XmlHelper.AppendXmlNode('ProductCode', SalesCrMemoLine."No.");
+        XmlHelper.AppendXmlNode('ProductCode', GetLineProductCode(SalesCrMemoLine.Type in [SalesCrMemoLine.Type::Item, SalesCrMemoLine.Type::Resource], SalesCrMemoLine."No."));
         XmlHelper.AppendXmlNode('ProductDescription', SalesCrMemoLine.Description);
         XmlHelper.AppendXmlNode('Quantity', FormatAmount(SalesCrMemoLine.Quantity));
         XmlHelper.AppendXmlNode('InvoiceUOM', SAFTDataMgt.GetSAFTCodeText(SalesCrMemoLine."Unit of Measure Code"));
@@ -1791,16 +2181,18 @@ codeunit 5289 "Generate File SAF-T"
             XmlHelper.AppendXmlNode('CurrencyCode', SAFTDataMgt.GetISOCurrencyCode(SalesCrMemoHeader."Currency Code"));
             XmlHelper.AppendXmlNode('CurrencyAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(SalesCrMemoLine.Amount));
             XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(ExchangeRate));
-        end;
+        end else
+            ExportLCYCurrencyInfo(SalesCrMemoLine.Amount * ExchangeRate);
         XmlHelper.FinalizeXmlNode();
 
-        XmlHelper.AppendXmlNode('DebitCreditIndicator', SAFTDataMgt.GetDebitCreditIndicator(SalesCrMemoLine.Amount));
+        XmlHelper.AppendXmlNode('DebitCreditIndicator', GetDebitCreditIndicator(SalesCrMemoLine.Amount));
 
         VATPostingSetup.SetLoadFields("Sales Tax Code SAF-T", "Sale VAT Reporting Code");
         if VATPostingSetup.Get(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group") then
             ExportTaxInformation(
                 VATPostingSetup."Sales Tax Code SAF-T", VATPostingSetup."Sale VAT Reporting Code", SalesCrMemoLine."VAT %",
-                SalesCrMemoLine."VAT Base Amount", SalesCrMemoLine."Amount Including VAT" - SalesCrMemoLine.Amount);
+                SalesCrMemoLine."VAT Base Amount", SalesCrMemoLine."Amount Including VAT" - SalesCrMemoLine.Amount,
+                SalesCrMemoHeader."Currency Code", ExchangeRate);
 
         XmlHelper.FinalizeXmlNode();
     end;
@@ -1872,6 +2264,10 @@ codeunit 5289 "Generate File SAF-T"
         AppliedCreditMemoNos: List of [Code[20]];
         ExchangeRate: Decimal;
         ShipToAddressEmpty: Boolean;
+        TaxBases: Dictionary of [Text, Decimal];
+        TaxAmounts: Dictionary of [Text, Decimal];
+        TaxPercentages: Dictionary of [Text, Decimal];
+        StandardTaxCodes: Dictionary of [Text, Text];
     begin
         if PurchInvHeader."No." = '' then
             exit;
@@ -1881,9 +2277,9 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('InvoiceNo', PurchInvHeader."No.");
         XmlHelper.AddNewXmlNode('SupplierInfo', '');
         XmlHelper.AppendXmlNode('SupplierID', PurchInvHeader."Pay-to Vendor No.");
-        ExportAddress(
-            BillingAddressTxt, CombineWithSpace(PurchInvHeader."Pay-to Address", PurchInvHeader."Pay-to Address 2"),
-            PurchInvHeader."Pay-to City", PurchInvHeader."Pay-to Post Code", PurchInvHeader."Pay-to Country/Region Code", BillingAddressTxt);
+        ExportVendorBillingAddress(
+            PurchInvHeader."Pay-to Vendor No.", CombineWithSpace(PurchInvHeader."Pay-to Address", PurchInvHeader."Pay-to Address 2"),
+            PurchInvHeader."Pay-to City", PurchInvHeader."Pay-to Post Code", PurchInvHeader."Pay-to Country/Region Code");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.AppendXmlNode('AccountID', GetPayablesAccount(PurchInvHeader."Vendor Posting Group"));
@@ -1895,7 +2291,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (PurchInvHeader."Ship-to Address" = '') and (PurchInvHeader."Ship-to Address 2" = '') and (PurchInvHeader."Ship-to City" = '') and
             (PurchInvHeader."Ship-to Post Code" = '') and (PurchInvHeader."Ship-to Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(PurchInvHeader."Ship-to Address", PurchInvHeader."Ship-to Address 2"), PurchInvHeader."Ship-to City") then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(PurchInvHeader."Ship-to Address", PurchInvHeader."Ship-to Address 2"),
@@ -1919,13 +2315,17 @@ codeunit 5289 "Generate File SAF-T"
             ExchangeRate := 1;
 
         XmlHelper.AppendXmlNode('BatchID', Format(VendorLedgerEntry."Transaction No."));
-        XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(VendorLedgerEntry));
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(PurchInvHeader."No.", PurchInvHeader."Posting Date", VendorLedgerEntry."Transaction No."))
+        else
+            XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(VendorLedgerEntry));
 
         AppliedCreditMemoNos := SAFTDataMgt.GetAppliedPurchaseCreditMemos(VendorLedgerEntry."Entry No.", "Gen. Journal Document Type"::"Credit Memo");
 
         PurchInvLine.SetLoadFields(
             Type, "Dimension Set ID", "No.", Description, Quantity, "Unit of Measure Code", "Qty. per Unit of Measure", "Direct Unit Cost",
-            "VAT Bus. Posting Group", "VAT Prod. Posting Group", "VAT %", "VAT Base Amount", Amount, "Amount Including VAT");
+            "VAT Bus. Posting Group", "VAT Prod. Posting Group", "VAT %", "VAT Base Amount", Amount, "Amount Including VAT",
+            "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "Posting Group");
         PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
         if PurchInvLine.FindSet() then
             repeat
@@ -1938,12 +2338,24 @@ codeunit 5289 "Generate File SAF-T"
         VATEntry.SetRange("Document Type", "Gen. Journal Document Type"::Invoice);
         VATEntry.SetRange("Document No.", PurchInvHeader."No.");
         VATEntry.SetRange("Posting Date", PurchInvHeader."Posting Date");
+        PurchInvHeader.CalcFields(Amount, "Amount Including VAT");
         if VATEntry.FindSet() then
             repeat
                 ExportTaxInformation(VATEntry, TaxInformationTotalsTxt);
-            until VATEntry.Next() = 0;
+            until VATEntry.Next() = 0
+        else
+            if SAFTExportOptions.ExportTaxInfoTotalsWithoutVATEntries() then begin
+                // The tax base and the tax amount of each tax code are the sums of the lines with this tax code
+                PurchInvLine.SetFilter(Type, '<>%1', "Purchase Line Type"::" ");
+                if PurchInvLine.FindSet() then
+                    repeat
+                        AddTaxBaseWithoutVATEntries(
+                            TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes, PurchInvLine."VAT Bus. Posting Group", PurchInvLine."VAT Prod. Posting Group", false,
+                            PurchInvLine."VAT Base Amount" * ExchangeRate, (PurchInvLine."Amount Including VAT" - PurchInvLine.Amount) * ExchangeRate, PurchInvLine."VAT %");
+                    until PurchInvLine.Next() = 0;
+                ExportTaxInfoTotalsWithoutVATEntries(TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes);
+            end;
 
-        PurchInvHeader.CalcFields(Amount, "Amount Including VAT");
         XmlHelper.AppendXmlNode('NetTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchInvHeader.Amount));
         XmlHelper.AppendXmlNode('GrossTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchInvHeader."Amount Including VAT"));
         XmlHelper.FinalizeXmlNode();
@@ -1956,7 +2368,6 @@ codeunit 5289 "Generate File SAF-T"
         TempDimIDBuffer: Record "Dimension ID Buffer" temporary;
         VATPostingSetup: Record "VAT Posting Setup";
         Params: Dictionary of [Text, Text];
-        CreditMemoNo: Code[20];
         IsService: Boolean;
     begin
         if PurchInvLine.Type = "Purchase Line Type"::" " then       // skip comment lines
@@ -1965,8 +2376,10 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.SetCurrentRec(PurchInvLine);
         XmlHelper.AddNewXmlNode('Line', '');
         XmlHelper.AppendXmlNode('LineNumber', Format(PurchInvLine."Line No."));
+        if SAFTExportOptions.ExportInvoiceLineAccountID() then
+            XmlHelper.AppendXmlNode('AccountID', SAFTDataMgt.GetPurchInvLineAccount(PurchInvLine, PurchInvHeader."Posting Date"));
         CopyDimeSetIDToDimIDBuffer(TempDimIDBuffer, PurchInvLine."Dimension Set ID");
-        ExportAnalysisInfo(TempDimIDBuffer);
+        ExportAnalysisInfo(TempDimIDBuffer, PurchInvLine.Amount * ExchangeRate);
 
         if PurchInvHeader."Order No." <> '' then begin
             XmlHelper.AddNewXmlNode('OrderReferences', '');
@@ -1979,7 +2392,7 @@ codeunit 5289 "Generate File SAF-T"
         Params.Add('IsService', Format(IsService));
         XmlHelper.SetAdditionalParams(Params);
         XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-        XmlHelper.AppendXmlNode('ProductCode', PurchInvLine."No.");
+        XmlHelper.AppendXmlNode('ProductCode', GetLineProductCode(PurchInvLine.Type in [PurchInvLine.Type::Item, PurchInvLine.Type::Resource], PurchInvLine."No."));
         XmlHelper.AppendXmlNode('ProductDescription', PurchInvLine.Description);
         XmlHelper.AppendXmlNode('Quantity', FormatAmount(PurchInvLine.Quantity));
         XmlHelper.AppendXmlNode('InvoiceUOM', SAFTDataMgt.GetSAFTCodeText(PurchInvLine."Unit of Measure Code"));
@@ -1988,15 +2401,7 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('UnitPrice', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchInvLine."Direct Unit Cost"));
         XmlHelper.AppendXmlNode('InvoiceDate', FormatDate(PurchInvHeader."Document Date"));
 
-        if AppliedCreditMemoNos.Count > 0 then begin
-            XmlHelper.AddNewXmlNode('References', '');
-            foreach CreditMemoNo in AppliedCreditMemoNos do begin
-                XmlHelper.AddNewXmlNode('CreditNote', '');
-                XmlHelper.AppendXmlNode('Reference', CreditMemoNo);
-                XmlHelper.FinalizeXmlNode();
-            end;
-            XmlHelper.FinalizeXmlNode();
-        end;
+        ExportCreditNoteReferences(AppliedCreditMemoNos);
 
         XmlHelper.AppendXmlNode('Description', PurchInvLine.Description);
 
@@ -2006,16 +2411,18 @@ codeunit 5289 "Generate File SAF-T"
             XmlHelper.AppendXmlNode('CurrencyCode', SAFTDataMgt.GetISOCurrencyCode(PurchInvHeader."Currency Code"));
             XmlHelper.AppendXmlNode('CurrencyAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchInvLine.Amount));
             XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(ExchangeRate));
-        end;
+        end else
+            ExportLCYCurrencyInfo(PurchInvLine.Amount * ExchangeRate);
         XmlHelper.FinalizeXmlNode();
 
-        XmlHelper.AppendXmlNode('DebitCreditIndicator', SAFTDataMgt.GetDebitCreditIndicator(PurchInvLine.Amount));
+        XmlHelper.AppendXmlNode('DebitCreditIndicator', GetDebitCreditIndicator(PurchInvLine.Amount));
 
         VATPostingSetup.SetLoadFields("Purchase Tax Code SAF-T", "Purch. VAT Reporting Code");
         if VATPostingSetup.Get(PurchInvLine."VAT Bus. Posting Group", PurchInvLine."VAT Prod. Posting Group") then
             ExportTaxInformation(
                 VATPostingSetup."Purchase Tax Code SAF-T", VATPostingSetup."Purch. VAT Reporting Code", PurchInvLine."VAT %",
-                PurchInvLine."VAT Base Amount", PurchInvLine."Amount Including VAT" - PurchInvLine.Amount);
+                PurchInvLine."VAT Base Amount", PurchInvLine."Amount Including VAT" - PurchInvLine.Amount,
+                PurchInvHeader."Currency Code", ExchangeRate);
 
         XmlHelper.FinalizeXmlNode();
     end;
@@ -2029,6 +2436,10 @@ codeunit 5289 "Generate File SAF-T"
         ExchangeRate: Decimal;
         ShipFromAddressEmpty: Boolean;
         ShipToAddressEmpty: Boolean;
+        TaxBases: Dictionary of [Text, Decimal];
+        TaxAmounts: Dictionary of [Text, Decimal];
+        TaxPercentages: Dictionary of [Text, Decimal];
+        StandardTaxCodes: Dictionary of [Text, Text];
     begin
         if PurchCrMemoHdr."No." = '' then
             exit;
@@ -2038,9 +2449,9 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('InvoiceNo', PurchCrMemoHdr."No.");
         XmlHelper.AddNewXmlNode('SupplierInfo', '');
         XmlHelper.AppendXmlNode('SupplierID', PurchCrMemoHdr."Pay-to Vendor No.");
-        ExportAddress(
-            BillingAddressTxt, CombineWithSpace(PurchCrMemoHdr."Pay-to Address", PurchCrMemoHdr."Pay-to Address 2"),
-            PurchCrMemoHdr."Pay-to City", PurchCrMemoHdr."Pay-to Post Code", PurchCrMemoHdr."Pay-to Country/Region Code", BillingAddressTxt);
+        ExportVendorBillingAddress(
+            PurchCrMemoHdr."Pay-to Vendor No.", CombineWithSpace(PurchCrMemoHdr."Pay-to Address", PurchCrMemoHdr."Pay-to Address 2"),
+            PurchCrMemoHdr."Pay-to City", PurchCrMemoHdr."Pay-to Post Code", PurchCrMemoHdr."Pay-to Country/Region Code");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.AppendXmlNode('AccountID', GetPayablesAccount(PurchCrMemoHdr."Vendor Posting Group"));
@@ -2052,7 +2463,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (PurchCrMemoHdr."Ship-to Address" = '') and (PurchCrMemoHdr."Ship-to Address 2" = '') and (PurchCrMemoHdr."Ship-to City" = '') and
             (PurchCrMemoHdr."Ship-to Post Code" = '') and (PurchCrMemoHdr."Ship-to Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(PurchCrMemoHdr."Ship-to Address", PurchCrMemoHdr."Ship-to Address 2"), PurchCrMemoHdr."Ship-to City") then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(PurchCrMemoHdr."Ship-to Address", PurchCrMemoHdr."Ship-to Address 2"),
@@ -2063,7 +2474,8 @@ codeunit 5289 "Generate File SAF-T"
         Location.SetLoadFields(Address, "Address 2", City, "Post Code", "Country/Region Code");
         if Location.Get(PurchCrMemoHdr."Location Code") then;
         ShipFromAddressEmpty :=
-            (Location.Address = '') and (Location."Address 2" = '') and (Location.City = '') and (Location."Post Code" = '') and (Location."Country/Region Code" = '');
+            (Location.Address = '') and (Location."Address 2" = '') and (Location.City = '') and (Location."Post Code" = '') and (Location."Country/Region Code" = '') or
+            IsAddressIncomplete(CombineWithSpace(Location.Address, Location."Address 2"), Location.City);
         if not ShipFromAddressEmpty then begin
             XmlHelper.AddNewXmlNode('ShipFrom', '');
             ExportAddress(
@@ -2088,11 +2500,15 @@ codeunit 5289 "Generate File SAF-T"
             ExchangeRate := 1;
 
         XmlHelper.AppendXmlNode('BatchID', Format(VendorLedgerEntry."Transaction No."));
-        XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(VendorLedgerEntry));
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(PurchCrMemoHdr."No.", PurchCrMemoHdr."Posting Date", VendorLedgerEntry."Transaction No."))
+        else
+            XmlHelper.AppendXmlNode('TransactionID', GetSAFTTransactionID(VendorLedgerEntry));
 
         PurchCrMemoLine.SetLoadFields(
             Type, "Dimension Set ID", "No.", Description, Quantity, "Unit of Measure Code", "Qty. per Unit of Measure", "Direct Unit Cost",
-            "VAT Bus. Posting Group", "VAT Prod. Posting Group", "VAT %", "VAT Base Amount", Amount, "Amount Including VAT");
+            "VAT Bus. Posting Group", "VAT Prod. Posting Group", "VAT %", "VAT Base Amount", Amount, "Amount Including VAT",
+            "Gen. Bus. Posting Group", "Gen. Prod. Posting Group", "Posting Group");
         PurchCrMemoLine.SetRange("Document No.", PurchCrMemoHdr."No.");
         if PurchCrMemoLine.FindSet() then
             repeat
@@ -2105,12 +2521,24 @@ codeunit 5289 "Generate File SAF-T"
         VATEntry.SetRange("Document Type", "Gen. Journal Document Type"::"Credit Memo");
         VATEntry.SetRange("Document No.", PurchCrMemoHdr."No.");
         VATEntry.SetRange("Posting Date", PurchCrMemoHdr."Posting Date");
+        PurchCrMemoHdr.CalcFields(Amount, "Amount Including VAT");
         if VATEntry.FindSet() then
             repeat
                 ExportTaxInformation(VATEntry, TaxInformationTotalsTxt);
-            until VATEntry.Next() = 0;
+            until VATEntry.Next() = 0
+        else
+            if SAFTExportOptions.ExportTaxInfoTotalsWithoutVATEntries() then begin
+                // The tax base and the tax amount of each tax code are the sums of the lines with this tax code
+                PurchCrMemoLine.SetFilter(Type, '<>%1', "Purchase Line Type"::" ");
+                if PurchCrMemoLine.FindSet() then
+                    repeat
+                        AddTaxBaseWithoutVATEntries(
+                            TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes, PurchCrMemoLine."VAT Bus. Posting Group", PurchCrMemoLine."VAT Prod. Posting Group", false,
+                            PurchCrMemoLine."VAT Base Amount" * ExchangeRate, (PurchCrMemoLine."Amount Including VAT" - PurchCrMemoLine.Amount) * ExchangeRate, PurchCrMemoLine."VAT %");
+                    until PurchCrMemoLine.Next() = 0;
+                ExportTaxInfoTotalsWithoutVATEntries(TaxBases, TaxAmounts, TaxPercentages, StandardTaxCodes);
+            end;
 
-        PurchCrMemoHdr.CalcFields(Amount, "Amount Including VAT");
         XmlHelper.AppendXmlNode('NetTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchCrMemoHdr.Amount));
         XmlHelper.AppendXmlNode('GrossTotal', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchCrMemoHdr."Amount Including VAT"));
         XmlHelper.FinalizeXmlNode();
@@ -2131,8 +2559,10 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.SetCurrentRec(PurchCrMemoLine);
         XmlHelper.AddNewXmlNode('Line', '');
         XmlHelper.AppendXmlNode('LineNumber', Format(PurchCrMemoLine."Line No."));
+        if SAFTExportOptions.ExportInvoiceLineAccountID() then
+            XmlHelper.AppendXmlNode('AccountID', SAFTDataMgt.GetPurchCrMemoLineAccount(PurchCrMemoLine, PurchCrMemoHdr."Posting Date"));
         CopyDimeSetIDToDimIDBuffer(TempDimIDBuffer, PurchCrMemoLine."Dimension Set ID");
-        ExportAnalysisInfo(TempDimIDBuffer);
+        ExportAnalysisInfo(TempDimIDBuffer, PurchCrMemoLine.Amount * ExchangeRate);
 
         if PurchCrMemoHdr."Return Order No." <> '' then begin
             XmlHelper.AddNewXmlNode('OrderReferences', '');
@@ -2144,7 +2574,7 @@ codeunit 5289 "Generate File SAF-T"
         Params.Add('IsService', Format(IsService));
         XmlHelper.SetAdditionalParams(Params);
         XmlHelper.AppendXmlNode('GoodsServicesID', SAFTDataMgt.GetGoodsServicesID(IsService));
-        XmlHelper.AppendXmlNode('ProductCode', PurchCrMemoLine."No.");
+        XmlHelper.AppendXmlNode('ProductCode', GetLineProductCode(PurchCrMemoLine.Type in [PurchCrMemoLine.Type::Item, PurchCrMemoLine.Type::Resource], PurchCrMemoLine."No."));
         XmlHelper.AppendXmlNode('ProductDescription', PurchCrMemoLine.Description);
         XmlHelper.AppendXmlNode('Quantity', FormatAmount(PurchCrMemoLine.Quantity));
         XmlHelper.AppendXmlNode('InvoiceUOM', SAFTDataMgt.GetSAFTCodeText(PurchCrMemoLine."Unit of Measure Code"));
@@ -2161,16 +2591,18 @@ codeunit 5289 "Generate File SAF-T"
             XmlHelper.AppendXmlNode('CurrencyCode', SAFTDataMgt.GetISOCurrencyCode(PurchCrMemoHdr."Currency Code"));
             XmlHelper.AppendXmlNode('CurrencyAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(PurchCrMemoLine.Amount));
             XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(ExchangeRate));
-        end;
+        end else
+            ExportLCYCurrencyInfo(PurchCrMemoLine.Amount * ExchangeRate);
         XmlHelper.FinalizeXmlNode();
 
-        XmlHelper.AppendXmlNode('DebitCreditIndicator', SAFTDataMgt.GetDebitCreditIndicator(PurchCrMemoLine.Amount));
+        XmlHelper.AppendXmlNode('DebitCreditIndicator', GetDebitCreditIndicator(PurchCrMemoLine.Amount));
 
         VATPostingSetup.SetLoadFields("Purchase Tax Code SAF-T", "Purch. VAT Reporting Code");
         if VATPostingSetup.Get(PurchCrMemoLine."VAT Bus. Posting Group", PurchCrMemoLine."VAT Prod. Posting Group") then
             ExportTaxInformation(
                 VATPostingSetup."Purchase Tax Code SAF-T", VATPostingSetup."Purch. VAT Reporting Code", PurchCrMemoLine."VAT %",
-                PurchCrMemoLine."VAT Base Amount", PurchCrMemoLine."Amount Including VAT" - PurchCrMemoLine.Amount);
+                PurchCrMemoLine."VAT Base Amount", PurchCrMemoLine."Amount Including VAT" - PurchCrMemoLine.Amount,
+                PurchCrMemoHdr."Currency Code", ExchangeRate);
 
         XmlHelper.FinalizeXmlNode();
     end;
@@ -2178,7 +2610,9 @@ codeunit 5289 "Generate File SAF-T"
     local procedure ExportPayments(AuditFileExportHeader: Record "Audit File Export Header")
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
+        PrevCustLedgerEntry: Record "Cust. Ledger Entry";
         VendorLedgerEntry: Record "Vendor Ledger Entry";
+        PrevVendorLedgerEntry: Record "Vendor Ledger Entry";
         CustLedgerEntrySAFT: Query "Cust. Ledger Entry SAF-T";
         VendorLedgerEntrySAFT: Query "Vendor Ledger Entry SAF-T";
         NumberOfEntries: Integer;
@@ -2227,7 +2661,10 @@ codeunit 5289 "Generate File SAF-T"
 
                 if CustLedgerEntry."Document No." <> PrevDocumentNo then begin
                     if PrevDocumentNo <> '' then begin
-                        ExportCustPaymentGroupTotals(CustLedgerEntry, GrossAmount);
+                        if SAFTExportOptions.EnforceSchemaCompliance() then
+                            ExportCustPaymentGroupTotals(PrevCustLedgerEntry, GrossAmount)
+                        else
+                            ExportCustPaymentGroupTotals(CustLedgerEntry, GrossAmount);
                         XmlHelper.FinalizeXmlNode();     // close previous Payment group
                     end;
                     ExportCustPaymentGroupHeader(CustLedgerEntry);
@@ -2237,6 +2674,7 @@ codeunit 5289 "Generate File SAF-T"
 
                 ExportCustomerPaymentLine(CustLedgerEntry);
                 GrossAmount += CustLedgerEntry."Amount (LCY)";
+                PrevCustLedgerEntry := CustLedgerEntry;
             until not CustLedgerEntrySAFT.Read();
 
             if PrevDocumentNo <> '' then begin
@@ -2255,7 +2693,10 @@ codeunit 5289 "Generate File SAF-T"
 
                 if VendorLedgerEntry."Document No." <> PrevDocumentNo then begin
                     if PrevDocumentNo <> '' then begin
-                        ExportVendorPaymentGroupTotals(VendorLedgerEntry, GrossAmount);
+                        if SAFTExportOptions.EnforceSchemaCompliance() then
+                            ExportVendorPaymentGroupTotals(PrevVendorLedgerEntry, GrossAmount)
+                        else
+                            ExportVendorPaymentGroupTotals(VendorLedgerEntry, GrossAmount);
                         XmlHelper.FinalizeXmlNode();     // close previous Payment group
                     end;
                     ExportVendorPaymentGroupHeader(VendorLedgerEntry);
@@ -2265,6 +2706,7 @@ codeunit 5289 "Generate File SAF-T"
 
                 ExportVendorPaymentLine(VendorLedgerEntry);
                 GrossAmount += VendorLedgerEntry."Amount (LCY)";
+                PrevVendorLedgerEntry := VendorLedgerEntry;
             until not VendorLedgerEntrySAFT.Read();
 
             if PrevDocumentNo <> '' then begin
@@ -2335,7 +2777,7 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('AccountID', GetReceivablesAccount(CustLedgerEntry."Customer Posting Group"));
 
         CopyDimeSetIDToDimIDBuffer(TempDimIDBuffer, CustLedgerEntry."Dimension Set ID");
-        ExportAnalysisInfo(TempDimIDBuffer);
+        ExportAnalysisInfo(TempDimIDBuffer, CustLedgerEntry."Amount (LCY)");
 
         XmlHelper.AppendXmlNode('CustomerID', CustLedgerEntry."Customer No.");
 
@@ -2354,15 +2796,16 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('TaxPointDate', FormatDate(TaxPointDate));
 
         XmlHelper.AppendXmlNode('Description', CustLedgerEntry.Description);
-        XmlHelper.AppendXmlNode('DebitCreditIndicator', SAFTDataMgt.GetDebitCreditIndicator(CustLedgerEntry.Amount));
+        XmlHelper.AppendXmlNode('DebitCreditIndicator', GetDebitCreditIndicator(CustLedgerEntry.Amount));
 
         XmlHelper.AddNewXmlNode('PaymentLineAmount', '');
         XmlHelper.AppendXmlNode('Amount', SAFTDataMgt.GetSAFTMonetaryDecimal(CustLedgerEntry."Amount (LCY)"));
         if CustLedgerEntry."Currency Code" <> '' then begin
             XmlHelper.AppendXmlNode('CurrencyCode', SAFTDataMgt.GetISOCurrencyCode(CustLedgerEntry."Currency Code"));
             XmlHelper.AppendXmlNode('CurrencyAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(CustLedgerEntry.Amount));
-            XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(CustLedgerEntry."Amount (LCY)" / CustLedgerEntry.Amount));
-        end;
+            XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(GetLedgerEntryExchangeRate(CustLedgerEntry."Amount (LCY)", CustLedgerEntry.Amount)));
+        end else
+            ExportLCYCurrencyInfo(CustLedgerEntry."Amount (LCY)");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.FinalizeXmlNode();
@@ -2419,7 +2862,7 @@ codeunit 5289 "Generate File SAF-T"
         AppliedDocumentNos: List of [Code[20]];
         TaxPointDate: Date;
     begin
-        if VendorLedgerEntry.Amount = 0 then
+        if (VendorLedgerEntry.Amount = 0) and not SAFTExportOptions.EnforceSchemaCompliance() then
             exit;
 
         XmlHelper.SetCurrentRec(VendorLedgerEntry);
@@ -2429,18 +2872,18 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('AccountID', GetPayablesAccount(VendorLedgerEntry."Vendor Posting Group"));
 
         CopyDimeSetIDToDimIDBuffer(TempDimIDBuffer, VendorLedgerEntry."Dimension Set ID");
-        ExportAnalysisInfo(TempDimIDBuffer);
+        ExportAnalysisInfo(TempDimIDBuffer, VendorLedgerEntry."Amount (LCY)");
 
         XmlHelper.AppendXmlNode('SupplierID', VendorLedgerEntry."Vendor No.");
 
         if VendorLedgerEntry."Document Type" = "Gen. Journal Document Type"::Payment then begin
-            AppliedDocumentNos := SAFTDataMgt.GetAppliedSalesDocuments(VendorLedgerEntry."Entry No.", "Gen. Journal Document Type"::Invoice);
+            AppliedDocumentNos := GetAppliedVendorDocuments(VendorLedgerEntry."Entry No.", "Gen. Journal Document Type"::Invoice);
             if AppliedDocumentNos.Count > 0 then
                 if PurchInvHeader.Get(AppliedDocumentNos.Get(1)) then
                     TaxPointDate := PurchInvHeader."Document Date";
         end else
             if VendorLedgerEntry."Document Type" = "Gen. Journal Document Type"::Refund then begin
-                AppliedDocumentNos := SAFTDataMgt.GetAppliedSalesDocuments(VendorLedgerEntry."Entry No.", "Gen. Journal Document Type"::"Credit Memo");
+                AppliedDocumentNos := GetAppliedVendorDocuments(VendorLedgerEntry."Entry No.", "Gen. Journal Document Type"::"Credit Memo");
                 if AppliedDocumentNos.Count > 0 then
                     if PurchCrMemoHdr.Get(AppliedDocumentNos.Get(1)) then
                         TaxPointDate := PurchCrMemoHdr."Document Date";
@@ -2448,15 +2891,16 @@ codeunit 5289 "Generate File SAF-T"
         XmlHelper.AppendXmlNode('TaxPointDate', FormatDate(TaxPointDate));
 
         XmlHelper.AppendXmlNode('Description', VendorLedgerEntry.Description);
-        XmlHelper.AppendXmlNode('DebitCreditIndicator', SAFTDataMgt.GetDebitCreditIndicator(VendorLedgerEntry.Amount));
+        XmlHelper.AppendXmlNode('DebitCreditIndicator', GetDebitCreditIndicator(VendorLedgerEntry.Amount));
 
         XmlHelper.AddNewXmlNode('PaymentLineAmount', '');
         XmlHelper.AppendXmlNode('Amount', SAFTDataMgt.GetSAFTMonetaryDecimal(VendorLedgerEntry."Amount (LCY)"));
         if VendorLedgerEntry."Currency Code" <> '' then begin
             XmlHelper.AppendXmlNode('CurrencyCode', SAFTDataMgt.GetISOCurrencyCode(VendorLedgerEntry."Currency Code"));
             XmlHelper.AppendXmlNode('CurrencyAmount', SAFTDataMgt.GetSAFTMonetaryDecimal(VendorLedgerEntry.Amount));
-            XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(VendorLedgerEntry."Amount (LCY)" / VendorLedgerEntry.Amount));
-        end;
+            XmlHelper.AppendXmlNode('ExchangeRate', SAFTDataMgt.GetSAFTExchangeRateDecimal(GetLedgerEntryExchangeRate(VendorLedgerEntry."Amount (LCY)", VendorLedgerEntry.Amount)));
+        end else
+            ExportLCYCurrencyInfo(VendorLedgerEntry."Amount (LCY)");
         XmlHelper.FinalizeXmlNode();
 
         XmlHelper.FinalizeXmlNode();
@@ -2568,7 +3012,7 @@ codeunit 5289 "Generate File SAF-T"
         ShipToAddressEmpty :=
             (ShipToAddress.Address = '') and (ShipToAddress."Address 2" = '') and (ShipToAddress.City = '') and
             (ShipToAddress."Post Code" = '') and (ShipToAddress."Country/Region Code" = '');
-        if not ShipToAddressEmpty then begin
+        if not ShipToAddressEmpty and not IsAddressIncomplete(CombineWithSpace(ShipToAddress.Address, ShipToAddress."Address 2"), ShipToAddress.City) then begin
             XmlHelper.AddNewXmlNode('ShipTo', '');
             ExportAddress(
                 AddressTxt, CombineWithSpace(ShipToAddress.Address, ShipToAddress."Address 2"),
@@ -2579,8 +3023,11 @@ codeunit 5289 "Generate File SAF-T"
         SAFTDataMgt.GetShipFromAddressFromItemLedgerEntry(ItemLedgerEntry, ShipFromAddress, PackageTrackingNo);
         ShipFromAddressEmpty :=
             (ShipFromAddress.Address = '') and (ShipFromAddress."Address 2" = '') and (ShipFromAddress.City = '') and
-            (ShipFromAddress."Post Code" = '') and (ShipFromAddress."Country/Region Code" = '');
-        if not ShipFromAddressEmpty or (PackageTrackingNo <> '') then begin
+            (ShipFromAddress."Post Code" = '') and (ShipFromAddress."Country/Region Code" = '') or
+            IsAddressIncomplete(CombineWithSpace(ShipFromAddress.Address, ShipFromAddress."Address 2"), ShipFromAddress.City);
+        if (not ShipFromAddressEmpty or (PackageTrackingNo <> '')) and
+           not (ShipFromAddressEmpty and SAFTExportOptions.SkipShippingPointWithoutAddress())
+        then begin
             XmlHelper.AddNewXmlNode('ShipFrom', '');
             XmlHelper.AppendXmlNode('DeliveryID', PackageTrackingNo);
             if not ShipFromAddressEmpty then
@@ -2601,7 +3048,10 @@ codeunit 5289 "Generate File SAF-T"
 
         Item.SetLoadFields("Base Unit of Measure");
         Item.Get(ItemLedgerEntry."Item No.");
-        XmlHelper.AppendXmlNode('UnitOfMeasure', Item."Base Unit of Measure");
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            XmlHelper.AppendXmlNode('UnitOfMeasure', SAFTDataMgt.GetSAFTCodeText(Item."Base Unit of Measure"))
+        else
+            XmlHelper.AppendXmlNode('UnitOfMeasure', Item."Base Unit of Measure");
         XmlHelper.AppendXmlNode('UOMToUOMPhysicalStockConversionFactor', Format(1));    // Quantity in Item Ledger Entry is always in base UOM
 
         if ItemLedgerEntry."Entry Type" = "Item Ledger Entry Type"::Sale then
@@ -2662,7 +3112,7 @@ codeunit 5289 "Generate File SAF-T"
         ExportAssetSupplier(VendorNo);
 
         XmlHelper.SetCurrentRec(FALedgerEntry);
-        XmlHelper.AppendXmlNode('TransactionID', Format(FALedgerEntry."G/L Entry No."));
+        XmlHelper.AppendXmlNode('TransactionID', GetAssetTransactionGLTransactionID(FALedgerEntry));
         XmlHelper.AddNewXmlNode('AssetTransactionValuations', '');
         XmlHelper.AddNewXmlNode('AssetTransactionValuation', '');
         XmlHelper.AppendXmlNode('AssetValuationType', FALedgerEntry."Depreciation Book Code");
@@ -2788,6 +3238,58 @@ codeunit 5289 "Generate File SAF-T"
         exit(Format(DateToFormat, 0, 9));
     end;
 
+    local procedure GetSoftwareVersion(): Text
+    var
+        ApplicationSystemConstants: Codeunit "Application System Constants";
+        AppInfo: ModuleInfo;
+    begin
+        if not SAFTExportOptions.ExportMajorMinorSoftwareVersion() then
+            exit(ApplicationSystemConstants.ApplicationVersion());
+
+        NavApp.GetCurrentModuleInfo(AppInfo);
+        exit(StrSubstNo('%1.%2', AppInfo.AppVersion.Major(), AppInfo.AppVersion.Minor()));
+    end;
+
+    local procedure GetCompanyCountryCode(): Code[10]
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        CompanyInformation.SetLoadFields("Country/Region Code");
+        CompanyInformation.Get();
+        exit(CompanyInformation."Country/Region Code");
+    end;
+
+    local procedure CustLedgerEntriesExist(AuditFileExportHeader: Record "Audit File Export Header"): Boolean
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        CustLedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", ClosingDate(AuditFileExportHeader."Ending Date"));
+        exit(not CustLedgerEntry.IsEmpty());
+    end;
+
+    local procedure VendorLedgerEntriesExist(AuditFileExportHeader: Record "Audit File Export Header"): Boolean
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        VendorLedgerEntry.SetRange("Posting Date", AuditFileExportHeader."Starting Date", ClosingDate(AuditFileExportHeader."Ending Date"));
+        exit(not VendorLedgerEntry.IsEmpty());
+    end;
+
+    local procedure ExportedDimensionValuesExist(): Boolean
+    var
+        Dimension: Record Dimension;
+        DimensionValue: Record "Dimension Value";
+    begin
+        Dimension.SetRange("SAF-T Export", true);
+        if Dimension.FindSet() then
+            repeat
+                DimensionValue.SetRange("Dimension Code", Dimension.Code);
+                if not DimensionValue.IsEmpty() then
+                    exit(true);
+            until Dimension.Next() = 0;
+        exit(false);
+    end;
+
     local procedure FormatAmount(AmountToFormat: Decimal): Text
     begin
         exit(Format(AmountToFormat, 0, 9))
@@ -2858,22 +3360,102 @@ codeunit 5289 "Generate File SAF-T"
 
     local procedure GetSAFTTransactionID(var GLEntry: Record "G/L Entry"): Text
     begin
-        exit(GetSAFTTransactionID(GLEntry."Document No.", GLEntry."Posting Date"));
+        exit(GetSAFTTransactionID(GLEntry."Document No.", GLEntry."Posting Date", GLEntry."Transaction No."));
     end;
 
     local procedure GetSAFTTransactionID(var CustomerLedgerEntry: Record "Cust. Ledger Entry"): Text
     begin
-        exit(GetSAFTTransactionID(CustomerLedgerEntry."Document No.", CustomerLedgerEntry."Posting Date"));
+        exit(GetSAFTTransactionID(CustomerLedgerEntry."Document No.", CustomerLedgerEntry."Posting Date", CustomerLedgerEntry."Transaction No."));
     end;
 
     local procedure GetSAFTTransactionID(var VendorLedgerEntry: Record "Vendor Ledger Entry"): Text
     begin
-        exit(GetSAFTTransactionID(VendorLedgerEntry."Document No.", VendorLedgerEntry."Posting Date"));
+        exit(GetSAFTTransactionID(VendorLedgerEntry."Document No.", VendorLedgerEntry."Posting Date", VendorLedgerEntry."Transaction No."));
+    end;
+
+    local procedure GetSAFTTransactionID(DocNo: Code[20]; PostingDate: Date; TransactionNo: Integer): Text
+    begin
+        // A document can be posted in several G/L transactions, for example with cost adjustments, and the transaction ID must be unique
+        if SAFTExportOptions.EnforceSchemaCompliance() and (TransactionNo <> 0) then
+            exit(GetSAFTTransactionID(DocNo, PostingDate) + '-' + Format(TransactionNo));
+        exit(GetSAFTTransactionID(DocNo, PostingDate));
     end;
 
     local procedure GetSAFTTransactionID(DocNo: Code[20]; PostingDate: Date): Text
     begin
         exit(DocNo + Format(PostingDate, 0, '<Day,2><Month,2><Year,2>'));
+    end;
+
+    local procedure PositiveStockExists(var TempItemLedgerEntryStart: Record "Item Ledger Entry" temporary; var TempItemLedgerEntryEnd: Record "Item Ledger Entry" temporary): Boolean
+    var
+        TempItemLedgerEntryEndCopy: Record "Item Ledger Entry" temporary;
+    begin
+        // Same conditions as for the export of a physical stock entry
+        TempItemLedgerEntryEndCopy.Copy(TempItemLedgerEntryEnd, true);
+        TempItemLedgerEntryEndCopy.Reset();
+        if TempItemLedgerEntryEndCopy.FindSet() then
+            repeat
+                if TempItemLedgerEntryEndCopy.Quantity > 0 then
+                    exit(true);
+                if TempItemLedgerEntryStart.Get(TempItemLedgerEntryEndCopy."Entry No.") then
+                    if TempItemLedgerEntryStart.Quantity > 0 then
+                        exit(true);
+            until TempItemLedgerEntryEndCopy.Next() = 0;
+        exit(false);
+    end;
+
+    local procedure GetAssetTransactionGLTransactionID(var FALedgerEntry: Record "FA Ledger Entry"): Text
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        // The transaction ID must refer to the transaction of the general ledger entries
+        if SAFTExportOptions.EnforceSchemaCompliance() then begin
+            GLEntry.SetLoadFields("Document No.", "Posting Date", "Transaction No.");
+            if GLEntry.Get(FALedgerEntry."G/L Entry No.") then
+                exit(GetSAFTTransactionID(GLEntry));
+        end;
+        exit(Format(FALedgerEntry."G/L Entry No."));
+    end;
+
+    local procedure ExportCreditNoteReferences(AppliedCreditMemoNos: List of [Code[20]])
+    var
+        CreditMemoNo: Code[20];
+    begin
+        if AppliedCreditMemoNos.Count = 0 then
+            exit;
+
+        XmlHelper.AddNewXmlNode('References', '');
+        foreach CreditMemoNo in AppliedCreditMemoNos do begin
+            XmlHelper.AddNewXmlNode('CreditNote', '');
+            XmlHelper.AppendXmlNode('Reference', CreditMemoNo);
+            XmlHelper.FinalizeXmlNode();
+            // only one credit note reference is allowed in the References node
+            if SAFTExportOptions.EnforceSchemaCompliance() then
+                break;
+        end;
+        XmlHelper.FinalizeXmlNode();
+    end;
+
+    local procedure GetDebitCreditIndicator(Amount: Decimal): Text
+    begin
+        // the indicator is mandatory, so zero amounts are exported as debit
+        if (Amount = 0) and SAFTExportOptions.EnforceSchemaCompliance() then
+            exit('D');
+        exit(SAFTDataMgt.GetDebitCreditIndicator(Amount));
+    end;
+
+    local procedure GetLedgerEntryExchangeRate(AmountLCY: Decimal; Amount: Decimal): Decimal
+    begin
+        if (Amount = 0) and SAFTExportOptions.EnforceSchemaCompliance() then
+            exit(1);
+        exit(AmountLCY / Amount);
+    end;
+
+    local procedure GetAppliedVendorDocuments(VendorLedgerEntryNo: Integer; AppliedDocumentType: Enum "Gen. Journal Document Type"): List of [Code[20]]
+    begin
+        if SAFTExportOptions.EnforceSchemaCompliance() then
+            exit(SAFTDataMgt.GetAppliedPurchaseCreditMemos(VendorLedgerEntryNo, AppliedDocumentType));
+        exit(SAFTDataMgt.GetAppliedSalesDocuments(VendorLedgerEntryNo, AppliedDocumentType));
     end;
 
     [IntegrationEvent(false, false)]
