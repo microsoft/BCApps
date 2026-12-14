@@ -6396,6 +6396,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         OldRemainingAmtBeforeAppln: Decimal;
         ApplnRoundingPrecision: Decimal;
         AppliedAmountLCY: Decimal;
+        AdjustVATForAppliedEntry: Boolean;
         IsHandled: Boolean;
     begin
         OldRemainingAmtBeforeAppln := OldCVLedgEntryBuf."Remaining Amount";
@@ -6408,10 +6409,11 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
         OldCVLedgEntryBuf2.RecalculateAmounts(
           OldCVLedgEntryBuf2."Currency Code", NewCVLedgEntryBuf."Currency Code", NewCVLedgEntryBuf."Posting Date");
+        AdjustVATForAppliedEntry := ShouldAdjustVATForAppliedEntry(OldCVLedgEntryBuf2);
         if not Cust."Block Payment Tolerance" then
             CalcPmtTolerance(
               NewCVLedgEntryBuf, OldCVLedgEntryBuf, OldCVLedgEntryBuf2, DtldCVLedgEntryBuf, GenJnlLine,
-              PmtTolAmtToBeApplied, NextTransactionNo, FirstNewVATEntryNo);
+              PmtTolAmtToBeApplied, NextTransactionNo, FirstNewVATEntryNo, AdjustVATForAppliedEntry);
         if CustLedgEntry2."Document Type" = CustLedgEntry2."Document Type"::Payment then begin
             if CheckRem then
                 DtldCVLedgEntryBuf.InitDetailedCVLedgEntryBuf(
@@ -6422,16 +6424,17 @@ codeunit 12 "Gen. Jnl.-Post Line"
                   -NewCVLedgEntryBuf."Remaining Pmt. Disc. Possible", 0, 0, 0);
             CalcPmtDisc(
               OldCVLedgEntryBuf, NewCVLedgEntryBuf, NewCVLedgEntryBuf, DtldCVLedgEntryBuf, GenJnlLine,
-              PmtTolAmtToBeApplied, ApplnRoundingPrecision, NextTransactionNo, FirstNewVATEntryNo);
+              PmtTolAmtToBeApplied, ApplnRoundingPrecision, NextTransactionNo, FirstNewVATEntryNo,
+              ShouldAdjustVATForAppliedEntry(NewCVLedgEntryBuf));
             CheckRem := true;
         end else
             CalcPmtDisc(
               NewCVLedgEntryBuf, OldCVLedgEntryBuf, OldCVLedgEntryBuf2, DtldCVLedgEntryBuf, GenJnlLine,
-              PmtTolAmtToBeApplied, ApplnRoundingPrecision, NextTransactionNo, FirstNewVATEntryNo);
+              PmtTolAmtToBeApplied, ApplnRoundingPrecision, NextTransactionNo, FirstNewVATEntryNo, AdjustVATForAppliedEntry);
         if not Cust."Block Payment Tolerance" then
             CalcPmtDiscTolerance(
               NewCVLedgEntryBuf, OldCVLedgEntryBuf, OldCVLedgEntryBuf2, DtldCVLedgEntryBuf, GenJnlLine,
-              NextTransactionNo, FirstNewVATEntryNo);
+              NextTransactionNo, FirstNewVATEntryNo, AdjustVATForAppliedEntry);
 
         IsHandled := false;
         OnBeforeCalcCurrencyApplnRounding(
@@ -6471,6 +6474,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         OldRemainingAmtBeforeAppln: Decimal;
         ApplnRoundingPrecision: Decimal;
         AppliedAmountLCY: Decimal;
+        AdjustVATForAppliedEntry: Boolean;
         IsHandled: Boolean;
     begin
         OldRemainingAmtBeforeAppln := OldCVLedgEntryBuf."Remaining Amount";
@@ -6483,18 +6487,19 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
         OldCVLedgEntryBuf2.RecalculateAmounts(
           OldCVLedgEntryBuf2."Currency Code", NewCVLedgEntryBuf."Currency Code", NewCVLedgEntryBuf."Posting Date");
+        AdjustVATForAppliedEntry := ShouldAdjustVATForAppliedEntry(OldCVLedgEntryBuf2);
         if not Vend."Block Payment Tolerance" then
             CalcPmtTolerance(
               NewCVLedgEntryBuf, OldCVLedgEntryBuf, OldCVLedgEntryBuf2, DtldCVLedgEntryBuf, GenJnlLine,
-              PmtTolAmtToBeApplied, NextTransactionNo, FirstNewVATEntryNo);
+              PmtTolAmtToBeApplied, NextTransactionNo, FirstNewVATEntryNo, AdjustVATForAppliedEntry);
 
         CalcPmtDisc(
           NewCVLedgEntryBuf, OldCVLedgEntryBuf, OldCVLedgEntryBuf2, DtldCVLedgEntryBuf, GenJnlLine,
-          PmtTolAmtToBeApplied, ApplnRoundingPrecision, NextTransactionNo, FirstNewVATEntryNo);
+          PmtTolAmtToBeApplied, ApplnRoundingPrecision, NextTransactionNo, FirstNewVATEntryNo, AdjustVATForAppliedEntry);
         if not Vend."Block Payment Tolerance" then
             CalcPmtDiscTolerance(
               NewCVLedgEntryBuf, OldCVLedgEntryBuf, OldCVLedgEntryBuf2, DtldCVLedgEntryBuf, GenJnlLine,
-              NextTransactionNo, FirstNewVATEntryNo);
+              NextTransactionNo, FirstNewVATEntryNo, AdjustVATForAppliedEntry);
 
         IsHandled := false;
         OnBeforeCalcCurrencyApplnRounding(

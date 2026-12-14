@@ -344,7 +344,7 @@ codeunit 6620 "Copy Document Mgt."
             FromDocType::"Arch. Blanket Order", FromDocType::"Arch. Return Order"]
         then
             FromPaymentDiscountContextID := FromSalesHeaderArchive."Payment Discount Context ID";
-        if PaymentDiscountContextMgt.CheckCopyContext(FromPaymentDiscountContextID, ToSalesHeader."Payment Discount Context ID", RecalculateLines) then begin
+        if PaymentDiscountContextMgt.CheckCopyContext(FromPaymentDiscountContextID, ToSalesHeader."Payment Discount Context ID", RecalculateLines) then
             if FromSalesHeaderArchive."No." <> '' then begin
                 FromSystemCreatedSalesLineArchive.SetRange("Document Type", FromSalesHeaderArchive."Document Type");
                 FromSystemCreatedSalesLineArchive.SetRange("Document No.", FromSalesHeaderArchive."No.");
@@ -362,7 +362,6 @@ codeunit 6620 "Copy Document Mgt."
                 if not FromSystemCreatedSalesLine.IsEmpty() then
                     Error(ContextRecalculationLineErr);
             end;
-        end;
 
         ToSalesLine.LockTable();
 
@@ -1042,7 +1041,7 @@ codeunit 6620 "Copy Document Mgt."
             FromDocType::"Arch. Blanket Order", FromDocType::"Arch. Return Order"]
         then
             FromPaymentDiscountContextID := FromPurchHeaderArchive."Payment Discount Context ID";
-        if PaymentDiscountContextMgt.CheckCopyContext(FromPaymentDiscountContextID, ToPurchHeader."Payment Discount Context ID", RecalculateLines) then begin
+        if PaymentDiscountContextMgt.CheckCopyContext(FromPaymentDiscountContextID, ToPurchHeader."Payment Discount Context ID", RecalculateLines) then
             if FromPurchHeaderArchive."No." <> '' then begin
                 FromSystemCreatedPurchLineArchive.SetRange("Document Type", FromPurchHeaderArchive."Document Type");
                 FromSystemCreatedPurchLineArchive.SetRange("Document No.", FromPurchHeaderArchive."No.");
@@ -1060,7 +1059,6 @@ codeunit 6620 "Copy Document Mgt."
                 if not FromSystemCreatedPurchLine.IsEmpty() then
                     Error(ContextRecalculationLineErr);
             end;
-        end;
 
         ToPurchLine.LockTable();
 
