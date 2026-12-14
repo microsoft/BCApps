@@ -17,12 +17,16 @@ codeunit 7785 "Copilot Quota"
         CopilotQuotaImpl: Codeunit "Copilot Quota Impl.";
 
     /// <summary>
-    /// Selects the new monetization integration. The prototype defaults to the legacy integration;
-    /// this selector does not activate monetization in the platform.
+    /// Selects the integration matching the platform's active monetization generation.
+    /// A scoped subscriber can override the selection without activating platform monetization.
     /// </summary>
     procedure IsNewMonetizationEnabled() Enabled: Boolean
+    var
+        Handled: Boolean;
     begin
-        OnIsNewMonetizationEnabled(Enabled);
+        OnIsNewMonetizationEnabled(Enabled, Handled);
+        if not Handled then
+            Enabled := IsV2ConsumptionActive();
     end;
 
     /// <summary>
@@ -39,7 +43,7 @@ codeunit 7785 "Copilot Quota"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnIsNewMonetizationEnabled(var Enabled: Boolean)
+    local procedure OnIsNewMonetizationEnabled(var Enabled: Boolean; var Handled: Boolean)
     begin
     end;
 
@@ -148,11 +152,37 @@ codeunit 7785 "Copilot Quota"
     end;
 
     /// <summary>
+    /// Checks if the V2 AI consumption pipeline is active for the tenant.
+    /// </summary>
+    /// <returns>True if the V2 AI consumption pipeline is active; otherwise, false.</returns>
+    /// <remarks>Use this value to select the consumption pipeline before reporting usage.</remarks>
+    procedure IsV2ConsumptionActive(): Boolean
+    begin
+        exit(CopilotQuotaImpl.IsV2ConsumptionActive());
+    end;
+
+    /// <summary>
     /// Checks if the tenant is allowed to consume Copilot quota.
     /// </summary>
     /// <returns>True if allowed, false otherwise.</returns>
+    /// <remarks>Checks the V2 quota when the V2 AI consumption pipeline is active; otherwise, checks the V1 quota.</remarks>
     procedure CanConsume(): Boolean
     begin
         exit(CopilotQuotaImpl.CanConsume());
+    end;
+
+    /// <summary>
+    /// Checks if the specified agent is allowed to consume AI credits.
+    /// </summary>
+    /// <param name="AgentUserSecurityId">The user security ID of the agent.</param>
+    /// <returns>True if the agent is allowed to consume AI credits; otherwise, false.</returns>
+    /// <remarks>
+    /// Use this procedure outside of the agent session, for example before creating an agent task.
+    /// Checks the V2 quota of the agent when the V2 AI consumption pipeline is active; otherwise, checks the V1 quota of the tenant.
+    /// An error is raised if the user security ID does not belong to an agent.
+    /// </remarks>
+    procedure CanAgentConsume(AgentUserSecurityId: Guid): Boolean
+    begin
+        exit(CopilotQuotaImpl.CanAgentConsume(AgentUserSecurityId));
     end;
 }

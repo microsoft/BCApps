@@ -143,6 +143,7 @@ codeunit 9998 "Upgrade Tag Definitions"
         PerCompanyUpgradeTags.Add(GetProductionSourceCodeUpdateTag());
         PerCompanyUpgradeTags.Add(GetPurchaseCreditMemoUpgradeTag());
         PerCompanyUpgradeTags.Add(GetWorkflowDelegatedAdminSetupTemplateUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetVendorBankAccountApprovalEventPredecessorsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetPurchasesPayablesAndSalesReceivablesSetupsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetRestoreOrderQtyOnReturnInSalesAndPurchasesSetupUpgradeTag());
         PerCompanyUpgradeTags.Add(GetLocationBinPolicySetupsUpgradeTag());
@@ -1099,6 +1100,11 @@ codeunit 9998 "Upgrade Tag Definitions"
         exit('MS-473204-GetWorkflowDelegatedAdminSetupTemplateUpgradeTag-20230531');
     end;
 
+    internal procedure GetVendorBankAccountApprovalEventPredecessorsUpgradeTag(): Code[250]
+    begin
+        exit('MS-661281-VendorBankAccountApprovalEventPredecessors-20261130');
+    end;
+
     internal procedure GetLocationBinPolicySetupsUpgradeTag(): Code[250]
     begin
         exit('MS-464698-LocationBinPolicySetupsUpgrade-20230602');
@@ -1314,5 +1320,11 @@ codeunit 9998 "Upgrade Tag Definitions"
     internal procedure GetQtyReadyToStartUpgradeTag(): Code[250]
     begin
         exit('MS-619338-QtyReadyToStart-20261104');
+    end;
+
+    internal procedure GetDisableICPartnerCodeIndexesUpgradeTag(): Code[250]
+    begin
+        // Not registered as a per-company tag, so that companies created after this upgrade are also handled, at the next upgrade.
+        exit('MS-661822-DisableICPartnerCodeIndexes-20261202');
     end;
 }

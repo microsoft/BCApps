@@ -15,6 +15,7 @@ codeunit 132932 "Copilot Test Library"
     var
         CopilotCapability: Codeunit "Copilot Capability";
         NewMonetization: Boolean;
+        NewMonetizationIsSet: Boolean;
         QuotaIsSet: Boolean;
         MockQuota: Record "AI Consumption Quota" temporary;
         LastPrincipalId: Guid;
@@ -22,6 +23,7 @@ codeunit 132932 "Copilot Test Library"
     procedure SetNewMonetizationEnabled(Enabled: Boolean)
     begin
         NewMonetization := Enabled;
+        NewMonetizationIsSet := true;
     end;
 
     procedure SetAIConsumptionQuota(CanConsume: Boolean; BillingEnabled: Boolean; CreditLimit: Decimal; ConsumedCredits: Decimal)
@@ -47,10 +49,12 @@ codeunit 132932 "Copilot Test Library"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copilot Quota", OnIsNewMonetizationEnabled, '', false, false)]
-    local procedure OnIsNewMonetizationEnabled(var Enabled: Boolean)
+    local procedure OnIsNewMonetizationEnabled(var Enabled: Boolean; var Handled: Boolean)
     begin
-        if NewMonetization then
-            Enabled := true;
+        if not NewMonetizationIsSet then
+            exit;
+        Enabled := NewMonetization;
+        Handled := true;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copilot Quota Impl.", OnBeforeGetAIConsumptionQuota, '', false, false)]

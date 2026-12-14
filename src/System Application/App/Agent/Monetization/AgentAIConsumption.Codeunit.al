@@ -74,20 +74,18 @@ codeunit 4349 "Agent AI Consumption"
 
     procedure TryGetTaskCredits(TaskId: BigInteger; TaskCompany: Text[30]; var Credits: Decimal; var PricingPending: Boolean; var HasEntries: Boolean): Boolean
     var
-        AgentTask: Record "Agent Task";
         Consumption: Record "AI Consumption Log Entry";
     begin
         Credits := 0;
         PricingPending := true;
         HasEntries := false;
-        // The authorized virtual provider is scoped to the session company, not ChangeCompany.
-        if (TaskCompany <> '') and (TaskCompany <> CompanyName()) then
-            exit(false);
-        AgentTask.SetRange(ID, TaskId);
-        if not AgentTask.FindFirst() then
+        if not Consumption.ReadPermission() then
             exit(false);
 
-        SetConsumptionFilters(Consumption, AgentTask);
+        SetConsumptionReadFields(Consumption);
+        Consumption.SetRange("Agent Task Id", TaskId);
+        if TaskCompany <> '' then
+            Consumption.SetRange("Company Name", TaskCompany);
         if Consumption.FindSet() then begin
             HasEntries := true;
             PricingPending := false;
@@ -99,15 +97,6 @@ codeunit 4349 "Agent AI Consumption"
             until Consumption.Next() = 0;
         end;
         exit(true);
-    end;
-
-    local procedure SetConsumptionFilters(var Consumption: Record "AI Consumption Log Entry"; var AgentTask: Record "Agent Task")
-    begin
-        Consumption.Reset();
-        SetConsumptionReadFields(Consumption);
-        Consumption.SetRange("Agent Task Id", AgentTask.ID);
-        Consumption.SetRange("Executing User Security Id", AgentTask."Agent User Security ID");
-        Consumption.SetRange("Company Name", AgentTask.CurrentCompany());
     end;
 
     local procedure SetConsumptionReadFields(var Consumption: Record "AI Consumption Log Entry")

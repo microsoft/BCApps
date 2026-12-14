@@ -70,10 +70,10 @@ page 149050 "AIT Agent Log Entry Part"
         AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
         AgentTask: Codeunit "Agent Task";
         AgentTestContextImpl: Codeunit "Agent Test Context Impl.";
-        CopilotCredits: Decimal;
-        NumberOfStepsDone: Integer;
         AgentTestConsumption: Codeunit "Agent Test Consumption";
         Quota: Codeunit "Copilot Quota";
+        CopilotCredits: Decimal;
+        NumberOfStepsDone: Integer;
         PricingPending: Boolean;
 
     trigger OnAfterGetRecord()

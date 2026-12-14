@@ -6,16 +6,22 @@
 namespace System.Agents;
 
 using System.AI;
+using System.Environment.Consumption;
 
 codeunit 4333 "Agent Consumption Overview"
 {
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "Agent Task" = r;
+    Permissions = tabledata "Agent Task" = r,
+                  tabledata "AI Consumption Log Entry" = r;
 
     /// <summary>
     /// Gets credits consumed by the agent task in the selected monetization generation.
     /// </summary>
+    /// <remarks>
+    /// When the new AI consumption model is active for the tenant, the AI credits are read from the AI consumption log.
+    /// AI credits are calculated after the consumption is reported, so the value for a task that ran in the last few minutes can still increase.
+    /// </remarks>
     /// <param name="TaskId">The ID of the agent task to get consumed credits for.</param>
     /// <returns>Completed credits in the selected generation. Use GetTaskConsumption to inspect pending pricing.</returns>
     procedure GetCopilotCreditsConsumed(TaskId: BigInteger): Decimal
@@ -33,7 +39,7 @@ codeunit 4333 "Agent Consumption Overview"
     procedure GetTaskConsumption(TaskId: BigInteger; var Credits: Decimal; var PricingPending: Boolean)
     var
         CopilotQuota: Codeunit "Copilot Quota";
-        NoTaskAccessErr: Label 'The agent task is unavailable or you do not have permission to view its consumption.';
+        ConsumptionUnavailableMsg: Label 'AI consumption could not be read for task %1.', Locked = true, Comment = '%1 = agent task ID';
     begin
         Credits := 0;
         PricingPending := false;
@@ -41,8 +47,8 @@ codeunit 4333 "Agent Consumption Overview"
             exit;
 
         if CopilotQuota.IsNewMonetizationEnabled() then begin
-            if not TryGetAIConsumption(TaskId, CopyStr(CompanyName(), 1, 30), Credits, PricingPending) then
-                Error(NoTaskAccessErr);
+            if not TryGetAIConsumption(TaskId, '', Credits, PricingPending) then
+                Session.LogMessage('AGENTAI0001', StrSubstNo(ConsumptionUnavailableMsg, TaskId), Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', 'AgentConsumption');
             exit;
         end;
 
@@ -63,9 +69,9 @@ codeunit 4333 "Agent Consumption Overview"
 
     /// <summary>
     /// Reads completed V2 task credits and indicates incomplete pricing.
-    /// Returns false if the task is unavailable or inaccessible; callers must retain existing accounting in that case.
+    /// Returns false if the caller cannot read consumption; callers must retain existing accounting in that case.
     /// No entries yet is treated as incomplete pricing, not finalized zero consumption.
-    /// The authorized virtual task provider supports only the current session company.
+    /// Totals follow the shared SDK's ledger-read authorization and support an explicit company.
     /// </summary>
     procedure TryGetAIConsumption(TaskId: BigInteger; TaskCompany: Text[30]; var Credits: Decimal; var PricingPending: Boolean): Boolean
     var
@@ -124,9 +130,9 @@ codeunit 4333 "Agent Consumption Overview"
     procedure OpenAgentTaskConsumptionOverview(TaskIDFilter: Text)
     var
         AgentTaskConsumption: Record "Agent Task Consumption";
+        CopilotQuota: Codeunit "Copilot Quota";
         AgentConsumptionOverview: Page "Agent Consumption Overview";
         Overview: Page "Agent AI Consumption Overview";
-        CopilotQuota: Codeunit "Copilot Quota";
         AgentUserId: Guid;
     begin
         if CopilotQuota.IsNewMonetizationEnabled() then begin
@@ -139,4 +145,28 @@ codeunit 4333 "Agent Consumption Overview"
         AgentConsumptionOverview.SetTableView(AgentTaskConsumption);
         AgentConsumptionOverview.Run();
     end;
+
+    /// <summary>
+    /// Opens the agent AI consumption page with the filters of the specified agent task consumption record.
+    /// </summary>
+    /// <param name="AgentTaskConsumption">The agent task consumption record with the filters to apply.</param>
+    internal procedure RedirectToAgentAIConsumption(var AgentTaskConsumption: Record "Agent Task Consumption")
+    var
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+    begin
+        AIConsumptionLogEntry.SetFilter("Executing User Security Id", AgentTaskConsumption.GetFilter("Agent User Security ID"));
+        AIConsumptionLogEntry.SetFilter("Agent Task Id", AgentTaskConsumption.GetFilter("Task ID"));
+        AIConsumptionLogEntry.SetFilter("Consumption DateTime", AgentTaskConsumption.GetFilter("Consumption Timestamp"));
+        AIConsumptionLogEntry.SetFilter("Company Name", AgentTaskConsumption.GetFilter("Company Name"));
+        RunAgentAIConsumption(AIConsumptionLogEntry);
+    end;
+
+    local procedure RunAgentAIConsumption(var AIConsumptionLogEntry: Record "AI Consumption Log Entry")
+    var
+        AgentAIConsumption: Page "Agent AI Consumption";
+    begin
+        AgentAIConsumption.SetTableView(AIConsumptionLogEntry);
+        AgentAIConsumption.Run();
+    end;
+
 }

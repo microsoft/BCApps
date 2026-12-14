@@ -1693,19 +1693,18 @@ codeunit 6971 "Create Expense GL Account"
     begin
         if SearchDescription = '' then
             exit('');
-        SearchDescription := ConvertStr(SearchDescription, ' ', '*');
-        SearchDescription := '''@*' + SearchDescription.Replace('''', '''''') + '*'''; // ignore case, any position in text
+
+        SearchDescription := ConvertStr(SearchDescription, ' ().<>=@&|', '**********');
 
         GLAccount.SetRange("Account Category", AccountCategory);
         GLAccount.SetRange("Account Type", GLAccount."Account Type"::Posting);
-
-        GLAccount.SetFilter(Name, SearchDescription);
+        GLAccount.SetFilter(Name, '@*' + SearchDescription + '*');
         if GLAccount.FindFirst() then
             exit(GLAccount."No.");
 
         GLAccount.SetRange(Name);
         GLAccountCategory.SetRange("Account Category", AccountCategory);
-        GLAccountCategory.SetFilter(Description, SearchDescription);
+        GLAccountCategory.SetFilter(Description, '@*' + SearchDescription + '*');
         if GLAccountCategory.FindSet() then
             repeat
                 GLAccount.SetRange("Account Subcategory Entry No.", GLAccountCategory."Entry No.");

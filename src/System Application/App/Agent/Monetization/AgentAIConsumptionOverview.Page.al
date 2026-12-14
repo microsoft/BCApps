@@ -112,12 +112,15 @@ page 4349 "Agent AI Consumption Overview"
                 trigger OnAction()
                 var
                     LegacyConsumption: Record "Agent Task Consumption";
+                    LegacyOverview: Page "Agent Consumption Overview";
                 begin
                     if TaskFilter <> '' then
                         LegacyConsumption.SetFilter("Task ID", TaskFilter);
                     if not IsNullGuid(AgentUserId) then
                         LegacyConsumption.SetRange("Agent User Security ID", AgentUserId);
-                    Page.Run(Page::"Agent Consumption Overview", LegacyConsumption);
+                    LegacyOverview.ShowLegacyHistory();
+                    LegacyOverview.SetTableView(LegacyConsumption);
+                    LegacyOverview.Run();
                 end;
             }
         }
@@ -149,17 +152,17 @@ page 4349 "Agent AI Consumption Overview"
 
     trigger OnAfterGetCurrRecord()
     var
-        Entries: Record "Agent AI Consumption Buffer" temporary;
+        TempEntries: Record "Agent AI Consumption Buffer" temporary;
     begin
         TotalCredits := 0;
         PendingCount := 0;
-        Entries.Copy(Rec, true);
-        if Entries.FindSet() then
+        TempEntries.Copy(Rec, true);
+        if TempEntries.FindSet() then
             repeat
-                TotalCredits += Entries."AI Credits";
-                if Entries."Pricing Pending" then
+                TotalCredits += TempEntries."AI Credits";
+                if TempEntries."Pricing Pending" then
                     PendingCount += 1;
-            until Entries.Next() = 0;
+            until TempEntries.Next() = 0;
     end;
 
     internal procedure SetContext(NewTaskFilter: Text; NewAgentUserId: Guid)

@@ -12,7 +12,7 @@ permissionset 4306 "Agent - Diagnostics"
     Assignable = true;
     Caption = 'Agent Diagnostics';
     IncludedPermissionSets = "D365 Agent";
-    Permissions = tabledata "User AI Consumption Data" = R,
-                  tabledata "AI Consumption Log Entry" = r,
+    Permissions = tabledata "AI Consumption Log Entry" = R,
+                  tabledata "User AI Consumption Data" = R,
                   system "Troubleshoot All Agents" = X;
 }

@@ -276,6 +276,7 @@ page 149048 "AIT Eval Monthly Copilot Cred."
         EnvironmentLimitRecord: Record "AIT Eval Monthly Copilot Cred.";
         CompanyLimitRecord: Record "AIT Eval Monthly Copilot Cred.";
         AITEvalMonthlyCopilotCreditLimit: Codeunit "AIT Eval Monthly Copilot Cred.";
+        Quota: Codeunit "Copilot Quota";
         EnvironmentMonthlyCreditLimit, CompanyMonthlyCreditLimit : Decimal;
         EnvironmentCopilotCreditsConsumed, CompanyCopilotCreditsConsumed : Decimal;
         EnvironmentCopilotCreditsAvailable, CompanyCopilotCreditsAvailable : Decimal;
@@ -290,7 +291,6 @@ page 149048 "AIT Eval Monthly Copilot Cred."
         NegativeCreditLimitErr: Label 'Monthly credit limit cannot be negative.';
         NewMonetization: Boolean;
         EnvironmentPendingTasks: Integer;
-        Quota: Codeunit "Copilot Quota";
         MonthlyLimitCaptionLbl: Label 'Monthly %1 limit', Comment = '%1 = AI credits or Copilot credits';
         EnvironmentConsumedCaptionLbl: Label '%1 consumed (environment)', Comment = '%1 = AI credits or Copilot credits';
         CompanyConsumedCaptionLbl: Label '%1 consumed (company)', Comment = '%1 = AI credits or Copilot credits';

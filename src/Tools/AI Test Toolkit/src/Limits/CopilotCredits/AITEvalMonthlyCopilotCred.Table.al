@@ -4,8 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 
 namespace System.TestTools.AITestToolkit;
-using System.Environment;
 using System.AI;
+using System.Environment;
 using System.Telemetry;
 
 table 149040 "AIT Eval Monthly Copilot Cred."

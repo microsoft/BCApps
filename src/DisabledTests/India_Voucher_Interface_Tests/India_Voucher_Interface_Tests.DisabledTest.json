@@ -2,371 +2,445 @@
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankPaymentVoucherForGLEntries"
+    "method": "BankPaymentVoucherForGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankPaymentVoucherUsingCompanyInformation"
+    "method": "BankPaymentVoucherUsingCompanyInformation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankPaymentVoucherWithChequeNumberAndChequeDate"
+    "method": "BankPaymentVoucherWithChequeNumberAndChequeDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankPaymentVoucherWithCorrectGLEntries"
+    "method": "BankPaymentVoucherWithCorrectGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankPaymentVoucherWithDebitAccount"
+    "method": "BankPaymentVoucherWithDebitAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankPaymentVoucherWithDifferentPostingDates"
+    "method": "BankPaymentVoucherWithDifferentPostingDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankPaymentVoucherWithLineNarration"
+    "method": "BankPaymentVoucherWithLineNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankPaymentVoucherWithVoucherNarration"
+    "method": "BankPaymentVoucherWithVoucherNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankReceiptVocuherForGLEntries"
+    "method": "BankReceiptVocuherForGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankReceiptVoucher"
+    "method": "BankReceiptVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankReceiptVoucherUsingCompanyInformation"
+    "method": "BankReceiptVoucherUsingCompanyInformation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankReceiptVoucherWithCreditAccount"
+    "method": "BankReceiptVoucherWithCreditAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "BankReceiptVoucherwithdifferentPostingDateVoucherNarration"
+    "method": "BankReceiptVoucherwithdifferentPostingDateVoucherNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashAccountInBankReceiptVoucher"
+    "method": "CashAccountInBankReceiptVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashPaymentVoucherMultiLineWithDifferentPostingDate"
+    "method": "CashPaymentVoucherMultiLineWithDifferentPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashPaymentVoucherMultiLineWithDifferentPostingDateWithLineNarration"
+    "method": "CashPaymentVoucherMultiLineWithDifferentPostingDateWithLineNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashPaymentVoucherMultiLineWithDifferentPostingDateWithNarration"
+    "method": "CashPaymentVoucherMultiLineWithDifferentPostingDateWithNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashPaymentVoucherMultiLineWithLineNarration"
+    "method": "CashPaymentVoucherMultiLineWithLineNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashPaymentVoucherUsingCompanyInformation"
+    "method": "CashPaymentVoucherUsingCompanyInformation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashPaymentVoucherWithDebitAccount"
+    "method": "CashPaymentVoucherWithDebitAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashReceiptVoucherUsingCompanyInformation"
+    "method": "CashReceiptVoucherUsingCompanyInformation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashReceiptVoucherWithCorrectGLEntries"
+    "method": "CashReceiptVoucherWithCorrectGLEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashReceiptVoucherWithDifferentPostingDate"
+    "method": "CashReceiptVoucherWithDifferentPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashReceiptVoucherWithLineNarration"
+    "method": "CashReceiptVoucherWithLineNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CashReceiptVoucherWithNarration"
+    "method": "CashReceiptVoucherWithNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CheckBankReceiptvVoucherWithsSecificNoseries"
+    "method": "CheckBankReceiptvVoucherWithsSecificNoseries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CheckIfSystemIsAllowingTotalVoucherInBankreceiptvoucher"
+    "method": "CheckIfSystemIsAllowingTotalVoucherInBankreceiptvoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CheckLocationCodeWithNoSeriesOnBankPaymentVoucher"
+    "method": "CheckLocationCodeWithNoSeriesOnBankPaymentVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CheckLocationCodeWithNoSeriesOnCashReceiptVoucher"
+    "method": "CheckLocationCodeWithNoSeriesOnCashReceiptVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CheckLocationCodeWithNoSeriesOnContraVoucher"
+    "method": "CheckLocationCodeWithNoSeriesOnContraVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CheckMultilineBankReceiptVoucherWithLineNarration"
+    "method": "CheckMultilineBankReceiptVoucherWithLineNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "ContraVoucherWithCashAndBankAccount"
+    "method": "ContraVoucherWithCashAndBankAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "ContraVoucherWithDifferentPostingDates"
+    "method": "ContraVoucherWithDifferentPostingDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CreateContraVoucherWithChequeDateAndChequeNumber"
+    "method": "CreateContraVoucherWithChequeDateAndChequeNumber",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CreatedCashReceiptVoucherWithSpecificNoseries"
+    "method": "CreatedCashReceiptVoucherWithSpecificNoseries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CreateJournalVoucherWithSpecficNoSeries"
+    "method": "CreateJournalVoucherWithSpecficNoSeries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CreateVoucherSetupThroughCompanyInformation"
+    "method": "CreateVoucherSetupThroughCompanyInformation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "CreateVoucherSetupThroughLocation"
+    "method": "CreateVoucherSetupThroughLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromContraVoucherWithCompanyInformation"
+    "method": "PostFromContraVoucherWithCompanyInformation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromContraVoucherWithVoucherNarration"
+    "method": "PostFromContraVoucherWithVoucherNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromJournalVoucherWithMultiLines"
+    "method": "PostFromJournalVoucherWithMultiLines",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromJournalVoucherWithVoucherNarration"
+    "method": "PostFromJournalVoucherWithVoucherNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromMultiLineCashPaymentVoucher"
+    "method": "PostFromMultiLineCashPaymentVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromMultiLineContraVoucherwithVoucherSetup"
+    "method": "PostFromMultiLineContraVoucherwithVoucherSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromMultiLineJournalVoucher"
+    "method": "PostFromMultiLineJournalVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromMultiLineJournalVoucherNotAffectingCashandBankAccounts"
+    "method": "PostFromMultiLineJournalVoucherNotAffectingCashandBankAccounts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromMultiLineJournalVoucherWithDifferentPostingDates"
+    "method": "PostFromMultiLineJournalVoucherWithDifferentPostingDates",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "PostFromMultiLineJournalVoucherWithVoucherNarration"
+    "method": "PostFromMultiLineJournalVoucherWithVoucherNarration",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "ToCheckChequeNumberAndDateInBankReceiptVoucher"
+    "method": "ToCheckChequeNumberAndDateInBankReceiptVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18996,
     "codeunitName": "Voucher Interface Tests",
-    "method": "ToCheckPagesofDifferentTypeofVoucher"
+    "method": "ToCheckPagesofDifferentTypeofVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18998,
     "codeunitName": "Voucher Reports Tests",
-    "method": "VerifyFieldValuesOnBankBookReport"
+    "method": "VerifyFieldValuesOnBankBookReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18998,
     "codeunitName": "Voucher Reports Tests",
-    "method": "VerifyFieldValuesOnDayBookReport"
+    "method": "VerifyFieldValuesOnDayBookReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18998,
     "codeunitName": "Voucher Reports Tests",
-    "method": "VerifyFieldValuesOnVoucherRegisterReport"
+    "method": "VerifyFieldValuesOnVoucherRegisterReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyCheckLedgerEntriesWithBankPaymentTypeManualCheck"
+    "method": "VerifyCheckLedgerEntriesWithBankPaymentTypeManualCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyCheckLedgerEntriesWithChequeDateOnBankPaymentVoucher"
+    "method": "VerifyCheckLedgerEntriesWithChequeDateOnBankPaymentVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyCheckLedgerEntriesWithChequeDateOnPaymentJournal"
+    "method": "VerifyCheckLedgerEntriesWithChequeDateOnPaymentJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyCheckLedgerEntriesWithChequeDateThrougBankPaymentVoucher"
+    "method": "VerifyCheckLedgerEntriesWithChequeDateThrougBankPaymentVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyCheckLedgerEntriesWithChequeNo"
+    "method": "VerifyCheckLedgerEntriesWithChequeNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyCheckLedgerEntriesWithChequeNoThrougBankPaymentVoucher"
+    "method": "VerifyCheckLedgerEntriesWithChequeNoThrougBankPaymentVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyCheckLedgerEntriesWithChequeNoThrougPaymentJournal"
+    "method": "VerifyCheckLedgerEntriesWithChequeNoThrougPaymentJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyCheckMarkedStaleErrorOnBankLedgerEntry"
+    "method": "VerifyCheckMarkedStaleErrorOnBankLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleCheckOnBankAccLedgerEntriesWithActivateChequeNo"
+    "method": "VerifyStaleCheckOnBankAccLedgerEntriesWithActivateChequeNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleCheckOnBankLedgerEntriesNotActiveThroughBankPaymnt"
+    "method": "VerifyStaleCheckOnBankLedgerEntriesNotActiveThroughBankPaymnt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleCheckOnBankLedgerEntriesNotActiveThroughPaymntJnl"
+    "method": "VerifyStaleCheckOnBankLedgerEntriesNotActiveThroughPaymntJnl",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleCheckOnCheckLedgerEntries"
+    "method": "VerifyStaleCheckOnCheckLedgerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithActivateChequeNo"
+    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithActivateChequeNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithoutActivateChequeNo"
+    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithoutActivateChequeNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithTDS"
+    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithTDS",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithTDSComputerCheque"
+    "method": "VerifyStaleCheckOnCheckLedgerEntriesWithTDSComputerCheque",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyStaleChequeExpiryDateErrorOnBankLedgerEntry"
+    "method": "VerifyStaleChequeExpiryDateErrorOnBankLedgerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyVoidCheckOnCheckLedgerEntries"
+    "method": "VerifyVoidCheckOnCheckLedgerEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyVoidCheckOnCheckLedgerEntriesCheckNotActiveThroughBankPaymentVoucher"
+    "method": "VerifyVoidCheckOnCheckLedgerEntriesCheckNotActiveThroughBankPaymentVoucher",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyVoidCheckOnCheckLedgerEntriesCheckNotActiveThroughPaymentJnlManual"
+    "method": "VerifyVoidCheckOnCheckLedgerEntriesCheckNotActiveThroughPaymentJnlManual",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 18999,
     "codeunitName": "Stale Cheque Tests",
-    "method": "VerifyVoidCheckOnCheckLedgerEntriesCheckNotActiveThroughPaymentJournal"
+    "method": "VerifyVoidCheckOnCheckLedgerEntriesCheckNotActiveThroughPaymentJournal",
+    "scope": "BCApps"
   }
 ]

@@ -127,8 +127,6 @@ page 4300 "Agent Task List"
                     DecimalPlaces = 0 : 2;
 
                     trigger OnDrillDown()
-                    var
-                        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
                     begin
                         AgentConsumptionOverview.OpenAgentTaskConsumptionOverview(Rec.ID);
                     end;
@@ -337,7 +335,6 @@ page 4300 "Agent Task List"
 
     local procedure CalculateTaskConsumedCredits()
     var
-        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
         Quota: Codeunit "Copilot Quota";
     begin
         CreditCaption := Quota.GetCreditCaption();
@@ -372,6 +369,7 @@ page 4300 "Agent Task List"
     end;
 
     var
+        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
         NumberOfStepsDone: Integer;
         TaskSelected: Boolean;
         ConsumedCredits: Decimal;

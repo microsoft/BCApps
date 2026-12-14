@@ -27,8 +27,7 @@ codeunit 149047 "Agent Test Consumption"
         if CopilotQuota.IsNewMonetizationEnabled() then
             exit(GetAICredits('', false, PeriodStartDate, PeriodEndDate));
         AgentTestConsumptionLog.SetFilter(SystemCreatedAt, '>=%1&<=%2', CreateDateTime(PeriodStartDate, 0T), CreateDateTime(PeriodEndDate, 235959.999T));
-        AgentTestConsumptionLog.CalcSums("Copilot Credits");
-        exit(AgentTestConsumptionLog."Copilot Credits");
+        exit(SumCopilotCredits(AgentTestConsumptionLog));
     end;
 
     procedure GetCopilotCreditsForCurrentCompany(PeriodStartDate: Date): Decimal
@@ -45,8 +44,7 @@ codeunit 149047 "Agent Test Consumption"
             exit(GetAICredits('', true, PeriodStartDate, PeriodEndDate));
         AgentTestConsumptionLog.SetRange(Company, CompanyName());
         AgentTestConsumptionLog.SetFilter(SystemCreatedAt, '>=%1&<=%2', CreateDateTime(PeriodStartDate, 0T), CreateDateTime(PeriodEndDate, 235959.999T));
-        AgentTestConsumptionLog.CalcSums("Copilot Credits");
-        exit(AgentTestConsumptionLog."Copilot Credits");
+        exit(SumCopilotCredits(AgentTestConsumptionLog));
     end;
 
     procedure GetSuiteCreditsForEnvironment(TestSuiteCode: Code[100]; PeriodStartDate: Date): Decimal
@@ -63,8 +61,7 @@ codeunit 149047 "Agent Test Consumption"
             exit(GetAICredits(TestSuiteCode, false, PeriodStartDate, PeriodEndDate));
         AgentTestConsumptionLog.SetRange("Test Suite Code", TestSuiteCode);
         AgentTestConsumptionLog.SetFilter(SystemCreatedAt, '>=%1&<=%2', CreateDateTime(PeriodStartDate, 0T), CreateDateTime(PeriodEndDate, 235959.999T));
-        AgentTestConsumptionLog.CalcSums("Copilot Credits");
-        exit(AgentTestConsumptionLog."Copilot Credits");
+        exit(SumCopilotCredits(AgentTestConsumptionLog));
     end;
 
     procedure GetSuiteCreditsForCurrentCompany(TestSuiteCode: Code[100]; PeriodStartDate: Date): Decimal
@@ -82,13 +79,46 @@ codeunit 149047 "Agent Test Consumption"
         AgentTestConsumptionLog.SetRange("Test Suite Code", TestSuiteCode);
         AgentTestConsumptionLog.SetRange(Company, CompanyName());
         AgentTestConsumptionLog.SetFilter(SystemCreatedAt, '>=%1&<=%2', CreateDateTime(PeriodStartDate, 0T), CreateDateTime(PeriodEndDate, 235959.999T));
-        AgentTestConsumptionLog.CalcSums("Copilot Credits");
-        exit(AgentTestConsumptionLog."Copilot Credits");
+        exit(SumCopilotCredits(AgentTestConsumptionLog));
+    end;
+
+    /// <summary>
+    /// When the new AI consumption model is active, AI credits are calculated after the consumption is reported, so the credits
+    /// logged when the agent task finished can still be 0. The latest credits are therefore read once for each logged task.
+    /// </summary>
+    local procedure SumCopilotCredits(var AgentTestConsumptionLog: Record "Agent Test Consumption Log"): Decimal
+    var
+        Consumption: Record "Agent Eval AI Consumption";
+        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
+        CopilotQuota: Codeunit "Copilot Quota";
+        PreviousAgentTaskId: BigInteger;
+        CopilotCredits: Decimal;
+    begin
+        if not CopilotQuota.IsNewMonetizationEnabled() then begin
+            AgentTestConsumptionLog.CalcSums("Copilot Credits");
+            exit(AgentTestConsumptionLog."Copilot Credits");
+        end;
+
+        // A task can be logged more than once, and the live credits are the task total, so each task is counted only once.
+        AgentTestConsumptionLog.SetCurrentKey("Agent Task ID");
+        AgentTestConsumptionLog.SetLoadFields("Agent Task ID", Company);
+        PreviousAgentTaskId := 0;
+        if AgentTestConsumptionLog.FindSet() then
+            repeat
+                if AgentTestConsumptionLog."Agent Task ID" <> PreviousAgentTaskId then begin
+                    if not Consumption.Get(AgentTestConsumptionLog."Agent Task ID", AgentTestConsumptionLog.Company) then
+                        CopilotCredits += AgentConsumptionOverview.GetCopilotCreditsConsumed(AgentTestConsumptionLog."Agent Task ID");
+                    PreviousAgentTaskId := AgentTestConsumptionLog."Agent Task ID";
+                end;
+            until AgentTestConsumptionLog.Next() = 0;
+
+        exit(CopilotCredits);
     end;
 
     procedure LogAIConsumption(TaskId: BigInteger; LogEntry: Record "AIT Log Entry")
     var
         Consumption: Record "Agent Eval AI Consumption";
+        PreviousConsumption: Record "Agent Test Consumption Log";
         TaskLink: Record "Agent Eval AI Task Link";
         TaskCompany: Text[30];
     begin
@@ -100,9 +130,18 @@ codeunit 149047 "Agent Test Consumption"
             Consumption.Company := TaskCompany;
             Consumption."Test Suite Code" := LogEntry."Test Suite Code";
             Consumption."Accounting Date" := Today();
+            PreviousConsumption.SetRange("Agent Task ID", TaskId);
+            PreviousConsumption.SetRange(Company, TaskCompany);
+            if PreviousConsumption.FindFirst() then begin
+                Consumption."Test Suite Code" := PreviousConsumption."Test Suite Code";
+                Consumption."Accounting Date" := DT2Date(PreviousConsumption.SystemCreatedAt);
+            end;
             RefreshAIConsumption(Consumption);
             if not Consumption.Insert() then
-                Consumption.Get(TaskId, TaskCompany);
+                if not Consumption.Get(TaskId, TaskCompany) then begin
+                    Consumption."Agent Task ID" := TaskId;
+                    Consumption.Company := TaskCompany;
+                end;
         end;
 
         // Accounting links intentionally survive deletion of the diagnostic eval logs.
@@ -141,7 +180,6 @@ codeunit 149047 "Agent Test Consumption"
     begin
         if not CopilotQuota.IsNewMonetizationEnabled() then
             exit;
-        Consumption.SetRange(Company, CompanyName());
         if Consumption.FindSet(true) then
             repeat
                 Credits := Consumption."AI Credits";
@@ -226,6 +264,7 @@ codeunit 149047 "Agent Test Consumption"
     local procedure GetAICredits(SuiteCode: Code[100]; CurrentCompanyOnly: Boolean; PeriodStartDate: Date; PeriodEndDate: Date): Decimal
     var
         Consumption: Record "Agent Eval AI Consumption";
+        PreviousConsumption: Record "Agent Test Consumption Log";
         Total: Decimal;
     begin
         Consumption.SetRange("Accounting Date", PeriodStartDate, PeriodEndDate);
@@ -239,7 +278,14 @@ codeunit 149047 "Agent Test Consumption"
                 RefreshAIConsumption(Consumption);
                 Total += Consumption."AI Credits";
             until Consumption.Next() = 0;
-        exit(Total);
+        // Main already logged V2 tasks before the durable accounting tables existed.
+        // Read their live AI credits, excluding tasks now owned by a durable snapshot.
+        PreviousConsumption.SetFilter(SystemCreatedAt, '>=%1&<=%2', CreateDateTime(PeriodStartDate, 0T), CreateDateTime(PeriodEndDate, 235959.999T));
+        if SuiteCode <> '' then
+            PreviousConsumption.SetRange("Test Suite Code", SuiteCode);
+        if CurrentCompanyOnly then
+            PreviousConsumption.SetRange(Company, CompanyName());
+        exit(Total + SumCopilotCredits(PreviousConsumption));
     end;
 
     local procedure RefreshAIConsumption(var Consumption: Record "Agent Eval AI Consumption")
@@ -248,7 +294,7 @@ codeunit 149047 "Agent Test Consumption"
         Credits: Decimal;
         Pending: Boolean;
         HasEntries: Boolean;
-        ConsumptionUnavailableMsg: Label 'AI consumption could not be refreshed because the task is unavailable or inaccessible. Retaining the last snapshot for task %1.', Locked = true;
+        ConsumptionUnavailableMsg: Label 'AI consumption could not be read. Retaining the last snapshot for task %1.', Locked = true, Comment = '%1 = agent task ID';
     begin
         if Overview.TryGetAIConsumption(Consumption."Agent Task ID", Consumption.Company, Credits, Pending, HasEntries) then begin
             if HasEntries then
@@ -256,7 +302,7 @@ codeunit 149047 "Agent Test Consumption"
             Consumption."Pricing Pending" := Pending;
         end else begin
             Consumption."Pricing Pending" := true;
-            Session.LogMessage('AITAI0001', StrSubstNo(ConsumptionUnavailableMsg, Consumption."Agent Task ID"), Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher);
+            Session.LogMessage('AITAI0001', StrSubstNo(ConsumptionUnavailableMsg, Consumption."Agent Task ID"), Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'category', 'AgentConsumption');
         end;
     end;
 }

@@ -22,6 +22,15 @@ codeunit 149049 "Agent Test Context Impl."
         AgentUserSecurityID := GlobalAgentUserSecurityID;
     end;
 
+    procedure GetAgentModelId(var ModelId: Code[30])
+    var
+        AITTestSuite: Record "AIT Test Suite";
+        AITTestContext: Codeunit "AIT Test Context";
+    begin
+        AITTestContext.GetAITTestSuite(AITTestSuite);
+        ModelId := AITTestSuite."Agent Model ID";
+    end;
+
     procedure AddTaskToLog(AgentTaskId: BigInteger)
     begin
         if not AgentTaskList.Contains(AgentTaskId) then
@@ -114,11 +123,11 @@ codeunit 149049 "Agent Test Context Impl."
         TaskLink: Record "Agent Eval AI Task Link";
         Quota: Codeunit "Copilot Quota";
     begin
+        AgentTestTaskLog.SetRange("Test Log Entry ID", LogEntryNo);
         if Quota.IsNewMonetizationEnabled() then begin
             SetAIResultFilters(TaskLink, LogEntryNo);
-            exit(GetAITaskIDs(TaskLink));
+            exit(GetAITaskIDs(TaskLink, AgentTestTaskLog));
         end;
-        AgentTestTaskLog.SetRange("Test Log Entry ID", LogEntryNo);
         exit(GetCommaSeparatedAgentTaskIDs(AgentTestTaskLog));
     end;
 
@@ -138,10 +147,6 @@ codeunit 149049 "Agent Test Context Impl."
         TaskLink: Record "Agent Eval AI Task Link";
         Quota: Codeunit "Copilot Quota";
     begin
-        if Quota.IsNewMonetizationEnabled() then begin
-            SetAITaskLinkFilters(TaskLink, TestSuiteCode, VersionFilter, Tag, TestMethodLineNo);
-            exit(GetAITaskIDs(TaskLink));
-        end;
         AgentTestTaskLog.SetRange("Test Suite Code", TestSuiteCode);
         if Tag <> '' then
             AgentTestTaskLog.SetRange(Tag, Tag);
@@ -150,6 +155,10 @@ codeunit 149049 "Agent Test Context Impl."
         if TestMethodLineNo > 0 then
             AgentTestTaskLog.SetRange("Test Method Line No.", TestMethodLineNo);
 
+        if Quota.IsNewMonetizationEnabled() then begin
+            SetAITaskLinkFilters(TaskLink, TestSuiteCode, VersionFilter, Tag, TestMethodLineNo);
+            exit(GetAITaskIDs(TaskLink, AgentTestTaskLog));
+        end;
         exit(GetCommaSeparatedAgentTaskIDs(AgentTestTaskLog));
     end;
 
@@ -159,11 +168,11 @@ codeunit 149049 "Agent Test Context Impl."
         TaskLink: Record "Agent Eval AI Task Link";
         Quota: Codeunit "Copilot Quota";
     begin
+        AgentTestTaskLog.SetRange("Test Log Entry ID", LogEntryNo);
         if Quota.IsNewMonetizationEnabled() then begin
             SetAIResultFilters(TaskLink, LogEntryNo);
-            exit(GetAICredits(TaskLink));
+            exit(GetAICredits(TaskLink, AgentTestTaskLog));
         end;
-        AgentTestTaskLog.SetRange("Test Log Entry ID", LogEntryNo);
         exit(GetCopilotCredits(AgentTestTaskLog));
     end;
 
@@ -173,10 +182,12 @@ codeunit 149049 "Agent Test Context Impl."
         TaskLink: Record "Agent Eval AI Task Link";
         Overview: Codeunit "Agent Consumption Overview";
         Consumption: Codeunit "Agent Test Consumption";
+        Quota: Codeunit "Copilot Quota";
         LegacyTasks: List of [BigInteger];
         AITasks: List of [BigInteger];
         Credits: Decimal;
         Pending: Boolean;
+        HasEntries: Boolean;
     begin
         CopilotCredits := 0;
         AICredits := 0;
@@ -201,6 +212,17 @@ codeunit 149049 "Agent Test Context Impl."
                     PricingPending := PricingPending or Pending;
                 end;
             until TaskLink.Next() = 0;
+        if Quota.IsNewMonetizationEnabled() then
+            if TaskLog.FindSet() then
+                repeat
+                    if not AITasks.Contains(TaskLog."Agent Task ID") then
+                        if Overview.TryGetAIConsumption(TaskLog."Agent Task ID", CopyStr(CompanyName(), 1, 30), Credits, Pending, HasEntries) then
+                            if HasEntries then begin
+                                AITasks.Add(TaskLog."Agent Task ID");
+                                AICredits += Credits;
+                                PricingPending := PricingPending or Pending;
+                            end;
+                until TaskLog.Next() = 0;
     end;
 
     procedure GetCopilotCredits(TestSuiteCode: Code[100]; VersionNumber: Integer; Tag: Text[20]; TestMethodLineNo: Integer): Decimal
@@ -218,10 +240,6 @@ codeunit 149049 "Agent Test Context Impl."
         TaskLink: Record "Agent Eval AI Task Link";
         Quota: Codeunit "Copilot Quota";
     begin
-        if Quota.IsNewMonetizationEnabled() then begin
-            SetAITaskLinkFilters(TaskLink, TestSuiteCode, VersionFilter, Tag, TestMethodLineNo);
-            exit(GetAICredits(TaskLink));
-        end;
         AgentTestTaskLog.SetRange("Test Suite Code", TestSuiteCode);
         if VersionFilter <> '' then
             AgentTestTaskLog.SetFilter(Version, VersionFilter);
@@ -229,6 +247,10 @@ codeunit 149049 "Agent Test Context Impl."
             AgentTestTaskLog.SetRange(Tag, Tag);
         if TestMethodLineNo > 0 then
             AgentTestTaskLog.SetRange("Test Method Line No.", TestMethodLineNo);
+        if Quota.IsNewMonetizationEnabled() then begin
+            SetAITaskLinkFilters(TaskLink, TestSuiteCode, VersionFilter, Tag, TestMethodLineNo);
+            exit(GetAICredits(TaskLink, AgentTestTaskLog));
+        end;
         exit(GetCopilotCredits(AgentTestTaskLog));
     end;
 
@@ -272,7 +294,7 @@ codeunit 149049 "Agent Test Context Impl."
             TaskLink.SetRange("Test Method Line No.", LineNo);
     end;
 
-    local procedure GetAITaskIDs(var TaskLink: Record "Agent Eval AI Task Link"): Text
+    local procedure GetAITaskIDs(var TaskLink: Record "Agent Eval AI Task Link"; var TaskLog: Record "Agent Task Log"): Text
     var
         SeenTasks: List of [BigInteger];
         TaskIDs: List of [Text];
@@ -285,10 +307,17 @@ codeunit 149049 "Agent Test Context Impl."
                     TaskIDs.Add(Format(TaskLink."Agent Task ID", 0, 9));
                 end;
             until TaskLink.Next() = 0;
+        if TaskLog.FindSet() then
+            repeat
+                if not SeenTasks.Contains(TaskLog."Agent Task ID") then begin
+                    SeenTasks.Add(TaskLog."Agent Task ID");
+                    TaskIDs.Add(Format(TaskLog."Agent Task ID", 0, 9));
+                end;
+            until TaskLog.Next() = 0;
         exit(ConcatenateList(TaskIDs, ', '));
     end;
 
-    local procedure GetAICredits(var TaskLink: Record "Agent Eval AI Task Link"): Decimal
+    local procedure GetAICredits(var TaskLink: Record "Agent Eval AI Task Link"; var TaskLog: Record "Agent Task Log"): Decimal
     var
         Consumption: Codeunit "Agent Test Consumption";
         SeenTasks: List of [BigInteger];
@@ -305,6 +334,14 @@ codeunit 149049 "Agent Test Context Impl."
                     Total += Credits;
                 end;
             until TaskLink.Next() = 0;
+        if TaskLog.FindSet() then
+            repeat
+                if not SeenTasks.Contains(TaskLog."Agent Task ID") then begin
+                    SeenTasks.Add(TaskLog."Agent Task ID");
+                    Consumption.GetTaskAIConsumption(TaskLog."Agent Task ID", CopyStr(CompanyName(), 1, 30), Credits, Pending);
+                    Total += Credits;
+                end;
+            until TaskLog.Next() = 0;
         exit(Total);
     end;
 

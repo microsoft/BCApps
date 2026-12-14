@@ -122,9 +122,9 @@ pageextension 149032 "Agent Run History" extends "AIT Run History"
 
     var
         AgentTestContextImpl: Codeunit "Agent Test Context Impl.";
+        Quota: Codeunit "Copilot Quota";
         AgentTaskCountByVersion: Integer;
         AgentTaskCountByTag: Integer;
-        Quota: Codeunit "Copilot Quota";
         VersionCredits: Decimal;
         TagCredits: Decimal;
         NewMonetization: Boolean;

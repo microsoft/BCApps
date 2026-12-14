@@ -6,9 +6,9 @@
 namespace System.Agents.Designer;
 
 using System.Agents;
-using System.AI;
 using System.Agents.TaskPane;
 using System.Agents.Troubleshooting;
+using System.AI;
 using System.Security.AccessControl;
 
 page 4362 "Agent Task Log Entry Instr"

@@ -33,7 +33,9 @@ page 7451 "Expense Corporate Cards API"
                 field(id; Rec.SystemId) { Caption = 'Id'; Editable = false; }
                 field(corporateCardId; Rec."Card Id") { Caption = 'Corporate Card Id'; }
                 field(expenseUserNumber; Rec."Expense User No.") { Caption = 'Expense User Number'; }
-                field(lastFourDigits; Rec.GetLastFourDigits()) { Caption = 'Last Four Digits'; ToolTip = 'Specifies the last four digits used to identify the corporate card.'; }
+                field(lastFourDigits; Rec.GetLastFourDigits()) { Caption = 'Last Four Digits'; ToolTip = 'Specifies the last four digits of the corporate card. Use identificationDigits for the provider-configured card suffix.'; }
+                field(identificationDigits; Rec.GetIdentificationDigits()) { Caption = 'Card Identification Digits'; ToolTip = 'Specifies the last card digits used to identify the corporate card, using the length configured on its provider.'; }
+                field(noOfIdentificationDigits; Rec.GetIdentificationLength()) { Caption = 'No. of Identification Digits'; ToolTip = 'Specifies the number of card identification digits configured for the provider.'; }
                 field(providerCode; Rec."Provider Code") { Caption = 'Provider Code'; }
                 field(providerShortName; Rec."Provider Short Name") { Caption = 'Provider Short Name'; }
                 field(currencyCode; Rec."Currency Code") { Caption = 'Currency Code'; }
@@ -54,15 +56,25 @@ page 7451 "Expense Corporate Cards API"
     var
         ExpenseUserNo: Code[20];
     begin
-        if Rec.GetFilter("Expense User No.") = '' then
-            Error(GetExpenseUserFilterRequiredError());
-        ExpenseUserNo := Rec.GetRangeMin("Expense User No.");
-        if (ExpenseUserNo = '') or (ExpenseUserNo <> Rec.GetRangeMax("Expense User No.")) then
+        if not GetLinkedExpenseUserNo(ExpenseUserNo) then
             Error(GetExpenseUserFilterRequiredError());
         Rec.FilterGroup(2);
         Rec.SetRange("Expense User No.", ExpenseUserNo);
         Rec.SetRange(Blocked, false);
         Rec.FilterGroup(0);
+    end;
+
+    // expenseUsers({id})/corporateCards passes the expense user through the subpage link, which is set in filter group 4.
+    local procedure GetLinkedExpenseUserNo(var ExpenseUserNo: Code[20]): Boolean
+    var
+        OriginalFilterGroup: Integer;
+    begin
+        OriginalFilterGroup := Rec.FilterGroup();
+        Rec.FilterGroup(4);
+        if Rec.GetFilter("Expense User No.") <> '' then
+            ExpenseUserNo := Rec.GetRangeMin("Expense User No.");
+        Rec.FilterGroup(OriginalFilterGroup);
+        exit(ExpenseUserNo <> '');
     end;
 
     local procedure GetExpenseUserFilterRequiredError(): ErrorInfo
@@ -71,7 +83,6 @@ page 7451 "Expense Corporate Cards API"
     begin
         ExpenseUserFilterError.Title := ExpenseUserFilterRequiredTitleErr;
         ExpenseUserFilterError.Message := ExpenseUserFilterRequiredErr;
-        ExpenseUserFilterError.DetailedMessage := ExpenseUserFilterRequiredDetailsErr;
         ExpenseUserFilterError.ErrorType := ErrorType::Client;
         ExpenseUserFilterError.DataClassification := DataClassification::SystemMetadata;
         exit(ExpenseUserFilterError);
@@ -79,6 +90,5 @@ page 7451 "Expense Corporate Cards API"
 
     var
         ExpenseUserFilterRequiredTitleErr: Label 'Expense user filter required';
-        ExpenseUserFilterRequiredErr: Label 'Filter corporate cards by a single expenseUserNumber. Retry the request with $filter=expenseUserNumber eq ''<expense-user-number>''.', Comment = '$filter and expenseUserNumber are OData API identifiers; <expense-user-number> is a placeholder for an expense user number.';
-        ExpenseUserFilterRequiredDetailsErr: Label 'Use one non-empty expense user number. Ranges and filters selecting multiple expense users are not supported.';
+        ExpenseUserFilterRequiredErr: Label 'Read corporate cards through a single expense user. Retry the request with expenseUsers(<expense-user-id>)/corporateCards.', Comment = 'expenseUsers and corporateCards are OData API identifiers; <expense-user-id> is a placeholder for an expense user ID.';
 }

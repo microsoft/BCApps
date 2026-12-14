@@ -2,256 +2,307 @@
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "ApplyPaymentToExceedingInvoices"
+    "method": "ApplyPaymentToExceedingInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "InvoiceToCreditMemoApplyUnapply"
+    "method": "InvoiceToCreditMemoApplyUnapply",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "MultipleGenJournalWithDiffAccountTypeAmountOnGLEntry"
+    "method": "MultipleGenJournalWithDiffAccountTypeAmountOnGLEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "PaymentJournalAppliedWithCurrencyAndWHT"
+    "method": "PaymentJournalAppliedWithCurrencyAndWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "PaymentJournalWithCurrency"
+    "method": "PaymentJournalWithCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "PostedPaymentJournalAmountOnGLEntry"
+    "method": "PostedPaymentJournalAmountOnGLEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "PostedPurchaseUnrealizedAmountAndBaseOnWHTEntry"
+    "method": "PostedPurchaseUnrealizedAmountAndBaseOnWHTEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "PostMultipleWHTInvoiceWithPayment"
+    "method": "PostMultipleWHTInvoiceWithPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "PurchaseCrMemoMultiplePartialAppln"
+    "method": "PurchaseCrMemoMultiplePartialAppln",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "TFS376116_Inconsistent"
+    "method": "TFS376116_Inconsistent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "TFS376796_Inconsistent"
+    "method": "TFS376796_Inconsistent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "TFS377165_Inconsistent"
+    "method": "TFS377165_Inconsistent",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "UnapplyVendorLedgerEntryAmountOnGLEntry"
+    "method": "UnapplyVendorLedgerEntryAmountOnGLEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPaymentApplToPurchDocEmptyTypeNegativeAmtAndPurchInvoice"
+    "method": "WHTAmtPaymentApplToPurchDocEmptyTypeNegativeAmtAndPurchInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPaymentApplToPurchDocEmptyTypePositiveAmtAndPurchInvoice"
+    "method": "WHTAmtPaymentApplToPurchDocEmptyTypePositiveAmtAndPurchInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPaymentApplToPurchInvoiceWHTAndPurchCrMemoNonWHT"
+    "method": "WHTAmtPaymentApplToPurchInvoiceWHTAndPurchCrMemoNonWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPaymentApplToPurchInvoiceWHTAndPurchCrMemoWHT"
+    "method": "WHTAmtPaymentApplToPurchInvoiceWHTAndPurchCrMemoWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPaymentApplToPurchInvoiceWHTWithAppliedPurchCrMemoNonWHT"
+    "method": "WHTAmtPaymentApplToPurchInvoiceWHTWithAppliedPurchCrMemoNonWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPaymentApplToPurchInvoiceWHTWithAppliedPurchCrMemoWHT"
+    "method": "WHTAmtPaymentApplToPurchInvoiceWHTWithAppliedPurchCrMemoWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPaymentWithEqualAmountApplToMultipleInvoiceAndCrMemo"
+    "method": "WHTAmtPaymentWithEqualAmountApplToMultipleInvoiceAndCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPaymentWithGreaterAmountApplToMultipleInvoiceAndCrMemo"
+    "method": "WHTAmtPaymentWithGreaterAmountApplToMultipleInvoiceAndCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPaymentWithLessAmountApplToMultipleInvoiceAndCrMemo"
+    "method": "WHTAmtPaymentWithLessAmountApplToMultipleInvoiceAndCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPostPaymentApplToPurchDocEmptyTypeNegativeAmtAndPurchInvoice"
+    "method": "WHTAmtPostPaymentApplToPurchDocEmptyTypeNegativeAmtAndPurchInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPostPaymentApplToPurchDocEmptyTypePositiveAmtAndPurchInvoice"
+    "method": "WHTAmtPostPaymentApplToPurchDocEmptyTypePositiveAmtAndPurchInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPostPaymentApplToPurchInvoiceWHTAndPurchCrMemoNonWHT"
+    "method": "WHTAmtPostPaymentApplToPurchInvoiceWHTAndPurchCrMemoNonWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPostPaymentApplToPurchInvoiceWHTAndPurchCrMemoWHT"
+    "method": "WHTAmtPostPaymentApplToPurchInvoiceWHTAndPurchCrMemoWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPostPaymentApplToPurchInvoiceWHTWithAppliedPurchCrMemoNonWHT"
+    "method": "WHTAmtPostPaymentApplToPurchInvoiceWHTWithAppliedPurchCrMemoNonWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPostPaymentApplToPurchInvoiceWHTWithAppliedPurchCrMemoWHT"
+    "method": "WHTAmtPostPaymentApplToPurchInvoiceWHTWithAppliedPurchCrMemoWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPostPaymentWithEqualAmountApplToMultipleInvoiceAndCrMemo"
+    "method": "WHTAmtPostPaymentWithEqualAmountApplToMultipleInvoiceAndCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTAmtPostPaymentWithLessAmountApplToMultipleInvoiceAndCrMemo"
+    "method": "WHTAmtPostPaymentWithLessAmountApplToMultipleInvoiceAndCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTEntriesPartialPurchAppliesToDocNo"
+    "method": "WHTEntriesPartialPurchAppliesToDocNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTEntriesPartialPurchAppliesToID"
+    "method": "WHTEntriesPartialPurchAppliesToID",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTEntryOnPostedPurchaseCreditMemoWithWHT"
+    "method": "WHTEntryOnPostedPurchaseCreditMemoWithWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTEntryOnPostedPurchaseInvoiceWithWHT"
+    "method": "WHTEntryOnPostedPurchaseInvoiceWithWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148321,
     "codeunitName": "ERM Withholding Tax Tests I",
-    "method": "WHTEntryOnPostedPurchasePaymentJournalWithWHT"
+    "method": "WHTEntryOnPostedPurchasePaymentJournalWithWHT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "ConfirmErrorOnBlankWHTSetupPurchase"
+    "method": "ConfirmErrorOnBlankWHTSetupPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "JournalPostingNoSeriesLessThanNoSeriesOnePmtOneInv"
+    "method": "JournalPostingNoSeriesLessThanNoSeriesOnePmtOneInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "JournalPostingNoSeriesLessThanNoSeriesOnePmtTwoInv"
+    "method": "JournalPostingNoSeriesLessThanNoSeriesOnePmtTwoInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "JournalPostingNoSeriesLessThanNoSeriesTwoPmtTwoInvDiffDocNos"
+    "method": "JournalPostingNoSeriesLessThanNoSeriesTwoPmtTwoInvDiffDocNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "JournalPostingNoSeriesLessThanNoSeriesTwoPmtTwoInvSameDocNos"
+    "method": "JournalPostingNoSeriesLessThanNoSeriesTwoPmtTwoInvSameDocNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "JournalPostingNoSeriesMoreThanNoSeriesOnePmtOneInv"
+    "method": "JournalPostingNoSeriesMoreThanNoSeriesOnePmtOneInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "JournalPostingNoSeriesMoreThanNoSeriesOnePmtTwoInv"
+    "method": "JournalPostingNoSeriesMoreThanNoSeriesOnePmtTwoInv",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "JournalPostingNoSeriesMoreThanNoSeriesTwoPmtTwoInvDiffDocNos"
+    "method": "JournalPostingNoSeriesMoreThanNoSeriesTwoPmtTwoInvDiffDocNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "JournalPostingNoSeriesMoreThanNoSeriesTwoPmtTwoInvSameDocNos"
+    "method": "JournalPostingNoSeriesMoreThanNoSeriesTwoPmtTwoInvSameDocNos",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "PostApplyPaymentsToWHTAndNormalInvoices"
+    "method": "PostApplyPaymentsToWHTAndNormalInvoices",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "WHTEntryForPartialPaymentsWithDiffAccounts"
+    "method": "WHTEntryForPartialPaymentsWithDiffAccounts",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "WHTEntryForPaymentWithManualApplication"
+    "method": "WHTEntryForPaymentWithManualApplication",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148322,
     "codeunitName": "ERM Withholding Tax Tests II",
-    "method": "WHTEntryOfPostedInvoiceJnlAndPaymentJnl"
+    "method": "WHTEntryOfPostedInvoiceJnlAndPaymentJnl",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148326,
     "codeunitName": "ERM Withholding VAT For SEA",
-    "method": "ApplyRefundAfterPostPurchaseCreditMemo"
+    "method": "ApplyRefundAfterPostPurchaseCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148327,
     "codeunitName": "Withholding Tax Journals",
-    "method": "PostPaymentJournalWithAppliedEntry"
+    "method": "PostPaymentJournalWithAppliedEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148327,
     "codeunitName": "Withholding Tax Journals",
-    "method": "PostPaymentJournalWithAppliedEntryTwoVendors"
+    "method": "PostPaymentJournalWithAppliedEntryTwoVendors",
+    "scope": "BCApps"
   }
 ]

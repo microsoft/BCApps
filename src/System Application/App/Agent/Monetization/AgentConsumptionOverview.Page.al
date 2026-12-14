@@ -6,6 +6,7 @@
 namespace System.Agents;
 
 using System.Agents.Troubleshooting;
+using System.AI;
 
 /// <summary>
 /// This page is showing Copilot credit consumption per agent or per agent task
@@ -297,7 +298,17 @@ page 4333 "Agent Consumption Overview"
     }
 
     trigger OnOpenPage()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
     begin
+        // When the new AI consumption model is active, the consumption is shown on the Agent AI Consumption page.
+        if not LegacyHistory then
+            if CopilotQuota.IsNewMonetizationEnabled() then begin
+                AgentConsumptionOverview.RedirectToAgentAIConsumption(Rec);
+                Error('');
+            end;
+
         ValidateAgentAccessControl();
         SetDateRangeFilters();
         OnGetTotalsVisible(TotalsVisible, FilteredToTask);
@@ -486,6 +497,11 @@ page 4333 "Agent Consumption Overview"
         exit('b9234f5f-3e6b-437a-9f34-acdb9bf9fb8f');
     end;
 
+    internal procedure ShowLegacyHistory()
+    begin
+        LegacyHistory := true;
+    end;
+
     [IntegrationEvent(false, false)]
     local procedure OnGetTotalsVisible(var TotalsVisible: Boolean; var AgentTaskTotalsVisible: Boolean)
     begin
@@ -493,6 +509,7 @@ page 4333 "Agent Consumption Overview"
 
     var
         ChangedDateRangeFilters: Boolean;
+        LegacyHistory: Boolean;
         StartDate: Date;
         EndDate: Date;
         DescriptionTxt: Text;

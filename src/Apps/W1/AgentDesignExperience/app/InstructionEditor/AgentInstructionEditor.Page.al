@@ -7,7 +7,6 @@ namespace System.Agents.Designer;
 
 using System.Agents;
 using System.Agents.Designer.CustomAgent;
-using System.Environment.Consumption;
 using System.Reflection;
 
 page 4363 "Agent Instruction Editor"
@@ -32,7 +31,7 @@ page 4363 "Agent Instruction Editor"
             {
                 ShowCaption = false;
 
-                part(InstructionsPart; "Custom Agent Instructions Part")
+                part(InstructionsPart; "Custom Agent Markdown Part")
                 {
                     ApplicationArea = All;
                     Caption = 'Instructions';
@@ -310,7 +309,7 @@ page 4363 "Agent Instruction Editor"
                         if not CustomAgentInstructions.SaveInstructionsAsNewVersion(CurrPage.InstructionsPart.Page.GetInstructions(), GlobalAgentUserSecurityId) then
                             exit;
 
-                        CurrPage.InstructionsPart.Page.RefreshInstructionsAddin(true);
+                        CurrPage.InstructionsPart.Page.RefreshInstructions();
                         CurrPage.Update(false);
                     end;
                 }
@@ -330,7 +329,7 @@ page 4363 "Agent Instruction Editor"
                         if not CustomAgentInstructionsLog.GetRestoredPreviousVersionOfInstructions() then
                             exit;
 
-                        CurrPage.InstructionsPart.Page.RefreshInstructionsAddin(true);
+                        CurrPage.InstructionsPart.Page.RefreshInstructions();
                         CurrPage.Update(false);
                     end;
                 }
@@ -484,7 +483,6 @@ page 4363 "Agent Instruction Editor"
         IsProfileEditable := CustomAgentProfileMgt.IsProfileEditable(GlobalAgentUserSecurityId);
         IsWebClient := CustomAgentProfileMgt.IsWebClient();
         CurrPage.InstructionsPart.Page.SetUserSecurityId(GlobalAgentUserSecurityId);
-        CurrPage.InstructionsPart.Page.SetHideDeveloperUI(true);
 
         CurrPage.AgentTaskLogEntryPart.Page.SetUserSecurityId(GlobalAgentUserSecurityId);
         DataCaptionTxt := GetPageCaption();
