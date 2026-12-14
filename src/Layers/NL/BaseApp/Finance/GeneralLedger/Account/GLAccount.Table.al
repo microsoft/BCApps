@@ -922,6 +922,20 @@ table 15 "G/L Account"
             ToolTip = 'Specifies accounts that you often enter in the Bal. Account No. field on intercompany journal or document lines.';
             TableRelation = "IC G/L Account"."No.";
         }
+#if not CLEAN30
+#pragma warning disable AS0136
+#endif
+        /// <summary>
+        /// Excludes default account name description from journal entries when posting transactions.
+        /// </summary>
+        field(70; "Omit Default Descr. in Jnl."; Boolean)
+#if not CLEAN30
+#pragma warning restore AS0136
+#endif
+        {
+            Caption = 'Omit Default Descr. in Jnl.';
+            ToolTip = 'Specifies if the default description is automatically inserted in the Description field on journal lines created for this general ledger account.';
+        }
         /// <summary>
         /// Net change amount in source currency for the account within the specified date filters.
         /// </summary>
@@ -1067,10 +1081,6 @@ table 15 "G/L Account"
         {
             Caption = 'API Account Type';
             Editable = false;
-        }
-        field(11400; "Omit Default Descr. in Jnl."; Boolean)
-        {
-            Caption = 'Omit Default Descr. in Jnl.';
         }
     }
 
@@ -1367,7 +1377,6 @@ table 15 "G/L Account"
 
         GLAccountSubAccount.SetFilter("No.", '>%1', "No.");
         GLAccountSubAccount.SetRange(Indentation, Indentation, Indentation + 1);
-        GLAccountSubAccount.SetFilter("Account Category", '%1|%2', "Account Category"::" ", xRec."Account Category");
 
         if not GLAccountSubAccount.FindSet() then
             exit;
@@ -1378,8 +1387,10 @@ table 15 "G/L Account"
             then
                 exit;
 
-            GLAccountSubAccount.Validate("Account Category", "Account Category");
-            GLAccountSubAccount.Modify();
+            if GLAccountSubAccount."Account Category" in ["Account Category"::" ", xRec."Account Category"] then begin
+                GLAccountSubAccount.Validate("Account Category", "Account Category");
+                GLAccountSubAccount.Modify();
+            end;
         until GLAccountSubAccount.Next() = 0;
     end;
 
