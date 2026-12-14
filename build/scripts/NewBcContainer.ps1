@@ -61,11 +61,14 @@ if ($initializeEmptyDatabase) {
     New-Item -ItemType Directory -Path $startupFolder -Force | Out-Null
     $setupDatabase = Join-Path $startupFolder 'SetupDatabase.ps1'
     Download-File -sourceUrl "$startupUrl/SetupDatabase.ps1" -destinationFile $setupDatabase
-    $collationSetup = Get-Content (Join-Path $PSScriptRoot 'ReadArtifactDatabaseCollation.ps1') -Raw
+    $collationSetup = Get-Content (Join-Path $PSScriptRoot 'ReadArtifactDatabaseCollation.ps1') -Raw -Encoding UTF8
+    $initializer = Get-Content $setupDatabase -Raw -Encoding UTF8
+    # Decode each source before composing, then preserve UTF-8 for Windows PowerShell with a file-level BOM.
+    [System.IO.File]::WriteAllText($setupDatabase, "$collationSetup`n$initializer", [System.Text.UTF8Encoding]::new($true))
     $parameters.myScripts = @($parameters.myScripts | Where-Object { $null -ne $_ }) + @(
         "$startupUrl/start.ps1",
         "$startupUrl/290/navinstall.ps1",
-        @{ 'SetupDatabase.ps1' = "$collationSetup`n$(Get-Content $setupDatabase -Raw)" }
+        $setupDatabase
     )
     $parameters.additionalParameters = @($parameters.additionalParameters | Where-Object { $null -ne $_ }) + @('--env initializeEmptyDatabase=Y')
 }

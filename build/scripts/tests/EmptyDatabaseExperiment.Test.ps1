@@ -78,7 +78,7 @@ Describe 'Empty database experiment startup' {
         $script:parameters.myScripts[0]['AdditionalSetup.ps1'] | Should -Be 'Existing hook'
         $script:parameters.myScripts[1] | Should -Be 'https://raw.githubusercontent.com/microsoft/nav-docker/33212a5d13689a5feba09b0dd2efbc214e0c88a7/generic/Run/start.ps1'
         $script:parameters.myScripts[2] | Should -BeLike '*/33212a5d13689a5feba09b0dd2efbc214e0c88a7/generic/Run/290/navinstall.ps1'
-        $setup = $script:parameters.myScripts[3]['SetupDatabase.ps1']
+        $setup = Get-Content -LiteralPath $script:parameters.myScripts[3] -Raw -Encoding UTF8
         $setup.IndexOf('RESTORE HEADERONLY') | Should -BeLessThan $setup.IndexOf('Write-Host "Pinned initializer"')
         $script:parameters.additionalParameters | Should -Be @('--env existing=Y', '--env initializeEmptyDatabase=Y')
         $script:parameters.platformArtifactUrl | Should -Be 'https://platform.invalid/30.0.59710.0/platform'
@@ -106,6 +106,23 @@ Describe 'Empty database experiment startup' {
         $script:platform = '29.0.1.0'
         { . $script:containerScript -parameters $script:parameters } | Should -Throw '*BC30+*'
         Should -Invoke New-BcContainer -Times 0
+    }
+
+    It 'composes a BOM-bearing initializer into a UTF-8 file without an embedded signature' {
+        $script:unicodeText = "caf$([char]0xE9)"
+        Mock Download-File {
+            [System.IO.File]::WriteAllText($destinationFile, "# INPUT`nWrite-Output '$script:unicodeText'", [System.Text.UTF8Encoding]::new($true))
+        }
+        . $script:containerScript -parameters $script:parameters
+        $path = $script:parameters.myScripts[3]
+        $bytes = [System.IO.File]::ReadAllBytes($path)
+        $bytes[0..2] | Should -Be @(0xEF, 0xBB, 0xBF)
+        $content = Get-Content -LiteralPath $path -Raw -Encoding UTF8
+        $content.Contains([char]0xFEFF) | Should -BeFalse
+        $content | Should -Match ([regex]::Escape($script:unicodeText))
+        $content.IndexOf('RESTORE HEADERONLY') | Should -BeLessThan $content.IndexOf('# INPUT')
+        # Windows PowerShell detects the leading BOM; execute only the harmless initializer tail.
+        & ([scriptblock]::Create($content.Substring($content.IndexOf('# INPUT')))) | Should -Be $script:unicodeText
     }
 
     It 'fails instead of overwriting an existing startup hook' {
