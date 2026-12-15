@@ -252,15 +252,6 @@ codeunit 6140 "E-Doc. Import"
         end;
     end;
 
-    internal procedure GetStructureDataImplementation(EDocument: Record "E-Document"; EDocumentDataStorage: Record "E-Doc. Data Storage"; PreferredStructureDataImpl: Enum "Structure Received E-Doc."): Enum "Structure Received E-Doc."
-    var
-        StructureDataImpl: Enum "Structure Received E-Doc.";
-    begin
-        StructureDataImpl := PreferredStructureDataImpl;
-        OnAfterGetStructureDataImplementation(EDocument, EDocumentDataStorage, StructureDataImpl);
-        exit(StructureDataImpl);
-    end;
-
     internal procedure V1_GetBasicInfo(var EDocument: Record "E-Document")
     var
         EDocService: Record "E-Document Service";
@@ -961,18 +952,6 @@ codeunit 6140 "E-Doc. Import"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterProcessIncomingEDocument(EDocument: Record "E-Document"; EDocImportParameters: Record "E-Doc. Import Parameters"; StartState: Enum "Import E-Doc. Proc. Status"; DesiredEndState: Enum "Import E-Doc. Proc. Status")
-    begin
-    end;
-
-    /// <summary>
-    /// Raised when Import Process Version 2.0 structures a received file for which no structure implementation was set.
-    /// Subscribers can inspect the received file and choose the implementation, for example to read an invoice embedded in a PDF.
-    /// </summary>
-    /// <param name="EDocument">The e-document being structured.</param>
-    /// <param name="EDocumentDataStorage">The data storage entry with the received file.</param>
-    /// <param name="StructureDataImpl">The preferred implementation of the file format; set it to use another one.</param>
-    [IntegrationEvent(false, false)]
-    local procedure OnAfterGetStructureDataImplementation(EDocument: Record "E-Document"; EDocumentDataStorage: Record "E-Doc. Data Storage"; var StructureDataImpl: Enum "Structure Received E-Doc.")
     begin
     end;
 

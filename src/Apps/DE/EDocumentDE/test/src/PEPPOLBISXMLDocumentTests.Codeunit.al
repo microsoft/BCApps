@@ -466,7 +466,7 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
         Initialize();
 
         // [GIVEN] A service whose document format is XRechnung, with the draft format that XRechnung chose
-        CreateServiceWithoutDocumentFormat(NewEDocumentService);
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
         NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
 
         // [WHEN] The document format is switched to PEPPOL BIS 3.0 DE
@@ -477,11 +477,9 @@ codeunit 13923 "PEPPOL BIS XML Document Tests"
     end;
     #endregion
 
-    local procedure CreateServiceWithoutDocumentFormat(var NewEDocumentService: Record "E-Document Service")
+    local procedure CreateServiceWithoutDraftFormat(var NewEDocumentService: Record "E-Document Service")
     begin
-        NewEDocumentService.Init();
-        NewEDocumentService.Code := LibraryUtility.GenerateRandomCode20(NewEDocumentService.FieldNo(Code), Database::"E-Document Service");
-        NewEDocumentService.Insert();
+        NewEDocumentService.Get(LibraryEdocument.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::"No Integration"));
     end;
 
     local procedure Initialize()

@@ -4797,7 +4797,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Initialize();
 
         // [GIVEN] A new e-document service without a draft format
-        CreateServiceWithoutDocumentFormat(NewEDocumentService);
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
 
         // [WHEN] XRechnung is chosen as the document format
         NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
@@ -4815,7 +4815,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Initialize();
 
         // [GIVEN] A new e-document service whose draft format is PEPPOL
-        CreateServiceWithoutDocumentFormat(NewEDocumentService);
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
         NewEDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
         NewEDocumentService.Modify();
 
@@ -4825,6 +4825,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The chosen draft format is kept
         Assert.AreEqual("E-Doc. Read into Draft"::PEPPOL, NewEDocumentService."Read into Draft Impl.", 'Choosing XRechnung as the document format must keep the chosen draft format.');
     end;
+
     [Test]
     procedure SwitchingFromZUGFeRDToXRechnungSetsXRechnungDraftFormat()
     var
@@ -4834,7 +4835,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Initialize();
 
         // [GIVEN] A service whose document format is ZUGFeRD, with the draft format that ZUGFeRD chose
-        CreateServiceWithoutDocumentFormat(NewEDocumentService);
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
         NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
 
         // [WHEN] The document format is switched to XRechnung
@@ -4853,7 +4854,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Initialize();
 
         // [GIVEN] A ZUGFeRD service whose draft format was changed by hand to PEPPOL
-        CreateServiceWithoutDocumentFormat(NewEDocumentService);
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
         NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
         NewEDocumentService.Validate("Read into Draft Impl.", "E-Doc. Read into Draft"::PEPPOL);
 
@@ -4866,11 +4867,9 @@ codeunit 13918 "XRechnung XML Document Tests"
 
     #endregion
 
-    local procedure CreateServiceWithoutDocumentFormat(var NewEDocumentService: Record "E-Document Service")
+    local procedure CreateServiceWithoutDraftFormat(var NewEDocumentService: Record "E-Document Service")
     begin
-        NewEDocumentService.Init();
-        NewEDocumentService.Code := LibraryUtility.GenerateRandomCode20(NewEDocumentService.FieldNo(Code), Database::"E-Document Service");
-        NewEDocumentService.Insert();
+        NewEDocumentService.Get(LibraryEdocument.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::"No Integration"));
     end;
 
     #region BuyerElectronicAddress
