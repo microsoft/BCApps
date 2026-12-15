@@ -103,7 +103,7 @@ page 11000008 "Payment History Line Subform"
                     ToolTip = 'Specifies the transaction mode used in telebanking.';
                     Visible = false;
                 }
-                field(Bank; Rec.Bank)
+                field(Bank; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     Editable = false;

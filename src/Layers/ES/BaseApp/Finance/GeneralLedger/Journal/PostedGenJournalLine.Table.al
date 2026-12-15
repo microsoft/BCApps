@@ -1191,7 +1191,24 @@ table 181 "Posted Gen. Journal Line"
         }
         /// <summary>
         /// Recipient bank account for payment processing and electronic funds transfer operations.
+        /// For employees, this is the code of an employee bank account.
         /// </summary>
+        field(287; "Recipient Bank Account Code"; Code[20])
+        {
+            Caption = 'Recipient Bank Account';
+            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
+            else
+            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."))
+            else
+            if ("Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Account No."))
+            else
+            if ("Bal. Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Bal. Account No."))
+            else
+            if ("Bal. Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Bal. Account No."))
+            else
+            if ("Bal. Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Bal. Account No."));
+        }
+#if not CLEANSCHEMA33
         field(288; "Recipient Bank Account"; Code[20])
         {
             Caption = 'Recipient Bank Account';
@@ -1206,7 +1223,16 @@ table 181 "Posted Gen. Journal Line"
             if ("Bal. Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Bal. Account No."))
             else
             if ("Bal. Account Type" = const(Employee)) Employee."No." where("Employee No. Filter" = field("Bal. Account No."));
+            ObsoleteReason = 'Replaced by the Recipient Bank Account Code field, which refers to an employee bank account for employees.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         /// <summary>
         /// Message to recipient for payment communication and remittance advice in electronic payment processing.
         /// </summary>
@@ -1221,16 +1247,6 @@ table 181 "Posted Gen. Journal Line"
         {
             Caption = 'Exported to Payment File';
             Editable = false;
-        }
-        /// <summary>
-        /// Code of the employee bank account that the employee payment was transferred to.
-        /// </summary>
-        field(292; "Employee Bank Account Code"; Code[20])
-        {
-            Caption = 'Employee Bank Account Code';
-            TableRelation = if ("Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Account No."))
-            else
-            if ("Bal. Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Bal. Account No."));
         }
         /// <summary>
         /// Dimension set identifier linking posted entries to dimension combinations for analytical reporting and financial analysis.

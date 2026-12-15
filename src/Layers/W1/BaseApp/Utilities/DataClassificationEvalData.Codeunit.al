@@ -1976,9 +1976,12 @@ codeunit 1751 "Data Classification Eval. Data"
         TableNo := DATABASE::"Employee Bank Account";
         SetTableFieldsToNormal(TableNo);
         SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo(Name));
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("Bank Branch No."));
         SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("Bank Account No."));
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("Transit No."));
         SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo(IBAN));
         SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("SWIFT Code"));
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("Bank Clearing Code"));
     end;
 
     local procedure ClassifyWorkflowStepArgument()

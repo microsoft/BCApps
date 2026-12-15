@@ -1472,7 +1472,7 @@ UpdateDifferenceAmount(SalesHeader, TotalPrepmtInvLineBuffer, TempPrepmtInvLineB
 
             GenJnlLine.CopyFromSalesHeaderPrepmtPost(SalesHeader, (DocumentType = DocumentType::Invoice) or CalcPmtDisc);
             GenJnlLine."Transaction Mode Code" := SalesHeader."Transaction Mode Code";
-            GenJnlLine."Recipient Bank Account" := SalesHeader."Bank Account Code";
+            GenJnlLine."Recipient Bank Account Code" := SalesHeader."Bank Account Code";
 
             GenJnlLine.Amount := -TotalPrepmtInvLineBuffer."Amount Incl. VAT";
             GenJnlLine."Source Currency Amount" := -TotalPrepmtInvLineBuffer."Amount Incl. VAT";

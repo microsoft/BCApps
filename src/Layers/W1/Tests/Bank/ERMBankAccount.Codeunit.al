@@ -346,18 +346,20 @@ codeunit 134231 "ERM Bank Account"
     procedure AssignSWIFTCodeToEmplBankAccount()
     var
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         SWIFTCode: Record "SWIFT Code";
     begin
         // [FEATURE] [UT] [Bank Account]
         Initialize();
 
-        // [GIVEN] Employee
+        // [GIVEN] Employee with employee bank account
         LibraryHumanResource.CreateEmployee(Employee);
+        LibraryHumanResource.CreateEmployeeBankAccount(EmployeeBankAccount, Employee."No.");
 
-        // [WHEN] Succesfully assign when existing code to field "Bank Account"."SWIFT Code"
+        // [WHEN] Succesfully assign when existing code to field "Employee Bank Account"."SWIFT Code"
         CreateSWIFTCode(SWIFTCode);
-        Employee.Validate("SWIFT Code", SWIFTCode.Code);
-        Employee.TestField("SWIFT Code", SWIFTCode.Code);
+        EmployeeBankAccount.Validate("SWIFT Code", SWIFTCode.Code);
+        EmployeeBankAccount.TestField("SWIFT Code", SWIFTCode.Code);
     end;
 
     [Test]

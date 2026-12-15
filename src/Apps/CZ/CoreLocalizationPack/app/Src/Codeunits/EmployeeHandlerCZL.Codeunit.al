@@ -87,14 +87,14 @@ codeunit 11750 "Employee Handler CZL"
         CompanyOfficialCZL.ModifyAll("Employee No.", '', true);
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::Employee, 'OnBeforeValidateEvent', 'Bank Account No.', false, false)]
-    local procedure CheckCzBankAccountNoOnBeforeBankAccountNoValidate(var Rec: Record Employee)
+    [EventSubscriber(ObjectType::Table, Database::"Employee Bank Account", 'OnBeforeValidateEvent', 'Bank Account No.', false, false)]
+    local procedure CheckCzBankAccountNoOnBeforeEmployeeBankAccountNoValidate(var Rec: Record "Employee Bank Account")
     begin
         BankOperationsFunctionsCZL.CheckCzBankAccountNo(Rec."Bank Account No.", Rec."Country/Region Code");
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::Employee, 'OnBeforeValidateEvent', 'Country/Region Code', false, false)]
-    local procedure CheckCzBankAccountNoOnBeforeCountryRegionCodeValidate(var Rec: Record Employee)
+    [EventSubscriber(ObjectType::Table, Database::"Employee Bank Account", 'OnBeforeValidateEvent', 'Country/Region Code', false, false)]
+    local procedure CheckCzBankAccountNoOnBeforeEmployeeBankCountryRegionCodeValidate(var Rec: Record "Employee Bank Account")
     begin
         BankOperationsFunctionsCZL.CheckCzBankAccountNo(Rec."Bank Account No.", Rec."Country/Region Code");
     end;

@@ -955,13 +955,13 @@ codeunit 134412 "Pmt. Export AMC - Test Format"
           GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::Invoice,
           GenJournalLine."Account Type"::Vendor, VendorNo, GenJournalLine."Bal. Account Type"::"G/L Account", GLAccount."No.",
           -LibraryRandom.RandDec(1000, 2));
-        GenJournalLine."Recipient Bank Account" := '';
+        GenJournalLine."Recipient Bank Account Code" := '';
         GenJournalLine.Modify();
         LibraryERM.CreateGeneralJnlLineWithBalAcc(GenJournalLine,
           GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::Invoice,
           GenJournalLine."Account Type"::Vendor, VendorNo, GenJournalLine."Bal. Account Type"::"G/L Account", GLAccount."No.",
           -LibraryRandom.RandDec(1000, 2));
-        GenJournalLine."Recipient Bank Account" := '';
+        GenJournalLine."Recipient Bank Account Code" := '';
         GenJournalLine.Modify();
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
@@ -979,7 +979,7 @@ codeunit 134412 "Pmt. Export AMC - Test Format"
           GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::"Credit Memo",
           GenJournalLine."Account Type"::Customer, CustomerNo, GenJournalLine."Bal. Account Type"::"G/L Account", GLAccount."No.",
           -LibraryRandom.RandDec(1000, 2));
-        GenJournalLine."Recipient Bank Account" := '';
+        GenJournalLine."Recipient Bank Account Code" := '';
         GenJournalLine.Modify();
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
@@ -998,7 +998,7 @@ codeunit 134412 "Pmt. Export AMC - Test Format"
           GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::Invoice,
           GenJournalLine."Account Type"::Vendor, VendorNo, GenJournalLine."Bal. Account Type"::"G/L Account", GLAccount."No.",
           -LibraryRandom.RandDec(1000, 2));
-        GenJournalLine."Recipient Bank Account" := '';
+        GenJournalLine."Recipient Bank Account Code" := '';
         GenJournalLine.Modify();
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
@@ -1177,7 +1177,7 @@ codeunit 134412 "Pmt. Export AMC - Test Format"
         transthemuniqueid: Text;
     begin
         Vendor.Get(GenJournalLine."Account No.");
-        VendorBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account");
+        VendorBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account Code");
 
         LibraryXPathXMLReader.VerifyNodeValueByXPathWithIndex(
               PrefixXPath('/paymentExportBank/amcpaymentreq/banktransjournal/banktransus/ownreference', '/', '/ns:'),
@@ -1319,7 +1319,7 @@ codeunit 134412 "Pmt. Export AMC - Test Format"
         transthemuniqueid: Text;
     begin
         Customer.Get(GenJournalLine."Account No.");
-        CustomerBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account");
+        CustomerBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account Code");
         LibraryXPathXMLReader.VerifyNodeValueByXPathWithIndex(
           PrefixXPath('/paymentExportBank/amcpaymentreq/banktransjournal/banktransus/banktransthem/receiversaddress/address1', '/', '/ns:'),
           Customer.Address, LineNo - 1);

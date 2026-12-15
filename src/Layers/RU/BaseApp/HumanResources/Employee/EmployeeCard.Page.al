@@ -371,30 +371,56 @@ page 5200 "Employee Card"
                     ApplicationArea = BasicHR;
                     ToolTip = 'Specifies how to apply payments to entries for this employee.';
                 }
+                field("Payment Method Code"; Rec."Payment Method Code")
+                {
+                    ApplicationArea = BasicHR;
+                }
+                field("Preferred Bank Account Code"; Rec."Preferred Bank Account Code")
+                {
+                    ApplicationArea = BasicHR;
+                }
+#if not CLEAN30
                 field("Bank Branch No."; Rec."Bank Branch No.")
                 {
                     ApplicationArea = BasicHR;
                     ToolTip = 'Specifies a number of the bank branch.';
                     MaskType = Concealed;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field("Bank Account No."; Rec."Bank Account No.")
                 {
                     ApplicationArea = BasicHR;
                     ToolTip = 'Specifies the number used by the bank for the bank account.';
                     MaskType = Concealed;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field(IBAN; Rec.IBAN)
                 {
                     ApplicationArea = BasicHR;
                     ToolTip = 'Specifies the bank account''s international bank account number.';
                     MaskType = Concealed;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field("SWIFT Code"; Rec."SWIFT Code")
                 {
                     ApplicationArea = BasicHR;
                     ToolTip = 'Specifies the SWIFT code (international bank identifier code) of the bank where the employee has the account.';
                     MaskType = Concealed;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
+#endif
             }
         }
         area(factboxes)

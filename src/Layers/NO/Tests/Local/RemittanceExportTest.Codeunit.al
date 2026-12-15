@@ -1062,7 +1062,7 @@ codeunit 144129 "Remittance - Export Test"
         LibraryERM.CreateGeneralJnlLine(GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
           GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, LibraryPurchase.CreateVendorNo(),
           LibraryRandom.RandIntInRange(10, 100));
-        GenJournalLine.Validate("Recipient Bank Account", CreateVendorBankAccountWithIBAN(GenJournalLine."Account No."));
+        GenJournalLine.Validate("Recipient Bank Account Code", CreateVendorBankAccountWithIBAN(GenJournalLine."Account No."));
         GenJournalLine.Validate("Currency Code", GeneralLedgerSetup.GetCurrencyCode('EUR')); // "Currency Code" have to equal 'EUR' according of checking "Gen. Journal Line" in codeunit 1223 "SEPA CT-Check Line"
         GenJournalLine.Validate(Amount, LibraryRandom.RandDec(1000, 2));
         GenJournalLine.Validate("Bal. Account Type", GenJournalLine."Bal. Account Type"::"Bank Account");

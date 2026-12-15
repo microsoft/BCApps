@@ -84,6 +84,7 @@ table 31257 "Payment Order Line CZB"
                 Customer: Record Customer;
                 Vendor: Record Vendor;
                 Employee: Record Employee;
+                EmployeeBankAccount: Record "Employee Bank Account";
             begin
                 TestStatusOpen();
                 if "No." <> xRec."No." then begin
@@ -132,9 +133,11 @@ table 31257 "Payment Order Line CZB"
                                 if not Employee.Get("No.") then
                                     Employee.Init();
                                 Employee.Testfield("Privacy Blocked", false);
-                                "Account No." := Employee."Bank Account No.";
-                                IBAN := Employee.IBAN;
-                                "SWIFT Code" := Employee."SWIFT Code";
+                                if not EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code") then
+                                    EmployeeBankAccount.Init();
+                                "Account No." := EmployeeBankAccount."Bank Account No.";
+                                IBAN := EmployeeBankAccount.IBAN;
+                                "SWIFT Code" := EmployeeBankAccount."SWIFT Code";
                                 Name := Employee.FullName();
                             end;
                     end;
@@ -1041,6 +1044,7 @@ table 31257 "Payment Order Line CZB"
     var
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         EmployeeLedgerEntry.Get("Applies-to C/V/E Entry No.");
         Employee.Get(EmployeeLedgerEntry."Employee No.");
@@ -1056,9 +1060,11 @@ table 31257 "Payment Order Line CZB"
             Description := EmployeeLedgerEntry.Description;
         Type := Type::Employee;
         Validate("No.", EmployeeLedgerEntry."Employee No.");
-        "Account No." := Employee."Bank Account No.";
-        IBAN := Employee.IBAN;
-        "SWIFT Code" := Employee."SWIFT Code";
+        if not EmployeeBankAccount.Get(EmployeeLedgerEntry."Employee No.", EmployeeLedgerEntry."Recipient Bank Account") then
+            EmployeeBankAccount.Init();
+        "Account No." := EmployeeBankAccount."Bank Account No.";
+        IBAN := EmployeeBankAccount.IBAN;
+        "SWIFT Code" := EmployeeBankAccount."SWIFT Code";
         Validate("Applied Currency Code", EmployeeLedgerEntry."Currency Code");
         UpdateAmounts(EmployeeLedgerEntry);
         OnAfterAppliesToEmplLedgEntryNo(Rec, EmployeeLedgerEntry);

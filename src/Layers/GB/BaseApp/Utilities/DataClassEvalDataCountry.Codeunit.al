@@ -205,9 +205,13 @@ codeunit 1752 "Data Class. Eval. Data Country"
         TableNo := DATABASE::Employee;
         DataClassificationMgt.SetTableFieldsToNormal(TableNo);
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo(Image));
+#if not CLEAN30
+#pragma warning disable AL0432
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo(IBAN));
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo("Bank Account No."));
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo("Bank Branch No."));
+#pragma warning restore AL0432
+#endif
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo("Company E-Mail"));
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo("Fax No."));
         DataClassificationMgt.SetFieldToPersonal(TableNo, DummyEmployee.FieldNo(Pager));

@@ -228,7 +228,7 @@ codeunit 144020 "IT - SEPA CBI CT Test"
             LibraryERM.CreateGeneralJnlLine(
               GenJnlLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJnlLine."Document Type"::Payment,
               GenJnlLine."Account Type"::Vendor, VendNo[i], LibraryRandom.RandDec(1000, 2));
-            GenJnlLine.Validate("Recipient Bank Account", VendBankAccountCode[i]);
+            GenJnlLine.Validate("Recipient Bank Account Code", VendBankAccountCode[i]);
             GenJnlLine.Modify(true);
         end;
 

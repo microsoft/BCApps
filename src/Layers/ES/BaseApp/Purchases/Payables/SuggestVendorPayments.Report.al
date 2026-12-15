@@ -957,7 +957,7 @@ report 393 "Suggest Vendor Payments"
         if VendLedgEntry3.Get(TempVendorPaymentBuffer."Vendor Ledg. Entry No.") then begin
             GenJnlLine."Applies-to Bill No." := VendLedgEntry3."Bill No.";
             if VendLedgEntry3."Recipient Bank Account" <> '' then
-                GenJnlLine."Recipient Bank Account" := VendLedgEntry3."Recipient Bank Account";
+                GenJnlLine."Recipient Bank Account Code" := VendLedgEntry3."Recipient Bank Account";
         end;
         GenJnlLine."Applies-to Invoice Id" := TempVendorPaymentBuffer."Ledg. Entry System Id";
         GenJnlLine."Payment Method Code" := TempVendorPaymentBuffer."Payment Method Code";

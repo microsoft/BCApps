@@ -326,7 +326,7 @@ codeunit 143002 "Library - DTA"
         GenJournalLine.Validate("Document No.", GenJournalBatch.Name + Format(GenJournalLine."Line No."));
         GenJournalLine.Validate("External Document No.", GenJournalLine."Document No.");
         GenJournalLine.Validate("Posting Date", PostingDate);
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccountNo);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccountNo);
         if CurrencyCode <> '' then
             GenJournalLine.Validate("Currency Code", CurrencyCode);
 

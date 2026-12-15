@@ -150,7 +150,7 @@ report 11000004 Docket
                         CurrReport.FormatRegion := GlobalLanguage.GetFormatRegionOrDefault("Format Region");
 
                         FormatAddr.Customer(CustAddr, Customer);
-                        Cust.Get(Customer."No.", "Payment History Line".Bank);
+                        Cust.Get(Customer."No.", "Payment History Line"."Bank Account Code");
                         YourBank := Cust.Name;
                         YourAccount := Cust."Bank Account No.";
                         YourIBAN := Cust.IBAN;
@@ -201,7 +201,7 @@ report 11000004 Docket
                         CurrReport.FormatRegion := GlobalLanguage.GetFormatRegionOrDefault("Format Region");
 
                         FormatAddr.Vendor(VendAddr, Vendor);
-                        VendBank.Get(Vendor."No.", "Payment History Line".Bank);
+                        VendBank.Get(Vendor."No.", "Payment History Line"."Bank Account Code");
                         YourBank := VendBank.Name;
                         YourAccount := VendBank."Bank Account No.";
                         YourIBAN := VendBank.IBAN;

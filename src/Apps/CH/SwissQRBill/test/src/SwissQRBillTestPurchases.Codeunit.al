@@ -2055,7 +2055,7 @@ codeunit 148096 "Swiss QR-Bill Test Purchases"
         GenJournalLine.TestField("Swiss QR-Bill", QRBill);
         GenJournalLine.TestField(Amount, Amount);
         GenJournalLine.TestField("Currency Code", Currency);
-        GenJournalLine.TestField("Recipient Bank Account", BankAccount);
+        GenJournalLine.TestField("Recipient Bank Account Code", BankAccount);
         GenJournalLine.TestField("Message to Recipient", UnstrMsg);
         GenJournalLine.TestField("Transaction Information", BillInfo);
         GenJournalLine.TestField("Payment Reference", PaymentReference);
