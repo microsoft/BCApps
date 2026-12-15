@@ -36,23 +36,25 @@ codeunit 11699 "Upgrade BAS Report Type"
         VATReportArchive: Record "VAT Report Archive";
         VATStatementReportLine: Record "VAT Statement Report Line";
         DocumentAttachment: Record "Document Attachment";
-        RecordLink: Record "Record Link";
         DataUpgradeMgt: Codeunit "Data Upgrade Mgt.";
         UpgradeTag: Codeunit "Upgrade Tag";
-        OldRecordIds: List of [RecordId];
-        NewRecordIds: List of [RecordId];
         NewReportType: Enum "VAT Report Configuration";
-        Index: Integer;
     begin
         if UpgradeTag.HasUpgradeTag(GetUpgradeTag()) then
             exit;
 
         NewReportType := NewReportType::"BAS Report AU";
-        CheckKeys(Database::"VAT Reports Configuration", VATReportsConfiguration.FieldNo("VAT Report Type"), OldRecordIds, NewRecordIds);
-        CheckKeys(Database::"VAT Report Header", VATReportHeader.FieldNo("VAT Report Config. Code"), OldRecordIds, NewRecordIds);
-        CheckKeys(Database::"VAT Report Archive", VATReportArchive.FieldNo("VAT Report Type"), OldRecordIds, NewRecordIds);
-        CheckKeys(Database::"VAT Statement Report Line", VATStatementReportLine.FieldNo("VAT Report Config. Code"), OldRecordIds, NewRecordIds);
+        ProcessLegacyKeys(Database::"VAT Reports Configuration", VATReportsConfiguration.FieldNo("VAT Report Type"), false);
+        ProcessLegacyKeys(Database::"VAT Report Header", VATReportHeader.FieldNo("VAT Report Config. Code"), false);
+        ProcessLegacyKeys(Database::"VAT Report Archive", VATReportArchive.FieldNo("VAT Report Type"), false);
+        ProcessLegacyKeys(Database::"VAT Statement Report Line", VATStatementReportLine.FieldNo("VAT Report Config. Code"), false);
         DocumentAttachment.LockTable();
+
+        // All collisions are checked before moving links, and all links move before any cascading rename.
+        ProcessLegacyKeys(Database::"VAT Reports Configuration", VATReportsConfiguration.FieldNo("VAT Report Type"), true);
+        ProcessLegacyKeys(Database::"VAT Report Header", VATReportHeader.FieldNo("VAT Report Config. Code"), true);
+        ProcessLegacyKeys(Database::"VAT Report Archive", VATReportArchive.FieldNo("VAT Report Type"), true);
+        ProcessLegacyKeys(Database::"VAT Statement Report Line", VATStatementReportLine.FieldNo("VAT Report Config. Code"), true);
 
         if not DataUpgradeMgt.IsUpgradeInProgress() then
             DataUpgradeMgt.SetUpgradeInProgress();
@@ -76,13 +78,6 @@ codeunit 11699 "Upgrade BAS Report Type"
         DocumentAttachment.SetRange("VAT Report Config. Code", 3);
         DocumentAttachment.ModifyAll("VAT Report Config. Code", NewReportType);
 
-        // Use the keys captured before any cascading rename.
-        RecordLink.SetFilter(Company, '%1|%2', CompanyName(), '');
-        for Index := 1 to OldRecordIds.Count() do begin
-            RecordLink.SetRange("Record ID", OldRecordIds.Get(Index));
-            RecordLink.ModifyAll("Record ID", NewRecordIds.Get(Index));
-        end;
-
         CheckMigrationCompleted(Database::"VAT Reports Configuration", VATReportsConfiguration.FieldNo("VAT Report Type"));
         CheckMigrationCompleted(Database::"VAT Report Header", VATReportHeader.FieldNo("VAT Report Config. Code"));
         CheckMigrationCompleted(Database::"VAT Report Archive", VATReportArchive.FieldNo("VAT Report Type"));
@@ -103,18 +98,21 @@ codeunit 11699 "Upgrade BAS Report Type"
             Error(LegacyReportTypeRemainingErr, RecordRef.Caption());
     end;
 
-    local procedure CheckKeys(TableId: Integer; ReportTypeFieldNo: Integer; var OldRecordIds: List of [RecordId]; var NewRecordIds: List of [RecordId])
+    local procedure ProcessLegacyKeys(TableId: Integer; ReportTypeFieldNo: Integer; UpdateRecordLinks: Boolean)
     var
+        RecordLink: Record "Record Link";
+        NewRecordId: RecordId;
         SourceRef: RecordRef;
         TargetRef: RecordRef;
         ReportTypeField: FieldRef;
-        NewRecordId: RecordId;
     begin
         SourceRef.Open(TableId);
         SourceRef.LockTable();
         TargetRef.Open(TableId);
         ReportTypeField := SourceRef.Field(ReportTypeFieldNo);
         ReportTypeField.SetRange(3);
+        if UpdateRecordLinks then
+            RecordLink.SetFilter(Company, '%1|%2', CompanyName(), '');
         if SourceRef.FindSet() then
             repeat
                 TargetRef.Get(SourceRef.RecordId());
@@ -123,8 +121,10 @@ codeunit 11699 "Upgrade BAS Report Type"
                 NewRecordId := TargetRef.RecordId();
                 if TargetRef.Get(NewRecordId) then
                     Error(ReportTypeCollisionErr, SourceRef.Caption(), Format(NewRecordId));
-                OldRecordIds.Add(SourceRef.RecordId());
-                NewRecordIds.Add(NewRecordId);
+                if UpdateRecordLinks then begin
+                    RecordLink.SetRange("Record ID", SourceRef.RecordId());
+                    RecordLink.ModifyAll("Record ID", NewRecordId);
+                end;
             until SourceRef.Next() = 0;
     end;
 

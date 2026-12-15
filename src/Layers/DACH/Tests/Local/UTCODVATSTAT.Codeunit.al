@@ -22,6 +22,8 @@ codeunit 142067 "UT COD VATSTAT"
         UpgLocalFunctionality: Codeunit "Upg Local Functionality";
         OriginalSystemId: Guid;
     begin
+        // [SCENARIO] The Service Declaration upgrade preserves configuration data and identity without changing common report types.
+        // [GIVEN] A legacy Service Declaration configuration and an unrelated VAT Return configuration.
         TempVATReportsConfiguration.Validate("VAT Report Type", 3);
         TempVATReportsConfiguration."VAT Report Version" := 'LEGACY';
         TempVATReportsConfiguration."VAT Statement Name" := 'ORIGINAL';
@@ -32,8 +34,10 @@ codeunit 142067 "UT COD VATSTAT"
         TempVATReportsConfiguration."VAT Report Version" := 'COMMON';
         TempVATReportsConfiguration.Insert();
 
+        // [WHEN] The report type migration runs.
         UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
 
+        // [THEN] The configuration retains its data and identity under the report type supported by the build.
 #if not CLEAN30
         TempVATReportsConfiguration.Get(3, 'LEGACY');
 #else
@@ -44,7 +48,11 @@ codeunit 142067 "UT COD VATSTAT"
         TempVATReportsConfiguration.Reset();
         Assert.RecordCount(TempVATReportsConfiguration, 2);
         TempVATReportsConfiguration.Get(1, 'COMMON');
+
+        // [WHEN] The migration runs again.
         UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
+
+        // [THEN] No configurations are added or removed.
         TempVATReportsConfiguration.Reset();
         Assert.RecordCount(TempVATReportsConfiguration, 2);
     end;
@@ -53,11 +61,53 @@ codeunit 142067 "UT COD VATSTAT"
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
+    procedure ServiceDeclarationReportTypeUpgradePreservesRecordLink()
+    var
+        VATReportsConfiguration: Record "VAT Reports Configuration";
+        RecordLink: Record "Record Link";
+        UpgLocalFunctionality: Codeunit "Upg Local Functionality";
+        OldRecordId: RecordId;
+        OriginalSystemId: Guid;
+        Version: Code[10];
+        LinkId: Integer;
+    begin
+        // [SCENARIO] Record Links follow a persisted Service Declaration configuration when its report type is migrated.
+        // [GIVEN] A persisted legacy configuration with a Record Link.
+        Version := LibraryUTUtility.GetNewCode10();
+        VATReportsConfiguration.Validate("VAT Report Type", 3);
+        VATReportsConfiguration."VAT Report Version" := Version;
+        VATReportsConfiguration.Insert();
+        OldRecordId := VATReportsConfiguration.RecordId();
+        OriginalSystemId := VATReportsConfiguration.SystemId;
+        LinkId := VATReportsConfiguration.AddLink('https://example.test/service-declaration');
+        RecordLink.Get(LinkId);
+        Assert.AreEqual(OldRecordId, RecordLink."Record ID", 'The link must initially reference the legacy configuration.');
+
+        // [WHEN] The configuration is migrated to the canonical Service Declaration report type.
+        VATReportsConfiguration.SetRange("VAT Report Version", Version);
+        UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(VATReportsConfiguration);
+
+        // [THEN] The configuration keeps its identity and its link follows the new key without leaving an orphaned reference.
+        VATReportsConfiguration.Get(5010, Version);
+        Assert.AreEqual(OriginalSystemId, VATReportsConfiguration.SystemId, 'The configuration identity must be preserved.');
+        RecordLink.Get(LinkId);
+        Assert.AreEqual(VATReportsConfiguration.RecordId(), RecordLink."Record ID", 'Links must follow the migrated configuration key.');
+        Assert.IsFalse(VATReportsConfiguration.Get(3, Version), 'The legacy configuration key must no longer exist.');
+        RecordLink.SetRange("Record ID", OldRecordId);
+        RecordLink.SetFilter(Company, '%1|%2', CompanyName(), '');
+        Assert.RecordIsEmpty(RecordLink);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
     procedure ServiceDeclarationReportTypeUpgradeRejectsCollision()
     var
         TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
         UpgLocalFunctionality: Codeunit "Upg Local Functionality";
     begin
+        // [SCENARIO] The Service Declaration upgrade rejects a destination configuration collision instead of overwriting data.
+        // [GIVEN] Legacy and canonical Service Declaration configurations with the same version.
         TempVATReportsConfiguration.Validate("VAT Report Type", 3);
         TempVATReportsConfiguration."VAT Report Version" := 'LEGACY';
         TempVATReportsConfiguration.Insert();
@@ -65,7 +115,10 @@ codeunit 142067 "UT COD VATSTAT"
         Clear(TempVATReportsConfiguration.SystemId);
         TempVATReportsConfiguration.Insert();
 
+        // [WHEN] The report type migration runs.
         asserterror UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
+
+        // [THEN] The upgrade reports the conflicting canonical configuration.
         Assert.ExpectedError('report type 5010 already has that version');
     end;
 #else
@@ -79,10 +132,14 @@ codeunit 142067 "UT COD VATSTAT"
         UpgradeTagDefCountry: Codeunit "Upgrade Tag Def - Country";
         HadUpgradeTag: Boolean;
     begin
+        // [SCENARIO] A legacy Option-backed build must not mark the future Service Declaration migration as completed.
+        // [GIVEN] The upgrade tag's state before running the legacy build's upgrade.
         HadUpgradeTag := UpgradeTag.HasUpgradeTag(UpgradeTagDefCountry.GetServiceDeclarationReportTypeTag());
 
+        // [WHEN] The Service Declaration report type upgrade runs.
         UpgLocalFunctionality.UpgradeServiceDeclarationReportType();
 
+        // [THEN] The upgrade tag remains unchanged.
         Assert.AreEqual(HadUpgradeTag, UpgradeTag.HasUpgradeTag(UpgradeTagDefCountry.GetServiceDeclarationReportTypeTag()), 'An Option-backed build must not complete the migration.');
     end;
 #endif

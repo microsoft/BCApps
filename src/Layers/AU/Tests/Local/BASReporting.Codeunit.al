@@ -40,11 +40,13 @@ codeunit 145302 "BAS Reporting"
         SourceSystemIds: array[5] of Guid;
         ReportNo: Code[20];
         Version: Code[10];
-        LinkId: Integer;
+        LinkIds: array[4] of Integer;
         Output: OutStream;
         Input: InStream;
         ArchivedText: Text;
     begin
+        // [SCENARIO] The BAS report type upgrade preserves report data, record identities, attachments, and links.
+        // [GIVEN] Legacy BAS configuration, submitted report, archive, statement line, attachment, and Record Links.
         PrepareBASReportTypeUpgrade();
         ReportNo := LibraryUtility.GenerateRandomCode(VATReportHeader.FieldNo("No."), Database::"VAT Report Header");
         Version := LibraryUtility.GenerateRandomCode(VATReportsConfiguration.FieldNo("VAT Report Version"), Database::"VAT Reports Configuration");
@@ -53,6 +55,7 @@ codeunit 145302 "BAS Reporting"
         VATReportsConfiguration."VAT Statement Name" := 'ORIGINAL';
         VATReportsConfiguration.Insert();
         SourceSystemIds[1] := VATReportsConfiguration.SystemId;
+        LinkIds[1] := VATReportsConfiguration.AddLink('https://example.test/bas-configuration');
 
         VATReportHeader.Validate("VAT Report Config. Code", 3);
         VATReportHeader."No." := ReportNo;
@@ -60,7 +63,7 @@ codeunit 145302 "BAS Reporting"
         VATReportHeader.Status := VATReportHeader.Status::Submitted;
         VATReportHeader.Insert();
         SourceSystemIds[2] := VATReportHeader.SystemId;
-        LinkId := VATReportHeader.AddLink('https://example.test/bas');
+        LinkIds[2] := VATReportHeader.AddLink('https://example.test/bas');
 
         VATReportArchive.Validate("VAT Report Type", 3);
         VATReportArchive."VAT Report No." := ReportNo;
@@ -68,6 +71,7 @@ codeunit 145302 "BAS Reporting"
         Output.WriteText('Original BAS submission');
         VATReportArchive.Insert();
         SourceSystemIds[3] := VATReportArchive.SystemId;
+        LinkIds[3] := VATReportArchive.AddLink('https://example.test/bas-archive');
 
         VATStatementReportLine."VAT Report No." := ReportNo;
         VATStatementReportLine.Validate("VAT Report Config. Code", 3);
@@ -75,6 +79,7 @@ codeunit 145302 "BAS Reporting"
         VATStatementReportLine.Amount := 123.45;
         VATStatementReportLine.Insert();
         SourceSystemIds[4] := VATStatementReportLine.SystemId;
+        LinkIds[4] := VATStatementReportLine.AddLink('https://example.test/bas-statement-line');
 
         DocumentAttachment."Table ID" := Database::"VAT Report Header";
         DocumentAttachment."No." := ReportNo;
@@ -83,18 +88,24 @@ codeunit 145302 "BAS Reporting"
         DocumentAttachment.Insert();
         SourceSystemIds[5] := DocumentAttachment.SystemId;
 
+        // [WHEN] The BAS report type upgrade runs.
         UpgradeBASReportType.UpgradeBASReportType();
 
+        // [THEN] All records and links use the AU-local report type while retaining their identities and content.
         VATReportsConfiguration.Get(VATReportMediator.GetBASReportType(), Version);
         VATReportsConfiguration.TestField("VAT Statement Name", 'ORIGINAL');
         Assert.AreEqual(SourceSystemIds[1], VATReportsConfiguration.SystemId, 'The configuration identity must be preserved.');
+        RecordLink.Get(LinkIds[1]);
+        Assert.AreEqual(VATReportsConfiguration.RecordId(), RecordLink."Record ID", 'Links must follow the migrated configuration key.');
         VATReportHeader.Get(VATReportMediator.GetBASReportType(), ReportNo);
         VATReportHeader.TestField(Status, VATReportHeader.Status::Submitted);
         Assert.AreEqual(SourceSystemIds[2], VATReportHeader.SystemId, 'The report identity must be preserved.');
-        RecordLink.Get(LinkId);
+        RecordLink.Get(LinkIds[2]);
         Assert.AreEqual(VATReportHeader.RecordId(), RecordLink."Record ID", 'Links must follow the migrated report key.');
         VATReportArchive.Get(VATReportMediator.GetBASReportType(), ReportNo);
         Assert.AreEqual(SourceSystemIds[3], VATReportArchive.SystemId, 'The archive identity must be preserved.');
+        RecordLink.Get(LinkIds[3]);
+        Assert.AreEqual(VATReportArchive.RecordId(), RecordLink."Record ID", 'Links must follow the migrated archive key.');
         VATReportArchive.CalcFields("Submission Message BLOB");
         VATReportArchive."Submission Message BLOB".CreateInStream(Input);
         Input.ReadText(ArchivedText);
@@ -102,12 +113,17 @@ codeunit 145302 "BAS Reporting"
         VATStatementReportLine.Get(ReportNo, VATReportMediator.GetBASReportType(), 10000);
         VATStatementReportLine.TestField(Amount, 123.45);
         Assert.AreEqual(SourceSystemIds[4], VATStatementReportLine.SystemId, 'The statement line identity must be preserved.');
+        RecordLink.Get(LinkIds[4]);
+        Assert.AreEqual(VATStatementReportLine.RecordId(), RecordLink."Record ID", 'Links must follow the migrated statement line key.');
         DocumentAttachment.GetBySystemId(SourceSystemIds[5]);
         DocumentAttachment.TestField("VAT Report Config. Code", VATReportMediator.GetBASReportType());
         DocumentAttachment.TestField("File Name", 'Original BAS attachment');
         Assert.IsTrue(UpgradeTag.HasUpgradeTag(UpgradeBASReportType.GetUpgradeTag()), 'Only a completed migration may set the upgrade tag.');
 
+        // [WHEN] The completed upgrade runs again.
         UpgradeBASReportType.UpgradeBASReportType();
+
+        // [THEN] The migrated configuration is not replaced.
         VATReportsConfiguration.Get(VATReportMediator.GetBASReportType(), Version);
         Assert.AreEqual(SourceSystemIds[1], VATReportsConfiguration.SystemId, 'A repeated upgrade must not replace the record.');
     end;
@@ -122,6 +138,8 @@ codeunit 145302 "BAS Reporting"
         UpgradeBASReportType: Codeunit "Upgrade BAS Report Type";
         ReportNo: Code[20];
     begin
+        // [SCENARIO] A conflicting AU-local BAS statement line prevents migration rather than overwriting existing data.
+        // [GIVEN] A legacy BAS configuration and legacy and AU-local statement lines with the same report and line number.
         PrepareBASReportTypeUpgrade();
         VATReportsConfiguration.Validate("VAT Report Type", 3);
         VATReportsConfiguration."VAT Report Version" :=
@@ -136,7 +154,10 @@ codeunit 145302 "BAS Reporting"
         Clear(VATStatementReportLine.SystemId);
         VATStatementReportLine.Insert();
 
+        // [WHEN] The BAS report type upgrade runs.
         asserterror UpgradeBASReportType.UpgradeBASReportType();
+
+        // [THEN] Collision preflight identifies the conflicting statement line table.
         Assert.ExpectedError('destination key');
         Assert.ExpectedError(VATStatementReportLine.TableCaption());
     end;
@@ -149,12 +170,17 @@ codeunit 145302 "BAS Reporting"
         VATReportHeader: Record "VAT Report Header";
         NewNo: Code[20];
     begin
+        // [SCENARIO] Ordinary report renaming remains prohibited outside the legacy BAS report type migration.
+        // [GIVEN] An AU-local BAS report and a different report number.
         VATReportHeader."VAT Report Config. Code" := VATReportMediator.GetBASReportType();
         VATReportHeader."No." := LibraryUtility.GenerateRandomCode(VATReportHeader.FieldNo("No."), Database::"VAT Report Header");
         VATReportHeader.Insert();
         NewNo := LibraryUtility.GenerateRandomCode(VATReportHeader.FieldNo("No."), Database::"VAT Report Header");
 
+        // [WHEN] The report is renamed without changing its report type.
         asserterror VATReportHeader.Rename(VATReportMediator.GetBASReportType(), NewNo);
+
+        // [THEN] The normal report rename restriction is enforced.
         Assert.ExpectedError('You cannot rename the report');
     end;
 

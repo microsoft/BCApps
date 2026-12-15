@@ -182,7 +182,7 @@ The initial ID `104011` was rejected by the new-production-object CI range check
 | VAT Statement Report Line | VAT Report Config. Code | Rename the composite primary key |
 | Document Attachment | VAT Report Config. Code | Update the non-key field |
 
-The upgrade locks and preflights the four keyed tables before performing the migrations. It captures old/new RecordIds before any rename can cascade into related tables, then updates matching Record Links for the current company and links with an empty company.
+The upgrade locks and preflights the four keyed tables before performing the migrations. A second pass computes and immediately consumes one old/new RecordId mapping at a time to update matching Record Links for the current company and links with an empty company. All link updates finish before any rename can cascade into related tables; no complete-migration mapping lists are retained.
 
 The implementation uses renames rather than delete/reinsert operations, intending to preserve SystemIds and record content, including archive BLOBs and attachment references. Runtime preservation and cascade behavior still require verification.
 
