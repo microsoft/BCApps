@@ -5247,7 +5247,7 @@ codeunit 137080 "SCM Planning And Manufacturing"
             CheckProdOrderStatus.No().Invoke();
     end;
 
-    [ModalPageHandler]
+    [PageHandler]
     [Scope('OnPrem')]
     procedure SalesOrderPlanningPageHandler(var SalesOrderPlanning: TestPage "Sales Order Planning")
     begin

@@ -52,7 +52,7 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
 
       - name: Read settings
-        uses: microsoft/AL-Go/Actions/ReadSettings@ea8d8a61e8d3968406c09635951edb7f0f95200a
+        uses: microsoft/AL-Go/Actions/ReadSettings@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         with:
           shell: pwsh
           project: ''
@@ -61,7 +61,7 @@ jobs:
 
       - name: Resolve review context
         id: context
-        uses: microsoft/AL-Go/Actions/ReviewAgent@ea8d8a61e8d3968406c09635951edb7f0f95200a
+        uses: microsoft/AL-Go/Actions/ReviewAgent@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         with:
           shell: pwsh
           phase: context
@@ -93,26 +93,26 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
       - name: Setup Copilot CLI
-        uses: microsoft/AL-Go/Actions/ReviewAgent@ea8d8a61e8d3968406c09635951edb7f0f95200a
+        uses: microsoft/AL-Go/Actions/ReviewAgent@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         with:
           shell: pwsh
           phase: prepare
 
       - name: Setup BCQuality
         id: setup
-        uses: microsoft/AL-Go/Actions/SetupBCQuality@ea8d8a61e8d3968406c09635951edb7f0f95200a
+        uses: microsoft/AL-Go/Actions/SetupBCQuality@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         with:
           shell: pwsh
           bcqualitySettingsJson: ${{ needs.prepare.outputs.bcqualitySettingsJson }}
           token: ${{ secrets.BCQUALITY_TOKEN }}
 
       - name: Run Copilot PR review
-        uses: microsoft/AL-Go/Actions/ReviewAgent@ea8d8a61e8d3968406c09635951edb7f0f95200a
+        uses: microsoft/AL-Go/Actions/ReviewAgent@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         with:
           shell: pwsh
           phase: generate
@@ -176,7 +176,7 @@ jobs:
           path: ${{ github.workspace }}/review-output
 
       - name: Publish Copilot PR review
-        uses: microsoft/AL-Go/Actions/ReviewAgent@ea8d8a61e8d3968406c09635951edb7f0f95200a
+        uses: microsoft/AL-Go/Actions/ReviewAgent@da51dc4cc0dfc1b0eea35ab154cfb29196022220
         with:
           shell: pwsh
           phase: post

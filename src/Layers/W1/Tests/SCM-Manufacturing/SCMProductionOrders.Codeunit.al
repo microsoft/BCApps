@@ -7631,7 +7631,7 @@ codeunit 137069 "SCM Production Orders"
         EnterQuantityToCreate.OK().Invoke();
     end;
 
-    [ModalPageHandler]
+    [PageHandler]
     procedure SalesOrderPlanningModalPageHandler(var SalesOrderPlanning: TestPage "Sales Order Planning")
     begin
         SalesOrderPlanning."&Create Prod. Order".Invoke();
