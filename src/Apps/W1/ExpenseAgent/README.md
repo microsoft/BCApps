@@ -317,7 +317,7 @@ Send this text with `agentConversationSessionId`, `agentTurnInteractionId`,
 `actionsSummary`, `expenseUserEntraId`, `consumptionSourceType`,
 `consumptionSourceSystemId`, and `consumptionSourceOperationName`. The model name
 must be nonblank; all four counters must be nonnegative JSON whole numbers.
-V1 compatibility payloads are rejected. Zero usage across all four counters
+V1 compatibility payloads and other usage dimensions are rejected. Zero usage across all four counters
 creates no companion and reports nothing. Cache-only usage is recorded.
 
 The supplied Entra principal is used for recording even if it differs from the

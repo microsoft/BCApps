@@ -24,8 +24,10 @@ codeunit 6969 "Expense Consumption Handler"
         ModelJson: JsonObject;
         TempToken: JsonToken;
         SerializedValue: Text;
+        UsageDimensions: List of [Text];
     begin
-        if AiConsumptionRequestJson.Contains('v1') then
+        UsageDimensions := AiConsumptionRequestJson.Keys();
+        if UsageDimensions.Count() <> 1 then
             exit(false);
         if not AiConsumptionRequestJson.Get('model', TempToken) or not TempToken.IsObject() then
             exit(false);

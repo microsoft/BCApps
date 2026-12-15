@@ -100,6 +100,9 @@ codeunit 148299 "Expense Consumption Test"
         // [WHEN] The consumption JSON is validated
         // [THEN] The request is rejected
         Assert.IsFalse(ExpenseConsumptionHandler.ValidateConsumptionJson(AiConsumptionRequestJson), 'V2 must reject combined reporting payloads.');
+        AiConsumptionRequestJson.Remove('v1');
+        AiConsumptionRequestJson.Add('tools', VersionJson);
+        Assert.IsFalse(ExpenseConsumptionHandler.ValidateConsumptionJson(AiConsumptionRequestJson), 'Unsupported dimensions must not be silently discarded.');
     end;
 
     [Test]
