@@ -1159,10 +1159,11 @@ codeunit 149927 "Subc. Get Receipt Lines"
         SubcWarehouseLibrary.UpdateProdBomAndRoutingWithRoutingLink(Item, WorkCenter[SubcontractingWorkCenterIndex]."No.");
         if UseDirectReceipt then
             LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location)
-        else if UseWarehouseReceipt then
-            SubcWarehouseLibrary.CreateLocationWithWarehouseHandling(Location)
         else
-            SubcWarehouseLibrary.CreateLocationWithInvtPutAwaySetup(Location);
+            if UseWarehouseReceipt then
+                SubcWarehouseLibrary.CreateLocationWithWarehouseHandling(Location)
+            else
+                SubcWarehouseLibrary.CreateLocationWithInvtPutAwaySetup(Location);
 
         Vendor.Get(WorkCenter[SubcontractingWorkCenterIndex]."Subcontractor No.");
         Vendor."Subc. Location Code" := Location.Code;
@@ -1207,53 +1208,54 @@ codeunit 149927 "Subc. Get Receipt Lines"
         SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
         if UseDirectReceipt then
             LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false)
-        else if UseWarehouseReceipt then begin
-            SubcWarehouseLibrary.CreateWarehouseReceiptFromPurchaseOrder(PurchaseHeader, WarehouseReceiptHeader);
-            SubcWarehouseLibrary.PostWarehouseReceipt(WarehouseReceiptHeader, PostedWhseReceiptHeader);
-        end else begin
-            LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
-            SubcWarehouseLibrary.CreateInvtPutAwayFromPurchaseOrder(PurchaseHeader, WarehouseActivityHeader);
-            if not LastOperation then
-                LibraryWarehouse.AutoFillQtyHandleWhseActivity(WarehouseActivityHeader)
-            else
-                if TrackSerialOutput then begin
-                    WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityHeader.Type);
-                    WarehouseActivityLine.SetRange("No.", WarehouseActivityHeader."No.");
-                    WarehouseActivityLine.FindSet();
-                    WarehouseActivityLine.Validate("Qty. to Handle", TrackingQuantity1);
-                    WarehouseActivityLine.Validate("Serial No.", TrackingNo1);
-                    WarehouseActivityLine.Modify(true);
-                    if TrackingQuantity2 <> 0 then begin
-                        WarehouseActivityLine.Next();
-                        WarehouseActivityLine.Validate("Qty. to Handle", TrackingQuantity2);
-                        WarehouseActivityLine.Validate("Serial No.", TrackingNo2);
-                        WarehouseActivityLine.Modify(true);
-                    end;
-                end else
-                    if TrackLotOutput then begin
+        else
+            if UseWarehouseReceipt then begin
+                SubcWarehouseLibrary.CreateWarehouseReceiptFromPurchaseOrder(PurchaseHeader, WarehouseReceiptHeader);
+                SubcWarehouseLibrary.PostWarehouseReceipt(WarehouseReceiptHeader, PostedWhseReceiptHeader);
+            end else begin
+                LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+                SubcWarehouseLibrary.CreateInvtPutAwayFromPurchaseOrder(PurchaseHeader, WarehouseActivityHeader);
+                if not LastOperation then
+                    LibraryWarehouse.AutoFillQtyHandleWhseActivity(WarehouseActivityHeader)
+                else
+                    if TrackSerialOutput then begin
                         WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityHeader.Type);
                         WarehouseActivityLine.SetRange("No.", WarehouseActivityHeader."No.");
-                        WarehouseActivityLine.SetRange("Lot No.", TrackingNo1);
-                        WarehouseActivityLine.FindFirst();
-                        Assert.AreEqual(TrackingQuantity1, WarehouseActivityLine."Qty. (Base)", 'The first lot must retain its production tracking quantity.');
-                        WarehouseActivityLine.Validate("Qty. to Handle (Base)", TrackingQuantity1);
+                        WarehouseActivityLine.FindSet();
+                        WarehouseActivityLine.Validate("Qty. to Handle", TrackingQuantity1);
+                        WarehouseActivityLine.Validate("Serial No.", TrackingNo1);
                         WarehouseActivityLine.Modify(true);
-
-                        WarehouseActivityLine.SetRange("Lot No.", TrackingNo2);
-                        WarehouseActivityLine.FindFirst();
-                        Assert.AreEqual(TrackingQuantity2, WarehouseActivityLine."Qty. (Base)", 'The second lot must retain its production tracking quantity.');
-                        WarehouseActivityLine.Validate("Qty. to Handle (Base)", TrackingQuantity2);
-                        WarehouseActivityLine.Modify(true);
+                        if TrackingQuantity2 <> 0 then begin
+                            WarehouseActivityLine.Next();
+                            WarehouseActivityLine.Validate("Qty. to Handle", TrackingQuantity2);
+                            WarehouseActivityLine.Validate("Serial No.", TrackingNo2);
+                            WarehouseActivityLine.Modify(true);
+                        end;
                     end else
-                        LibraryWarehouse.AutoFillQtyHandleWhseActivity(WarehouseActivityHeader);
-            if ReceiptQuantity <> 0 then
-                if TrackSerialOutput or TrackLotOutput then
-                    PostPartialTrackedPutAway(WarehouseActivityHeader, ReceiptQuantity)
+                        if TrackLotOutput then begin
+                            WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityHeader.Type);
+                            WarehouseActivityLine.SetRange("No.", WarehouseActivityHeader."No.");
+                            WarehouseActivityLine.SetRange("Lot No.", TrackingNo1);
+                            WarehouseActivityLine.FindFirst();
+                            Assert.AreEqual(TrackingQuantity1, WarehouseActivityLine."Qty. (Base)", 'The first lot must retain its production tracking quantity.');
+                            WarehouseActivityLine.Validate("Qty. to Handle (Base)", TrackingQuantity1);
+                            WarehouseActivityLine.Modify(true);
+
+                            WarehouseActivityLine.SetRange("Lot No.", TrackingNo2);
+                            WarehouseActivityLine.FindFirst();
+                            Assert.AreEqual(TrackingQuantity2, WarehouseActivityLine."Qty. (Base)", 'The second lot must retain its production tracking quantity.');
+                            WarehouseActivityLine.Validate("Qty. to Handle (Base)", TrackingQuantity2);
+                            WarehouseActivityLine.Modify(true);
+                        end else
+                            LibraryWarehouse.AutoFillQtyHandleWhseActivity(WarehouseActivityHeader);
+                if ReceiptQuantity <> 0 then
+                    if TrackSerialOutput or TrackLotOutput then
+                        PostPartialTrackedPutAway(WarehouseActivityHeader, ReceiptQuantity)
+                    else
+                        SubcWarehouseLibrary.PostPartialPutAway(WarehouseActivityHeader, ReceiptQuantity)
                 else
-                    SubcWarehouseLibrary.PostPartialPutAway(WarehouseActivityHeader, ReceiptQuantity)
-            else
-                LibraryWarehouse.PostInventoryActivity(WarehouseActivityHeader, false);
-        end;
+                    LibraryWarehouse.PostInventoryActivity(WarehouseActivityHeader, false);
+            end;
 
         PurchRcptLine.SetRange("Order No.", PurchaseHeader."No.");
         PurchRcptLine.SetRange("Order Line No.", PurchaseLine."Line No.");
