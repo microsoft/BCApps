@@ -2056,102 +2056,17 @@ codeunit 139628 "E-Doc. Receive Test"
     var
         EDocService: Record "E-Document Service";
         Item: Record Item;
-        UnitOfMeasure: Record "Unit of Measure";
-        VATPostingSetup: Record "VAT Posting Setup";
-        ItemUnitOfMeasure: Record "Item Unit of Measure";
-        ItemReference: Record "Item Reference";
-        EDocServiceDataExchDef: Record "E-Doc. Service Data Exch. Def.";
-        DataExchDef: Record "Data Exch. Def";
-        TempXMLBuffer: Record "XML Buffer" temporary;
         EDocImportPublisherMock: Codeunit "E-Doc. Import Publisher Mock";
-        EDocumentInstall: Codeunit "E-Document Install";
-        TempBlob: Codeunit "Temp Blob";
         EDocServicePage: TestPage "E-Document Service";
         EDocumentPage: TestPage "E-Document";
-        Document: Text;
-        XMLInstream: InStream;
     begin
         // [FEATURE] [E-Document] [Receive]
         // [SCENARIO] OnBeforeLogErrorIfItemNotFound is raised during V1 import line processing, letting subscribers resolve the item before the standard not-found error is logged
         Initialize();
         BindSubscription(EDocImplState);
 
-        // [GIVEN] e-Document service to receive one single purchase invoice
-        LibraryEDoc.CreateTestReceiveServiceForEDoc(EDocService, Enum::"E-Document Integration"::Mock);
-        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, Enum::"Tax Calculation Type"::"Normal VAT", 1);
-        Vendor.Get(LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
-        Item.Get(LibraryInventory.CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group"));
-
-        Vendor."VAT Registration No." := 'GB123456789';
-        Vendor."Receive E-Document To" := Enum::"E-Document Type"::"Purchase Invoice";
-        Vendor."Country/Region Code" := CountryRegion.Code;
-        Vendor.Modify();
-
-        UnitOfMeasure.Code := 'PCS';
-        UnitOfMeasure.Description := 'Test';
-        UnitOfMeasure."International Standard Code" := 'PCS';
-        if not UnitOfMeasure.Insert() then
-            UnitOfMeasure.Get('PCS');
-
-        ItemUnitOfMeasure."Item No." := Item."No.";
-        ItemUnitOfMeasure.Code := UnitOfMeasure.Code;
-        ItemUnitOfMeasure."Qty. per Unit of Measure" := 1;
-        if ItemUnitOfMeasure.Insert() then;
-
-        ItemReference.DeleteAll();
-        ItemReference."Item No." := Item."No.";
-        ItemReference."Reference Type" := ItemReference."Reference Type"::Vendor;
-        ItemReference."Reference Type No." := Vendor."No.";
-        ItemReference."Reference No." := '1000';
-        ItemReference.Insert();
-
-        Item."Base Unit of Measure" := UnitOfMeasure.Code;
-        Item."Purch. Unit of Measure" := UnitOfMeasure.Code;
-        Item.Modify();
-
-        EDocService."Document Format" := "E-Document Format"::"Data Exchange";
-        EDocService."Lookup Account Mapping" := false;
-        EDocService."Lookup Item GTIN" := false;
-        EDocService."Lookup Item Reference" := true;
-        EDocService."Resolve Unit Of Measure" := false;
-        EDocService."Validate Line Discount" := false;
-        EDocService."Verify Totals" := false;
-        EDocService."Use Batch Processing" := false;
-        EDocService."Validate Receiving Company" := false;
-        EDocService.Modify();
-
-        // The PEPPOL import definitions are inserted once per company behind an upgrade tag, so a
-        // freshly created test company can be without them. Same guard as "E-Doc Data Exch Tests" uses.
-        if not DataExchDef.Get('EDOCPEPPOLINVIMP') then
-            EDocumentInstall.ImportInvoiceXML();
-
-        EDocServiceDataExchDef."E-Document Format Code" := EDocService.Code;
-        EDocServiceDataExchDef."Document Type" := EDocServiceDataExchDef."Document Type"::"Purchase Invoice";
-        EDocServiceDataExchDef."Impt. Data Exchange Def. Code" := 'EDOCPEPPOLINVIMP';
-        if not EDocServiceDataExchDef.Insert() then
-            EDocServiceDataExchDef.Modify();
-
-        TempXMLBuffer.LoadFromText(EDocReceiveFiles.GetDocument1());
-        TempXMLBuffer.Reset();
-        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
-#pragma warning disable AA0210
-        TempXMLBuffer.SetRange(Path, '/Invoice/cac:AccountingSupplierParty/cac:Party/cbc:EndpointID');
-#pragma warning restore AA0210
-        TempXMLBuffer.FindFirst();
-        TempXMLBuffer.Value := Vendor."VAT Registration No.";
-        TempXMLBuffer.Modify();
-
-        TempXMLBuffer.Reset();
-        TempXMLBuffer.FindFirst();
-        TempXMLBuffer.Save(TempBlob);
-
-        TempBlob.CreateInStream(XMLInstream, TextEncoding::UTF8);
-        XMLInstream.Read(Document);
-
-        LibraryVariableStorage.Clear();
-        LibraryVariableStorage.Enqueue(Document);
-        LibraryVariableStorage.Enqueue(1);
-        EDocImplState.SetVariableStorage(LibraryVariableStorage);
+        // [GIVEN] e-Document service to receive one single purchase invoice whose line matches an item reference of the vendor
+        SetupItemNotFoundEventScenario(EDocService, Item, true);
 
         // [GIVEN] Subscriber to OnBeforeLogErrorIfItemNotFound is bound
         BindSubscription(EDocImportPublisherMock);
@@ -2179,6 +2094,95 @@ codeunit 139628 "E-Doc. Receive Test"
     var
         EDocService: Record "E-Document Service";
         Item: Record Item;
+        EDocImportPublisherMock: Codeunit "E-Doc. Import Publisher Mock";
+        EDocServicePage: TestPage "E-Document Service";
+        EDocumentPage: TestPage "E-Document";
+    begin
+        // [FEATURE] [E-Document] [Receive]
+        // [SCENARIO] OnBeforeLogErrorIfItemNotFound is raised with ItemFound = false when no standard lookup resolves the line, ahead of the standard not-found error logging
+        Initialize();
+        BindSubscription(EDocImplState);
+
+        // [GIVEN] e-Document service to receive one single purchase invoice, and no item reference matches the imported line
+        SetupItemNotFoundEventScenario(EDocService, Item, false);
+
+        // [GIVEN] Subscriber to OnBeforeLogErrorIfItemNotFound is bound
+        BindSubscription(EDocImportPublisherMock);
+
+        // [WHEN] Running Receive
+        EDocServicePage.OpenView();
+        EDocServicePage.Filter.SetFilter(Code, EDocService.Code);
+        EDocServicePage.Receive.Invoke();
+
+        UnbindSubscription(EDocImportPublisherMock);
+
+        // [THEN] The document ends in processing error and the subscriber observed the line as unresolved
+        EDocumentPage.OpenView();
+        EDocumentPage.Last();
+        Assert.AreEqual(Format(Enum::"E-Document Service Status"::"Imported Document Processing Error"), EDocumentPage.InboundEDocFactbox.Status.Value(), 'Wrong service status for processed document');
+        Assert.IsTrue(EDocImportPublisherMock.GetOnBeforeLogErrorIfItemNotFoundCount() > 0, 'OnBeforeLogErrorIfItemNotFound should be raised for the unresolved line.');
+        Assert.IsFalse(EDocImportPublisherMock.GetLastItemFoundOnEntry(), 'Subscribers should observe ItemFound = false when no standard lookup resolved the line.');
+
+        EDocService."Document Format" := "E-Document Format"::Mock;
+        EDocService.Modify();
+    end;
+
+    [Test]
+    internal procedure ReceivePurchaseInvoice_OnBeforeLogErrorIfItemNotFound_SubscriberResolvesItem()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        Item: Record Item;
+        CreatedPurchHeader: Record "Purchase Header";
+        CreatedPurchLine: Record "Purchase Line";
+        EDocImportPublisherMock: Codeunit "E-Doc. Import Publisher Mock";
+        EDocumentErrorHelper: Codeunit "E-Document Error Helper";
+        EDocServicePage: TestPage "E-Document Service";
+        EDocumentPage: TestPage "E-Document";
+    begin
+        // [FEATURE] [E-Document] [Receive]
+        // [SCENARIO] A subscriber maps a line that no standard lookup resolved and sets ItemFound, so the purchase invoice is created with that item and no not-found error is logged
+        Initialize();
+        BindSubscription(EDocImplState);
+
+        // [GIVEN] e-Document service to receive one single purchase invoice, and no item reference matches the imported line
+        SetupItemNotFoundEventScenario(EDocService, Item, false);
+
+        // [GIVEN] Subscriber to OnBeforeLogErrorIfItemNotFound maps the unresolved line to the item and sets ItemFound
+        EDocImportPublisherMock.SetItemToResolve(Item."No.");
+        BindSubscription(EDocImportPublisherMock);
+
+        // [WHEN] Running Receive
+        EDocServicePage.OpenView();
+        EDocServicePage.Filter.SetFilter(Code, EDocService.Code);
+        EDocServicePage.Receive.Invoke();
+
+        UnbindSubscription(EDocImportPublisherMock);
+
+        // [THEN] The subscriber received the line unresolved, and the purchase invoice is created without errors
+        Assert.IsFalse(EDocImportPublisherMock.GetLastItemFoundOnEntry(), 'Subscribers should observe ItemFound = false when no standard lookup resolved the line.');
+        EDocumentPage.OpenView();
+        EDocumentPage.Last();
+        Assert.AreEqual(Format(Enum::"E-Document Service Status"::"Imported Document Created"), EDocumentPage.InboundEDocFactbox.Status.Value(), 'Wrong service status for processed document');
+        EDocument.FindLast();
+        Assert.AreEqual(0, EDocumentErrorHelper.ErrorMessageCount(EDocument), 'No item-not-found error should be logged when a subscriber resolves the line.');
+
+        // [THEN] The purchase invoice lines use the item the subscriber mapped
+        CreatedPurchHeader.Get(EDocument."Document Record ID");
+        CreatedPurchLine.SetRange("Document Type", CreatedPurchHeader."Document Type");
+        CreatedPurchLine.SetRange("Document No.", CreatedPurchHeader."No.");
+        CreatedPurchLine.FindSet();
+        repeat
+            CreatedPurchLine.TestField(Type, CreatedPurchLine.Type::Item);
+            CreatedPurchLine.TestField("No.", Item."No.");
+        until CreatedPurchLine.Next() = 0;
+
+        EDocService."Document Format" := "E-Document Format"::Mock;
+        EDocService.Modify();
+    end;
+
+    local procedure SetupItemNotFoundEventScenario(var EDocService: Record "E-Document Service"; var Item: Record Item; WithItemReference: Boolean)
+    var
         UnitOfMeasure: Record "Unit of Measure";
         VATPostingSetup: Record "VAT Posting Setup";
         ItemUnitOfMeasure: Record "Item Unit of Measure";
@@ -2186,20 +2190,11 @@ codeunit 139628 "E-Doc. Receive Test"
         EDocServiceDataExchDef: Record "E-Doc. Service Data Exch. Def.";
         DataExchDef: Record "Data Exch. Def";
         TempXMLBuffer: Record "XML Buffer" temporary;
-        EDocImportPublisherMock: Codeunit "E-Doc. Import Publisher Mock";
         EDocumentInstall: Codeunit "E-Document Install";
         TempBlob: Codeunit "Temp Blob";
-        EDocServicePage: TestPage "E-Document Service";
-        EDocumentPage: TestPage "E-Document";
         Document: Text;
         XMLInstream: InStream;
     begin
-        // [FEATURE] [E-Document] [Receive]
-        // [SCENARIO] OnBeforeLogErrorIfItemNotFound is raised with ItemFound = false when no standard lookup resolves the line, ahead of the standard not-found error logging
-        Initialize();
-        BindSubscription(EDocImplState);
-
-        // [GIVEN] e-Document service to receive one single purchase invoice
         LibraryEDoc.CreateTestReceiveServiceForEDoc(EDocService, Enum::"E-Document Integration"::Mock);
         LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, Enum::"Tax Calculation Type"::"Normal VAT", 1);
         Vendor.Get(LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
@@ -2219,10 +2214,23 @@ codeunit 139628 "E-Doc. Receive Test"
         ItemUnitOfMeasure."Item No." := Item."No.";
         ItemUnitOfMeasure.Code := UnitOfMeasure.Code;
         ItemUnitOfMeasure."Qty. per Unit of Measure" := 1;
-        if ItemUnitOfMeasure.Insert() then;
+        if not ItemUnitOfMeasure.Insert() then begin
+            ItemUnitOfMeasure.Get(Item."No.", UnitOfMeasure.Code);
+            ItemUnitOfMeasure.TestField("Qty. per Unit of Measure", 1);
+        end;
 
-        // [GIVEN] No item reference matches the imported line
+        // The item reference lookup only reads references of the document's vendor, so only those are cleared.
+        ItemReference.SetRange("Reference Type", ItemReference."Reference Type"::Vendor);
+        ItemReference.SetRange("Reference Type No.", Vendor."No.");
         ItemReference.DeleteAll();
+        if WithItemReference then begin
+            ItemReference.Init();
+            ItemReference."Item No." := Item."No.";
+            ItemReference."Reference Type" := ItemReference."Reference Type"::Vendor;
+            ItemReference."Reference Type No." := Vendor."No.";
+            ItemReference."Reference No." := '1000';
+            ItemReference.Insert();
+        end;
 
         Item."Base Unit of Measure" := UnitOfMeasure.Code;
         Item."Purch. Unit of Measure" := UnitOfMeasure.Code;
@@ -2271,26 +2279,6 @@ codeunit 139628 "E-Doc. Receive Test"
         LibraryVariableStorage.Enqueue(Document);
         LibraryVariableStorage.Enqueue(1);
         EDocImplState.SetVariableStorage(LibraryVariableStorage);
-
-        // [GIVEN] Subscriber to OnBeforeLogErrorIfItemNotFound is bound
-        BindSubscription(EDocImportPublisherMock);
-
-        // [WHEN] Running Receive
-        EDocServicePage.OpenView();
-        EDocServicePage.Filter.SetFilter(Code, EDocService.Code);
-        EDocServicePage.Receive.Invoke();
-
-        UnbindSubscription(EDocImportPublisherMock);
-
-        // [THEN] The document ends in processing error and the subscriber observed the line as unresolved
-        EDocumentPage.OpenView();
-        EDocumentPage.Last();
-        Assert.AreEqual(Format(Enum::"E-Document Service Status"::"Imported Document Processing Error"), EDocumentPage.InboundEDocFactbox.Status.Value(), 'Wrong service status for processed document');
-        Assert.IsTrue(EDocImportPublisherMock.GetOnBeforeLogErrorIfItemNotFoundCount() > 0, 'OnBeforeLogErrorIfItemNotFound should be raised for the unresolved line.');
-        Assert.IsFalse(EDocImportPublisherMock.GetLastItemFoundOnEntry(), 'Subscribers should observe ItemFound = false when no standard lookup resolved the line.');
-
-        EDocService."Document Format" := "E-Document Format"::Mock;
-        EDocService.Modify();
     end;
 
     [Test]
