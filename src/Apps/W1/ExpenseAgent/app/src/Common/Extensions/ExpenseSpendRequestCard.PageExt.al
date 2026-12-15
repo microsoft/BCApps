@@ -78,6 +78,18 @@ pageextension 6902 "Expense Spend Request Card" extends "Spend Request Card"
                 Importance = Additional;
                 Visible = false;
             }
+            field("Start Time Zone"; Rec."Start Time Zone")
+            {
+                ApplicationArea = Basic, Suite;
+                Importance = Additional;
+                Visible = false;
+            }
+            field("End Time Zone"; Rec."End Time Zone")
+            {
+                ApplicationArea = Basic, Suite;
+                Importance = Additional;
+                Visible = false;
+            }
         }
     }
     actions

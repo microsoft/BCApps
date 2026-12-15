@@ -11,6 +11,7 @@ codeunit 6911 "Expense Per Diem Calculation"
 {
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
 
     internal procedure SetExpenseAgentSetup(NewExpenseAgentSetup: Record "Expense Agent Setup")
     begin
@@ -19,6 +20,7 @@ codeunit 6911 "Expense Per Diem Calculation"
 
     /// <summary>
     /// Calculates the per diem amount for a single day of a trip, based on the full per diem calculation method in the setup and the start and end of the trip.
+    /// The trip start and end are interpreted in UTC.
     /// </summary>
     /// <param name="CurrentDate">The day to calculate the per diem amount for.</param>
     /// <param name="BaseRate">The full daily per diem rate.</param>
@@ -30,10 +32,33 @@ codeunit 6911 "Expense Per Diem Calculation"
         BaseRate: Decimal;
         TripStartDateTime: DateTime;
         TripEndDateTime: DateTime): Decimal
+    begin
+        exit(CalculatePerDiemForSingleDay(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime, '', ''));
+    end;
+
+    /// <summary>
+    /// Calculates the per diem amount for a single day of a trip, based on the full per diem calculation method in the setup and the start and end of the trip.
+    /// The calendar days of the trip are the local days in the time zones where the trip starts and ends.
+    /// </summary>
+    /// <param name="CurrentDate">The local day to calculate the per diem amount for.</param>
+    /// <param name="BaseRate">The full daily per diem rate.</param>
+    /// <param name="TripStartDateTime">The date and time (UTC) when the trip starts.</param>
+    /// <param name="TripEndDateTime">The date and time (UTC) when the trip ends.</param>
+    /// <param name="StartTimeZone">The Windows time zone ID where the trip starts. A blank value means UTC.</param>
+    /// <param name="EndTimeZone">The Windows time zone ID where the trip ends. A blank value means the start time zone.</param>
+    /// <returns>The per diem amount for the day.</returns>
+    procedure CalculatePerDiemForSingleDay(
+        CurrentDate: Date;
+        BaseRate: Decimal;
+        TripStartDateTime: DateTime;
+        TripEndDateTime: DateTime;
+        StartTimeZone: Text;
+        EndTimeZone: Text): Decimal
     var
         PerDiemAmount: Decimal;
     begin
-        PerDiemAmount := CalculatePerDiemAmount(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime);
+        EndTimeZone := ExpenseTripTimeZone.GetEndTimeZone(StartTimeZone, EndTimeZone);
+        PerDiemAmount := CalculatePerDiemAmount(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime, StartTimeZone, EndTimeZone);
         OnAfterCalculatePerDiemForSingleDay(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime, ExpenseAgentSetup, PerDiemAmount);
         exit(PerDiemAmount);
     end;
@@ -42,141 +67,106 @@ codeunit 6911 "Expense Per Diem Calculation"
         CurrentDate: Date;
         BaseRate: Decimal;
         TripStartDateTime: DateTime;
-        TripEndDateTime: DateTime): Decimal
-    var
-        DayStartTime, DayEndTime : DateTime;
-        HoursInDay: Decimal;
-        IsFirstDay, IsLastDay, HasOvernightBefore : Boolean;
+        TripEndDateTime: DateTime;
+        StartTimeZone: Text;
+        EndTimeZone: Text): Decimal
     begin
-        // Determine day boundaries for this specific date
-        DayStartTime := CreateDateTime(CurrentDate, 000000T);  // Midnight start
-        DayEndTime := CreateDateTime(CurrentDate, 235900T);    // Midnight end
-
-        // Check if this is first/last day of trip
-        IsFirstDay := (CurrentDate = DT2Date(TripStartDateTime));
-        IsLastDay := (CurrentDate = DT2Date(TripEndDateTime));
-
-        // Adjust times for actual trip boundaries
-        if IsFirstDay then
-            DayStartTime := TripStartDateTime;
-
-        if IsLastDay then
-            DayEndTime := TripEndDateTime;
-
-        // Calculate hours present in this day
-        HoursInDay := Round((DayEndTime - DayStartTime) / (60 * 60 * 1000), 0.01);
-
         case ExpenseAgentSetup."Full Per-Diem Calculation" of
             ExpenseAgentSetup."Full Per-Diem Calculation"::None:
                 exit(0);
             ExpenseAgentSetup."Full Per-Diem Calculation"::"Full Calendar Day":
-                exit(CalculateFullCalendarDayAmount(IsFirstDay, IsLastDay, BaseRate, TripStartDateTime, TripEndDateTime));
+                exit(CalculateFullCalendarDayAmount(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime, StartTimeZone, EndTimeZone));
             ExpenseAgentSetup."Full Per-Diem Calculation"::"24-hour Rolling Period":
-                exit(Calculate24HourRollingDayAmount(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime));
+                exit(Calculate24HourRollingDayAmount(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime, StartTimeZone));
             ExpenseAgentSetup."Full Per-Diem Calculation"::"Overnight Stay":
-                begin
-                    HasOvernightBefore := (CurrentDate > DT2Date(TripStartDateTime));
-                    exit(CalculateOvernightStayDayAmount(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime));
-                end;
+                exit(CalculateOvernightStayDayAmount(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime, StartTimeZone, EndTimeZone));
         end;
     end;
 
     local procedure CalculateFullCalendarDayAmount(
-        IsFirstDay: Boolean;
-        IsLastDay: Boolean;
+        CurrentDate: Date;
         BaseRate: Decimal;
         TripStartDateTime: DateTime;
-        TripEndDateTime: DateTime): Decimal
+        TripEndDateTime: DateTime;
+        StartTimeZone: Text;
+        EndTimeZone: Text): Decimal
     var
-        IsFullCalendarDay: Boolean;
+        TripStartDate, TripEndDate : Date;
+        DayStartDateTime, DayEndDateTime : DateTime;
+        IsFirstDay, IsLastDay, IsFullCalendarDay : Boolean;
         HoursInDay: Decimal;
-        DayStartTime, DayEndTime : DateTime;
-        CurrentDate: Date;
     begin
-        // Calculate actual hours in this day for partial day validation
-        CurrentDate := DT2Date(TripStartDateTime);
-        if IsLastDay then
-            CurrentDate := DT2Date(TripEndDateTime);
+        TripStartDate := ExpenseTripTimeZone.GetLocalDate(TripStartDateTime, StartTimeZone);
+        TripEndDate := ExpenseTripTimeZone.GetTripEndDate(TripStartDateTime, TripEndDateTime, StartTimeZone, EndTimeZone);
 
-        DayStartTime := CreateDateTime(CurrentDate, 000000T);
-        DayEndTime := CreateDateTime(CurrentDate, 235900T);
-
-        if IsFirstDay then
-            DayStartTime := TripStartDateTime;
-        if IsLastDay then
-            DayEndTime := TripEndDateTime;
-
-        HoursInDay := Round((DayEndTime - DayStartTime) / (60 * 60 * 1000), 0.01);
+        IsFirstDay := CurrentDate = TripStartDate;
+        IsLastDay := CurrentDate = TripEndDate;
 
         IsFullCalendarDay := true;
-
-        if IsFirstDay and (DT2Time(TripStartDateTime) <> 000000T) then
+        if IsFirstDay and (ExpenseTripTimeZone.GetLocalTime(TripStartDateTime, StartTimeZone) <> 000000T) then
             IsFullCalendarDay := false;
-
-        if IsLastDay and (DT2Time(TripEndDateTime) <> 235900T) then
+        if IsLastDay and (ExpenseTripTimeZone.GetLocalTime(TripEndDateTime, EndTimeZone) <> 235900T) then
             IsFullCalendarDay := false;
 
         if IsFullCalendarDay then
-            exit(BaseRate)
-        else begin
-            // Partial day - check minimum hours requirement
-            if HoursInDay < (ExpenseAgentSetup."Min Hours for Partial Per Diem" - GetToleranceInHours(ExpenseAgentSetup."Min Hours for Partial Per Diem")) then
-                exit(0); // Below minimum hours for partial per diem
+            exit(BaseRate);
 
-            // Use flat percentage if configured
-            if ExpenseAgentSetup."Partial Day Rules" = ExpenseAgentSetup."Partial Day Rules"::"Flat Percentage Of Full Rate" then
-                exit(CalculatePartialDayAmount(BaseRate))
-            else
-                exit(0); // Partial day rules not configured for flat percentage
-        end;
+        // The first day ends at the local midnight where the trip starts, and the last day begins at the local midnight where the trip ends.
+        DayStartDateTime := TripStartDateTime;
+        if not IsFirstDay then
+            DayStartDateTime := ExpenseTripTimeZone.CreateUtcDateTime(CurrentDate, 000000T, EndTimeZone);
+        DayEndDateTime := TripEndDateTime;
+        if not IsLastDay then
+            DayEndDateTime := ExpenseTripTimeZone.CreateUtcDateTime(CurrentDate + 1, 000000T, StartTimeZone);
+
+        HoursInDay := GetElapsedHours(DayStartDateTime, DayEndDateTime);
+
+        if HoursInDay < (ExpenseAgentSetup."Min Hours for Partial Per Diem" - GetToleranceInHours(ExpenseAgentSetup."Min Hours for Partial Per Diem")) then
+            exit(0);
+
+        if ExpenseAgentSetup."Partial Day Rules" = ExpenseAgentSetup."Partial Day Rules"::"Flat Percentage Of Full Rate" then
+            exit(CalculatePartialDayAmount(BaseRate));
+
+        exit(0);
     end;
 
     local procedure Calculate24HourRollingDayAmount(
         CurrentDate: Date;
         BaseRate: Decimal;
         TripStartDateTime: DateTime;
-        TripEndDateTime: DateTime): Decimal
+        TripEndDateTime: DateTime;
+        StartTimeZone: Text): Decimal
     var
         PeriodStartTime, PeriodEndTime : DateTime;
         PeriodDurationHours: Decimal;
         PeriodStartDate: Date;
         OneDayMs: BigInteger;
     begin
-        // For 24-hour rolling period method:
-        // Find which 24-hour period "belongs" to this calendar day
-        // Each rolling period is assigned to the calendar day where it starts
-
-        OneDayMs := 24 * 60 * 60 * 1000;  // 86,400,000 ms in one day
+        // Each rolling 24-hour period belongs to the local calendar day, in the start time zone, where it starts.
+        OneDayMs := 24 * 60 * 60 * 1000;
         PeriodStartTime := TripStartDateTime;
 
-        // Check each 24-hour period starting from trip start
         repeat
             PeriodEndTime := PeriodStartTime + OneDayMs;
-
-            // Don't go beyond trip end
             if PeriodEndTime > TripEndDateTime then
                 PeriodEndTime := TripEndDateTime;
 
-            PeriodStartDate := DT2Date(PeriodStartTime);
-            PeriodDurationHours := Round((PeriodEndTime - PeriodStartTime) / (60 * 60 * 1000), 0.01);
+            PeriodStartDate := ExpenseTripTimeZone.GetLocalDate(PeriodStartTime, StartTimeZone);
+            PeriodDurationHours := GetElapsedHours(PeriodStartTime, PeriodEndTime);
 
-            // If this period starts on the current date, calculate its per diem
             if PeriodStartDate = CurrentDate then begin
-                // For complete 24-hour periods
                 if PeriodDurationHours >= (24 - GetToleranceInHours(24)) then
                     exit(BaseRate);
                 if PeriodDurationHours >= (ExpenseAgentSetup."Minimum Hours for Per Diem" - GetToleranceInHours(ExpenseAgentSetup."Minimum Hours for Per Diem")) then
                     exit(BaseRate);
                 if (ExpenseAgentSetup."Partial Day Rules" = ExpenseAgentSetup."Partial Day Rules"::"Based On Eligible Hours") and
                         (PeriodDurationHours >= (ExpenseAgentSetup."Min Hours for Partial Per Diem" - GetToleranceInHours(ExpenseAgentSetup."Min Hours for Partial Per Diem"))) then
-                    exit(CalculatePartialDayAmount(BaseRate))
-                else
-                    exit(0);
+                    exit(CalculatePartialDayAmount(BaseRate));
+                exit(0);
             end;
             PeriodStartTime := PeriodStartTime + OneDayMs;
         until PeriodStartTime >= TripEndDateTime;
 
-        // If no period starts on this date, no per diem for this day
         exit(0);
     end;
 
@@ -184,7 +174,9 @@ codeunit 6911 "Expense Per Diem Calculation"
         CurrentDate: Date;
         BaseRate: Decimal;
         TripStartDateTime: DateTime;
-        TripEndDateTime: DateTime): Decimal
+        TripEndDateTime: DateTime;
+        StartTimeZone: Text;
+        EndTimeZone: Text): Decimal
     var
         TripStartDate, TripEndDate : Date;
         PeriodStartTime, PeriodEndTime : DateTime;
@@ -192,47 +184,45 @@ codeunit 6911 "Expense Per Diem Calculation"
         PeriodStartDate: Date;
         OneDayMs: BigInteger;
     begin
-        // For overnight stay method:
-        // Only trips that span multiple calendar dates are eligible
-        // Find which overnight period "belongs" to this calendar day
+        // Only trips that span several local calendar dates are eligible.
+        // Each overnight period belongs to the local calendar day, in the start time zone, where it starts.
+        TripStartDate := ExpenseTripTimeZone.GetLocalDate(TripStartDateTime, StartTimeZone);
+        TripEndDate := ExpenseTripTimeZone.GetTripEndDate(TripStartDateTime, TripEndDateTime, StartTimeZone, EndTimeZone);
 
-        TripStartDate := DT2Date(TripStartDateTime);
-        TripEndDate := DT2Date(TripEndDateTime);
-
-        // Same-day trips get zero per diem regardless of duration
         if TripStartDate = TripEndDate then
             exit(0);
 
-        OneDayMs := 24 * 60 * 60 * 1000;  // 86,400,000 ms in one day
+        OneDayMs := 24 * 60 * 60 * 1000;
         PeriodStartTime := TripStartDateTime;
 
-        // Check each overnight period (24-hour chunks from trip start)
         repeat
             PeriodEndTime := PeriodStartTime + OneDayMs;
-
-            // Don't go beyond trip end
             if PeriodEndTime > TripEndDateTime then
                 PeriodEndTime := TripEndDateTime;
 
-            PeriodStartDate := DT2Date(PeriodStartTime);
-            PeriodDurationHours := Round((PeriodEndTime - PeriodStartTime) / (60 * 60 * 1000), 0.01);
+            PeriodStartDate := ExpenseTripTimeZone.GetLocalDate(PeriodStartTime, StartTimeZone);
+            PeriodDurationHours := GetElapsedHours(PeriodStartTime, PeriodEndTime);
 
-            // If this overnight period starts on the current date, calculate its per diem
             if PeriodStartDate = CurrentDate then begin
                 if PeriodDurationHours >= (ExpenseAgentSetup."Minimum Hours for Per Diem" - GetToleranceInHours(ExpenseAgentSetup."Minimum Hours for Per Diem")) then
                     exit(BaseRate);
                 if (ExpenseAgentSetup."Partial Day Rules" = ExpenseAgentSetup."Partial Day Rules"::"Based On Eligible Hours") and
                         (PeriodDurationHours >= (ExpenseAgentSetup."Min Hours for Partial Per Diem" - GetToleranceInHours(ExpenseAgentSetup."Min Hours for Partial Per Diem"))) then
-                    exit(CalculatePartialDayAmount(BaseRate))
-                else
-                    exit(0);
+                    exit(CalculatePartialDayAmount(BaseRate));
+                exit(0);
             end;
 
             PeriodStartTime := PeriodStartTime + OneDayMs;
         until PeriodStartTime >= TripEndDateTime;
 
-        // If no overnight period starts on this date, no per diem for this day
         exit(0);
+    end;
+
+    local procedure GetElapsedHours(FromDateTime: DateTime; ToDateTime: DateTime): Decimal
+    begin
+        if ToDateTime <= FromDateTime then
+            exit(0);
+        exit(Round((ToDateTime - FromDateTime) / (60 * 60 * 1000), 0.01));
     end;
 
     local procedure CalculatePartialDayAmount(BaseRate: Decimal): Decimal

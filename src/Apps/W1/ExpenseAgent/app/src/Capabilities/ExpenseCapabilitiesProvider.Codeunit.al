@@ -49,7 +49,8 @@ codeunit 6906 "Expense Capabilities Provider"
             Capability::ActiveApproverRouting,
             Capability::ApprovalsWithOutcome,
             Capability::CardReceiptReplace,
-            Capability::ItemizationForPolicies:
+            Capability::ItemizationForPolicies,
+            Capability::TimeZones:
                 exit(true);
         end;
         exit(false);

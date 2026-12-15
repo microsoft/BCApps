@@ -139,12 +139,44 @@ page 7129 "Travel Request Card"
                     Importance = Additional;
                     Editable = Rec.Status = Rec.Status::Open;
                     ShowMandatory = Rec."Per Diem Included";
+
+                    trigger OnValidate()
+                    begin
+                        SetDefaultTimeZones();
+                    end;
                 }
                 field("Actual End Date and Time"; Rec."Actual End Date and Time")
                 {
                     Importance = Additional;
                     Editable = Rec.Status = Rec.Status::Open;
                     ShowMandatory = Rec."Per Diem Included";
+
+                    trigger OnValidate()
+                    begin
+                        SetDefaultTimeZones();
+                    end;
+                }
+                field("Start Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."Start Time Zone"))
+                {
+                    Caption = 'Start Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel starts. The per diem days are the local calendar days in this time zone. If blank, UTC is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        LookupTimeZone(Rec."Start Time Zone", Rec.FieldNo("Start Time Zone"));
+                    end;
+                }
+                field("End Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."End Time Zone"))
+                {
+                    Caption = 'End Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel ends. If blank, the start time zone is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        LookupTimeZone(Rec."End Time Zone", Rec.FieldNo("End Time Zone"));
+                    end;
                 }
             }
             group("Travel Details")
@@ -440,5 +472,39 @@ page 7129 "Travel Request Card"
     end;
 
     var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
         AgentEnabled: Boolean;
+
+    local procedure SetDefaultTimeZones()
+    var
+        UserTimeZone: Text[180];
+    begin
+        // Date-times entered on the page are in the user's time zone, so newly set trip start and end default to it.
+        UserTimeZone := ExpenseTripTimeZone.GetCurrentUserTimeZone();
+        if UserTimeZone = '' then
+            exit;
+
+        if (xRec."Actual Start Date and Time" = 0DT) and (Rec."Actual Start Date and Time" <> 0DT) and (Rec."Start Time Zone" = '') then
+            Rec.Validate("Start Time Zone", UserTimeZone);
+        if (xRec."Actual End Date and Time" = 0DT) and (Rec."Actual End Date and Time" <> 0DT) and (Rec."End Time Zone" = '') then
+            Rec.Validate("End Time Zone", UserTimeZone);
+    end;
+
+    local procedure LookupTimeZone(var TimeZoneId: Text[180]; FieldNo: Integer)
+    var
+        SelectedTimeZoneId: Text[180];
+    begin
+        if Rec.Status <> Rec.Status::Open then
+            exit;
+        SelectedTimeZoneId := TimeZoneId;
+        if not ExpenseTripTimeZone.LookupTimeZone(SelectedTimeZoneId) then
+            exit;
+        case FieldNo of
+            Rec.FieldNo("Start Time Zone"):
+                Rec.Validate("Start Time Zone", SelectedTimeZoneId);
+            Rec.FieldNo("End Time Zone"):
+                Rec.Validate("End Time Zone", SelectedTimeZoneId);
+        end;
+        CurrPage.Update();
+    end;
 }

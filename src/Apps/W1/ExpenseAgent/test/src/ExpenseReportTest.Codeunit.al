@@ -2707,8 +2707,8 @@ codeunit 148306 "Expense Report Test"
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(Amount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -2789,8 +2789,8 @@ codeunit 148306 "Expense Report Test"
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(Amount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -2868,8 +2868,8 @@ codeunit 148306 "Expense Report Test"
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(Amount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -3920,8 +3920,8 @@ codeunit 148306 "Expense Report Test"
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(Amount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -5782,8 +5782,8 @@ codeunit 148306 "Expense Report Test"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -5854,8 +5854,8 @@ codeunit 148306 "Expense Report Test"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -5935,8 +5935,8 @@ codeunit 148306 "Expense Report Test"
         LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::"Per Diem", ExpensePaymentMethod.Code);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [GIVEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -6706,8 +6706,8 @@ codeunit 148306 "Expense Report Test"
                 JustificationRequired, CurrencyCode, UnitOfMeasureCode, ConditionType, Value);
 
             LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, ExpenseSubCategory.Code, ExpenseLocation."No.", Refundable, CurrencyCode, Amount);
-            Expense.Validate("Starting Date and Time", CreateDateTime(EffectiveDate, Time));
-            Expense.Validate("Ending Date and Time", CreateDateTime(EffectiveDate, Time));
+            Expense.Validate("Starting Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
+            Expense.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
             Expense.Modify();
         end else begin
             LibraryExpense.CreateExpenseRuleWithCondition(
@@ -6901,8 +6901,8 @@ codeunit 148306 "Expense Report Test"
         ExpenseReportLine.Validate("Expense Date", WorkDate());
         ExpenseReportLine.Validate(Refundable, Refundable);
         ExpenseReportLine.Validate("Expense Location", ExpenseLocation."No.");
-        ExpenseReportLine.Validate("Starting Date and Time", CreateDateTime(WorkDate(), 080000T));
-        ExpenseReportLine.Validate("Ending Date and Time", CreateDateTime(WorkDate(), 180000T));
+        ExpenseReportLine.Validate("Starting Date and Time", LibraryExpense.CreateTripDateTime(WorkDate(), 080000T));
+        ExpenseReportLine.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(WorkDate(), 180000T));
         ExpenseReportLine.Modify(true);
     end;
 
