@@ -1,6 +1,7 @@
 namespace Microsoft.Security.AccessControl.Test;
 
 using System.Security.AccessControl;
+using System.Security.User;
 
 codeunit 135802 "Permission Set About Tests"
 {
@@ -143,7 +144,7 @@ codeunit 135802 "Permission Set About Tests"
         ExpectedTitle := 'About reader title';
         ExpectedText := LongAboutText();
         PermissionSets.OpenView();
-        PermissionSets.Filter.SetFilter(PermissionSet, PermissionSetBuffer."Role ID");
+        PermissionSets.Filter.SetFilter("Role ID", PermissionSetBuffer."Role ID");
         Assert.IsTrue(PermissionSets.First(), 'The packaged fixture must be listed.');
         Assert.IsTrue(PermissionSets.AboutPermissionSet.Enabled(), 'About must be enabled for an existing read-only row.');
         PermissionSets.AboutPermissionSet.Invoke();
@@ -297,7 +298,7 @@ codeunit 135802 "Permission Set About Tests"
         ExpectedTitle := 'About reader title';
         ExpectedText := LongAboutText();
         PermissionSetList.OpenView();
-        PermissionSetList.Filter.SetFilter(PermissionSet, PermissionSetBuffer."Role ID");
+        PermissionSetList.Filter.SetFilter("Role ID", PermissionSetBuffer."Role ID");
         Assert.IsTrue(PermissionSetList.First(), 'The BaseApp lookup must list the fixture.');
         PermissionSetList.AboutPermissionSet.Invoke();
         PermissionSetList.PermissionSet.AssertEquals(PermissionSetBuffer."Role ID");
@@ -345,7 +346,7 @@ codeunit 135802 "Permission Set About Tests"
         LibraryLowerPermissions.SetSecurity();
         PermissionsOverview.OpenView();
         FindPermissionSet(PermissionSetBuffer, 'ABOUT READER BOTH');
-        PermissionsOverview.Filter.SetFilter(RoleID, PermissionSetBuffer."Role ID");
+        PermissionsOverview.Filter.SetFilter("Role ID", PermissionSetBuffer."Role ID");
         Assert.IsTrue(PermissionsOverview.First(), 'The fixture must have an expanded permission row.');
         ExpectedTitle := 'About reader title';
         ExpectedText := LongAboutText();
@@ -354,7 +355,7 @@ codeunit 135802 "Permission Set About Tests"
         PermissionsOverview.PermissionSetSecurityGroups.AboutPermissionSet.Invoke();
 
         FindPermissionSet(PermissionSetBuffer, 'ABOUT READER TITLE');
-        PermissionsOverview.Filter.SetFilter(RoleID, PermissionSetBuffer."Role ID");
+        PermissionsOverview.Filter.SetFilter("Role ID", PermissionSetBuffer."Role ID");
         Assert.IsTrue(PermissionsOverview.First(), 'The title-only fixture must have an expanded permission row.');
         ExpectedTitle := 'Title only';
         ExpectedText := '';

@@ -7,6 +7,7 @@ namespace Microsoft.API.V2.Test;
 
 using Microsoft.API.V2;
 using System.Security.AccessControl;
+using System.Utilities;
 
 codeunit 139935 "APIV2 Permission About E2E"
 {

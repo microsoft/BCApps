@@ -46,12 +46,12 @@ page 30005 "APIV2 - Aut. Permission Sets"
                 {
                     Caption = 'Scope';
                 }
-                field(aboutTitle; AboutTitle)
+                field(aboutTitle; PermissionSetAboutTitle)
                 {
                     Caption = 'About Title';
                     Editable = false;
                 }
-                field(aboutText; AboutText)
+                field(aboutText; PermissionSetAboutText)
                 {
                     Caption = 'About Text';
                     Editable = false;
@@ -71,13 +71,13 @@ page 30005 "APIV2 - Aut. Permission Sets"
 
     trigger OnAfterGetRecord()
     begin
-        PermissionSetAbout.Read(Rec.Scope, Rec."App ID", Rec."Role ID", AboutTitle, AboutText);
+        PermissionSetAbout.Read(Rec.Scope, Rec."App ID", Rec."Role ID", PermissionSetAboutTitle, PermissionSetAboutText);
     end;
 
     var
         AutomationAPIManagement: Codeunit "Automation - API Management";
         PermissionSetAbout: Codeunit "Permission Set About";
-        AboutTitle: Text;
-        AboutText: Text;
+        PermissionSetAboutTitle: Text;
+        PermissionSetAboutText: Text;
 }
 
