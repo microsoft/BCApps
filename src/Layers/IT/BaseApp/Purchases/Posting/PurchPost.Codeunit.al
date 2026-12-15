@@ -9538,10 +9538,15 @@ codeunit 90 "Purch.-Post"
         GeneralPostingSetup: Record "General Posting Setup";
         TempPrepmtPurchaseLine: Record "Purchase Line" temporary;
         TempExtendedTextLine: Record "Extended Text Line" temporary;
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         TransferExtendedText: Codeunit "Transfer Extended Text";
         LineNo: Integer;
     begin
         if not CheckApplicationExistForCreditMemo(PurchaseHeader) then
+            exit;
+
+        // Historical corrections already contain the copied prepayment deductions.
+        if CorrectionTax.IsCorrection("Sales Tax Document Area"::Purchase, PurchaseHeader."Document Type".AsInteger(), PurchaseHeader."No.") then
             exit;
 
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");

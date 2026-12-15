@@ -12081,11 +12081,16 @@ codeunit 80 "Sales-Post"
         SalesInvoiceLine: Record "Sales Invoice Line";
         TempPrepmtSalesLine: Record "Sales Line" temporary;
         TempExtendedTextLine: Record "Extended Text Line" temporary;
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
         TransferExtendedText: Codeunit "Transfer Extended Text";
         LineNo: Integer;
         IsHandled: Boolean;
     begin
         if not CheckApplicationExistForCreditMemo(SalesHeader) then
+            exit;
+
+        // Historical corrections already contain the copied prepayment deductions.
+        if CorrectionTax.IsCorrection("Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.") then
             exit;
 
         SalesLine.SetRange("Document Type", SalesHeader."Document Type");
