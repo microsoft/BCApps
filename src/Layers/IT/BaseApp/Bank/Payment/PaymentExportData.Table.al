@@ -736,10 +736,24 @@ table 1226 "Payment Export Data"
     end;
 
 #if not CLEAN30
+#pragma warning disable AL0432
     [Obsolete('Use the SetEmployeeAsRecipient procedure with the Employee Bank Account parameter instead.', '30.0')]
     procedure SetEmployeeAsRecipient(var Employee: Record Employee)
     begin
+        "Recipient Name" := CopyStr(Employee.FullName(), 1, MaxStrLen("Recipient Name"));
+        "Recipient Address" := CopyStr(Employee.Address, 1, 70);
+        "Recipient City" := CopyStr(Employee.City, 1, 35);
+        "Recipient County" := Employee.County;
+        "Recipient Post Code" := Employee."Post Code";
+        "Recipient Country/Region Code" := Employee."Country/Region Code";
+        "Recipient Email Address" := Employee."E-Mail";
+        if Employee.GetBankAccountNo() = '' then
+            Error(EmployeeMustHaveBankAccountNoErr, Employee.FullName());
+        "Recipient Bank Acc. No." := CopyStr(Employee.GetBankAccountNo(), 1, MaxStrLen("Recipient Bank Acc. No."));
+        "Recipient Bank BIC" := Employee."SWIFT Code";
+        OnAfterSetEmployeeAsRecipient(Employee);
     end;
+#pragma warning restore AL0432
 #endif
 
     procedure SetEmployeeAsRecipient(var Employee: Record Employee; var EmployeeBankAccount: Record "Employee Bank Account")
