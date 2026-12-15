@@ -27,7 +27,9 @@ using Microsoft.HumanResources.Payables;
 using Microsoft.HumanResources.Setup;
 using Microsoft.Projects.Resources.Resource;
 using Microsoft.Projects.Resources.Setup;
+#if not CLEAN30
 using Microsoft.Utilities;
+#endif
 using System.Email;
 
 
