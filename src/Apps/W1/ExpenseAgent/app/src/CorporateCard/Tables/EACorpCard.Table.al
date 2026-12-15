@@ -56,7 +56,7 @@ table 7421 "EA Corp Card"
         {
             Caption = 'Card Identification Digits';
             DataClassification = AccountData;
-            ToolTip = 'Specifies the card identification digits. Enter only digits, up to the number configured on the provider, without masking symbols, spaces, or other characters.';
+            ToolTip = 'Specifies the card identification digits. Enter exactly the number of digits configured on the provider, without masking symbols, spaces, or other characters.';
 
             trigger OnValidate()
             begin
@@ -304,10 +304,10 @@ table 7421 "EA Corp Card"
         CheckMaskedCardNo(GetIdentificationLength());
     end;
 
-    internal procedure CheckMaskedCardNo(MaxDigits: Integer)
+    internal procedure CheckMaskedCardNo(RequiredDigits: Integer)
     begin
-        if StrLen("Masked Card No.") - StrLen(DelChr("Masked Card No.", '=', '0123456789')) > MaxDigits then
-            Error(MaskedCardNoTooManyDigitsErr, "Card Id", MaxDigits, "Provider Code");
+        if StrLen("Masked Card No.") - StrLen(DelChr("Masked Card No.", '=', '0123456789')) <> RequiredDigits then
+            Error(MaskedCardNoDigitCountErr, "Card Id", RequiredDigits, "Provider Code");
     end;
 
     internal procedure GetLastFourDigits(): Text[4]
@@ -351,7 +351,7 @@ table 7421 "EA Corp Card"
         InvalidValidityDatesErr: Label '%1 must not be before %2.', Comment = '%1 = Valid To field caption, %2 = Valid From field caption';
         DefaultCardDescriptionLbl: Label '%1 (%2)', Comment = '%1 = provider short name and card identification digits, %2 = internal card identifier';
         MaskedCardNoDigitsOnlyErr: Label 'Card identification digits must contain only digits, without masking symbols, spaces, or other characters.';
-        MaskedCardNoTooManyDigitsErr: Label 'Card identification digits for corporate card %1 must not contain more than %2 digits for provider %3.', Comment = '%1 = internal corporate card identifier, %2 = maximum number of identification digits, %3 = provider code';
+        MaskedCardNoDigitCountErr: Label 'Card identification digits for corporate card %1 must contain exactly %2 digits for provider %3.', Comment = '%1 = internal corporate card identifier, %2 = required number of identification digits, %3 = provider code';
         CardHasTransactionsErr: Label 'Corporate card %1 cannot be deleted because one or more transactions exist.', Comment = '%1 = Card Id';
         CardHasExpensesErr: Label 'Corporate card %1 cannot be deleted because it is referenced by an expense or expense report.', Comment = '%1 = card identifier';
 }

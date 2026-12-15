@@ -545,8 +545,10 @@ codeunit 148365 EACorpCardSelectionUITests
         Initialize();
 
         // [GIVEN] A new card has no provider or identification digits.
+        SetDefaultCardProvider('');
         SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
         CorporateCard.OpenNew();
+        CorporateCard."Provider Code".AssertEquals('');
         CorporateCard."Card Id".AssertEquals('');
 
         // [WHEN] Its provider is selected.
@@ -581,6 +583,7 @@ codeunit 148365 EACorpCardSelectionUITests
         Initialize();
 
         // [GIVEN] The provider has a related series whose first number already identifies another card.
+        SetDefaultCardProvider('');
         DefaultSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
         RelatedSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDXML', 'ALT0001', 'ALT9999');
         LibraryNoSeries.CreateNoSeriesRelationship(DefaultSeriesCode, RelatedSeriesCode);
@@ -649,10 +652,11 @@ codeunit 148365 EACorpCardSelectionUITests
         Initialize();
 
         // [GIVEN] A new card has an automatically assigned CSV identifier but no identification digits.
+        SetDefaultCardProvider('CORPCARDCSV');
         CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
         XmlSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDXML', 'XML0001', 'XML9999');
         CorporateCard.OpenNew();
-        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+        CorporateCard."Provider Code".AssertEquals('CORPCARDCSV');
         CorporateCard."Card Id".AssertEquals('CSV0001');
 
         // [WHEN] The provider is changed before the card is saved.
@@ -680,14 +684,15 @@ codeunit 148365 EACorpCardSelectionUITests
         Initialize();
 
         // [GIVEN] The provider's series permits only manual numbering.
+        SetDefaultCardProvider('CORPCARDCSV');
         NoSeries.Get(CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999'));
         NoSeries."Default Nos." := false;
         NoSeries."Manual Nos." := true;
         NoSeries.Modify(true);
         CorporateCard.OpenNew();
 
-        // [WHEN] The provider is selected and a manual identifier longer than twenty characters is entered.
-        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+        // [WHEN] A manual identifier longer than twenty characters is entered for the defaulted provider.
+        CorporateCard."Provider Code".AssertEquals('CORPCARDCSV');
         CorporateCard."Card Id".AssertEquals('');
         CorporateCard."Card Id".SetValue('MANUALLY-ASSIGNED-CORPORATE-CARD');
         CorporateCard."Masked Card No.".SetValue('0001');
@@ -696,6 +701,35 @@ codeunit 148365 EACorpCardSelectionUITests
         // [THEN] The manual identifier is saved without claiming automatic number-series assignment.
         CorpCard.Get('MANUALLY-ASSIGNED-CORPORATE-CARD');
         CorpCard.TestField("No. Series", '');
+    end;
+
+    [Test]
+    procedure NewCorporateCardUsesSetupDefaultProvider()
+    var
+        CorpCard: Record "EA Corp Card";
+        NoSeries: Codeunit "No. Series";
+        CorporateCard: TestPage "EA Corp Card Card";
+        SeriesCode: Code[20];
+    begin
+        // [SCENARIO] A new card uses the setup default provider and its number series before any data is entered.
+        Initialize();
+        SetDefaultCardProvider('CORPCARDXML');
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDXML', 'XML0001', 'XML9999');
+
+        CorporateCard.OpenNew();
+
+        CorporateCard."Provider Code".AssertEquals('CORPCARDXML');
+        CorporateCard."Card Id".AssertEquals('XML0001');
+        CorporateCard."No. Series".AssertEquals(SeriesCode);
+        Assert.IsTrue(CorporateCard."Provider Code".Editable(), 'The default provider must remain editable.');
+        Assert.IsFalse(CorpCard.Get('XML0001'), 'Defaulting must not insert an incomplete card.');
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Close();
+
+        CorpCard.Get('XML0001');
+        CorpCard.TestField("Provider Code", 'CORPCARDXML');
+        CorpCard.TestField("No. Series", SeriesCode);
+        Assert.AreEqual('XML0002', NoSeries.PeekNextNo(SeriesCode), 'Saving must retain the defaulted identifier.');
     end;
 
     [Test]
@@ -709,6 +743,7 @@ codeunit 148365 EACorpCardSelectionUITests
         Initialize();
 
         // [GIVEN] The card page is filtered to a provider with automatic numbering.
+        SetDefaultCardProvider('CORPCARDXML');
         SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
         CorporateCard.OpenEdit();
         CorporateCard.Filter.SetFilter("Provider Code", 'CORPCARDCSV');
@@ -1409,5 +1444,14 @@ codeunit 148365 EACorpCardSelectionUITests
     begin
         LibraryVariableStorage.Clear();
         CorpCardTestLib.InitializeCorpCardData();
+    end;
+
+    local procedure SetDefaultCardProvider(ProviderCode: Code[20])
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Corp Card Default Provider", ProviderCode);
+        ExpenseAgentSetup.Modify(true);
     end;
 }

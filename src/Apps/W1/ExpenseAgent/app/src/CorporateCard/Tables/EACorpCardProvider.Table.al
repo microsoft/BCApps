@@ -121,7 +121,7 @@ table 7426 "EA Corp Card Provider"
         {
             Caption = 'No. of Identification Digits';
             DataClassification = SystemMetadata;
-            ToolTip = 'Specifies the number of card identification digits required for this provider: 4, 5, or 6. Card setup accepts up to this number of digits; imported values must contain exactly this number.';
+            ToolTip = 'Specifies the exact number of card identification digits required for this provider: 4, 5, or 6. Card setup and imported values must contain exactly this number.';
 
             trigger OnValidate()
             begin
@@ -197,14 +197,14 @@ table 7426 "EA Corp Card Provider"
     local procedure CheckCardIdentificationDigits()
     var
         CorpCard: Record "EA Corp Card";
-        MaxDigits: Integer;
+        RequiredDigits: Integer;
     begin
-        MaxDigits := GetIdentificationLength();
+        RequiredDigits := GetIdentificationLength();
         CorpCard.SetRange("Provider Code", Code);
         CorpCard.SetLoadFields("Card Id", "Provider Code", "Masked Card No.");
         if CorpCard.FindSet() then
             repeat
-                CorpCard.CheckMaskedCardNo(MaxDigits);
+                CorpCard.CheckMaskedCardNo(RequiredDigits);
             until CorpCard.Next() = 0;
     end;
 

@@ -152,7 +152,15 @@ page 7453 "EA Corp Card Card"
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
     begin
+        if (Rec."Provider Code" = '') and ExpenseAgentSetup.Get() then
+            if ExpenseAgentSetup."Corp Card Default Provider" <> '' then begin
+                Rec.Validate("Provider Code", ExpenseAgentSetup."Corp Card Default Provider");
+                Rec.CalcFields("Provider Short Name");
+            end;
+
         InitializeNewCardId();
     end;
 

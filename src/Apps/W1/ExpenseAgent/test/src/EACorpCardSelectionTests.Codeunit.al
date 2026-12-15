@@ -30,7 +30,7 @@ codeunit 148364 EACorpCardSelectionTests
         CardExpenseFieldCannotChangeErr: Label '%1 cannot be changed on an expense linked to a corporate card transaction.', Comment = '%1 = field caption';
         CannotDeleteFeedLinkedExpenseErr: Label 'You cannot delete expense %1 because it is linked to corporate card transaction %2.', Comment = '%1 = expense number, %2 = corporate card transaction entry number';
         CannotDeleteWithExpenseReportErr: Label 'You cannot delete expense %1 because it is associated with expense report %2.', Comment = '%1 = Expense No., %2 = Expense Report No.';
-        CardDigitLimitErr: Label 'must not contain more than %1 digits', Comment = '%1 = maximum number of card identification digits';
+        CardDigitCountErr: Label 'must contain exactly %1 digits', Comment = '%1 = required number of card identification digits';
 
     [Test]
     procedure DefaultProviderSetupUsesNeutralShortNames()
@@ -723,15 +723,15 @@ codeunit 148364 EACorpCardSelectionTests
     [Test]
     procedure MaskedCardNumberAllowsOnlyProviderConfiguredDigits()
     begin
-        // [SCENARIO] Card identification respects the provider's configured maximum of four, five, or six digits.
+        // [SCENARIO] Card identification requires exactly the provider's configured four, five, or six digits.
         Initialize();
 
         // [GIVEN] The provider is configured with each supported identification length.
         // [WHEN] Identification values at, below, and above each limit are validated.
-        // [THEN] Numeric values within the limit are accepted and values exceeding it are rejected.
-        CheckMaskedCardDigitLimit(Enum::"EA Corp Card ID Length"::"4", 4, '0001');
-        CheckMaskedCardDigitLimit(Enum::"EA Corp Card ID Length"::"5", 5, '00001');
-        CheckMaskedCardDigitLimit(Enum::"EA Corp Card ID Length"::"6", 6, '000001');
+        // [THEN] Only values with exactly the configured number of digits are accepted.
+        CheckMaskedCardDigitCount(Enum::"EA Corp Card ID Length"::"4", 4, '0001');
+        CheckMaskedCardDigitCount(Enum::"EA Corp Card ID Length"::"5", 5, '00001');
+        CheckMaskedCardDigitCount(Enum::"EA Corp Card ID Length"::"6", 6, '000001');
     end;
 
     [Test]
@@ -775,7 +775,7 @@ codeunit 148364 EACorpCardSelectionTests
         asserterror CorpCard.Validate("Masked Card No.", '4111111111111111');
 
         // [THEN] The digit limit is enforced without disclosing the supplied number in the error.
-        Assert.ExpectedError('must not contain more than 4 digits');
+        Assert.ExpectedError('must contain exactly 4 digits');
         Assert.AreEqual(0, StrPos(GetLastErrorText(), '4111111111111111'), 'The error must not disclose the supplied card number.');
     end;
 
@@ -914,43 +914,47 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardDigitLimitAppliesOnModify()
+    procedure MaskedCardDigitCountAppliesOnModify()
     var
         CorpCard: Record "EA Corp Card";
+        InvalidValues: List of [Text];
+        InvalidValue: Text;
     begin
-        // [SCENARIO] The card modify trigger enforces the identification digit limit when field validation is bypassed.
+        // [SCENARIO] The card modify trigger rejects both too few and too many identification digits.
         Initialize();
 
-        // [GIVEN] A four-digit provider's card is assigned six identification digits directly.
-        CorpCard.Get('CORPCARD-0001');
-        CorpCard."Masked Card No." := '001234';
+        InvalidValues.Add('001');
+        InvalidValues.Add('001234');
+        foreach InvalidValue in InvalidValues do begin
+            CorpCard.Get('CORPCARD-0001');
+            CorpCard."Masked Card No." := CopyStr(InvalidValue, 1, MaxStrLen(CorpCard."Masked Card No."));
 
-        // [WHEN] The existing card is modified with table triggers.
-        asserterror CorpCard.Modify(true);
-
-        // [THEN] The provider's four-digit limit is enforced.
-        Assert.ExpectedError('must not contain more than 4 digits');
+            asserterror CorpCard.Modify(true);
+            Assert.ExpectedError('must contain exactly 4 digits');
+        end;
     end;
 
     [Test]
-    procedure MaskedCardDigitLimitAppliesOnInsert()
+    procedure MaskedCardDigitCountAppliesOnInsert()
     var
         CorpCard: Record "EA Corp Card";
+        InvalidValues: List of [Text];
+        InvalidValue: Text;
     begin
-        // [SCENARIO] The card insert trigger enforces the identification digit limit when field validation is bypassed.
+        // [SCENARIO] The card insert trigger rejects both too few and too many identification digits.
         Initialize();
 
-        // [GIVEN] A new card for a four-digit provider is assigned six identification digits directly.
-        CorpCard.Init();
-        CorpCard."Card Id" := 'EXCESS-DIGITS';
-        CorpCard."Provider Code" := 'CORPCARDCSV';
-        CorpCard."Masked Card No." := '001234';
+        InvalidValues.Add('001');
+        InvalidValues.Add('001234');
+        foreach InvalidValue in InvalidValues do begin
+            CorpCard.Init();
+            CorpCard."Card Id" := 'INVALID-DIGIT-COUNT';
+            CorpCard."Provider Code" := 'CORPCARDCSV';
+            CorpCard."Masked Card No." := CopyStr(InvalidValue, 1, MaxStrLen(CorpCard."Masked Card No."));
 
-        // [WHEN] The new card is inserted with table triggers.
-        asserterror CorpCard.Insert(true);
-
-        // [THEN] The provider's four-digit limit prevents insertion.
-        Assert.ExpectedError('must not contain more than 4 digits');
+            asserterror CorpCard.Insert(true);
+            Assert.ExpectedError('must contain exactly 4 digits');
+        end;
     end;
 
     [Test]
@@ -964,8 +968,8 @@ codeunit 148364 EACorpCardSelectionTests
 
         // [GIVEN] A CSV card has six identification digits while XML allows only four.
         CorpCardProvider.Get('CORPCARDCSV');
-        CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"6");
-        CorpCardProvider.Modify(true);
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
         CorpCard.Get('CORPCARD-0001');
         CorpCard.Validate("Masked Card No.", '001234');
 
@@ -973,7 +977,26 @@ codeunit 148364 EACorpCardSelectionTests
         asserterror CorpCard.Validate("Provider Code", 'CORPCARDXML');
 
         // [THEN] The change is rejected with the new provider's digit limit and code.
-        Assert.ExpectedError('must not contain more than 4 digits');
+        Assert.ExpectedError('must contain exactly 4 digits');
+        Assert.ExpectedError('CORPCARDXML');
+    end;
+
+    [Test]
+    procedure ChangingCardProviderRejectsTooFewDigits()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
+        // [SCENARIO] Changing to a provider requiring more digits rejects the card's shorter identification.
+        Initialize();
+        CorpCardProvider.Get('CORPCARDXML');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+
+        asserterror CorpCard.Validate("Provider Code", 'CORPCARDXML');
+
+        Assert.ExpectedError('must contain exactly 6 digits');
         Assert.ExpectedError('CORPCARDXML');
     end;
 
@@ -987,6 +1010,9 @@ codeunit 148364 EACorpCardSelectionTests
         Initialize();
 
         // [GIVEN] CSV has a card with six identification digits.
+        CorpCard.SetRange("Provider Code", 'CORPCARDCSV');
+        CorpCard.ModifyAll("Masked Card No.", '001234');
+        CorpCard.Reset();
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"6");
         CorpCardProvider.Modify(true);
@@ -1005,25 +1031,44 @@ codeunit 148364 EACorpCardSelectionTests
         asserterror CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"4");
 
         // [THEN] The existing CSV card prevents the reduction and is identified in the error.
-        Assert.ExpectedError('must not contain more than 4 digits');
+        Assert.ExpectedError('must contain exactly 4 digits');
         Assert.ExpectedError(CorpCard."Card Id");
     end;
 
-    local procedure CheckMaskedCardDigitLimit(IdentificationLength: Enum "EA Corp Card ID Length"; MaxDigits: Integer; CardSuffix: Text[6])
+    [Test]
+    procedure IncreasingProviderDigitCountChecksItsExistingCards()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
+        // [SCENARIO] A provider cannot require more identification digits than its existing cards contain.
+        Initialize();
+        CorpCardProvider.Get('CORPCARDCSV');
+
+        asserterror CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"5");
+
+        Assert.ExpectedError('must contain exactly 5 digits');
+        Assert.ExpectedError('CORPCARDCSV');
+    end;
+
+    local procedure CheckMaskedCardDigitCount(IdentificationLength: Enum "EA Corp Card ID Length"; RequiredDigits: Integer; CardSuffix: Text[6])
     var
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
     begin
+        CorpCard.SetRange("Provider Code", 'CORPCARDCSV');
+        CorpCard.DeleteAll();
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProvider.Validate("No. of Identification Digits", IdentificationLength);
         CorpCardProvider.Modify(true);
-        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Init();
+        CorpCard."Provider Code" := 'CORPCARDCSV';
         CorpCard.Validate("Masked Card No.", CardSuffix);
-        CorpCard.Validate("Masked Card No.", CopyStr(CardSuffix, 1, 1));
+        asserterror CorpCard.Validate("Masked Card No.", CopyStr(CardSuffix, 1, StrLen(CardSuffix) - 1));
+        Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
 
         asserterror CorpCard.Validate("Masked Card No.", '0' + CardSuffix);
 
-        Assert.ExpectedError(StrSubstNo(CardDigitLimitErr, MaxDigits));
+        Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
     end;
 
     [Test]
