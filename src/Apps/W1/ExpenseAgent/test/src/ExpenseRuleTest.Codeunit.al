@@ -8595,6 +8595,60 @@ codeunit 148301 "Expense Rule Test"
     end;
 
     [Test]
+    procedure MissingItemizationViolationRequiresExplicitItemizeDetail()
+    var
+        ExpenseCategory: Record "Expense Category";
+        ExpenseSubCategory: Record "Expense Subcategory";
+        ExpensePolicy: Record "Expense Policy";
+        ExpenseUser: Record "Expense User";
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseRuleViolation: Record "Expense Rule Violation";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ExpenseRuleValidation: Codeunit "Expense Rule Validation";
+    begin
+        // [SCENARIO] Missing itemization is a rule violation only for explicit Itemize detail, not policy enforcement.
+        Initialize();
+
+        // [GIVEN] An expense and a report line with an enabled category policy and no itemization.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpensePolicy(ExpensePolicy, ExpenseCategory.Code, 'Itemize expenses for this category.');
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', 100);
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", '', '');
+        LibraryExpense.CreateExpenseReportLine(
+            ExpenseReportLine, ExpenseReportHeader, ExpenseCategory.Code, false, '',
+            ExpenseReportLine."Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo());
+
+        // [WHEN] Both documents have a policy but no itemization.
+        ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense);
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] Policy enforcement alone doesn't raise a missing-itemization violation.
+        ExpenseRuleViolation.SetRange("Expense No.", Expense."No.");
+        ExpenseRuleViolation.SetRange(Description, ItemizationRequiredErr);
+        Assert.RecordIsEmpty(ExpenseRuleViolation);
+        ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportRuleViolation.SetRange(Description, ItemizationRequiredErr);
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+
+        // [WHEN] The document detail explicitly requires itemization, with a policy still enabled.
+        LibraryExpense.CreateExpenseSubCategory(ExpenseSubCategory, ExpenseCategory.Code, true);
+        Expense."Expense Detail Required" := Expense."Expense Detail Required"::Itemize;
+        Expense.Modify();
+        ExpenseReportLine."Expense Detail Required" := ExpenseReportLine."Expense Detail Required"::Itemize;
+        ExpenseReportLine.Modify();
+        ExpenseRuleValidation.ValidateExpenseAgainstRule(Expense);
+        ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(ExpenseReportLine);
+
+        // [THEN] Missing itemization remains a violation on both documents.
+        Assert.RecordIsNotEmpty(ExpenseRuleViolation);
+        Assert.RecordIsNotEmpty(ExpenseReportRuleViolation);
+    end;
+
+    [Test]
     procedure AutoPopulationPreservesPolicyEnforcedItemization()
     var
         ExpenseCategory: Record "Expense Category";

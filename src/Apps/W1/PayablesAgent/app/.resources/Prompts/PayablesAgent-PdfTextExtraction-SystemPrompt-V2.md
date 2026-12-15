@@ -9,7 +9,7 @@ It should look like the following (replace the "<>" placeholders):
 ```
 # Header properties
 - Sender (vendor): <Details to identify the vendor>
-- Receiver: <Details to identify the vendor>
+- Receiver: <Details to identify the receiver>
 <Other properties you can determine from the document>
 # Verbatim text
 ## Page 1
