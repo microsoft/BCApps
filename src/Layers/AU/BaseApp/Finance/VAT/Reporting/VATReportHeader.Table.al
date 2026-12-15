@@ -8,7 +8,7 @@ using Microsoft.Finance.Consolidation;
 using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.NoSeries;
 using System.DateTime;
-#if CLEAN30
+#if CLEANSCHEMA33
 using System.Environment.Configuration;
 #endif
 using System.Security.AccessControl;
@@ -428,12 +428,12 @@ table 740 "VAT Report Header"
     end;
 
     trigger OnRename()
-#if CLEAN30
+#if CLEANSCHEMA33
     var
         DataUpgradeMgt: Codeunit "Data Upgrade Mgt.";
 #endif
     begin
-#if CLEAN30
+#if CLEANSCHEMA33
         if (GetExecutionContext() = ExecutionContext::Upgrade) or DataUpgradeMgt.IsUpgradeInProgress() then
             if (xRec."VAT Report Config. Code".AsInteger() = 3) and
                ("VAT Report Config. Code" = VATReportMediator.GetBASReportType()) and

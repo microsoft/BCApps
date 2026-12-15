@@ -23,7 +23,7 @@ codeunit 145302 "BAS Reporting"
         IsInitialized: Boolean;
         WrongFilterValueErr: Label 'Wrong filter value';
 
-#if CLEAN30
+#if CLEANSCHEMA33
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]

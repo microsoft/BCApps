@@ -38,7 +38,7 @@ codeunit 142067 "UT COD VATSTAT"
         UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
 
         // [THEN] The configuration retains its data and identity under the report type supported by the build.
-#if not CLEAN30
+#if not CLEANSCHEMA33
         TempVATReportsConfiguration.Get(3, 'LEGACY');
 #else
         TempVATReportsConfiguration.Get(5010, 'LEGACY');
@@ -57,7 +57,7 @@ codeunit 142067 "UT COD VATSTAT"
         Assert.RecordCount(TempVATReportsConfiguration, 2);
     end;
 
-#if CLEAN30
+#if CLEANSCHEMA33
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]

@@ -239,7 +239,7 @@ codeunit 740 "VAT Report Mediator"
 
     procedure GetBASReportType(): Enum "VAT Report Configuration"
     begin
-#if not CLEAN30
+#if not CLEANSCHEMA33
         exit(Enum::"VAT Report Configuration".FromInteger(3));
 #else
         exit(Enum::"VAT Report Configuration"::"BAS Report AU");

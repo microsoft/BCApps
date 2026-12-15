@@ -4,7 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Upgrade;
 
-#if CLEAN30
+#if CLEANSCHEMA33
 using Microsoft.Finance.VAT.Reporting;
 using Microsoft.Foundation.Attachment;
 using System.Environment;

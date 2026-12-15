@@ -1,11 +1,11 @@
 # VAT Report Type Alignment and Staged Migration
 
-> Status: Source implementation complete; build, runtime upgrade, and release approval pending
-> Last updated: 2026-12-14
+> Status: 30.0 compatibility stage; breaking schema cutover deferred to CLEANSCHEMA33; build and runtime validation pending
+> Last updated: 2026-12-15
 
 ## 1. Summary
 
-Align field 1, `"VAT Report Type"`, in DACH table 746 `"VAT Reports Configuration"` with the W1 Enum definition. Preserve the existing representation in legacy builds and migrate data when the `CLEAN30` source variant is activated.
+Stage alignment of field 1, `"VAT Report Type"`, in DACH table 746 `"VAT Reports Configuration"` with the W1 Enum definition. Preserve the published Option contract in 30.0 and throughout the three-release compatibility window. Change the field type and migrate its keys only when the `CLEANSCHEMA33` schema-cleanup variant is activated.
 
 The implementation also relocates the AU BAS Report enum value into the AU-local range. These are separate country migrations; neither makes numeric value `3` a global Service Declaration alias.
 
@@ -16,7 +16,7 @@ The implementation also relocates the AU BAS Report enum value into the AU-local
 | W1 Service Declaration | Enum value `5010`, `"Service Declaration"` | Unchanged |
 | Common report types | Values `0`, `1`, and `2` | Unchanged |
 
-This is a staged contract change, not a guarantee of strict backward compatibility after cutover. Migration preserves existing data, but extensions that continue filtering for or writing the old numeric values must be adapted.
+The current-release check-in preserves the existing field type and numeric contracts. The future 33.0 schema cutover is intentionally breaking: migration preserves existing data, but extensions that continue filtering for or writing the old numeric values must be adapted before then.
 
 ## 2. Analysis
 
@@ -87,22 +87,22 @@ The current implementation does not add that bridge to W1 or introduce permanent
 
 ## 3. Staged implementation and rollout plan
 
-### Stage 1: Preparation and legacy operation
+### Stage 1: 30.0 preparation and compatible operation through 32.x
 
 - Keep the DACH Option definition and stored Service Declaration value `3`.
 - Keep AU's existing `"BAS Report"` member at `3`, marked obsolete Pending with tag `30.0`.
-- Route AU first-party consumers through `VAT Report Mediator.GetBASReportType()`. It returns `3` without `CLEAN30`.
-- Prepare the distinct AU-local member `"BAS Report AU"` at `11600`; its declaration is compiled only with `CLEAN30`.
+- Route AU first-party consumers through `VAT Report Mediator.GetBASReportType()`. It returns `3` without `CLEANSCHEMA33`, including builds that define `CLEAN30`, `CLEAN31`, or `CLEAN32`.
+- Prepare the distinct AU-local member `"BAS Report AU"` at `11600`; its declaration is compiled only with `CLEANSCHEMA33`.
 - Publish the deprecation and adapt dependent extensions before production cutover.
 - Inventory legacy rows, destination-key collisions, extension-owned storage, and application installation state.
 
 The compatibility window must precede production cutover. Keeping an old enum declaration after moving the records would not preserve old extensions that filter for `3`.
 
-### Stage 2: Coordinated cutover
+### Stage 2: Coordinated 33.0 schema cutover
 
 Compile and deploy a consistent set of country BaseApp, dependent apps, and tests using the approved cutover symbols.
 
-With `CLEAN30`:
+With `CLEANSCHEMA33`:
 
 - DACH field 1 has the same Enum type, caption, and tooltip as W1.
 - DACH existing configuration keys move from `(3, Version)` to `(5010, Version)`.
@@ -119,7 +119,7 @@ This stage is the planned numeric/API compatibility boundary. Source guards and 
 - Do not recycle ordinal `3` or reintroduce a global Service Declaration alias.
 - Remove obsolete call-site compatibility only after supported consumers have moved.
 
-`CLEAN30` is a compile-time source selector, not a per-company feature flag or a runtime migration mechanism. Removing the old branch does not migrate any data by itself. Newly obsolete `30.0` code is guarded with `CLEAN30` according to the repository convention; the guard does not set a production removal date.
+`CLEANSCHEMA33` is a compile-time schema-cleanup selector, not a per-company feature flag or a runtime migration mechanism. Removing the old branch does not migrate any data by itself. The AU member is deprecated in `30.0` and retained until the current-release-plus-three schema boundary. Repository preprocessor validation permits `CLEAN` only through the current main version and `CLEANSCHEMA` through main version plus three; `CLEAN33` is therefore not the appropriate gate for this 30.0 check-in. No checker-range exception is introduced.
 
 ## 4. Implemented behavior
 
@@ -130,7 +130,7 @@ Sources:
 - `src\Layers\DACH\BaseApp\Finance\VAT\Reporting\VATReportsConfiguration.Table.al`
 - `src\Layers\DACH\BaseApp\Upgrade\UPGLocalFunctionality.Codeunit.al`
 
-The field definition selects the original Option branch without `CLEAN30` and the W1-compatible Enum branch with it. The field number and primary-key structure are unchanged.
+The field definition selects the original Option branch without `CLEANSCHEMA33` and the W1-compatible Enum branch with it. The field number and primary-key structure are unchanged. Defining `CLEAN30` alone neither changes the field type nor runs the data migration.
 
 `UpgradeServiceDeclarationReportType()`:
 
@@ -170,7 +170,7 @@ The allocation search found no existing enumextension `11600` or VAT report conf
 
 ### 4.3 AU migration coverage
 
-`src\Layers\AU\BaseApp\OtherCapabilities\Upgrade\UpgradeBASReportType.Codeunit.al` introduces upgrade codeunit 11699 `"Upgrade BAS Report Type"` in the `CLEAN30` variant.
+`src\Layers\AU\BaseApp\OtherCapabilities\Upgrade\UpgradeBASReportType.Codeunit.al` introduces upgrade codeunit 11699 `"Upgrade BAS Report Type"` in the `CLEANSCHEMA33` variant. Its namespace imports are guarded with the object, so compatibility builds do not compile unused cutover imports.
 
 The initial ID `104011` was rejected by the new-production-object CI range check. Upgrade codeunits are not exempt from that check. ID `11699` is inside the allowed `1..49999` range and had no existing codeunit declaration in the inspected repository. All call sites reference the object by name and require no change.
 
@@ -211,11 +211,10 @@ The source contains explicit, scoped exceptions for the planned cutover:
 
 | Location | Diagnostics | Reason |
 |---|---|---|
-| DACH field 1, Enum branch only | `AS0069`, `AS0070`, `AS0071` | The old Option contract is intentionally replaced and ordinal `3` is migrated to `5010` |
-| AU Enum declaration, `CLEAN30` only | `AS0083` | The obsolete BAS member is excluded and data moves to the separate AU-local member |
-| AU report-list legacy branch | `AL0432` | The legacy list must still reference the retained obsolete member |
+| DACH field 1, `CLEANSCHEMA33` only | `AS0069`, `AS0070`, `AS0071` | After the compatibility window, the Option contract is intentionally replaced and ordinal `3` is migrated to `5010` |
+| AU Enum declaration, `CLEANSCHEMA33` only | `AS0083` | After the compatibility window, the obsolete BAS member is excluded and data moves to the separate AU-local member |
 
-These exceptions do not prove schema synchronization or upgrade correctness. They require review and approval as part of the compatibility boundary.
+These future-cutover exceptions are inactive in current-release builds. They do not prove schema synchronization or upgrade correctness and require review as part of the 33.0 compatibility boundary. Legacy BAS list filters and mediator results use ordinal `3` without referencing the deprecated member symbol, so no AL0432 suppression is needed there.
 
 During documentation review, the AU `AS0083` restore directive was corrected to execute after the Enum declaration in the cutover branch. Its previous placement was inside the mutually exclusive legacy branch.
 
@@ -226,6 +225,7 @@ Tests were authored but have not been compiled or executed.
 | Codeunit / build variant | Test | Intended coverage |
 |---|---|---|
 | DACH `UT COD VATSTAT`, both variants | `ServiceDeclarationReportTypeUpgradePreservesConfiguration` | Legacy no-op versus cutover migration, payload and SystemId preservation, unchanged common report type, repeat safety |
+| DACH `UT COD VATSTAT`, cutover | `ServiceDeclarationReportTypeUpgradePreservesRecordLink` | Persisted configuration identity, Record Link follows the migrated key, no orphaned link on the legacy key |
 | DACH `UT COD VATSTAT`, cutover | `ServiceDeclarationReportTypeUpgradeRejectsCollision` | Existing canonical configuration key is not overwritten |
 | DACH `UT COD VATSTAT`, legacy | `ServiceDeclarationReportTypeUpgradeDoesNotMarkLegacyBuild` | Option-backed builds do not complete the upgrade tag |
 | AU `BAS Reporting`, cutover | `BASReportTypeUpgradePreservesRecordsAndLinks` | All five tables, SystemIds, submitted status, archive BLOB, attachment metadata, Record Link, upgrade tag, repeat safety |
@@ -244,6 +244,7 @@ Existing AU BAS tests were updated to obtain the active report type through the 
 | `Invoke-MiSnapApp -Files $files` | Passed; no missing files | Propagation-path completeness |
 | `Test-PreprocessorSymbols` on changed AL files | Passed | Cleanup symbol spelling and allowed ranges |
 | `Test-ObsoleteTagPreprocessors` on changed AL files | Passed | Obsolete tags are inside preprocessor blocks |
+| 30.0 through 33.0 source-contract matrix | Passed | Option and BAS ordinal `3` retained through 32.x; Enum, AU-local member, migration tests, rename exception, and fresh-company tags activate only with `CLEANSCHEMA33` |
 | `git diff HEAD --check` | Passed | Tracked-diff whitespace |
 | `Test-ObjectIDsInAddedALFilesAreInAllowedRange` | Passed after correcting the AU upgrade codeunit ID | Both added production AL files, using the CI-approved ranges; `104011` rejected and `11699` accepted |
 | Session-local source invariant checker | Passed before documentation | Both cleanup variants, exact clean DACH field definition versus W1, AU ordinal isolation, country tag guards, conflict markers |
@@ -265,8 +266,8 @@ $issues = @()
 foreach ($file in $files) {
     if ($file.EndsWith('.al')) {
         $issues += @(Test-PreprocessorSymbols -filePath $file -symbolConfigs @(
-            @{stem='CLEAN'; lowerBound=22; upperBound=30},
-            @{stem='CLEANSCHEMA'; lowerBound=22; upperBound=30}
+            @{stem='CLEAN'; lowerBound=26; upperBound=30},
+            @{stem='CLEANSCHEMA'; lowerBound=23; upperBound=33}
         ))
         $issues += @(Test-ObsoleteTagPreprocessors -filePath $file)
     }
@@ -290,7 +291,7 @@ No build, runtime, or financial/regulatory acceptance is claimed.
 
 ## 7. Remaining release and runtime gates
 
-1. Approve the deprecation window, production cutover, AU ID/value allocation, and compatibility exceptions.
+1. Link the approved work item for the 30.0 compatibility-stage check-in. Review the scheduled 33.0 cutover, AU ID/value allocation, and future compatibility exceptions.
 2. Compile legacy and cutover variants for AT, DE, CH, and AU, including dependent apps and tests; verify unchanged W1 behavior.
 3. Execute the focused regression tests and relevant existing BAS and Service Declaration suites.
 4. Exercise real legacy-to-cutover upgrades, supported skipped-release paths, fresh companies, and repeated upgrades.
@@ -298,7 +299,7 @@ No build, runtime, or financial/regulatory acceptance is claimed.
 6. Confirm actual application synchronization/upgrade ordering and installation readiness for the Service Declaration enumextension.
 7. Inventory and adapt extension-owned numeric fields, serialized filters, configuration packages, integrations, and RecordId-backed references not covered by the built-in migration.
 8. Measure locking, memory usage, and upgrade duration on representative large databases.
-9. Agree a recovery procedure using consistent database/application backups. Merely switching off `CLEAN30` or deleting an upgrade tag is not an implemented downgrade strategy.
+9. Agree a recovery procedure using consistent database/application backups. Merely switching off `CLEANSCHEMA33` or deleting an upgrade tag is not an implemented downgrade strategy.
 
 ## 8. References
 

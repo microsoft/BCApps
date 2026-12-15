@@ -4,7 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Reporting;
 
-#if CLEAN30
+#if CLEANSCHEMA33
 enumextension 11600 "VAT Report Configuration AU" extends "VAT Report Configuration"
 {
     value(11600; "BAS Report AU")

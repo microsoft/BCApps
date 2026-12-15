@@ -21,7 +21,7 @@ codeunit 9997 "Upgrade Tag Def - Country"
         PerCompanyUpgradeTags.Add(GetReportSelectionForDeliveryReminderTestTag());
         PerCompanyUpgradeTags.Add(GetPhysInvntOrdersUpgradeTag());
         PerCompanyUpgradeTags.Add(GetCleanupPhysOrders());
-#if CLEAN30
+#if CLEANSCHEMA33
         PerCompanyUpgradeTags.Add(GetServiceDeclarationReportTypeTag());
 #endif
     end;
