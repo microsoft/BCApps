@@ -940,7 +940,7 @@ codeunit 134043 "ERM Additional Currency"
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         PostingDate: Date;
         DocumentNo: Code[20];
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
         DocumentAmount: Decimal;
     begin
         // [SCENARIO 205467] G/L Entries must be posted with the same "Transaction No." when two gen. journal lines are posted separately and both lines have zero amount and non-zero additional currency amount

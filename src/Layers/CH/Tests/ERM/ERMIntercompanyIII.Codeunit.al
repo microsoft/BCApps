@@ -2767,7 +2767,7 @@ codeunit 134154 "ERM Intercompany III"
         TransactionSource: Option "Returned by Partner","Created by Partner";
         DocumentNo: Code[20];
         ICPartnerCode: Code[20];
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
         LibraryApplicationArea.EnableEssentialSetup();
@@ -2872,7 +2872,7 @@ codeunit 134154 "ERM Intercompany III"
         TransactionSource: Option "Returned by Partner","Created by Partner";
         ICPartnerCode: Code[20];
         DocumentNo: Code[20];
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
         LibraryApplicationArea.EnableEssentialSetup();
@@ -2914,7 +2914,7 @@ codeunit 134154 "ERM Intercompany III"
         TransactionSource: Option "Returned by Partner","Created by Partner";
         ICPartnerCode: Code[20];
         DocumentNo: Code[20];
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
         LibraryApplicationArea.EnableEssentialSetup();
@@ -4004,7 +4004,7 @@ codeunit 134154 "ERM Intercompany III"
         ICDimensionValue.FindFirst();
     end;
 
-    local procedure GetICTransactionKeyValues(var ICInboxTransaction: Record "IC Inbox Transaction"; var TransactionNo: Integer; var ICPartnerCode: Code[20]; var TransactionSource: Option "Returned by Partner","Created by Partner")
+    local procedure GetICTransactionKeyValues(var ICInboxTransaction: Record "IC Inbox Transaction"; var TransactionNo: BigInteger; var ICPartnerCode: Code[20]; var TransactionSource: Option "Returned by Partner","Created by Partner")
     begin
         TransactionNo := ICInboxTransaction."Transaction No.";
         ICPartnerCode := ICInboxTransaction."IC Partner Code";
@@ -4180,7 +4180,7 @@ codeunit 134154 "ERM Intercompany III"
         exit(ICInboxPurchaseLine."Line No.");
     end;
 
-    local procedure MockICDocumentDimension(ICPartnerCode: Code[20]; TransactionNo: Integer; DimensionValue: Record "Dimension Value"; TableID: Integer; LineNo: Integer)
+    local procedure MockICDocumentDimension(ICPartnerCode: Code[20]; TransactionNo: BigInteger; DimensionValue: Record "Dimension Value"; TableID: Integer; LineNo: Integer)
     var
         ICDimension: Record "IC Dimension";
         ICDimensionValue: Record "IC Dimension Value";
