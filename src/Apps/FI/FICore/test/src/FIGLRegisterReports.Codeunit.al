@@ -15,6 +15,7 @@ using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.VAT.Reporting;
 #endif
 using Microsoft.Foundation.Company;
+using Microsoft.Utilities;
 #if not CLEAN30
 using System.Environment.Configuration;
 using System.Upgrade;
@@ -370,8 +371,11 @@ codeunit 148174 "FI G/L Register Reports"
     local procedure Initialize()
     var
         CompanyInformation: Record "Company Information";
+        InstructionMgt: Codeunit "Instruction Mgt.";
+        LibraryNotificationMgt: Codeunit "Library - Notification Mgt.";
     begin
         LibraryReportDataset.Reset();
+        LibraryNotificationMgt.DisableMyNotification(InstructionMgt.GetPostingAfterWorkingDateNotificationId());
         CompanyInformation.Get();
         CompanyInformation."Registered Home City" := 'Helsinki';
         CompanyInformation."Business Identity Code" := '1234567-8';
