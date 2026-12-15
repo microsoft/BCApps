@@ -11,6 +11,7 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
@@ -46,6 +47,7 @@ codeunit 148239 "Banking FI Flow Tests"
         FileManagement: Codeunit "File Management";
         Payments: Codeunit "Ref. Payment Management FI";
         MultipleInvoicesErr: Label 'When applying one payment to multiple invoices the system does not support disregarding of payment discount at full payment.';
+        ChangeVendorQuestion: Label 'If you change the vendor, the existing link to the vendor ledger entry will be deleted. \Are you sure that you want to change the vendor?';
 
     [Test]
     [HandlerFunctions('ImportRequestPage')]
@@ -504,8 +506,10 @@ codeunit 148239 "Banking FI Flow Tests"
         BankAccount: Record "Bank Account";
         Vendor: Record Vendor;
         VendorBankAccount: Record "Vendor Bank Account";
+        AlternateVendorBankAccount: Record "Vendor Bank Account";
         FirstPayment: Record "Ref. Payment - Exported FI";
         SecondPayment: Record "Ref. Payment - Exported FI";
+        CurrencyCode: Code[10];
     begin
         // [FEATURE] [AI test 0.3]
         // [SCENARIO] Combining payments "P1" and "P2" preserves totals, bank and affiliation.
@@ -513,14 +517,21 @@ codeunit 148239 "Banking FI Flow Tests"
 
         // [GIVEN] Bank "B" permits combination of two domestic payments for vendor "V".
         CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
-        CreateExportPayment(FirstPayment, BankAccount, VendorBankAccount);
+        CreateAlternateForeignVendorBank(AlternateVendorBankAccount, VendorBankAccount);
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5);
+        CreateExportPayment(FirstPayment, BankAccount, AlternateVendorBankAccount);
+        SetPaymentCurrency(FirstPayment, CurrencyCode);
+        SetOriginalCombinationFields(FirstPayment);
         CreateExportPayment(SecondPayment, BankAccount, VendorBankAccount);
+        SetPaymentCurrency(SecondPayment, CurrencyCode);
+        SetOriginalCombinationFields(SecondPayment);
 
         // [WHEN] Production payment management combines domestic payments.
         Payments.CombineVendPmt(0);
 
         // [THEN] The combined row totals "P1" and "P2", which remain affiliated source rows.
         VerifyCombinedPayments(FirstPayment, SecondPayment);
+        VerifyCombinedDocumentNumberCleared();
         ReleaseSubscriptions();
     end;
 
@@ -576,14 +587,17 @@ codeunit 148239 "Banking FI Flow Tests"
         CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5);
         CreateExportPayment(FirstPayment, BankAccount, AlternateVendorBankAccount);
         SetPaymentCurrency(FirstPayment, CurrencyCode);
+        SetOriginalCombinationFields(FirstPayment);
         CreateExportPayment(SecondPayment, BankAccount, VendorBankAccount);
         SetPaymentCurrency(SecondPayment, CurrencyCode);
+        SetOriginalCombinationFields(SecondPayment);
 
         // [WHEN] Production payment management combines foreign payments.
         Payments.CombineVendPmt(1);
 
         // [THEN] The combined foreign row retains both amounts and the source group.
         VerifyCombinedPayments(FirstPayment, SecondPayment);
+        VerifyCombinedDocumentNumberCleared();
         ReleaseSubscriptions();
     end;
 
@@ -1495,6 +1509,286 @@ codeunit 148239 "Banking FI Flow Tests"
         ReleaseSubscriptions();
     end;
 
+    [Test]
+    procedure SEPACombinationPreservesOriginalAlternateBankAndClearedFields()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        AlternateVendorBankAccount: Record "Vendor Bank Account";
+        FirstPayment: Record "Ref. Payment - Exported FI";
+        SecondPayment: Record "Ref. Payment - Exported FI";
+        CurrencyCode: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original SEPA combination retains the alternate first bank and clears transaction-specific fields.
+        Initialize();
+
+        // [GIVEN] Payments "P1" and "P2" share a nonblank currency but have different vendor banks.
+        CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        EnableSEPACombination(BankAccount, VendorBankAccount);
+        CreateAlternateForeignVendorBank(AlternateVendorBankAccount, VendorBankAccount);
+        EnableSEPACombination(BankAccount, AlternateVendorBankAccount);
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5);
+        CreateSEPACombinationPayment(FirstPayment, BankAccount, AlternateVendorBankAccount, CurrencyCode, WorkDate());
+        SetOriginalCombinationFields(FirstPayment);
+        CreateSEPACombinationPayment(SecondPayment, BankAccount, VendorBankAccount, CurrencyCode, WorkDate());
+        SetOriginalCombinationFields(SecondPayment);
+
+        // [WHEN] The original SEPA combination entry point executes.
+        Payments.CombineVendPmt(2);
+
+        // [THEN] Real nonzero source rows retain totals, first-bank ownership and original cleared fields.
+        VerifyCombinedPayments(FirstPayment, SecondPayment);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure SEPACombinationRequiresOriginalBankPermission()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        FirstPayment: Record "Ref. Payment - Exported FI";
+        SecondPayment: Record "Ref. Payment - Exported FI";
+        ReferenceFileSetup: Record "Reference File Setup FI";
+        CurrencyCode: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original SEPA-specific combination flag rejects combination without altering its source rows.
+        Initialize();
+
+        // [GIVEN] SEPA payments "P1" and "P2" exist without the bank's SEPA combination permission.
+        CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        VendorBankAccount."SEPA Payment Enabled" := true;
+        VendorBankAccount.Modify(true);
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5);
+        CreateSEPACombinationPayment(FirstPayment, BankAccount, VendorBankAccount, CurrencyCode, WorkDate());
+        CreateSEPACombinationPayment(SecondPayment, BankAccount, VendorBankAccount, CurrencyCode, WorkDate());
+        Commit();
+
+        // [WHEN] The actual SEPA combination entry point is called.
+        asserterror Payments.CombineVendPmt(2);
+
+        // [THEN] The original SEPA flag, not a domestic or foreign flag, prevents mutation.
+        Assert.ExpectedError(ReferenceFileSetup.FieldCaption("Allow Comb. SEPA Pmts."));
+        Assert.ExpectedErrorCode('TestField');
+        VerifyUnchangedExport(FirstPayment);
+        VerifyUnchangedExport(SecondPayment);
+        VerifyExportRowCount(2);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure NewPaymentAcceptsOriginalVendorSelection()
+    var
+        Vendor: Record Vendor;
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original vendor validation accepts a vendor on a new payment without a ledger link.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has a real bank and payment "P" has no vendor.
+        CreateVendorForChange(Vendor);
+        Payment."No." := 1;
+        Payment.Insert(true);
+
+        // [WHEN] The actual vendor field is validated and persisted.
+        ChangePaymentVendor(Payment, Vendor."No.");
+
+        // [THEN] The original empty-vendor boundary accepts the selection without confirmation.
+        VerifyPaymentVendorWithoutEntry(Payment."No.", Vendor."No.");
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure PartlyFilledPaymentAcceptsOriginalVendorChange()
+    var
+        FirstVendor: Record Vendor;
+        SecondVendor: Record Vendor;
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original vendor validation permits changing a vendor while the payment has no ledger entry.
+        Initialize();
+
+        // [GIVEN] Payment "P" has vendor "V1" but no ledger link.
+        CreateVendorForChange(FirstVendor);
+        CreateVendorForChange(SecondVendor);
+        Payment."No." := 1;
+        Payment.Insert(true);
+        ChangePaymentVendor(Payment, FirstVendor."No.");
+
+        // [WHEN] Its actual vendor field is changed to "V2".
+        ChangePaymentVendor(Payment, SecondVendor."No.");
+
+        // [THEN] The original partly-filled boundary accepts the change without confirmation.
+        VerifyPaymentVendorWithoutEntry(Payment."No.", SecondVendor."No.");
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmVendorChangeYes')]
+    procedure ConfirmedVendorChangeClearsOriginalLinkedPaymentFields()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        NewVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Accepting the original vendor-change question clears the linked invoice's transaction fields.
+        Initialize();
+
+        // [GIVEN] Payment "P" links to a genuinely posted invoice for "V1"; "V2" has no preferred bank.
+        CreateLinkedVendorChangePayment(Payment);
+        CreateVendorForChange(NewVendor);
+
+        // [WHEN] The actual vendor is changed and its specific question is accepted.
+        ChangePaymentVendor(Payment, NewVendor."No.");
+
+        // [THEN] All original ledger-related fields are reset and the new vendor remains selected.
+        VerifyClearedVendorChangePayment(Payment."No.", NewVendor."No.");
+        VerifyVendorChangeQuestion();
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmVendorChangeNo')]
+    procedure DeclinedVendorChangePreservesOriginalLinkedPayment()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        OriginalPayment: Record "Ref. Payment - Exported FI";
+        NewVendor: Record Vendor;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Declining the original vendor-change question preserves the actual linked invoice payment.
+        Initialize();
+
+        // [GIVEN] Payment "P" links to a real posted invoice for "V1".
+        CreateLinkedVendorChangePayment(Payment);
+        OriginalPayment := Payment;
+        CreateVendorForChange(NewVendor);
+        Commit();
+
+        // [WHEN] Changing its vendor to "V2" is declined.
+        asserterror ChangePaymentVendor(Payment, NewVendor."No.");
+
+        // [THEN] The original silent cancellation and persisted linked payment are preserved.
+        Assert.ExpectedError('');
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.AreEqual('', GetLastErrorText(), 'Declining the vendor change must retain its original silent cancellation.');
+        VerifyUnchangedExport(OriginalPayment);
+        VerifyVendorChangeQuestion();
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('ImportRequestPage')]
+    procedure OriginalFourPaymentFileCreatesFourFractionalInvoiceApplications()
+    var
+        BankAccount: Record "Bank Account";
+        JournalBatch: Record "Gen. Journal Batch";
+        InvoiceEntries: array[4] of Record "Cust. Ledger Entry";
+        FileName: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original single-file import matches four distinct invoices and preserves each fractional payment.
+        Initialize();
+
+        // [GIVEN] One file contains four payments of 240.06 for four actual invoices of 244.96.
+        CreateOriginalFourImportInvoices(InvoiceEntries);
+        CreateImportSetup(BankAccount, JournalBatch);
+        FileName := CreateOriginalMultiPaymentFile(InvoiceEntries, true, '');
+        Commit();
+
+        // [WHEN] The real import report processes the complete file once.
+        RunImport(FileName, BankAccount."No.", JournalBatch);
+
+        // [THEN] Four distinct journal applications retain their own invoice, amount and posting series.
+        VerifyOriginalFourImportApplications(InvoiceEntries, JournalBatch);
+        LibraryVariableStorage.AssertEmpty();
+        Erase(FileName);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('ImportRequestPage,UnmatchedPaymentMessage')]
+    procedure OriginalTwoUnmatchedPaymentsRemainAsThreeImportedRows()
+    var
+        BankAccount: Record "Bank Account";
+        JournalBatch: Record "Gen. Journal Batch";
+        UnusedInvoiceEntries: array[4] of Record "Cust. Ledger Entry";
+        UnmatchedReference: Code[20];
+        FileName: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original unmatched file retains its header and two distinct payments without journal applications.
+        Initialize();
+
+        // [GIVEN] Both original payments use one numeric reference absent from existing invoices.
+        UnmatchedReference := CreateUnmatchedOriginalReference();
+        CreateImportSetup(BankAccount, JournalBatch);
+        FileName := CreateOriginalMultiPaymentFile(UnusedInvoiceEntries, false, UnmatchedReference);
+        Commit();
+
+        // [WHEN] The real report imports the two-payment file.
+        RunImport(FileName, BankAccount."No.", JournalBatch);
+
+        // [THEN] Its three stored rows retain the original amounts, dates and payer without receipts.
+        VerifyOriginalTwoUnmatchedPayments(JournalBatch, UnmatchedReference);
+        Assert.AreEqual('Non-applied entries in the system!', LibraryVariableStorage.DequeueText(), 'The real unmatched-payment warning must be retained.');
+        LibraryVariableStorage.AssertEmpty();
+        Erase(FileName);
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure ExportedPaymentPreservesOriginalPublicAPISequence()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        Payment: Record "Ref. Payment - Exported FI";
+        InvoiceEntry: Record "Vendor Ledger Entry";
+        CreditMemoEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The remaining original exported-payment smoke sequence uses real invoice and credit-memo entries.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has a real bank and an uninserted payment with the original field validations.
+        CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        Vendor.Validate("Currency Code", '');
+        Vendor.Validate("Payment Terms Code", '');
+        Vendor.Validate("Payment Method Code", '');
+        Vendor.Validate("Application Method", Vendor."Application Method"::Manual);
+        Vendor.Modify(true);
+        Payment.Validate("Payment Date", WorkDate());
+        Payment.Validate("Document No.", '1');
+        Payment.Validate("Vendor No.", Vendor."No.");
+        Payment."Posting Date" := WorkDate();
+        Payment.Validate("Currency Code", LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 0.5, 0.5));
+        Payment.Validate(Amount, 1);
+        Payment.Validate("Currency Factor", 2);
+        Payment.Validate("Vendor Account", VendorBankAccount.Code);
+        ValidateOriginalPaymentMessageModes(Payment);
+        CreateOriginalAPIPurchaseEntry(InvoiceEntry, Vendor, "Purchase Document Type"::Invoice);
+        CreateOriginalAPIPurchaseEntry(CreditMemoEntry, Vendor, "Purchase Document Type"::"Credit Memo");
+
+        // [WHEN] Original invoice/credit-memo field validation and public helper calls execute without inserting a payment.
+        Payment.Validate("Entry No.", InvoiceEntry."Entry No.");
+        Payment.Validate("Entry No.", CreditMemoEntry."Entry No.");
+        Payment.UpdateLines();
+        Payment.SetUsePaymentDisc(true);
+        Payment.MarkAffiliatedAsTransferred();
+
+        // [THEN] The original no-stored-line API assertions remain true.
+        VerifyOriginalPaymentAPIBaseline(Payment, CreditMemoEntry);
+        ReleaseSubscriptions();
+    end;
+
     local procedure Initialize()
     var
         ImportedPayment: Record "Ref. Payment - Imported FI";
@@ -1522,6 +1816,270 @@ codeunit 148239 "Banking FI Flow Tests"
         ExportedPayment.DeleteAll(true);
         LibraryFileMgtHandler.SetDownloadSubscriberActivated(true);
         BindSubscription(LibraryFileMgtHandler);
+    end;
+
+    local procedure SetOriginalCombinationFields(var Payment: Record "Ref. Payment - Exported FI")
+    begin
+        EnsureForeignPaymentType('A', 0);
+        EnsureForeignPaymentType('B', 1);
+        Payment."Due Date" := WorkDate() + 1;
+        Payment."Document Type" := Payment."Document Type"::"Credit Memo";
+        Payment."Document No." := 'FI-COMB-' + Format(Payment."No.");
+        Payment."External Document No." := 'FI-EXTERNAL-' + Format(Payment."No.");
+        Payment.Validate("Message Type", Payment."Message Type"::"Reference No.");
+        Payment."Invoice Message" := 'Original transaction message';
+        Payment.Validate("Foreign Payment Method", 'A');
+        Payment.Validate("Foreign Banks Service Fee", 'B');
+        Payment.Modify(true);
+    end;
+
+    local procedure VerifyCombinedDocumentNumberCleared()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        Payment.SetRange("Applied Payments", false);
+        Payment.FindFirst();
+        Assert.AreEqual('', Payment."Document No.", 'Original domestic and foreign combination must clear the transaction document number.');
+    end;
+
+    local procedure CreateVendorForChange(var Vendor: Record Vendor)
+    var
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryPurchase.CreateVendorBankAccount(VendorBankAccount, Vendor."No.");
+        Vendor."Preferred Bank Account Code" := '';
+        Vendor.Modify(true);
+    end;
+
+    local procedure ChangePaymentVendor(var Payment: Record "Ref. Payment - Exported FI"; VendorNo: Code[20])
+    begin
+        Payment.Validate("Vendor No.", VendorNo);
+        Payment.Modify(true);
+    end;
+
+    local procedure VerifyPaymentVendorWithoutEntry(PaymentNo: Integer; VendorNo: Code[20])
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        Payment.Get(PaymentNo);
+        Assert.AreEqual(VendorNo, Payment."Vendor No.", 'The original vendor selection must be persisted.');
+        Assert.AreEqual(0, Payment."Entry No.", 'A partly-filled payment must remain unlinked.');
+    end;
+
+    local procedure CreateLinkedVendorChangePayment(var Payment: Record "Ref. Payment - Exported FI")
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        CreateSuggestedExportPayment(Payment, BankAccount, Vendor, VendorBankAccount);
+        Assert.AreNotEqual(0, Payment."Entry No.", 'The original confirmation fixture requires a genuinely posted invoice link.');
+    end;
+
+    local procedure VerifyClearedVendorChangePayment(PaymentNo: Integer; VendorNo: Code[20])
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        Payment.Get(PaymentNo);
+        Assert.AreEqual(VendorNo, Payment."Vendor No.", 'The confirmed replacement vendor must remain selected.');
+        Assert.AreEqual(0, Payment."Entry No.", 'The old vendor ledger link must be cleared.');
+        Assert.AreEqual('', Payment."Payment Account", 'The old payment account must be cleared.');
+        Assert.AreEqual(0D, Payment."Due Date", 'The old due date must be cleared.');
+        Assert.AreEqual(0D, Payment."Payment Date", 'The old payment date must be cleared.');
+        Assert.AreEqual('', Payment."Document No.", 'The old document must be cleared.');
+        Assert.AreEqual(Payment."Document Type"::" ", Payment."Document Type", 'The old document type must be cleared.');
+        Assert.AreEqual('', Payment."Currency Code", 'The old currency must be cleared.');
+        Assert.AreEqual(0, Payment.Amount, 'The old amount must be cleared.');
+        Assert.AreEqual(0, Payment."Amount (LCY)", 'The old LCY amount must be cleared.');
+        Assert.AreEqual('', Payment."Vendor Account", 'The old vendor bank must be cleared.');
+        Assert.AreEqual(Payment."Message Type"::"Reference No.", Payment."Message Type", 'The original default message mode must be restored.');
+        Assert.AreEqual('', Payment."Invoice Message", 'The old message must be cleared.');
+        Assert.AreEqual('', Payment."Invoice Message 2", 'The old second message must be cleared.');
+        Assert.AreEqual('', Payment."Applies-to ID", 'The old application identity must be cleared.');
+        Assert.AreEqual('', Payment."External Document No.", 'The old external document must be cleared.');
+        Assert.AreEqual(0D, Payment."Posting Date", 'The old posting date must be cleared.');
+        Assert.AreEqual('', Payment."Foreign Payment Method", 'The old foreign payment method must be cleared.');
+        Assert.AreEqual('', Payment."Foreign Banks Service Fee", 'The old service fee must be cleared.');
+    end;
+
+    local procedure VerifyVendorChangeQuestion()
+    begin
+        Assert.AreEqual(ChangeVendorQuestion, LibraryVariableStorage.DequeueText(), 'The vendor-change question must not be confused with a resend confirmation.');
+    end;
+
+    local procedure CreateOriginalFourImportInvoices(var InvoiceEntries: array[4] of Record "Cust. Ledger Entry")
+    var
+        Customer: Record Customer;
+        GLAccount: Record "G/L Account";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PaymentTerms: Record "Payment Terms";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        InvoiceBase: Text;
+        InvoiceNo: Code[20];
+        Index: Integer;
+    begin
+        LibrarySetupStorage.SaveSalesSetup();
+        LibraryBanking.SetInvoiceReferenceSetup();
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 0);
+        GLAccount.Get(LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, GLAccount."Gen. Posting Type"::Sale));
+        LibraryERM.CreatePaymentTerms(PaymentTerms);
+        Evaluate(PaymentTerms."Discount Date Calculation", '<5D>');
+        PaymentTerms."Discount %" := 2;
+        PaymentTerms.Modify(true);
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("Currency Code", '');
+        Customer.Validate("Payment Method Code", '');
+        Customer.Validate("Payment Terms Code", PaymentTerms.Code);
+        Customer.Validate("Gen. Bus. Posting Group", GLAccount."Gen. Bus. Posting Group");
+        Customer.Validate("VAT Bus. Posting Group", GLAccount."VAT Bus. Posting Group");
+        Customer.Modify(true);
+        InvoiceBase := '8' + LibraryUtility.GenerateRandomNumericText(10);
+        for Index := 1 to ArrayLen(InvoiceEntries) do begin
+            LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+            SalesHeader."Posting No." := CopyStr(InvoiceBase + Format(Index), 1, MaxStrLen(SalesHeader."Posting No."));
+            SalesHeader.Modify(true);
+            LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", GLAccount."No.", 1);
+            SalesLine.Validate("Unit Price", 244.96);
+            SalesLine.Modify(true);
+            InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+            LibraryERM.FindCustomerLedgerEntry(InvoiceEntries[Index], InvoiceEntries[Index]."Document Type"::Invoice, InvoiceNo);
+            InvoiceEntries[Index].CalcFields("Original Amount");
+            Assert.AreEqual(244.96, InvoiceEntries[Index]."Original Amount", 'Each original invoice must retain its fractional no-VAT amount.');
+            Assert.AreNotEqual('', InvoiceEntries[Index]."Payment Reference No.", 'Every actual invoice must have its own replacement reference.');
+        end;
+    end;
+
+    local procedure WriteOriginalReferencePayment(var PaymentFile: File; ReferenceNo: Code[20]; Amount: Decimal; FilingCode: Text; BankAccountNo: Text[14])
+    var
+        AmountInCents: Text;
+    begin
+        AmountInCents := Format(Round(Amount * 100, 1), 0, '<Integer>');
+        PaymentFile.Write(
+            '3' + BankAccountNo +
+            Format(WorkDate(), 0, '<Year,2><Month,2><Day,2>') +
+            Format(WorkDate(), 0, '<Year,2><Month,2><Day,2>') +
+            FilingCode + PadStr('', 20 - StrLen(ReferenceNo), '0') + ReferenceNo +
+            'TESTIAS1    1J' + PadStr('', 10 - StrLen(AmountInCents), '0') + AmountInCents + 'A0');
+    end;
+
+    local procedure CreateOriginalMultiPaymentFile(InvoiceEntries: array[4] of Record "Cust. Ledger Entry"; Matched: Boolean; UnmatchedReference: Code[20]): Text
+    var
+        PaymentFile: File;
+        FileName: Text;
+        Index: Integer;
+    begin
+        FileName := FileManagement.ServerTempFileName('txt');
+        PaymentFile.TextMode := true;
+        PaymentFile.Create(FileName);
+        PaymentFile.Write('006082323592 08948590810654467340000000000000000000000000000000000000000000000000000000000');
+        if Matched then begin
+            for Index := 1 to ArrayLen(InvoiceEntries) do
+                WriteOriginalReferencePayment(PaymentFile, InvoiceEntries[Index]."Payment Reference No.", 240.06, PadStr('FI-FOUR-' + Format(Index), 16, '0'), '22290100087205');
+            PaymentFile.Write('900000400000096024000000000000000000000000000000000000000000000000000000000000000000000000');
+        end else begin
+            WriteOriginalReferencePayment(PaymentFile, UnmatchedReference, 1500.6, '08232588NGP40738', '00000001455678');
+            WriteOriginalReferencePayment(PaymentFile, UnmatchedReference, 2000, '09232588NGP40738', '00000001455678');
+        end;
+        PaymentFile.Close();
+        exit(FileName);
+    end;
+
+    local procedure VerifyOriginalFourImportApplications(InvoiceEntries: array[4] of Record "Cust. Ledger Entry"; JournalBatch: Record "Gen. Journal Batch")
+    var
+        JournalLine: Record "Gen. Journal Line";
+        ImportedPayment: Record "Ref. Payment - Imported FI";
+        Index: Integer;
+    begin
+        JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
+        JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
+        Assert.AreEqual(4, JournalLine.Count(), 'The original single file must create four receipt applications.');
+        for Index := 1 to ArrayLen(InvoiceEntries) do begin
+            JournalLine.SetRange("Applies-to Doc. No.", InvoiceEntries[Index]."Document No.");
+            Assert.AreEqual(1, JournalLine.Count(), 'Every original invoice must have exactly one distinct payment.');
+            JournalLine.FindFirst();
+            Assert.AreEqual(-240.06, JournalLine.Amount, 'Each original fractional payment must survive import.');
+            Assert.AreEqual(WorkDate(), JournalLine."Posting Date", 'Each original bank posting date must survive import.');
+            Assert.AreEqual(JournalBatch."Posting No. Series", JournalLine."Posting No. Series", 'Each receipt must retain its posting series.');
+            Assert.AreEqual(JournalLine."Applies-to Doc. Type"::Invoice, JournalLine."Applies-to Doc. Type", 'Each receipt must apply to an invoice.');
+            Assert.AreEqual(InvoiceEntries[Index]."Customer No.", JournalLine."Account No.", 'Each receipt must retain its invoice customer.');
+            Assert.AreEqual(InvoiceEntries[Index]."Payment Reference No.", JournalLine."Payment Reference No.", 'Distinct references must not be combined or cross-applied.');
+            ImportedPayment.SetRange("Record ID", 3);
+            ImportedPayment.SetRange("Entry No.", InvoiceEntries[Index]."Entry No.");
+            Assert.AreEqual(1, ImportedPayment.Count(), 'Each reference must match its actual posted invoice entry.');
+        end;
+    end;
+
+    local procedure CreateUnmatchedOriginalReference() ReferenceNo: Code[20]
+    var
+        CustomerLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        repeat
+            ReferenceNo := CopyStr(LibraryUtility.GenerateRandomNumericText(15), 1, MaxStrLen(ReferenceNo));
+            CustomerLedgerEntry.SetRange("Payment Reference No.", ReferenceNo);
+        until CustomerLedgerEntry.IsEmpty();
+    end;
+
+    local procedure VerifyOriginalTwoUnmatchedPayments(JournalBatch: Record "Gen. Journal Batch"; UnmatchedReference: Code[20])
+    var
+        ImportedPayment: Record "Ref. Payment - Imported FI";
+        JournalLine: Record "Gen. Journal Line";
+    begin
+        Assert.AreEqual(3, ImportedPayment.Count(), 'The original unmatched file must store its header and two payments.');
+        ImportedPayment.SetRange("Record ID", 3);
+        ImportedPayment.SetRange("Reference No.", UnmatchedReference);
+        ImportedPayment.SetRange("Banks Posting Date", WorkDate());
+        ImportedPayment.SetRange("Banks Payment Date", WorkDate());
+        ImportedPayment.SetRange("Payers Name", 'TESTIAS1');
+        Assert.AreEqual(2, ImportedPayment.Count(), 'Both original unmatched payments must retain their reference, payer and dates.');
+        ImportedPayment.FindFirst();
+        Assert.AreEqual(1500.6, ImportedPayment.Amount, 'The original first payment must preserve its fractional amount.');
+        Assert.IsFalse(ImportedPayment.Matched, 'The original first payment must remain unmatched.');
+        Assert.AreEqual(0, ImportedPayment."Entry No.", 'An unmatched payment must not acquire an invoice link.');
+        ImportedPayment.Next();
+        Assert.AreEqual(2000, ImportedPayment.Amount, 'The original second payment must remain a separate row.');
+        Assert.IsFalse(ImportedPayment.Matched, 'The original second payment must remain unmatched.');
+        JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
+        JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
+        Assert.IsTrue(JournalLine.IsEmpty(), 'The original unmatched file must not create receipt applications.');
+    end;
+
+    local procedure ValidateOriginalPaymentMessageModes(var Payment: Record "Ref. Payment - Exported FI")
+    begin
+        Payment.Validate("Message Type", Payment."Message Type"::"Reference No.");
+        Payment.Validate("Message Type", Payment."Message Type"::"Invoice Information");
+        Payment.Validate("Message Type", Payment."Message Type"::Message);
+        Payment.Validate("Message Type", Payment."Message Type"::"Long Message");
+        Payment.Validate("Message Type", Payment."Message Type"::"Tax Message");
+    end;
+
+    local procedure CreateOriginalAPIPurchaseEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry"; Vendor: Record Vendor; DocumentType: Enum "Purchase Document Type")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        DocumentNo: Code[20];
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, DocumentType, Vendor."No.");
+        PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
+        PurchaseHeader.Validate("Payment Message", 'Original API posting');
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+        DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
+        VendorLedgerEntry.SetRange("Document No.", DocumentNo);
+        VendorLedgerEntry.FindFirst();
+        Assert.IsTrue(VendorLedgerEntry.Open, 'The original API fixture requires a real open vendor ledger entry.');
+    end;
+
+    local procedure VerifyOriginalPaymentAPIBaseline(Payment: Record "Ref. Payment - Exported FI"; CreditMemoEntry: Record "Vendor Ledger Entry")
+    begin
+        Assert.AreEqual(CreditMemoEntry."Entry No.", Payment."Entry No.", 'The original credit-memo field validation must select the actual posted entry.');
+        Assert.IsFalse(Payment.ExistsNotTransferred(), 'The original in-memory API sequence must not insert an untransferred payment.');
+        Assert.AreEqual(0, Payment.GetLastLineNo(), 'The original in-memory API sequence must leave the stored payment table empty.');
     end;
 
     local procedure CreateJournalBatch(var JournalBatch: Record "Gen. Journal Batch"; BankAccountNo: Code[20]; CashReceipts: Boolean)
@@ -2827,6 +3385,12 @@ codeunit 148239 "Banking FI Flow Tests"
         Assert.AreEqual(FirstPayment."Currency Code", CombinedPayment."Currency Code", 'Combination must preserve the currency.');
         Assert.AreEqual(FirstPayment."No.", CombinedPayment."Affiliated to Line", 'The combined row must affiliate to the first nonzero source identity.');
         Assert.IsFalse(CombinedPayment.Transferred, 'Combination must not transfer a payment.');
+        Assert.AreEqual(0D, CombinedPayment."Due Date", 'Original combination must clear the individual due date.');
+        Assert.AreEqual('', CombinedPayment."External Document No.", 'Original combination must clear the individual external document number.');
+        Assert.AreEqual(CombinedPayment."Message Type"::Message, CombinedPayment."Message Type", 'Original combination must select unstructured message mode.');
+        Assert.AreEqual('', CombinedPayment."Invoice Message", 'Original combination must clear the individual invoice message.');
+        Assert.AreEqual('', CombinedPayment."Foreign Payment Method", 'Original combination must clear the individual foreign payment method.');
+        Assert.AreEqual('', CombinedPayment."Foreign Banks Service Fee", 'Original combination must clear the individual foreign service fee.');
         VerifyAffiliatedSource(FirstPayment, CombinedPayment."Affiliated to Line");
         VerifyAffiliatedSource(SecondPayment, CombinedPayment."Affiliated to Line");
     end;
@@ -2968,6 +3532,20 @@ codeunit 148239 "Banking FI Flow Tests"
     procedure UnmatchedPaymentMessage(Message: Text[1024])
     begin
         LibraryVariableStorage.Enqueue(Message);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmVendorChangeYes(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(Question);
+        Reply := true;
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmVendorChangeNo(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(Question);
+        Reply := false;
     end;
 
     [ConfirmHandler]

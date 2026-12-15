@@ -9,6 +9,7 @@ using Microsoft.Sales.Setup;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Receivables;
+using Microsoft.Sales.Customer;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.GeneralLedger.Journal;
@@ -32,7 +33,11 @@ codeunit 148233 "Banking FI Reference Tests"
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibraryService: Codeunit "Library - Service";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        TempGeneralPostingSetup: Record "General Posting Setup" temporary;
         ServiceInvoiceNo: Code[20];
+        ReferenceMustBeNumericErr: Label 'The value string must be numeric';
+        MissingReferenceSetupErr: Label 'Reference Nos. must have a value in Sales & Receivables Setup';
 
     [Test]
     procedure PrepaymentReferenceReachesCustomerLedgerAndMatchesReceipt()
@@ -221,6 +226,272 @@ codeunit 148233 "Banking FI Reference Tests"
     procedure DefaultLookupShowsPostedImportedHistory()
     begin
         VerifyDefaultImportedPaymentLookup(true);
+    end;
+
+    [Test]
+    procedure EmptyInvoiceAndCustomerProduceEmptyReference()
+    var
+        BankNosCheck: Codeunit "Bank Nos Check FI";
+        PaymentReference: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original invoice-number policy produces no reference when both inputs are empty.
+        Initialize();
+
+        // [GIVEN] The invoice and customer number reference policy with empty inputs.
+        SetOriginalCombinedReferenceSetup();
+
+        // [WHEN] The real generator is called without either number.
+        PaymentReference := BankNosCheck.CreateSalesInvReference('', '');
+
+        // [THEN] The original empty result is preserved.
+        Assert.AreEqual('', PaymentReference, 'No reference must be fabricated from empty invoice and customer numbers.');
+        RestoreSetup();
+    end;
+
+    [Test]
+    procedure CombinedReferencePreservesOriginalDatePrefixAndNumericValidation()
+    var
+        SalesSetup: Record "Sales & Receivables Setup";
+        BankNosCheck: Codeunit "Bank Nos Check FI";
+        PaymentReference: Code[20];
+        DateAndNumbers: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original combined reference sequence preserves its checksum, date, prefix and numeric validation.
+        Initialize();
+
+        // [GIVEN] Customer and invoice number "1010" both contribute to the reference.
+        SetOriginalCombinedReferenceSetup();
+
+        // [WHEN] The original combined reference is generated.
+        PaymentReference := BankNosCheck.CreateSalesInvReference('1010', '1010');
+
+        // [THEN] Its exact original checksum and reference are retained.
+        Assert.AreEqual('101010106', PaymentReference, 'The original combined reference must not change.');
+        BankNosCheck.InvReferenceCheck(PaymentReference);
+
+        // [GIVEN] The date is enabled for the same two numbers.
+        SalesSetup.Get();
+        SalesSetup."Use Date in Reference" := true;
+        SalesSetup.Modify();
+        DateAndNumbers := Format(WorkDate(), 0, '<day,2><Month,2><year,2>') + '10101010';
+
+        // [WHEN] The reference is generated with the date.
+        PaymentReference := BankNosCheck.CreateSalesInvReference('1010', '1010');
+
+        // [THEN] The date precedes the original numbers.
+        Assert.AreEqual(DateAndNumbers, CopyStr(PaymentReference, 1, StrLen(DateAndNumbers)), 'The original reference date format and ordering must be retained.');
+
+        // [GIVEN] The original numeric default prefix is enabled.
+        SalesSetup."Default Reference Number" := '9';
+        SalesSetup.Modify();
+
+        // [WHEN] The same reference is generated with that prefix.
+        PaymentReference := BankNosCheck.CreateSalesInvReference('1010', '1010');
+
+        // [THEN] The default precedes the date and numbers.
+        Assert.AreEqual('9' + DateAndNumbers, CopyStr(PaymentReference, 1, StrLen(DateAndNumbers) + 1), 'The original default prefix must be retained.');
+
+        // [GIVEN] The original invalid alphabetic default replaces the numeric prefix.
+        SalesSetup."Default Reference Number" := 'A';
+        SalesSetup.Modify();
+
+        // [WHEN] Checksum generation encounters the alphabetic prefix.
+        asserterror BankNosCheck.CreateSalesInvReference('1010', '1010');
+
+        // [THEN] The original numeric error is preserved.
+        Assert.ExpectedError(ReferenceMustBeNumericErr);
+        Assert.ExpectedErrorCode('Application');
+        RestoreSetup();
+    end;
+
+    [Test]
+    procedure ReferenceGenerationRequiresOriginalNumberSourceSetup()
+    var
+        SalesSetup: Record "Sales & Receivables Setup";
+        BankNosCheck: Codeunit "Bank Nos Check FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original reference generation rejects disabled invoice numbering without a reference number series.
+        Initialize();
+
+        // [GIVEN] All original reference sources are disabled.
+        SalesSetup.Get();
+        SalesSetup."Use Invoice No. in Reference" := false;
+        SalesSetup."Use Customer No. in Reference" := false;
+        SalesSetup."Use Date in Reference" := false;
+        SalesSetup."Payment Reference Nos." := '';
+        SalesSetup."Default Reference Number" := '';
+        SalesSetup.Modify();
+
+        // [WHEN] Reference generation is requested for the original two numbers.
+        asserterror BankNosCheck.CreateSalesInvReference('1010', '1010');
+
+        // [THEN] The missing original number-source setup is reported.
+        Assert.ExpectedError(MissingReferenceSetupErr);
+        Assert.ExpectedErrorCode('TestField');
+        RestoreSetup();
+    end;
+
+    [Test]
+    [HandlerFunctions('ServiceInvoiceRequestPage')]
+    procedure ServiceInvoiceKeepsPostedReferenceWhenPrintingDisabled()
+    var
+        Invoice: Record "Service Invoice Header";
+        SalesSetup: Record "Sales & Receivables Setup";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original service invoice posts its reference while suppressing it on the printed report.
+        Initialize();
+
+        // [GIVEN] Service invoice "SI" is posted with reference printing disabled.
+        SalesSetup.Get();
+        SalesSetup."Print Payment Reference" := false;
+        SalesSetup.Modify();
+        CreateAndPostServiceDocument(Invoice, false);
+        ServiceInvoiceNo := Invoice."No.";
+        Commit();
+
+        // [WHEN] The real service report generates its dataset.
+        Report.Run(Report::"Service - Invoice (FI)", true, false, Invoice);
+
+        // [THEN] The original invoice boundary retains the stored reference but prints none.
+        VerifyServiceReference(Invoice, '');
+        RestoreSetup();
+    end;
+
+    [Test]
+    [HandlerFunctions('ServiceInvoiceRequestPage')]
+    procedure ServiceOrderReferenceAgreesWithPrintedInvoice()
+    var
+        Invoice: Record "Service Invoice Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original service order posts and prints its generated reference.
+        Initialize();
+
+        // [GIVEN] Service order "SO" is posted with reference printing enabled.
+        CreateAndPostServiceDocument(Invoice, true);
+        ServiceInvoiceNo := Invoice."No.";
+        Commit();
+
+        // [WHEN] The actual posted invoice report generates its dataset.
+        Report.Run(Report::"Service - Invoice (FI)", true, false, Invoice);
+
+        // [THEN] The original order boundary retains matching header, ledger, page and printed values.
+        VerifyServiceReference(Invoice, Invoice."Payment Reference No.");
+        RestoreSetup();
+    end;
+
+    [Test]
+    procedure OrdinarySalesPostingWithPrepaymentPercentagePreservesReference()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        DocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original prepayment-percentage case uses ordinary sales posting, not prepayment invoicing.
+        Initialize();
+
+        // [GIVEN] Sales order "SO" has the original prepayment-percentage precondition.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        SalesHeader.Validate("Prepayment %", 50);
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+
+        // [WHEN] The original ordinary sales-document posting path is executed.
+        DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] Its invoice and customer ledger retain the same nonempty reference.
+        VerifyOrdinaryPostedSalesReference(DocumentNo);
+        RestoreSetup();
+    end;
+
+    [Test]
+    procedure SalesPostingAcceptsCustomerNumberWithLetters()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        DocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original alphanumeric customer-number case posts through the actual invoice boundary.
+        Initialize();
+
+        // [GIVEN] Customer "C" has letters in its number and contributes to the invoice reference.
+        SetOriginalCombinedReferenceSetup();
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Rename(CopyStr(Customer."No.", 1, MaxStrLen(Customer."No.") - 3) + 'ABC');
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, Customer."No.");
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+
+        // [WHEN] The original sales-invoice posting path is executed.
+        DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, false, true);
+
+        // [THEN] A valid numeric reference is retained on the actual invoice and customer entry.
+        VerifyOrdinaryPostedSalesReference(DocumentNo);
+        RestoreSetup();
+    end;
+
+    local procedure Initialize()
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+    begin
+        Clear(LibrarySetupStorage);
+        LibrarySetupStorage.SaveSalesSetup();
+        LibrarySetupStorage.SaveGeneralLedgerSetup();
+        LibrarySetupStorage.SaveServiceMgtSetup();
+        TempGeneralPostingSetup.Reset();
+        TempGeneralPostingSetup.DeleteAll();
+        if GeneralPostingSetup.FindSet() then
+            repeat
+                TempGeneralPostingSetup := GeneralPostingSetup;
+                TempGeneralPostingSetup.Insert();
+            until GeneralPostingSetup.Next() = 0;
+        InitializePosting();
+    end;
+
+    local procedure RestoreSetup()
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+    begin
+        LibrarySetupStorage.Restore();
+        TempGeneralPostingSetup.Reset();
+        if TempGeneralPostingSetup.FindSet() then
+            repeat
+                GeneralPostingSetup.Get(TempGeneralPostingSetup."Gen. Bus. Posting Group", TempGeneralPostingSetup."Gen. Prod. Posting Group");
+                GeneralPostingSetup := TempGeneralPostingSetup;
+                GeneralPostingSetup.Modify();
+            until TempGeneralPostingSetup.Next() = 0;
+    end;
+
+    local procedure SetOriginalCombinedReferenceSetup()
+    var
+        SalesSetup: Record "Sales & Receivables Setup";
+    begin
+        SalesSetup.Get();
+        SalesSetup."Use Invoice No. in Reference" := true;
+        SalesSetup."Use Customer No. in Reference" := true;
+        SalesSetup."Use Date in Reference" := false;
+        SalesSetup."Payment Reference Nos." := '';
+        SalesSetup."Default Reference Number" := '';
+        SalesSetup.Modify();
+    end;
+
+    local procedure VerifyOrdinaryPostedSalesReference(DocumentNo: Code[20])
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        CustomerLedgerEntry: Record "Cust. Ledger Entry";
+        BankNosCheck: Codeunit "Bank Nos Check FI";
+    begin
+        SalesInvoiceHeader.Get(DocumentNo);
+        Assert.AreNotEqual('', SalesInvoiceHeader."Payment Reference No.", 'The original sales posting boundary must generate a reference.');
+        BankNosCheck.InvReferenceCheck(SalesInvoiceHeader."Payment Reference No.");
+        LibraryERM.FindCustomerLedgerEntry(CustomerLedgerEntry, CustomerLedgerEntry."Document Type"::Invoice, DocumentNo);
+        Assert.AreEqual(SalesInvoiceHeader."Payment Reference No.", CustomerLedgerEntry."Payment Reference No.", 'The ordinary invoice reference must reach its actual customer entry.');
     end;
 
     local procedure InitializePosting()

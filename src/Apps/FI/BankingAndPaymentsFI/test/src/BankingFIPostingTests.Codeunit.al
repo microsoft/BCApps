@@ -9,6 +9,7 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
+using Microsoft.Purchases.History;
 using System.Environment.Configuration;
 
 codeunit 148232 "Banking FI Posting Tests"
@@ -28,6 +29,11 @@ codeunit 148232 "Banking FI Posting Tests"
         CapturedPayable: Record "Payable Vendor Ledger Entry" temporary;
         CapturedBuffer: Record "Vendor Payment Buffer" temporary;
         FailOnSave: Boolean;
+        LibraryPurchasePosting: Codeunit "Library - Purchase";
+        LibraryInventory: Codeunit "Library - Inventory";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        MissingVendorInvoiceMsg: Label 'Enter %1 for vendor %2.', Comment = '%1 = vendor invoice number caption, %2 = vendor number';
 
     [Test]
     procedure PurchaseMessagesCopyToJournal()
@@ -294,6 +300,206 @@ codeunit 148232 "Banking FI Posting Tests"
     end;
 #endif
 
+    [Test]
+    procedure ReferenceMessageModeClearsOriginalPurchaseMessage()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        BankNosCheck: Codeunit "Bank Nos Check FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original purchase-message mode zero clears the initial message for a real pay-to vendor.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has account "1030" and purchase header "P" has the original initial message.
+        CreateOriginalMessageHeader(PurchaseHeader, 0, '9999');
+
+        // [WHEN] The real public purchase-message checker is called.
+        BankNosCheck.PurchMessageCheck(PurchaseHeader);
+
+        // [THEN] Mode zero clears the original message.
+        Assert.AreEqual('', PurchaseHeader."Payment Message", 'The original reference mode must clear the initial purchase message.');
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    [HandlerFunctions('MissingVendorInvoiceMessage')]
+    procedure InvoiceInformationWithoutVendorInvoiceClearsOriginalMessage()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        BankNosCheck: Codeunit "Bank Nos Check FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original invoice-information mode clears the message when its vendor invoice number is missing.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has account "1030" but purchase header "P" has no vendor invoice number.
+        CreateOriginalMessageHeader(PurchaseHeader, 1, '');
+
+        // [WHEN] The real checker attempts to construct the invoice information.
+        BankNosCheck.PurchMessageCheck(PurchaseHeader);
+
+        // [THEN] It reports the missing input and clears the initial message.
+        Assert.AreEqual(StrSubstNo(MissingVendorInvoiceMsg, PurchaseHeader.FieldCaption("Vendor Invoice No."), PurchaseHeader."Pay-to Vendor No."),
+            LibraryVariableStorage.DequeueText(), 'The real missing-invoice message must identify the original input and pay-to vendor.');
+        Assert.AreEqual('', PurchaseHeader."Payment Message", 'Missing invoice information must not retain an initial message.');
+        LibraryVariableStorage.AssertEmpty();
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure InvoiceInformationPreservesOriginalFixedWidthParts()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        BankNosCheck: Codeunit "Bank Nos Check FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original invoice-information mode retains the ten- and fifteen-character message parts.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has account "1030" and purchase header "P" has invoice number "9999".
+        CreateOriginalMessageHeader(PurchaseHeader, 1, '9999');
+
+        // [WHEN] The public checker composes the actual purchase message.
+        BankNosCheck.PurchMessageCheck(PurchaseHeader);
+
+        // [THEN] Both original padded fields occupy their original positions.
+        VerifyOriginalInvoiceInformation(PurchaseHeader."Payment Message");
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure BlankInvoiceMessageFailurePreservesPurchaseInvoicePostingNumber()
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original purchase-invoice posting rejects an empty message without assigning a posting number.
+        Initialize();
+
+        // [GIVEN] Purchase invoice "PI" has an item line and an empty replacement message.
+        CreatePurchaseWithBlankMessage(PurchaseHeader, PurchaseHeader."Document Type"::Invoice);
+        Commit();
+
+        // [WHEN] The original invoice-only posting path is executed.
+        asserterror LibraryPurchasePosting.PostPurchaseDocument2(PurchaseHeader, false, true);
+
+        // [THEN] Message validation fails before the invoice posting number is changed.
+        VerifyBlankMessagePostingFailure(PurchaseHeader);
+    end;
+
+    [Test]
+    procedure BlankInvoiceMessageFailurePreservesPurchaseOrderPostingNumber()
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original receive-and-invoice posting rejects an empty message without assigning a posting number.
+        Initialize();
+
+        // [GIVEN] Purchase order "PO" has an item line and an empty replacement message.
+        CreatePurchaseWithBlankMessage(PurchaseHeader, PurchaseHeader."Document Type"::Order);
+        Commit();
+
+        // [WHEN] The original receive-and-invoice path is executed.
+        asserterror LibraryPurchasePosting.PostPurchaseDocument2(PurchaseHeader, true, true);
+
+        // [THEN] Message validation fails before the order posting number is changed.
+        VerifyBlankMessagePostingFailure(PurchaseHeader);
+    end;
+
+    [Test]
+    procedure ReceiveOnlyPurchaseOrderPermitsOriginalBlankMessage()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseReceiptHeader: Record "Purch. Rcpt. Header";
+        ReceiptNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original receive-only purchase posting permits an empty invoice message.
+        Initialize();
+
+        // [GIVEN] Purchase order "PO" has the original empty-message fixture.
+        CreatePurchaseWithBlankMessage(PurchaseHeader, PurchaseHeader."Document Type"::Order);
+
+        // [WHEN] The actual document is received without invoicing.
+        ReceiptNo := LibraryPurchasePosting.PostPurchaseDocument2(PurchaseHeader, true, false);
+
+        // [THEN] The original boundary produces a real posted receipt.
+        Assert.IsTrue(PurchaseReceiptHeader.Get(ReceiptNo), 'Receive-only posting must create the original purchase receipt.');
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure PurchaseCreditMemoPermitsOriginalBlankMessage()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseCreditMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        CreditMemoNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original purchase-credit-memo posting permits an empty invoice message.
+        Initialize();
+
+        // [GIVEN] Purchase credit memo "PC" has the original empty-message fixture.
+        CreatePurchaseWithBlankMessage(PurchaseHeader, PurchaseHeader."Document Type"::"Credit Memo");
+
+        // [WHEN] The actual credit memo is posted.
+        CreditMemoNo := LibraryPurchasePosting.PostPurchaseDocument2(PurchaseHeader, false, true);
+
+        // [THEN] The original boundary produces a real posted credit memo.
+        Assert.IsTrue(PurchaseCreditMemoHeader.Get(CreditMemoNo), 'The blank-message exemption must create the original posted credit memo.');
+        LibrarySetupStorage.Restore();
+    end;
+
+    local procedure Initialize()
+    begin
+        Clear(LibrarySetupStorage);
+        LibrarySetupStorage.SavePurchasesSetup();
+        LibrarySetupStorage.SaveGeneralLedgerSetup();
+        LibraryBanking.SetCompletedFeatureFixture();
+        LibraryVariableStorage.Clear();
+    end;
+
+    local procedure CreateOriginalMessageHeader(var PurchaseHeader: Record "Purchase Header"; MessageType: Integer; VendorInvoiceNo: Code[35])
+    var
+        Vendor: Record Vendor;
+    begin
+        LibraryPurchasePosting.CreateVendor(Vendor);
+        Vendor."Our Account No." := '1030';
+        Vendor.Modify();
+        PurchaseHeader."Bank Message Type" := MessageType;
+        PurchaseHeader."Payment Message" := 'InitialValue';
+        PurchaseHeader."Pay-to Vendor No." := Vendor."No.";
+        PurchaseHeader."Vendor Invoice No." := VendorInvoiceNo;
+    end;
+
+    local procedure VerifyOriginalInvoiceInformation(PaymentMessage: Text)
+    begin
+        Assert.AreEqual('1030      ', CopyStr(PaymentMessage, 1, 10), 'The original account information must occupy positions one through ten.');
+        Assert.AreEqual('9999           ', CopyStr(PaymentMessage, 11, 15), 'The original vendor invoice number must occupy the next fifteen characters.');
+    end;
+
+    local procedure CreatePurchaseWithBlankMessage(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type")
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        LibraryPurchasePosting.CreatePurchHeader(PurchaseHeader, DocumentType, LibraryPurchasePosting.CreateVendorNo());
+        PurchaseHeader.Validate("Payment Message", '');
+        PurchaseHeader.Modify(true);
+        LibraryPurchasePosting.CreatePurchaseLine(
+            PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, LibraryInventory.CreateItemNo(), 10);
+    end;
+
+    local procedure VerifyBlankMessagePostingFailure(var PurchaseHeader: Record "Purchase Header")
+    begin
+        Assert.ExpectedError(PurchaseHeader.FieldCaption("Payment Message"));
+        Assert.ExpectedError(PurchaseHeader."No.");
+        Assert.ExpectedErrorCode('TestField');
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Assert.AreEqual('', PurchaseHeader."Posting No.", 'The original message check must fail before a posting number is assigned.');
+        LibrarySetupStorage.Restore();
+    end;
+
     local procedure CreateSuggestionInvoice(var Entry: Record "Vendor Ledger Entry"; var Journal: Record "Gen. Journal Line"; var Bank: Record "Bank Account")
     var
         Header: Record "Purchase Header";
@@ -501,5 +707,11 @@ codeunit 148232 "Banking FI Posting Tests"
 #if not CLEAN30
         UnbindSubscription(LibraryBanking);
 #endif
+    end;
+
+    [MessageHandler]
+    procedure MissingVendorInvoiceMessage(Message: Text[1024])
+    begin
+        LibraryVariableStorage.Enqueue(Message);
     end;
 }

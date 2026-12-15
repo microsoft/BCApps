@@ -8,12 +8,22 @@ using Microsoft.Finance.RoleCenters;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Service.History;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Setup;
+using Microsoft.Purchases.Vendor;
 
 codeunit 148237 "Banking FI UI Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
     EventSubscriberInstance = Manual;
+
+    var
+        LibraryBankingFixture: Codeunit "Library - Banking FI";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryAssert: Codeunit Assert;
+        ZeroReferenceErr: Label 'Reference number cannot contain only zeros.';
 
     [Test]
     procedure RoleCentersShowOnlyReplacementBankingAfterCutover()
@@ -162,6 +172,123 @@ codeunit 148237 "Banking FI UI Tests"
         UnbindSubscription(LibraryBanking);
     end;
 #endif
+
+    [Test]
+    procedure PurchaseInvoicePageRejectsOriginalAllZeroReference()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseInvoice: TestPage "Purchase Invoice";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original purchase-page validation rejects an all-zero reference through the replacement control.
+        Initialize();
+
+        // [GIVEN] Purchase invoice "PI" uses reference-number message mode.
+        CreateReferencePurchaseInvoice(PurchaseHeader);
+        PurchaseInvoice.OpenEdit();
+        PurchaseInvoice.GoToRecord(PurchaseHeader);
+
+        // [WHEN] The original all-zero value is entered on the actual invoice page.
+        asserterror PurchaseInvoice."Payment Message".SetValue('00000000');
+
+        // [THEN] The page preserves the original reference error and validation boundary.
+        LibraryAssert.ExpectedError(ZeroReferenceErr);
+        LibraryAssert.ExpectedErrorCode('TestValidation');
+        PurchaseInvoice.Close();
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure PurchaseInvoicePageRetainsOriginalNonzeroReference()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseInvoice: TestPage "Purchase Invoice";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original purchase-page validation accepts and stores its valid nonzero reference.
+        Initialize();
+
+        // [GIVEN] Purchase invoice "PI" uses reference-number message mode.
+        CreateReferencePurchaseInvoice(PurchaseHeader);
+        PurchaseInvoice.OpenEdit();
+        PurchaseInvoice.GoToRecord(PurchaseHeader);
+
+        // [WHEN] The original valid value is entered and the actual page is closed.
+        PurchaseInvoice."Payment Message".SetValue('10000003');
+        PurchaseInvoice.Close();
+
+        // [THEN] The original value is stored in the replacement field.
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        LibraryAssert.AreEqual('10000003', PurchaseHeader."Payment Message", 'The purchase page must retain the original valid reference.');
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure PurchaseInvoiceShowsOriginalBankingFieldsAsMandatory()
+    var
+        Vendor: Record Vendor;
+        PurchaseInvoice: TestPage "Purchase Invoice";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original invoice mandatory-field coverage includes both replacement banking controls.
+        Initialize();
+
+        // [GIVEN] Vendor "V" is available for a new purchase invoice.
+        LibraryPurchase.CreateVendor(Vendor);
+
+        // [WHEN] The original invoice page selects that vendor.
+        PurchaseInvoice.OpenNew();
+        PurchaseInvoice."Buy-from Vendor Name".SetValue(Vendor."No.");
+
+        // [THEN] Both original banking-field requirements remain visible on their replacement controls.
+        LibraryAssert.IsTrue(PurchaseInvoice."Bank Message Type".ShowMandatory(), 'The replacement invoice message type must retain the original mandatory indicator.');
+        LibraryAssert.IsTrue(PurchaseInvoice."Payment Message".ShowMandatory(), 'The replacement invoice message must retain the original mandatory indicator.');
+        PurchaseInvoice.Close();
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    procedure PurchaseOrderShowsOriginalBankingFieldsAsMandatory()
+    var
+        Vendor: Record Vendor;
+        PurchaseOrder: TestPage "Purchase Order";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Original order mandatory-field coverage includes both replacement banking controls.
+        Initialize();
+
+        // [GIVEN] Vendor "V" is available for a new purchase order.
+        LibraryPurchase.CreateVendor(Vendor);
+
+        // [WHEN] The original purchase-order page is opened and its vendor is selected.
+        PurchaseOrder.OpenNew();
+        PurchaseOrder."Buy-from Vendor Name".SetValue(Vendor."No.");
+
+        // [THEN] Both original banking-field requirements remain visible on their replacement controls.
+        LibraryAssert.IsTrue(PurchaseOrder."Bank Message Type".ShowMandatory(), 'The replacement order message type must retain the original mandatory indicator.');
+        LibraryAssert.IsTrue(PurchaseOrder."Payment Message".ShowMandatory(), 'The replacement order message must retain the original mandatory indicator.');
+        PurchaseOrder.Close();
+        LibrarySetupStorage.Restore();
+    end;
+
+    local procedure Initialize()
+    var
+        PurchasesSetup: Record "Purchases & Payables Setup";
+    begin
+        Clear(LibrarySetupStorage);
+        LibrarySetupStorage.SavePurchasesSetup();
+        LibraryBankingFixture.SetCompletedFeatureFixture();
+        PurchasesSetup.Get();
+        PurchasesSetup."Ext. Doc. No. Mandatory" := true;
+        PurchasesSetup.Modify();
+    end;
+
+    local procedure CreateReferencePurchaseInvoice(var PurchaseHeader: Record "Purchase Header")
+    begin
+        LibraryPurchase.CreatePurchaseInvoice(PurchaseHeader);
+        PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::"Reference No.");
+        PurchaseHeader.Modify(true);
+    end;
 
     local procedure VerifyRoleCenterActions(Enabled: Boolean)
     var
