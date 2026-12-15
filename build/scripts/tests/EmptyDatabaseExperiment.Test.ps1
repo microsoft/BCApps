@@ -14,6 +14,7 @@ BeforeAll {
     function New-BcContainer { param($containerName, $myScripts, $additionalParameters, $platformArtifactUrl, $memoryLimit, $multitenant, $RunSandboxAsOnPrem, $isolation) throw 'Unexpected container access' }
     function Set-BcContainerServerConfiguration { param($containerName, $keyName, $keyValue) throw 'Unexpected container access' }
     function Get-BcContainerServerConfiguration { param($containerName) throw 'Unexpected container access' }
+    function Get-NAVServerConfiguration { [CmdletBinding()] param($ServerInstance, $KeyName) throw 'Unexpected server configuration access' }
     function Restart-BcContainer { param($containerName) throw 'Unexpected container access' }
     function Get-BcContainerAppInfo { param($containerName, [switch]$tenantSpecificProperties, $sort) throw 'Unexpected container access' }
     function UnInstall-BcContainerApp { param($containerName, $name, [switch]$doNotSaveData, [switch]$doNotSaveSchema, [switch]$force) throw 'Unexpected container access' }
@@ -249,7 +250,12 @@ Describe 'Permission bootstrap and fixture order' {
         $script:hadWriteLog = [bool](Get-Command Write-Log -ErrorAction SilentlyContinue)
         $script:events = [System.Collections.Generic.List[string]]::new()
         Mock Test-EmptyDatabaseExperiment { $true }
-        Mock Get-BcContainerServerConfiguration { @{ UsePermissionSetsFromExtensions = 'false' } }
+        Mock Get-BcContainerServerConfiguration { [pscustomobject]@{ ContainerName = 'test'; Multitenant = 'true' } }
+        Mock Get-NAVServerConfiguration { 'false' }
+        Mock Invoke-ScriptInBcContainer {
+            $ServerInstance = 'BC'
+            & $scriptblock
+        }
         Mock Get-BcContainerAppInfo {
             @('System Application', 'Base Application') | ForEach-Object { [pscustomobject]@{ Name = $_; IsInstalled = $true } }
         }
@@ -271,8 +277,26 @@ Describe 'Permission bootstrap and fixture order' {
     }
 
     It 'does not transition again after permissions have already been enabled' {
-        Mock Get-BcContainerServerConfiguration { @{ UsePermissionSetsFromExtensions = 'true' } }
+        Set-StrictMode -Version 2.0
+        Mock Get-NAVServerConfiguration { 'true' }
         Complete-EmptyDatabaseBootstrap -ContainerName 'test'
+        Should -Invoke Restart-BcContainer -Times 0
+        Should -Invoke Get-BcContainerServerConfiguration -Times 0
+        Should -Invoke Get-NAVServerConfiguration -Times 1 -Exactly -ParameterFilter {
+            $ServerInstance -eq 'BC' -and $KeyName -eq 'UsePermissionSetsFromExtensions' -and $ErrorAction -eq 'Stop'
+        }
+    }
+
+    It 'rejects an absent or malformed explicit permission setting: <Value>' -ForEach @(
+        @{ Value = $null }
+        @{ Value = '' }
+        @{ Value = [pscustomobject]@{ ContainerName = 'test'; Multitenant = 'true' } }
+    ) {
+        Set-StrictMode -Version 2.0
+        $script:permissionResponse = $Value
+        Mock Get-NAVServerConfiguration { $script:permissionResponse }
+        { Complete-EmptyDatabaseBootstrap -ContainerName 'test' } | Should -Throw '*expected an explicit true or false*'
+        Should -Invoke Set-BcContainerServerConfiguration -Times 0
         Should -Invoke Restart-BcContainer -Times 0
     }
 

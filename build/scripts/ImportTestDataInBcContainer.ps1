@@ -751,7 +751,14 @@ function Complete-EmptyDatabaseBootstrap {
     param([string]$ContainerName)
 
     if (!(Test-EmptyDatabaseExperiment)) { return }
-    if ((Get-BcContainerServerConfiguration -containerName $ContainerName).UsePermissionSetsFromExtensions -eq 'true') { return }
+    # Bulk configuration omits internal settings at their defaults; query this key explicitly.
+    $permissionSetting = Invoke-ScriptInBcContainer -containerName $ContainerName -scriptblock {
+        Get-NAVServerConfiguration -ServerInstance $ServerInstance -KeyName 'UsePermissionSetsFromExtensions' -ErrorAction Stop
+    }
+    if ($permissionSetting -isnot [string] -or $permissionSetting -notin @('true', 'false')) {
+        throw "Cannot read UsePermissionSetsFromExtensions for container '$ContainerName': expected an explicit true or false value."
+    }
+    if ($permissionSetting -eq 'true') { return }
 
     $foundationApps = @(Get-BcContainerAppInfo -containerName $ContainerName -tenantSpecificProperties |
         Where-Object { $_.IsInstalled -and $_.Name -in @('System Application', 'Base Application') })
