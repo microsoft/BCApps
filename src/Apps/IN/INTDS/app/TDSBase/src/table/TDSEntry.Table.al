@@ -217,8 +217,7 @@ table 18689 "TDS Entry"
             Caption = 'Account No.';
             Editable = false;
             DataClassification = CustomerContent;
-            TableRelation =
-            if ("Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation = if ("Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Account Type" = const(Vendor)) Vendor;
         }
