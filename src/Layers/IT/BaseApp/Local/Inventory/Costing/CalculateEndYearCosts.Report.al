@@ -458,10 +458,7 @@ report 12115 "Calculate End Year Costs"
             SetItemLedgerEntryFilters(ItemLedgEntry, GetLIFOLedgerEntryStartDate(StartDate), ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Output);
             if ItemLedgEntry.FindSet() then
                 repeat
-                    if ItemLedgEntry."Posting Date" < StartingDate then
-                        ProdAmt := GetPostedCostAmt(ItemLedgEntry)
-                    else
-                        ProdAmt := GetProdAmt(ItemLedgEntry, true);
+                    ProdAmt := GetProdAmt(ItemLedgEntry, true);
                     CalcCosts(true, EndYearInv, LIFOCost, ItemLedgEntry.Quantity, ProdAmt);
                 until (EndYearInv <= 0) or (ItemLedgEntry.Next() = 0);
         end;
@@ -880,10 +877,6 @@ report 12115 "Calculate End Year Costs"
         if IsHandled then
             exit(ProdAmt);
 
-        // Output and reversed output of the order cancel each other, so the order adds no quantity or value to inventory.
-        if ProdOrdOutput = 0 then
-            exit(0);
-
         ItemCompCost := GetComponentCost();
         GetRoutingCost(DirectRtgAmt, SubconAmt, OverheadRtgAmt);
         ProdAmt := (ItemCompCost + DirectRtgAmt + OverheadRtgAmt + SubconAmt) * ItemLedgEntry.Quantity / ProdOrdOutput;
@@ -963,24 +956,15 @@ report 12115 "Calculate End Year Costs"
         exit(ProdAmt);
     end;
 
-    local procedure GetPostedCostAmt(ItemLedgerEntry: Record "Item Ledger Entry"): Decimal
-    begin
-        ItemLedgerEntry.CalcFields("Cost Amount (Actual)", "Cost Amount (Expected)");
-        exit(ItemLedgerEntry."Cost Amount (Actual)" + ItemLedgerEntry."Cost Amount (Expected)");
-    end;
-
     local procedure GetPrevFiscalYearEndDate(): Date
     begin
         exit(StartingDate - 1);
     end;
 
     local procedure GetLIFOLedgerEntryStartDate(StartDate: Date): Date
-    var
-        ItemCostHistPrevYear: Record "Item Cost History";
     begin
         if StartDate < StartingDate then
-            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
-                exit(StartingDate);
+            exit(StartingDate);
         exit(StartDate);
     end;
 
