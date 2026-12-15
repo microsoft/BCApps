@@ -73,6 +73,7 @@ Describe 'Empty database experiment startup' {
     }
 
     It 'appends the immutable overrides and flag without replacing other parameters' {
+        Set-StrictMode -Version 2.0
         . $script:containerScript -parameters $script:parameters
         $script:parameters.myScripts.Count | Should -Be 4
         $script:parameters.myScripts[0]['AdditionalSetup.ps1'] | Should -Be 'Existing hook'
@@ -86,6 +87,30 @@ Describe 'Empty database experiment startup' {
         Should -Invoke UnInstall-BcContainerApp -Times 0
         Should -Invoke Unpublish-BcContainerApp -Times 0
         Should -Invoke Set-BcContainerServerConfiguration -Times 0 -ParameterFilter { $keyName -eq 'UsePermissionSetsFromExtensions' }
+    }
+
+    It 'accepts omitted optional keys under strict mode: <MissingKeys>' -ForEach @(
+        @{ MissingKeys = @('myScripts') }
+        @{ MissingKeys = @('additionalParameters') }
+        @{ MissingKeys = @('myScripts', 'additionalParameters') }
+    ) {
+        Set-StrictMode -Version 2.0
+        foreach ($key in $MissingKeys) { $script:parameters.Remove($key) }
+
+        . $script:containerScript -parameters $script:parameters
+
+        $script:parameters.myScripts.Count | Should -Be $(if ($MissingKeys -contains 'myScripts') { 3 } else { 4 })
+        if ($MissingKeys -notcontains 'myScripts') {
+            $script:parameters.myScripts[0]['AdditionalSetup.ps1'] | Should -Be 'Existing hook'
+        }
+        $script:parameters.additionalParameters | Should -Contain '--env initializeEmptyDatabase=Y'
+        $script:parameters.additionalParameters.Count | Should -Be $(if ($MissingKeys -contains 'additionalParameters') { 1 } else { 2 })
+        if ($MissingKeys -notcontains 'additionalParameters') {
+            $script:parameters.additionalParameters[0] | Should -Be '--env existing=Y'
+        }
+        Should -Invoke New-BcContainer -Times 1 -Exactly
+        Should -Invoke UnInstall-BcContainerApp -Times 0
+        Should -Invoke Unpublish-BcContainerApp -Times 0
     }
 
     It 'does not enable the experiment for <Case>' -ForEach @(

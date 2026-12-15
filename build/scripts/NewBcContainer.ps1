@@ -40,7 +40,7 @@ if ($initializeEmptyDatabase) {
     }
 
     $startupFiles = @('start.ps1', 'navinstall.ps1', 'SetupDatabase.ps1')
-    foreach ($myScript in @($parameters.myScripts)) {
+    foreach ($myScript in @($parameters['myScripts'])) {
         if ($null -eq $myScript) { continue }
         $names = if ($myScript -is [System.Collections.IDictionary]) {
             @($myScript.Keys)
@@ -65,12 +65,12 @@ if ($initializeEmptyDatabase) {
     $initializer = Get-Content $setupDatabase -Raw -Encoding UTF8
     # Decode each source before composing, then preserve UTF-8 for Windows PowerShell with a file-level BOM.
     [System.IO.File]::WriteAllText($setupDatabase, "$collationSetup`n$initializer", [System.Text.UTF8Encoding]::new($true))
-    $parameters.myScripts = @($parameters.myScripts | Where-Object { $null -ne $_ }) + @(
+    $parameters['myScripts'] = @($parameters['myScripts'] | Where-Object { $null -ne $_ }) + @(
         "$startupUrl/start.ps1",
         "$startupUrl/290/navinstall.ps1",
         $setupDatabase
     )
-    $parameters.additionalParameters = @($parameters.additionalParameters | Where-Object { $null -ne $_ }) + @('--env initializeEmptyDatabase=Y')
+    $parameters['additionalParameters'] = @($parameters['additionalParameters'] | Where-Object { $null -ne $_ }) + @('--env initializeEmptyDatabase=Y')
 }
 
 $creationTimer = [System.Diagnostics.Stopwatch]::StartNew()
