@@ -903,7 +903,9 @@ table 5200 Employee
         BlockedEmplForJnrlPostingErr: Label 'You cannot post this document because employee %1 is blocked due to privacy.', Comment = '%1 = employee no.';
         EmployeeLinkedToResourceErr: Label 'You cannot link multiple employees to the same resource. Employee %1 is already linked to that resource.', Comment = '%1 = employee no.';
         PartnerTypeMismatchErr: Label 'The Partner Type field must be blank because the transaction is related to an employee.';
+#if not CLEAN30
         BankAccNoMsg: Label 'Bank Account No. %1 may be incorrect.', Comment = '%1 - bank account no';
+#endif
         EmployeeHasLedgerDeleteErr: Label 'You cannot delete Employee %1 because it has ledger entries in a fiscal year that has not been closed yet.', Comment = '%1 = employee no.';
 
     procedure AssistEdit() Result: Boolean
