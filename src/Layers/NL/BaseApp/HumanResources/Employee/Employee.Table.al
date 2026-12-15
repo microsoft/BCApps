@@ -4,8 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.HumanResources.Employee;
 
-using Microsoft.Bank.Payment;
 using Microsoft.Bank.BankAccount;
+using Microsoft.Bank.Payment;
 using Microsoft.Bank.Setup;
 using Microsoft.CostAccounting.Account;
 using Microsoft.CRM.Team;
