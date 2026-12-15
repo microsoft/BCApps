@@ -667,7 +667,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         UpdateAnalysisView: Codeunit "Update Analysis View";
         SettlementAccountNo: Code[20];
         SettlementDocumentNo: Code[20];
-        LastEntryNo: BigInteger;
+        LastEntryNo: Integer;
     begin
         Initialize();
 

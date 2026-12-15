@@ -659,7 +659,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         SettlementDocumentNo: Code[20];
         TemplateName: Code[10];
         BatchName: Code[10];
-        LastEntryNo: BigInteger;
+        LastEntryNo: Integer;
     begin
         Initialize();
 
