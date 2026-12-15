@@ -2,7 +2,7 @@
 
 > Status: Draft — core decisions made, implementation complete
 > Owner: Engineering Systems
-> Last updated: 2026-07-24
+> Last updated: 2026-12-15
 
 ## 1. Summary
 
@@ -98,6 +98,8 @@ Each test is identified by a three-part normalized key: `extensionId::codeunit::
 **Unstable-since timestamp**
 
 Each entry records an `unstableSince` field: an ISO 8601 UTC timestamp of when the test first entered the unstable list. The timestamp is assigned when a test is first added. Because the sliding window (Path A) rebuilds the list from scratch on every run, `Update-UnstableTestsList` reads each still-unstable test's `unstableSince` from the previous artifact and carries it forward; only a test with no prior entry is stamped with the current time. The field therefore reflects *since when* the test has been continuously unstable rather than the last recompute time. A test that self-heals (drops off the list) and later returns starts a fresh `unstableSince`.
+
+The combined updater also carries the prior timestamp into currently detected Path B entries that are absent from the Path A base list. Tests no longer detected by either path are not restored. Timestamp serialization normalizes date objects hydrated by JSON parsing back to ISO 8601 UTC. An API, download, or extraction failure while retrieving the previous artifact aborts the update instead of publishing replacement timestamps; confirmed absence or expiry starts a new list.
 
 > **Schema migration note:** Unstable-tests artifacts produced before the `extensionId` field was added use the old two-part key format (`codeunit::testMethod`). When a run downloads such an artifact, no matches will be found and tolerance will silently degrade to zero for that run. The artifact will be overwritten with the new three-part key format after the next UpdateUnstableTests run completes. Likewise, artifacts produced before the `unstableSince` field existed carry no timestamp. The additive path and the hourly fallback (when there is no CI/CD window) preserve such entries verbatim, missing field and all; the first full Path A recompute after this change stamps `unstableSince` to that run's time for every surviving test, and the value is then preserved on subsequent runs.
 

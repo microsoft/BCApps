@@ -641,7 +641,7 @@ function Receive-UnstableTestsArtifact {
     try {
         Write-Host "Looking up unstable tests artifact '$artifactName' ..."
         $response = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/actions/artifacts?name=$([uri]::EscapeDataString($artifactName))&per_page=1" `
-            -Headers $headers
+            -Headers $headers -ErrorAction Stop
 
         if ($response.total_count -eq 0 -or $response.artifacts.Count -eq 0) {
             Write-Host "No unstable tests artifact found for branch '$Branch'."
@@ -663,9 +663,9 @@ function Receive-UnstableTestsArtifact {
         $zipPath = Join-Path -Path $OutputDirectory -ChildPath 'unstable-tests.zip'
         Invoke-WebRequest -Uri "https://api.github.com/repos/$repo/actions/artifacts/$($artifact.id)/zip" `
             -Headers $headers `
-            -OutFile $zipPath
+            -OutFile $zipPath -ErrorAction Stop
 
-        Expand-Archive -Path $zipPath -DestinationPath $OutputDirectory -Force
+        Expand-Archive -Path $zipPath -DestinationPath $OutputDirectory -Force -ErrorAction Stop
         Remove-Item -Path $zipPath -Force -ErrorAction SilentlyContinue
 
         $jsonPath = Join-Path -Path $OutputDirectory -ChildPath 'unstable-tests.json'
@@ -690,6 +690,22 @@ function Receive-UnstableTestsArtifact {
         # empty list and overwriting every surviving test's 'unstableSince' with a fresh timestamp.
         throw "Failed to retrieve unstable tests artifact '$artifactName': $($_.Exception.Message)"
     }
+}
+
+function ConvertTo-UnstableTestTimestamp {
+    param([object] $Value)
+
+    # JSON parsers can hydrate timestamps into date objects; a string cast would be culture-specific.
+    if ($Value -is [datetime]) {
+        return $Value.ToUniversalTime().ToString('o')
+    }
+    if ($Value -is [System.DateTimeOffset]) {
+        return $Value.UtcDateTime.ToString('o')
+    }
+    if (-not [string]::IsNullOrWhiteSpace([string]$Value)) {
+        return [string]$Value
+    }
+    return (Get-Date).ToUniversalTime().ToString('o')
 }
 
 <#
@@ -734,15 +750,10 @@ function Update-UnstableTestsList {
     $now = (Get-Date).ToUniversalTime().ToString('o')
     $existingSince = @{}
     foreach ($entry in $ExistingTests) {
+        if ($null -eq $entry) { continue }
         $props = $entry.PSObject.Properties
         if ((-not $props['unstableSince']) -or (-not $entry.unstableSince) -or (-not $props['testMethod'])) { continue }
-        # ConvertFrom-Json may parse the ISO timestamp into a DateTime/DateTimeOffset (PowerShell 7.5+),
-        # whose plain string cast is culture-specific. Re-format it to ISO 8601 UTC so the value carried
-        # forward keeps the documented schema.
-        $rawSince = $entry.unstableSince
-        $since = if ($rawSince -is [datetime]) { $rawSince.ToUniversalTime().ToString('o') }
-                 elseif ($rawSince -is [System.DateTimeOffset]) { $rawSince.ToUniversalTime().ToString('o') }
-                 else { [string]$rawSince }
+        $since = ConvertTo-UnstableTestTimestamp -Value $entry.unstableSince
         if ([string]::IsNullOrWhiteSpace($since)) { continue }
         $extId = if ($props['extensionId']) { [string]$entry.extensionId } else { '' }
         $cuId = if ($props['codeunitId']) { [int]$entry.codeunitId } else { 0 }
@@ -966,7 +977,7 @@ function ConvertTo-UnstableTestEntry {
     $sourceRunId = if ($Test.PSObject.Properties['SourceRunId']) { [string]$Test.SourceRunId } else { '' }
     $reasonValue = if ($Reason) { $Reason } elseif ($Test.PSObject.Properties['Reason']) { [string]$Test.Reason } else { '' }
     $linkedIssue = if ($Test.PSObject.Properties['LinkedIssue']) { [string]$Test.LinkedIssue } else { '' }
-    $unstableSince = if (($Test.PSObject.Properties['UnstableSince']) -and $Test.UnstableSince) { [string]$Test.UnstableSince } else { (Get-Date).ToUniversalTime().ToString('o') }
+    $unstableSince = ConvertTo-UnstableTestTimestamp -Value $(if ($Test.PSObject.Properties['UnstableSince']) { $Test.UnstableSince })
 
     return [pscustomobject][ordered]@{
         extensionId    = if ($Test.PSObject.Properties['ExtensionId']) { [string]$Test.ExtensionId } else { '' }
@@ -1092,11 +1103,7 @@ function Add-FailedTestsToUnstableTests {
         if ($null -eq $entry) { continue }
         $props = $entry.PSObject.Properties
         if ((-not $props['unstableSince']) -or (-not $entry.unstableSince) -or (-not $props['testMethod'])) { continue }
-        # ConvertFrom-Json may hydrate the ISO string into a DateTime; re-format to ISO 8601 UTC.
-        $rawSince = $entry.unstableSince
-        $since = if ($rawSince -is [datetime]) { $rawSince.ToUniversalTime().ToString('o') }
-                 elseif ($rawSince -is [System.DateTimeOffset]) { $rawSince.ToUniversalTime().ToString('o') }
-                 else { [string]$rawSince }
+        $since = ConvertTo-UnstableTestTimestamp -Value $entry.unstableSince
         if ([string]::IsNullOrWhiteSpace($since)) { continue }
         $pExtId = if ($props['extensionId']) { [string]$entry.extensionId } else { '' }
         $pCuId = if ($props['codeunitId']) { [int]$entry.codeunitId } else { 0 }
@@ -1127,22 +1134,16 @@ function Add-FailedTestsToUnstableTests {
             continue
         }
         $ft = $FailedTests[$k]
-        # Recover 'unstableSince' from the prior artifact when a still-failing test had to be re-added
-        # (it is not in the base list). Without this it would look brand new and be restamped every run.
-        # A failure the prior artifact never had stays unstamped here and is stamped now by ConvertTo.
-        if ($priorSince.ContainsKey($k)) {
-            $hasOwnSince = ($ft.PSObject.Properties['UnstableSince']) -and $ft.UnstableSince
-            if (-not $hasOwnSince) {
-                if ($ft.PSObject.Properties['UnstableSince']) { $ft.UnstableSince = $priorSince[$k] }
-                else { $ft | Add-Member -NotePropertyName UnstableSince -NotePropertyValue $priorSince[$k] -Force }
-            }
-        }
         $sourceRunId = if ($ft.PSObject.Properties['SourceRunId']) { [string]$ft.SourceRunId } else { '' }
         # Prefer a reason the test already carries (e.g. cross-PR detection sets its own). Passing an
         # empty reason lets ConvertTo-UnstableTestEntry fall back to the test's own Reason property.
         # Tests without a Reason (the additive-from-run path) get the default run-based reason.
         $reason = if (($ft.PSObject.Properties['Reason']) -and $ft.Reason) { '' } else { "Manually added from CI/CD run $sourceRunId" }
-        $merged.Add((ConvertTo-UnstableTestEntry -Test $ft -Reason $reason -Repository $Repository)) | Out-Null
+        $newEntry = ConvertTo-UnstableTestEntry -Test $ft -Reason $reason -Repository $Repository
+        if ($priorSince.ContainsKey($k) -and -not (($ft.PSObject.Properties['UnstableSince']) -and $ft.UnstableSince)) {
+            $newEntry.unstableSince = $priorSince[$k]
+        }
+        $merged.Add($newEntry) | Out-Null
         $seenKeys[$k] = $true
         Write-Host "ADDED UNSTABLE: $k"
         $added++
