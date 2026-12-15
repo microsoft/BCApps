@@ -460,10 +460,11 @@ codeunit 139197 DocumentSendingPostTests
           DocumentSendingProfile.Printer::No,
           DocumentSendingProfile."E-Mail"::"Yes (Prompt for Settings)");
 
-        // [GIVEN] Customer "C" with an email address and a blank Document Sending Profile
-        CreateCustomerWithEmail(Customer);
+        // [GIVEN] Customer "C" with an email address, also on its contact, and a blank Document Sending Profile
+        CreateElectronicDocumentCustomer(Customer);
+        Customer.Validate("E-Mail", CopyStr(GenerateRandomEmailAddress(), 1, MaxStrLen(Customer."E-Mail")));
         Customer."Document Sending Profile" := '';
-        Customer.Modify();
+        Customer.Modify(true);
 
         // [GIVEN] Posted sales invoice "I" for customer "C"
         CreateAndPostSalesHeaderAndLine(PostedDocumentVariant, Customer, SalesHeader."Document Type"::Invoice);
