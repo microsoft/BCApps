@@ -2,36 +2,43 @@
   {
     "codeunitId": 144112,
     "codeunitName": "Serv. Decl. IT Tests",
-    "method": "E2EServDeclITFileCreationPurchaseCorrection"
+    "method": "E2EServDeclITFileCreationPurchaseCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144112,
     "codeunitName": "Serv. Decl. IT Tests",
-    "method": "E2EServDeclITFileCreationSaleCorrection"
+    "method": "E2EServDeclITFileCreationSaleCorrection",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144112,
     "codeunitName": "Serv. Decl. IT Tests",
-    "method": "E2EServDeclReportITFileCreationPurchase"
+    "method": "E2EServDeclReportITFileCreationPurchase",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144112,
     "codeunitName": "Serv. Decl. IT Tests",
-    "method": "E2EServDeclReportITFileCreationSale"
+    "method": "E2EServDeclReportITFileCreationSale",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144112,
     "codeunitName": "Serv. Decl. IT Tests",
-    "method": "ServiceDeclarationLineForSales"
+    "method": "ServiceDeclarationLineForSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144112,
     "codeunitName": "Serv. Decl. IT Tests",
-    "method": "ServiceDeclarationshowCorrectAmount"
+    "method": "ServiceDeclarationshowCorrectAmount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144112,
     "codeunitName": "Serv. Decl. IT Tests",
-    "method": "ServiceDeclarationSumInvoiceAndCreditMemoAmount"
+    "method": "ServiceDeclarationSumInvoiceAndCreditMemoAmount",
+    "scope": "BCApps"
   }
 ]

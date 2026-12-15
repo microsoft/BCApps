@@ -29,14 +29,44 @@ function Get-DisabledTests
     foreach ($disabledTestsFolder in $disabledTestsFolders) {
         $appFolder = Join-Path $disabledTestsFolder.FullName $appFolderName
         if (Test-Path $appFolder) {
-            $jsonFiles = Get-ChildItem -Path $appFolder -Filter "*.json"
+            $jsonFiles = Get-ChildItem -Path $appFolder -Filter "*.json" | Sort-Object FullName
             foreach ($jsonFile in $jsonFiles) {
-                $disabledTests += (Get-Content -Raw -Path $jsonFile.FullName | ConvertFrom-Json)
+                try {
+                    $entries = @(Get-Content -Raw -Path $jsonFile.FullName | ConvertFrom-Json)
+                } catch {
+                    throw "Invalid disabled-test file '$($jsonFile.FullName)': $($_.Exception.Message)"
+                }
+
+                $entryIndex = 0
+                foreach ($entry in $entries) {
+                    $entryIndex++
+                    $scope = ""
+                    if ($entry.PSObject.Properties.Name -contains "scope") {
+                        if ($entry.scope -isnot [string] -or $entry.scope -cnotin @("", "BCApps", "NAV")) {
+                            throw "Invalid disabled-test file '$($jsonFile.FullName)' entry $entryIndex`: scope must be empty, BCApps, or NAV."
+                        }
+                        $scope = $entry.scope
+                    }
+
+                    if ($scope -cne "NAV") {
+                        $disabledTests += [PSCustomObject]@{
+                            codeunitId   = $entry.codeunitId
+                            codeunitName = $entry.codeunitName
+                            method       = $entry.method
+                        }
+                    }
+                }
             }
         }
     }
 
-    return @($disabledTests)
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    return @(
+        $disabledTests | Where-Object {
+            $key = "$($_.codeunitId)|$($_.codeunitName)|$($_.method)"
+            $seen.Add($key)
+        }
+    )
 }
 
 <#

@@ -26,6 +26,64 @@ codeunit 148102 "SAF-T Unit Tests"
         GenerateSAFTFileImmediatelyQst: Label 'Since you did not schedule the SAF-T file generation, it will be generated immediately which can take a while. Do you want to continue?';
 
     [Test]
+    procedure ISOCurrencyCodeForLCYDoesNotRequireCurrencyRecord()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+    begin
+        // [SCENARIO] An explicit LCY code is exported without requiring a foreign-currency record.
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
+        Currency.SetRange(Code, GeneralLedgerSetup."LCY Code");
+        Currency.DeleteAll();
+
+        Assert.AreEqual('NOK', SAFTExportMgt.GetISOCurrencyCode('NOK'), 'The explicit LCY code must be returned.');
+        Assert.AreEqual('NOK', SAFTExportMgt.GetISOCurrencyCode(''), 'A blank currency code must still resolve to LCY.');
+    end;
+
+    [Test]
+    procedure ISOCurrencyCodeForForeignCurrencyUsesISOCode()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+    begin
+        // [SCENARIO] A foreign currency still exports its ISO code rather than its internal code.
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'USD');
+        Currency.Modify(true);
+
+        Assert.AreEqual('USD', SAFTExportMgt.GetISOCurrencyCode(Currency.Code), 'The foreign currency ISO code must be returned.');
+    end;
+
+    [Test]
+    procedure ISOCurrencyCodeForForeignCurrencyRejectsBlankISOCode()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        Currency: Record Currency;
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+    begin
+        // [SCENARIO] File generation rejects a foreign currency whose ISO code was cleared after validation.
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."LCY Code" := 'NOK';
+        GeneralLedgerSetup.Modify();
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", '');
+        Currency.Modify(true);
+
+        asserterror SAFTExportMgt.GetISOCurrencyCode(Currency.Code);
+        Assert.ExpectedError(Currency.FieldCaption("ISO Code"));
+    end;
+
+    [Test]
     procedure VATPostingSetupHasTaxCodesOnInsert()
     var
         VATBusinessPostingGroup: Record "VAT Business Posting Group";
@@ -639,6 +697,79 @@ codeunit 148102 "SAF-T Unit Tests"
         // [THEN] SAF-T Mapping "M1" with Category No. = "CAT000001", "M2" with Category No. = "CAT000002"
         VerifySAFTMapping('CAT000001', '5001', 'Item One');
         VerifySAFTMapping('CAT000002', '5002', 'Item Two');
+    end;
+
+    [Test]
+    procedure ImportMultipleAccountsWithSameExtendedCategory()
+    var
+        SAFTMappingSource: Record "SAF-T Mapping Source";
+        SAFTMappingCategory: Record "SAF-T Mapping Category";
+        SAFTMapping: Record "SAF-T Mapping";
+        SAFTXMLImport: Codeunit "SAF-T XML Import";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Multiple accounts with the same extended category code use one generated category
+        Initialize();
+
+        // [GIVEN] SAF-T Mapping Source "S" with two accounts sharing an extended category code
+        CleanupIncomeStatementMappingData();
+        CreateMappingSourceWithXML(
+            SAFTMappingSource,
+            BuildGroupingCodeXML(
+                BuildGroupingCodeAccountXML('EXTENDED_CATEGORY_SHARED_VERY_LONG', 'Shared Category', '5101', 'Item One', false) +
+                BuildGroupingCodeAccountXML('EXTENDED_CATEGORY_SHARED_VERY_LONG', 'Shared Category', '5102', 'Item Two', false)));
+
+        // [WHEN] ImportFromMappingSource is called with "S"
+        SAFTXMLImport.ImportFromMappingSource(SAFTMappingSource);
+
+        // [THEN] One imported category and the not-applicable category exist
+        SAFTMappingCategory.SetRange("Mapping Type", SAFTMappingCategory."Mapping Type"::"Income Statement");
+        Assert.RecordCount(SAFTMappingCategory, 2);
+        VerifySAFTMappingCategory('CAT000001', 'Shared Category', 'EXTENDED_CATEGORY_SHARED_VERY_LONG');
+
+        // [THEN] Both mappings use the generated category
+        VerifySAFTMapping('CAT000001', '5101', 'Item One');
+        VerifySAFTMapping('CAT000001', '5102', 'Item Two');
+        SAFTMapping.SetRange("Mapping Type", SAFTMapping."Mapping Type"::"Income Statement");
+        Assert.RecordCount(SAFTMapping, 3);
+    end;
+
+    [Test]
+    procedure ImportAccountReusesExistingExtendedCategory()
+    var
+        SAFTMappingSource: Record "SAF-T Mapping Source";
+        SAFTMappingCategory: Record "SAF-T Mapping Category";
+        SAFTXMLImport: Codeunit "SAF-T XML Import";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An account with an extended category code reuses the matching persisted category
+        Initialize();
+
+        // [GIVEN] SAF-T Mapping Category "C" with an extended category code
+        CleanupIncomeStatementMappingData();
+        SAFTMappingCategory.Init();
+        SAFTMappingCategory."Mapping Type" := SAFTMappingCategory."Mapping Type"::"Income Statement";
+        SAFTMappingCategory."No." := 'CAT000007';
+        SAFTMappingCategory.Description := 'Old Description';
+        SAFTMappingCategory."Extended No." := 'EXTENDED_CATEGORY_EXISTING_VERY_LONG';
+        SAFTMappingCategory.Insert();
+
+        // [GIVEN] SAF-T Mapping Source "S" with an account using the same extended category code
+        CreateMappingSourceWithXML(
+            SAFTMappingSource,
+            BuildGroupingCodeXML(
+                BuildGroupingCodeAccountXML('EXTENDED_CATEGORY_EXISTING_VERY_LONG', 'Updated Description', '5201', 'Existing Item', false)));
+
+        // [WHEN] ImportFromMappingSource is called with "S"
+        SAFTXMLImport.ImportFromMappingSource(SAFTMappingSource);
+
+        // [THEN] The persisted category is reused and no additional imported category is created
+        SAFTMappingCategory.SetRange("Mapping Type", SAFTMappingCategory."Mapping Type"::"Income Statement");
+        Assert.RecordCount(SAFTMappingCategory, 2);
+        VerifySAFTMappingCategory('CAT000007', 'Updated Description', 'EXTENDED_CATEGORY_EXISTING_VERY_LONG');
+
+        // [THEN] The imported mapping uses the persisted category number
+        VerifySAFTMapping('CAT000007', '5201', 'Existing Item');
     end;
 
     [Test]
