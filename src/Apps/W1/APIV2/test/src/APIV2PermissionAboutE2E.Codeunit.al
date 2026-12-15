@@ -140,9 +140,11 @@ codeunit 139935 "APIV2 Permission About E2E"
     local procedure VerifyAbout(Row: JsonObject; ExpectedAppId: Guid; ExpectedTitle: Text; ExpectedText: Text)
     var
         Value: JsonToken;
+        ActualAppId: Guid;
     begin
         Assert.IsTrue(Row.Get('appId', Value), 'The response must retain the permission-set app identity.');
-        Assert.AreEqual(ExpectedAppId, Value.AsValue().AsGuid(), 'About must use the assigned app.');
+        Evaluate(ActualAppId, Value.AsValue().AsText());
+        Assert.AreEqual(ExpectedAppId, ActualAppId, 'About must use the assigned app.');
         Assert.IsFalse(Row.Contains('aboutAvailable'), 'The API contract must not add an availability field.');
         Assert.IsTrue(Row.Get('aboutTitle', Value), 'The About title must be exposed.');
         Assert.AreEqual(ExpectedTitle, Value.AsValue().AsText(), 'The complete title must be independent of other rows.');
