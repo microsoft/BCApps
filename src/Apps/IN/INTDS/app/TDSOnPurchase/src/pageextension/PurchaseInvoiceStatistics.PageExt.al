@@ -34,6 +34,7 @@ pageextension 18717 "Purchase Invoice Statistics" extends "Purchase Statistics"
         TDSStatsManagement: Codeunit "TDS Stats Management";
     begin
         TDSAmount := TDSStatsManagement.GetTDSStatsAmount();
+        OnAfterGetTDSAmount(Rec, TDSAmount);
         Calculated := true;
         TDSStatsManagement.ClearSessionVariable();
     end;
@@ -42,6 +43,11 @@ pageextension 18717 "Purchase Invoice Statistics" extends "Purchase Statistics"
     begin
         if not Calculated then
             GetTDSAmount();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetTDSAmount(PurchaseHeader: Record "Purchase Header"; var TDSAmount: Decimal)
+    begin
     end;
 
     var
