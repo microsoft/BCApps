@@ -21,6 +21,7 @@ codeunit 148377 "Expense Trip Time Zone Test"
         CentralEuropeTimeZoneTxt: Label 'Romance Standard Time', Locked = true;
         EasternTimeZoneTxt: Label 'Eastern Standard Time', Locked = true;
         HawaiiTimeZoneTxt: Label 'Hawaiian Standard Time', Locked = true;
+        CubaTimeZoneTxt: Label 'Cuba Standard Time', Locked = true;
         PerDiemAmountErr: Label 'The per diem amount for %1 is wrong.', Comment = '%1 = Date';
 
     [Test]
@@ -66,6 +67,22 @@ codeunit 148377 "Expense Trip Time Zone Test"
         Assert.AreEqual(UtcDateTime('2027-03-28T10:00:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270328D, 120000T, CentralEuropeTimeZoneTxt), 'After the change the offset is two hours.');
         Assert.AreEqual(UtcDateTime('2027-03-27T23:00:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270328D, 000000T, CentralEuropeTimeZoneTxt), 'The local midnight before the change is 23:00 UTC.');
         Assert.AreEqual(235900T, ExpenseTripTimeZone.GetLocalTime(UtcDateTime('2027-03-28T21:59:00Z'), CentralEuropeTimeZoneTxt), 'After the change 21:59 UTC is 23:59 local time.');
+    end;
+
+    [Test]
+    procedure SkippedAndRepeatedLocalTimesAreResolved()
+    begin
+        // [SCENARIO] A local time that daylight saving time skips moves to the first local time after the gap, and a repeated local time uses its first occurrence.
+        // [GIVEN] In Cuba the clocks go from 00:00 to 01:00 on 14 March 2027, so local midnight does not exist.
+        // [WHEN] Local midnight on 14 March is converted to UTC.
+        // [THEN] The result is 01:00 local time on 14 March, which is 05:00 UTC.
+        Assert.AreEqual(UtcDateTime('2027-03-14T05:00:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270314D, 000000T, CubaTimeZoneTxt), 'A skipped midnight must move to the first local time of the day.');
+
+        // [GIVEN] In Central Europe the clocks go from 02:00 to 03:00 on 28 March 2027 and from 03:00 back to 02:00 on 31 October 2027.
+        // [WHEN] 02:30 local time is converted to UTC on both days.
+        // [THEN] The skipped 02:30 becomes 03:30 local time, and the repeated 02:30 is its first occurrence.
+        Assert.AreEqual(UtcDateTime('2027-03-28T01:30:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270328D, 023000T, CentralEuropeTimeZoneTxt), 'A skipped local time must move forward by the gap.');
+        Assert.AreEqual(UtcDateTime('2027-10-31T00:30:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20271031D, 023000T, CentralEuropeTimeZoneTxt), 'A repeated local time must use its first occurrence.');
     end;
 
     [Test]
@@ -190,6 +207,76 @@ codeunit 148377 "Expense Trip Time Zone Test"
         // [THEN] No per diem is paid.
         Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270301D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20270301D));
         Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270302D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20270302D));
+    end;
+
+    [Test]
+    procedure FullCalendarDayIsLimitedToTheTrip()
+    var
+        ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
+        TripStart: DateTime;
+        TripEnd: DateTime;
+    begin
+        // [SCENARIO] A local day counts only the hours of the trip, also when local midnight where the trip ends is before the trip starts.
+        // [GIVEN] Full Calendar Day calculation where partial days need at least 12 hours.
+        SetupPerDiemCalculation(ExpensePerDiemCalculation, "Exp. Full Per Diem Calculation"::"Full Calendar Day", "Expense Partial Day Rules"::"Flat Percentage Of Full Rate", 50, 0, 12);
+
+        // [GIVEN] An 11-hour trip from Paris on 1 June at 22:00 (UTC+2) to Tokyo on 2 June at 16:00 (UTC+9).
+        TripStart := UtcDateTime('2027-06-01T20:00:00Z');
+        TripEnd := UtcDateTime('2027-06-02T07:00:00Z');
+
+        // [WHEN] The per diem is calculated for 2 June.
+        // [THEN] The day counts 11 hours, not the 16 hours since midnight in Tokyo, so no per diem is paid.
+        Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270602D, 100, TripStart, TripEnd, CentralEuropeTimeZoneTxt, TokyoTimeZoneTxt), StrSubstNo(PerDiemAmountErr, 20270602D));
+    end;
+
+    [Test]
+    procedure RollingPeriodAfterWestboundArrivalIsIncluded()
+    var
+        ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
+        TripStart: DateTime;
+        TripEnd: DateTime;
+    begin
+        // [SCENARIO] The per diem days include the start date of the last rolling period, also when a westbound trip ends on an earlier local date.
+        // [GIVEN] 24-hour Rolling Period calculation with 50 % for at least 4 hours.
+        SetupPerDiemCalculation(ExpensePerDiemCalculation, "Exp. Full Per Diem Calculation"::"24-hour Rolling Period", "Expense Partial Day Rules"::"Based On Eligible Hours", 50, 20, 4);
+
+        // [GIVEN] A 28-hour trip from Tokyo on 2 March at 08:00 to Hawaii on 2 March at 17:00. The second period starts on 3 March in Tokyo.
+        TripStart := UtcDateTime('2027-03-01T23:00:00Z');
+        TripEnd := UtcDateTime('2027-03-03T03:00:00Z');
+
+        // [WHEN] The per diem end date and the per diem for 2 and 3 March are calculated.
+        // [THEN] The per diem days end on 3 March, and the trip pays 100 for 2 March and 50 for 3 March.
+        Assert.AreEqual(20270303D, ExpensePerDiemCalculation.GetPerDiemEndDate(TripStart, TripEnd, TokyoTimeZoneTxt, HawaiiTimeZoneTxt), 'The per diem days must include the start date of the last period.');
+        Assert.AreEqual(100, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270302D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, HawaiiTimeZoneTxt), StrSubstNo(PerDiemAmountErr, 20270302D));
+        Assert.AreEqual(50, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270303D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, HawaiiTimeZoneTxt), StrSubstNo(PerDiemAmountErr, 20270303D));
+    end;
+
+    [Test]
+    procedure RollingPeriodsStartingOnSameLocalDateAreAdded()
+    var
+        ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
+        TripStart: DateTime;
+        TripEnd: DateTime;
+    begin
+        // [SCENARIO] When the clocks go back, two rolling periods can start on the same local date, and both are paid.
+        // [GIVEN] 24-hour Rolling Period calculation.
+        SetupPerDiemCalculation(ExpensePerDiemCalculation, "Exp. Full Per Diem Calculation"::"24-hour Rolling Period", "Expense Partial Day Rules"::"Based On Eligible Hours", 50, 20, 4);
+
+        // [GIVEN] A 48-hour trip in Central Europe from 31 October 2027 at 00:30 (UTC+2). The second period starts on 31 October at 23:30 (UTC+1).
+        TripStart := UtcDateTime('2027-10-30T22:30:00Z');
+        TripEnd := UtcDateTime('2027-11-01T22:30:00Z');
+
+        // [WHEN] The per diem is calculated for 31 October and 1 November.
+        // [THEN] 31 October gets both periods, and 1 November gets none.
+        Assert.AreEqual(200, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20271031D, 100, TripStart, TripEnd, CentralEuropeTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20271031D));
+        Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20271101D, 100, TripStart, TripEnd, CentralEuropeTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20271101D));
+
+        // [GIVEN] Overnight Stay calculation.
+        SetupPerDiemCalculation(ExpensePerDiemCalculation, "Exp. Full Per Diem Calculation"::"Overnight Stay", "Expense Partial Day Rules"::"Based On Eligible Hours", 50, 8, 4);
+
+        // [WHEN] The per diem is calculated for 31 October.
+        // [THEN] 31 October gets both periods.
+        Assert.AreEqual(200, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20271031D, 100, TripStart, TripEnd, CentralEuropeTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20271031D));
     end;
 
     [Test]

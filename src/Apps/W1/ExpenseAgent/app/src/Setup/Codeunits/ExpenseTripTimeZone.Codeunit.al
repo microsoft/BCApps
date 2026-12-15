@@ -56,7 +56,8 @@ codeunit 7452 "Expense Trip Time Zone"
     procedure CreateUtcDateTime(LocalDate: Date; LocalTime: Time; TimeZoneId: Text): DateTime
     var
         LocalAsUtcDateTime: DateTime;
-        UtcDateTime: DateTime;
+        EarlierOffsetDateTime: DateTime;
+        LaterOffsetDateTime: DateTime;
         MillisecondsFromEpoch: BigInteger;
     begin
         if LocalDate = 0D then
@@ -69,9 +70,18 @@ codeunit 7452 "Expense Trip Time Zone"
         MillisecondsFromEpoch += LocalTime - 000000T;
         LocalAsUtcDateTime := EpochDateTime + MillisecondsFromEpoch;
 
-        // The offset depends on the instant, so it is looked up again for the first estimate to handle daylight saving time.
-        UtcDateTime := LocalAsUtcDateTime - GetUtcOffset(LocalAsUtcDateTime, TimeZoneId);
-        exit(LocalAsUtcDateTime - GetUtcOffset(UtcDateTime, TimeZoneId));
+        // Around a daylight saving time change the local time maps to the offset before or after the change.
+        EarlierOffsetDateTime := LocalAsUtcDateTime - GetUtcOffset(LocalAsUtcDateTime - MillisecondsPerDay(), TimeZoneId);
+        LaterOffsetDateTime := LocalAsUtcDateTime - GetUtcOffset(LocalAsUtcDateTime + MillisecondsPerDay(), TimeZoneId);
+        if GetLocalMilliseconds(EarlierOffsetDateTime, TimeZoneId) = MillisecondsFromEpoch then
+            exit(EarlierOffsetDateTime);
+        if GetLocalMilliseconds(LaterOffsetDateTime, TimeZoneId) = MillisecondsFromEpoch then
+            exit(LaterOffsetDateTime);
+
+        // The local time is skipped when the clocks go forward, so the first local time after the gap is used.
+        if EarlierOffsetDateTime > LaterOffsetDateTime then
+            exit(EarlierOffsetDateTime);
+        exit(LaterOffsetDateTime);
     end;
 
     /// <summary>
