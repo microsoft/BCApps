@@ -39,6 +39,7 @@ codeunit 148234 "Banking FI SEPA Tests"
         NothingToSendErr: Label 'There is nothing to send.';
         FileExportHasErrorsErr: Label 'The file export has one or more errors.';
         MissingBankFieldErr: Label '%1 %2 must have a value in %3.', Comment = '%1 = table caption, %2 = bank account code, %3 = field caption';
+        ResendPaymentQst: Label 'Transactions have been transferred to bank file.\Do you wish to re-send this transaction?\Vendor No. =%1 Document No. = %2', Comment = '%1 = vendor number, %2 = posted invoice number';
 
     [Test]
     procedure Legacy02RequiresSEPABeneficiaryIBAN()
@@ -618,6 +619,38 @@ codeunit 148234 "Banking FI SEPA Tests"
         LibrarySetupStorage.Restore();
     end;
 
+    [Test]
+    [HandlerFunctions('StandardSuggestionRequestPage,ConfirmSuggestedResend')]
+    procedure VerifyWarningWhenReSending()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Suggesting an actually exported invoice "I" again asks for and accepts resend confirmation.
+        Initialize();
+
+        // [GIVEN] A genuinely posted invoice "I" has been suggested and exported through the configured .02 facade.
+        CreateStandardSEPAInvoice(VendorLedgerEntry, true);
+        Commit();
+        SuggestStandardSEPAPayment(Payment, VendorLedgerEntry);
+        ConfigureSuggestedLegacy02Export(Payment);
+        BindSubscription(Subscribers);
+        Payment.ExportToFile();
+        Payment.Get(Payment."No.");
+        VerifySuggestedLegacy02Export(Payment);
+        Commit();
+
+        // [WHEN] The local report suggests the same open invoice and the user accepts its resend question.
+        SuggestExportedInvoiceAgain(Payment, VendorLedgerEntry);
+
+        // [THEN] The original transfer is unchanged and a separate unsent suggestion refers to the same invoice.
+        VerifySuggestedResend(Payment, VendorLedgerEntry);
+        LibraryVariableStorage.AssertEmpty();
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
+
     local procedure Initialize()
     begin
         Clear(LibrarySetupStorage);
@@ -637,6 +670,58 @@ codeunit 148234 "Banking FI SEPA Tests"
     procedure GetCapturedDownloadCount(): Integer
     begin
         exit(CapturedDownloadCount);
+    end;
+
+    local procedure ConfigureSuggestedLegacy02Export(Payment: Record "Ref. Payment - Exported FI")
+    var
+        BankAccount: Record "Bank Account";
+        BankExportImportSetup: Record "Bank Export/Import Setup";
+    begin
+        BankAccount.Get(Payment."Payment Account");
+        BankExportImportSetup.Get(BankAccount."Payment Export Format");
+        BankExportImportSetup.Validate("Processing Codeunit ID", Codeunit::"Export SEPA Payment File FI");
+        BankExportImportSetup.Modify(true);
+    end;
+
+    local procedure VerifySuggestedLegacy02Export(Payment: Record "Ref. Payment - Exported FI")
+    begin
+        Assert.IsTrue(Payment.Transferred, 'The resend fixture must actually export the suggested payment first.');
+        Assert.AreNotEqual('', Payment."Batch Code", 'The actual export must assign its transfer identity.');
+        Assert.AreEqual(1, Subscribers.GetCapturedDownloadCount(), 'The actual .02 export must deliver one captured file.');
+        Assert.IsTrue(
+            StrPos(Subscribers.GetCapturedXml(), 'pain.001.001.02') > 0,
+            'The configured public facade must execute the original .02 exporter.');
+    end;
+
+    local procedure SuggestExportedInvoiceAgain(Payment: Record "Ref. Payment - Exported FI"; VendorLedgerEntry: Record "Vendor Ledger Entry")
+    var
+        Suggestion: Report "Suggest Bank Payments FI";
+    begin
+        LibraryVariableStorage.Enqueue(Payment."Payment Account");
+        LibraryVariableStorage.Enqueue(VendorLedgerEntry."Vendor No.");
+        Suggestion.InitializeRequest(VendorLedgerEntry."Due Date", false, 0);
+        Suggestion.UseRequestPage(true);
+        Suggestion.RunModal();
+    end;
+
+    local procedure VerifySuggestedResend(OriginalPayment: Record "Ref. Payment - Exported FI"; VendorLedgerEntry: Record "Vendor Ledger Entry")
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        Assert.AreEqual(
+            StrSubstNo(ResendPaymentQst, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Document No."),
+            LibraryVariableStorage.DequeueText(), 'The second suggestion must ask the original invoice-specific resend question.');
+        VerifyUnchangedPayment(OriginalPayment);
+        Payment.SetRange("Entry No.", VendorLedgerEntry."Entry No.");
+        Assert.AreEqual(2, Payment.Count(), 'Accepted resend must retain the transferred row and add a new suggestion.');
+        Payment.SetRange(Transferred, false);
+        Assert.AreEqual(1, Payment.Count(), 'Exactly one new suggestion must remain untransferred.');
+        Payment.FindFirst();
+        Assert.AreNotEqual(OriginalPayment.SystemId, Payment.SystemId, 'Resend must create a distinct payment identity.');
+        Assert.AreEqual(VendorLedgerEntry."Vendor No.", Payment."Vendor No.", 'Resend must retain the posted vendor.');
+        Assert.AreEqual(VendorLedgerEntry."Document No.", Payment."Document No.", 'Resend must select the same posted invoice.');
+        Assert.AreEqual(OriginalPayment.Amount, Payment.Amount, 'Resend must preserve the genuinely unpaid invoice amount.');
+        Assert.AreEqual(1, Subscribers.GetCapturedDownloadCount(), 'Suggestion must not itself export another file.');
     end;
 
     local procedure CreateStandardSEPAInvoice(var VendorLedgerEntry: Record "Vendor Ledger Entry"; HasBeneficiaryIBAN: Boolean)
@@ -1133,6 +1218,13 @@ codeunit 148234 "Banking FI SEPA Tests"
 #if not CLEAN30
         UnbindSubscription(LibraryBanking);
 #endif
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmSuggestedResend(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(Question);
+        Reply := true;
     end;
 
     [RequestPageHandler]

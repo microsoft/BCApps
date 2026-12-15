@@ -14,7 +14,9 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Inventory.Item;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
@@ -37,6 +39,7 @@ codeunit 148239 "Banking FI Flow Tests"
         LibraryUtility: Codeunit "Library - Utility";
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryInventory: Codeunit "Library - Inventory";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryFileMgtHandler: Codeunit "Library - File Mgt Handler";
@@ -1284,6 +1287,138 @@ codeunit 148239 "Banking FI Flow Tests"
         ReleaseSubscriptions();
     end;
 
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure SuggestVendorPaymentsWithInvoiceMessage()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        PurchaseHeader: Record "Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Both nonempty messages on invoice "I" survive posting and local payment suggestion.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has a real posted invoice "I" with two message parts.
+        CreateSuggestionSetup(BankAccount, Vendor, '');
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, Vendor."No.");
+        SetSuggestionDocumentMessages(PurchaseHeader);
+        FindSuggestionLedgerEntry(
+            VendorLedgerEntry, Vendor."No.", LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true),
+            VendorLedgerEntry."Document Type"::Invoice);
+        Commit();
+
+        // [WHEN] The local report suggests payment for "I".
+        RunLegacyPaymentSuggestion(BankAccount."No.", Vendor."No.", '', WorkDate() + 30, false, false);
+
+        // [THEN] The suggested payment retains "I", its message type and both original message parts.
+        VerifySuggestionDocumentMessages(PurchaseHeader, VendorLedgerEntry, BankAccount."No.");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure SuggestVendorPaymentsWithMessageTypeAndInvoiceMessage()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        PurchaseHeader: Record "Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A purchase prepayment invoice "P" retains its message type and both messages in suggestion.
+        Initialize();
+
+        // [GIVEN] A real purchase order for "V" is partially invoiced through purchase prepayment posting.
+        CreateSuggestionSetup(BankAccount, Vendor, '');
+        PostSuggestionPurchasePrepayment(PurchaseHeader, VendorLedgerEntry, Vendor);
+        Commit();
+
+        // [WHEN] The local report suggests payment for posted prepayment invoice "P".
+        RunLegacyPaymentSuggestion(BankAccount."No.", Vendor."No.", '', WorkDate() + 30, false, false);
+
+        // [THEN] The actual posted entry and payment retain the original order messages.
+        VerifySuggestionDocumentMessages(PurchaseHeader, VendorLedgerEntry, BankAccount."No.");
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage,SentToBankSuggestionRequestPage')]
+    procedure SentToBankSuggestionPreservesInvoiceDates()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        FirstInvoiceEntry: Record "Vendor Ledger Entry";
+        SecondInvoiceEntry: Record "Vendor Ledger Entry";
+        JournalBatch: Record "Gen. Journal Batch";
+        JournalLine: Record "Gen. Journal Line";
+        BalancingAccountNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Standard sent-to-bank suggestion uses each invoice's local payment date, not the request date.
+        Initialize();
+
+        // [GIVEN] Two posted invoices for "V" are locally suggested and marked sent on different payment dates.
+        CreateSuggestionSetup(BankAccount, Vendor, '');
+        PostSuggestionPurchaseInvoice(FirstInvoiceEntry, Vendor, false);
+        PostSuggestionPurchaseInvoice(SecondInvoiceEntry, Vendor, false);
+        CreateJournalBatch(JournalBatch, BankAccount."No.", false);
+        JournalLine."Journal Template Name" := JournalBatch."Journal Template Name";
+        JournalLine."Journal Batch Name" := JournalBatch.Name;
+        BalancingAccountNo := LibraryERM.CreateGLAccountNo();
+        Commit();
+        RunLegacyPaymentSuggestion(BankAccount."No.", Vendor."No.", '', WorkDate() + 3, false, false);
+        MarkSuggestedPaymentSent(FirstInvoiceEntry, WorkDate() + 1);
+        MarkSuggestedPaymentSent(SecondInvoiceEntry, WorkDate() + 2);
+        Commit();
+
+        // [WHEN] The standard report suggests payments with Sent to Bank and a later request posting date.
+        RunSentToBankSuggestion(JournalLine, Vendor, BalancingAccountNo);
+
+        // [THEN] Each actual journal line uses its own invoice's payment date, without summarization.
+        VerifySentToBankInvoiceDates(JournalBatch, FirstInvoiceEntry, SecondInvoiceEntry);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    [HandlerFunctions('SuggestionRequestPage')]
+    procedure SuggestPaymentsPreservesMaximumVendorName()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Local suggestion copies a maximum-length vendor name within the destination field capacity.
+        Initialize();
+
+        // [GIVEN] Vendor "V" has the longest supported name and a genuinely posted purchase invoice.
+        CreateSuggestionSetup(BankAccount, Vendor, '');
+        Vendor.Validate(Name, LibraryUtility.GenerateRandomText(MaxStrLen(Vendor.Name)));
+        Vendor.Modify(true);
+        PostSuggestionPurchaseInvoice(VendorLedgerEntry, Vendor, false);
+        Commit();
+
+        // [WHEN] The local report suggests payment for "V".
+        RunLegacyPaymentSuggestion(BankAccount."No.", Vendor."No.", '', WorkDate() + 30, false, false);
+
+        // [THEN] The selected invoice's description follows the original capacity-aware name-copy rule.
+        VerifySuggestedPayment(VendorLedgerEntry, -VendorLedgerEntry."Remaining Amount", BankAccount."No.", WorkDate());
+        Payment.SetRange("Entry No.", VendorLedgerEntry."Entry No.");
+        Payment.FindFirst();
+        Assert.AreEqual(MaxStrLen(Vendor.Name), StrLen(Vendor.Name), 'The source name must fill the vendor field.');
+        Assert.AreEqual(
+            CopyStr(Vendor.Name, 1, MaxStrLen(Payment."Description 2")), Payment."Description 2",
+            'Suggestion must retain as much of the original vendor name as the replacement field supports.');
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
     local procedure Initialize()
     var
         ImportedPayment: Record "Ref. Payment - Imported FI";
@@ -1976,6 +2111,124 @@ codeunit 148239 "Banking FI Flow Tests"
         Assert.AreEqual(0, VendorLedgerEntry."Original Pmt. Disc. Possible", 'The ordinary suggestion fixture must not introduce a payment discount.');
     end;
 
+    local procedure SetSuggestionDocumentMessages(var PurchaseHeader: Record "Purchase Header")
+    begin
+        PurchaseHeader.SetHideValidationDialog(true);
+        PurchaseHeader.Validate("Payment Discount %", 0);
+        PurchaseHeader.Validate("Due Date", WorkDate());
+        PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
+        PurchaseHeader.Validate("Payment Message", LibraryUtility.GenerateRandomText(6));
+        PurchaseHeader.Validate("Payment Message 2", LibraryUtility.GenerateRandomText(6));
+        PurchaseHeader.Modify(true);
+        Assert.AreNotEqual('', PurchaseHeader."Payment Message", 'The original first-message fixture must be nonempty.');
+        Assert.AreNotEqual('', PurchaseHeader."Payment Message 2", 'The original continuation-message fixture must be nonempty.');
+    end;
+
+    local procedure PostSuggestionPurchasePrepayment(var PurchaseHeader: Record "Purchase Header"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; Vendor: Record Vendor)
+    var
+        LineGLAccount: Record "G/L Account";
+        Item: Record Item;
+        PurchaseLine: Record "Purchase Line";
+        PurchaseInvoiceHeader: Record "Purch. Inv. Header";
+        PostedInvoiceNo: Code[20];
+    begin
+        LibraryPurchase.CreatePrepaymentVATSetup(LineGLAccount, LineGLAccount."VAT Calculation Type"::"Normal VAT");
+        Vendor.Validate("Gen. Bus. Posting Group", LineGLAccount."Gen. Bus. Posting Group");
+        Vendor.Validate("VAT Bus. Posting Group", LineGLAccount."VAT Bus. Posting Group");
+        Vendor.Modify(true);
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Gen. Prod. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
+        Item.Validate("VAT Prod. Posting Group", LineGLAccount."VAT Prod. Posting Group");
+        Item.Modify(true);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
+        SetSuggestionDocumentMessages(PurchaseHeader);
+        PurchaseHeader.Validate("Prepayment %", 50);
+        PurchaseHeader.Validate("Prepayment Due Date", WorkDate());
+        PurchaseHeader.Validate("Prepayment No. Series", LibraryERM.CreateNoSeriesCode());
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 1);
+        PurchaseLine.Validate("Direct Unit Cost", 1000);
+        PurchaseLine.Modify(true);
+        PostedInvoiceNo := LibraryPurchase.PostPurchasePrepaymentInvoice(PurchaseHeader);
+        PurchaseInvoiceHeader.Get(PostedInvoiceNo);
+        Assert.IsTrue(PurchaseInvoiceHeader."Prepayment Invoice", 'The fixture must post a real purchase prepayment invoice.');
+        FindSuggestionLedgerEntry(VendorLedgerEntry, Vendor."No.", PostedInvoiceNo, VendorLedgerEntry."Document Type"::Invoice);
+    end;
+
+    local procedure VerifySuggestionDocumentMessages(PurchaseHeader: Record "Purchase Header"; VendorLedgerEntry: Record "Vendor Ledger Entry"; BankAccountNo: Code[20])
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+    begin
+        Assert.AreEqual(PurchaseHeader."Bank Message Type", VendorLedgerEntry."Bank Message Type", 'Posting must retain the source message type.');
+        Assert.AreEqual(PurchaseHeader."Payment Message", VendorLedgerEntry."Payment Message", 'Posting must retain the first source message.');
+        Assert.AreEqual(PurchaseHeader."Payment Message 2", VendorLedgerEntry."Payment Message 2", 'Posting must retain the source continuation.');
+        Payment.SetRange("Entry No.", VendorLedgerEntry."Entry No.");
+        Assert.AreEqual(1, Payment.Count(), 'Suggestion must select exactly the actual posted invoice.');
+        Payment.FindFirst();
+        Assert.AreEqual(VendorLedgerEntry."Vendor No.", Payment."Vendor No.", 'Suggestion must retain the posted vendor.');
+        Assert.AreEqual(VendorLedgerEntry."Document No.", Payment."Document No.", 'Suggestion must retain the actual posted invoice number.');
+        Assert.AreEqual(-VendorLedgerEntry."Remaining Amount", Payment.Amount, 'Suggestion must select the real unpaid invoice amount.');
+        Assert.AreEqual(BankAccountNo, Payment."Payment Account", 'Suggestion must retain the selected bank.');
+        Assert.AreEqual(PurchaseHeader."Bank Message Type", Payment."Message Type", 'Suggestion must retain the source message type.');
+        Assert.AreEqual(PurchaseHeader."Payment Message", Payment."Invoice Message", 'Suggestion must retain the first source message.');
+        Assert.AreEqual(PurchaseHeader."Payment Message 2", Payment."Invoice Message 2", 'Suggestion must retain the source continuation.');
+        Assert.IsFalse(Payment.Transferred, 'Suggestion alone must not export the invoice.');
+    end;
+
+    local procedure MarkSuggestedPaymentSent(VendorLedgerEntry: Record "Vendor Ledger Entry"; PaymentDate: Date)
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        BankAccount: Record "Bank Account";
+    begin
+        Payment.SetRange("Entry No.", VendorLedgerEntry."Entry No.");
+        Assert.AreEqual(1, Payment.Count(), 'The real local report must select each posted invoice exactly once.');
+        Payment.FindFirst();
+        Assert.IsFalse(Payment.Transferred, 'The fixture must start with an unsent local suggestion.');
+        LibraryERM.CreateBankAccount(BankAccount);
+        BankAccount.Validate("Country/Region Code", '');
+        BankAccount.Modify(true);
+        BankAccount.Rename(
+            CopyStr(DelChr(LibraryUtility.GenerateGUID(), '=', '{}-'), 1, MaxStrLen(BankAccount."No.")));
+        Payment.Validate("Payment Date", PaymentDate);
+        Payment."Payment Account" := BankAccount."No.";
+        Payment.Transferred := true;
+        Payment.Modify(true);
+    end;
+
+    local procedure RunSentToBankSuggestion(JournalLine: Record "Gen. Journal Line"; Vendor: Record Vendor; BalancingAccountNo: Code[20])
+    var
+        Suggestion: Report "Suggest Vendor Payments";
+    begin
+        LibraryVariableStorage.Enqueue(BalancingAccountNo);
+        Suggestion.SetGenJnlLine(JournalLine);
+        Vendor.SetRecFilter();
+        Suggestion.SetTableView(Vendor);
+        Suggestion.InitializeRequest(
+            WorkDate() + 3, false, 0, false, WorkDate() + 3, 'FI-LEGACY-1', false,
+            "Gen. Journal Account Type"::"G/L Account", BalancingAccountNo, "Bank Payment Type"::" ");
+        Suggestion.UseRequestPage(true);
+        Suggestion.RunModal();
+    end;
+
+    local procedure VerifySentToBankInvoiceDates(JournalBatch: Record "Gen. Journal Batch"; FirstInvoiceEntry: Record "Vendor Ledger Entry"; SecondInvoiceEntry: Record "Vendor Ledger Entry")
+    var
+        JournalLine: Record "Gen. Journal Line";
+    begin
+        JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
+        JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
+        JournalLine.SetRange("Account Type", JournalLine."Account Type"::Vendor);
+        JournalLine.SetRange("Account No.", FirstInvoiceEntry."Vendor No.");
+        Assert.AreEqual(2, JournalLine.Count(), 'The standard report must create two nonsummarized vendor payments.');
+        JournalLine.SetRange("Applies-to Doc. No.", FirstInvoiceEntry."Document No.");
+        Assert.AreEqual(1, JournalLine.Count(), 'The first journal line must apply to the first actual invoice.');
+        JournalLine.FindFirst();
+        Assert.AreEqual(WorkDate() + 1, JournalLine."Posting Date", 'The first invoice must retain its own sent payment date.');
+        JournalLine.SetRange("Applies-to Doc. No.", SecondInvoiceEntry."Document No.");
+        Assert.AreEqual(1, JournalLine.Count(), 'The second journal line must apply to the second actual invoice.');
+        JournalLine.FindFirst();
+        Assert.AreEqual(WorkDate() + 2, JournalLine."Posting Date", 'The second invoice must retain its distinct sent payment date.');
+    end;
+
     local procedure ConfigureSuggestionDiscounts(var Vendor: Record Vendor)
     var
         GeneralLedgerSetup: Record "General Ledger Setup";
@@ -2560,6 +2813,26 @@ codeunit 148239 "Banking FI Flow Tests"
         RequestPage."Payment Account".SetValue(LibraryVariableStorage.DequeueText());
         RequestPage.Vendor.SetFilter("No.", LibraryVariableStorage.DequeueText());
         RequestPage.Vendor.SetFilter("Currency Filter", LibraryVariableStorage.DequeueText());
+        RequestPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure SentToBankSuggestionRequestPage(var RequestPage: TestRequestPage "Suggest Vendor Payments")
+    begin
+        RequestPage.LastPaymentDate.SetValue(WorkDate() + 3);
+        RequestPage.PostingDate.SetValue(WorkDate() + 3);
+        RequestPage.StartingDocumentNo.SetValue('FI-LEGACY-1');
+        RequestPage.FindPaymentDiscounts.SetValue(false);
+        RequestPage.UseVendorPriority.SetValue(false);
+        RequestPage."Available Amount (LCY)".SetValue(0);
+        RequestPage.SkipExportedPayments.SetValue(false);
+        RequestPage.CheckOtherJournalBatches.SetValue(false);
+        RequestPage.UseDueDateAsPostingDate.SetValue(false);
+        RequestPage.SummarizePerVendor.SetValue(false);
+        RequestPage.BalAccountType.SetValue("Gen. Journal Account Type"::"G/L Account");
+        RequestPage.BalAccountNo.SetValue(LibraryVariableStorage.DequeueText());
+        RequestPage.BankPaymentType.SetValue("Bank Payment Type"::" ");
+        RequestPage.SentToBankFI.SetValue(true);
         RequestPage.OK().Invoke();
     end;
 
