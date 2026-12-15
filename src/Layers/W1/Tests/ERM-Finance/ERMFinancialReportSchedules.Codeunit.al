@@ -19,6 +19,8 @@ codeunit 135005 "ERM Financial Report Schedules"
         IsInitialized: Boolean;
         ExcelContentTypeTxt: Label 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', Locked = true;
         PDFContentTypeTxt: Label 'application/pdf', Locked = true;
+        AllAmountsAreInTxt: Label 'All amounts are in %1.', Locked = true;
+        UseAmtsInAddCurrErr: Label 'The request page must use the additional reporting currency setting of the financial report.';
 
     trigger OnRun()
     begin
@@ -189,6 +191,8 @@ codeunit 135005 "ERM Financial Report Schedules"
 
         // [GIVEN] A financial report schedule with a recipient
         FinancialReportSchedule := CreateSchedule(AccScheduleName.Name, true, true, true);
+        FinancialReportSchedule."Email Subject" := 'Custom subject test!';
+        FinancialReportSchedule.Modify();
         CreateUserRecipient(NewUserId, AccScheduleName.Name, FinancialReportSchedule.Code);
 
         Commit();
@@ -205,6 +209,7 @@ codeunit 135005 "ERM Financial Report Schedules"
         EmailMessage.GetRecipients(Enum::"Email Recipient Type"::"To", Recipients);
         Assert.AreEqual(1, Recipients.Count(), 'There should be 1 recipient');
         Assert.AreEqual(UserEmail, Recipients.Get(1), 'Recipient email does not match');
+        Assert.AreEqual(FinancialReportSchedule."Email Subject", EmailMessage.GetSubject(), 'The custom email subject does not match');
 
         AttachmentTypes.Add(ExcelContentTypeTxt);
         AttachmentTypes.Add(PDFContentTypeTxt);
@@ -221,6 +226,56 @@ codeunit 135005 "ERM Financial Report Schedules"
         Assert.IsTrue(ReportInbox.FindFirst(), 'The PDF report inbox entry was not created');
         ReportInbox.SetRange("Report ID", Report::"Export Acc. Sched. to Excel");
         Assert.IsFalse(ReportInbox.IsEmpty(), 'The Excel report inbox entry was not created');
+    end;
+
+    [Test]
+    procedure ExportScheduleToEmailUsesDefaultSubjectWhenBlank()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        TempEmailAccount: Record "Email Account";
+        FinancialReportSchedule: Record "Financial Report Schedule";
+        FinancialReport: Record "Financial Report";
+        User: Record User;
+        EmailMessage: Codeunit "Email Message";
+        EmailScenario: Codeunit "Email Scenario";
+        FinancialReportExportJob: Codeunit "Financial Report Export Job";
+        NewUserId: Code[50];
+        UserEmail: Text[100];
+        ExpectedSubject: Text;
+    begin
+        // [SCENARIO] When the schedule has no custom Email Subject, the export email falls back to the default subject.
+        Initialize();
+        ClearSchedules();
+        ClearScheduleJobQueueEntry();
+
+        ConnectorMock.Initialize();
+        ConnectorMock.AddAccount(TempEmailAccount, Enum::"Email Connector"::"Test Email Connector");
+        EmailScenario.SetEmailAccount(Enum::"Email Scenario"::"Financial Report", TempEmailAccount);
+
+        NewUserId := LibraryUtility.GenerateRandomCode(User.FieldNo("User Name"), Database::User);
+        UserEmail := 'user@cronus.com';
+        CreateUserSetupWithEmail(NewUserId, UserEmail);
+
+        // [GIVEN] A financial report with an amount line
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLineWithAmount(AccScheduleName.Name);
+
+        // [GIVEN] A financial report schedule with a recipient and no custom email subject
+        FinancialReportSchedule := CreateSchedule(AccScheduleName.Name, true, true, true);
+        CreateUserRecipient(NewUserId, AccScheduleName.Name, FinancialReportSchedule.Code);
+
+        Commit();
+
+        // [WHEN] The financial report schedule export job is run
+        FinancialReportExportJob.Run();
+
+        // [THEN] The email uses the default subject built from the report and schedule descriptions, not a custom one
+        FinancialReport.Get(FinancialReportSchedule."Financial Report Name");
+        ExpectedSubject := 'Financial Report: ' +
+            (FinancialReport.Description = '' ? Format(FinancialReport.Name) : FinancialReport.Description) + ' - ' +
+            (FinancialReportSchedule.Description = '' ? Format(FinancialReportSchedule.Code) : FinancialReportSchedule.Description);
+        EmailMessage.Get(ConnectorMock.GetEmailMessageID());
+        Assert.AreEqual(ExpectedSubject, EmailMessage.GetSubject(), 'The default email subject should be used when Email Subject is blank.');
     end;
 
     [Test]
@@ -515,6 +570,330 @@ codeunit 135005 "ERM Financial Report Schedules"
         end;
     end;
 
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure PrintPackageUsesPackageCodeAsFileName()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        FinancialReportPackage: Record "Financial Report Package";
+        FinRepPackageSchedule: Record "Fin. Report Package Schedule";
+        FinReportExportHandler: Codeunit "Fin. Report Export Handler";
+        FinancialReportPackages: TestPage "Financial Report Packages";
+    begin
+        // [SCENARIO] Printing a financial report package uses the package code as the PDF file name
+        Initialize();
+
+        // [GIVEN] A financial report package with a report
+        FinRepPackageSchedule := CreatePackageSchedule(false);
+        FinancialReportPackage.Get(FinRepPackageSchedule."Package Code");
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLineWithAmount(AccScheduleName.Name);
+        CreatePackageReport(FinRepPackageSchedule."Package Code", AccScheduleName.Name);
+        Commit();
+
+        // [WHEN] The package is printed
+        BindSubscription(FinReportExportHandler);
+        FinancialReportPackages.OpenEdit();
+        FinancialReportPackages.GoToRecord(FinancialReportPackage);
+        FinancialReportPackages.Print.Invoke();
+        UnbindSubscription(FinReportExportHandler);
+
+        // [THEN] The downloaded PDF file name is based on the package code
+        Assert.AreEqual(
+            FinancialReportPackage.Code + '.pdf',
+            FinReportExportHandler.GetOutputFileName(),
+            'The financial report package file name is not correct');
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountScheduleAddCurrencyRequestPageHandler')]
+    procedure PrintFromOverviewUsesOverviewAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        AccSchedOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] Print from the financial report overview uses the overview's additional reporting currency setting
+        Initialize();
+
+        // [GIVEN] An additional reporting currency and a financial report "F"
+        LibraryERM.SetAddReportingCurrency(LibraryERM.CreateCurrencyWithRandomExchRates());
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        Commit();
+
+        // [GIVEN] The overview of "F" shows amounts in the additional reporting currency
+        AccSchedOverview.Trap();
+        OpenAccountScheduleOverviewPage(AccScheduleName.Name);
+        AccSchedOverview.UseAmtsInAddCurr.SetValue(true);
+        Commit();
+
+        // [WHEN] Print is invoked from the overview
+        LibraryVariableStorage.Enqueue(true);
+        AccSchedOverview.Print.Invoke();
+
+        // [THEN] The request page of report "Account Schedule" shows amounts in the additional reporting currency
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountScheduleAddCurrencyRequestPageHandler')]
+    procedure PrintFromOverviewWithoutAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        AccSchedOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] Print from the financial report overview keeps local currency when the overview does not use the additional reporting currency
+        Initialize();
+
+        // [GIVEN] An additional reporting currency and a financial report "F"
+        LibraryERM.SetAddReportingCurrency(LibraryERM.CreateCurrencyWithRandomExchRates());
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        Commit();
+
+        // [GIVEN] The overview of "F" shows amounts in local currency
+        AccSchedOverview.Trap();
+        OpenAccountScheduleOverviewPage(AccScheduleName.Name);
+        AccSchedOverview.UseAmtsInAddCurr.SetValue(false);
+        Commit();
+
+        // [WHEN] Print is invoked from the overview
+        LibraryVariableStorage.Enqueue(false);
+        AccSchedOverview.Print.Invoke();
+
+        // [THEN] The request page of report "Account Schedule" shows amounts in local currency
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountScheduleAddCurrencyRequestPageHandler')]
+    procedure PrintFinancialReportUsesDefinitionAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        FinancialReport: Record "Financial Report";
+        FinancialReportMgt: Codeunit "Financial Report Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] Print of a financial report uses the additional reporting currency setting saved on the report definition
+        Initialize();
+
+        // [GIVEN] An additional reporting currency and a financial report "F" saved with "Show Amounts in Add. Reporting Currency"
+        LibraryERM.SetAddReportingCurrency(LibraryERM.CreateCurrencyWithRandomExchRates());
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        FinancialReport.Get(AccScheduleName.Name);
+        FinancialReport.UseAmountsInAddCurrency := true;
+        FinancialReport.Modify();
+        Commit();
+
+        // [WHEN] "F" is printed
+        LibraryVariableStorage.Enqueue(true);
+        FinancialReportMgt.Print(FinancialReport);
+
+        // [THEN] The request page of report "Account Schedule" shows amounts in the additional reporting currency
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure ExportDefaultFilteredPDFReportUsesAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        FinancialReport: Record "Financial Report";
+        FinancialReportSchedule: Record "Financial Report Schedule";
+        EmailMessage: Codeunit "Email Message";
+        FinancialReportExportJob: Codeunit "Financial Report Export Job";
+        FinReportExportHandler: Codeunit "Fin. Report Export Handler";
+        AdditionalCurrencyCode: Code[10];
+        UserNames: List of [Text[50]];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] A scheduled PDF export without custom filters uses the additional reporting currency setting of the financial report
+        Initialize();
+
+        // [GIVEN] A financial report "F" with an amount line, saved with "Show Amounts in Add. Reporting Currency"
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLineWithAmount(AccScheduleName.Name);
+        FinancialReport.Get(AccScheduleName.Name);
+        FinancialReport.UseAmountsInAddCurrency := true;
+        FinancialReport.Modify();
+        UserNames.Add(CopyStr(UserId(), 1, 50));
+
+        // [GIVEN] An additional reporting currency "C"
+        AdditionalCurrencyCode := LibraryERM.CreateCurrencyWithRandomExchRates();
+        LibraryERM.SetAddReportingCurrency(AdditionalCurrencyCode);
+
+        // [GIVEN] A PDF schedule for "F" with no custom filters
+        FinancialReportSchedule := CreateSchedule(AccScheduleName.Name, false, true, false);
+
+        // [WHEN] The schedule is exported to PDF
+        BindSubscription(FinReportExportHandler);
+        FinancialReportExportJob.ExportPdf(FinancialReportSchedule, FinancialReport, '', CreateGuid(), UserNames, EmailMessage);
+        UnbindSubscription(FinReportExportHandler);
+
+        // [THEN] The report states that all amounts are in "C"
+        LibraryReportDataset.LoadFromInStream(FinReportExportHandler.GetStream());
+        LibraryReportDataset.AssertElementWithValueExists('HeaderText', StrSubstNo(AllAmountsAreInTxt, AdditionalCurrencyCode));
+    end;
+
+    [Test]
+    procedure ExportPDFDimPerspectivePagesUseAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        DimensionValue: Record "Dimension Value";
+        DimPerspectiveLine: Record "Dimension Perspective Line";
+        DimPerspectiveName: Record "Dimension Perspective Name";
+        FinancialReport: Record "Financial Report";
+        AccountSchedule: Report "Account Schedule";
+        ERMFinReportSheetHandler: Codeunit "ERM Fin. Report Sheet Handler";
+        FinancialReportMgt: Codeunit "Financial Report Mgt.";
+        TempBlob: Codeunit "Temp Blob";
+        SheetTempBlobs: Dictionary of [Integer, Codeunit "Temp Blob"];
+        AdditionalCurrencyCode: Code[10];
+        InStr: InStream;
+        OutStr: OutStream;
+        LineNo: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] Pages added for a dimension perspective use the additional reporting currency setting of the financial report
+        Initialize();
+
+        // [GIVEN] An additional reporting currency "C"
+        AdditionalCurrencyCode := LibraryERM.CreateCurrencyWithRandomExchRates();
+        LibraryERM.SetAddReportingCurrency(AdditionalCurrencyCode);
+
+        // [GIVEN] A dimension perspective "P" with two lines
+        DimPerspectiveName.Init();
+        DimPerspectiveName.Name := LibraryUtility.GenerateRandomCode(DimPerspectiveName.FieldNo(Name), Database::"Dimension Perspective Name");
+        DimPerspectiveName."Perspective Type" := DimPerspectiveName."Perspective Type"::Custom;
+        DimPerspectiveName.Insert();
+        for LineNo := 1 to 2 do begin
+            LibraryDimension.CreateDimensionValue(DimensionValue, LibraryERM.GetGlobalDimensionCode(1));
+            DimPerspectiveLine.Init();
+            DimPerspectiveLine.Name := DimPerspectiveName.Name;
+            DimPerspectiveLine."Line No." := LineNo * 10000;
+            DimPerspectiveLine."Perspective Header" := DimensionValue.Code;
+            DimPerspectiveLine."Dimension 1 Totaling" := DimensionValue.Code;
+            DimPerspectiveLine.Insert();
+        end;
+
+        // [GIVEN] A financial report "F" with an amount line, perspective "P" and "Show Amounts in Add. Reporting Currency"
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLineWithAmount(AccScheduleName.Name);
+        FinancialReport.Get(AccScheduleName.Name);
+        FinancialReport.DimPerspective := DimPerspectiveName.Name;
+        FinancialReport.UseAmountsInAddCurrency := true;
+        FinancialReport.Modify();
+
+        // [WHEN] "F" is saved as PDF with its default settings, as a scheduled export does
+        FinancialReportMgt.SetAccScheduleFilter(FinancialReport, AccountSchedule);
+        AccountSchedule.SetRunForExport();
+        BindSubscription(ERMFinReportSheetHandler);
+        TempBlob.CreateOutStream(OutStr);
+        AccountSchedule.SaveAs('', ReportFormat::Pdf, OutStr);
+        UnbindSubscription(ERMFinReportSheetHandler);
+
+        // [THEN] Each page added for a line of "P" states that all amounts are in "C"
+        ERMFinReportSheetHandler.GetSheetTempBlobs(SheetTempBlobs);
+        Assert.AreEqual(2, SheetTempBlobs.Count(), 'A page must be added for each dimension perspective line.');
+        for LineNo := 1 to 2 do begin
+            SheetTempBlobs.Get(LineNo * 10000).CreateInStream(InStr);
+            Clear(LibraryReportDataset);
+            LibraryReportDataset.LoadFromInStream(InStr);
+            LibraryReportDataset.AssertElementWithValueExists('HeaderText', StrSubstNo(AllAmountsAreInTxt, AdditionalCurrencyCode));
+        end;
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountScheduleCheckAndSetAddCurrencyRequestPageHandler')]
+    procedure PrintFromOverviewOverridesSavedAddReportingCurrency()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        ObjectOptions: Record "Object Options";
+        AccSchedOverview: TestPage "Acc. Schedule Overview";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] Print from the overview uses local currency when the request page was last run with the additional reporting currency
+        Initialize();
+
+        // [GIVEN] An additional reporting currency and a financial report "F" with an amount line
+        LibraryERM.SetAddReportingCurrency(LibraryERM.CreateCurrencyWithRandomExchRates());
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLineWithAmount(AccScheduleName.Name);
+        Commit();
+
+        // [GIVEN] The request page of report "Account Schedule" was last run with the additional reporting currency
+        AccSchedOverview.Trap();
+        OpenAccountScheduleOverviewPage(AccScheduleName.Name);
+        AccSchedOverview.UseAmtsInAddCurr.SetValue(true);
+        Commit();
+        LibraryVariableStorage.Enqueue(true);
+        LibraryVariableStorage.Enqueue(true);
+        AccSchedOverview.Print.Invoke();
+        ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
+        ObjectOptions.SetRange("Object ID", Report::"Account Schedule");
+        Assert.RecordIsNotEmpty(ObjectOptions);
+
+        // [WHEN] The overview of "F" is switched to local currency and Print is invoked
+        AccSchedOverview.UseAmtsInAddCurr.SetValue(false);
+        Commit();
+        LibraryVariableStorage.Enqueue(false);
+        LibraryVariableStorage.Enqueue(false);
+        AccSchedOverview.Print.Invoke();
+
+        // [THEN] The request page shows amounts in local currency (verified in the handler)
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountScheduleCheckAndSetAddCurrencyRequestPageHandler')]
+    procedure PrintFromOverviewKeepsRequestPageCurrencyChange()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        AccSchedOverview: TestPage "Acc. Schedule Overview";
+        AdditionalCurrencyCode: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653861] A currency change made on the request page after Print from the overview is used for the printed report
+        Initialize();
+
+        // [GIVEN] An additional reporting currency "C" and a financial report "F" with an amount line
+        AdditionalCurrencyCode := LibraryERM.CreateCurrencyWithRandomExchRates();
+        LibraryERM.SetAddReportingCurrency(AdditionalCurrencyCode);
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLineWithAmount(AccScheduleName.Name);
+        Commit();
+
+        // [GIVEN] The overview of "F" shows amounts in local currency
+        AccSchedOverview.Trap();
+        OpenAccountScheduleOverviewPage(AccScheduleName.Name);
+        AccSchedOverview.UseAmtsInAddCurr.SetValue(false);
+        Commit();
+
+        // [WHEN] Print is invoked and "Show Amounts in Add. Reporting Currency" is turned on in the request page
+        LibraryVariableStorage.Enqueue(false);
+        LibraryVariableStorage.Enqueue(true);
+        AccSchedOverview.Print.Invoke();
+
+        // [THEN] The printed report states that all amounts are in "C"
+        LibraryReportDataset.LoadDataSetFile();
+        LibraryReportDataset.AssertElementWithValueExists('HeaderText', StrSubstNo(AllAmountsAreInTxt, AdditionalCurrencyCode));
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [RequestPageHandler]
+    procedure AccountScheduleAddCurrencyRequestPageHandler(var RequestPage: TestRequestPage "Account Schedule")
+    begin
+        Assert.AreEqual(LibraryVariableStorage.DequeueBoolean(), RequestPage.UseAmtsInAddCurr.AsBoolean(), UseAmtsInAddCurrErr);
+        RequestPage.Cancel().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure AccountScheduleCheckAndSetAddCurrencyRequestPageHandler(var RequestPage: TestRequestPage "Account Schedule")
+    begin
+        Assert.AreEqual(LibraryVariableStorage.DequeueBoolean(), RequestPage.UseAmtsInAddCurr.AsBoolean(), UseAmtsInAddCurrErr);
+        RequestPage.UseAmtsInAddCurr.SetValue(LibraryVariableStorage.DequeueBoolean());
+        RequestPage.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
+
     [RequestPageHandler]
     procedure AccountScheduleRequestPageHandler(var RequestPage: TestRequestPage "Account Schedule")
     begin
@@ -524,9 +903,15 @@ codeunit 135005 "ERM Financial Report Schedules"
 
     local procedure Initialize()
     var
+        ObjectOptions: Record "Object Options";
         FinancialReportMgt: Codeunit "Financial Report Mgt.";
     begin
         Clear(LibraryReportValidation);
+        Clear(LibraryReportDataset);
+        ObjectOptions.SetRange("Object Type", ObjectOptions."Object Type"::Report);
+        ObjectOptions.SetRange("Object ID", Report::"Account Schedule");
+        ObjectOptions.DeleteAll();
+        Commit();
         if IsInitialized then
             exit;
 

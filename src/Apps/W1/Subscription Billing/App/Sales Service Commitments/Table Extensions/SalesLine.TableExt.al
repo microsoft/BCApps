@@ -149,7 +149,7 @@ tableextension 8054 "Sales Line" extends "Sales Line"
         }
         modify("Deferral Code")
         {
-            trigger OnAfterValidate()
+            trigger OnBeforeValidate()
             begin
                 if Rec."Deferral Code" <> '' then
                     if Rec.IsLineAttachedToBillingLine() then
@@ -196,7 +196,15 @@ tableextension 8054 "Sales Line" extends "Sales Line"
         Rec."Sell-to Customer No." := SourceSalesHeader."Sell-to Customer No.";
     end;
 
-    internal procedure DeleteSalesServiceCommitment()
+    /// <summary>
+    /// Deletes the Sales Subscription Lines that belong to this Sales Line.
+    /// Call this whenever a Sales Line is removed without running its triggers (Delete(false), DeleteAll(false)),
+    /// because the OnDelete() trigger of this table extension does not fire in that case and the
+    /// Sales Subscription Lines would be left behind as orphaned records.
+    /// Temporary records and document types that cannot carry Sales Subscription Lines are skipped,
+    /// so the call is safe for any Sales Line.
+    /// </summary>
+    procedure DeleteSalesServiceCommitment()
     var
         SalesServiceCommitment: Record "Sales Subscription Line";
     begin
@@ -398,20 +406,13 @@ tableextension 8054 "Sales Line" extends "Sales Line"
         exit(Rec.IsContractRenewal());
     end;
 
-    internal procedure IsContractRenewal(): Boolean
+    procedure IsContractRenewal(): Boolean
     var
         SalesServiceCommitment: Record "Sales Subscription Line";
     begin
         SalesServiceCommitment.FilterOnSalesLine(Rec);
         SalesServiceCommitment.SetRange(Process, Enum::Process::"Contract Renewal");
         exit(not SalesServiceCommitment.IsEmpty());
-    end;
-
-    internal procedure GetSalesDocumentSign(): Integer
-    begin
-        if Rec."Document Type" = "Sales Document Type"::"Credit Memo" then
-            exit(-1);
-        exit(1);
     end;
 
     [IntegrationEvent(false, false)]

@@ -33,6 +33,7 @@ codeunit 139915 "Sales Service Commitment Test"
     Subtype = Test;
     TestType = Uncategorized;
     Access = Internal;
+    EventSubscriberInstance = Manual;
 
     var
         Currency: Record Currency;
@@ -65,6 +66,7 @@ codeunit 139915 "Sales Service Commitment Test"
         SerialNo: array[10] of Code[50];
         AssignSubscriptionLinesOpenedCount: Integer;
         NoOfServiceObjects: Integer;
+        SalesLineNoExcludedFromDocTotals: Integer;
         AssignSubscriptionLinesNotOfferedErr: Label 'The Assign Subscription Lines page must be opened for a Sales Line that is created after Explode BOM.', Locked = true;
         AssignSubscriptionLinesOpenedPerComponentErr: Label 'The Assign Subscription Lines page must be opened exactly once per exploded BOM component.', Locked = true;
         AssignSubscriptionLinesTok: Label 'Assign Subscription Lines', Locked = true;
@@ -74,6 +76,8 @@ codeunit 139915 "Sales Service Commitment Test"
         SalesLineCaptionTok: Label '%1 · %2', Locked = true;
         SalesServiceCommitmentCannotBeDeletedErr: Label 'The Sales Subscription Line cannot be deleted, because it is the last line with Process Contract Renewal. Please delete the Sales line in order to delete the Sales Subscription Line.', Locked = true;
         NaturalNumberRatioErr: Label 'The ratio of ''%1'' and ''%2'' or vice versa must give a natural number.', Comment = '%1=Field Caption, %2=Field Caption', Locked = true;
+        SalesOrderNotDeletedErr: Label 'The Sales Order was not deleted by the Delete Invoiced Sales Orders batch job.', Locked = true;
+        BlanketSalesOrderNotDeletedErr: Label 'The Blanket Sales Order was not deleted by the Delete Invoiced Blanket Sales Orders batch job.', Locked = true;
 
     #region Tests
 
@@ -192,6 +196,48 @@ codeunit 139915 "Sales Service Commitment Test"
         Assert.AreEqual(
             StrSubstNo(SalesLineCaptionTok, SalesLine."No.", SalesLine.Description),
             SalesServiceCommMgmt.GetAssignSubscriptionLinesCaption(SalesLine, ServiceObject, true), CaptionNotCorrectErr);
+    end;
+
+    [Test]
+    procedure CalcVATAmountLinesSkipsSalesLinesExcludedFromDocumentTotals()
+    var
+        Item2: Record Item;
+        Item3: Record Item;
+        TempSalesServiceCommitmentBuff: Record "Sales Service Commitment Buff." temporary;
+        ExpectedLineAmount: Decimal;
+        ExpectedVATAmount: Decimal;
+        UniqueRhythmDictionary: Dictionary of [Code[20], Text];
+    begin
+        // [SCENARIO 660446] Subscription lines of a sales line that is excluded from document totals (e.g. CH Quote Variant line)
+        // do not contribute to the recurring subtotal and VAT, while all other subscription lines still do.
+        Initialize();
+
+        // [GIVEN] Sales Quote with two sales lines with subscription lines that are included in document totals
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Quote, '');
+        SetupSalesLineForTotalAndVatCalculation(Item, true);
+        SetupSalesLineForTotalAndVatCalculation(Item2, true);
+
+        // [GIVEN] Recurring subtotal and VAT of the two included sales lines
+        SalesServiceCommitment.CalcVATAmountLines(SalesHeader, TempSalesServiceCommitmentBuff, UniqueRhythmDictionary);
+        TempSalesServiceCommitmentBuff.CalcSums("Line Amount", "VAT Amount");
+        ExpectedLineAmount := TempSalesServiceCommitmentBuff."Line Amount";
+        ExpectedVATAmount := TempSalesServiceCommitmentBuff."VAT Amount";
+        Assert.AreNotEqual(0, ExpectedLineAmount, 'Setup-Failure: Recurring subtotal of the included sales lines should have a value.');
+
+        // [GIVEN] Third sales line with subscription lines that is excluded from document totals
+        SetupSalesLineForTotalAndVatCalculation(Item3, true);
+        SalesLineNoExcludedFromDocTotals := SalesLine."Line No.";
+
+        // [WHEN] VAT amount lines are calculated for the Sales Quote
+        Clear(UniqueRhythmDictionary);
+        BindSubscription(this);
+        SalesServiceCommitment.CalcVATAmountLines(SalesHeader, TempSalesServiceCommitmentBuff, UniqueRhythmDictionary);
+        UnbindSubscription(this);
+
+        // [THEN] Only the two included sales lines contribute to the recurring subtotal and VAT
+        TempSalesServiceCommitmentBuff.CalcSums("Line Amount", "VAT Amount");
+        Assert.AreEqual(ExpectedLineAmount, TempSalesServiceCommitmentBuff."Line Amount", 'Excluded sales line must not contribute to the recurring subtotal.');
+        Assert.AreEqual(ExpectedVATAmount, TempSalesServiceCommitmentBuff."VAT Amount", 'Excluded sales line must not contribute to the recurring VAT.');
     end;
 
     [Test]
@@ -2018,6 +2064,41 @@ codeunit 139915 "Sales Service Commitment Test"
     end;
 
     [Test]
+    [HandlerFunctions('GetListOfProposedSrvCommitmentsModalPageHandler')]
+    procedure ServiceCommitmentPackageSelectionHidesPriceGroupPackagesForCustomerWithoutPriceGroup()
+    var
+        CustomerPriceGroup: Record "Customer Price Group";
+        SubscriptionPackage: array[2] of Record "Subscription Package";
+    begin
+        // [SCENARIO 655942] A Customer without a Customer Price Group is only offered Subscription Packages without a Price Group
+        Initialize();
+        SubscriptionPackage[1].DeleteAll(false);
+
+        // [GIVEN] Customer without Customer Price Group
+        LibrarySales.CreateCustomer(Customer);
+
+        // [GIVEN] Item assigned to Package 1 with a Price Group and to Package 2 without a Price Group
+        LibrarySales.CreateCustomerPriceGroup(CustomerPriceGroup);
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(Item, "Item Service Commitment Type"::"Sales with Service Commitment");
+        ContractTestLibrary.CreateServiceCommitmentTemplate(ServiceCommitmentTemplate, '12M', 100, "Invoicing Via"::Contract, "Calculation Base Type"::"Item Price", false);
+        ContractTestLibrary.CreateServiceCommitmentPackageWithLine(ServiceCommitmentTemplate.Code, SubscriptionPackage[1]);
+        ContractTestLibrary.CreateServiceCommitmentPackageWithLine(ServiceCommitmentTemplate.Code, SubscriptionPackage[2]);
+        ContractTestLibrary.UpdateServiceCommitmentPackageWithPriceGroup(SubscriptionPackage[1], CustomerPriceGroup.Code);
+        ContractTestLibrary.AssignItemToServiceCommitmentPackage(Item, SubscriptionPackage[1].Code);
+        ContractTestLibrary.AssignItemToServiceCommitmentPackage(Item, SubscriptionPackage[2].Code);
+
+        // [GIVEN] Sales Quote for the Customer
+        LibrarySales.CreateSalesHeader(SalesHeader, "Sales Document Type"::Quote, Customer."No.");
+
+        // [WHEN] Sales Line with the Item is created
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, "Sales Line Type"::Item, Item."No.", 1); // GetListOfProposedSrvCommitmentsModalPageHandler
+
+        // [THEN] Only the Package without Price Group is offered for selection
+        Assert.AreEqual(SubscriptionPackage[2].Code, LibraryVariableStorage.DequeueText(), 'Subscription Package without Price Group should be available for selection');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('AssignServiceCommitmentsCountingModalPageHandler,StrMenuHandler')]
     procedure SubscriptionPackagesAreOfferedForSalesLineCreatedAfterExplodeBOM()
     var
@@ -2368,6 +2449,153 @@ codeunit 139915 "Sales Service Commitment Test"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure CheckDeleteSalesServiceCommitmentOnDeleteInvoicedSalesOrders()
+    var
+        FetchSalesHeader: Record "Sales Header";
+        OtherSalesHeader: Record "Sales Header";
+        OtherSalesLine: Record "Sales Line";
+        SalesOrderNo: Code[20];
+    begin
+        // [SCENARIO] Report "Delete Invoiced Sales Orders" deletes the Sales Subscription Lines of the removed Sales Order
+        Initialize();
+
+        // [GIVEN] A Sales Order with a Subscription Item that has Sales Subscription Lines
+        ContractTestLibrary.SetupSalesServiceCommitmentItemAndAssignToServiceCommitmentPackage(Item, Enum::"Item Service Commitment Type"::"Service Commitment Item", ServiceCommitmentPackage.Code);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        LibrarySales.CreateSalesLineWithShipmentDate(SalesLine, SalesHeader, Enum::"Sales Line Type"::Item, Item."No.", WorkDate(), LibraryRandom.RandIntInRange(2, 10));
+        SalesOrderNo := SalesHeader."No.";
+        SalesServiceCommitment.FilterOnSalesLine(SalesLine);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+
+        // [GIVEN] A second, untouched Sales Order with Sales Subscription Lines
+        LibrarySales.CreateSalesHeader(OtherSalesHeader, OtherSalesHeader."Document Type"::Order, '');
+        LibrarySales.CreateSalesLineWithShipmentDate(OtherSalesLine, OtherSalesHeader, Enum::"Sales Line Type"::Item, Item."No.", WorkDate(), LibraryRandom.RandIntInRange(2, 10));
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnSalesLine(OtherSalesLine);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+
+        // [GIVEN] The Sales Order is fully shipped and invoiced, but not removed by posting
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        FetchSalesHeader.Get(SalesHeader."Document Type"::Order, SalesOrderNo);
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnDocument(SalesHeader."Document Type"::Order, SalesOrderNo);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+
+        // [WHEN] Running report "Delete Invoiced Sales Orders" for the Sales Order
+        RunDeleteInvoicedSalesOrders(SalesOrderNo);
+
+        // [THEN] The Sales Order is deleted
+        Assert.IsFalse(FetchSalesHeader.Get(SalesHeader."Document Type"::Order, SalesOrderNo), SalesOrderNotDeletedErr);
+
+        // [THEN] No Sales Subscription Line of the deleted Sales Order is left behind
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnDocument(SalesHeader."Document Type"::Order, SalesOrderNo);
+        Assert.RecordIsEmpty(SalesServiceCommitment);
+
+        // [THEN] The Sales Subscription Lines of the second Sales Order are untouched
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnSalesLine(OtherSalesLine);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure CheckDeleteSalesServiceCommitmentOnDeleteInvdBlnktSalesOrders()
+    var
+        FetchSalesHeader: Record "Sales Header";
+        OtherSalesHeader: Record "Sales Header";
+        OtherSalesLine: Record "Sales Line";
+        SalesOrder: Record "Sales Header";
+        SecondSalesLine: Record "Sales Line";
+        BlanketSalesOrderToOrder: Codeunit "Blanket Sales Order to Order";
+        BlanketOrderNo: Code[20];
+    begin
+        // [SCENARIO] Report "Delete Invd Blnkt Sales Orders" deletes the Sales Subscription Lines of the removed Blanket Sales Order
+        Initialize();
+
+        // [GIVEN] A Blanket Sales Order with two lines that both have Sales Subscription Lines
+        ContractTestLibrary.SetupSalesServiceCommitmentItemAndAssignToServiceCommitmentPackage(Item, Enum::"Item Service Commitment Type"::"Sales with Service Commitment", ServiceCommitmentPackage.Code);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::"Blanket Order", '');
+        LibrarySales.CreateSalesLineWithShipmentDate(SalesLine, SalesHeader, Enum::"Sales Line Type"::Item, Item."No.", WorkDate(), LibraryRandom.RandIntInRange(2, 10));
+        LibrarySales.CreateSalesLineWithShipmentDate(SecondSalesLine, SalesHeader, Enum::"Sales Line Type"::Item, Item."No.", WorkDate(), LibraryRandom.RandIntInRange(2, 10));
+        BlanketOrderNo := SalesHeader."No.";
+        SalesServiceCommitment.FilterOnSalesLine(SalesLine);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnSalesLine(SecondSalesLine);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+
+        // [GIVEN] A second, untouched Blanket Sales Order with Sales Subscription Lines
+        LibrarySales.CreateSalesHeader(OtherSalesHeader, OtherSalesHeader."Document Type"::"Blanket Order", '');
+        LibrarySales.CreateSalesLineWithShipmentDate(OtherSalesLine, OtherSalesHeader, Enum::"Sales Line Type"::Item, Item."No.", WorkDate(), LibraryRandom.RandIntInRange(2, 10));
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnSalesLine(OtherSalesLine);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+
+        // [GIVEN] The Blanket Sales Order is fully converted into a Sales Order, which is then fully shipped and invoiced
+        Clear(BlanketSalesOrderToOrder);
+        BlanketSalesOrderToOrder.SetHideValidationDialog(true);
+        BlanketSalesOrderToOrder.Run(SalesHeader);
+        BlanketSalesOrderToOrder.GetSalesOrderHeader(SalesOrder);
+        LibrarySales.PostSalesDocument(SalesOrder, true, true);
+
+        FetchSalesHeader.Get(SalesHeader."Document Type"::"Blanket Order", BlanketOrderNo);
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnDocument(SalesHeader."Document Type"::"Blanket Order", BlanketOrderNo);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+
+        // [WHEN] Running report "Delete Invd Blnkt Sales Orders" for the Blanket Sales Order
+        RunDeleteInvdBlnktSalesOrders(BlanketOrderNo);
+
+        // [THEN] The Blanket Sales Order is deleted
+        Assert.IsFalse(FetchSalesHeader.Get(SalesHeader."Document Type"::"Blanket Order", BlanketOrderNo), BlanketSalesOrderNotDeletedErr);
+
+        // [THEN] No Sales Subscription Line of the deleted Blanket Sales Order is left behind
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnDocument(SalesHeader."Document Type"::"Blanket Order", BlanketOrderNo);
+        Assert.RecordIsEmpty(SalesServiceCommitment);
+
+        // [THEN] The Sales Subscription Lines of the second Blanket Sales Order are untouched
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnSalesLine(OtherSalesLine);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+    end;
+
+    [Test]
+    procedure CheckDeleteSalesServiceCommitmentOnPostSalesInvoiceCopiedFromSalesOrder()
+    var
+        SalesInvoiceHeader2: Record "Sales Header";
+        CopyDocMgt: Codeunit "Copy Document Mgt.";
+        SalesInvoiceNo: Code[20];
+    begin
+        // [SCENARIO] Posting a Sales Invoice that carries Sales Subscription Lines copied from a Sales Order deletes them
+        Initialize();
+
+        // [GIVEN] A Sales Order with an Item with Subscription Lines
+        ContractTestLibrary.SetupSalesServiceCommitmentItemAndAssignToServiceCommitmentPackage(Item, Enum::"Item Service Commitment Type"::"Sales with Service Commitment", ServiceCommitmentPackage.Code);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        LibrarySales.CreateSalesLineWithShipmentDate(SalesLine, SalesHeader, Enum::"Sales Line Type"::Item, Item."No.", WorkDate(), LibraryRandom.RandIntInRange(2, 10));
+
+        // [GIVEN] A Sales Invoice copied from that Sales Order, which carries over the Sales Subscription Lines
+        LibrarySales.CreateSalesHeader(SalesInvoiceHeader2, SalesInvoiceHeader2."Document Type"::Invoice, SalesHeader."Sell-to Customer No.");
+        SalesInvoiceNo := SalesInvoiceHeader2."No.";
+        CopyDocMgt.CopySalesDoc(Enum::"Sales Document Type From"::Order, SalesHeader."No.", SalesInvoiceHeader2);
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnDocument(SalesInvoiceHeader2."Document Type"::Invoice, SalesInvoiceNo);
+        Assert.RecordIsNotEmpty(SalesServiceCommitment);
+
+        // [WHEN] Posting the Sales Invoice
+        ResetSalesPostingNoSeriesDateUsage();
+        LibrarySales.PostSalesDocument(SalesInvoiceHeader2, true, true);
+
+        // [THEN] No Sales Subscription Line of the posted Sales Invoice is left behind
+        SalesServiceCommitment.Reset();
+        SalesServiceCommitment.FilterOnDocument(SalesInvoiceHeader2."Document Type"::Invoice, SalesInvoiceNo);
+        Assert.RecordIsEmpty(SalesServiceCommitment);
+    end;
+
+    [Test]
     [HandlerFunctions('StrMenuHandler')]
     procedure TestTransferSalesServiceCommitmentsOnExplodeBOMForFCYCustomer()
     var
@@ -2416,6 +2644,30 @@ codeunit 139915 "Sales Service Commitment Test"
     #endregion Tests
 
     #region Procedures
+
+    local procedure RunDeleteInvdBlnktSalesOrders(BlanketOrderNo: Code[20])
+    var
+        FilterSalesHeader: Record "Sales Header";
+        DeleteInvdBlnktSalesOrders: Report "Delete Invd Blnkt Sales Orders";
+    begin
+        FilterSalesHeader.SetRange("Document Type", FilterSalesHeader."Document Type"::"Blanket Order");
+        FilterSalesHeader.SetRange("No.", BlanketOrderNo);
+        DeleteInvdBlnktSalesOrders.SetTableView(FilterSalesHeader);
+        DeleteInvdBlnktSalesOrders.UseRequestPage(false);
+        DeleteInvdBlnktSalesOrders.Run();
+    end;
+
+    local procedure RunDeleteInvoicedSalesOrders(SalesOrderNo: Code[20])
+    var
+        FilterSalesHeader: Record "Sales Header";
+        DeleteInvoicedSalesOrders: Report "Delete Invoiced Sales Orders";
+    begin
+        FilterSalesHeader.SetRange("Document Type", FilterSalesHeader."Document Type"::Order);
+        FilterSalesHeader.SetRange("No.", SalesOrderNo);
+        DeleteInvoicedSalesOrders.SetTableView(FilterSalesHeader);
+        DeleteInvoicedSalesOrders.UseRequestPage(false);
+        DeleteInvoicedSalesOrders.Run();
+    end;
 
     local procedure Initialize()
     begin
@@ -2745,6 +2997,18 @@ codeunit 139915 "Sales Service Commitment Test"
 
         CarryOutActionMessage.UseRequestPage(false);
         CarryOutActionMessage.RunModal();
+    end;
+
+    local procedure ResetSalesPostingNoSeriesDateUsage()
+    var
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        NoSeriesLine: Record "No. Series Line";
+    begin
+        SalesReceivablesSetup.Get();
+        NoSeriesLine.SetFilter(
+            "Series Code", '%1|%2',
+            SalesReceivablesSetup."Posted Shipment Nos.", SalesReceivablesSetup."Posted Invoice Nos.");
+        NoSeriesLine.ModifyAll("Last Date Used", 0D);
     end;
 
     local procedure RunGetSalesOrders(var NewRequisitionLine: Record "Requisition Line"; SourceSalesHeader: Record "Sales Header")
@@ -3083,6 +3347,17 @@ codeunit 139915 "Sales Service Commitment Test"
         Assert.AreEqual(ServiceCommitmentParam."Unit Cost (LCY)", TempSalesServiceCommitment."Unit Cost (LCY)", StrSubstNo(ValueNotCorrectTok, ServiceCommitmentParam.FieldCaption("Unit Cost (LCY)")));
     end;
     #endregion Procedures
+
+    #region Subscribers
+
+    [EventSubscriber(ObjectType::Table, Database::"Sales Line", OnAfterIsExcludedFromDocumentTotals, '', false, false)]
+    local procedure ExcludeSalesLineOnAfterIsExcludedFromDocumentTotals(SalesLine: Record "Sales Line"; var Result: Boolean)
+    begin
+        if SalesLine."Line No." = SalesLineNoExcludedFromDocTotals then
+            Result := true;
+    end;
+
+    #endregion Subscribers
 
     #region Handlers
 

@@ -115,7 +115,15 @@ page 99000768 "Manufacturing Setup"
                 {
                     ApplicationArea = Manufacturing;
                 }
+                field("Production BOM Version Nos."; Rec."Production BOM Version Nos.")
+                {
+                    ApplicationArea = Manufacturing;
+                }
                 field("Routing Nos."; Rec."Routing Nos.")
+                {
+                    ApplicationArea = Manufacturing;
+                }
+                field("Routing Version Nos."; Rec."Routing Version Nos.")
                 {
                     ApplicationArea = Manufacturing;
                 }
@@ -124,6 +132,10 @@ page 99000768 "Manufacturing Setup"
             {
                 Caption = 'Planning';
                 field("Components at Location"; Rec."Components at Location")
+                {
+                    ApplicationArea = Manufacturing, Planning;
+                }
+                field("Default Location Code"; Rec."Default Location Code")
                 {
                     ApplicationArea = Manufacturing, Planning;
                 }
@@ -136,7 +148,7 @@ page 99000768 "Manufacturing Setup"
                     ApplicationArea = Manufacturing;
                 }
             }
-#if not CLEAN27
+#if not CLEAN28
             group(Subcontracting)
             {
                 ObsoleteReason = 'Preparation for replacement by Subcontracting app';

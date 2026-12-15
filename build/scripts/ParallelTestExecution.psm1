@@ -1,18 +1,67 @@
 Import-Module (Join-Path $PSScriptRoot "EnlistmentHelperFunctions.psm1" -Resolve)
+Import-Module (Join-Path $PSScriptRoot "BuildOptimization.psm1" -Resolve)
 
-# ALAppBuild.psm1 expects $env:INETROOT to point at the repo root and uses Write-Log
-# internally. Set both up before importing so its functions work in CI runners that don't
-# have the full NAV build environment configured.
-if ([string]::IsNullOrEmpty($env:INETROOT)) {
-    $env:INETROOT = Get-BaseFolder
-}
-if (-not (Get-Command Write-Log -ErrorAction SilentlyContinue)) {
-    function global:Write-Log {
-        param([Parameter(Position = 0)][string]$Message, [string]$ForegroundColor)
-        Write-Host $Message
-    }
-}
 Import-Module (Join-Path $PSScriptRoot "ALAppBuild.psm1" -Resolve)
+
+<#
+.SYNOPSIS
+    Gets disabled test entries for an app.
+.PARAMETER AppName
+    Application name used to locate its DisabledTests folder.
+#>
+function Get-DisabledTestsForApp {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string]$AppName
+    )
+
+    $appFolderName = $AppName -replace ' ', '_'
+    $disabledTests = @()
+
+    $disabledTestsFolders = Get-ChildItem -Path (Get-BaseFolder) -Filter "DisabledTests" -Recurse -Directory
+    foreach ($disabledTestsFolder in $disabledTestsFolders) {
+        $appFolder = Join-Path $disabledTestsFolder.FullName $appFolderName
+        if (-not (Test-Path $appFolder)) {
+            continue
+        }
+
+        foreach ($jsonFile in (Get-ChildItem -Path $appFolder -Filter "*.json" | Sort-Object FullName)) {
+            try {
+                $entries = @(Get-Content -Raw -Path $jsonFile.FullName | ConvertFrom-Json)
+            } catch {
+                throw "Invalid disabled-test file '$($jsonFile.FullName)': $($_.Exception.Message)"
+            }
+
+            $entryIndex = 0
+            foreach ($entry in $entries) {
+                $entryIndex++
+                $scope = ""
+                if ($entry.PSObject.Properties.Name -contains "scope") {
+                    if ($entry.scope -isnot [string] -or $entry.scope -cnotin @("", "BCApps", "NAV")) {
+                        throw "Invalid disabled-test file '$($jsonFile.FullName)' entry $entryIndex`: scope must be empty, BCApps, or NAV."
+                    }
+                    $scope = $entry.scope
+                }
+
+                if ($scope -cne "NAV") {
+                    $disabledTests += [PSCustomObject]@{
+                        codeunitId   = $entry.codeunitId
+                        codeunitName = $entry.codeunitName
+                        method       = $entry.method
+                    }
+                }
+            }
+        }
+    }
+
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    return @(
+        $disabledTests | Where-Object {
+            $key = "$($_.codeunitId)|$($_.codeunitName)|$($_.method)"
+            $seen.Add($key)
+        }
+    )
+}
 
 <#
 .SYNOPSIS
@@ -29,8 +78,8 @@ Import-Module (Join-Path $PSScriptRoot "ALAppBuild.psm1" -Resolve)
     project or per build mode (for example a higher budget for the long legacy buckets) without any
     code change.
 
-    The budget is the number of DIFFERENT apps that may be re-run in one job; an individual app is
-    never re-run more than once (enforced separately via the rerun bookkeeping). A failed app is
+    The budget limits app reruns across both phases of one job; an individual app is
+    never re-run more than once per phase (enforced via the rerun bookkeeping). A failed app is
     re-run on a DIFFERENT tenant than the one it failed on: tests are not guaranteed to clean up
     after themselves, so a same-tenant retry can re-fail on the residue the failed run just left
     behind. Keep it small - it exists to absorb instability, and more failures than this means
@@ -57,14 +106,32 @@ function Get-AppRerunBudget {
 
 <#
 .SYNOPSIS
-    Returns the cached parallel-test-run result for a container, or $null if no run has finished.
+    Gets the per-container test state file path.
+.PARAMETER ContainerName
+    The BC container name used to scope the state file.
+#>
+function Get-ParallelTestStateFile {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string]$ContainerName
+    )
+
+    $tempDir = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } elseif ($env:TEMP) { $env:TEMP } else { [System.IO.Path]::GetTempPath() }
+    return Join-Path $tempDir "parallelTests_$ContainerName.json"
+}
+
+<#
+.SYNOPSIS
+    Returns the cached test-hook result for a container, or $null if no result has finished.
 .DESCRIPTION
-    The first call into Invoke-ParallelTestExecution dispatches every test app in parallel,
-    waits for completion, and persists the final result to a state file in $env:RUNNER_TEMP
-    (cleaned up between jobs by GitHub Actions). Subsequent invocations from the per-project
-    override should short-circuit using this helper to avoid redoing the work.
+    Parallel test execution persists its final result to a state file in $env:RUNNER_TEMP
+    (cleaned up between jobs by GitHub Actions). A known-empty PR selection also persists a
+    successful completion marker. Subsequent invocations from the per-project override
+    short-circuit using this helper to avoid repeating work.
+.PARAMETER ContainerName
+    The BC container name used to scope the state file.
 .OUTPUTS
-    [bool] cached final result if dispatch completed; $null if no state file or not yet finished.
+    [bool] cached final result if the hook completed; $null if no result is available yet.
 #>
 function Get-CachedTestRunResult {
     param(
@@ -72,8 +139,7 @@ function Get-CachedTestRunResult {
         [string]$ContainerName
     )
 
-    $tempDir = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP }
-    $stateFile = Join-Path $tempDir "parallelTests_$ContainerName.json"
+    $stateFile = Get-ParallelTestStateFile -ContainerName $ContainerName
     if (-not (Test-Path $stateFile)) { return $null }
 
     try {
@@ -85,6 +151,26 @@ function Get-CachedTestRunResult {
         Write-Host "WARNING: Failed to parse state file '$stateFile' ($($_.Exception.Message))."
     }
     return $null
+}
+
+<#
+.SYNOPSIS
+    Persists a successful result for a known-empty test selection.
+.PARAMETER ContainerName
+    The BC container name used to scope the state file.
+#>
+function Set-CachedEmptyTestSelectionResult {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string]$ContainerName
+    )
+
+    $state = [PSCustomObject]@{
+        completed = $true
+        finalResult = $true
+        selectionSkipped = $true
+    }
+    $state | ConvertTo-Json -Depth 5 | Set-Content (Get-ParallelTestStateFile -ContainerName $ContainerName) -Force
 }
 
 <#
@@ -198,11 +284,36 @@ function Get-AppNamesForBucket {
 
 <#
 .SYNOPSIS
-    Gets the list of operational tenants in a BC container.
+    Gets IDs and database names for operational tenants in a BC container.
 .PARAMETER containerName
     Name of the BC container to query.
 .OUTPUTS
-    [string[]] Array of tenant IDs that are in Operational state.
+    [PSCustomObject[]] Operational tenant records with Id and DatabaseName properties.
+#>
+function Get-AvailableBcTenantInfo {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string]$containerName
+    )
+
+    $tenants = Invoke-ScriptInBcContainer -containerName $containerName -scriptblock {
+        Get-NavTenant $ServerInstance |
+            Where-Object { $_.State -eq "Operational" } |
+            ForEach-Object {
+                [PSCustomObject]@{
+                    Id = $_.Id
+                    DatabaseName = $_.DatabaseName
+                }
+            }
+    }
+    return @($tenants)
+}
+
+<#
+.SYNOPSIS
+    Gets the IDs of operational tenants in a BC container.
+.PARAMETER containerName
+    Name of the BC container.
 #>
 function Get-AvailableBcTenants {
     param(
@@ -210,10 +321,10 @@ function Get-AvailableBcTenants {
         [string]$containerName
     )
 
-    $tenants = Invoke-ScriptInBcContainer -containerName $containerName -scriptblock {
-        Get-NavTenant $ServerInstance | Where-Object { $_.State -eq "Operational" } | ForEach-Object { $_.Id }
-    }
-    return @($tenants)
+    return @(
+        Get-AvailableBcTenantInfo -containerName $containerName |
+            ForEach-Object { $_.Id }
+    )
 }
 
 <#
@@ -297,7 +408,10 @@ function Merge-TestResultFiles {
     Any of these fingerprints is sufficient evidence: "Cannot open page 130455",
     "InvokeInteractions failed with status code 500", or a stack frame referencing
     "InteractionManager.cs:line N" (line number not pinned, so platform refactors do not
-    silently invalidate the match).
+    silently invalidate the match). The platform can also fail while page 130455 resolves an
+    extension's codeunit metadata; the known variants surface from ExtensionId_a45_OnValidate
+    as an invalid metadata BLOB range or a missing nullable metadata value. A generic
+    ClientSession InError state alone is not evidence of this race.
 .PARAMETER Output
     The combined output (stdout + stderr + verbose) captured from a finished background
     job. Null or empty returns $false.
@@ -308,7 +422,11 @@ function Test-TransientTestFailure {
     )
 
     if ([string]::IsNullOrEmpty($Output)) { return $false }
-    return [bool]($Output -match 'Cannot open page 130455|InvokeInteractions failed with status code 500|InteractionManager\.cs:line \d+')
+    return [bool](
+        ($Output -match 'TRANSIENT TEST PLATFORM RACE') -or
+        ($Output -match 'Cannot open page 130455|InvokeInteractions failed with status code 500|InteractionManager\.cs:line \d+') -or
+        ($Output -match '(?s)ObjName:Command Line Test Tool.*MethodName:ExtensionId_a45_OnValidate.*(?:Offset and length were out of bounds|Nullable object must have a value)')
+    )
 }
 
 <#
@@ -403,6 +521,7 @@ function Start-TestAppDispatch {
         [string]$ScriptPath,
         [string]$TestType,
         $State,
+        [switch]$SkipAutomaticDisabledPass,
         [string]$Verb = 'Dispatching',
         [string]$FileSuffix
     )
@@ -414,7 +533,8 @@ function Start-TestAppDispatch {
     $appParams['extensionId'] = $AppId
     $appParams.Remove('ReRun') | Out-Null
 
-    $job = Start-TestJob -parameters $appParams -tenant $Tenant -scriptPath $ScriptPath -testType $TestType -fileSuffix $FileSuffix
+    $job = Start-TestJob -parameters $appParams -tenant $Tenant -scriptPath $ScriptPath -testType $TestType `
+        -skipAutomaticDisabledPass:$SkipAutomaticDisabledPass -fileSuffix $FileSuffix
     $State.jobs = @($State.jobs) + @([PSCustomObject]@{ jobId = $job.Id; tenant = $Tenant; appName = $AppName })
 
     Start-Sleep -Seconds 5
@@ -442,10 +562,17 @@ function Register-TestJobOutcome {
     switch ($Result.Outcome) {
         'Transient' {
             Write-Host "Transient platform race for '$($Result.AppName)' on '$($Result.Tenant)'. Queued for one retry."
-            $State.transient = @($State.transient) + @($Result.AppName)
+            $State.transient = @($State.transient) + @(
+                [PSCustomObject]@{
+                    Key = $Result.AppName
+                    Tenant = $Result.Tenant
+                }
+            )
         }
         'Failed' {
-            $canRerun = ($State.rerunBudget -gt 0) -and
+            $supportsAppReruns = $null -ne $State.PSObject.Properties['rerunBudget']
+            $canRerun = $supportsAppReruns -and
+                        ($State.rerunBudget -gt 0) -and
                         ($State.tenantCount -gt 1) -and
                         (-not $State.rerunDone.ContainsKey($Result.AppName))
 
@@ -542,6 +669,28 @@ function Wait-ForFreeTenant {
     throw "Wait-ForFreeTenant: timed out after $timeoutSeconds seconds waiting for a free tenant. Running jobs: $($state.jobs | ForEach-Object { "$($_.appName) on $($_.tenant)" } | Out-String)"
 }
 
+function Wait-ForSpecificTenant {
+    param(
+        $state,
+        $tenants,
+        [string]$tenant,
+        [int]$timeoutSeconds = 7200,
+        [int]$pollIntervalSeconds = 10
+    )
+
+    $waited = 0
+    while ($waited -lt $timeoutSeconds) {
+        $available = @(Get-FreeTenants -state $state -tenants $tenants)
+        if ($tenant -in $available) {
+            return $tenant
+        }
+        Start-Sleep -Seconds $pollIntervalSeconds
+        $waited += $pollIntervalSeconds
+    }
+
+    throw "Wait-ForSpecificTenant: timed out after $timeoutSeconds seconds waiting for tenant '$tenant'."
+}
+
 <#
 .SYNOPSIS
     Starts a background job to run tests for a single app on a specific tenant.
@@ -564,6 +713,7 @@ function Start-TestJob {
         [string]$tenant,
         [string]$scriptPath,
         [string]$testType,
+        [switch]$skipAutomaticDisabledPass,
         [string]$fileSuffix
     )
 
@@ -571,6 +721,9 @@ function Start-TestJob {
     $jobParams["tenant"] = $tenant
 
     if ([string]::IsNullOrWhiteSpace($fileSuffix)) { $fileSuffix = $tenant }
+    if ($jobParams['requiredTestIsolation'] -eq 'Disabled') {
+        $fileSuffix = "disabled-$fileSuffix"
+    }
 
     # Give each job its own result file to avoid write conflicts
     foreach ($resultKey in @("XUnitResultFileName", "JUnitResultFileName")) {
@@ -587,15 +740,19 @@ function Start-TestJob {
     $bchModule = Get-Module BcContainerHelper | Select-Object -First 1
     $bchModulePath = if ($bchModule) { $bchModule.Path } else { "BcContainerHelper" }
 
-    return Start-Job -ScriptBlock {
-        param($params, $scriptPath, $testType, $bchPath)
+    $jobScript = {
+        param($params, $scriptPath, $testType, $bchPath, $skipDisabledPass)
         Import-Module $bchPath
         # Background jobs run a single app sequentially. Pass an empty $AppNamesToTest so the
         # shared script skips the parallel dispatch branch and falls through to running this
         # one app's tests directly.
-        $passed = . $scriptPath -parameters $params -TestType $testType -AppNamesToTest @()
+        $passed = . $scriptPath -parameters $params -TestType $testType -AppNamesToTest @() `
+            -SkipAutomaticDisabledPass:$skipDisabledPass
         if (-not $passed) { throw "Test execution failed" }
-    } -ArgumentList $jobParams, $scriptPath, $testType, $bchModulePath
+    }
+
+    return Start-Job -ScriptBlock $jobScript -ArgumentList $jobParams, $scriptPath, $testType, $bchModulePath, `
+        $skipAutomaticDisabledPass.IsPresent
 }
 
 <#
@@ -632,20 +789,15 @@ function Wait-ForAllTestJobs {
     Merges per-job test result files into the single file expected by Run-AlPipeline.
 .PARAMETER parameters
     The original test parameters hashtable (contains the expected result file paths).
-.PARAMETER tenants
-    Array of tenant IDs whose result files should be merged.
-.PARAMETER rerunSuffixes
-    Suffixes of any rerun result files. Merged after the tenant files so a rerun's results replace
-    those of the failed run it re-ran.
+.PARAMETER resultSuffixes
+    Ordered result-file suffixes for both phases, with each phase's reruns after its tenant files
+    so a rerun's results replace those of the failed run it re-ran.
 #>
 function Merge-TenantTestResults {
     param(
         [Hashtable]$parameters,
-        [string[]]$tenants,
-        [string[]]$rerunSuffixes = @()
+        [string[]]$resultSuffixes
     )
-
-    $suffixes = @($tenants) + @($rerunSuffixes)
 
     foreach ($resultKey in @("XUnitResultFileName", "JUnitResultFileName")) {
         if ($parameters.ContainsKey($resultKey) -and $parameters[$resultKey]) {
@@ -654,7 +806,7 @@ function Merge-TenantTestResults {
             $name = [System.IO.Path]::GetFileNameWithoutExtension($origFile)
             $ext = [System.IO.Path]::GetExtension($origFile)
 
-            $tenantFiles = @($suffixes | ForEach-Object { Join-Path $dir "$name-$_$ext" })
+            $tenantFiles = @($resultSuffixes | ForEach-Object { Join-Path $dir "$name-$_$ext" })
             Merge-TestResultFiles -targetFile $origFile -sourceFiles $tenantFiles
 
             # Clean up per-job files
@@ -708,7 +860,8 @@ function Invoke-WarmupDispatch {
 
     Write-Host "Warming up: dispatching first app '$warmupApp' on '$($Tenants[0])' alone and awaiting completion before parallel fan-out."
     Start-TestAppDispatch -Parameters $Parameters -AppName $warmupApp -AppId $warmupAppId -Tenant $Tenants[0] `
-        -ScriptPath $ScriptPath -TestType $TestType -State $State -Verb 'Dispatching'
+        -ScriptPath $ScriptPath -TestType $TestType -State $State -Verb 'Dispatching' `
+        -SkipAutomaticDisabledPass
 
     # Await the single job so the process is warm before anything runs in parallel. A transient
     # failure here lands in $State.transient and the caller's loop re-queues it; a hard failure is
@@ -739,6 +892,9 @@ function Remove-RerunResultFile {
     )
 
     if ([string]::IsNullOrWhiteSpace($suffix)) { return }
+    if ($parameters['requiredTestIsolation'] -eq 'Disabled') {
+        $suffix = "disabled-$suffix"
+    }
 
     foreach ($resultKey in @("XUnitResultFileName", "JUnitResultFileName")) {
         if ($parameters.ContainsKey($resultKey) -and $parameters[$resultKey]) {
@@ -760,8 +916,9 @@ function Remove-RerunResultFile {
 .SYNOPSIS
     Dispatches test apps in parallel across all available tenants in a BC container.
 .DESCRIPTION
-    Walks $appNamesToTest in order, dispatching each app onto a free tenant via background jobs.
-    Waits for all jobs to complete, merges per-tenant result files, and returns whether all
+    Runs the Codeunit phase (None|Codeunit selection) first, draining all jobs and retries before
+    dispatching Disabled-isolation tests through the same app queue. Legacy retains its single unfiltered pass.
+    Waits for all jobs to complete, merges phase-specific result files, and returns whether all
     passed. The result is cached to a state file so subsequent calls (from the per-project
     override on the same job) can short-circuit.
 .PARAMETER parameters
@@ -788,11 +945,7 @@ function Invoke-ParallelTestExecution {
         [string[]]$appNamesToTest
     )
 
-    # GitHub Actions provides a per-job temp directory ($RUNNER_TEMP) that is cleaned up between
-    # jobs, so a stale state file from a previous run cannot corrupt the current run. Fall back
-    # to $env:TEMP for local execution outside of CI.
-    $tempDir = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP }
-    $stateFile = Join-Path $tempDir "parallelTests_$($parameters.containerName).json"
+    $stateFile = Get-ParallelTestStateFile -ContainerName $parameters.containerName
 
     # Short-circuit ONLY when a previous call ran to completion (wait+merge done). The
     # 'dispatched' flag is set before the foreach starts; if the call crashed mid-flight we must
@@ -824,94 +977,123 @@ function Invoke-ParallelTestExecution {
     # run. completed=false stays false until wait+merge finish; only then is finalResult valid.
     $state = [PSCustomObject]@{
         jobs = @(); dispatched = $true; completed = $false; finalResult = $false; hasFailures = $false
-        transient = @(); retried = @{}
+        transient = @(); retried = @{}; retryTenant = @{}
         rerun = @(); rerunDone = @{}; rerunBudget = (Get-AppRerunBudget); tenantCount = $tenants.Count
     }
     $state | ConvertTo-Json -Depth 5 | Set-Content $stateFile -Force
 
-    # Single dispatch loop, FIFO. TestConfiguration.json lists the smallest app first (a cheap
-    # serial warmup) and the rest longest-first (LPT, keeps the tail short). The retry cap lives in
-    # Receive-TestJobResult: an app already in $state.retried is classified as Failed on a re-fail.
-    $pending = @($appNamesToTest)
+    # Legacy has no test-type selector, so required isolation cannot filter its codeunits.
+    $phases = if ($testType -eq 'Legacy') { @('Codeunit') } else { @('Codeunit', 'Disabled') }
+    $resultSuffixes = @()
+    foreach ($phase in $phases) {
+        Write-Host "Starting $phase app-level test phase ($testType)."
+        $phaseParameters = $parameters.Clone()
+        if ($phase -eq 'Disabled') {
+            $phaseParameters['requiredTestIsolation'] = 'Disabled'
+            $phaseParameters['testRunnerCodeunitId'] = '130451'
+        }
+        # Retry limits are per app and phase; the job-wide rerun budget and failures carry over.
+        $state.retried = @{}
+        $state.retryTenant = @{}
+        $state.rerunDone = @{}
 
-    # Run the first app alone and await it to warm the container before parallelizing the rest.
-    # No-op for single-app/single-tenant.
-    $pending = @(Invoke-WarmupDispatch -Parameters $parameters -Pending $pending -AppIdByName $appIdByName `
-        -Tenants $tenants -ScriptPath $scriptPath -TestType $testType -State $state)
+        # Single dispatch loop, FIFO. TestConfiguration.json lists the smallest app first (a cheap
+        # serial warmup) and the rest longest-first (LPT, keeps the tail short). The retry cap lives in
+        # Receive-TestJobResult: an app already in $state.retried is classified as Failed on a re-fail.
+        $pending = @($appNamesToTest)
 
-    $rerunSuffixes = @()
+        # Run the first app alone and await it to warm the container before parallelizing the rest.
+        # No-op for single-app/single-tenant.
+        if ($phase -eq 'Codeunit') {
+            $pending = @(Invoke-WarmupDispatch -Parameters $phaseParameters -Pending $pending -AppIdByName $appIdByName `
+                -Tenants $tenants -ScriptPath $scriptPath -TestType $testType -State $state)
+        }
 
-    while ($pending.Count -gt 0 -or $state.jobs.Count -gt 0 -or $state.transient.Count -gt 0 -or $state.rerun.Count -gt 0) {
-        # Promote any transient failures back into the dispatch queue. They go to the FRONT:
-        # a platform race normally kills a job within a minute of dispatch, so the victim is
-        # almost always one of the first (i.e. longest) apps. Appending it instead would
-        # restart the longest app only after every other app had been dispatched, adding its
-        # full duration to the critical path.
-        if ($state.transient.Count -gt 0) {
-            $toRetry = @($state.transient)
-            $state.transient = @()
-            Write-Host "Re-queueing $($toRetry.Count) app(s) after transient platform race: $($toRetry -join ', ')"
-            foreach ($appName in $toRetry) {
-                $state.retried[$appName] = $true
-                # A transient retry goes out through the normal queue and so writes to a TENANT
-                # result file. Tenant files are merged before rerun files, so any rerun file this
-                # app already produced would overwrite the newer result - drop it.
-                if ($state.rerunDone.ContainsKey($appName)) {
-                    Remove-RerunResultFile -parameters $parameters -suffix $state.rerunDone[$appName]
+        $rerunSuffixes = @()
+
+        while ($pending.Count -gt 0 -or $state.jobs.Count -gt 0 -or $state.transient.Count -gt 0 -or $state.rerun.Count -gt 0) {
+            # Promote any transient failures back into the dispatch queue. They go to the FRONT:
+            # a platform race normally kills a job within a minute of dispatch, so the victim is
+            # almost always one of the first (i.e. longest) apps. Appending it instead would
+            # restart the longest app only after every other app had been dispatched, adding its
+            # full duration to the critical path.
+            if ($state.transient.Count -gt 0) {
+                $toRetry = @($state.transient)
+                $state.transient = @()
+                $retryAppNames = @($toRetry | ForEach-Object { $_.Key })
+                Write-Host "Re-queueing $($toRetry.Count) app(s) after transient platform race: $($retryAppNames -join ', ')"
+                foreach ($transient in $toRetry) {
+                    $appName = $transient.Key
+                    $state.retried[$appName] = $true
+                    $state.retryTenant[$appName] = $transient.Tenant
+                    # A transient retry goes out through the normal queue and so writes to a TENANT
+                    # result file. Tenant files are merged before rerun files, so any rerun file this
+                    # app already produced would overwrite the newer result - drop it.
+                    if ($state.rerunDone.ContainsKey($appName)) {
+                        Remove-RerunResultFile -parameters $phaseParameters -suffix $state.rerunDone[$appName]
+                    }
                 }
+                $pending = @($retryAppNames) + @($pending)
             }
-            $pending = @($toRetry) + @($pending)
-        }
 
-        # Reruns take priority over the normal queue, for the same tail-latency reason as above:
-        # a failure is usually discovered late, so deferring its rerun would extend the run.
-        if ($state.rerun.Count -gt 0) {
-            $rerunItem = $state.rerun[0]
-            $state.rerun = @($state.rerun | Select-Object -Skip 1)
-            $rerunSuffixes += $rerunItem.suffix
+            # Reruns take priority over the normal queue, for the same tail-latency reason as above:
+            # a failure is usually discovered late, so deferring its rerun would extend the run.
+            if ($state.rerun.Count -gt 0) {
+                $rerunItem = $state.rerun[0]
+                $state.rerun = @($state.rerun | Select-Object -Skip 1)
+                $rerunSuffixes += $rerunItem.suffix
 
-            # Never reuse the tenant the app just failed on: tests are not guaranteed to clean up,
-            # so its residue could re-trigger the same failure and make the rerun meaningless.
-            $tenant = Wait-ForFreeTenant -state $state -tenants $tenants -excludeTenant $rerunItem.excludeTenant
-            Start-TestAppDispatch -Parameters $parameters -AppName $rerunItem.appName -AppId $appIdByName[$rerunItem.appName] `
-                -Tenant $tenant -ScriptPath $scriptPath -TestType $testType -State $state `
-                -Verb 'Re-running' -FileSuffix $rerunItem.suffix
-            continue
-        }
-
-        if ($pending.Count -gt 0) {
-            $appName = $pending[0]
-            $pending = @($pending | Select-Object -Skip 1)
-            $appId = $appIdByName[$appName]
-            if (-not $appId) {
-                Write-Host "WARNING: Could not resolve appId for '$appName'; skipping"
-                $state.hasFailures = $true
+                # Never reuse the tenant the app just failed on: tests are not guaranteed to clean up,
+                # so its residue could re-trigger the same failure and make the rerun meaningless.
+                $tenant = Wait-ForFreeTenant -state $state -tenants $tenants -excludeTenant $rerunItem.excludeTenant
+                Start-TestAppDispatch -Parameters $phaseParameters -AppName $rerunItem.appName -AppId $appIdByName[$rerunItem.appName] `
+                    -Tenant $tenant -ScriptPath $scriptPath -TestType $testType -State $state `
+                    -Verb 'Re-running' -FileSuffix $rerunItem.suffix `
+                    -SkipAutomaticDisabledPass
                 continue
             }
 
-            $verb = if ($state.retried.ContainsKey($appName)) { 'Re-dispatching' } else { 'Dispatching' }
-            $tenant = Wait-ForFreeTenant -state $state -tenants $tenants
-            Start-TestAppDispatch -Parameters $parameters -AppName $appName -AppId $appId -Tenant $tenant `
-                -ScriptPath $scriptPath -TestType $testType -State $state -Verb $verb
-        } else {
-            # Nothing left to dispatch; drain any still-running jobs. New transient failures and
-            # reruns discovered here are picked up at the top of the next loop iteration.
-            # Wait-ForAllTestJobs records failures on $state directly.
-            Write-Host "All apps dispatched. Waiting for in-flight jobs to complete..."
-            $null = Wait-ForAllTestJobs -state $state
+            if ($pending.Count -gt 0) {
+                $appName = $pending[0]
+                $pending = @($pending | Select-Object -Skip 1)
+                $appId = $appIdByName[$appName]
+                if (-not $appId) {
+                    Write-Host "WARNING: Could not resolve appId for '$appName'; skipping"
+                    $state.hasFailures = $true
+                    continue
+                }
+
+                $verb = if ($state.retried.ContainsKey($appName)) { 'Re-dispatching' } else { 'Dispatching' }
+                $tenant = if ($state.retryTenant.ContainsKey($appName)) {
+                    Wait-ForSpecificTenant -state $state -tenants $tenants -tenant $state.retryTenant[$appName]
+                } else {
+                    Wait-ForFreeTenant -state $state -tenants $tenants
+                }
+                Start-TestAppDispatch -Parameters $phaseParameters -AppName $appName -AppId $appId -Tenant $tenant `
+                    -ScriptPath $scriptPath -TestType $testType -State $state `
+                    -SkipAutomaticDisabledPass -Verb $verb
+            } else {
+                # Nothing left to dispatch; drain any still-running jobs. New transient failures and
+                # reruns discovered here are picked up at the top of the next loop iteration.
+                # Wait-ForAllTestJobs records failures on $state directly.
+                Write-Host "All apps dispatched. Waiting for in-flight jobs to complete..."
+                $null = Wait-ForAllTestJobs -state $state
+            }
         }
+
+        $resultSuffixes += @(@($tenants) + @($rerunSuffixes) | ForEach-Object {
+            if ($phase -eq 'Disabled') { "disabled-$_" } else { $_ }
+        })
+        Write-Host "Completed $phase app-level test phase ($testType), including retries."
     }
 
     $allPassed = -not $state.hasFailures
+    Merge-TenantTestResults -parameters $parameters -resultSuffixes $resultSuffixes
 
-    Merge-TenantTestResults -parameters $parameters -tenants $tenants -rerunSuffixes $rerunSuffixes
-
-    # Persist final result and mark complete so subsequent override invocations short-circuit
-    # to this value (and not the placeholder we wrote before dispatch).
+    # Cache only after both phases and their result merge finish.
     $state.finalResult = $allPassed
     $state.completed = $true
     $state | ConvertTo-Json -Depth 5 | Set-Content $stateFile -Force
-
     return $allPassed
 }
 
@@ -924,6 +1106,8 @@ function Invoke-ParallelTestExecution {
     call computes the bucket's app list and dispatches them all in parallel; subsequent calls in
     the same job short-circuit on the cached final result. Returns the cached result if there
     are no apps to run for the project's testType.
+    enableChurnBasedTesting in .github/AL-Go-Settings.json enables affected-app selection on PRs
+    and proposal logging only on other events. False or absent bypasses analysis and runs all apps.
 .PARAMETER parameters
     The Run-AlPipeline parameters hashtable (containerName, tenant, credential, etc.).
 .OUTPUTS
@@ -950,6 +1134,15 @@ function Invoke-PerProjectTestRun {
         return $true
     }
 
+    $appNamesToTest = @(Get-SelectedTestApps -AppNamesToTest $appNamesToTest -BaseFolder (Get-BaseFolder) `
+        -ChurnEnabled ((Get-ALGoSetting -Key 'enableChurnBasedTesting') -eq $true) `
+        -Country $country -TestType $testType -BucketNumber $bucketNumber `
+        -ApplySelection:($env:GITHUB_EVENT_NAME -eq 'pull_request'))
+    if ($appNamesToTest.Count -eq 0) {
+        Write-Host "No affected test apps to run for testType '$testType' in this project."
+        Set-CachedEmptyTestSelectionResult -ContainerName $parameters.containerName
+        return $true
+    }
     Write-Host "Test apps to dispatch ($($appNamesToTest.Count)): $($appNamesToTest -join ', ')"
 
     $parameters["returnTrueIfAllPassed"] = $true
@@ -957,4 +1150,4 @@ function Invoke-PerProjectTestRun {
     return (. $script -parameters $parameters -TestType $testType -AppNamesToTest $appNamesToTest)
 }
 
-Export-ModuleMember -Function Invoke-ParallelTestExecution, Get-AvailableBcTenants, Get-CachedTestRunResult, Get-InstalledTestAppNames, Get-AppNamesForBucket, Invoke-PerProjectTestRun, Get-AppNameFromMetadata, Invoke-WarmupDispatch, Merge-TestResultFiles, Get-AppRerunBudget
+Export-ModuleMember -Function Invoke-ParallelTestExecution, Get-AvailableBcTenants, Get-CachedTestRunResult, Get-InstalledTestAppNames, Get-AppNamesForBucket, Invoke-PerProjectTestRun, Get-AppNameFromMetadata, Get-DisabledTestsForApp, Invoke-WarmupDispatch, Merge-TestResultFiles, Get-AppRerunBudget, Test-TransientTestFailure

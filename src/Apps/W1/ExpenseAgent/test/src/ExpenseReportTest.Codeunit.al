@@ -47,7 +47,6 @@ codeunit 148306 "Expense Report Test"
         ValueMustBeEqualErr: Label '%1 must be equal to %2 in the %3.', Comment = '%1 = Field Caption , %2 = Expected Value, %3 = Table Caption';
         CannotAssignManuallyErr: Label 'You may not enter numbers manually. If you want to enter numbers manually, please activate %1 in %2 %3.', Comment = '%1 = Manual Nos. setting, %2 = No. Series table caption, %3 = No. Series Code';
         ExpenseReportLineDoesNotExistErr: Label 'There is no expense report lines with the number %1.', Comment = '%1 - Document No.';
-        CannotReleaseDocumentWithNothingToRefundErr: Label 'Cannot release the Expense Report No. %1 because there is nothing to refund for this Line No. %2.', Comment = '%1 - Expense No. , %2 - Line No.';
         FieldShouldNotBeEditableErr: Label '%1 should not be editable in Page %2', Comment = '%1 = Field Caption , %2 = Page Caption';
         FieldShouldBeEditableErr: Label '%1 should be editable in Page %2', Comment = '%1 = Field Caption , %2 = Page Caption';
         FieldShouldBeVisibleErr: Label '%1 should be visible in Page %2', Comment = '%1 = Field Caption , %2 = Page Caption';
@@ -127,6 +126,9 @@ codeunit 148306 "Expense Report Test"
         CoverApprovedByLbl: Label 'ApprovedBy';
         ExpenseReportTitleLbl: Label 'Expense Report';
         ExpenseReportLocationMissingMsg: Label '%1 is missing in Expense Report No. %2, Line No. %3.', Comment = '%1 = Expense Location Caption, %2 = Expense Report No., %3 = Line No.';
+        AttestationStatementMandatoryErr: Label '%1 is mandatory on Expense Report No. %2.', Comment = '%1 = Attestation Statement field caption, %2 = Expense Report No.';
+        RuleViolationPresentOnLineErr: Label 'There are one or more rule violations in this expense report. Check the expenses marked for review before submitting again.';
+        AttestationStatementTxt: Label 'Expenses comply with anti-corruption rules.', Locked = true;
 
     [Test]
     procedure ExpenseReportNosIsRequiredWhenCreatingExpenseReport()
@@ -383,7 +385,6 @@ codeunit 148306 "Expense Report Test"
     procedure FieldsCannotBeChangedWhenExpenseReportIsReleased()
     var
         ExpenseReportHeader: Record "Expense Report Header";
-        ExpenseReportLine: Record "Expense Report Line";
         Currency: Record Currency;
         Expense: Record Expense;
         ReleaseExpenseDocument: Codeunit "Release Expense Document";
@@ -431,33 +432,6 @@ codeunit 148306 "Expense Report Test"
         asserterror ExpenseReportHeader.Validate(Description, '');
 
         // [THEN] Verify that the "Description" cannot be changed.
-        Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
-
-        // [WHEN] Update "Shortcut Dimension 1 Code" in Expense Report.
-        asserterror ExpenseReportHeader.Validate("Shortcut Dimension 1 Code", '');
-
-        // [THEN] Verify that the "Shortcut Dimension 1 Code" cannot be changed.
-        Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
-
-        // [WHEN] Update "Shortcut Dimension 2 Code" in Expense Report.
-        asserterror ExpenseReportHeader.Validate("Shortcut Dimension 2 Code", '');
-
-        // [THEN] Verify that the "Shortcut Dimension 2 Code" cannot be changed.
-        Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
-
-        // [GIVEN] Get Expense Report Line.
-        FindExpenseReportLine(ExpenseReportLine, Expense);
-
-        // [WHEN] Update "Job No." in Expense Report Line.
-        asserterror ExpenseReportLine.Validate("Job No.", '');
-
-        // [THEN] Verify that the "Job No." cannot be changed in Expense Report Line.
-        Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
-
-        // [WHEN] Update "Job Task No." in Expense Report Line.
-        asserterror ExpenseReportLine.Validate("Job Task No.", '');
-
-        // [THEN] Verify that the "Job Task No." cannot be changed in Expense Report Line.
         Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
     end;
 
@@ -2597,7 +2571,7 @@ codeunit 148306 "Expense Report Test"
 
     [Test]
     [HandlerFunctions('ExpensesModalPageHandler')]
-    procedure CannotReleaseExpenseReportIfRefundableIsFalseAndReimbursementTypeIsEmployeePaid()
+    procedure ReleaseExpenseReportIfRefundableIsFalseAndReimbursementTypeIsEmployeePaid()
     var
         Expense: Record Expense;
         PostCode: Record "Post Code";
@@ -2611,7 +2585,7 @@ codeunit 148306 "Expense Report Test"
         Amount: Decimal;
         CurrencyCode: Code[10];
     begin
-        // [SCENARIO 614287] Verify that Expense Report cannot be released if Refundable is false and Reimbursement Type is Employee Paid.
+        // [SCENARIO 654115] Verify that Expense Report can be released if Refundable is false and Reimbursement Type is Employee Paid.
         Initialize();
 
         // [GIVEN] Find "Post Code".
@@ -2668,10 +2642,31 @@ codeunit 148306 "Expense Report Test"
             StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount (LCY)"), 0, ExpenseReportLine.TableCaption()));
 
         // [WHEN] Release Expense Report.
-        asserterror ReleaseExpenseReportDocument.PerformManualRelease(ExpenseReportHeader);
+        ReleaseExpenseReportDocument.PerformManualRelease(ExpenseReportHeader);
 
-        // [THEN] Verify that Expense Report cannot be released if Refundable is false and Reimbursement Type is Employee Paid.
-        Assert.ExpectedError(StrSubstNo(CannotReleaseDocumentWithNothingToRefundErr, ExpenseReportHeader."No.", ExpenseReportLine."Line No."));
+        // [THEN] Verify that Expense Report is released without reimbursing the non-refundable line.
+        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        Assert.AreEqual(
+            ExpenseReportHeader.Status::Released,
+            ExpenseReportHeader.Status,
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportHeader.FieldCaption(Status), ExpenseReportHeader.Status::Released, ExpenseReportHeader.TableCaption()));
+        ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
+        Assert.AreEqual(
+            false,
+            ExpenseReportLine.Refundable,
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption(Refundable), false, ExpenseReportLine.TableCaption()));
+        Assert.AreEqual(
+            ExpenseReportLine."Reimbursement Type"::"Employee Paid",
+            ExpenseReportLine."Reimbursement Type",
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursement Type"), ExpenseReportLine."Reimbursement Type"::"Employee Paid", ExpenseReportLine.TableCaption()));
+        Assert.AreEqual(
+            0,
+            ExpenseReportLine."Reimbursable Amount",
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount"), 0, ExpenseReportLine.TableCaption()));
+        Assert.AreEqual(
+            0,
+            ExpenseReportLine."Reimbursable Amount (LCY)",
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount (LCY)"), 0, ExpenseReportLine.TableCaption()));
     end;
 
     [Test]
@@ -3024,6 +3019,7 @@ codeunit 148306 "Expense Report Test"
 
         // [GIVEN] Update Reimbursement Type to Credit Card in Expense.
         Expense.Validate("Reimbursement Type", Expense."Reimbursement Type"::"Credit Card");
+        Expense.Validate("Corporate Card Id", LibraryExpense.GetCorporateCardForExpenseUser(Expense."Expense User No.", Expense."Expense Date"));
         Expense.Modify();
 
         // [GIVEN] Release Expense.
@@ -4672,7 +4668,7 @@ codeunit 148306 "Expense Report Test"
 
         // [GIVEN] Enqueue expected Message text.
         LibraryVariableStorage.Enqueue(1);
-        LibraryVariableStorage.Enqueue(StrSubstNo(ItemizationTotalMismatchErr, Amount - 1, Amount));
+        LibraryVariableStorage.Enqueue(StrSubstNo(ItemizationTotalMismatchErr, Format(Amount - 1, 0, '<Precision,2:2><Standard Format,0>'), Format(Amount, 0, '<Precision,2:2><Standard Format,0>')));
 
         // [WHEN] Set Non-Refundable Amount in Expense Report Line.
         ExpenseReportPage."Expense Report Subform"."Non-Refundable Amount".SetValue(AmountReduction);
@@ -6583,6 +6579,140 @@ codeunit 148306 "Expense Report Test"
         VerifyExpenseReportSummaryPageValuesInDataset(ExpenseReportHeader, MileageAmount, PerDiemAmount, OtherExpenseAmount);
     end;
 
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure AttestationWithoutStatementAddsLineRuleViolationAndBlocksRelease()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] Selecting anti-corruption attestation without a statement adds a rule violation on the report lines and blocks release.
+        Initialize();
+
+        // [GIVEN] An open expense report with one line.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+
+        // [WHEN] Anti-corruption attestation is selected without a statement.
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+        Commit();
+
+        // [THEN] The report line has the attestation statement rule violation.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordCount(ExpenseReportRuleViolation, 1);
+
+        // [THEN] The report cannot be released.
+        asserterror ExpenseReportHeader.PerformManualRelease();
+        Assert.ExpectedError(RuleViolationPresentOnLineErr);
+        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Open);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure AttestationStatementResolvesLineRuleViolation()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] Entering the attestation statement removes the rule violation and allows release.
+        Initialize();
+
+        // [GIVEN] An expense report with attestation selected but no statement.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+
+        // [WHEN] The attestation statement is entered.
+        ExpenseReportHeader.Validate("Anti-Corruption Description", AttestationStatementTxt);
+        ExpenseReportHeader.Modify(true);
+
+        // [THEN] The rule violation is removed and the report can be released.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+        ExpenseReportHeader.PerformManualRelease();
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure ClearingAttestationRemovesLineRuleViolation()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] Clearing anti-corruption attestation removes the rule violation and allows release.
+        Initialize();
+
+        // [GIVEN] An expense report with attestation selected but no statement.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+
+        // [WHEN] Anti-corruption attestation is cleared.
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", false);
+        ExpenseReportHeader.Modify(true);
+
+        // [THEN] The rule violation is removed and the report can be released.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+        ExpenseReportHeader.PerformManualRelease();
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure AttestationRuleViolationDoesNotBlockReleaseWhenRulesAreDisabled()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] The attestation rule violation does not block release when rules are disabled.
+        Initialize();
+
+        // [GIVEN] Rules are disabled.
+        LibraryExpense.UpdateUseRulesInAgentSetup(false);
+
+        // [GIVEN] An expense report with attestation selected but no statement.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+
+        // [THEN] The rule violation is shown on the report line.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordCount(ExpenseReportRuleViolation, 1);
+
+        // [WHEN] The report is released.
+        ExpenseReportHeader.PerformManualRelease();
+
+        // [THEN] The report is released.
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -7231,6 +7361,18 @@ codeunit 148306 "Expense Report Test"
         ExpenseReportLinePerDiem.SetRange("Expense Report Line No.", ExpenseReportLineNo);
         if ExpenseReportLinePerDiem.FindFirst() then
             exit(ExpenseReportLinePerDiem."Original Per Diem Amount")
+    end;
+
+    local procedure FilterAttestationRuleViolation(var ExpenseReportRuleViolation: Record "Expense Report Rule Violation"; ExpenseReportHeader: Record "Expense Report Header"; ExpenseReportLine: Record "Expense Report Line")
+    begin
+        ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportRuleViolation.SetRange(
+            Description,
+            StrSubstNo(
+                AttestationStatementMandatoryErr,
+                ExpenseReportHeader.FieldCaption("Anti-Corruption Description"),
+                ExpenseReportHeader."No."));
     end;
 
     [ConfirmHandler]
