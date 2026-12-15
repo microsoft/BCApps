@@ -2,236 +2,283 @@
   {
     "codeunitId": 132550,
     "codeunitName": "Import XML Bank Acc. Rec. Line",
-    "method": "DeleteBankStatementDetailsWhenPosting"
+    "method": "DeleteBankStatementDetailsWhenPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132558,
     "codeunitName": "AMC Banking Credential UT",
-    "method": "AssistedSetupWithDemoUser"
+    "method": "AssistedSetupWithDemoUser",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132558,
     "codeunitName": "AMC Banking Credential UT",
-    "method": "AssistedSetupWithLicensedUserNoModule"
+    "method": "AssistedSetupWithLicensedUserNoModule",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132558,
     "codeunitName": "AMC Banking Credential UT",
-    "method": "AssistedSetupWithLicensedUserWithModule"
+    "method": "AssistedSetupWithLicensedUserWithModule",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132558,
     "codeunitName": "AMC Banking Credential UT",
-    "method": "TestMissingCredentialsUpdatedBankStmt"
+    "method": "TestMissingCredentialsUpdatedBankStmt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132558,
     "codeunitName": "AMC Banking Credential UT",
-    "method": "TestMissingCredentialsUpdatedPmtExport"
+    "method": "TestMissingCredentialsUpdatedPmtExport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 132558,
     "codeunitName": "AMC Banking Credential UT",
-    "method": "TestMissingSetupUpdatedPmtExport"
+    "method": "TestMissingSetupUpdatedPmtExport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "AMCBankingSetupIsCreatedIfItDoesNotExist"
+    "method": "AMCBankingSetupIsCreatedIfItDoesNotExist",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "CheckCredentialsShouldFailIfPasswordIsBlank"
+    "method": "CheckCredentialsShouldFailIfPasswordIsBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "CheckCredentialsShouldFailIfUserCancelConfirmation"
+    "method": "CheckCredentialsShouldFailIfUserCancelConfirmation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "CheckCredentialsShouldOpenSetupPageInRealCompany"
+    "method": "CheckCredentialsShouldOpenSetupPageInRealCompany",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "PageInEditAllFieldsEditable"
+    "method": "PageInEditAllFieldsEditable",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "PageInViewAllFieldsReadOnly"
+    "method": "PageInViewAllFieldsReadOnly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "StorePasswordWithEncryption"
+    "method": "StorePasswordWithEncryption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "StorePasswordWithoutEncryption"
+    "method": "StorePasswordWithoutEncryption",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "StorePasswordWithoutEncryptionAndCheckConfirmDialog"
+    "method": "StorePasswordWithoutEncryptionAndCheckConfirmDialog",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanChangeHisAMCPassword"
+    "method": "UserCanChangeHisAMCPassword",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanChangeTheAMCServiceURL"
+    "method": "UserCanChangeTheAMCServiceURL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanChangeTheAMCServiceURLToBeBlank"
+    "method": "UserCanChangeTheAMCServiceURLToBeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanChangeTheAMCSetupURL"
+    "method": "UserCanChangeTheAMCSetupURL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanChangeTheAMCSupportURL"
+    "method": "UserCanChangeTheAMCSupportURL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanDeleteTheAMCSetupInformation"
+    "method": "UserCanDeleteTheAMCSetupInformation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanEnterOnlySecureURLAsTheAMCServiceURL"
+    "method": "UserCanEnterOnlySecureURLAsTheAMCServiceURL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanEnterOnlyValidURLAsTheAMCServiceURL"
+    "method": "UserCanEnterOnlyValidURLAsTheAMCServiceURL",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanSeeThatAPasswordExist"
+    "method": "UserCanSeeThatAPasswordExist",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134410,
     "codeunitName": "ERM AMC banking Setup ATDD",
-    "method": "UserCanStoreHisAMCSetupInformation"
+    "method": "UserCanStoreHisAMCSetupInformation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134423,
     "codeunitName": "Payment Export XMLPort",
-    "method": "ExportAMCXMLSunshine"
+    "method": "ExportAMCXMLSunshine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135080,
     "codeunitName": "AMC Bank Stmt E2E Web Serv",
-    "method": "SendBankStmtToWebService"
+    "method": "SendBankStmtToWebService",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135081,
     "codeunitName": "Base64 Decoding / Encoding",
-    "method": "DecodePaymentExportFileUsingBase64"
+    "method": "DecodePaymentExportFileUsingBase64",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135081,
     "codeunitName": "Base64 Decoding / Encoding",
-    "method": "EncodeNordeaCorpBankStatementFileUsingBase64"
+    "method": "EncodeNordeaCorpBankStatementFileUsingBase64",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135084,
     "codeunitName": "Bank Name Lookup E2E",
-    "method": "RequestBankListFromWebService"
+    "method": "RequestBankListFromWebService",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135084,
     "codeunitName": "Bank Name Lookup E2E",
-    "method": "RequestBankListFromWebServiceWithCountryFilter"
+    "method": "RequestBankListFromWebServiceWithCountryFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135084,
     "codeunitName": "Bank Name Lookup E2E",
-    "method": "RequestBankListFromWebServiceWithWrongCountryFilter"
+    "method": "RequestBankListFromWebServiceWithWrongCountryFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135085,
     "codeunitName": "Bank Name Conv Serv Lookup",
-    "method": "FilterBankNameList"
+    "method": "FilterBankNameList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135085,
     "codeunitName": "Bank Name Conv Serv Lookup",
-    "method": "FilterThenClearFilterBankNameList"
+    "method": "FilterThenClearFilterBankNameList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135085,
     "codeunitName": "Bank Name Conv Serv Lookup",
-    "method": "GetBankNameList"
+    "method": "GetBankNameList",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135085,
     "codeunitName": "Bank Name Conv Serv Lookup",
-    "method": "OpenBankListPageAndRefreshListBecauseDataIsOld"
+    "method": "OpenBankListPageAndRefreshListBecauseDataIsOld",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135085,
     "codeunitName": "Bank Name Conv Serv Lookup",
-    "method": "SelectBankNameFilteredByBankAccountCountryRegionCode"
+    "method": "SelectBankNameFilteredByBankAccountCountryRegionCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135085,
     "codeunitName": "Bank Name Conv Serv Lookup",
-    "method": "SelectBankNameFilteredByBankAccountCountryRegionCodeTwice"
+    "method": "SelectBankNameFilteredByBankAccountCountryRegionCodeTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135085,
     "codeunitName": "Bank Name Conv Serv Lookup",
-    "method": "SelectBankNameFilteredByCompanyCountryRegionCode"
+    "method": "SelectBankNameFilteredByCompanyCountryRegionCode",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135087,
     "codeunitName": "AMC CT E2E Web Service Test",
-    "method": "MyTestSaveFileConvResponseErrors"
+    "method": "MyTestSaveFileConvResponseErrors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135087,
     "codeunitName": "AMC CT E2E Web Service Test",
-    "method": "SendMissingFinstaBankStmtToWebService"
+    "method": "SendMissingFinstaBankStmtToWebService",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135087,
     "codeunitName": "AMC CT E2E Web Service Test",
-    "method": "TestPaymentRequestWithBlankEncoding"
+    "method": "TestPaymentRequestWithBlankEncoding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135087,
     "codeunitName": "AMC CT E2E Web Service Test",
-    "method": "TestPaymentRequestWithEncoding"
+    "method": "TestPaymentRequestWithEncoding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135087,
     "codeunitName": "AMC CT E2E Web Service Test",
-    "method": "TestPaymentRequestWithMissingEncoding"
+    "method": "TestPaymentRequestWithMissingEncoding",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135087,
     "codeunitName": "AMC CT E2E Web Service Test",
-    "method": "TestSaveFileConvResponseErrors"
+    "method": "TestSaveFileConvResponseErrors",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 135087,
     "codeunitName": "AMC CT E2E Web Service Test",
-    "method": "TestSyslogResponseErrors"
+    "method": "TestSyslogResponseErrors",
+    "scope": "BCApps"
   }
 ]

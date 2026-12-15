@@ -1,4 +1,9 @@
-#pragma warning disable AA0247
+﻿#pragma warning disable AA0247
+/// <summary>
+/// Defines how the SAF-T xml file is modified for a specific SAF-T modification.
+/// The Params dictionary passed to the procedures always contains the AuditFileExportHeaderID and AuditFileVersion keys
+/// with the ID of the exported audit file export document and the value of the AuditFileVersion element of the xml file.
+/// </summary>
 interface XmlDataHandlingSAFT
 {
     /// <summary>
