@@ -183,31 +183,51 @@ codeunit 139692 "Contract Renewal Test"
     end;
 
     [Test]
-    procedure CheckDisallowChangesToContractRenewalQuote()
+    procedure CheckDisallowCurrencyChangeOnContractRenewalQuote()
     var
-        Customer: Record Customer;
         SalesHeader: Record "Sales Header";
         LibraryERM: Codeunit "Library - ERM";
         SalesQuoteTestPage: TestPage "Sales Quote";
+        CurrencyCode: Code[10];
         HeaderCannotBeChangedErr: Label 'You cannot make this change because the document is linked to a contract. If you still want to change the field, first delete this document and then make the change to the contract.', Locked = true;
     begin
+        // [SCENARIO] The currency of a Contract Renewal Quote cannot be changed on the Sales Quote page
         Initialize();
-        // Test: Changes in Header & Sales Line should be disallowed
+
+        // [GIVEN] A Contract Renewal Quote that is open on the Sales Quote page (the check only runs for changes made on the page)
+        CreateFakeContractRenewalQuote(SalesHeader);
+        CurrencyCode := LibraryERM.CreateCurrencyWithRandomExchRates();
+        SalesQuoteTestPage.OpenEdit();
+        SalesQuoteTestPage.GoToRecord(SalesHeader);
+
+        // [WHEN] The Currency Code is changed
+        asserterror SalesQuoteTestPage."Currency Code".SetValue(CurrencyCode);
+
+        // [THEN] The change is rejected because the quote is linked to a contract
+        Assert.ExpectedError(HeaderCannotBeChangedErr);
+    end;
+
+    [Test]
+    procedure CheckDisallowCustomerChangeOnContractRenewalQuote()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesQuoteTestPage: TestPage "Sales Quote";
+        HeaderCannotBeChangedErr: Label 'You cannot make this change because the document is linked to a contract. If you still want to change the field, first delete this document and then make the change to the contract.', Locked = true;
+    begin
+        // [SCENARIO] The customer of a Contract Renewal Quote cannot be changed on the Sales Quote page
+        Initialize();
+
+        // [GIVEN] A Contract Renewal Quote that is open on the Sales Quote page (the check only runs for changes made on the page)
         ContractTestLibrary.CreateCustomer(Customer);
         CreateFakeContractRenewalQuote(SalesHeader);
-        Commit(); // retain data after asserterror
-
-        // Check with validation from page (FieldNo must not be zero for check to work)
         SalesQuoteTestPage.OpenEdit();
         SalesQuoteTestPage.GoToRecord(SalesHeader);
-        asserterror SalesQuoteTestPage."Currency Code".SetValue(LibraryERM.CreateCurrencyWithRandomExchRates());
-        Assert.ExpectedError(HeaderCannotBeChangedErr);
 
-        // Check the customer as well (the check only runs for changes made on the page)
-        SalesQuoteTestPage.Close();
-        SalesQuoteTestPage.OpenEdit();
-        SalesQuoteTestPage.GoToRecord(SalesHeader);
+        // [WHEN] The Sell-to Customer No. is changed
         asserterror SalesQuoteTestPage."Sell-to Customer No.".SetValue(Customer."No.");
+
+        // [THEN] The change is rejected because the quote is linked to a contract
         Assert.ExpectedError(HeaderCannotBeChangedErr);
     end;
 
@@ -621,14 +641,18 @@ codeunit 139692 "Contract Renewal Test"
         SalesHeader: Record "Sales Header";
         ActionNotPermittedForContractRenewalQuoteErr: Label 'This action is not allowed for contract Renewal Quotes.', Locked = true;
     begin
+        // [SCENARIO] A Contract Renewal Quote cannot be converted to a Sales Invoice
         Initialize();
-        // Test: Regular conversion to Sales Invoice should be blocked
 
+        // [GIVEN] A Contract Renewal Quote
         CreateFakeContractRenewalQuote(SalesHeader);
         SalesHeader.SetRecFilter();
 
+        // [WHEN] The quote is converted to a Sales Invoice and the conversion is confirmed
         ConfirmOption := true;
         asserterror Codeunit.Run(Codeunit::"Sales-Quote to Invoice Yes/No", SalesHeader); // ConfirmHandler
+
+        // [THEN] The conversion is rejected for Contract Renewal Quotes
         Assert.ExpectedError(ActionNotPermittedForContractRenewalQuoteErr);
     end;
 
@@ -955,7 +979,7 @@ codeunit 139692 "Contract Renewal Test"
         NewRenewalTerm: DateFormula;
         ContractRenewalSelection: TestPage "Contract Renewal Selection";
         CalculationBasePercentNotUpdatedErr: Label 'Calculation Base % changed on the Subscription should be shown on the page.';
-        RenewalTermDateFormulaLbl: Label '<%1D>', Locked = true;
+        RenewalTermDateFormulaLbl: Label '<%1D>', Comment = '%1 = Number of days', Locked = true;
         RenewalTermNotRetainedErr: Label 'Renewal Term entered on the page should be retained after the Subscription was opened.';
     begin
         // [SCENARIO] A Renewal Term entered on the Create Contract Renewal Quote page is kept when the Subscription is opened from the page, while the changes made on the Subscription are shown.
@@ -992,7 +1016,7 @@ codeunit 139692 "Contract Renewal Test"
         CurrentRenewalTerm: DateFormula;
         EmptyDateFormula: DateFormula;
         ContractRenewalSelection: TestPage "Contract Renewal Selection";
-        RenewalTermDateFormulaLbl: Label '<%1D>', Locked = true;
+        RenewalTermDateFormulaLbl: Label '<%1D>', Comment = '%1 = Number of days', Locked = true;
         RenewalTermNotUpdatedErr: Label 'Renewal Term changed on the Subscription should be shown on the page.';
     begin
         // [SCENARIO] A Renewal Term changed on the Subscription opened from the Create Contract Renewal Quote page is shown on the page.
@@ -1296,10 +1320,7 @@ codeunit 139692 "Contract Renewal Test"
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"Service Object", '', 1);
 
         // A Sales Subscription Line with Process "Contract Renewal" is what makes the quote a Contract Renewal Quote
-        SalesServiceCommitment.Init();
-        SalesServiceCommitment."Document Type" := SalesLine."Document Type";
-        SalesServiceCommitment."Document No." := SalesLine."Document No.";
-        SalesServiceCommitment."Document Line No." := SalesLine."Line No.";
+        SalesServiceCommitment.InitRecord(SalesLine);
         SalesServiceCommitment.Process := Enum::Process::"Contract Renewal";
         SalesServiceCommitment.Insert(false);
     end;
@@ -1590,7 +1611,7 @@ codeunit 139692 "Contract Renewal Test"
 
     #region Subscribers
 
-    procedure SetTermUntilSetBySubscriber(NewTermUntil: Date)
+    internal procedure SetTermUntilSetBySubscriber(NewTermUntil: Date)
     begin
         TermUntilSetBySubscriber := NewTermUntil;
     end;

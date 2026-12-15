@@ -440,6 +440,7 @@ page 8006 "Contract Renewal Selection"
 
         Rec.OpenServiceObjectCard();
 
+        SubscriptionLine.SetAutoCalcFields(Quantity);
         if TempServiceCommitment.FindSet() then
             repeat
                 if TempSubscriptionLineBeforeCard.Get(TempServiceCommitment."Entry No.") and SubscriptionLine.Get(TempServiceCommitment."Entry No.") then begin
@@ -471,7 +472,6 @@ page 8006 "Contract Renewal Selection"
                     BufferFieldRef.Value(CurrentRecordRef.FieldIndex(FieldIndex).Value());
         end;
         BufferRecordRef.SetTable(TempServiceCommitment);
-        SubscriptionLine.CalcFields(Quantity);
         TempServiceCommitment.Quantity := SubscriptionLine.Quantity;
     end;
 
