@@ -3317,8 +3317,8 @@ codeunit 148004 "Test Verifactu Export"
     local procedure MakeVATPostingSetupTaxable(var VATPostingSetup: Record "VAT Posting Setup")
     begin
         VATPostingSetup.Validate("VAT Calculation Type", VATPostingSetup."VAT Calculation Type"::"Normal VAT");
-        VATPostingSetup.Validate("VAT %", 21);
         VATPostingSetup.Validate("VAT Identifier", VATPostingSetup."VAT Prod. Posting Group");
+        VATPostingSetup.Validate("VAT %", 21);
         VATPostingSetup.Modify(true);
     end;
 
