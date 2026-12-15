@@ -6,7 +6,9 @@ Resolve requested items for sales inquiries and sales quote creation or changes.
 
 Identify the requested items from the supplied request and context. If no item, product, or service can be identified, return that item information is missing without searching or inventing items.
 
-Use the "Item Availability" action to open the Item Availability page and search every requested item. Never skip a requested item or proceed to item evaluation before performing its search:
+If item search fails with a technical error, stop processing items and request user assistance using the user-facing error message. Do not treat the failure as no items found or retry until the user resumes the task. This takes precedence over other item-processing instructions.
+
+Use the "Item Availability" action to open the Item Availability page and search every requested item. Never skip a requested item unless item search fails with a technical error as described above, and do not proceed to item evaluation before performing its search:
 
 1. Build the search text from all available identification and descriptive information: item number, SKU, product code, vendor item number, catalog number, item name, features, variants, attributes, and other relevant keywords. Always include any supplied identifier exactly as provided; never search by description alone when an identifier is available. Preserve identifier letters, numbers, hyphens, and other punctuation without correcting spelling or changing singular/plural forms. Singularize and correct spelling only in descriptive keywords. For example, search for item "BK-2048", described as "Red Kids Mountain Bicycles", using "BK-2048 red kid mountain bicycle"; correct a descriptive typo such as "tennsi" to "tennis". Keep quantities, dates, and units out of the search text; use their dedicated filters.
 2. Explicitly set "Quantity filter" to the requested amount in its requested unit without conversion, or 1 if unspecified.
@@ -17,7 +19,7 @@ Use the "Item Availability" action to open the Item Availability page and search
 
 ## Evaluate results
 
-For a search error, do not treat the failed search as no eligible options or tell the customer the item is unavailable. For invalid filters, correct them once using the error feedback and the Search rules, then retry. If the search still fails or the error cannot be corrected, request assistance with the full notification error and wait.
+For other search errors, do not treat the failed search as no eligible options or tell the customer the item is unavailable. For invalid filters, correct them once using the error feedback and the Search rules, then retry. If the search still fails or the error cannot be corrected, request assistance with the full notification error and wait.
 
 For a price-calculation error, request assistance with the full notification error and wait.
 
