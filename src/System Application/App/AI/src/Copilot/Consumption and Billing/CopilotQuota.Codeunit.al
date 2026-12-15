@@ -74,6 +74,32 @@ codeunit 7785 "Copilot Quota"
     end;
 
     /// <summary>
+    /// Records AI consumption using the V2 consumption pipeline.
+    /// </summary>
+    /// <param name="CopilotCapability">The capability whose enum name identifies the billing resource.</param>
+    /// <param name="ConsumptionId">The idempotency key. Reuse this ID when retrying the same consumption.</param>
+    /// <param name="ConsumptionSessionId">The logical consumption session ID, such as an agent conversation ID.</param>
+    /// <param name="InteractionId">The interaction ID, such as an agent conversation turn ID.</param>
+    /// <param name="CorrelationId">The operation correlation ID.</param>
+    /// <param name="ConsumptionUsagePayload">The JSON text containing the structured consumption usage dimensions.</param>
+    /// <param name="ConsumptionEntraPrincipalId">The principal to charge. Leave this ID and the display name empty to request identity lookup.</param>
+    /// <param name="ConsumptionEntraPrincipalDisplayName">The principal display name. Required when a principal ID is supplied.</param>
+    /// <param name="AgentTaskId">The related agent task ID, or zero when not applicable.</param>
+    /// <param name="Metadata">Optional consumption metadata, or blank text.</param>
+    /// <param name="Description">An optional description of the consumed work, or blank text.</param>
+    /// <param name="IsFeatureTrial">Whether this consumption belongs to a feature trial.</param>
+    /// <remarks>A normal return confirms handoff to the platform, not persistence or billing. Select the pipeline before reporting.</remarks>
+    [Scope('OnPrem')]
+    [NonDebuggable]
+    procedure RecordAIConsumption(CopilotCapability: Enum "Copilot Capability"; ConsumptionId: Guid; ConsumptionSessionId: Guid; InteractionId: Guid; CorrelationId: Guid; ConsumptionUsagePayload: Text; ConsumptionEntraPrincipalId: Guid; ConsumptionEntraPrincipalDisplayName: Text; AgentTaskId: BigInteger; Metadata: Text; Description: Text; IsFeatureTrial: Boolean)
+    var
+        CallerModuleInfo: ModuleInfo;
+    begin
+        NavApp.GetCallerModuleInfo(CallerModuleInfo);
+        CopilotQuotaImpl.RecordAIConsumption(CopilotCapability, ConsumptionId, ConsumptionSessionId, InteractionId, CorrelationId, ConsumptionUsagePayload, ConsumptionEntraPrincipalId, ConsumptionEntraPrincipalDisplayName, AgentTaskId, Metadata, Description, IsFeatureTrial, CallerModuleInfo);
+    end;
+
+    /// <summary>
     /// Checks if the Agent usage with the given UniqueID has already been logged.
     /// </summary>
     /// <param name="UniqueID">A unique identifier for this log entry. Parameter is mandatory. This value is used to avoid double charging. Platform will check if we have the entry already logged and will not double charge. If you want to charge always use CreateGuid() or a strategy that will always issue a charge.</param>
@@ -105,6 +131,19 @@ codeunit 7785 "Copilot Quota"
     procedure CanConsume(): Boolean
     begin
         exit(CopilotQuotaImpl.CanConsume());
+    end;
+
+    /// <summary>
+    /// Checks if the tenant is allowed to consume Copilot quota for the specified Entra principal.
+    /// </summary>
+    /// <param name="ConsumptionEntraPrincipalId">The Entra principal whose V2 quota is evaluated.</param>
+    /// <returns>True if allowed, false otherwise.</returns>
+    /// <remarks>Checks V2 quota for the supplied principal when V2 is active; otherwise, checks V1 quota.</remarks>
+    [Scope('OnPrem')]
+    [NonDebuggable]
+    procedure CanConsume(ConsumptionEntraPrincipalId: Guid): Boolean
+    begin
+        exit(CopilotQuotaImpl.CanConsume(ConsumptionEntraPrincipalId));
     end;
 
     /// <summary>

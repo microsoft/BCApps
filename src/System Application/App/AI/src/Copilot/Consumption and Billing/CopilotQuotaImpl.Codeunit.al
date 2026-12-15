@@ -65,6 +65,16 @@ codeunit 7786 "Copilot Quota Impl."
         exit(EvaluateCanConsume(AIConsumptionQuotaResult));
     end;
 
+    [NonDebuggable]
+    procedure CanConsume(ConsumptionEntraPrincipalId: Guid): Boolean
+    var
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+        AIConsumptionQuotaResult: DotNet ALAIConsumptionQuotaResult;
+    begin
+        AIConsumptionQuotaResult := ALCopilotFunctions.GetAIConsumptionQuota(ConsumptionEntraPrincipalId);
+        exit(EvaluateCanConsume(AIConsumptionQuotaResult));
+    end;
+
     procedure CanAgentConsume(AgentUserSecurityId: Guid): Boolean
     var
         User: Record User;
@@ -213,6 +223,30 @@ codeunit 7786 "Copilot Quota Impl."
             UniqueID,
             ExcludeFromBilling
         );
+    end;
+
+    [NonDebuggable]
+    procedure RecordAIConsumption(CopilotCapability: Enum "Copilot Capability"; ConsumptionId: Guid; ConsumptionSessionId: Guid; InteractionId: Guid; CorrelationId: Guid; ConsumptionUsagePayload: Text; ConsumptionEntraPrincipalId: Guid; ConsumptionEntraPrincipalDisplayName: Text; AgentTaskId: BigInteger; Metadata: Text; Description: Text; IsFeatureTrial: Boolean; CallerModuleInfo: ModuleInfo)
+    var
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+    begin
+        if not CopilotCapabilityImpl.IsCapabilityRegistered(CopilotCapability, CallerModuleInfo) then
+            Session.LogMessage('0000QIY', StrSubstNo(CapabilityNotRegisteredTelemetryMsg, CopilotCapability), Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, 'Category', CopilotCapabilityImpl.GetCopilotCategory());
+
+        ALCopilotFunctions.RecordAIConsumption(
+            ConsumptionId,
+            ConsumptionSessionId,
+            InteractionId,
+            CorrelationId,
+            CopilotCapabilityImpl.CapabilityToEnumName(CopilotCapability),
+            CallerModuleInfo.Id(),
+            ConsumptionUsagePayload,
+            ConsumptionEntraPrincipalId,
+            ConsumptionEntraPrincipalDisplayName,
+            AgentTaskId,
+            Metadata,
+            Description,
+            IsFeatureTrial);
     end;
 
     procedure IsAgentUserAIConsumptionLogged(UniqueID: Text[1024]): Boolean
