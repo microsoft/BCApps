@@ -201,11 +201,19 @@ codeunit 6911 "Expense Per Diem Calculation"
     var
         PeriodStartTime, PeriodEndTime : DateTime;
         PeriodStartDate: Date;
+        FirstPeriod: Integer;
         DayAmount: Decimal;
     begin
         // Each 24-hour period belongs to the local calendar day, in the start time zone, where it starts.
         // When the clocks go back, two periods can start on the same local day, so the amounts of all periods are added.
-        PeriodStartTime := TripStartDateTime;
+        // A daylight saving time change moves the local start date of a period by at most one day,
+        // so the scan starts one period before the current date.
+        FirstPeriod := CurrentDate - ExpenseTripTimeZone.GetLocalDate(TripStartDateTime, StartTimeZone) - 1;
+        if FirstPeriod < 0 then
+            FirstPeriod := 0;
+        PeriodStartTime := TripStartDateTime + FirstPeriod * MillisecondsPerDay();
+        if (FirstPeriod > 0) and (PeriodStartTime >= TripEndDateTime) then
+            exit(0);
 
         repeat
             PeriodEndTime := PeriodStartTime + MillisecondsPerDay();

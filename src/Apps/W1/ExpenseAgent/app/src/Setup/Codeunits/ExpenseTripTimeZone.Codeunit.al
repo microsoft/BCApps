@@ -114,24 +114,6 @@ codeunit 7452 "Expense Trip Time Zone"
     end;
 
     /// <summary>
-    /// Formats a UTC date-time as local date and time in a time zone, followed by the time zone.
-    /// </summary>
-    procedure FormatLocalDateTime(UtcDateTime: DateTime; TimeZoneId: Text): Text
-    var
-        LocalDateTimeTxt: Label '%1 %2 (%3)', Locked = true, Comment = '%1 = Local date, %2 = Local time, %3 = Time zone ID';
-        UtcTxt: Label 'UTC', Locked = true;
-        DisplayTimeZone: Text;
-    begin
-        if UtcDateTime = 0DT then
-            exit('');
-
-        DisplayTimeZone := TimeZoneId;
-        if DisplayTimeZone = '' then
-            DisplayTimeZone := UtcTxt;
-        exit(StrSubstNo(LocalDateTimeTxt, GetLocalDate(UtcDateTime, TimeZoneId), GetLocalTime(UtcDateTime, TimeZoneId), DisplayTimeZone));
-    end;
-
-    /// <summary>
     /// Validates a time zone and replaces it with the matching time zone ID. A blank time zone is kept.
     /// </summary>
     procedure ValidateTimeZone(var TimeZoneId: Text[180])
