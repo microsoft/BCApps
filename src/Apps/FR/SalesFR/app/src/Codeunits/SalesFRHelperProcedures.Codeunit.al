@@ -15,6 +15,8 @@ codeunit 10807 "Sales FR Helper Procedures"
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
+    Permissions = tabledata "Sales Invoice Header" = m,
+                  tabledata "Sales Cr.Memo Header" = m;
 
     internal procedure TransferSalesFRFields()
     begin
@@ -43,7 +45,10 @@ codeunit 10807 "Sales FR Helper Procedures"
         DataTransfer.CopyFields();
 #else
         // Feature activation runs outside the install/upgrade scope required by DataTransfer.
+        // Unlike DataTransfer (UpdateAuditFields = false), Modify(false) updates SystemModifiedAt/By
+        // and raises global modify events (e.g. Change Log). This is expected; do not revert to DataTransfer.
         RecRef.Open(TableId);
+        RecRef.SetLoadFields(SourceFieldNo, TargetFieldNo);
         SourceFieldRef := RecRef.Field(SourceFieldNo);
         SourceFieldRef.SetFilter('<>%1', DefaultValue);
         TargetFieldRef := RecRef.Field(TargetFieldNo);
