@@ -8,6 +8,7 @@ namespace System.Test.AI;
 using System.AI.Troubleshooting;
 using System.AI.Workspace;
 using System.Security.AccessControl;
+using System.TestLibraries.AI;
 using System.TestLibraries.Security.AccessControl;
 
 codeunit 132691 "Troubleshooting Session Pages"
@@ -171,7 +172,7 @@ codeunit 132691 "Troubleshooting Session Pages"
     [Scope('OnPrem')]
     procedure CardFormatsSavedConversationInOrder()
     var
-        SessionCard: Page "Troubleshooting Session Card";
+        CopilotTestLibrary: Codeunit "Copilot Test Library";
         ReportJson: Text;
         Expected: TextBuilder;
         Apostrophe: Char;
@@ -212,7 +213,7 @@ codeunit 132691 "Troubleshooting Session Pages"
         Expected.AppendLine('Report limitations');
         Expected.AppendLine('Older questions were omitted.');
 
-        if SessionCard.FormatConversation(ReportJson) <> Expected.ToText() then
+        if CopilotTestLibrary.FormatTroubleshootingConversation(ReportJson) <> Expected.ToText() then
             Error('The saved conversation must show the decoded questions and answers in order.');
     end;
 
@@ -220,7 +221,7 @@ codeunit 132691 "Troubleshooting Session Pages"
     [Scope('OnPrem')]
     procedure CardShowsSourcesUnderTheirAnswers()
     var
-        SessionCard: Page "Troubleshooting Session Card";
+        CopilotTestLibrary: Codeunit "Copilot Test Library";
         ReportJson: Text;
         Expected: TextBuilder;
     begin
@@ -255,7 +256,7 @@ codeunit 132691 "Troubleshooting Session Pages"
         Expected.AppendLine('  Event ID: trail-event');
         Expected.AppendLine('Session Trail: ErrorMessage at 2026-12-14T08:32:00Z (session 42)');
 
-        if SessionCard.FormatConversation(ReportJson) <> Expected.ToText() then
+        if CopilotTestLibrary.FormatTroubleshootingConversation(ReportJson) <> Expected.ToText() then
             Error('The card must show each answer with its own references, omitting unavailable details.');
     end;
 
@@ -263,7 +264,7 @@ codeunit 132691 "Troubleshooting Session Pages"
     [Scope('OnPrem')]
     procedure CardKeepsAnswerWithUnreadableSources()
     var
-        SessionCard: Page "Troubleshooting Session Card";
+        CopilotTestLibrary: Codeunit "Copilot Test Library";
         ReportJson: Text;
         Expected: TextBuilder;
     begin
@@ -280,7 +281,7 @@ codeunit 132691 "Troubleshooting Session Pages"
         Expected.AppendLine('  Help page: https://example.com/help');
         Expected.AppendLine('Some source references could not be displayed. Download the report JSON to inspect them.');
 
-        if SessionCard.FormatConversation(ReportJson) <> Expected.ToText() then
+        if CopilotTestLibrary.FormatTroubleshootingConversation(ReportJson) <> Expected.ToText() then
             Error('An unreadable reference must not hide the answer or readable references.');
     end;
 
@@ -288,9 +289,9 @@ codeunit 132691 "Troubleshooting Session Pages"
     [Scope('OnPrem')]
     procedure CardExplainsUnreadableHistory()
     var
-        SessionCard: Page "Troubleshooting Session Card";
+        CopilotTestLibrary: Codeunit "Copilot Test Library";
     begin
-        if SessionCard.FormatConversation('{"history":[{"role":"assistant","text":null}]}') <>
+        if CopilotTestLibrary.FormatTroubleshootingConversation('{"history":[{"role":"assistant","text":null}]}') <>
            'The saved conversation could not be displayed. Download the report JSON to inspect it.'
         then
             Error('The card must explain when a saved conversation cannot be displayed.');

@@ -5,6 +5,7 @@
 namespace System.TestLibraries.AI;
 
 using System.AI;
+using System.AI.Troubleshooting;
 
 codeunit 132932 "Copilot Test Library"
 {
@@ -64,6 +65,13 @@ codeunit 132932 "Copilot Test Library"
         CopilotSettings.Get(Capability, PackageId);
         CopilotSettings.Status := Status;
         CopilotSettings.Modify();
+    end;
+
+    procedure FormatTroubleshootingConversation(ReportJson: Text): Text
+    var
+        SessionCard: Page "Troubleshooting Session Card";
+    begin
+        exit(SessionCard.FormatConversation(ReportJson));
     end;
 
 }
