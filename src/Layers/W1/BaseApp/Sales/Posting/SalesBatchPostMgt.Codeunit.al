@@ -179,6 +179,7 @@ codeunit 1371 "Sales Batch Post Mgt."
         CalcInvoiceDiscount: Boolean;
         ReplacePostingDate, ReplaceVATDate, ReplaceDocumentDate : Boolean;
         ManualReopen: Boolean;
+        UpdateDeferredInvoicePostingDate: Boolean;
         PostingDate, VATDate : Date;
         OriginalPostingDate: Date;
     begin
@@ -194,21 +195,28 @@ codeunit 1371 "Sales Batch Post Mgt."
 
         OriginalPostingDate := SalesHeader."Posting Date";
         SalesHeader.BatchConfirmUpdateDeferralDate(BatchConfirm, ReplacePostingDate, PostingDate, ReplaceVATDate, VATDate);
-        PerformManualReleaseOrReopenSalesHeader(SalesHeader, ManualReopen, ReplacePostingDate, PostingDate);
+        if SharedBatchJob and (BatchConfirm = BatchConfirm::Skip) and ReplacePostingDate and
+           (SalesHeader."Document Type" = SalesHeader."Document Type"::Invoice) and (OriginalPostingDate <> PostingDate)
+        then
+            UpdateDeferredInvoicePostingDate := SalesHeader.DeferralHeadersExist();
+
+        // The deferral confirmation can already have assigned the requested date to the first invoice.
+        PerformManualReleaseOrReopenSalesHeader(
+            SalesHeader, ManualReopen, ReplacePostingDate, (SalesHeader."Posting Date" <> PostingDate) or UpdateDeferredInvoicePostingDate);
         SalesHeader.BatchConfirmUpdatePostingDate(ReplacePostingDate, PostingDate, ReplaceVATDate, VATDate, ReplaceDocumentDate);
 
         // The batch job posts the persisted header after the batch parameters have been cleared.
         // Retain the schedules, but apply the requested invoice posting date and its exchange rate.
-        if SharedBatchJob and (BatchConfirm = BatchConfirm::Skip) and ReplacePostingDate and
-           (SalesHeader."Document Type" = SalesHeader."Document Type"::Invoice) and (OriginalPostingDate <> PostingDate)
-        then
-            if SalesHeader.DeferralHeadersExist() then begin
-                SalesHeader."Posting Date" := PostingDate;
-                if SalesHeader."Currency Code" <> '' then
-                    SalesHeader.Validate("Currency Code");
+        if UpdateDeferredInvoicePostingDate then begin
+            SalesHeader."Posting Date" := PostingDate;
+            if SalesHeader."Currency Code" <> '' then begin
+                SalesHeader.UpdateCurrencyFactor();
+                SalesHeader.UpdateSalesLinesByFieldNo(SalesHeader.FieldNo("Currency Factor"), false);
+                Commit();
             end;
+        end;
 
-        PerformManualReleaseOrReopenSalesHeader(SalesHeader, ManualReopen, ReplacePostingDate, PostingDate);
+        PerformManualReleaseOrReopenSalesHeader(SalesHeader, ManualReopen, ReplacePostingDate, SalesHeader."Posting Date" <> PostingDate);
         OnPrepareSalesHeaderOnAfterBatchConfirmUpdateDeferralDate(SalesHeader, BatchProcessingMgt);
 
         BatchProcessingMgt.GetBooleanParameter(SalesHeader.RecordId, Enum::"Batch Posting Parameter Type"::Ship, SalesHeader.Ship);
@@ -374,13 +382,13 @@ codeunit 1371 "Sales Batch Post Mgt."
         JobQueueEntry.Insert(true);
     end;
 
-    local procedure PerformManualReleaseOrReopenSalesHeader(var SalesHeader: Record "Sales Header"; var ManualReopen: Boolean; ReplacePostingDate: Boolean; PostingDate: Date)
+    local procedure PerformManualReleaseOrReopenSalesHeader(var SalesHeader: Record "Sales Header"; var ManualReopen: Boolean; ReplacePostingDate: Boolean; PostingDateChanged: Boolean)
     var
         ReleaseSalesDoc: Codeunit "Release Sales Document";
     begin
         if (not ReplacePostingDate) or (SalesHeader."Currency Code" = '') then
             exit;
-        if (SalesHeader."Posting Date" = PostingDate) and (not ManualReopen) then
+        if (not PostingDateChanged) and (not ManualReopen) then
             exit;
         if not SalesHeader.Invoice and not (SalesHeader."Document Type" in [SalesHeader."Document Type"::Invoice, SalesHeader."Document Type"::Order]) then
             exit;

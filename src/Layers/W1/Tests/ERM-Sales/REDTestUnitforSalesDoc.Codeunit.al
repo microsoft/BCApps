@@ -34,6 +34,7 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         PreparedPostingDateErr: Label 'Prepared posting date for invoice %1.', Comment = '%1 = Draft invoice number';
         ExchangeRatesMustDifferErr: Label 'The fixture must use different exchange rates.';
         PreparedCurrencyFactorErr: Label 'The prepared invoice must use the replacement posting date exchange rate.';
+        BatchPreparationErr: Label 'The shared batch job was not fully prepared. Last error: %1', Comment = '%1 = Last error text';
 
     [Test]
     [Scope('OnPrem')]
@@ -1124,6 +1125,7 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         PreparedPostingDates: array[2] of Date;
         PreparedCurrencyFactors: array[2] of Decimal;
         AmountToDefer: array[2] of Decimal;
+        BatchPreparationError: Text;
         ExpectedCurrencyFactor: Decimal;
         ExpectedAmountToDeferLCY: Decimal;
         Index: Integer;
@@ -1173,18 +1175,21 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         LibraryJobQueue.SetDoNotSkipProcessBatchInBackground(true);
 
         // [WHEN] Replace Posting Date and decline the deferral schedule update.
+        ClearLastError();
         RunBatchPostReport(
             NewPostingDate, OriginalPostingDate, false,
             SalesHeader[1]."No.", SalesHeader[2]."No.", Report::"Batch Post Sales Invoices");
+        BatchPreparationError := GetLastErrorText();
 
         // Verify that this is a single batch job, not two individual posting jobs.
         SalesHeader[1].Get(SalesHeader[1]."Document Type", SalesHeader[1]."No.");
-        JobQueueEntry.Get(SalesHeader[1]."Job Queue Entry ID");
-        JobQueueEntry.TestField("Object ID to Run", Codeunit::"Sales Post Batch via Job Queue");
+        Assert.IsTrue(JobQueueEntry.Get(SalesHeader[1]."Job Queue Entry ID"), StrSubstNo(BatchPreparationErr, BatchPreparationError));
+        Assert.AreEqual(Codeunit::"Sales Post Batch via Job Queue", JobQueueEntry."Object ID to Run", StrSubstNo(BatchPreparationErr, BatchPreparationError));
         for Index := 1 to ArrayLen(SalesHeader) do begin
             SalesHeader[Index].Get(SalesHeader[Index]."Document Type", SalesHeader[Index]."No.");
             SalesHeader[Index].TestField("Job Queue Entry ID", JobQueueEntry.ID);
             SalesHeader[Index].TestField("Job Queue Status", SalesHeader[Index]."Job Queue Status"::"Scheduled for Posting");
+            SalesHeader[Index].TestField(Status, SalesHeader[Index].Status::Released);
             PreparedPostingDates[Index] := SalesHeader[Index]."Posting Date";
             PreparedCurrencyFactors[Index] := SalesHeader[Index]."Currency Factor";
         end;
