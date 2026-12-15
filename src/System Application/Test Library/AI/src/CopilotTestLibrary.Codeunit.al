@@ -67,11 +67,14 @@ codeunit 132932 "Copilot Test Library"
         CopilotSettings.Modify();
     end;
 
+    /// <summary>Formats a saved troubleshooting report as readable conversation text.</summary>
+    /// <param name="ReportJson">The saved troubleshooting report in JSON format.</param>
+    /// <returns>The formatted conversation, or a message explaining why it could not be displayed.</returns>
     procedure FormatTroubleshootingConversation(ReportJson: Text): Text
     var
-        SessionCard: Page "Troubleshooting Session Card";
+        ReportFormatter: Codeunit "Troubleshooting Formatter";
     begin
-        exit(SessionCard.FormatConversation(ReportJson));
+        exit(ReportFormatter.FormatConversation(ReportJson));
     end;
 
 }
