@@ -1,12 +1,14 @@
+#if not CLEAN30
 namespace System.Integration;
 
-#if not CLEAN30
 using System;
-#endif
 using System.Utilities;
 
 codeunit 1299 "Web Request Helper"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Web Request Helper is being phased out. Use the native HttpClient, HttpRequestMessage and HttpResponseMessage data types for web requests, and codeunit Uri (System.Utilities) to validate and parse URLs.';
+    ObsoleteTag = '30.0';
 
     trigger OnRun()
     begin
@@ -16,20 +18,15 @@ codeunit 1299 "Web Request Helper"
         FileSchemeNotAllowedErr: Label 'The file scheme is not allowed.';
         InvalidEncodingErr: Label 'The text encoding is not specified or is not valid.';
         InvalidUriErr: Label 'The URI is not valid.';
-#if not CLEAN30
         NonSecureUriErr: Label 'The URI is not secure.';
-#endif
         RemoteServerErr: Label 'The remote server returned an error: (%1) %2.', Comment = '%1 = HTTP status code, for example 404; %2 = HTTP reason phrase, for example Not Found';
-#if not CLEAN30
         ConnectionErr: Label 'Connection to the remote service could not be established.\\';
         ProcessingWindowMsg: Label 'Please wait while the server is processing your request.\This may take several minutes.';
 #pragma warning disable AA0470
         ServiceURLTxt: Label '\\Service URL: %1.', Comment = 'Example: ServiceURL: http://www.contoso.com/';
 #pragma warning restore AA0470
         GlobalHttpWebResponseError: DotNet HttpWebResponse;
-#endif
 
-#if not CLEAN30
     [TryFunction]
     [Obsolete('Use the IsValidUri procedure in codeunit Uri (System.Utilities) instead.', '30.0')]
     procedure IsValidUri(Url: Text)
@@ -71,7 +68,6 @@ codeunit 1299 "Web Request Helper"
         if not Uri.IsHttpUrl() then
             Error(InvalidUriErr);
     end;
-#endif
 
     local procedure CheckValidUri(Url: Text)
     var
@@ -81,7 +77,6 @@ codeunit 1299 "Web Request Helper"
             Error(InvalidUriErr);
     end;
 
-#if not CLEAN30
     [TryFunction]
     [NonDebuggable]
     [Scope('OnPrem')]
@@ -136,7 +131,6 @@ codeunit 1299 "Web Request Helper"
 
         exit('');
     end;
-#endif
 
     local procedure GetHttpStatusErrorMessage(HttpResponseMessage: HttpResponseMessage): Text
     begin
@@ -233,7 +227,6 @@ codeunit 1299 "Web Request Helper"
         end;
     end;
 
-#if not CLEAN30
     [Obsolete('Use the IsValidUri, Init and GetHost procedures in codeunit Uri (System.Utilities) instead.', '30.0')]
     procedure GetHostNameFromUrl(Url: Text): Text
     var
@@ -243,7 +236,6 @@ codeunit 1299 "Web Request Helper"
         Uri.Init(Url);
         exit(Uri.GetHost());
     end;
-#endif
 
     procedure IsFailureStatusCode(TextStatusCode: Text): Boolean
     var
@@ -255,3 +247,5 @@ codeunit 1299 "Web Request Helper"
         exit(IntStatusCode > 399);
     end;
 }
+
+#endif
