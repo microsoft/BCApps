@@ -153,7 +153,7 @@ page 6989 Expenses
                 action("No Receipt")
                 {
                     ApplicationArea = Basic, Suite;
-                    Caption = 'No Receipt';
+                    Caption = 'Lost Receipt';
                     Image = Document;
                     Enabled = AllowNoReceipt and (Rec.Status = Rec.Status::Open) and (Rec."Expense Report No." = '');
                     Visible = AllowNoReceipt;
