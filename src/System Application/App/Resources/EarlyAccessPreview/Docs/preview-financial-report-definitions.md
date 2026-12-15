@@ -4,9 +4,7 @@
 
 While you edit a financial report row or column definition, you can preview it with real amounts from the general ledger. You don't have to create or open a financial report that uses it first.
 
-https://github.com/user-attachments/assets/a5ebe983-69aa-4698-a772-a86ed9f52f5d
-
-The video file is versioned next to this page: [preview-financial-report-definitions.mp4](../Video/preview-financial-report-definitions.mp4). GitHub offers repository video files as downloads, so the player above streams a copy of the same file.
+**Watch the video:** [preview-financial-report-definitions.mp4](../Video/preview-financial-report-definitions.mp4) (40 seconds). In Business Central, choose **Watch video** on the feature in the early access preview list to play it.
 
 ## Preview a row definition
 
