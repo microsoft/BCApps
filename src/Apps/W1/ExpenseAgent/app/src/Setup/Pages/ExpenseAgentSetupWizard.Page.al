@@ -601,20 +601,14 @@ page 6991 "Expense Agent Setup Wizard"
                             ConfigUpdated();
                         end;
                     }
-                    group(AntiCorruptionSection)
+                    field("Enable Anti-Corp. Statement"; Rec."Enable Anti-Corp. Statement")
                     {
-                        Caption = 'Display anti-corruption attestation';
-                        InstructionalText = 'Let users attest that expenses comply with anti-corruption rules.';
-                        field("Enable Anti-Corp. Statement"; Rec."Enable Anti-Corp. Statement")
-                        {
-                            ShowCaption = false;
-                            ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
+                        ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
 
-                            trigger OnValidate()
-                            begin
-                                ConfigUpdated();
-                            end;
-                        }
+                        trigger OnValidate()
+                        begin
+                            ConfigUpdated();
+                        end;
                     }
                 }
 
