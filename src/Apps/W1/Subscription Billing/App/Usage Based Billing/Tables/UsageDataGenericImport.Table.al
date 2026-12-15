@@ -320,7 +320,7 @@ table 8018 "Usage Data Generic Import"
         "Usage Data Import Entry No." := UsageDataImport."Entry No.";
     end;
 
-    local procedure InitRecord()
+    internal procedure InitRecord()
     begin
         if "Customer Name" <> '' then
             exit;

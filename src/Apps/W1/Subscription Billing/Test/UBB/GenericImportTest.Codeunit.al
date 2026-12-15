@@ -192,6 +192,93 @@ codeunit 139888 "Generic Import Test"
     end;
 
     [Test]
+    procedure ImportFillsBlankCustomerNameFromMatchingUsageDataCustomer()
+    var
+        FirstCustomerName: Text[100];
+        FirstSupplierReference: Text[80];
+        SecondCustomerName: Text[100];
+        SecondSupplierReference: Text[80];
+    begin
+        // [SCENARIO] Importing a line without a Customer Name fills the name of the usage data customer that matches the Customer ID of the file
+        Initialize();
+
+        // [GIVEN] Two usage data customers for the same supplier
+        CreateTwoUsageDataCustomers(FirstSupplierReference, FirstCustomerName, SecondSupplierReference, SecondCustomerName);
+
+        // [WHEN] A file with the Customer ID of the second usage data customer and a blank Customer Name is imported
+        ImportFileWithCustomer(SecondSupplierReference, '');
+
+        // [THEN] The imported line has the Customer ID of the file and the name of the second customer
+        VerifyImportedCustomer(SecondSupplierReference, SecondCustomerName);
+    end;
+
+    [Test]
+    procedure ImportKeepsBlankCustomerIdWhenCustomerNameMatchesUsageDataCustomer()
+    var
+        CustomerNameInFile: Text[250];
+        FirstCustomerName: Text[100];
+        FirstSupplierReference: Text[80];
+        SecondCustomerName: Text[100];
+        SecondSupplierReference: Text[80];
+    begin
+        // [SCENARIO] Importing a line without a Customer ID does not assign a usage data customer whose name starts with the Customer Name of the file
+        Initialize();
+
+        // [GIVEN] Two usage data customers for the same supplier
+        CreateTwoUsageDataCustomers(FirstSupplierReference, FirstCustomerName, SecondSupplierReference, SecondCustomerName);
+
+        // [WHEN] A file with a blank Customer ID and the beginning of the second customer's name is imported
+        CustomerNameInFile := GetBeginningOfName(SecondCustomerName);
+        ImportFileWithCustomer('', CustomerNameInFile);
+
+        // [THEN] Customer ID stays blank and Customer Name is the one of the file
+        VerifyImportedCustomer('', CustomerNameInFile);
+    end;
+
+    [Test]
+    procedure ImportKeepsCustomerIdWhenCustomerNameMatchesUsageDataCustomerWithoutSupplierReference()
+    var
+        CustomerIdInFile: Text[80];
+        CustomerNameInFile: Text[250];
+    begin
+        // [SCENARIO] Importing a line keeps the Customer ID of the file when the Customer Name matches a usage data customer without a Supplier Reference
+        Initialize();
+
+        // [GIVEN] A usage data customer without a Supplier Reference
+        CustomerNameInFile := GetBeginningOfName(CreateUsageDataCustomer(UsageDataSupplier."No.", ''));
+
+        // [WHEN] A file with a Customer ID and the beginning of that customer's name is imported
+        CustomerIdInFile := GetRandomSupplierReference();
+        ImportFileWithCustomer(CustomerIdInFile, CustomerNameInFile);
+
+        // [THEN] Customer ID and Customer Name are the ones of the file
+        VerifyImportedCustomer(CustomerIdInFile, CustomerNameInFile);
+    end;
+
+    [Test]
+    procedure ImportKeepsCustomerNameWhenCustomerIdMatchesUsageDataCustomer()
+    var
+        CustomerNameInFile: Text[250];
+        FirstCustomerName: Text[100];
+        FirstSupplierReference: Text[80];
+        SecondCustomerName: Text[100];
+        SecondSupplierReference: Text[80];
+    begin
+        // [SCENARIO] Importing a line with Customer ID and Customer Name does not combine the name of the file with the name of the matching usage data customer
+        Initialize();
+
+        // [GIVEN] Two usage data customers for the same supplier
+        CreateTwoUsageDataCustomers(FirstSupplierReference, FirstCustomerName, SecondSupplierReference, SecondCustomerName);
+
+        // [WHEN] A file with the Customer ID and the beginning of the name of the second customer is imported
+        CustomerNameInFile := GetBeginningOfName(SecondCustomerName);
+        ImportFileWithCustomer(SecondSupplierReference, CustomerNameInFile);
+
+        // [THEN] Customer ID and Customer Name are the ones of the file
+        VerifyImportedCustomer(SecondSupplierReference, CustomerNameInFile);
+    end;
+
+    [Test]
     procedure TestIfRelatedDataIsDeletedOnActionDeleteUsageDataBillingLines()
     begin
         Initialize();
@@ -320,6 +407,11 @@ codeunit 139888 "Generic Import Test"
         UsageDataGenericImport.Insert(false);
     end;
 
+    local procedure GetBeginningOfName(CustomerName: Text[100]): Text[250]
+    begin
+        exit(CopyStr(CustomerName, 1, 30));
+    end;
+
     local procedure GetRandomSupplierReference(): Text[80]
     var
         SupplierReference: Text[80];
@@ -337,6 +429,68 @@ codeunit 139888 "Generic Import Test"
             UsageDataBilling."Usage Data Import Entry No." := UsageDataImport."Entry No.";
             UsageDataBilling.Insert(true);
         end;
+    end;
+
+    local procedure ImportFileWithCustomer(CustomerId: Text[80]; CustomerName: Text[250])
+    var
+        DataExchDef: Record "Data Exch. Def";
+        OutStr: OutStream;
+    begin
+        CreateDataExchDefForCustomerColumns(DataExchDef);
+        UsageBasedBTestLibrary.CreateGenericImportSettings(GenericImportSettings, UsageDataSupplier."No.", false, false);
+        UsageBasedBTestLibrary.ConnectDataExchDefinitionToUsageDataGenericSettings(DataExchDef.Code, GenericImportSettings);
+        UsageBasedBTestLibrary.CreateUsageDataImport(UsageDataImport, UsageDataSupplier."No.");
+
+        UsageDataBlob.Init();
+        UsageDataBlob."Entry No." := 0;
+        UsageDataBlob."Usage Data Import Entry No." := UsageDataImport."Entry No.";
+        UsageDataBlob."Import Status" := Enum::"Processing Status"::Ok;
+        UsageDataBlob.Data.CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText('Customer ID;Customer Name;Product ID');
+        OutStr.WriteText();
+        OutStr.WriteText(StrSubstNo('%1;%2;%3', CustomerId, CustomerName, LibraryRandom.RandText(20)));
+        OutStr.WriteText();
+        UsageDataBlob.Insert(false);
+
+        UsageDataImport."Processing Step" := Enum::"Processing Step"::"Create Imported Lines";
+        UsageDataImport.Modify(false);
+        Codeunit.Run(Codeunit::"Import And Process Usage Data", UsageDataImport);
+    end;
+
+    local procedure CreateDataExchDefForCustomerColumns(var DataExchDef: Record "Data Exch. Def")
+    var
+        DataExchLineDef: Record "Data Exch. Line Def";
+        DataExchMapping: Record "Data Exch. Mapping";
+        RecRef: RecordRef;
+        ColumnSeparator: Option " ",Tab,Semicolon,Comma,Space,Custom;
+        FileEncoding: Option "MS-DOS","UTF-8","UTF-16",WINDOWS;
+        FileType: Option Xml,"Variable Text","Fixed Text",Json;
+    begin
+        RecRef.GetTable(UsageDataGenericImport);
+        UsageBasedBTestLibrary.CreateDataExchDefinition(DataExchDef, FileType::"Variable Text", Enum::"Data Exchange Definition Type"::"Generic Import", FileEncoding::"UTF-8", ColumnSeparator::Semicolon, '', 1);
+        UsageBasedBTestLibrary.CreateDataExchDefinitionLine(DataExchLineDef, DataExchDef.Code, RecRef);
+        UsageBasedBTestLibrary.CreateDataExchangeMapping(DataExchMapping, DataExchDef.Code, DataExchLineDef.Code, RecRef);
+        CreateDataExchTextColumn(DataExchLineDef, 1, UsageDataGenericImport.FieldNo("Customer ID"));
+        CreateDataExchTextColumn(DataExchLineDef, 2, UsageDataGenericImport.FieldNo("Customer Name"));
+        CreateDataExchTextColumn(DataExchLineDef, 3, UsageDataGenericImport.FieldNo("Product ID"));
+    end;
+
+    local procedure CreateDataExchTextColumn(DataExchLineDef: Record "Data Exch. Line Def"; ColumnNo: Integer; FieldNo: Integer)
+    var
+        DataExchColumnDef: Record "Data Exch. Column Def";
+        DataExchFieldMapping: Record "Data Exch. Field Mapping";
+    begin
+        DataExchColumnDef.InsertRecordForImport(DataExchLineDef."Data Exch. Def Code", DataExchLineDef.Code, ColumnNo, Format(ColumnNo), '', true, DataExchColumnDef."Data Type"::Text, '', '');
+        DataExchFieldMapping.InsertRec(DataExchLineDef."Data Exch. Def Code", DataExchLineDef.Code, Database::"Usage Data Generic Import", ColumnNo, FieldNo, true, 1);
+    end;
+
+    local procedure VerifyImportedCustomer(ExpectedCustomerId: Text[80]; ExpectedCustomerName: Text[250])
+    begin
+        UsageDataGenericImport.Reset();
+        UsageDataGenericImport.SetRange("Usage Data Import Entry No.", UsageDataImport."Entry No.");
+        UsageDataGenericImport.FindFirst();
+        UsageDataGenericImport.TestField("Customer ID", ExpectedCustomerId);
+        UsageDataGenericImport.TestField("Customer Name", ExpectedCustomerName);
     end;
 
     #endregion Procedures
