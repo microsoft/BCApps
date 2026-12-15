@@ -991,7 +991,7 @@ report 12115 "Calculate End Year Costs"
         ReversalItemLedgerEntry.SetRange("Entry Type", ReversalItemLedgerEntry."Entry Type"::Output);
         ReversalItemLedgerEntry.SetRange("Applies-to Entry", OutputItemLedgerEntry."Entry No.");
         ReversalItemLedgerEntry.SetRange(Positive, false);
-        ReversalItemLedgerEntry.SetRange("Posting Date", 0D, StartingDate - 1);
+        ReversalItemLedgerEntry.SetRange("Posting Date", 0D, GetPrevFiscalYearEndDate());
         ReversalItemLedgerEntry.CalcSums(Quantity);
         exit(OutputItemLedgerEntry.Quantity + ReversalItemLedgerEntry.Quantity);
     end;
