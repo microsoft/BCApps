@@ -1,4 +1,4 @@
-#if not CLEANSCHEMA27
+#if not CLEANSCHEMA30
 namespace Microsoft.Finance.GeneralLedger.Review;
 
 using Microsoft.Finance.GeneralLedger.Ledger;
@@ -6,13 +6,8 @@ using Microsoft.Finance.GeneralLedger.Ledger;
 table 22216 "G/L Entry Review Entry"
 {
     ObsoleteReason = 'Use "G/L Entry Review Log" instead.';
-#if not CLEAN27
-    ObsoleteState = Pending;
-    ObsoleteTag = '27.0';
-#else
     ObsoleteState = Removed;
     ObsoleteTag = '30.0';
-#endif
 
     fields
     {
