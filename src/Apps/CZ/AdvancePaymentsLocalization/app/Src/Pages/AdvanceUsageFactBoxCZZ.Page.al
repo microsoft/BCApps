@@ -184,7 +184,6 @@ page 31216 "Advance Usage FactBox CZZ"
         TotalAfterDeductionVisible := true;
         TotalAfterDeductionLCYVisible := false;
         AdvanceEntriesVisible := true;
-
         if IsJob then begin
             AmountToUseVisible := not JobInLCY;
             AmountToUseLCYVisible := JobInLCY;
@@ -380,18 +379,18 @@ page 31216 "Advance Usage FactBox CZZ"
 
     local procedure GetAmountUsed(): Decimal
     begin
-        TempAdvanceLetterApplicationCZZ.CalcSums(Amount);
-        if DocumentTotalAmount <= TempAdvanceLetterApplicationCZZ.Amount then
+        TempAdvanceLetterApplicationCZZ.CalcSums("Used Amount");
+        if DocumentTotalAmount <= TempAdvanceLetterApplicationCZZ."Used Amount" then
             exit(DocumentTotalAmount);
-        exit(TempAdvanceLetterApplicationCZZ.Amount);
+        exit(TempAdvanceLetterApplicationCZZ."Used Amount");
     end;
 
     local procedure GetAmountUsedLCY(): Decimal
     begin
-        TempAdvanceLetterApplicationCZZ.CalcSums("Amount (LCY)");
-        if DocumentTotalAmountLCY <= TempAdvanceLetterApplicationCZZ."Amount (LCY)" then
+        TempAdvanceLetterApplicationCZZ.CalcSums("Used Amount (LCY)");
+        if DocumentTotalAmountLCY <= TempAdvanceLetterApplicationCZZ."Used Amount (LCY)" then
             exit(DocumentTotalAmountLCY);
-        exit(TempAdvanceLetterApplicationCZZ."Amount (LCY)");
+        exit(TempAdvanceLetterApplicationCZZ."Used Amount (LCY)");
     end;
 
     local procedure GetTotalAfterDeduction(): Decimal
