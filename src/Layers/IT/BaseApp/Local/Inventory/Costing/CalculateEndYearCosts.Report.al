@@ -428,6 +428,7 @@ report 12115 "Calculate End Year Costs"
         EndYearInv: Decimal;
         LIFOCost: Decimal;
         ProdAmt: Decimal;
+        OutputQty: Decimal;
         StartDate: Date;
     begin
         EndYearInv := ItemCostHistory."End Year Inventory";
@@ -459,11 +460,16 @@ report 12115 "Calculate End Year Costs"
             ItemLedgEntry.SetAutoCalcFields("Cost Amount (Actual)", "Cost Amount (Expected)");
             if ItemLedgEntry.FindSet() then
                 repeat
-                    if ItemLedgEntry."Posting Date" < StartingDate then
-                        ProdAmt := ItemLedgEntry."Cost Amount (Actual)" + ItemLedgEntry."Cost Amount (Expected)"
-                    else
+                    if ItemLedgEntry."Posting Date" < StartingDate then begin
+                        OutputQty := GetNotReversedOutputQty(ItemLedgEntry);
+                        if OutputQty > 0 then begin
+                            ProdAmt := (ItemLedgEntry."Cost Amount (Actual)" + ItemLedgEntry."Cost Amount (Expected)") * OutputQty / ItemLedgEntry.Quantity;
+                            CalcCosts(true, EndYearInv, LIFOCost, OutputQty, ProdAmt);
+                        end;
+                    end else begin
                         ProdAmt := GetProdAmt(ItemLedgEntry, true);
-                    CalcCosts(true, EndYearInv, LIFOCost, ItemLedgEntry.Quantity, ProdAmt);
+                        CalcCosts(true, EndYearInv, LIFOCost, ItemLedgEntry.Quantity, ProdAmt);
+                    end;
                 until (EndYearInv <= 0) or (ItemLedgEntry.Next() = 0);
         end;
         if ItemCostHistory."End Year Inventory" <> 0 then
@@ -973,6 +979,21 @@ report 12115 "Calculate End Year Costs"
             if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 exit(StartingDate);
         exit(StartDate);
+    end;
+
+    local procedure GetNotReversedOutputQty(OutputItemLedgerEntry: Record "Item Ledger Entry"): Decimal
+    var
+        ReversalItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        if OutputItemLedgerEntry.Quantity <= 0 then
+            exit(0);
+        ReversalItemLedgerEntry.SetRange("Item No.", OutputItemLedgerEntry."Item No.");
+        ReversalItemLedgerEntry.SetRange("Entry Type", ReversalItemLedgerEntry."Entry Type"::Output);
+        ReversalItemLedgerEntry.SetRange("Applies-to Entry", OutputItemLedgerEntry."Entry No.");
+        ReversalItemLedgerEntry.SetRange(Positive, false);
+        ReversalItemLedgerEntry.SetRange("Posting Date", 0D, StartingDate - 1);
+        ReversalItemLedgerEntry.CalcSums(Quantity);
+        exit(OutputItemLedgerEntry.Quantity + ReversalItemLedgerEntry.Quantity);
     end;
 
     [Scope('OnPrem')]
