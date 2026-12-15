@@ -534,8 +534,9 @@ codeunit 144100 "ERM Fiscal LIFO"
         // [GIVEN] Production item without Item Cost History. In the previous year the stock went to zero, then 100 pcs were output from production order "A" by 10 LCY.
         CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::"Prod. Order");
         PostZeroStockInPreviousYear(Item."No.");
-        Item.Validate("Unit Cost", 10.0);
-        Item.Modify(true);
+        Item.Get(Item."No.");
+        Item."Unit Cost" := 10.0;
+        Item.Modify();
         CreateReleasedProdOrderAndPostOutput(Item."No.", 100, CalcDate('<-1Y>', WorkDate()), 10.0);
 
         // [GIVEN] 50 pcs output from production order "B" in the current year without component and routing costs.
