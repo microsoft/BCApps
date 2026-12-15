@@ -456,10 +456,11 @@ report 12115 "Calculate End Year Costs"
 
         if EndYearInv > 0 then begin
             SetItemLedgerEntryFilters(ItemLedgEntry, GetLIFOLedgerEntryStartDate(StartDate), ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Output);
+            ItemLedgEntry.SetAutoCalcFields("Cost Amount (Actual)", "Cost Amount (Expected)");
             if ItemLedgEntry.FindSet() then
                 repeat
                     if ItemLedgEntry."Posting Date" < StartingDate then
-                        ProdAmt := GetPostedCostAmt(ItemLedgEntry)
+                        ProdAmt := ItemLedgEntry."Cost Amount (Actual)" + ItemLedgEntry."Cost Amount (Expected)"
                     else
                         ProdAmt := GetProdAmt(ItemLedgEntry, true);
                     CalcCosts(true, EndYearInv, LIFOCost, ItemLedgEntry.Quantity, ProdAmt);
@@ -972,12 +973,6 @@ report 12115 "Calculate End Year Costs"
             if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 exit(StartingDate);
         exit(StartDate);
-    end;
-
-    local procedure GetPostedCostAmt(ItemLedgerEntry: Record "Item Ledger Entry"): Decimal
-    begin
-        ItemLedgerEntry.CalcFields("Cost Amount (Actual)", "Cost Amount (Expected)");
-        exit(ItemLedgerEntry."Cost Amount (Actual)" + ItemLedgerEntry."Cost Amount (Expected)");
     end;
 
     [Scope('OnPrem')]
