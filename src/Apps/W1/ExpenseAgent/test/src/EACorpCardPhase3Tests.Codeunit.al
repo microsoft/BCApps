@@ -1120,6 +1120,7 @@ codeunit 148353 EACorpCardPhase3Tests
     begin
         CorpCard.Init();
         CorpCard."Card Id" := CardId;
+        CorpCard."Masked Card No." := '0001';
         CorpCard.Insert(true);
     end;
 
@@ -1129,6 +1130,7 @@ codeunit 148353 EACorpCardPhase3Tests
         CorpCard."Card Id" := CardId;
         CorpCard."Provider Code" := ProviderCode;
         CorpCard."Expense User No." := ExpenseUserNo;
+        CorpCard."Masked Card No." := '0001';
         CorpCard.Insert(true);
     end;
 

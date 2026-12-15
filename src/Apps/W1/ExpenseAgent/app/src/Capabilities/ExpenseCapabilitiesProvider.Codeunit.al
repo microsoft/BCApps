@@ -34,14 +34,16 @@ codeunit 6906 "Expense Capabilities Provider"
                 exit(IsVATSpecificationsEnabled());
             Capability::AiAssistedPolicyEvaluation:
                 exit(IsAiAssistedPolicyEvaluationEnabled());
-            Capability::NoReceipt:
+            Capability::NoReceipt,
+            Capability::ReceiptCompliance:
                 exit(IsNoReceiptEnabled());
             Capability::ActivityLog,
             Capability::MileageRateSetup,
             Capability::ApprovalConversation,
             Capability::TravelRequest,
             Capability::CreditCardFeed,
-            Capability::CardReceiptReplace:
+            Capability::CardReceiptReplace,
+            Capability::ItemizationForPolicies:
                 exit(true);
         end;
         exit(false);
