@@ -112,6 +112,7 @@ page 9106 "Customer Ledger Entry FactBox"
     begin
         NoOfReminderFinEntries := 0;
         NoOfAppliedEntries := 0;
+        NoOfDetailedCustomerEntries := 0;
         DocumentHeading := '';
 
         exit(Rec.Find(Which));

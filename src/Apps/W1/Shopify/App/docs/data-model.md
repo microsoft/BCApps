@@ -14,9 +14,11 @@ The Shop table includes plan-based feature flags. The `"Advanced Shopify Plan"` 
 
 Shop Location maps Shopify fulfillment locations to BC warehouse locations. Each mapping includes a stock calculation enum that determines how to compute available stock for that pairing.
 
-Registered Store (`Shpfy Registered Store New`) holds the OAuth state for each connected shop, keyed by store URL (not Shop Code): the requested and actual scopes, plus expiring-token metadata (`Token Expires At`, `Refresh Token Expires At`, and `Last Migration Attempt` for migration throttling). The access and refresh tokens themselves are not table fields -- they are stored as `SecretText` in IsolatedStorage (module scope), keyed by the record's SystemId (the refresh token via `SetEncrypted`). This is a per-app+store credential, so multiple BC companies connected to the same shop each keep their own copy. See business-logic.md for the token lifecycle.
+Registered Store (`Shpfy Registered Store New`) is per company, keyed by store URL (not Shop Code), and holds the requested and actual scopes from when the company requested access. Whether the company may use the shared token is recorded separately, as an `AccessRequested(<store>)` entry in company-scoped IsolatedStorage written only by Request Access (or by the upgrade, for companies that already had their own token). Being app-private, it cannot be created by writing a registration row directly.
 
-*Updated: 2026-07-11 -- Expiring offline access token metadata (slice 637954)*
+Store Authentication (`Shpfy Store Authentication`, `DataPerCompany = false`) holds the token state for each store, shared by all companies connected to it: the actual scopes, expiring-token metadata (`Token Expires At`, `Refresh Token Expires At`, and `Last Migration Attempt` / `Last Force Refresh At` for throttling), and a `Token Generation` that changes whenever the token is replaced. Shopify keeps only one active offline token per app and store, so per-company copies would revoke each other whenever one company requested access. The access and refresh tokens themselves are not table fields -- they are stored as `SecretText` in IsolatedStorage (module scope), keyed by the record's SystemId. The token fields on Registered Store are legacy and only read by the upgrade that seeds Store Authentication from the most recently issued per-company token. See business-logic.md for the token lifecycle.
+
+*Updated: 2026-12-07 -- Token shared by all companies connected to a store (work item 661521)*
 
 ```mermaid
 erDiagram
@@ -24,7 +26,8 @@ erDiagram
     SHOP ||--o{ SHOP_LOCATION : maps
     SHOP ||--o{ PRODUCT : contains
     SHOP ||--o{ ORDER_HEADER : contains
-    SHOP ||..|| REGISTERED_STORE : "OAuth tokens (by URL)"
+    SHOP ||..|| REGISTERED_STORE : "access request (by URL)"
+    REGISTERED_STORE }o..|| STORE_AUTHENTICATION : "shared token (by URL)"
 ```
 
 The Shop's `GetEmptySyncTime()` returns `2004-01-01` as a sentinel for "never synced" -- not `0DT`. This date is far enough in the past to import all data on first sync but avoids edge cases with zero-date handling in AL. The `SetLastSyncTime()` method stores `CurrentDateTime` after a successful sync. When the next sync runs, it passes this timestamp to Shopify's `updated_at` filter to fetch only changed records.

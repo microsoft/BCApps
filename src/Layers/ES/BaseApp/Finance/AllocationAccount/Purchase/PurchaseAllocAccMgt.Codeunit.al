@@ -31,20 +31,39 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
     var
         PurchaseLine: Record "Purchase Line";
         AllocationAccount: Record "Allocation Account";
+        AllocAccountDistribution: Record "Alloc. Account Distribution";
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
     begin
+        IsInheritFromParent := false;
         PurchaseLine.ReadIsolation := IsolationLevel::ReadCommitted;
         PurchaseLine.SetAutoCalcFields("Alloc. Acc. Modified by User");
         PurchaseLine.GetBySystemId(ParentSystemId);
-        AmountToAllocate := PurchaseLine."Line Amount";
+        if ((PurchaseLine.Type = PurchaseLine.Type::"Allocation Account") and
+            PurchaseLine.GetPurchHeader()."Prices Including VAT") or
+           (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT")
+        then
+            AmountToAllocate := PurchaseLine.CalcLineAmount()
+        else
+            AmountToAllocate := PurchaseLine.GetLineAmountExclVAT();
+
+        GetAllocationAccount(PurchaseLine, AllocationAccount);
+        if (PurchaseLine.Type = PurchaseLine.Type::"G/L Account") and
+           PurchaseLine.GetPurchHeader()."Prices Including VAT" and
+           (AllocationAccount."Document Lines Split" = AllocationAccount."Document Lines Split"::"Split Amount")
+        then begin
+            AllocAccountDistribution.SetRange("Allocation Account No.", AllocationAccount."No.");
+            AllocAccountDistribution.SetRange("Destination Account Type", AllocAccountDistribution."Destination Account Type"::"Inherit from Parent");
+            IsInheritFromParent := not AllocAccountDistribution.IsEmpty();
+            if not IsInheritFromParent then
+                AmountToAllocate := PurchaseLine."Line Amount";
+        end;
 
         PostingDate := PurchaseLine.GetPurchHeader()."Posting Date";
 
         if PurchaseLine."Alloc. Acc. Modified by User" then
             LoadManualAllocationLines(PurchaseLine, AllocationLine)
         else begin
-            GetAllocationAccount(PurchaseLine, AllocationAccount);
-            AllocationAccountMgt.GenerateAllocationLines(AllocationAccount, AllocationLine, PurchaseLine."Line Amount", PostingDate, PurchaseLine."Dimension Set ID", PurchaseLine."Currency Code");
+            AllocationAccountMgt.GenerateAllocationLines(AllocationAccount, AllocationLine, AmountToAllocate, PostingDate, PurchaseLine."Dimension Set ID", PurchaseLine."Currency Code");
             AllocationAccountMgt.SplitQuantitiesIfNeeded(PurchaseLine.Quantity, AllocationLine, AllocationAccount);
             ReplaceInheritFromParent(AllocationLine, PurchaseLine);
         end;
@@ -401,7 +420,9 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
 
         PurchaseLine."VAT Difference" := AllocationLine.Percentage * AllocationPurchaseLine."VAT Difference" / 100;
         PurchaseLine."Deferral Code" := AllocationPurchaseLine."Deferral Code";
-        if PurchaseLine.GetPurchHeader()."Prices Including VAT" then begin
+        if PurchaseLine.GetPurchHeader()."Prices Including VAT" or
+           (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT")
+        then begin
             BindSubscription(AllocAccHandleDocPost);
             PurchaseLine.UpdateVATAmounts();
             UnbindSubscription(AllocAccHandleDocPost);
@@ -577,8 +598,12 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
                 PurchaseLine."Line Amount" := GetAmount(PurchaseLine, AllocationLine.Amount);
                 PurchaseLine.Amount := PurchaseLine."Line Amount";
             end else begin
-                AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
-                PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, AmountRoundingPrecision));
+                if PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT" then
+                    PurchaseLine.Validate("Direct Unit Cost", GetUnitPrice(PurchaseLine, AllocationLine.Amount))
+                else begin
+                    AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
+                    PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, AmountRoundingPrecision));
+                end;
                 PurchaseLine."Line Amount" := AllocationLine.Amount;
                 PurchaseLine.Amount := AllocationLine.Amount;
                 PurchaseLine."Line Discount Amount" := 0;
@@ -595,7 +620,9 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         AmountRoundingPrecision: Decimal;
         Amount: Decimal;
     begin
-        if PurchaseLine.GetPurchHeader()."Prices Including VAT" then
+        if PurchaseLine.GetPurchHeader()."Prices Including VAT" and
+           (PurchaseLine."VAT Calculation Type" <> PurchaseLine."VAT Calculation Type"::"Full VAT")
+        then
             AllocationLineAmount += AllocationLineAmount * PurchaseLine."VAT %" / 100;
 
         AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
@@ -610,7 +637,12 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
         AmountRoundingPrecision: Decimal;
     begin
-        if PurchaseLine.GetPurchHeader()."Prices Including VAT" then begin
+        if PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT" then
+            exit(Round(AllocationLineAmount / PurchaseLine.Quantity, AllocationAccountMgt.GetCurrencyUnitAmountPrecision(PurchaseLine."Currency Code")));
+
+        if PurchaseLine.GetPurchHeader()."Prices Including VAT" and
+           (PurchaseLine."VAT Calculation Type" <> PurchaseLine."VAT Calculation Type"::"Full VAT")
+        then begin
             AllocationLineAmount += AllocationLineAmount * PurchaseLine."VAT %" / 100;
             AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
             exit(Round(AllocationLineAmount / PurchaseLine.Quantity, AmountRoundingPrecision));
