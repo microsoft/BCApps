@@ -3467,7 +3467,7 @@
         EmployeeBankAccount.Validate("Bank Account Type", EmployeeBankAccount."Bank Account Type"::Savings);
         EmployeeBankAccount.Validate("Use for Electronic Payments", true);
         EmployeeBankAccount.Modify(true);
-        Employee.Find();
+        Employee.Get(Employee."No.");
         Assert.AreNotEqual(EmployeeBankAccount.Code, Employee."Preferred Bank Account Code", 'B2 must not be the preferred bank account.');
 
         // [GIVEN] Exported electronic payment to "E" with "Recipient Bank Account Code" = "B2"
