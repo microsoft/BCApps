@@ -1838,12 +1838,12 @@ codeunit 137088 "SCM Order Planning - III"
     procedure OrderPlanningDetailRejectsExhaustedLineNumbers()
     var
         RequisitionLine: Record "Requisition Line";
-        UnplannedDemand: Record "Unplanned Demand" temporary;
+        TempUnplannedDemand: Record "Unplanned Demand" temporary;
     begin
         // [SCENARIO 659694] Reject the first unsafe increment before validating the demand.
         Initialize();
         RequisitionLine."Line No." := 2147473648;
-        asserterror RequisitionLine.TransferFromUnplannedDemand(UnplannedDemand);
+        asserterror RequisitionLine.TransferFromUnplannedDemand(TempUnplannedDemand);
         Assert.ExpectedError(OrderPlanningLineNoErr);
     end;
 
