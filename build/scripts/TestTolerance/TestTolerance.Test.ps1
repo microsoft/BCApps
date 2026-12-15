@@ -330,10 +330,6 @@ Describe "TestTolerance" {
     }
 
     Context "Receive-UnstableTestsArtifact" {
-        BeforeEach {
-            Mock -ModuleName EnlistmentHelperFunctions Start-Sleep {}
-        }
-
         It "returns null on unsupported branch" {
             Receive-UnstableTestsArtifact -Branch 'feature/foo' -OutputDirectory $script:tempRoot | Should -BeNullOrEmpty
         }
@@ -363,8 +359,7 @@ Describe "TestTolerance" {
                 $env:GITHUB_REPOSITORY = 'owner/repo'
                 Mock -ModuleName TestTolerance Invoke-RestMethod { throw 'simulated API failure' }
                 { Receive-UnstableTestsArtifact -Branch 'main' -OutputDirectory $script:tempRoot } | Should -Throw
-                Should -Invoke -ModuleName TestTolerance Invoke-RestMethod -Times 3 -Exactly
-                Should -Invoke -ModuleName EnlistmentHelperFunctions Start-Sleep -Times 2 -Exactly
+                Should -Invoke -ModuleName TestTolerance Invoke-RestMethod -Times 1 -Exactly
             }
             finally {
                 $env:GH_TOKEN = $savedGhToken
@@ -382,7 +377,6 @@ Describe "TestTolerance" {
                 Mock -ModuleName TestTolerance Invoke-RestMethod { $Response }.GetNewClosure()
                 Receive-UnstableTestsArtifact -Branch 'main' -OutputDirectory $TestDrive | Should -BeNullOrEmpty
                 Should -Invoke -ModuleName TestTolerance Invoke-RestMethod -Times 1 -Exactly
-                Should -Invoke -ModuleName EnlistmentHelperFunctions Start-Sleep -Times 0 -Exactly
             }
             finally {
                 $env:GH_TOKEN = $savedGhToken
@@ -409,33 +403,23 @@ Describe "TestTolerance" {
 
                 { Receive-UnstableTestsArtifact -Branch 'main' -OutputDirectory $TestDrive } |
                     Should -Throw $Message
-                $expectedDownloads = if ($Stage -eq 'download') { 3 } else { 1 }
-                Should -Invoke -ModuleName TestTolerance Invoke-WebRequest -Times $expectedDownloads -Exactly
+                Should -Invoke -ModuleName TestTolerance Invoke-WebRequest -Times 1 -Exactly
             }
             finally {
                 $env:GH_TOKEN = $savedGhToken
             }
         }
 
-        It "recovers when the artifact <Stage> succeeds on a later attempt" -ForEach @(
-            @{ Stage = 'lookup'; ExpectedLookups = 3; ExpectedDownloads = 1 },
-            @{ Stage = 'download'; ExpectedLookups = 1; ExpectedDownloads = 3 }
-        ) {
+        It "enables native retries for both requests and returns the extracted artifact" {
             $savedGhToken = $env:GH_TOKEN
             $savedRepo = $env:GITHUB_REPOSITORY
             try {
                 $env:GH_TOKEN = 'fake-token'
                 $env:GITHUB_REPOSITORY = 'owner/repo'
-                $attempts = @{ Lookup = 0; Download = 0 }
                 Mock -ModuleName TestTolerance Invoke-RestMethod {
-                    $attempts.Lookup++
-                    if ($Stage -eq 'lookup' -and $attempts.Lookup -lt 3) { throw 'transient lookup failure' }
                     @{ total_count = 1; artifacts = @(@{ id = 1; expired = $false }) }
-                }.GetNewClosure()
-                Mock -ModuleName TestTolerance Invoke-WebRequest {
-                    $attempts.Download++
-                    if ($Stage -eq 'download' -and $attempts.Download -lt 3) { throw 'transient download failure' }
-                }.GetNewClosure()
+                }
+                Mock -ModuleName TestTolerance Invoke-WebRequest {}
                 Mock -ModuleName TestTolerance Expand-Archive {
                     param($DestinationPath)
                     '{"tests":[]}' | Set-Content (Join-Path $DestinationPath 'unstable-tests.json')
@@ -445,9 +429,12 @@ Describe "TestTolerance" {
 
                 $path | Should -Be (Join-Path $TestDrive 'unstable-tests.json')
                 Get-Content -Raw $path | ConvertFrom-Json | Should -Not -BeNullOrEmpty
-                Should -Invoke -ModuleName TestTolerance Invoke-RestMethod -Times $ExpectedLookups -Exactly
-                Should -Invoke -ModuleName TestTolerance Invoke-WebRequest -Times $ExpectedDownloads -Exactly
-                Should -Invoke -ModuleName EnlistmentHelperFunctions Start-Sleep -Times 2 -Exactly
+                Should -Invoke -ModuleName TestTolerance Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                    $MaximumRetryCount -gt 0 -and $RetryIntervalSec -gt 0
+                }
+                Should -Invoke -ModuleName TestTolerance Invoke-WebRequest -Times 1 -Exactly -ParameterFilter {
+                    $MaximumRetryCount -gt 0 -and $RetryIntervalSec -gt 0
+                }
             }
             finally {
                 $env:GH_TOKEN = $savedGhToken

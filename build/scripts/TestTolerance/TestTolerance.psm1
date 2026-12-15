@@ -22,8 +22,6 @@
 
 Set-StrictMode -Version 2.0
 
-Import-Module (Join-Path $PSScriptRoot '..\EnlistmentHelperFunctions.psm1') -DisableNameChecking
-
 <#
 .Synopsis
     Resolves the tolerance branch for the current build context.
@@ -595,6 +593,8 @@ function Test-ShouldTolerateFailures {
     Uses the GitHub REST API to find the most recent artifact named 'unstable-tests-<branch>'
     in the current repository, downloads it, and extracts the JSON file to a local directory.
     Returns the path to the extracted unstable-tests.json when it is found.
+    Lookup and download use native HTTP retries: two retries, 60 seconds apart, honoring Retry-After
+    for HTTP 429 responses.
 
     Returns $null when the artifact is confirmed absent: an unsupported branch, no token, no matching
     artifact, or an expired one. Throws when the artifact exists but cannot be retrieved (API/network
@@ -642,10 +642,8 @@ function Receive-UnstableTestsArtifact {
 
     try {
         Write-Host "Looking up unstable tests artifact '$artifactName' ..."
-        $response = Invoke-CommandWithRetry -ScriptBlock {
-            Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/actions/artifacts?name=$([uri]::EscapeDataString($artifactName))&per_page=1" `
-                -Headers $headers -ErrorAction Stop
-        }
+        $response = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/actions/artifacts?name=$([uri]::EscapeDataString($artifactName))&per_page=1" `
+            -Headers $headers -MaximumRetryCount 2 -RetryIntervalSec 60 -ErrorAction Stop
 
         if ($response.total_count -eq 0 -or $response.artifacts.Count -eq 0) {
             Write-Host "No unstable tests artifact found for branch '$Branch'."
@@ -665,11 +663,9 @@ function Receive-UnstableTestsArtifact {
         }
 
         $zipPath = Join-Path -Path $OutputDirectory -ChildPath 'unstable-tests.zip'
-        Invoke-CommandWithRetry -ScriptBlock {
-            Invoke-WebRequest -Uri "https://api.github.com/repos/$repo/actions/artifacts/$($artifact.id)/zip" `
-                -Headers $headers `
-                -OutFile $zipPath -ErrorAction Stop
-        } | Out-Null
+        Invoke-WebRequest -Uri "https://api.github.com/repos/$repo/actions/artifacts/$($artifact.id)/zip" `
+            -Headers $headers `
+            -OutFile $zipPath -MaximumRetryCount 2 -RetryIntervalSec 60 -ErrorAction Stop | Out-Null
 
         Expand-Archive -Path $zipPath -DestinationPath $OutputDirectory -Force -ErrorAction Stop
         Remove-Item -Path $zipPath -Force -ErrorAction SilentlyContinue
