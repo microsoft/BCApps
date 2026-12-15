@@ -402,6 +402,7 @@ codeunit 148239 "Banking FI Flow Tests"
         Initialize();
 
         // [GIVEN] Posted invoice "I" for vendor "V" with a short name is suggested for bank payment.
+        ConfigureDomesticExportCompanyName();
         CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
         Vendor.Name := 'Domestic Vendor less than 30';
         Vendor.Modify(true);
@@ -416,6 +417,7 @@ codeunit 148239 "Banking FI Flow Tests"
         // [THEN] The complete short name survives in the transaction and the payment is transferred.
         FileName := ExportPayment.GetFileName();
         VerifyShortVendorPayload(FileName, Vendor.Name, 21, 30, 300);
+        VerifyDomesticCompanyNameInHeader(FileName);
         VerifyExportedPayment(Payment);
         Erase(FileName);
         ReleaseSubscriptions();
@@ -1419,6 +1421,80 @@ codeunit 148239 "Banking FI Flow Tests"
         ReleaseSubscriptions();
     end;
 
+    [Test]
+    procedure DomesticExportPreservesLegacyLongVendorName()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        Payment: Record "Ref. Payment - Exported FI";
+        ExportPayment: Report "Export Ref. Payment -  LMP FI";
+        FileName: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original long vendor name is retained by posting/suggestion and truncated to 30 characters in LMP.
+        Initialize();
+
+        // [GIVEN] Posted invoice "I" for vendor "V" with the original long name is locally suggested.
+        ConfigureDomesticExportCompanyName();
+        CreateExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        Vendor.Validate(Name, 'Domestic Vendor name longer than 30');
+        Vendor.Modify(true);
+        CreateSuggestedExportPayment(Payment, BankAccount, Vendor, VendorBankAccount);
+        Assert.AreEqual(Vendor.Name, Payment."Description 2", 'Real suggestion must retain the full name until the file-format boundary.');
+        BankAccount.SetRecFilter();
+        ExportPayment.SetTableView(BankAccount);
+        ExportPayment.InitializeRequest(true);
+
+        // [WHEN] The real LMP report exports the payment selected from "I".
+        ExportPayment.RunModal();
+
+        // [THEN] The name slot is truncated, the company appears in the header and the real payment is transferred.
+        FileName := ExportPayment.GetFileName();
+        VerifyLongVendorPayload(FileName, Vendor.Name, 21, 30, 300);
+        VerifyDomesticCompanyNameInHeader(FileName);
+        VerifyExportedPayment(Payment);
+        Erase(FileName);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
+    [Test]
+    procedure ForeignExportPreservesLegacyLongVendorName()
+    var
+        BankAccount: Record "Bank Account";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        Payment: Record "Ref. Payment - Exported FI";
+        ExportPayment: Report "Export Ref. Payment -  LUM FI";
+        FileName: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The original long vendor name is retained by posting/suggestion and truncated to 35 characters in LUM.
+        Initialize();
+
+        // [GIVEN] Posted foreign invoice "I" for vendor "V" with the original long name is locally suggested.
+        CreateForeignExportSetup(BankAccount, Vendor, VendorBankAccount, true);
+        Vendor.Validate(Name, 'Vendor with Name longer than 35 characters');
+        Vendor.Modify(true);
+        CreateSuggestedExportPayment(Payment, BankAccount, Vendor, VendorBankAccount);
+        Assert.AreEqual(Vendor.Name, Payment."Description 2", 'Real suggestion must retain the full name until the file-format boundary.');
+        BankAccount.SetRecFilter();
+        ExportPayment.SetTableView(BankAccount);
+        ExportPayment.InitializeRequest(true);
+
+        // [WHEN] The real LUM report exports the payment selected from "I".
+        ExportPayment.RunModal();
+
+        // [THEN] The actual beneficiary-name slot is truncated and the payment is transferred.
+        FileName := ExportPayment.GetFileName();
+        VerifyLongVendorPayload(FileName, Vendor.Name, 7, 35, 600);
+        VerifyForeignExportedPayment(Payment);
+        Erase(FileName);
+        LibraryVariableStorage.AssertEmpty();
+        ReleaseSubscriptions();
+    end;
+
     local procedure Initialize()
     var
         ImportedPayment: Record "Ref. Payment - Imported FI";
@@ -1936,6 +2012,15 @@ codeunit 148239 "Banking FI Flow Tests"
         JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
         JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
         Assert.IsTrue(JournalLine.IsEmpty(), 'An unmatched reference must not create a receipt.');
+    end;
+
+    local procedure ConfigureDomesticExportCompanyName()
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        CompanyInformation.Get();
+        CompanyInformation.Validate(Name, 'FI BANKING EXPORT COMPANY');
+        CompanyInformation.Modify(true);
     end;
 
     local procedure CreateExportSetup(var BankAccount: Record "Bank Account"; var Vendor: Record Vendor; var VendorBankAccount: Record "Vendor Bank Account"; AllowCombination: Boolean)
@@ -2627,6 +2712,42 @@ codeunit 148239 "Banking FI Flow Tests"
         Assert.AreEqual('00001', CopyStr(FileLine, 27, 5), 'Only one unsent foreign payment must be counted.');
         Assert.AreEqual('000000000100000', CopyStr(FileLine, 37, 15), 'The footer must total only the exported amount in cents.');
         Assert.IsTrue(PaymentFile.Read(FileLine) = 0, 'Domestic, non-foreign SEPA and previously sent rows must not create transactions.');
+        PaymentFile.Close();
+    end;
+
+    local procedure VerifyDomesticCompanyNameInHeader(FileName: Text)
+    var
+        CompanyInformation: Record "Company Information";
+        PaymentFile: File;
+        FileLine: Text;
+    begin
+        CompanyInformation.Get();
+        PaymentFile.TextMode := true;
+        PaymentFile.Open(FileName);
+        Assert.IsTrue(PaymentFile.Read(FileLine) > 0, 'The LMP header must exist.');
+        Assert.AreEqual(300, StrLen(FileLine), 'The LMP header must retain its fixed record length.');
+        Assert.IsTrue(StrPos(FileLine, CompanyInformation.Name) > 0, 'The LMP header must contain the original company name.');
+        PaymentFile.Close();
+    end;
+
+    local procedure VerifyLongVendorPayload(FileName: Text; VendorName: Text; NamePosition: Integer; NameLength: Integer; LineLength: Integer)
+    var
+        PaymentFile: File;
+        FileLine: Text;
+    begin
+        Assert.IsTrue(StrLen(VendorName) > NameLength, 'The original long name must exceed the file-format name capacity.');
+        PaymentFile.TextMode := true;
+        PaymentFile.Open(FileName);
+        Assert.IsTrue(PaymentFile.Read(FileLine) > 0, 'The payment file header must exist.');
+        Assert.AreEqual(LineLength, StrLen(FileLine), 'The header must retain its fixed record length.');
+        Assert.IsTrue(PaymentFile.Read(FileLine) > 0, 'The payment transaction must exist.');
+        Assert.AreEqual(LineLength, StrLen(FileLine), 'The transaction must retain its fixed record length.');
+        Assert.AreEqual(
+            CopyStr(VendorName, 1, NameLength), CopyStr(FileLine, NamePosition, NameLength),
+            'The beneficiary-name slot must contain exactly the original name truncated to the file-format capacity.');
+        Assert.IsTrue(PaymentFile.Read(FileLine) > 0, 'The payment file footer must exist.');
+        Assert.AreEqual(LineLength, StrLen(FileLine), 'The footer must retain its fixed record length.');
+        Assert.AreEqual(0, PaymentFile.Read(FileLine), 'The file must contain only one suggested payment.');
         PaymentFile.Close();
     end;
 
