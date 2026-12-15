@@ -12,6 +12,7 @@ using Microsoft.Inventory.Transfer;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using Microsoft.QualityManagement.Configuration.GenerationRule;
+using Microsoft.QualityManagement.Configuration.SourceConfiguration;
 using Microsoft.QualityManagement.Configuration.Template;
 using Microsoft.QualityManagement.Document;
 using Microsoft.QualityManagement.Setup;
@@ -38,6 +39,8 @@ codeunit 139958 "Qlty. Tests - Receiving Integ."
         QltyInspectionUtility: Codeunit "Qlty. Inspection Utility";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
+        WhseReceiptToTransferConfigTok: Label 'WRTOTRANSFER', Locked = true;
+        ChangedDescriptionTxt: Label 'Changed by the company', Locked = true;
 
     [Test]
     procedure AttemptCreateInspectionWithPurchaseLineAndTracking_LotTracked()
@@ -2137,6 +2140,74 @@ codeunit 139958 "Qlty. Tests - Receiving Integ."
             end;
         until QltyInspectionHeader.Next() = 0;
         LibraryAssert.IsTrue(InspectedLotNos.Contains(FirstLotNo) and InspectedLotNos.Contains(SecondLotNo), 'Each received lot should have its own inspection.');
+    end;
+
+    [Test]
+    procedure EnsureWhseReceiptToTransferConfig_CreatesMissingConfig()
+    var
+        QltyInspectSourceConfig: Record "Qlty. Inspect. Source Config.";
+        QltyInspectSrcFldConf: Record "Qlty. Inspect. Src. Fld. Conf.";
+        TempTransferLine: Record "Transfer Line" temporary;
+        TempWarehouseReceiptLine: Record "Warehouse Receipt Line" temporary;
+    begin
+        // [SCENARIO 9977] A company without the warehouse receipt to transfer line source configuration gets it with its field mappings, as the upgrade does
+
+        // [GIVEN] Quality management setup without the WRTOTRANSFER source configuration
+        Initialize();
+        QltyInspectionUtility.EnsureSetupExists();
+        if QltyInspectSourceConfig.Get(WhseReceiptToTransferConfigTok) then
+            QltyInspectSourceConfig.Delete(true);
+
+        // [WHEN] The configuration is ensured
+        QltyInspectionUtility.EnsureWhseReceiptToTransferConfigExists();
+
+        // [THEN] The configuration maps warehouse receipt lines of transfers to transfer lines
+        QltyInspectSourceConfig.Get(WhseReceiptToTransferConfigTok);
+        LibraryAssert.AreEqual(Database::"Warehouse Receipt Line", QltyInspectSourceConfig."From Table No.", 'The configuration should start from warehouse receipt lines.');
+        LibraryAssert.AreEqual(Database::"Transfer Line", QltyInspectSourceConfig."To Table No.", 'The configuration should lead to transfer lines.');
+        LibraryAssert.AreEqual('WHERE(Source Type=CONST(5741))', QltyInspectSourceConfig."From Table Filter", 'The configuration should only read receipt lines of transfers.');
+
+        // [THEN] The source document and line fields are mapped
+        QltyInspectSrcFldConf.SetRange(Code, QltyInspectSourceConfig.Code);
+        LibraryAssert.AreEqual(2, QltyInspectSrcFldConf.Count(), 'The configuration should have two field mappings.');
+        QltyInspectSrcFldConf.SetRange("From Field No.", TempWarehouseReceiptLine.FieldNo("Source No."));
+        QltyInspectSrcFldConf.SetRange("To Field No.", TempTransferLine.FieldNo("Document No."));
+        LibraryAssert.RecordIsNotEmpty(QltyInspectSrcFldConf);
+        QltyInspectSrcFldConf.SetRange("From Field No.", TempWarehouseReceiptLine.FieldNo("Source Line No."));
+        QltyInspectSrcFldConf.SetRange("To Field No.", TempTransferLine.FieldNo("Line No."));
+        LibraryAssert.RecordIsNotEmpty(QltyInspectSrcFldConf);
+    end;
+
+    [Test]
+    procedure EnsureWhseReceiptToTransferConfig_KeepsExistingConfig()
+    var
+        QltyInspectSourceConfig: Record "Qlty. Inspect. Source Config.";
+        QltyInspectSrcFldConf: Record "Qlty. Inspect. Src. Fld. Conf.";
+    begin
+        // [SCENARIO 9977] A company that already has a WRTOTRANSFER source configuration keeps it as it is
+
+        // [GIVEN] A WRTOTRANSFER source configuration with a changed description and one field mapping removed
+        Initialize();
+        QltyInspectionUtility.EnsureSetupExists();
+        QltyInspectionUtility.EnsureWhseReceiptToTransferConfigExists();
+        QltyInspectSourceConfig.Get(WhseReceiptToTransferConfigTok);
+        QltyInspectSourceConfig.Description := ChangedDescriptionTxt;
+        QltyInspectSourceConfig.Modify();
+        QltyInspectSrcFldConf.SetRange(Code, QltyInspectSourceConfig.Code);
+        QltyInspectSrcFldConf.FindFirst();
+        QltyInspectSrcFldConf.Delete();
+
+        // [WHEN] The configuration is ensured
+        QltyInspectionUtility.EnsureWhseReceiptToTransferConfigExists();
+
+        // [THEN] The description and the remaining field mapping are unchanged
+        QltyInspectSourceConfig.Get(WhseReceiptToTransferConfigTok);
+        LibraryAssert.AreEqual(ChangedDescriptionTxt, QltyInspectSourceConfig.Description, 'An existing configuration should keep its description.');
+        LibraryAssert.AreEqual(1, QltyInspectSrcFldConf.Count(), 'No field mapping should be added to an existing configuration.');
+
+        // Restore the shipped configuration for the other tests of this codeunit.
+        QltyInspectSourceConfig.Delete(true);
+        QltyInspectionUtility.EnsureWhseReceiptToTransferConfigExists();
     end;
 
     local procedure Initialize()

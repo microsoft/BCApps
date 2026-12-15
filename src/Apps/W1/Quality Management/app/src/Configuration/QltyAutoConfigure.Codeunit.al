@@ -578,6 +578,20 @@ codeunit 20402 "Qlty. Auto Configure"
     end;
 
     /// <summary>
+    /// Creates the shipped warehouse receipt to transfer line configuration when no configuration with its code exists.
+    /// An existing configuration with that code is left as it is, including its field mappings.
+    /// </summary>
+    internal procedure EnsureWhseReceiptToTransferConfigExists()
+    var
+        QltyInspectSourceConfig: Record "Qlty. Inspect. Source Config.";
+    begin
+        if QltyInspectSourceConfig.Get(CopyStr(WhseReceiptToTransferLineTok, 1, MaxStrLen(QltyInspectSourceConfig.Code))) then
+            exit;
+
+        CreateDefaultWarehouseReceiptLineToTransferConfiguration();
+    end;
+
+    /// <summary>
     /// Ensures the default warehouse entry to inspection mapping and its field mappings exist.
     /// </summary>
     local procedure CreateDefaultWarehouseEntryToInspectConfiguration()
