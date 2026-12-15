@@ -243,7 +243,8 @@ table 4511 "SMTP Account"
 
         // Shared credentials require unfiltered configuration access, including before an account is inserted.
         SMTPAccount.SecurityFiltering(SecurityFilter::Disallowed);
-        if SMTPAccount.FindFirst() then;
+        if SMTPAccount.FindFirst() and not IsNullGuid(SMTPAccount.Id) then
+            exit;
     end;
 
     local procedure DeleteIsolatedStorage(KeyToCheck: Guid)
