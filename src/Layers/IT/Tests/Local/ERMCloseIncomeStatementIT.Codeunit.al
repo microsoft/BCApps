@@ -1366,6 +1366,7 @@ codeunit 144113 "ERM Close Income Statement IT"
     var
         GenJournalLine2: Record "Gen. Journal Line";
         Index: Integer;
+        Found: array[2] of Boolean;
     begin
         GenJournalLine2.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
         GenJournalLine2.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
@@ -1380,7 +1381,9 @@ codeunit 144113 "ERM Close Income Statement IT"
                 Index := 2;
             Assert.AreEqual(DimensionSetID[Index], GenJournalLine2."Dimension Set ID", IncorrectDimSetIDErr);
             GenJournalLine2.TestField(Amount, -PostedAmount[Index]);
+            Found[Index] := true;
         until GenJournalLine2.Next() = 0;
+        Assert.IsTrue(Found[1] and Found[2], IncorrectDimSetIDErr);
     end;
 
     [RequestPageHandler]
