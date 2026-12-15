@@ -69,6 +69,9 @@ page 9854 "Lookup Permission Set"
                 var
                     PermissionSetAbout: Codeunit "Permission Set About";
                 begin
+                    if Rec.IsEmpty() then
+                        exit;
+
                     PermissionSetAbout.Show(Rec.Scope, Rec."App ID", Rec."Role ID");
                 end;
             }

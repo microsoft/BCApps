@@ -102,6 +102,7 @@ codeunit 135802 "Permission Set About Tests"
         PermissionSetBuffer."App ID" := AppID;
         Assert.IsTrue(PermissionPagesMgt.ReadPermissionSetAbout(PermissionSetBuffer, AboutTitle, AboutText), 'The packaged row must still be readable after other identities.');
         Assert.AreEqual(LongAboutText(), AboutText, 'Repeated reads must not retain values from another identity.');
+        TenantPermissionSet.Delete();
     end;
 
     [Test]
@@ -274,15 +275,18 @@ codeunit 135802 "Permission Set About Tests"
     end;
 
     [Test]
-    procedure EmptyLookupDisablesAboutAction()
+    procedure EmptyLookupDoesNotOpenAbout()
     var
+        TenantPermissionSet: Record "Tenant Permission Set";
         PermissionSetLookup: TestPage "Lookup Permission Set";
     begin
         LibraryLowerPermissions.SetRead();
+        Assert.IsFalse(TenantPermissionSet.WritePermission(), 'The empty lookup must be safe without permission-set write authorization.');
         PermissionSetLookup.OpenView();
         PermissionSetLookup.Filter.SetFilter("Role ID", 'ABOUT MISSING');
         Assert.IsFalse(PermissionSetLookup.First(), 'The filtered lookup must be empty.');
-        Assert.IsFalse(PermissionSetLookup.AboutPermissionSet.Enabled(), 'An empty lookup must not offer About.');
+        PermissionSetLookup.AboutPermissionSet.Invoke();
+        Assert.IsFalse(PermissionSetLookup.First(), 'The empty action must not change the lookup selection.');
         PermissionSetLookup.Close();
     end;
 
@@ -309,17 +313,14 @@ codeunit 135802 "Permission Set About Tests"
     [HandlerFunctions('AboutPageHandler')]
     procedure AssignmentActionUsesFullIdentityWithoutWrites()
     var
-        User: Record User;
         AccessControl: Record "Access Control";
         PermissionSetBuffer: Record "Permission Set Buffer";
         TenantPermissionSet: Record "Tenant Permission Set";
-        LibraryPermissions: Codeunit "Library - Permissions";
         UserPermissionSets: TestPage "User Permission Sets";
     begin
         LibraryLowerPermissions.SetSecurity();
-        LibraryPermissions.CreateUser(User, '', false);
         FindPermissionSet(PermissionSetBuffer, 'ABOUT READER BOTH');
-        AccessControl."User Security ID" := User."User Security ID";
+        AccessControl."User Security ID" := UserSecurityId();
         AccessControl.Scope := PermissionSetBuffer.Scope;
         AccessControl."App ID" := PermissionSetBuffer."App ID";
         AccessControl."Role ID" := PermissionSetBuffer."Role ID";
@@ -370,10 +371,12 @@ codeunit 135802 "Permission Set About Tests"
         PermissionSetLink: Record "Permission Set Link";
         ChangedPermissionSetList: TestPage "Changed Permission Set List";
     begin
-        LibraryLowerPermissions.SetSecurity();
+        LibraryLowerPermissions.SetOutsideO365Scope();
         PermissionSetLink."Permission Set ID" := 'ABOUT MISSING';
         PermissionSetLink."Linked Permission Set ID" := 'ABOUT COPY';
         PermissionSetLink.Insert();
+        LibraryLowerPermissions.SetRead();
+        Assert.IsFalse(PermissionSetLink.WritePermission(), 'Inspecting a changed permission set must not require link write authorization.');
 
         ChangedPermissionSetList.OpenView();
         ChangedPermissionSetList.GoToRecord(PermissionSetLink);
@@ -391,13 +394,15 @@ codeunit 135802 "Permission Set About Tests"
         TenantPermissionSet: Record "Tenant Permission Set";
         ChangedPermissionSetList: TestPage "Changed Permission Set List";
     begin
-        LibraryLowerPermissions.SetSecurity();
+        LibraryLowerPermissions.SetOutsideO365Scope();
         FindPermissionSet(PermissionSetBuffer, 'ABOUT READER BOTH');
         TenantPermissionSet."Role ID" := PermissionSetBuffer."Role ID";
         TenantPermissionSet.Insert();
         PermissionSetLink."Permission Set ID" := PermissionSetBuffer."Role ID";
         PermissionSetLink."Linked Permission Set ID" := TenantPermissionSet."Role ID";
         PermissionSetLink.Insert();
+        LibraryLowerPermissions.SetRead();
+        Assert.IsFalse(TenantPermissionSet.WritePermission(), 'Inspecting the copied permission set must not require permission-set write authorization.');
 
         ChangedPermissionSetList.OpenView();
         ChangedPermissionSetList.GoToRecord(PermissionSetLink);
@@ -413,7 +418,6 @@ codeunit 135802 "Permission Set About Tests"
         Assert.IsFalse(AboutPage.AboutTitle.Editable(), 'The About title must be read-only.');
         Assert.IsFalse(AboutPage.AboutText.Editable(), 'The About body must be read-only.');
         Assert.IsFalse(AboutPage.NoInformation.Visible(), 'Populated metadata must not show the empty state.');
-        AboutPage.Close();
     end;
 
     [ModalPageHandler]
@@ -423,7 +427,6 @@ codeunit 135802 "Permission Set About Tests"
         AboutPage.AboutText.AssertEquals('');
         Assert.IsTrue(AboutPage.NoInformation.Visible(), 'Legacy metadata must show the empty state.');
         AboutPage.NoInformation.AssertEquals(NoInformationLbl);
-        AboutPage.Close();
     end;
 
     local procedure FindPermissionSet(var PermissionSetBuffer: Record "Permission Set Buffer"; RoleID: Code[20])
