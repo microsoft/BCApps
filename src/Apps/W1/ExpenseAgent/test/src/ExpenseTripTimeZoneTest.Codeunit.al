@@ -22,7 +22,7 @@ codeunit 148377 "Expense Trip Time Zone Test"
         CentralEuropeTimeZoneTxt: Label 'Romance Standard Time', Locked = true;
         EasternTimeZoneTxt: Label 'Eastern Standard Time', Locked = true;
         HawaiiTimeZoneTxt: Label 'Hawaiian Standard Time', Locked = true;
-        CubaTimeZoneTxt: Label 'Cuba Standard Time', Locked = true;
+        AzoresTimeZoneTxt: Label 'Azores Standard Time', Locked = true;
         InvalidTimeZoneTxt: Label 'Not A Time Zone', Locked = true;
         PerDiemAmountErr: Label 'The per diem amount for %1 is wrong.', Comment = '%1 = Date';
 
@@ -75,10 +75,10 @@ codeunit 148377 "Expense Trip Time Zone Test"
     procedure SkippedLocalMidnightMovesToFirstLocalTimeOfTheDay()
     begin
         // [SCENARIO] A local midnight that daylight saving time skips moves to the first local time of the day.
-        // [GIVEN] In Cuba the clocks go from 00:00 to 01:00 on 14 March 2027, so local midnight does not exist.
-        // [WHEN] Local midnight on 14 March is converted to UTC.
-        // [THEN] The result is 01:00 local time on 14 March, which is 05:00 UTC.
-        Assert.AreEqual(UtcDateTime('2027-03-14T05:00:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270314D, 000000T, CubaTimeZoneTxt), 'A skipped midnight must move to the first local time of the day.');
+        // [GIVEN] In the Azores the clocks go from 00:00 to 01:00 on 28 March 2027, so local midnight does not exist.
+        // [WHEN] Local midnight on 28 March is converted to UTC.
+        // [THEN] The result is 01:00 local time on 28 March, which is 01:00 UTC.
+        Assert.AreEqual(UtcDateTime('2027-03-28T01:00:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270328D, 000000T, AzoresTimeZoneTxt), 'A skipped midnight must move to the first local time of the day.');
     end;
 
     [Test]
