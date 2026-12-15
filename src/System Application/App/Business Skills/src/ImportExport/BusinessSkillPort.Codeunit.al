@@ -205,7 +205,7 @@ codeunit 4167 "Business Skill Port"
                 foreach GroupToken in Groups do begin
                     GroupCode := GetGroupText(GroupToken.AsObject(), 'code');
                     if not GroupFolders.ContainsKey(GroupCode) then begin
-                        GroupFolder := GetUniqueName(UsedNames, '', BusinessSkillMarkdown.ToSkillName(GroupCode, GroupFolderFallbackTok));
+                        GroupFolder := GetUniqueName(UsedNames, '', GetGroupFolder(GroupCode));
                         GroupFolders.Add(GroupCode, GroupFolder);
                         AddManifest(DataCompression, GroupToken.AsObject(), GroupFolder);
                     end;
@@ -235,6 +235,17 @@ codeunit 4167 "Business Skill Port"
             until Skill.Next() = 0;
         DataCompression.SaveZipArchive(TempBlob);
         DataCompression.CloseZipArchive();
+    end;
+
+    local procedure GetGroupFolder(GroupCode: Text): Text
+    var
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        Folder: Text;
+    begin
+        Folder := BusinessSkillGroupImpl.ToGroupFolder(GroupCode);
+        if Folder = '' then
+            exit(GroupFolderFallbackTok);
+        exit(Folder);
     end;
 
     local procedure GetExportGroups(Skill: Record "Business Skill") Groups: JsonArray
@@ -314,19 +325,43 @@ codeunit 4167 "Business Skill Port"
         exit(true);
     end;
 
+    /// <summary>
+    /// Adds the Markdown file of a skill to the zip file. A skill logo is added next to it, as logo.&lt;extension&gt; in a skill folder
+    /// or as &lt;skill-name&gt;.logo.&lt;extension&gt; for a flat file, and named in businesscentral.logo of the front matter.
+    /// </summary>
     local procedure AddSkillEntry(var DataCompression: Codeunit "Data Compression"; var Skill: Record "Business Skill"; SkillName: Text; GroupCodes: Text; EntryPath: Text)
     var
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
         TempBlob: Codeunit "Temp Blob";
+        LogoBlob: Codeunit "Temp Blob";
         InStr: InStream;
         Output: OutStream;
+        Directory: Text;
+        FileExtension: Text;
+        LogoFileName: Text;
     begin
+        if LogoImpl.ExportSkillLogo(Skill.ID, LogoBlob, FileExtension) then begin
+            if EntryPath.EndsWith('/' + SkillFileNameTok) then
+                LogoFileName := LogoFileNameTok + FileExtension
+            else
+                LogoFileName := SkillName + '.' + LogoFileNameTok + FileExtension;
+            if EntryPath.LastIndexOf('/') > 0 then
+                Directory := CopyStr(EntryPath, 1, EntryPath.LastIndexOf('/'));
+            LogoBlob.CreateInStream(InStr);
+            DataCompression.AddEntry(InStr, Directory + LogoFileName);
+        end;
         TempBlob.CreateOutStream(Output, BusinessSkillImpl.GetEncoding());
-        WriteSkillMarkdown(Skill, SkillName, GroupCodes, Output);
+        WriteSkillMarkdown(Skill, SkillName, GroupCodes, LogoFileName, Output);
         TempBlob.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
         DataCompression.AddEntry(InStr, EntryPath);
     end;
 
     local procedure WriteSkillMarkdown(var Skill: Record "Business Skill"; SkillName: Text; GroupCodes: Text; var Output: OutStream)
+    begin
+        WriteSkillMarkdown(Skill, SkillName, GroupCodes, '', Output);
+    end;
+
+    local procedure WriteSkillMarkdown(var Skill: Record "Business Skill"; SkillName: Text; GroupCodes: Text; LogoPath: Text; var Output: OutStream)
     var
         Description: Text;
         OwningAppId: Guid;
@@ -337,7 +372,7 @@ codeunit 4167 "Business Skill Port"
         if not Skill.Manual then
             OwningAppId := Skill."Owning App ID";
         BusinessSkillMarkdown.Write(Output, SkillName, Description, Skill.Version, Skill.Status = Skill.Status::Active, GroupCodes,
-            OwningAppId, Skill."Skill ID", BusinessSkillImpl.GetExportMetadata(Skill), BusinessSkillContentHistory.GetLatestContent(Skill));
+            OwningAppId, Skill."Skill ID", BusinessSkillImpl.GetExportMetadata(Skill), BusinessSkillContentHistory.GetLatestContent(Skill), LogoPath);
     end;
 
     local procedure GetGroupCodes(Groups: JsonArray) GroupCodes: Text

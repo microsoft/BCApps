@@ -399,11 +399,13 @@ codeunit 130052 "Business Skill UI Test"
         // [WHEN] The group is renamed through the API.
         SkillGroup.Rename('FINANCE-EU', 'FIN');
 
-        // [THEN] The skill follows, and codes outside the plugin standard are rejected.
+        // [THEN] The skill follows; hyphens and underscores are allowed, and other characters are rejected.
         Assert.IsTrue(Member.Get('FIN', SkillId), 'The skill must follow an API rename.');
-        asserterror SkillGroup.Rename('FIN', 'FIN_EU');
+        SkillGroup.Rename('FIN', 'FIN_EU');
+        Assert.IsTrue(Member.Get('FIN_EU', SkillId), 'An underscore must be allowed.');
+        asserterror SkillGroup.Rename('FIN_EU', 'FIN EU');
         Assert.ExpectedError('is not valid');
-        asserterror SkillGroup.Create('-SALES', 'Sales', '');
+        asserterror SkillGroup.Create('SALES.EU', 'Sales', '');
         Assert.ExpectedError('is not valid');
     end;
 

@@ -137,6 +137,22 @@ codeunit 4174 "Business Skill Logo Impl."
         exit(ToBase64(TempBlob));
     end;
 
+    /// <summary>Writes the logo of a skill to a blob and returns the file extension that matches the image format.</summary>
+    procedure ExportSkillLogo(SkillId: BigInteger; var TempBlob: Codeunit "Temp Blob"; var FileExtension: Text): Boolean
+    var
+        SkillLogo: Record "Business Skill Logo";
+        Output: OutStream;
+    begin
+        if not SkillLogo.Get(SkillId) then
+            exit(false);
+        if not SkillLogo.Logo.HasValue() then
+            exit(false);
+        TempBlob.CreateOutStream(Output);
+        SkillLogo.Logo.ExportStream(Output);
+        FileExtension := GetImageExtension(TempBlob);
+        exit(true);
+    end;
+
     /// <summary>Writes the logo of a group to a blob and returns the file extension that matches the image format.</summary>
     procedure ExportGroupLogo(GroupCode: Code[20]; var TempBlob: Codeunit "Temp Blob"; var FileExtension: Text): Boolean
     var

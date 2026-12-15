@@ -93,15 +93,17 @@ Native storage fields and the NST contract are unchanged.
 A group has a code, name, description and owning app; membership links a group code to a
 numeric skill ID, and a skill can be in several groups. Skills without membership belong to
 the virtual General group, which has no rows. The code `GENERAL` is reserved for it:
-creating a group, adding a skill to a group, inserting or renaming a group row, and
-importing a skill into a group with that code fail (an import reports the file as failed).
+creating a group, adding a skill to a group, and inserting or renaming a group row with that
+code fail. Importing a skill into GENERAL (a `general` folder or the code in its metadata) imports
+it without a group, so it stays in General.
 
 The `Business Skill Group` codeunit provides `Create`, `Update`, `Rename`, `Delete`, `Exists`,
 `AddSkill`, `RemoveSkill`, `HasSkill`, `GetGroups` and `GetSkills`.
 
-Group codes follow the plugin naming standard in upper case: `A-Z`, `0-9` and single inner
-hyphens, at most 20 characters (for example `SALES-ORDER-AGENT`). Creating or renaming a group
-with another code fails; import converts folder and metadata names to that form. `Rename`
+Group codes use `A-Z`, `0-9`, hyphens and underscores, at most 20 characters (for example
+`SALES-ORDER-AGENT` or `FIN_EU`). Creating or renaming a group with another code fails; import
+converts other characters in folder and metadata names to hyphens. The group folder of an export is
+the code in lower case. `Rename`
 keeps the memberships and raises `OnAfterRenameSkillGroup(SkillGroup, OldGroupCode, CallerAppId)`
 so extensions can move their own data keyed by the code.
 
@@ -309,13 +311,15 @@ Direct table writes, history-version deletion and reads do not raise these event
   readable groups are written. The groups list, the group card, the skills view and the
   skill card export through page 4168 **Business Skill Export** (a standard dialog with a
   **Format** drop-down). Zip formats use the same plugin layout, with one
-  `plugin.json` per group and a skill copied into each of its groups; folder names are the
-  kebab-cased title, with a numeric suffix on clashes. The formats are
+  `plugin.json` per group and a skill copied into each of its groups; group folders are the group code in
+  lower case and skill folder names are the kebab-cased title, with a numeric suffix on clashes. The formats are
   standard folders (`<name>/SKILL.md`, the default), flat files (`skills/<name>.md` at the
   root for General and `<group>/skills/<name>.md` for groups), which import back the same
   way, and XML (see below). A group logo is written to the zip as `<group>/logo.<ext>` and
-  referenced from `plugin.json` as `metadata.businesscentral.logo`; import reads it back.
-  Skill logos are carried only by XML. Version, active state and group codes (`businesscentral.groups`) are
+  referenced from `plugin.json` as `metadata.businesscentral.logo`. A skill logo is written next
+  to the skill as `<name>/logo.<ext>` (standard folders) or `<name>.logo.<ext>` (flat files) and
+  referenced from the front matter as `businesscentral.logo`, relative to the skill file. Import
+  reads both back, and the logo files are not listed as files to import. Version, active state and group codes (`businesscentral.groups`) are
   written as strings under front matter `metadata`; app-owned skills also carry
   `businesscentral.appId` and `businesscentral.skillCode`. The card exports one SKILL.md.
   Importing a file exported from an app-owned skill that still exists proposes Skip;

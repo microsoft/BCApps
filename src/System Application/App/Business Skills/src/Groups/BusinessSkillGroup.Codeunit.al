@@ -25,8 +25,8 @@ codeunit 4170 "Business Skill Group"
     /// <summary>
     /// Creates a skill group owned by the calling app.
     /// </summary>
-    /// <param name="GroupCode">The code of the new group. Fails if a group with this code exists, the code is GENERAL or the code does
-    /// not follow the plugin naming standard: letters, digits and single hyphens that do not start or end the code.</param>
+    /// <param name="GroupCode">The code of the new group. Fails if a group with this code exists, the code is GENERAL or the code
+    /// contains characters other than letters, digits, hyphens and underscores.</param>
     /// <param name="Name">The name of the group.</param>
     /// <param name="Description">What the skills in the group are used for.</param>
     procedure Create(GroupCode: Code[20]; Name: Text[100]; Description: Text[2048])
@@ -55,8 +55,8 @@ codeunit 4170 "Business Skill Group"
     /// Changes the code of a skill group. The skills of the group keep their assignment under the new code.
     /// </summary>
     /// <param name="GroupCode">The current code of the group.</param>
-    /// <param name="NewGroupCode">The new code. Fails if a group with this code exists, the code is GENERAL or the code does not
-    /// follow the plugin naming standard.</param>
+    /// <param name="NewGroupCode">The new code. Fails if a group with this code exists, the code is GENERAL or the code
+    /// contains characters other than letters, digits, hyphens and underscores.</param>
     procedure Rename(GroupCode: Code[20]; NewGroupCode: Code[20])
     var
         CallerModule: ModuleInfo;

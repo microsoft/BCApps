@@ -72,6 +72,14 @@ table 4161 "Business Skill Import Buffer"
         {
             Caption = 'Group Logo';
         }
+        field(18; "Skill Logo Path"; Text[2048])
+        {
+            Caption = 'Skill Logo Path';
+        }
+        field(19; "Skill Logo"; Blob)
+        {
+            Caption = 'Skill Logo';
+        }
         field(20; "Skill Name"; Text[250])
         {
             Caption = 'Skill Name';

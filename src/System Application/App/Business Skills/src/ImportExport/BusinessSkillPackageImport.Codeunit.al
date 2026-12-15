@@ -253,7 +253,6 @@ codeunit 4164 "Business Skill Package Import"
         Entry: Text;
         EntryPath: Text;
         Segments: List of [Text];
-        TopFolder: Text;
         Folder: Text;
     begin
         DataCompression.OpenZipArchive(Input, false);
@@ -281,21 +280,68 @@ codeunit 4164 "Business Skill Package Import"
         foreach Entry in Entries do begin
             EntryPath := NormalizePath(Entry);
             Segments := EntryPath.Split('/');
-            if not IsIgnored(EntryPath, Segments) and not IsManifestPath(Segments) and not LogoPaths.Contains(LowerCase(EntryPath)) then begin
-                TopFolder := '';
-                if (Segments.Count() > 1) and not RootSkillFolders.Contains(Segments.Get(1)) then
-                    if not IsRootSkillsFolder(Segments.Get(1), Manifests) then
-                        TopFolder := Segments.Get(1);
-                if GetExtension(EntryPath) = '.md' then
-                    AddZipMarkdown(DataCompression, Entry, EntryPath, Segments, TopFolder, SkillFolders, TempBuffer)
-                else
-                    AddNotSupported(TempBuffer, EntryPath);
-                if TopFolder <> '' then
-                    SetGroup(TempBuffer, TopFolder, Manifests, Logos);
-                ApplyMetadataGroups(TempBuffer, Manifests, ManifestFolders, Logos, true);
+            if (GetExtension(EntryPath) = '.md') and not IsIgnored(EntryPath, Segments) and not IsManifestPath(Segments) and not LogoPaths.Contains(LowerCase(EntryPath)) then begin
+                AddZipMarkdown(DataCompression, Entry, EntryPath, Segments, GetTopFolder(Segments, RootSkillFolders, Manifests), SkillFolders, TempBuffer);
+                ReadSkillLogo(DataCompression, Entries, EntryPath, TempBuffer, LogoPaths);
+                AddZipGroups(TempBuffer, Segments, RootSkillFolders, Manifests, ManifestFolders, Logos);
+            end;
+        end;
+        foreach Entry in Entries do begin
+            EntryPath := NormalizePath(Entry);
+            Segments := EntryPath.Split('/');
+            if (GetExtension(EntryPath) <> '.md') and not IsIgnored(EntryPath, Segments) and not IsManifestPath(Segments) and not LogoPaths.Contains(LowerCase(EntryPath)) then begin
+                AddNotSupported(TempBuffer, EntryPath);
+                AddZipGroups(TempBuffer, Segments, RootSkillFolders, Manifests, ManifestFolders, Logos);
             end;
         end;
         DataCompression.CloseZipArchive();
+    end;
+
+    local procedure GetTopFolder(Segments: List of [Text]; RootSkillFolders: List of [Text]; Manifests: Dictionary of [Text, Text]): Text
+    begin
+        if (Segments.Count() > 1) and not RootSkillFolders.Contains(Segments.Get(1)) then
+            if not IsRootSkillsFolder(Segments.Get(1), Manifests) then
+                exit(Segments.Get(1));
+        exit('');
+    end;
+
+    local procedure AddZipGroups(var TempBuffer: Record "Business Skill Import Buffer" temporary; Segments: List of [Text]; RootSkillFolders: List of [Text]; Manifests: Dictionary of [Text, Text]; ManifestFolders: Dictionary of [Text, Text]; Logos: Dictionary of [Text, Text])
+    var
+        TopFolder: Text;
+    begin
+        TopFolder := GetTopFolder(Segments, RootSkillFolders, Manifests);
+        if TopFolder <> '' then
+            SetGroup(TempBuffer, TopFolder, Manifests, Logos);
+        ApplyMetadataGroups(TempBuffer, Manifests, ManifestFolders, Logos, true);
+    end;
+
+    /// <summary>
+    /// Reads the logo of a skill file from the zip file. The front matter names the logo file in businesscentral.logo, relative to the
+    /// folder of the skill file. The logo is kept as base64 text on the row, and its entry is not imported as a file.
+    /// </summary>
+    local procedure ReadSkillLogo(var DataCompression: Codeunit "Data Compression"; Entries: List of [Text]; EntryPath: Text; var TempBuffer: Record "Business Skill Import Buffer" temporary; var LogoPaths: List of [Text])
+    var
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
+        TempBlob: Codeunit "Temp Blob";
+        Output: OutStream;
+        Entry: Text;
+        LogoPath: Text;
+    begin
+        LogoPath := NormalizePath(TempBuffer."Skill Logo Path");
+        if (LogoPath = '') or LogoPath.Contains('..') then
+            exit;
+        if GetDirectory(EntryPath) <> '' then
+            LogoPath := GetDirectory(EntryPath) + '/' + LogoPath;
+        foreach Entry in Entries do
+            if LowerCase(NormalizePath(Entry)) = LowerCase(LogoPath) then begin
+                DataCompression.ExtractEntry(Entry, TempBlob);
+                TempBuffer."Skill Logo".CreateOutStream(Output, TextEncoding::UTF8);
+                Output.WriteText(LogoImpl.ToBase64(TempBlob));
+                TempBuffer.Modify();
+                if not LogoPaths.Contains(LowerCase(LogoPath)) then
+                    LogoPaths.Add(LowerCase(LogoPath));
+                exit;
+            end;
     end;
 
     /// <summary>
@@ -446,6 +492,7 @@ codeunit 4164 "Business Skill Package Import"
         end;
         TempBuffer."Skill Name" := CopyStr(Name, 1, MaxStrLen(TempBuffer."Skill Name"));
         TempBuffer."Skill Description" := CopyStr(Description, 1, MaxStrLen(TempBuffer."Skill Description"));
+        TempBuffer."Skill Logo Path" := CopyStr(BusinessSkillMarkdown.GetLogoPath(FrontMatter), 1, MaxStrLen(TempBuffer."Skill Logo Path"));
         SetMetadataGroupCodes(TempBuffer, FrontMatter);
         if not ProposeImport then
             TempBuffer.Reason := CopyStr(ProposalReason, 1, MaxStrLen(TempBuffer.Reason));

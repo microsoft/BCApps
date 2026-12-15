@@ -470,21 +470,25 @@ codeunit 130054 "Business Skill Package Test"
         Selection: Record "Business Skill";
         TempImportBuffer: Record "Business Skill Import Buffer" temporary;
         SkillGroupRec: Record "Business Skill Group";
+        SkillLogo: Record "Business Skill Logo";
+        BusinessSkill: Codeunit "Business Skill";
         SkillGroup: Codeunit "Business Skill Group";
         DataCompression: Codeunit "Data Compression";
         TempBlob: Codeunit "Temp Blob";
         Input: InStream;
         Entries: List of [Text];
         ManifestText: Text;
+        SkillText: Text;
         SkillId: BigInteger;
     begin
-        // [SCENARIO] A zip export writes the group logo next to plugin.json, and the import sets it on the group.
-        // [GIVEN] A skill in a group with a logo.
+        // [SCENARIO] A zip export writes the group logo next to plugin.json and the skill logo next to SKILL.md, and the import sets them.
+        // [GIVEN] A skill with a logo in a group with a logo.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Zip skill', SecretStrSubstNo('Zip body'));
         SkillGroup.Create('FIN', 'Finance', '');
         SkillGroup.AddSkill('FIN', SkillId);
         SkillGroup.SetLogo('FIN', GetLogoStream(), 'logo.png');
+        BusinessSkill.SetLogo(SkillId, GetLogoStream(), 'logo.png');
         Selection.SetRange(ID, SkillId);
 
         // [WHEN] The skill is exported to a zip file.
@@ -495,9 +499,12 @@ codeunit 130054 "Business Skill Package Test"
         DataCompression.OpenZipArchive(Input, false);
         DataCompression.GetEntryList(Entries);
         Assert.IsTrue(Entries.Contains('fin/logo.png'), 'The group logo must be exported to the group folder.');
+        Assert.IsTrue(Entries.Contains('fin/skills/zip-skill/logo.png'), 'The skill logo must be exported to the skill folder.');
         ManifestText := ExtractZipText(DataCompression, 'fin/.claude-plugin/plugin.json');
+        SkillText := ExtractZipText(DataCompression, 'fin/skills/zip-skill/SKILL.md');
         DataCompression.CloseZipArchive();
         Assert.IsTrue(ManifestText.Contains('"logo":"logo.png"'), 'The manifest must name the logo: ' + ManifestText);
+        Assert.IsTrue(SkillText.Contains('businesscentral.logo: "logo.png"'), 'The skill must name its logo: ' + SkillText);
 
         // [WHEN] Everything is deleted and the zip file is imported.
         Initialize();
@@ -505,13 +512,16 @@ codeunit 130054 "Business Skill Package Test"
         PackageImport.AddFile('BusinessSkills.zip', Input, TempImportBuffer);
         PackageImport.FinalizePlan(TempImportBuffer);
 
-        // [THEN] The logo is not offered as a file, and the group is created with its logo.
-        TempImportBuffer.SetRange(Path, 'fin/logo.png');
-        Assert.IsTrue(TempImportBuffer.IsEmpty(), 'The group logo must not be listed as a file to import.');
+        // [THEN] The logos are not offered as files, and the group and the skill are created with their logos.
+        TempImportBuffer.SetFilter(Path, '%1|%2', 'fin/logo.png', 'fin/skills/zip-skill/logo.png');
+        Assert.IsTrue(TempImportBuffer.IsEmpty(), 'The logos must not be listed as files to import.');
         TempImportBuffer.Reset();
         Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One skill must be imported.');
         Assert.IsTrue(SkillGroupRec.Get('FIN'), 'The group must be created.');
         Assert.IsTrue(SkillGroupRec.Logo.HasValue(), 'The group logo must be imported.');
+        TempImportBuffer.SetRange("Is Skill File", true);
+        TempImportBuffer.FindFirst();
+        Assert.IsTrue(SkillLogo.Get(TempImportBuffer."Imported Skill ID") and SkillLogo.Logo.HasValue(), 'The skill logo must be imported.');
     end;
 
     local procedure Initialize()

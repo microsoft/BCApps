@@ -572,9 +572,11 @@ codeunit 130053 "Business Skill Events Test"
         TempImportBuffer: Record "Business Skill Import Buffer" temporary;
         SkillGroup: Codeunit "Business Skill Group";
         DataCompression: Codeunit "Data Compression";
+        GroupCodes: List of [Code[20]];
         SkillId: BigInteger;
     begin
-        // [SCENARIO] GENERAL is reserved for the virtual General group: it cannot be created, assigned or imported.
+        // [SCENARIO] GENERAL is reserved for the virtual General group: it cannot be created or assigned, and importing into it
+        // imports the skill without a group.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Grouped', SecretStrSubstNo('Body'));
         asserterror SkillGroup.Create('GENERAL', 'General', '');
@@ -588,11 +590,12 @@ codeunit 130053 "Business Skill Events Test"
         DataCompression.CreateZipArchive();
         AddZipEntry(DataCompression, 'general/skills/review-sales/SKILL.md', SkillMarkdown('review-sales', ''));
         BuildPlan(DataCompression, TempImportBuffer);
-        Assert.AreEqual(0, PackageImport.ImportPlan(TempImportBuffer), 'A skill in the reserved group must not be imported.');
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'A skill in the General folder must be imported.');
         TempImportBuffer.SetRange("Is Skill File", true);
         TempImportBuffer.FindFirst();
-        Assert.AreEqual(TempImportBuffer.Result::Failed, TempImportBuffer.Result, 'The file must fail.');
-        Assert.IsTrue(TempImportBuffer."Result Message".Contains('reserved for the General group'), 'Unexpected message: ' + TempImportBuffer."Result Message");
+        Assert.AreEqual(TempImportBuffer.Result::Imported, TempImportBuffer.Result, 'Unexpected message: ' + TempImportBuffer."Result Message");
+        SkillGroup.GetGroups(TempImportBuffer."Imported Skill ID", GroupCodes);
+        Assert.AreEqual(0, GroupCodes.Count(), 'A skill imported into General must have no group.');
         Assert.IsFalse(SkillGroup.Exists('GENERAL'), 'The reserved group must not be stored.');
     end;
 

@@ -194,6 +194,35 @@ codeunit 4168 "Business Skill Markdown"
         exit(true);
     end;
 
+    /// <summary>
+    /// Reads the path of the logo file of a skill, relative to the folder of its file: metadata.businesscentral.logo, or the flat
+    /// metadata key businesscentral.logo. Returns an empty text when neither key holds a text value.
+    /// </summary>
+    procedure GetLogoPath(FrontMatter: JsonObject): Text
+    var
+        MetadataToken: JsonToken;
+        BusinessCentralToken: JsonToken;
+        LogoToken: JsonToken;
+        Found: Boolean;
+    begin
+        if not FrontMatter.Get(MetadataKeyTok, MetadataToken) then
+            exit('');
+        if not MetadataToken.IsObject() then
+            exit('');
+        if MetadataToken.AsObject().Get(BusinessCentralKeyTok, BusinessCentralToken) then
+            if BusinessCentralToken.IsObject() then
+                Found := BusinessCentralToken.AsObject().Get(LogoKeyTok, LogoToken);
+        if not Found then
+            Found := MetadataToken.AsObject().Get(FlatLogoKeyTok, LogoToken);
+        if not Found then
+            exit('');
+        if not LogoToken.IsValue() then
+            exit('');
+        if LogoToken.AsValue().IsNull() then
+            exit('');
+        exit(LogoToken.AsValue().AsText().Trim());
+    end;
+
     local procedure AddGroupCodes(Value: JsonValue; var GroupCodes: List of [Text])
     var
         GroupCode: Text;
@@ -221,6 +250,15 @@ codeunit 4168 "Business Skill Markdown"
     /// </summary>
     [NonDebuggable]
     procedure Write(var Output: OutStream; Name: Text; Description: Text; Version: Text; Active: Boolean; GroupCodes: Text; OwningAppId: Guid; SkillCode: Text; ExtraMetadata: JsonObject; Content: SecretText)
+    begin
+        Write(Output, Name, Description, Version, Active, GroupCodes, OwningAppId, SkillCode, ExtraMetadata, Content, '');
+    end;
+
+    /// <summary>
+    /// Writes a SKILL.md file with the path of its logo file, relative to the folder of the file, in businesscentral.logo.
+    /// </summary>
+    [NonDebuggable]
+    procedure Write(var Output: OutStream; Name: Text; Description: Text; Version: Text; Active: Boolean; GroupCodes: Text; OwningAppId: Guid; SkillCode: Text; ExtraMetadata: JsonObject; Content: SecretText; LogoPath: Text)
     var
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         Value: JsonValue;
@@ -246,6 +284,10 @@ codeunit 4168 "Business Skill Markdown"
         if GroupCodes <> '' then begin
             Value.SetValue(GroupCodes);
             WriteLine(Output, '  ' + FlatGroupsKeyTok + ': ' + ValueText(Value));
+        end;
+        if LogoPath <> '' then begin
+            Value.SetValue(LogoPath);
+            WriteLine(Output, '  ' + FlatLogoKeyTok + ': ' + ValueText(Value));
         end;
         if not IsNullGuid(OwningAppId) then begin
             Value.SetValue(Format(OwningAppId, 0, 4).ToLower());
@@ -353,6 +395,8 @@ codeunit 4168 "Business Skill Markdown"
         BusinessCentralKeyTok: Label 'businesscentral', Locked = true;
         GroupsKeyTok: Label 'groups', Locked = true;
         FlatGroupsKeyTok: Label 'businesscentral.groups', Locked = true;
+        LogoKeyTok: Label 'logo', Locked = true;
+        FlatLogoKeyTok: Label 'businesscentral.logo', Locked = true;
         FlatAppIdKeyTok: Label 'businesscentral.appId', Locked = true;
         FlatSkillCodeKeyTok: Label 'businesscentral.skillCode', Locked = true;
         MissingFrontmatterErr: Label 'The file must start with YAML front matter between --- lines.';

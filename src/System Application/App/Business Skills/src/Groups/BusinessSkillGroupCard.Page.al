@@ -35,7 +35,7 @@ page 4164 "Business Skill Group Card"
                     Caption = 'Code';
                     Editable = CanEdit;
                     NotBlank = true;
-                    ToolTip = 'Specifies the code of the skill group. Use letters, digits and single hyphens. The group folder of an export is the code in lower case.';
+                    ToolTip = 'Specifies the code of the skill group. Use letters, digits, hyphens and underscores. The group folder of an export is the code in lower case.';
 
                     trigger OnValidate()
                     begin

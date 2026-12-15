@@ -58,8 +58,24 @@ codeunit 4169 "Business Skill Import Runner"
             SkillId := Builder.Create();
         end;
         AssignGroups(SkillId);
+        ImportSkillLogo(ImportBuffer);
         BusinessSkillPort.RaiseOnAfterImportSkill(SkillId, FrontMatter, Groups);
         SkillsImported := 1;
+    end;
+
+    local procedure ImportSkillLogo(var ImportBuffer: Record "Business Skill Import Buffer")
+    var
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
+        Input: InStream;
+        LogoBase64: Text;
+    begin
+        ImportBuffer.CalcFields("Skill Logo");
+        if not ImportBuffer."Skill Logo".HasValue() then
+            exit;
+        ImportBuffer."Skill Logo".CreateInStream(Input, TextEncoding::UTF8);
+        Input.ReadText(LogoBase64);
+        LogoImpl.ImportSkillLogo(SkillId, LogoBase64.Trim(), BusinessSkillGroupImpl.GetModuleId());
     end;
 
     /// <summary>
@@ -81,7 +97,7 @@ codeunit 4169 "Business Skill Import Runner"
         foreach GroupToken in Groups do begin
             Group := GroupToken.AsObject().Clone().AsObject();
             GroupCode := BusinessSkillGroupImpl.ToGroupCode(GetText(Group, 'code'));
-            if GroupCode <> '' then begin
+            if (GroupCode <> '') and not BusinessSkillGroupImpl.IsReservedCode(GroupCode) then begin
                 BusinessSkillGroupImpl.EnsureGroup(GroupCode, CopyStr(GetText(Group, 'name'), 1, 100), CopyStr(GetText(Group, 'description'), 1, 2048), ModuleId);
                 LogoImpl.ImportGroupLogo(GroupCode, GetText(Group, 'logo'), ModuleId);
                 BusinessSkillGroupImpl.AddSkill(GroupCode, ImportedSkillId, ModuleId);

@@ -379,14 +379,32 @@ codeunit 4171 "Business Skill Group Impl."
     end;
 
     /// <summary>
-    /// Returns whether the code follows the plugin naming standard, in upper case: letters, digits and single hyphens that do not
-    /// start or end the code. The group folder of an export is the code in lower case.
+    /// Returns whether the code contains only letters, digits, hyphens and underscores. The group folder of an export is the code in
+    /// lower case.
     /// </summary>
     procedure IsValidCode(GroupCode: Code[20]): Boolean
     var
-        BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
+        Position: Integer;
     begin
-        exit(BusinessSkillMarkdown.IsValidSkillName(LowerCase(GroupCode)));
+        if GroupCode = '' then
+            exit(false);
+        for Position := 1 to StrLen(GroupCode) do
+            if not IsCodeCharacter(GroupCode[Position]) then
+                exit(false);
+        exit(true);
+    end;
+
+    local procedure IsCodeCharacter(Character: Char): Boolean
+    begin
+        exit(((Character >= 'A') and (Character <= 'Z')) or ((Character >= '0') and (Character <= '9')) or (Character = '-') or (Character = '_'));
+    end;
+
+    /// <summary>
+    /// Returns the folder name of a group in an export: the code in lower case.
+    /// </summary>
+    procedure ToGroupFolder(GroupCode: Text): Text
+    begin
+        exit(LowerCase(ToGroupCode(GroupCode)));
     end;
 
     procedure VerifyValidCode(GroupCode: Code[20])
@@ -396,15 +414,28 @@ codeunit 4171 "Business Skill Group Impl."
     end;
 
     /// <summary>
-    /// Converts text from an imported file, such as a folder name or a group code, to a valid group code.
+    /// Converts text from an imported file, such as a folder name or a group code, to a valid group code. Letters, digits, hyphens and
+    /// underscores are kept; other characters become single hyphens, and hyphens at the start or end are removed.
     /// </summary>
     procedure ToGroupCode(Value: Text): Code[20]
     var
-        BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
-        Name: Text;
+        Result: TextBuilder;
+        Position: Integer;
+        Character: Char;
+        PendingHyphen: Boolean;
     begin
-        Name := BusinessSkillMarkdown.ToSkillName(Value, '');
-        exit(CopyStr(UpperCase(CopyStr(Name, 1, 20).TrimEnd('-')), 1, 20));
+        Value := UpperCase(Value.Trim());
+        for Position := 1 to StrLen(Value) do begin
+            Character := Value[Position];
+            if IsCodeCharacter(Character) and (Character <> '-') then begin
+                if PendingHyphen and (Result.Length() > 0) then
+                    Result.Append('-');
+                PendingHyphen := false;
+                Result.Append(Format(Character));
+            end else
+                PendingHyphen := true;
+        end;
+        exit(CopyStr(CopyStr(Result.ToText(), 1, 20).TrimEnd('-'), 1, 20));
     end;
 
     local procedure GetGroup(GroupCode: Code[20]; var SkillGroup: Record "Business Skill Group")
@@ -419,7 +450,7 @@ codeunit 4171 "Business Skill Group Impl."
         GeneralGroupCodeTok: Label 'GENERAL', Locked = true;
         GeneralGroupNameLbl: Label 'General';
         ReservedGroupCodeErr: Label 'The code %1 is reserved for the General group, which contains the skills that belong to no group. Use another code.', Comment = '%1 = group code';
-        InvalidGroupCodeErr: Label 'The code %1 is not valid. Use only letters, digits and single hyphens, and do not start or end the code with a hyphen.', Comment = '%1 = group code';
+        InvalidGroupCodeErr: Label 'The code %1 is not valid. Use only letters, digits, hyphens and underscores.', Comment = '%1 = group code';
         GroupExistsErr: Label 'The skill group %1 already exists.', Comment = '%1 = group code';
         GroupNotFoundErr: Label 'The skill group %1 does not exist.', Comment = '%1 = group code';
         GroupOwnedByAppErr: Label 'The skill group %1 belongs to the %2 app and can be changed only by that app.', Comment = '%1 = group code, %2 = app name';
