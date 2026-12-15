@@ -3060,9 +3060,17 @@ table 246 "Requisition Line"
 
     internal procedure IncreaseOrderPlanningLineNo()
     begin
-        if "Line No." > 2147483647 - 10000 then
+        if not HasOrderPlanningLineCapacity(1) then
             Error(OrderPlanningLineNoErr, "Journal Batch Name");
         "Line No." += 10000;
+    end;
+
+    internal procedure HasOrderPlanningLineCapacity(LineCount: Integer): Boolean
+    var
+        LastLineNo: BigInteger;
+    begin
+        LastLineNo := "Line No.";
+        exit(LineCount <= (2147483647 - LastLineNo) div 10000);
     end;
 
     /// <summary>
@@ -3532,8 +3540,6 @@ table 246 "Requisition Line"
     internal procedure ResolveOrderPlanningBatch(PreviousBatchName: Code[10]): Code[10]
     var
         RequisitionLine: Record "Requisition Line";
-        BatchName: Code[10];
-        BatchNo: BigInteger;
     begin
         RequisitionLine.ReadIsolation := IsolationLevel::ReadCommitted;
         RequisitionLine.SetLoadFields("Journal Batch Name");
@@ -3550,9 +3556,19 @@ table 246 "Requisition Line"
                 exit(PreviousBatchName);
         end;
 
+        exit(AllocateOrderPlanningBatch());
+    end;
+
+    internal procedure AllocateOrderPlanningBatch(): Code[10]
+    var
+        RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+        BatchNo: BigInteger;
+    begin
         // Sequence values are unique across sessions, but a legacy batch can already have this name.
         EnsureOrderPlanningBatchSequence();
-        RequisitionLine.SetRange("User ID");
+        RequisitionLine.ReadIsolation := IsolationLevel::ReadCommitted;
+        RequisitionLine.SetRange("Worksheet Template Name", '');
         repeat
             BatchNo := NumberSequence.Next(OrderPlanningBatchSequenceTok);
             if BatchNo > 999999999 then

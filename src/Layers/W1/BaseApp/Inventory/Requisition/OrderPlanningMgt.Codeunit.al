@@ -129,7 +129,16 @@ codeunit 5522 "Order Planning Mgt."
         WindowUpdateDateTime: DateTime;
         i: Integer;
         NoOfRecords: Integer;
+        NewBatchName: Code[10];
     begin
+        if RequisitionLine."Line No." > 0 then
+            if not RequisitionLine.HasOrderPlanningLineCapacity(CountPendingPlanningLines()) then begin
+                NewBatchName := RequisitionLine.AllocateOrderPlanningBatch();
+                RequisitionLine."Journal Batch Name" := NewBatchName;
+                RequisitionLine.SetRange("Journal Batch Name", NewBatchName);
+                RequisitionLine."Line No." := 0;
+            end;
+
         TempUnplannedDemand.SetCurrentKey("Demand Date", Level);
         TempUnplannedDemand.SetRange(Level, 0);
 
@@ -155,11 +164,27 @@ codeunit 5522 "Order Planning Mgt."
         RequisitionLine.Reset();
         RequisitionLine.SetCurrentKey("User ID", "Worksheet Template Name");
         RequisitionLine.SetRange("User ID", UserId);
+        if NewBatchName <> '' then begin
+            RequisitionLine.SetRange("Worksheet Template Name", '');
+            RequisitionLine.SetRange("Journal Batch Name", NewBatchName);
+        end;
         if not RequisitionLine.FindFirst() then
             Error(Text004);
 
         OnAfterTransformUnplannedDemandToRequisitionLines(RequisitionLine);
         Commit();
+    end;
+
+    local procedure CountPendingPlanningLines(): Integer
+    var
+        PendingDemand: Record "Unplanned Demand";
+    begin
+        // Count headers and details before inserting either. Multi-level planning can add more lines later.
+        PendingDemand.CopyFilters(TempUnplannedDemand);
+        PendingDemand.SetRange(Level, 0, 1);
+        if DemandType <> DemandType::" " then
+            PendingDemand.SetRange("Demand Type", DemandType);
+        exit(PendingDemand.Count());
     end;
 
     local procedure InsertDemandLines(var ReqLine: Record "Requisition Line")

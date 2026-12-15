@@ -1778,18 +1778,60 @@ codeunit 137088 "SCM Order Planning - III"
     end;
 
     [Test]
-    procedure OrderPlanningHeaderRejectsExhaustedLineNumbers()
+    procedure OrderPlanningRollsOverBeforeHeaderWhenOnlyHeaderFits()
+    var
+        RequisitionLine: Record "Requisition Line";
+        NewBatchName: Code[10];
+    begin
+        // [SCENARIO 659694] One slot remains. Both the header and its detail must move to the new batch.
+        Initialize();
+        PlanSalesOrderAfterRetainedLine(RequisitionLine, 2147463648);
+
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Journal Batch Name");
+        NewBatchName := RequisitionLine."Journal Batch Name";
+        Assert.AreNotEqual('BATCH01', NewBatchName, RequisitionLine.FieldCaption("Journal Batch Name"));
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.TestField("Line No.", 10000);
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField("Journal Batch Name", NewBatchName);
+        RequisitionLine.TestField(Level, 1);
+        RequisitionLine.TestField("Line No.", 20000);
+        RequisitionLine.Get('', 'BATCH01', 2147463648);
+        RequisitionLine.TestField("User ID", UserId());
+    end;
+
+    [Test]
+    procedure OrderPlanningKeepsBatchWhenDemandFitsExactly()
     var
         RequisitionLine: Record "Requisition Line";
     begin
-        // [SCENARIO 659694] A filtered recalculation must append after the retained line, not wrap.
+        // [SCENARIO 659694] The final detail can use the maximum Integer value.
         Initialize();
-        RequisitionLine.DeleteAll();
-        InsertOrderPlanningLine('BATCH01', 2147473648, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
-        RequisitionLine.SetFilter("Line No.", '>%1', 2147473648);
+        PlanSalesOrderAfterRetainedLine(RequisitionLine, 2147463647);
 
-        asserterror LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
-        Assert.ExpectedError(OrderPlanningLineNoErr);
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Journal Batch Name", 'BATCH01');
+        RequisitionLine.TestField("Line No.", 2147473647);
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField("Journal Batch Name", 'BATCH01');
+        RequisitionLine.TestField("Line No.", 2147483647);
+    end;
+
+    local procedure PlanSalesOrderAfterRetainedLine(var RequisitionLine: Record "Requisition Line"; LastLineNo: Integer)
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+    begin
+        LibraryInventory.CreateItem(Item);
+        CreateSalesOrder(SalesHeader, Item."No.", '', 1, 0);
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('BATCH01', LastLineNo, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        RequisitionLine.SetFilter("Line No.", '>%1', LastLineNo);
+
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        Assert.RecordCount(RequisitionLine, 2);
     end;
 
     [Test]
