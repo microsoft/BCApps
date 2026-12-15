@@ -167,6 +167,67 @@ codeunit 132691 "Troubleshooting Session Pages"
         SessionCard.Close();
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure CardFormatsSavedConversationInOrder()
+    var
+        SessionCard: Page "Troubleshooting Session Card";
+        ReportJson: Text;
+        Expected: TextBuilder;
+        Apostrophe: Char;
+        LineFeed: Char;
+    begin
+        ReportJson :=
+            '{"history":[{"role":"user","text":"First question?"},' +
+            '{"role":"assistant","text":"{\"schemaVersion\":1,\"answer\":\"Select \\u0022Alice\\u2019s account\\u0022.\\nThen retry.\",\"assessment\":{},\"contextSources\":[]}"},' +
+            '{"role":"user","text":"Follow-up?"},' +
+            '{"role":"assistant","text":"{\"schemaVersion\":2,\"answer\":\"It is saved as <draft> & ready.\",\"assessment\":{},\"contextSources\":[]}"},' +
+            '{"role":"user","text":"What is in the old report?"},' +
+            '{"role":"assistant","text":"{\"answer\":\"This is plain JSON, not an envelope.\"}"}],' +
+            '"coverage":{"limitations":["Older questions were omitted."]}}';
+        Apostrophe := 8217;
+        LineFeed := 10;
+        Expected.AppendLine('Question');
+        Expected.AppendLine('First question?');
+        Expected.AppendLine();
+        Expected.AppendLine('Answer');
+        Expected.Append('Select "Alice');
+        Expected.Append(Format(Apostrophe));
+        Expected.Append('s account".');
+        Expected.Append(Format(LineFeed));
+        Expected.AppendLine('Then retry.');
+        Expected.AppendLine();
+        Expected.AppendLine('Question');
+        Expected.AppendLine('Follow-up?');
+        Expected.AppendLine();
+        Expected.AppendLine('Answer');
+        Expected.AppendLine('It is saved as <draft> & ready.');
+        Expected.AppendLine();
+        Expected.AppendLine('Question');
+        Expected.AppendLine('What is in the old report?');
+        Expected.AppendLine();
+        Expected.AppendLine('Answer');
+        Expected.AppendLine('{"answer":"This is plain JSON, not an envelope."}');
+        Expected.AppendLine();
+        Expected.AppendLine('Report limitations');
+        Expected.AppendLine('Older questions were omitted.');
+
+        if SessionCard.FormatConversation(ReportJson) <> Expected.ToText() then
+            Error('The saved conversation must show the decoded questions and answers in order.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CardExplainsUnreadableHistory()
+    var
+        SessionCard: Page "Troubleshooting Session Card";
+    begin
+        if SessionCard.FormatConversation('{"history":[{"role":"assistant","text":null}]}') <>
+           'The saved conversation could not be displayed. Download the report JSON to inspect it.'
+        then
+            Error('The card must explain when a saved conversation cannot be displayed.');
+    end;
+
     local procedure Initialize()
     var
         User: Record User;
