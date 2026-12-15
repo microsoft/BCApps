@@ -24,6 +24,76 @@ codeunit 132594 "Guided Experience Test"
         Any: Codeunit Any;
         GuidedExperienceTestLibrary: Codeunit "Guided Experience Test Library";
         GuidedExperienceRecordCountErr: Label 'Guided Experience record count error.';
+        ExpectedVideoUrl: Text;
+
+    [Test]
+    procedure EarlyAccessVideoRecognizesOnlyDirectMp4Paths()
+    var
+        EarlyAccessPreviewMgt: Codeunit "Early Access Preview Mgt.";
+        Urls: List of [Text];
+        Url: Text;
+    begin
+        Urls.Add('https://raw.githubusercontent.com/microsoft/BCApps/0123456789/video.mp4');
+        Urls.Add('https://raw.githubusercontent.com/microsoft/BCApps/main/src/System%20Application/App/early-access-preview/video/preview-financial-report-definitions.mp4');
+        Urls.Add('https://example.com/feature.MP4?download=1#t=10');
+        Urls.Add('http://example.com:8080/videos/feature.mp4#t=5');
+        foreach Url in Urls do
+            Assert.IsTrue(EarlyAccessPreviewMgt.IsDirectMp4Url(Url), 'A direct MP4 path must open the player: ' + Url);
+
+        Clear(Urls);
+        Urls.Add('');
+        Urls.Add('https://www.youtube.com/watch?v=feature.mp4');
+        Urls.Add('https://youtu.be/feature.mp4');
+        Urls.Add('https://www.youtube-nocookie.com/embed/feature.mp4');
+        Urls.Add('https://github.com/microsoft/BCApps/blob/main/video.mp4?raw=true');
+        Urls.Add('https://github.com./microsoft/BCApps/blob/main/video.MP4');
+        Urls.Add('https://example.com/player?file=feature.mp4');
+        Urls.Add('https://example.com/player#feature.mp4');
+        Urls.Add('https://example.com/video.mp4/preview');
+        Urls.Add('https://example.com/video.mp4.html');
+        Urls.Add('https://example.com/video');
+        Urls.Add('https://feature.mp4');
+        Urls.Add('video.mp4');
+        Urls.Add('file:///video.mp4');
+        Urls.Add('javascript:alert("video.mp4")');
+        Urls.Add('https://user:password@example.com/video.mp4');
+        foreach Url in Urls do
+            Assert.IsFalse(EarlyAccessPreviewMgt.IsDirectMp4Url(Url), 'A non-direct link must not open the player: ' + Url);
+    end;
+
+    [Test]
+    [HandlerFunctions('EarlyAccessVideoPageHandler')]
+    procedure EarlyAccessVideoUsesEmbeddedPlayer()
+    var
+        EarlyAccessPreviewMgt: Codeunit "Early Access Preview Mgt.";
+    begin
+        ExpectedVideoUrl := 'https://example.com/feature.MP4?download=1#t=10';
+        EarlyAccessPreviewMgt.PlayVideo(ExpectedVideoUrl);
+    end;
+
+    [Test]
+    [HandlerFunctions('EarlyAccessVideoHyperlinkHandler')]
+    procedure EarlyAccessVideoPreservesExternalLinks()
+    var
+        EarlyAccessPreviewMgt: Codeunit "Early Access Preview Mgt.";
+    begin
+        ExpectedVideoUrl := 'https://www.youtube.com/watch?v=feature.mp4';
+        EarlyAccessPreviewMgt.PlayVideo(ExpectedVideoUrl);
+        EarlyAccessPreviewMgt.PlayVideo('');
+    end;
+
+    [ModalPageHandler]
+    procedure EarlyAccessVideoPageHandler(var VideoPlayer: TestPage "Early Access Video")
+    begin
+        Assert.IsFalse(VideoPlayer.VideoError.Visible(), 'The normal video viewer must not display failure information.');
+        VideoPlayer.Close();
+    end;
+
+    [HyperlinkHandler]
+    procedure EarlyAccessVideoHyperlinkHandler(Url: Text[1024])
+    begin
+        Assert.AreEqual(ExpectedVideoUrl, Url, 'External navigation must preserve the original video URL.');
+    end;
 
     [Test]
     [HandlerFunctions('EarlyAccessFeatureDetailsHandler')]
