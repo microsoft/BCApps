@@ -33,7 +33,7 @@ codeunit 4164 "Business Skill Package Import"
             '.md':
                 begin
                     AddMarkdown(TempBuffer, FileName, Input, true, '');
-                    ApplyMetadataGroups(TempBuffer, NoManifests, NoManifests, false);
+                    ApplyMetadataGroups(TempBuffer, NoManifests, NoManifests, NoManifests, false);
                 end;
             '.xml':
                 AddXml(TempBuffer, FileName, Input);
@@ -194,6 +194,11 @@ codeunit 4164 "Business Skill Package Import"
         Group.Add('name', TempRow."Group Name");
         Group.Add('description', TempRow."Group Description");
         Group.Add('manifest', Manifest);
+        TempRow.CalcFields("Group Logo");
+        if TempRow."Group Logo".HasValue() then begin
+            TempRow."Group Logo".CreateInStream(Input, TextEncoding::UTF8);
+            Group.Add('logo', ReadAllText(Input).Trim());
+        end;
         Groups.Add(Group);
     end;
 
@@ -242,6 +247,8 @@ codeunit 4164 "Business Skill Package Import"
         RootSkillFolders: List of [Text];
         Manifests: Dictionary of [Text, Text];
         ManifestFolders: Dictionary of [Text, Text];
+        Logos: Dictionary of [Text, Text];
+        LogoPaths: List of [Text];
         SkillFolders: List of [Text];
         Entry: Text;
         EntryPath: Text;
@@ -269,11 +276,12 @@ codeunit 4164 "Business Skill Package Import"
         foreach Folder in Manifests.Keys() do
             if not ManifestFolders.ContainsKey(UpperCase(GetManifestGroupCode(Manifests.Get(Folder), Folder))) then
                 ManifestFolders.Add(UpperCase(GetManifestGroupCode(Manifests.Get(Folder), Folder)), Folder);
+        ReadGroupLogos(DataCompression, Entries, Manifests, Logos, LogoPaths);
 
         foreach Entry in Entries do begin
             EntryPath := NormalizePath(Entry);
             Segments := EntryPath.Split('/');
-            if not IsIgnored(EntryPath, Segments) and not IsManifestPath(Segments) then begin
+            if not IsIgnored(EntryPath, Segments) and not IsManifestPath(Segments) and not LogoPaths.Contains(LowerCase(EntryPath)) then begin
                 TopFolder := '';
                 if (Segments.Count() > 1) and not RootSkillFolders.Contains(Segments.Get(1)) then
                     if not IsRootSkillsFolder(Segments.Get(1), Manifests) then
@@ -283,11 +291,38 @@ codeunit 4164 "Business Skill Package Import"
                 else
                     AddNotSupported(TempBuffer, EntryPath);
                 if TopFolder <> '' then
-                    SetGroup(TempBuffer, TopFolder, Manifests);
-                ApplyMetadataGroups(TempBuffer, Manifests, ManifestFolders, true);
+                    SetGroup(TempBuffer, TopFolder, Manifests, Logos);
+                ApplyMetadataGroups(TempBuffer, Manifests, ManifestFolders, Logos, true);
             end;
         end;
         DataCompression.CloseZipArchive();
+    end;
+
+    /// <summary>
+    /// Reads the group logos of a zip file. A group folder has a logo when its plugin.json names a file in the folder with
+    /// metadata.businesscentral.logo. The logos are returned as base64 text by folder, and their entries are not imported as files.
+    /// </summary>
+    local procedure ReadGroupLogos(var DataCompression: Codeunit "Data Compression"; Entries: List of [Text]; Manifests: Dictionary of [Text, Text]; var Logos: Dictionary of [Text, Text]; var LogoPaths: List of [Text])
+    var
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
+        TempBlob: Codeunit "Temp Blob";
+        Manifest: JsonObject;
+        Entry: Text;
+        Folder: Text;
+        LogoPath: Text;
+    begin
+        foreach Folder in Manifests.Keys() do
+            if Manifest.ReadFrom(Manifests.Get(Folder)) then begin
+                LogoPath := NormalizePath(GetPathText(Manifest, 'metadata.businesscentral.logo'));
+                if (LogoPath <> '') and not LogoPath.Contains('..') then
+                    foreach Entry in Entries do
+                        if LowerCase(NormalizePath(Entry)) = LowerCase(Folder + '/' + LogoPath) then begin
+                            Clear(TempBlob);
+                            DataCompression.ExtractEntry(Entry, TempBlob);
+                            Logos.Set(Folder, LogoImpl.ToBase64(TempBlob));
+                            LogoPaths.Add(LowerCase(NormalizePath(Entry)));
+                        end;
+            end;
     end;
 
     /// <summary>
@@ -525,7 +560,7 @@ codeunit 4164 "Business Skill Package Import"
     /// Replaces the folder group of a row with the groups from its skill metadata. A group whose code matches the plugin.json of a folder
     /// in the same package takes its name, description and manifest from that plugin.json.
     /// </summary>
-    local procedure ApplyMetadataGroups(var TempBuffer: Record "Business Skill Import Buffer" temporary; Manifests: Dictionary of [Text, Text]; ManifestFolders: Dictionary of [Text, Text]; CompareWithFolder: Boolean)
+    local procedure ApplyMetadataGroups(var TempBuffer: Record "Business Skill Import Buffer" temporary; Manifests: Dictionary of [Text, Text]; ManifestFolders: Dictionary of [Text, Text]; Logos: Dictionary of [Text, Text]; CompareWithFolder: Boolean)
     var
         Groups: JsonArray;
         Group: JsonObject;
@@ -537,6 +572,7 @@ codeunit 4164 "Business Skill Package Import"
         GroupDescription: Text;
         GroupNames: Text;
         GroupsText: Text;
+        GroupLogo: Text;
         Folder: Text;
         FolderCode: Text;
         FolderCaption: Text;
@@ -552,16 +588,22 @@ codeunit 4164 "Business Skill Package Import"
                 Clear(Manifest);
                 GroupName := GroupCode;
                 GroupDescription := '';
-                if ManifestFolders.Get(UpperCase(GroupCode), Folder) then
+                GroupLogo := '';
+                if ManifestFolders.Get(UpperCase(GroupCode), Folder) then begin
                     if Manifest.ReadFrom(Manifests.Get(Folder)) then begin
                         GroupName := FirstNonBlank(GetPathText(Manifest, 'displayName'), GetPathText(Manifest, 'name'), Folder);
                         GroupDescription := GetPathText(Manifest, 'description');
                     end else
                         Clear(Manifest);
+                    if not Logos.Get(Folder, GroupLogo) then
+                        GroupLogo := '';
+                end;
                 Group.Add('code', GroupCode);
                 Group.Add('name', GroupName);
                 Group.Add('description', GroupDescription);
                 Group.Add('manifest', Manifest);
+                if GroupLogo <> '' then
+                    Group.Add('logo', GroupLogo);
                 Groups.Add(Group);
                 GroupCodes.Add(UpperCase(GroupCode));
                 GroupNames := AppendText(GroupNames, GroupName, ', ');
@@ -570,6 +612,7 @@ codeunit 4164 "Business Skill Package Import"
         TempBuffer."Metadata Groups".CreateOutStream(Output, TextEncoding::UTF8);
         Output.WriteText(GroupsText);
         Clear(TempBuffer."Group Manifest");
+        Clear(TempBuffer."Group Logo");
         TempBuffer."Group Code" := CopyStr(TempBuffer."Metadata Group Codes", 1, MaxStrLen(TempBuffer."Group Code"));
         TempBuffer."Group Name" := CopyStr(GroupNames, 1, MaxStrLen(TempBuffer."Group Name"));
         TempBuffer."Group Description" := '';
@@ -606,10 +649,11 @@ codeunit 4164 "Business Skill Package Import"
         exit(Result.ToText());
     end;
 
-    local procedure SetGroup(var TempBuffer: Record "Business Skill Import Buffer" temporary; Folder: Text; Manifests: Dictionary of [Text, Text])
+    local procedure SetGroup(var TempBuffer: Record "Business Skill Import Buffer" temporary; Folder: Text; Manifests: Dictionary of [Text, Text]; Logos: Dictionary of [Text, Text])
     var
         Manifest: JsonObject;
         ManifestText: Text;
+        LogoText: Text;
         Output: OutStream;
         GroupCode: Text;
         GroupName: Text;
@@ -626,6 +670,10 @@ codeunit 4164 "Business Skill Package Import"
             end else
                 if TempBuffer.Action <> TempBuffer.Action::"Not Supported" then
                     AddWarning(TempBuffer, StrSubstNo(InvalidManifestLbl, Folder));
+        if Logos.Get(Folder, LogoText) then begin
+            TempBuffer."Group Logo".CreateOutStream(Output, TextEncoding::UTF8);
+            Output.WriteText(LogoText);
+        end;
         TempBuffer."Group Code" := CopyStr(GroupCode, 1, MaxStrLen(TempBuffer."Group Code"));
         TempBuffer."Group Name" := CopyStr(GroupName, 1, MaxStrLen(TempBuffer."Group Name"));
         TempBuffer.Modify();

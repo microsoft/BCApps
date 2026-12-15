@@ -1,4 +1,4 @@
-﻿// ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -325,6 +325,123 @@ codeunit 130052 "Business Skill UI Test"
         SkillGroupRec.Get('TILES');
         Assert.IsFalse(SkillGroupRec.Logo.HasValue(), 'The group logo must be removed.');
         Assert.IsFalse(SkillLogo.Get(SkillId), 'The skill logo must be deleted with the skill.');
+    end;
+
+    /// <summary>
+    /// Changing the code on the group card renames the stored group and keeps its skills; invalid codes are rejected.
+    /// </summary>
+    [Test]
+    procedure GroupCardRenamesGroupAndKeepsSkills()
+    var
+        SkillGroupRec: Record "Business Skill Group";
+        Member: Record "Business Skill Group Member";
+        SkillGroup: Codeunit "Business Skill Group";
+        Groups: TestPage "Business Skill Group List";
+        GroupCard: TestPage "Business Skill Group Card";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] The code of a group is editable and follows the plugin naming standard.
+        // [GIVEN] A group with a skill.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Renamed member', SecretStrSubstNo('Body'));
+        SkillGroup.Create('FIN', 'Finance', '');
+        SkillGroup.AddSkill('FIN', SkillId);
+        // A group owned by an app can be renamed only by that app, so the group is made manual for the card.
+        SkillGroupRec.Get('FIN');
+        Clear(SkillGroupRec."Owning App ID");
+        SkillGroupRec.Modify();
+        Commit();
+
+        // [WHEN] An invalid code is entered on the card.
+        Groups.OpenView();
+        GoToGroup(Groups, 'FIN');
+        GroupCard.Trap();
+        Groups.OpenGroupCard.Invoke();
+        asserterror GroupCard."Code".SetValue('BAD CODE');
+
+        // [THEN] The code is rejected.
+        Assert.ExpectedError('is not valid');
+        GroupCard.Close();
+
+        // [WHEN] A valid code is entered on the card.
+        GroupCard.Trap();
+        Groups.OpenGroupCard.Invoke();
+        GroupCard."Code".SetValue('FINANCE-EU');
+        GroupCard."Code".AssertEquals('FINANCE-EU');
+        GroupCard.Name.AssertEquals('Finance');
+        GroupCard.Close();
+        Groups.Close();
+
+        // [THEN] The group is renamed and keeps its skill.
+        Assert.IsFalse(SkillGroupRec.Get('FIN'), 'The old code must be gone.');
+        Assert.IsTrue(SkillGroupRec.Get('FINANCE-EU'), 'The group must have the new code.');
+        Assert.AreEqual('Finance', SkillGroupRec.Name, 'The name must be kept.');
+        Assert.IsTrue(Member.Get('FINANCE-EU', SkillId), 'The skill must stay in the renamed group.');
+    end;
+
+    /// <summary>
+    /// Renaming a group through the API moves its skills; codes outside the plugin standard are rejected.
+    /// </summary>
+    [Test]
+    procedure GroupApiRenamesGroupAndValidatesCodes()
+    var
+        Member: Record "Business Skill Group Member";
+        SkillGroup: Codeunit "Business Skill Group";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] Group codes follow the plugin naming standard and renames keep the members.
+        // [GIVEN] A group with a skill.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Renamed member', SecretStrSubstNo('Body'));
+        SkillGroup.Create('FINANCE-EU', 'Finance', '');
+        SkillGroup.AddSkill('FINANCE-EU', SkillId);
+
+        // [WHEN] The group is renamed through the API.
+        SkillGroup.Rename('FINANCE-EU', 'FIN');
+
+        // [THEN] The skill follows, and codes outside the plugin standard are rejected.
+        Assert.IsTrue(Member.Get('FIN', SkillId), 'The skill must follow an API rename.');
+        asserterror SkillGroup.Rename('FIN', 'FIN_EU');
+        Assert.ExpectedError('is not valid');
+        asserterror SkillGroup.Create('-SALES', 'Sales', '');
+        Assert.ExpectedError('is not valid');
+    end;
+
+    /// <summary>
+    /// The skill card lists the groups of the skill, or General when the skill has no group.
+    /// </summary>
+    [Test]
+    procedure SkillCardShowsGroups()
+    var
+        Skill: Record "Business Skill";
+        SkillGroup: Codeunit "Business Skill Group";
+        SkillCard: TestPage "Business Skill Card";
+        SkillId: BigInteger;
+        GroupNames: Text;
+    begin
+        // [SCENARIO] The Groups field of the skill card shows the names of the groups of the skill.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Grouped skill', SecretStrSubstNo('Body'));
+        Commit();
+        Skill.Get(SkillId);
+        SkillCard.OpenView();
+        SkillCard.GoToRecord(Skill);
+        SkillCard.Groups.AssertEquals('General');
+        Assert.IsFalse(SkillCard.Groups.Editable(), 'The groups are read-only on the card.');
+        SkillCard.Close();
+
+        SkillGroup.Create('FIN', 'Finance', '');
+        SkillGroup.Create('SALES', 'Sales', '');
+        SkillGroup.AddSkill('FIN', SkillId);
+        SkillGroup.AddSkill('SALES', SkillId);
+        Commit();
+        SkillCard.OpenView();
+        SkillCard.GoToRecord(Skill);
+        GroupNames := SkillCard.Groups.Value();
+        SkillCard.Close();
+        Assert.IsTrue(GroupNames.Contains('Finance'), 'The first group must be listed: ' + GroupNames);
+        Assert.IsTrue(GroupNames.Contains('Sales'), 'The second group must be listed: ' + GroupNames);
+        Assert.IsFalse(GroupNames.Contains('General'), 'General must not be listed for a grouped skill.');
     end;
 
     /// <summary>

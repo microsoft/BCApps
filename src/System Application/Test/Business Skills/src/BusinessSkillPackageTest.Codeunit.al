@@ -8,6 +8,7 @@ using System.AI.BusinessSkills;
 using System.IO;
 using System.TestLibraries.AI.BusinessSkills;
 using System.TestLibraries.Utilities;
+using System.Text;
 using System.Utilities;
 
 /// <summary>
@@ -425,9 +426,108 @@ codeunit 130054 "Business Skill Package Test"
         Assert.ExpectedError('a SKILL.md description must not exceed 1024 characters');
     end;
 
+    [Test]
+    procedure XmlExportRoundTripsGroupsAndLogos()
+    var
+        Selection: Record "Business Skill";
+        Skill: Record "Business Skill";
+        SkillGroupRec: Record "Business Skill Group";
+        SkillLogo: Record "Business Skill Logo";
+        BusinessSkill: Codeunit "Business Skill";
+        SkillGroup: Codeunit "Business Skill Group";
+        ExportedXml: SecretText;
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] An XML export keeps the groups of the skills and the logos of skills and groups.
+        // [GIVEN] A skill with a logo in a group with a logo.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Xml skill', SecretStrSubstNo('Xml body'));
+        SkillGroup.Create('FIN', 'Finance', 'Finance skills');
+        SkillGroup.AddSkill('FIN', SkillId);
+        SkillGroup.SetLogo('FIN', GetLogoStream(), 'logo.png');
+        BusinessSkill.SetLogo(SkillId, GetLogoStream(), 'logo.png');
+        Selection.SetRange(ID, SkillId);
+
+        // [WHEN] The skill is exported to XML, everything is deleted, and the XML is imported.
+        ExportedXml := Port.BuildExportXml(Selection);
+        Initialize();
+        Assert.AreEqual(1, Port.ImportFromXml(ExportedXml), 'One skill must be imported.');
+
+        // [THEN] The group, its logo, the membership and the skill logo are restored.
+        Assert.IsTrue(SkillGroupRec.Get('FIN'), 'The group must be created.');
+        Assert.AreEqual('Finance', SkillGroupRec.Name, 'The group name must round trip.');
+        Assert.AreEqual('Finance skills', SkillGroupRec.Description, 'The group description must round trip.');
+        Assert.IsTrue(SkillGroupRec.Logo.HasValue(), 'The group logo must round trip.');
+        Skill.SetRange(Title, 'Xml skill');
+        Skill.FindFirst();
+        Assert.IsTrue(SkillGroup.HasSkill('FIN', Skill.ID), 'The skill must be added to its group.');
+        Assert.IsTrue(SkillLogo.Get(Skill.ID) and SkillLogo.Logo.HasValue(), 'The skill logo must round trip.');
+    end;
+
+    [Test]
+    procedure ZipExportRoundTripsGroupLogo()
+    var
+        Selection: Record "Business Skill";
+        TempImportBuffer: Record "Business Skill Import Buffer" temporary;
+        SkillGroupRec: Record "Business Skill Group";
+        SkillGroup: Codeunit "Business Skill Group";
+        DataCompression: Codeunit "Data Compression";
+        TempBlob: Codeunit "Temp Blob";
+        Input: InStream;
+        Entries: List of [Text];
+        ManifestText: Text;
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] A zip export writes the group logo next to plugin.json, and the import sets it on the group.
+        // [GIVEN] A skill in a group with a logo.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Zip skill', SecretStrSubstNo('Zip body'));
+        SkillGroup.Create('FIN', 'Finance', '');
+        SkillGroup.AddSkill('FIN', SkillId);
+        SkillGroup.SetLogo('FIN', GetLogoStream(), 'logo.png');
+        Selection.SetRange(ID, SkillId);
+
+        // [WHEN] The skill is exported to a zip file.
+        Port.BuildExportZip(Selection, TempBlob);
+
+        // [THEN] The logo is in the group folder and named in the manifest.
+        TempBlob.CreateInStream(Input);
+        DataCompression.OpenZipArchive(Input, false);
+        DataCompression.GetEntryList(Entries);
+        Assert.IsTrue(Entries.Contains('fin/logo.png'), 'The group logo must be exported to the group folder.');
+        ManifestText := ExtractZipText(DataCompression, 'fin/.claude-plugin/plugin.json');
+        DataCompression.CloseZipArchive();
+        Assert.IsTrue(ManifestText.Contains('"logo":"logo.png"'), 'The manifest must name the logo: ' + ManifestText);
+
+        // [WHEN] Everything is deleted and the zip file is imported.
+        Initialize();
+        TempBlob.CreateInStream(Input);
+        PackageImport.AddFile('BusinessSkills.zip', Input, TempImportBuffer);
+        PackageImport.FinalizePlan(TempImportBuffer);
+
+        // [THEN] The logo is not offered as a file, and the group is created with its logo.
+        TempImportBuffer.SetRange(Path, 'fin/logo.png');
+        Assert.IsTrue(TempImportBuffer.IsEmpty(), 'The group logo must not be listed as a file to import.');
+        TempImportBuffer.Reset();
+        Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One skill must be imported.');
+        Assert.IsTrue(SkillGroupRec.Get('FIN'), 'The group must be created.');
+        Assert.IsTrue(SkillGroupRec.Logo.HasValue(), 'The group logo must be imported.');
+    end;
+
     local procedure Initialize()
     begin
         LibraryBusinessSkill.DeleteAll();
+    end;
+
+    local procedure GetLogoStream() LogoInStream: InStream
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        LogoOutStream: OutStream;
+    begin
+        Clear(LogoTempBlob);
+        LogoTempBlob.CreateOutStream(LogoOutStream);
+        Base64Convert.FromBase64(LogoPngTok, LogoOutStream);
+        LogoTempBlob.CreateInStream(LogoInStream);
     end;
 
     procedure SetHiddenSkill(SkillId: BigInteger)
@@ -550,5 +650,7 @@ codeunit 130054 "Business Skill Package Test"
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         Port: Codeunit "Business Skill Port";
         PackageImport: Codeunit "Business Skill Package Import";
+        LogoTempBlob: Codeunit "Temp Blob";
         HiddenSkillId: BigInteger;
+        LogoPngTok: Label 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', Locked = true;
 }

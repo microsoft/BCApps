@@ -25,7 +25,8 @@ codeunit 4170 "Business Skill Group"
     /// <summary>
     /// Creates a skill group owned by the calling app.
     /// </summary>
-    /// <param name="GroupCode">The code of the new group. Fails if a group with this code exists or the code is GENERAL.</param>
+    /// <param name="GroupCode">The code of the new group. Fails if a group with this code exists, the code is GENERAL or the code does
+    /// not follow the plugin naming standard: letters, digits and single hyphens that do not start or end the code.</param>
     /// <param name="Name">The name of the group.</param>
     /// <param name="Description">What the skills in the group are used for.</param>
     procedure Create(GroupCode: Code[20]; Name: Text[100]; Description: Text[2048])
@@ -48,6 +49,20 @@ codeunit 4170 "Business Skill Group"
     begin
         NavApp.GetCallerModuleInfo(CallerModule);
         BusinessSkillGroupImpl.UpdateGroup(GroupCode, Name, Description, CallerModule.Id);
+    end;
+
+    /// <summary>
+    /// Changes the code of a skill group. The skills of the group keep their assignment under the new code.
+    /// </summary>
+    /// <param name="GroupCode">The current code of the group.</param>
+    /// <param name="NewGroupCode">The new code. Fails if a group with this code exists, the code is GENERAL or the code does not
+    /// follow the plugin naming standard.</param>
+    procedure Rename(GroupCode: Code[20]; NewGroupCode: Code[20])
+    var
+        CallerModule: ModuleInfo;
+    begin
+        NavApp.GetCallerModuleInfo(CallerModule);
+        BusinessSkillGroupImpl.RenameGroup(GroupCode, NewGroupCode, CallerModule.Id);
     end;
 
     /// <summary>
@@ -161,8 +176,8 @@ codeunit 4170 "Business Skill Group"
     /// change is written. Raise an error to reject the change; the error propagates to the caller. Not raised for changes that do
     /// nothing or for direct table writes.
     /// </summary>
-    /// <param name="SkillGroup">The pending state of the group. For Create it is not yet inserted. For Delete, Add Skill and
-    /// Remove Skill it is the stored group.</param>
+    /// <param name="SkillGroup">The pending state of the group. For Create it is not yet inserted. For Rename, Delete, Add Skill and
+    /// Remove Skill it is the stored group; for Rename it still has the old code.</param>
     /// <param name="SkillId">The skill that is added or removed, or 0 for changes to the group itself.</param>
     /// <param name="ChangeType">The kind of change.</param>
     /// <param name="CallerAppId">The app that called the public entry point, or the Business Skills module itself for its own pages
@@ -183,6 +198,18 @@ codeunit 4170 "Business Skill Group"
     /// and the import of files.</param>
     [IntegrationEvent(false, false)]
     procedure OnAfterChangeSkillGroup(SkillGroup: Record "Business Skill Group"; SkillId: BigInteger; ChangeType: Enum "Bus. Skill Group Change Type"; CallerAppId: Guid)
+    begin
+    end;
+
+    /// <summary>
+    /// Raised after the code of a skill group changes, in the same transaction and before OnAfterChangeSkillGroup with the change type
+    /// Rename. Use it to move dependent data that is keyed by the group code.
+    /// </summary>
+    /// <param name="SkillGroup">The group with its new code.</param>
+    /// <param name="OldGroupCode">The code of the group before the change.</param>
+    /// <param name="CallerAppId">The app that called the public entry point, or the Business Skills module itself for its own pages.</param>
+    [IntegrationEvent(false, false)]
+    procedure OnAfterRenameSkillGroup(SkillGroup: Record "Business Skill Group"; OldGroupCode: Code[20]; CallerAppId: Guid)
     begin
     end;
 

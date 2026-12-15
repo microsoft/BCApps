@@ -364,7 +364,7 @@ codeunit 4598 "SOA Instructions"
         SOASetup: Codeunit "SOA Setup";
         ConstructingPromptFailedErr: label 'There was an error with sending the call to Copilot. Log a Business Central support request about this.', Comment = 'Copilot is a Microsoft service name and must not be translated';
         FailedToFormatInstructionsTextErr: label 'Failed to format broader item search instructions text with culture name.', Locked = true;
-        SkillGroupCodeTok: Label 'SALES ORDER AGENT', Locked = true;
+        SkillGroupCodeTok: Label 'SALES-ORDER-AGENT', Locked = true;
         SkillGroupNameTok: Label 'Sales Order Agent', Locked = true;
         SkillGroupDescriptionTxt: Label 'Business skills that the Sales Order Agent provides.';
 }

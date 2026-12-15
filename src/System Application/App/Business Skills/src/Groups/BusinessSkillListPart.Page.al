@@ -212,7 +212,7 @@ page 4167 "Business Skill List Part"
             {
                 Caption = 'Export';
                 Image = Export;
-                ToolTip = 'Export the selected skills, including app-owned skills, and their groups to a zip file.';
+                ToolTip = 'Export the selected skills, including app-owned skills, and their groups to a zip file in the plugin layout or to an XML file.';
                 Enabled = HasSkill;
 
                 trigger OnAction()
@@ -221,7 +221,7 @@ page 4167 "Business Skill List Part"
                     Port: Codeunit "Business Skill Port";
                 begin
                     GetSelectedSkills(SelectedSkill);
-                    Port.ExportSkillsToZip(SelectedSkill);
+                    Port.ExportSkillsInteractive(SelectedSkill);
                 end;
             }
             action(DeleteSkill)

@@ -6,7 +6,7 @@
 namespace System.AI.BusinessSkills;
 
 /// <summary>
-/// Serializes prepared skill buffers as portable UTF-8 XML.
+/// Serializes prepared skill buffers as portable UTF-8 XML, with the readable groups of the skills and the logos of skills and groups.
 /// Uses document-local skill references and reads complete instruction text from the stored skill. The file carries no skill ID or owner.
 /// </summary>
 xmlport 4160 "Business Skill Export"
@@ -22,6 +22,39 @@ xmlport 4160 "Business Skill Export"
     {
         textelement(BusinessSkill)
         {
+            textelement(Groups)
+            {
+                MinOccurs = Zero;
+                tableelement(SkillGroup; "Business Skill Group")
+                {
+                    UseTemporary = true;
+                    XmlName = 'Group';
+                    MinOccurs = Zero;
+                    fieldelement(GroupCode; SkillGroup.Code) { XmlName = 'Code'; }
+                    fieldelement(GroupName; SkillGroup.Name) { XmlName = 'Name'; }
+                    fieldelement(GroupDescription; SkillGroup.Description) { XmlName = 'Description'; }
+                    textelement(GroupLogo)
+                    {
+                        XmlName = 'Logo';
+                        TextType = BigText;
+                        MinOccurs = Zero;
+
+                        trigger OnBeforePassVariable()
+                        var
+                            LogoImpl: Codeunit "Business Skill Logo Impl.";
+                            LogoText: Text;
+                        begin
+                            Clear(GroupLogo);
+                            LogoText := LogoImpl.GetGroupLogoBase64(SkillGroup.Code);
+                            if LogoText = '' then begin
+                                currXMLport.Skip();
+                                exit;
+                            end;
+                            GroupLogo.AddText(LogoText);
+                        end;
+                    }
+                }
+            }
             textelement(Skills)
             {
                 tableelement(Skill; "Business Skill")
@@ -69,14 +102,64 @@ xmlport 4160 "Business Skill Export"
                             Metadata.AddText(MetadataText);
                         end;
                     }
+                    textelement(GroupCodes)
+                    {
+                        MinOccurs = Zero;
+
+                        trigger OnBeforePassVariable()
+                        begin
+                            GroupCodes := GetExportGroupCodes(Skill.ID);
+                            if GroupCodes = '' then
+                                currXMLport.Skip();
+                        end;
+                    }
+                    textelement(SkillLogo)
+                    {
+                        XmlName = 'Logo';
+                        TextType = BigText;
+                        MinOccurs = Zero;
+
+                        trigger OnBeforePassVariable()
+                        var
+                            LogoImpl: Codeunit "Business Skill Logo Impl.";
+                            LogoText: Text;
+                        begin
+                            Clear(SkillLogo);
+                            LogoText := LogoImpl.GetSkillLogoBase64(Skill.ID);
+                            if LogoText = '' then begin
+                                currXMLport.Skip();
+                                exit;
+                            end;
+                            SkillLogo.AddText(LogoText);
+                        end;
+                    }
                 }
             }
         }
     }
 
-    internal procedure SetBuffer(var TempSkill: Record "Business Skill" temporary)
+    internal procedure SetBuffer(var TempSkill: Record "Business Skill" temporary; var TempSkillGroup: Record "Business Skill Group" temporary)
     begin
         Skill.Copy(TempSkill, true);
+        SkillGroup.Copy(TempSkillGroup, true);
+    end;
+
+    /// <summary>
+    /// Returns the comma-separated codes of the groups of a skill that are part of the export.
+    /// </summary>
+    local procedure GetExportGroupCodes(SkillId: BigInteger) Codes: Text
+    var
+        GroupImpl: Codeunit "Business Skill Group Impl.";
+        AllGroupCodes: List of [Code[20]];
+        SkillGroupCode: Code[20];
+    begin
+        GroupImpl.GetGroups(SkillId, AllGroupCodes);
+        foreach SkillGroupCode in AllGroupCodes do
+            if ExportedGroupCodes.Contains(SkillGroupCode) then begin
+                if Codes <> '' then
+                    Codes += ',';
+                Codes += SkillGroupCode;
+            end;
     end;
 
     [NonDebuggable]
@@ -86,4 +169,16 @@ xmlport 4160 "Business Skill Export"
     begin
         Content.AddText(BusinessSkillImpl.GetContent(PersistedSkill).Unwrap());
     end;
+
+    trigger OnPreXmlPort()
+    begin
+        Clear(ExportedGroupCodes);
+        if SkillGroup.FindSet() then
+            repeat
+                ExportedGroupCodes.Add(SkillGroup.Code);
+            until SkillGroup.Next() = 0;
+    end;
+
+    var
+        ExportedGroupCodes: List of [Code[20]];
 }

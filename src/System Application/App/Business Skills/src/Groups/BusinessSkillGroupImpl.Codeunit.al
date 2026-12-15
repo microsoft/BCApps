@@ -21,6 +21,7 @@ codeunit 4171 "Business Skill Group Impl."
         if GroupCode = '' then
             Error(GroupCodeRequiredErr);
         VerifyNotReserved(GroupCode);
+        VerifyValidCode(GroupCode);
         if SkillGroup.Get(GroupCode) then
             Error(GroupExistsErr, GroupCode);
         if IsModule(CallerAppId) then
@@ -49,6 +50,31 @@ codeunit 4171 "Business Skill Group Impl."
         BusinessSkillGroup.OnBeforeChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Update, CallerAppId);
         SkillGroup.Modify(true);
         BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Update, CallerAppId);
+    end;
+
+    /// <summary>
+    /// Changes the code of a group. The skill assignments follow the new code through the table relation of the member table.
+    /// </summary>
+    [CommitBehavior(CommitBehavior::Ignore)]
+    procedure RenameGroup(GroupCode: Code[20]; NewGroupCode: Code[20]; CallerAppId: Guid)
+    var
+        SkillGroup: Record "Business Skill Group";
+        ExistingGroup: Record "Business Skill Group";
+    begin
+        if GroupCode = NewGroupCode then
+            exit;
+        if NewGroupCode = '' then
+            Error(GroupCodeRequiredErr);
+        GetGroup(GroupCode, SkillGroup);
+        VerifyNotReserved(NewGroupCode);
+        VerifyValidCode(NewGroupCode);
+        if ExistingGroup.Get(NewGroupCode) then
+            Error(GroupExistsErr, NewGroupCode);
+        VerifyCanChangeGroup(SkillGroup, CallerAppId);
+        BusinessSkillGroup.OnBeforeChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Rename, CallerAppId);
+        SkillGroup.Rename(NewGroupCode);
+        BusinessSkillGroup.OnAfterRenameSkillGroup(SkillGroup, GroupCode, CallerAppId);
+        BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Rename, CallerAppId);
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
@@ -143,6 +169,33 @@ codeunit 4171 "Business Skill Group Impl."
             repeat
                 SkillIds.Add(Member."Skill ID");
             until Member.Next() = 0;
+    end;
+
+    /// <summary>
+    /// Returns the names of the readable groups of a skill, one per line, or General when the skill belongs to no group.
+    /// </summary>
+    procedure GetGroupNamesText(SkillId: BigInteger) Names: Text
+    var
+        SkillGroup: Record "Business Skill Group";
+        SkillAccess: Codeunit "Business Skill Access";
+        GroupCodes: List of [Code[20]];
+        GroupCode: Code[20];
+        LineBreak: Text[2];
+    begin
+        GetGroups(SkillId, GroupCodes);
+        if GroupCodes.Count() = 0 then
+            exit(GeneralGroupNameLbl);
+        LineBreak[1] := 13;
+        LineBreak[2] := 10;
+        foreach GroupCode in GroupCodes do
+            if SkillAccess.CanReadGroup(GroupCode) and SkillGroup.Get(GroupCode) then begin
+                if Names <> '' then
+                    Names += LineBreak;
+                if SkillGroup.Name <> '' then
+                    Names += SkillGroup.Name
+                else
+                    Names += SkillGroup.Code;
+            end;
     end;
 
     /// <summary>
@@ -325,6 +378,35 @@ codeunit 4171 "Business Skill Group Impl."
             Error(ReservedGroupCodeErr, GroupCode);
     end;
 
+    /// <summary>
+    /// Returns whether the code follows the plugin naming standard, in upper case: letters, digits and single hyphens that do not
+    /// start or end the code. The group folder of an export is the code in lower case.
+    /// </summary>
+    procedure IsValidCode(GroupCode: Code[20]): Boolean
+    var
+        BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
+    begin
+        exit(BusinessSkillMarkdown.IsValidSkillName(LowerCase(GroupCode)));
+    end;
+
+    procedure VerifyValidCode(GroupCode: Code[20])
+    begin
+        if not IsValidCode(GroupCode) then
+            Error(InvalidGroupCodeErr, GroupCode);
+    end;
+
+    /// <summary>
+    /// Converts text from an imported file, such as a folder name or a group code, to a valid group code.
+    /// </summary>
+    procedure ToGroupCode(Value: Text): Code[20]
+    var
+        BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
+        Name: Text;
+    begin
+        Name := BusinessSkillMarkdown.ToSkillName(Value, '');
+        exit(CopyStr(UpperCase(CopyStr(Name, 1, 20).TrimEnd('-')), 1, 20));
+    end;
+
     local procedure GetGroup(GroupCode: Code[20]; var SkillGroup: Record "Business Skill Group")
     begin
         if not SkillGroup.Get(GroupCode) then
@@ -335,7 +417,9 @@ codeunit 4171 "Business Skill Group Impl."
         BusinessSkillGroup: Codeunit "Business Skill Group";
         GroupCodeRequiredErr: Label 'Specify a code for the skill group.';
         GeneralGroupCodeTok: Label 'GENERAL', Locked = true;
+        GeneralGroupNameLbl: Label 'General';
         ReservedGroupCodeErr: Label 'The code %1 is reserved for the General group, which contains the skills that belong to no group. Use another code.', Comment = '%1 = group code';
+        InvalidGroupCodeErr: Label 'The code %1 is not valid. Use only letters, digits and single hyphens, and do not start or end the code with a hyphen.', Comment = '%1 = group code';
         GroupExistsErr: Label 'The skill group %1 already exists.', Comment = '%1 = group code';
         GroupNotFoundErr: Label 'The skill group %1 does not exist.', Comment = '%1 = group code';
         GroupOwnedByAppErr: Label 'The skill group %1 belongs to the %2 app and can be changed only by that app.', Comment = '%1 = group code, %2 = app name';

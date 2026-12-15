@@ -48,4 +48,11 @@ enum 4163 "Bus. Skill Group Change Type"
     {
         Caption = 'Remove Skill';
     }
+    /// <summary>
+    /// The code of a group changes. The skill assignments follow the new code.
+    /// </summary>
+    value(5; Rename)
+    {
+        Caption = 'Rename';
+    }
 }

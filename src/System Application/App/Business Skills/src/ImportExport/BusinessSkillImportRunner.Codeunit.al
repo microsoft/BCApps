@@ -63,12 +63,14 @@ codeunit 4169 "Business Skill Import Runner"
     end;
 
     /// <summary>
-    /// Creates the missing groups of the imported skill and adds the skill to them. The group codes in Groups are replaced with the
-    /// codes of the stored groups.
+    /// Creates the missing groups of the imported skill, sets the logo of a group that has none, and adds the skill to them. The group
+    /// codes in Groups are normalized to the plugin standard and replaced with the codes of the stored groups. The reserved General
+    /// group stands for skills without groups and is skipped.
     /// </summary>
     local procedure AssignGroups(ImportedSkillId: BigInteger)
     var
         BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
         NativeGroups: JsonArray;
         GroupToken: JsonToken;
         Group: JsonObject;
@@ -78,11 +80,14 @@ codeunit 4169 "Business Skill Import Runner"
         ModuleId := BusinessSkillGroupImpl.GetModuleId();
         foreach GroupToken in Groups do begin
             Group := GroupToken.AsObject().Clone().AsObject();
-            GroupCode := CopyStr(UpperCase(GetText(Group, 'code')), 1, MaxStrLen(GroupCode));
+            GroupCode := BusinessSkillGroupImpl.ToGroupCode(GetText(Group, 'code'));
             if GroupCode <> '' then begin
                 BusinessSkillGroupImpl.EnsureGroup(GroupCode, CopyStr(GetText(Group, 'name'), 1, 100), CopyStr(GetText(Group, 'description'), 1, 2048), ModuleId);
+                LogoImpl.ImportGroupLogo(GroupCode, GetText(Group, 'logo'), ModuleId);
                 BusinessSkillGroupImpl.AddSkill(GroupCode, ImportedSkillId, ModuleId);
                 Group.Replace('code', GroupCode);
+                if Group.Contains('logo') then
+                    Group.Remove('logo');
                 NativeGroups.Add(Group);
             end;
         end;

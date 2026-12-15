@@ -96,8 +96,14 @@ the virtual General group, which has no rows. The code `GENERAL` is reserved for
 creating a group, adding a skill to a group, inserting or renaming a group row, and
 importing a skill into a group with that code fail (an import reports the file as failed).
 
-The `Business Skill Group` codeunit provides `Create`, `Update`, `Delete`, `Exists`,
+The `Business Skill Group` codeunit provides `Create`, `Update`, `Rename`, `Delete`, `Exists`,
 `AddSkill`, `RemoveSkill`, `HasSkill`, `GetGroups` and `GetSkills`.
+
+Group codes follow the plugin naming standard in upper case: `A-Z`, `0-9` and single inner
+hyphens, at most 20 characters (for example `SALES-ORDER-AGENT`). Creating or renaming a group
+with another code fails; import converts folder and metadata names to that form. `Rename`
+keeps the memberships and raises `OnAfterRenameSkillGroup(SkillGroup, OldGroupCode, CallerAppId)`
+so extensions can move their own data keyed by the code.
 
 - A group created by an app belongs to that app. While the app is installed, only that
   app can update or delete the group. Groups created on the pages or by import have no owner
@@ -110,7 +116,8 @@ The `Business Skill Group` codeunit provides `Create`, `Update`, `Delete`, `Exis
 
 Page 4160 **Business Skills** lists the readable skills with their status and the names of
 their readable groups (General for skills without a group), and opens page 4161
-**Business Skill Card** to create and edit skills. Its **Skill Groups** action opens
+**Business Skill Card** to create and edit skills. The card shows the skill's groups in a
+read-only multi-line **Groups** field. Its **Skill Groups** action opens
 page 4166 **Business Skill Group List**, which lists the readable groups with a status
 summary and offers **View All Skills** (back to page 4160), **General**, **New Group**,
 group activation and export. As a lookup, page 4166 shows only the groups the user can manage.
@@ -119,8 +126,8 @@ Both lists are filled from temporary buffers (tables 4164 **Business Skill List 
 4165 **Bus. Skill Group List Buffer**) because the platform skill table cannot declare field
 groups. Their tiles show Publisher, Name, status (for a group, with its skill count),
 Description and Logo. The publisher is the owning app's publisher, or the creating user's
-name for manual items. Logos are optional and set from the logo FactBox on the skill or
-group card, or through `Business Skill.SetLogo`/`RemoveLogo` and
+name for manual items. Logos are optional and set with the **Upload Logo** and **Remove Logo**
+actions on the skill or group card (the logo is shown in the General tab), or through `Business Skill.SetLogo`/`RemoveLogo` and
 `Business Skill Group.SetLogo`/`RemoveLogo`. Only the owning app can change the logo of an
 app-owned item; manual items need edit (skill) or manage (group) access. Skill logos are
 stored per tenant in table 4166 **Business Skill Logo** and deleted with the skill.
@@ -130,11 +137,14 @@ user or agent. It raises `OnOpenSkillAccess(UserSecurityId; var Handled)` so an 
 that stores per-user skill selections can show its own page; unhandled, it opens page 4160.
 
 Opening a group opens page 4164 **Business Skill Group Card** in this order:
-`General` (name and definition), `Skills` (page 4167 **Business Skill List Part**), then
-`Scopes`. Extensions can add company/user scope controls to `Scopes` and configuration
+`General` (code, name, description and logo, all editable on the card), `Skills`
+(page 4167 **Business Skill List Part**), then `Scopes`. Changing the code of an existing
+group renames it. Extensions can add company/user scope controls to `Scopes` and configuration
 actions under `ScopeActions` (caption **Scopes**). The group card uses a temporary
 `Business Skill Group` record and writes through the group API. Its public `SetGroup(Code)`
-opens an existing group; blank opens General without storing a group row. Native app
+opens an existing group; blank opens General without storing a group row. After a rename
+the temporary record keeps its original key, so extensions must read the code through
+`GetGroupCode()` instead of `Rec.Code`. Native app
 ownership restricts definition edits, not the extension's scope controls.
 
 The group card's skill part has the same actions as page 4160. Opening a skill
@@ -297,12 +307,15 @@ Direct table writes, history-version deletion and reads do not raise these event
 - Export covers every skill the user can read, including app-owned skills and groups
   (for example the Sales Order Agent group); read access is checked per skill and only
   readable groups are written. The groups list, the group card, the skills view and the
-  skill card export a zip in the same plugin layout, with one
+  skill card export through page 4168 **Business Skill Export** (a standard dialog with a
+  **Format** drop-down). Zip formats use the same plugin layout, with one
   `plugin.json` per group and a skill copied into each of its groups; folder names are the
-  kebab-cased title, with a numeric suffix on clashes. The user chooses the layout:
-  standard folders (`<name>/SKILL.md`, the default) or flat files (`skills/<name>.md` at the
+  kebab-cased title, with a numeric suffix on clashes. The formats are
+  standard folders (`<name>/SKILL.md`, the default), flat files (`skills/<name>.md` at the
   root for General and `<group>/skills/<name>.md` for groups), which import back the same
-  way. Version, active state and group codes (`businesscentral.groups`) are
+  way, and XML (see below). A group logo is written to the zip as `<group>/logo.<ext>` and
+  referenced from `plugin.json` as `metadata.businesscentral.logo`; import reads it back.
+  Skill logos are carried only by XML. Version, active state and group codes (`businesscentral.groups`) are
   written as strings under front matter `metadata`; app-owned skills also carry
   `businesscentral.appId` and `businesscentral.skillCode`. The card exports one SKILL.md.
   Importing a file exported from an app-owned skill that still exists proposes Skip;
@@ -311,6 +324,10 @@ Direct table writes, history-version deletion and reads do not raise these event
   Titles do not round-trip losslessly. A skill whose description exceeds 1024
   characters fails the SKILL.md or zip export with an error naming it, before any file
   is produced.
+- XML export writes every exported group (`Groups/Group`: code, name, description and
+  base64 logo) followed by the skills, each with its readable group codes (`GroupCodes`,
+  comma-separated) and base64 logo. XML import creates missing groups, adds each skill to
+  its groups and restores logos; a logo is not replaced on an existing group.
 - XML import creates new inactive manual identities atomically; XML inside a zip is not
   supported.
   The instruction element is `Content`. The retired `SkillText` element is rejected;

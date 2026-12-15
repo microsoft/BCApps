@@ -87,19 +87,27 @@ page 4161 "Business Skill Card"
                         InitializeSkillContentEditor();
                     end;
                 }
+                field(Groups; GroupNames)
+                {
+                    Caption = 'Groups';
+                    ToolTip = 'Specifies the groups that the skill belongs to. A skill that belongs to no group is in General.';
+                    Editable = false;
+                    MultiLine = true;
+                    Visible = HasSavedSkill;
+                }
+                field(Logo; SkillLogo.Logo)
+                {
+                    Caption = 'Logo';
+                    ToolTip = 'Specifies the logo of the skill, which is shown on its tile.';
+                    Editable = false;
+                    Importance = Additional;
+                    Visible = HasSavedSkill;
+                }
             }
             part(SkillContentEditor; "Business Skill Content Part")
             {
                 Caption = 'Skill content';
                 UpdatePropagation = Both;
-            }
-        }
-        area(FactBoxes)
-        {
-            part(SkillLogo; "Business Skill Logo Part")
-            {
-                Visible = HasSavedSkill;
-                SubPageLink = "Skill ID" = field(ID);
             }
         }
     }
@@ -172,6 +180,43 @@ page 4161 "Business Skill Card"
                     Page.Run(Page::"Business Skill Card", Skill);
                 end;
             }
+            action(UploadLogo)
+            {
+                Caption = 'Upload Logo';
+                ToolTip = 'Upload an image file as the logo of the skill. The logo is shown on the tile of the skill.';
+                Image = Import;
+                Visible = HasSavedSkill;
+                Enabled = CanChangeLogo;
+
+                trigger OnAction()
+                var
+                    LogoImpl: Codeunit "Business Skill Logo Impl.";
+                begin
+                    LogoImpl.UploadSkillLogo(Rec.ID);
+                    LoadLogoAndGroups();
+                    CurrPage.Update(false);
+                end;
+            }
+            action(RemoveLogo)
+            {
+                Caption = 'Remove Logo';
+                ToolTip = 'Remove the logo of the skill.';
+                Image = Delete;
+                Visible = HasSavedSkill;
+                Enabled = CanChangeLogo;
+
+                trigger OnAction()
+                var
+                    LogoImpl: Codeunit "Business Skill Logo Impl.";
+                    GroupImpl: Codeunit "Business Skill Group Impl.";
+                begin
+                    if not Confirm(RemoveLogoQst) then
+                        exit;
+                    LogoImpl.RemoveSkillLogo(Rec.ID, GroupImpl.GetModuleId());
+                    LoadLogoAndGroups();
+                    CurrPage.Update(false);
+                end;
+            }
         }
         area(Promoted)
         {
@@ -188,9 +233,11 @@ page 4161 "Business Skill Card"
     }
 
     var
+        SkillLogo: Record "Business Skill Logo";
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         SkillAccess: Codeunit "Business Skill Access";
-        ActivateOnCloseQst: Label 'This skill is inactive. Do you want to activate it before closing?';
+        GroupNames: Text;
+        CanChangeLogo: Boolean;
         CanMaintainSkill: Boolean;
         HasSavedSkill: Boolean;
         IsInactive: Boolean;
@@ -201,6 +248,8 @@ page 4161 "Business Skill Card"
         HasGroupContext: Boolean;
         NewSkillGroupSet: Boolean;
         GroupCode: Code[20];
+        ActivateOnCloseQst: Label 'This skill is inactive. Do you want to activate it before closing?';
+        RemoveLogoQst: Label 'Do you want to remove the logo?';
 
     trigger OnOpenPage()
     begin
@@ -222,6 +271,7 @@ page 4161 "Business Skill Card"
     begin
         SkillAccess.VerifyReadSkill(Rec.ID);
         UpdateEditorState();
+        LoadLogoAndGroups();
         CurrPage.SkillContentEditor.Page.SetSkillId(Rec.ID, CurrPage.Editable() and CanEditContent);
     end;
 
@@ -288,6 +338,22 @@ page 4161 "Business Skill Card"
         UpdateEditorState();
         CurrPage.SkillContentEditor.Page.SetSkillId(Rec.ID, CurrPage.Editable() and CanEditContent);
         CurrPage.Update(false);
+    end;
+
+    local procedure LoadLogoAndGroups()
+    var
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
+        GroupImpl: Codeunit "Business Skill Group Impl.";
+    begin
+        Clear(SkillLogo);
+        Clear(GroupNames);
+        CanChangeLogo := false;
+        if Rec.ID = 0 then
+            exit;
+        if not SkillLogo.Get(Rec.ID) then
+            Clear(SkillLogo);
+        GroupNames := GroupImpl.GetGroupNamesText(Rec.ID);
+        CanChangeLogo := LogoImpl.CanChangeSkillLogo(Rec.ID, GroupImpl.GetModuleId());
     end;
 
     local procedure UpdateEditorState()

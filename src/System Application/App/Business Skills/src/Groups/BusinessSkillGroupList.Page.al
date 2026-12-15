@@ -154,7 +154,7 @@ page 4166 "Business Skill Group List"
                     Port: Codeunit "Business Skill Port";
                 begin
                     GetSelectedGroupSkills(Skill, false, false);
-                    Port.ExportSkillsToZip(Skill);
+                    Port.ExportSkillsInteractive(Skill);
                 end;
             }
         }

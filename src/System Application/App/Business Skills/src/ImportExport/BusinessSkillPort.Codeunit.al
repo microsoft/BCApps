@@ -38,6 +38,7 @@ codeunit 4167 "Business Skill Port"
     local procedure BuildSkillExportBlob(var Skill: Record "Business Skill"; var TempBlob: Codeunit "Temp Blob")
     var
         TempSkill: Record "Business Skill" temporary;
+        TempSkillGroup: Record "Business Skill Group" temporary;
     begin
         if Skill.FindSet() then
             repeat
@@ -48,11 +49,27 @@ codeunit 4167 "Business Skill Port"
                 TempSkill.SystemModifiedAt := Skill.SystemModifiedAt;
                 TempSkill.SystemModifiedBy := Skill.SystemModifiedBy;
                 TempSkill.Insert(false, true);
+                AddExportGroups(Skill, TempSkillGroup);
             until Skill.Next() = 0;
-        RunExport(TempSkill, TempBlob);
+        RunExport(TempSkill, TempSkillGroup, TempBlob);
     end;
 
-    local procedure RunExport(var TempSkill: Record "Business Skill" temporary; var TempBlob: Codeunit "Temp Blob")
+    local procedure AddExportGroups(Skill: Record "Business Skill"; var TempSkillGroup: Record "Business Skill Group" temporary)
+    var
+        SkillGroup: Record "Business Skill Group";
+        GroupToken: JsonToken;
+    begin
+        foreach GroupToken in GetExportGroups(Skill) do
+            if not TempSkillGroup.Get(GetGroupText(GroupToken.AsObject(), 'code')) then
+                if SkillGroup.Get(GetGroupText(GroupToken.AsObject(), 'code')) then begin
+                    TempSkillGroup.Code := SkillGroup.Code;
+                    TempSkillGroup.Name := SkillGroup.Name;
+                    TempSkillGroup.Description := SkillGroup.Description;
+                    TempSkillGroup.Insert();
+                end;
+    end;
+
+    local procedure RunExport(var TempSkill: Record "Business Skill" temporary; var TempSkillGroup: Record "Business Skill Group" temporary; var TempBlob: Codeunit "Temp Blob")
     var
         SkillAccess: Codeunit "Business Skill Access";
         ExportPort: XmlPort "Business Skill Export";
@@ -63,7 +80,7 @@ codeunit 4167 "Business Skill Port"
                 SkillAccess.VerifyReadSkill(TempSkill.ID);
             until TempSkill.Next() = 0;
         TempBlob.CreateOutStream(OutStr, BusinessSkillImpl.GetEncoding());
-        ExportPort.SetBuffer(TempSkill);
+        ExportPort.SetBuffer(TempSkill, TempSkillGroup);
         ExportPort.SetDestination(OutStr);
         ExportPort.Export();
     end;
@@ -91,20 +108,36 @@ codeunit 4167 "Business Skill Port"
     end;
 
     /// <summary>
-    /// Downloads the selected skills, manual or app-owned, as a zip file in the plugin layout, with standard skill folders or flat
-    /// Markdown files. Every skill must be readable by the current user.
+    /// Lets the user choose a format in the export dialog and downloads the selected skills, manual or app-owned: as a zip file in the
+    /// plugin layout with standard skill folders or flat Markdown files, or as one XML file with the groups and logos. Every skill must be
+    /// readable by the current user.
     /// </summary>
-    procedure ExportSkillsToZip(var Skill: Record "Business Skill")
+    procedure ExportSkillsInteractive(var Skill: Record "Business Skill")
+    var
+        ExportDialog: Page "Business Skill Export Dialog";
+    begin
+        if Skill.IsEmpty() then
+            Error(NothingToExportErr);
+        ExportDialog.SetSkillCount(Skill.Count());
+        if ExportDialog.RunModal() <> Action::OK then
+            exit;
+        ExportSkills(Skill, ExportDialog.GetFormat());
+    end;
+
+    /// <summary>
+    /// Downloads the selected skills in the given format.
+    /// </summary>
+    procedure ExportSkills(var Skill: Record "Business Skill"; ExportFormat: Enum "Business Skill Export Format")
     var
         TempBlob: Codeunit "Temp Blob";
         InStr: InStream;
         FileName: Text;
-        Layout: Integer;
     begin
-        Layout := StrMenu(ExportLayoutOptionsLbl, 1, ExportLayoutQst);
-        if Layout = 0 then
+        if ExportFormat = ExportFormat::Xml then begin
+            ExportSkills(Skill);
             exit;
-        BuildExportZip(Skill, TempBlob, Layout = 2);
+        end;
+        BuildExportZip(Skill, TempBlob, ExportFormat = ExportFormat::"Flat Files");
         TempBlob.CreateInStream(InStr);
         FileName := ZipFileNameTok;
         DownloadFromStream(InStr, '', '', '', FileName);
@@ -234,6 +267,7 @@ codeunit 4167 "Business Skill Port"
         InStr: InStream;
         Output: OutStream;
         ManifestText: Text;
+        LogoFileName: Text;
     begin
         if Group.Get('manifest', Token) then
             if Token.IsObject() then
@@ -248,6 +282,11 @@ codeunit 4167 "Business Skill Port"
         if Metadata.Get('businesscentral', Token) and Token.IsObject() then
             BusinessCentral := Token.AsObject();
         SetJsonText(BusinessCentral, 'groupCode', GetGroupText(Group, 'code'));
+        if AddGroupLogo(DataCompression, CopyStr(GetGroupText(Group, 'code'), 1, 20), GroupFolder, LogoFileName) then
+            SetJsonText(BusinessCentral, 'logo', LogoFileName)
+        else
+            if BusinessCentral.Contains('logo') then
+                BusinessCentral.Remove('logo');
         SetJsonObject(Metadata, 'businesscentral', BusinessCentral);
         SetJsonObject(Manifest, 'metadata', Metadata);
         Manifest.WriteTo(ManifestText);
@@ -255,6 +294,24 @@ codeunit 4167 "Business Skill Port"
         Output.WriteText(ManifestText);
         TempBlob.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
         DataCompression.AddEntry(InStr, GroupFolder + '/' + ManifestPathTok);
+    end;
+
+    /// <summary>
+    /// Adds the logo of a group to its folder as logo.&lt;extension&gt; and returns the file name, relative to the group folder.
+    /// </summary>
+    local procedure AddGroupLogo(var DataCompression: Codeunit "Data Compression"; GroupCode: Code[20]; GroupFolder: Text; var LogoFileName: Text): Boolean
+    var
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
+        TempBlob: Codeunit "Temp Blob";
+        InStr: InStream;
+        FileExtension: Text;
+    begin
+        if not LogoImpl.ExportGroupLogo(GroupCode, TempBlob, FileExtension) then
+            exit(false);
+        LogoFileName := LogoFileNameTok + FileExtension;
+        TempBlob.CreateInStream(InStr);
+        DataCompression.AddEntry(InStr, GroupFolder + '/' + LogoFileName);
+        exit(true);
     end;
 
     local procedure AddSkillEntry(var DataCompression: Codeunit "Data Compression"; var Skill: Record "Business Skill"; SkillName: Text; GroupCodes: Text; EntryPath: Text)
@@ -367,6 +424,7 @@ codeunit 4167 "Business Skill Port"
         ImportPort: XmlPort "Business Skill Import";
     begin
         Clear(SkillReferences);
+        Clear(ImportedGroupCodes);
         SkillsCreated := 0;
         ImportPort.SetSource(InStr);
         ImportPort.SetPort(this);
@@ -374,9 +432,45 @@ codeunit 4167 "Business Skill Port"
         exit(SkillsCreated);
     end;
 
-    internal procedure ImportSkillElement(var SourceSkill: Record "Business Skill"; SkillContent: SecretText; Metadata: JsonObject)
+    /// <summary>
+    /// Creates a group from an XML group element when it does not exist yet, and sets its logo when the group has none. The code is
+    /// normalized to the plugin standard, and the mapping is kept for the skills in the same document.
+    /// </summary>
+    internal procedure ImportGroupElement(var SourceGroup: Record "Business Skill Group"; LogoBase64: Text)
     var
+        GroupImpl: Codeunit "Business Skill Group Impl.";
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
+        GroupCode: Code[20];
+    begin
+        GroupCode := GroupImpl.ToGroupCode(SourceGroup.Code);
+        if (GroupCode = '') or GroupImpl.IsReservedCode(GroupCode) then
+            exit;
+        GroupImpl.EnsureGroup(GroupCode, SourceGroup.Name, SourceGroup.Description, GroupImpl.GetModuleId());
+        LogoImpl.ImportGroupLogo(GroupCode, LogoBase64, GroupImpl.GetModuleId());
+        if ImportedGroupCodes.ContainsKey(UpperCase(SourceGroup.Code)) then
+            ImportedGroupCodes.Set(UpperCase(SourceGroup.Code), GroupCode)
+        else
+            ImportedGroupCodes.Add(UpperCase(SourceGroup.Code), GroupCode);
+    end;
+
+    internal procedure ImportSkillElement(var SourceSkill: Record "Business Skill"; SkillContent: SecretText; Metadata: JsonObject)
+    begin
+        ImportSkillElement(SourceSkill, SkillContent, Metadata, '', '');
+    end;
+
+    /// <summary>
+    /// Creates an inactive manual skill from an XML skill element, adds it to its groups and sets its logo.
+    /// </summary>
+    internal procedure ImportSkillElement(var SourceSkill: Record "Business Skill"; SkillContent: SecretText; Metadata: JsonObject; GroupCodes: Text; LogoBase64: Text)
+    var
+        SkillGroup: Record "Business Skill Group";
         Builder: Codeunit "Business Skill Builder";
+        GroupImpl: Codeunit "Business Skill Group Impl.";
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
+        Groups: JsonArray;
+        Group: JsonObject;
+        SourceCode: Text;
+        GroupCode: Code[20];
         SkillId: BigInteger;
     begin
         ValidateSkillReference(SourceSkill.ID);
@@ -384,7 +478,23 @@ codeunit 4167 "Business Skill Port"
         if SourceSkill.Version <> '' then
             Builder.SetContentVersion(SourceSkill.Version);
         SkillId := Builder.Create();
-        RaiseOnAfterImportSkill(SkillId, Metadata, NoGroups);
+        foreach SourceCode in GroupCodes.Split(',') do
+            if SourceCode.Trim() <> '' then begin
+                if not ImportedGroupCodes.Get(UpperCase(SourceCode.Trim()), GroupCode) then
+                    GroupCode := GroupImpl.ToGroupCode(SourceCode.Trim());
+                if (GroupCode <> '') and not GroupImpl.IsReservedCode(GroupCode) then begin
+                    GroupImpl.EnsureGroup(GroupCode, GroupCode, '', GroupImpl.GetModuleId());
+                    GroupImpl.AddSkill(GroupCode, SkillId, GroupImpl.GetModuleId());
+                    SkillGroup.Get(GroupCode);
+                    Clear(Group);
+                    Group.Add('code', SkillGroup.Code);
+                    Group.Add('name', SkillGroup.Name);
+                    Group.Add('description', SkillGroup.Description);
+                    Groups.Add(Group);
+                end;
+            end;
+        LogoImpl.ImportSkillLogo(SkillId, LogoBase64, GroupImpl.GetModuleId());
+        RaiseOnAfterImportSkill(SkillId, Metadata, Groups);
         SkillReferences.Add(SourceSkill.ID, SkillId);
         SkillsCreated += 1;
     end;
@@ -429,18 +539,18 @@ codeunit 4167 "Business Skill Port"
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         BusinessSkillMarkdown: Codeunit "Business Skill Markdown";
         BusinessSkillContentHistory: Codeunit "Business Skill Content History";
-        NoGroups: JsonArray;
         SkillReferences: Dictionary of [BigInteger, BigInteger];
+        ImportedGroupCodes: Dictionary of [Text, Code[20]];
         SkillsCreated: Integer;
         InvalidReferenceErr: Label 'The document contains an invalid or duplicate skill reference.';
         NothingToImportErr: Label 'The uploaded files contain no files to import.';
+        NothingToExportErr: Label 'Select the skills to export.';
         DescriptionTooLongForExportErr: Label 'Skill %1 cannot be exported because its description has %2 characters, and a SKILL.md description must not exceed %3 characters. Shorten the description and export again.', Comment = '%1 = skill title, %2 = description length, %3 = maximum length';
         ZipFileNameTok: Label 'BusinessSkills.zip', Locked = true;
         SkillFileNameTok: Label 'SKILL.md', Locked = true;
         SkillsFolderTok: Label 'skills', Locked = true;
         MarkdownExtensionTok: Label '.md', Locked = true;
-        ExportLayoutQst: Label 'How do you want to export the skills?';
-        ExportLayoutOptionsLbl: Label 'Standard folders (<name>/SKILL.md),Flat files (<name>.md)';
+        LogoFileNameTok: Label 'logo', Locked = true;
         ManifestPathTok: Label '.claude-plugin/plugin.json', Locked = true;
         SkillFolderFallbackTok: Label 'skill', Locked = true;
         GroupFolderFallbackTok: Label 'group', Locked = true;

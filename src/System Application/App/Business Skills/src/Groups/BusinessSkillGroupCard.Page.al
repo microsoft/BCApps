@@ -30,9 +30,17 @@ page 4164 "Business Skill Group Card"
             {
                 Caption = 'General';
 
-                field("Code"; Rec.Code)
+                field("Code"; GroupCode)
                 {
-                    Editable = IsNew;
+                    Caption = 'Code';
+                    Editable = CanEdit;
+                    NotBlank = true;
+                    ToolTip = 'Specifies the code of the skill group. Use letters, digits and single hyphens. The group folder of an export is the code in lower case.';
+
+                    trigger OnValidate()
+                    begin
+                        ValidateGroupCode();
+                    end;
                 }
                 field(Name; Rec.Name)
                 {
@@ -42,6 +50,12 @@ page 4164 "Business Skill Group Card"
                 {
                     Editable = CanEdit;
                     MultiLine = true;
+                }
+                field(Logo; Rec.Logo)
+                {
+                    Editable = false;
+                    Importance = Additional;
+                    Visible = HasGroup and not IsGeneral;
                 }
             }
             part(Skills; "Business Skill List Part")
@@ -56,15 +70,6 @@ page 4164 "Business Skill Group Card"
                 Visible = HasGroup;
             }
         }
-        area(FactBoxes)
-        {
-            part(GroupLogo; "Business Skill Group Logo Part")
-            {
-                ApplicationArea = All;
-                Visible = HasGroup and not IsGeneral;
-                SubPageLink = Code = field(Code);
-            }
-        }
     }
 
     actions
@@ -74,7 +79,7 @@ page 4164 "Business Skill Group Card"
             action(ExportGroup)
             {
                 Caption = 'Export Group';
-                ToolTip = 'Export all skills of the group that you can read, including app-owned skills, to a zip file.';
+                ToolTip = 'Export all skills of the group that you can read, including app-owned skills, to a zip file in the plugin layout or to an XML file.';
                 Image = Export;
                 Visible = HasGroup;
 
@@ -84,7 +89,39 @@ page 4164 "Business Skill Group Card"
                     BusinessSkillPort: Codeunit "Business Skill Port";
                 begin
                     CurrPage.Skills.Page.GetAllSkills(Skill);
-                    BusinessSkillPort.ExportSkillsToZip(Skill);
+                    BusinessSkillPort.ExportSkillsInteractive(Skill);
+                end;
+            }
+            action(UploadLogo)
+            {
+                Caption = 'Upload Logo';
+                ToolTip = 'Upload an image file as the logo of the group. The logo is shown on the tile of the group.';
+                Image = Import;
+                Visible = HasGroup and not IsGeneral;
+                Enabled = CanChangeLogo;
+
+                trigger OnAction()
+                var
+                    LogoImpl: Codeunit "Business Skill Logo Impl.";
+                begin
+                    LogoImpl.UploadGroupLogo(StoredCode);
+                    RefreshLogo();
+                end;
+            }
+            action(RemoveLogo)
+            {
+                Caption = 'Remove Logo';
+                ToolTip = 'Remove the logo of the group.';
+                Image = Delete;
+                Visible = HasGroup and not IsGeneral;
+                Enabled = CanChangeLogo;
+
+                trigger OnAction()
+                begin
+                    if not Confirm(RemoveLogoQst) then
+                        exit;
+                    BusinessSkillGroupImpl.RemoveGroupLogo(StoredCode, BusinessSkillGroupImpl.GetModuleId());
+                    RefreshLogo();
                 end;
             }
         }
@@ -110,13 +147,16 @@ page 4164 "Business Skill Group Card"
         IsNew := not HasGroup;
         CanEdit := not IsGeneral and (IsNew or BusinessSkillGroupImpl.CanChangeGroup(Rec, BusinessSkillGroupImpl.GetModuleId(), ChangeError));
         if HasGroup then
-            CanEdit := CanEdit and SkillAccess.CanManageGroup(Rec.Code);
+            CanEdit := CanEdit and SkillAccess.CanManageGroup(StoredCode);
+        CanChangeLogo := HasGroup and not IsGeneral and BusinessSkillGroupImpl.CanChangeGroupLogo(StoredCode, BusinessSkillGroupImpl.GetModuleId());
         if HasGroup then
-            CurrPage.Skills.Page.SetGroup(Rec.Code);
+            CurrPage.Skills.Page.SetGroup(StoredCode);
+        GroupCode := GetGroupCode();
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
+        GroupCode := '';
         IsGeneral := false;
         IsNew := true;
         CanEdit := true;
@@ -128,13 +168,14 @@ page 4164 "Business Skill Group Card"
         BusinessSkillGroupImpl.CreateGroup(Rec.Code, Rec.Name, Rec.Description, BusinessSkillGroupImpl.GetModuleId());
         HasGroup := true;
         IsNew := false;
+        StoredCode := Rec.Code;
         CurrPage.Skills.Page.SetGroup(Rec.Code);
         exit(true);
     end;
 
     trigger OnModifyRecord(): Boolean
     begin
-        BusinessSkillGroupImpl.UpdateGroup(Rec.Code, Rec.Name, Rec.Description, BusinessSkillGroupImpl.GetModuleId());
+        BusinessSkillGroupImpl.UpdateGroup(StoredCode, Rec.Name, Rec.Description, BusinessSkillGroupImpl.GetModuleId());
         exit(true);
     end;
 
@@ -142,7 +183,7 @@ page 4164 "Business Skill Group Card"
     begin
         if IsGeneral then
             Error(DeleteGeneralErr);
-        BusinessSkillGroupImpl.DeleteGroup(Rec.Code, BusinessSkillGroupImpl.GetModuleId());
+        BusinessSkillGroupImpl.DeleteGroup(StoredCode, BusinessSkillGroupImpl.GetModuleId());
         exit(true);
     end;
 
@@ -164,8 +205,45 @@ page 4164 "Business Skill Group Card"
             Rec := SkillGroup;
         end;
         Rec.Insert();
+        StoredCode := Rec.Code;
         HasGroup := true;
         IsNew := false;
+    end;
+
+    /// <summary>Returns the current code of the group, which changes when the group is renamed on the card.</summary>
+    procedure GetGroupCode(): Code[20]
+    begin
+        if HasGroup then
+            exit(StoredCode);
+        exit(Rec.Code);
+    end;
+
+    /// <summary>
+    /// The code control is bound to a variable so that changing the code of an existing group renames it through the
+    /// group API. The key of the temporary record stays unchanged, because the page keeps its position by that key.
+    /// </summary>
+    local procedure ValidateGroupCode()
+    begin
+        BusinessSkillGroupImpl.VerifyValidCode(GroupCode);
+        if IsNew then begin
+            Rec.Code := GroupCode;
+            exit;
+        end;
+        if IsGeneral or (StoredCode = GroupCode) then
+            exit;
+        BusinessSkillGroupImpl.RenameGroup(StoredCode, GroupCode, BusinessSkillGroupImpl.GetModuleId());
+        StoredCode := GroupCode;
+        CurrPage.Skills.Page.SetGroup(GroupCode);
+    end;
+
+    local procedure RefreshLogo()
+    var
+        SkillGroup: Record "Business Skill Group";
+    begin
+        SkillGroup.Get(StoredCode);
+        Rec.Logo := SkillGroup.Logo;
+        Rec.Modify();
+        CurrPage.Update(false);
     end;
 
     var
@@ -175,6 +253,10 @@ page 4164 "Business Skill Group Card"
         CanEdit: Boolean;
         HasGroup: Boolean;
         IsGeneral: Boolean;
+        CanChangeLogo: Boolean;
+        StoredCode: Code[20];
+        GroupCode: Code[20];
         GeneralLbl: Label 'General';
         DeleteGeneralErr: Label 'The virtual General group cannot be deleted.';
+        RemoveLogoQst: Label 'Do you want to remove the logo?';
 }

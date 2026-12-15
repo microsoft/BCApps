@@ -68,6 +68,10 @@ table 4161 "Business Skill Import Buffer"
         {
             Caption = 'Metadata Groups';
         }
+        field(17; "Group Logo"; Blob)
+        {
+            Caption = 'Group Logo';
+        }
         field(20; "Skill Name"; Text[250])
         {
             Caption = 'Skill Name';
