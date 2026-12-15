@@ -10,6 +10,7 @@ using Microsoft.Foundation.NoSeries;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Setup;
 using System.Environment.Configuration;
+using System.Environment.Consumption;
 using System.Security.AccessControl;
 using System.Security.User;
 
@@ -43,6 +44,47 @@ codeunit 148338 "Expense Permissions Test"
         CannotDeleteEmployeeWithExpenseErr: Label 'You cannot delete Employee %1 because they have active expense.', Comment = '%1 = Employee No.';
         CannotDeleteEmployeeWithExpenseReportErr: Label 'You cannot delete Employee %1 because they have active expense report.', Comment = '%1 = Employee No.';
         CannotDeleteEmployeeWithPostedExpenseReportErr: Label 'You cannot delete Employee %1 because they have posted expense report.', Comment = '%1 = Employee No.';
+
+    [Test]
+    procedure BillingReadbackDoesNotRequireLedgerPermissions()
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        UserAIConsumptionData: Record "User AI Consumption Data";
+        TempUserAIConsumptionData: Record "User AI Consumption Data" temporary;
+        V1DetailsFound: Boolean;
+        V2DetailsFound: Boolean;
+        V1Description: Text;
+        V2Description: Text;
+        V1CanRead: Boolean;
+        V2CanRead: Boolean;
+    begin
+        // [SCENARIO] Restricted callers can read companion summaries without gaining either ledger
+        Initialize();
+        ExpenseAgentEnvConsumption."Source Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Source Company Name"));
+        LibraryLowerPermissions.SetExactPermissionSet(EmployeeOnlyPermissionSetTok);
+        V1CanRead := UserAIConsumptionData.ReadPermission();
+        V2CanRead := AIConsumptionLogEntry.ReadPermission();
+
+        // [WHEN] Both versions are read without ledger access
+        V1DetailsFound := ExpenseAgentEnvConsumption.GetBillingDetails(TempUserAIConsumptionData);
+        V1Description := ExpenseAgentEnvConsumption.GetBillingDescription();
+        ExpenseAgentEnvConsumption."V2 Consumption" := true;
+        TempUserAIConsumptionData."Copilot Credits" := 99;
+        V2DetailsFound := ExpenseAgentEnvConsumption.GetBillingDetails(TempUserAIConsumptionData);
+        V2Description := ExpenseAgentEnvConsumption.GetBillingDescription();
+        RestoreFullPermissions();
+
+        // [THEN] No permission exception or stale ledger data is returned
+        Assert.IsFalse(V1CanRead, 'The fixture must not have V1 ledger access.');
+        Assert.IsFalse(V2CanRead, 'The fixture must not have V2 ledger access.');
+        Assert.IsFalse(V1DetailsFound, 'Unavailable V1 details must not be fabricated.');
+        Assert.IsFalse(V2DetailsFound, 'Unavailable V2 details must not be fabricated.');
+        Assert.AreEqual('', V1Description, 'Restricted V1 description must be empty.');
+        Assert.AreEqual('', V2Description, 'Restricted V2 description must be empty.');
+        Assert.AreEqual(0, TempUserAIConsumptionData."Copilot Credits", 'Previous credits must be cleared.');
+        Assert.AreEqual(CompanyName(), TempUserAIConsumptionData."Company Name", 'The source company must remain available.');
+    end;
 
     [Test]
     procedure ExpenseAgentReadsAndValidatesCorporateCards()

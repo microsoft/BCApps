@@ -1,5 +1,13 @@
 # Todo: Missing documentation of the expense agent module.
 
+## Contents
+
+- [Policy itemization](#expense-agent-policy-itemization-capability)
+- [No-receipt API](#expense-agent-no-receipt-api)
+- [Interim approval controls](#interim-approval-controls)
+- [Consumption reporting contracts](#consumption-reporting-contracts)
+- [Reserved codeunit IDs](#reserved-codeunit-ids)
+
 # Expense Agent policy itemization capability
 
 The `microsoft/expense/beta` API always returns the `expenseCapabilities` entry
@@ -271,6 +279,77 @@ failure means the report is unchanged or retry without reconciling its state.
 the approver view, final and single-stage approval, active final alternates,
 policy override, and rejection of inactive approvers. These tests require
 the existing Business Central test environment.
+
+# Consumption reporting contracts
+
+The `microsoft/expense/beta` API keeps consumption generations separate. Select
+the reporting version before submitting usage. Neither action selects a
+pipeline or falls back to the other generation after an error.
+
+| Action on `userConsumptions({expenseUserId})` | Contract |
+| --- | --- |
+| `Microsoft.NAV.logAIConsumption` | Existing V1 amount, usage type, summary, description, source, and operation parameters. Its existing availability and obsolescence remain unchanged. |
+| `Microsoft.NAV.logAIConsumptionV2` | Model-only usage, conversation and turn GUIDs, summary, supplied Entra principal, source, and operation. Returns the companion GUID, or an empty GUID for zero usage. |
+| `Microsoft.NAV.canConsume` | Existing empty request body and session-based quota identity. |
+| `Microsoft.NAV.canConsumeV2` | Required `expenseUserEntraId`; checks feature trial quota first, then paid quota for that principal. |
+
+`expenseCapabilities` advertises `ConsumptionV2` at ordinal 18 when these
+contracts are available. This capability reports API support, not platform
+activation. It doesn't authorize sending the same event to both generations.
+
+## V2 request
+
+`aiConsumptionRequest` is JSON text containing a single `model` usage object:
+
+```json
+{
+  "model": {
+    "modelResolvedName": "supported-model-name",
+    "inputTokenCount": 1200,
+    "outputTokenCount": 600,
+    "promptCacheReadTokenCount": 0,
+    "promptCacheCreationTokenCount": 0
+  }
+}
+```
+
+Send this text with `agentConversationSessionId`, `agentTurnInteractionId`,
+`actionsSummary`, `expenseUserEntraId`, `consumptionSourceType`,
+`consumptionSourceSystemId`, and `consumptionSourceOperationName`. The model name
+must be nonblank; all four counters must be nonnegative JSON whole numbers.
+V1 compatibility payloads are rejected. Zero usage across all four counters
+creates no companion and reports nothing. Cache-only usage is recorded.
+
+The supplied Entra principal is used for recording even if it differs from the
+stored expense-user principal. The existing mismatch diagnostic remains. The
+expense user's name is required and supplies the principal display name.
+
+## Retries and trial accounting
+
+Reuse the original source type, source GUID, operation, conversation, turn,
+principal, and usage on retries. The companion's GUID is committed before the
+platform call and reused as the V2 consumption and correlation ID. Its original
+trial classification is retained after trial exhaustion. An event first
+submitted through one reporting version can't be retried through the other.
+
+Every nonzero V2 event is handed to the V2 recorder, including feature-trial
+events. Only the exact `PROCESS` operation increments the feature trial.
+Non-processing operations during the trial are still recorded as trial usage.
+Trial accounting uses the same consumption GUID as its idempotency key.
+A normal trial-report return is accepted, including an already-counted result.
+Errors propagate and leave the companion pending for a same-version retry.
+
+A normal V2 recorder return confirms handoff, not platform persistence or
+downstream billing. Completed handoffs aren't resubmitted. The billing overview
+reads the ledger corresponding to each companion's reporting version and
+respects its read permissions. It loads descriptions on drilldown, leaves V2
+legacy action and feature-quantity fields blank, and marks billing processed
+only when the platform reporting state is completed. A missing or unreadable
+ledger entry doesn't supply billing details.
+
+`Expense Consumption Test`, `Expense Quota Test`, `Expense Permissions Test`,
+and `Expense Capabilities API Test` cover these contracts in the existing
+Business Central test environment.
 
 # Reserved codeunit IDs
 

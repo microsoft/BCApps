@@ -35,6 +35,12 @@ codeunit 6923 "Expense Agent Quota Impl." implements "Expense Agent Quota"
         exit(CopilotQuota.CanConsume());
     end;
 
+    [NonDebuggable]
+    procedure CanConsumePaidQuota(ConsumptionEntraPrincipalId: Guid): Boolean
+    begin
+        exit(CopilotQuota.CanConsume(ConsumptionEntraPrincipalId));
+    end;
+
     procedure IsConsumptionLogged(UniqueId: Text[1024]): Boolean
     begin
         exit(CopilotQuota.IsAgentUserAIConsumptionLogged(UniqueId));
@@ -42,6 +48,7 @@ codeunit 6923 "Expense Agent Quota Impl." implements "Expense Agent Quota"
 
     procedure ReportTrialConsumption(ConsumptionId: Guid; Quota: Integer)
     begin
+        // A false result can also mean the consumption ID was already counted.
         CopilotFeatureTrial.ReportNonRecurringFeatureTrialQuota(ConsumptionId, ExpenseAgentFeatureTrialIdTok, Enum::"Copilot Capability"::"Expense Agent",
             Quota, Quota, Quota, Quota, '');
     end;
@@ -56,5 +63,23 @@ codeunit 6923 "Expense Agent Quota Impl." implements "Expense Agent Quota"
             ActionsSummary,
             ActionsDescription,
             UniqueId);
+    end;
+
+    [NonDebuggable]
+    procedure RecordConsumption(ConsumptionId: Guid; ConsumptionSessionId: Guid; InteractionId: Guid; ConsumptionUsagePayload: Text; ConsumptionEntraPrincipalId: Guid; ConsumptionEntraPrincipalDisplayName: Text; Description: Text; IsFeatureTrial: Boolean)
+    begin
+        CopilotQuota.RecordAIConsumption(
+            Enum::"Copilot Capability"::"Expense Agent",
+            ConsumptionId,
+            ConsumptionSessionId,
+            InteractionId,
+            ConsumptionId,
+            ConsumptionUsagePayload,
+            ConsumptionEntraPrincipalId,
+            ConsumptionEntraPrincipalDisplayName,
+            0,
+            '',
+            Description,
+            IsFeatureTrial);
     end;
 }

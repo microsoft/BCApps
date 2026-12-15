@@ -55,6 +55,21 @@ table 6969 "Expense Agent Env. Consumption"
             Caption = 'Is Feature Trial';
             DataClassification = SystemMetadata;
         }
+        field(8; "Source Company Name"; Text[30])
+        {
+            Caption = 'Source Company Name';
+            DataClassification = OrganizationIdentifiableInformation;
+        }
+        field(9; "V2 Handoff Completed"; Boolean)
+        {
+            Caption = 'V2 Handoff Completed';
+            DataClassification = SystemMetadata;
+        }
+        field(10; "V2 Consumption"; Boolean)
+        {
+            Caption = 'V2 Consumption';
+            DataClassification = SystemMetadata;
+        }
         field(101; "Consumption DateTime"; DateTime)
         {
             FieldClass = FlowField;
@@ -145,11 +160,19 @@ table 6969 "Expense Agent Env. Consumption"
 
     procedure GetTaskDisplayName(var TaskShortName: Text[30]; var TaskLongName: Text)
     var
+        TempUserAIConsumptionData: Record "User AI Consumption Data" temporary;
+    begin
+        GetBillingDetails(TempUserAIConsumptionData);
+        GetTaskDisplayName(TempUserAIConsumptionData."Company Name", TaskShortName, TaskLongName);
+    end;
+
+    [NonDebuggable]
+    procedure GetTaskDisplayName(SourceCompany: Text[30]; var TaskShortName: Text[30]; var TaskLongName: Text)
+    var
         DestinationCompany: Text[30];
     begin
-        Rec.CalcFields("Company Name");
-        if Rec."Company Name" <> CompanyName() then
-            DestinationCompany := Rec."Company Name";
+        if SourceCompany <> CompanyName() then
+            DestinationCompany := SourceCompany;
         case Rec."Consumption Source Type" of
             Rec."Consumption Source Type"::Expense:
                 TaskLongName := GetTaskDisplayNameForExpense(DestinationCompany, Rec."Consumption Source System ID");
@@ -158,6 +181,70 @@ table 6969 "Expense Agent Env. Consumption"
         end;
 
         TaskShortName := CopyStr(TaskLongName, 1, 30);
+    end;
+
+    [NonDebuggable]
+    procedure GetBillingDetails(var TempUserAIConsumptionData: Record "User AI Consumption Data" temporary): Boolean
+    var
+        UserAIConsumptionData: Record "User AI Consumption Data";
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+    begin
+        Clear(TempUserAIConsumptionData);
+        TempUserAIConsumptionData."Company Name" := Rec."Source Company Name";
+        if Rec."V2 Consumption" then begin
+            if not AIConsumptionLogEntry.ReadPermission() then
+                exit(false);
+            AIConsumptionLogEntry.SetLoadFields("Consumption DateTime", "AI Credits", "Company Name", "Reporting State");
+            if not AIConsumptionLogEntry.GetBySystemId(Rec.SystemId) then
+                exit(false);
+            TempUserAIConsumptionData."Consumption DateTime" := AIConsumptionLogEntry."Consumption DateTime";
+            TempUserAIConsumptionData."Copilot Credits" := AIConsumptionLogEntry."AI Credits";
+            TempUserAIConsumptionData."Company Name" := AIConsumptionLogEntry."Company Name";
+            TempUserAIConsumptionData."Processed For Billing" := AIConsumptionLogEntry."Reporting State" = Enum::"AI Consumption Reporting State"::Completed;
+            exit(true);
+        end;
+
+        if not UserAIConsumptionData.ReadPermission() then
+            exit(false);
+        UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
+        UserAIConsumptionData.SetLoadFields("Consumption DateTime", "Actions", "Copilot Studio Feature", "Copilot Studio Feature Quantity", "Copilot Studio Feature Display Name", "Copilot Credits", "Company Name", "Processed For Billing");
+        if not UserAIConsumptionData.FindFirst() then
+            exit(false);
+        TempUserAIConsumptionData := UserAIConsumptionData;
+        exit(true);
+    end;
+
+    [NonDebuggable]
+    procedure GetBillingDescription() FullDescription: Text
+    var
+        UserAIConsumptionData: Record "User AI Consumption Data";
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        DescriptionInStream: InStream;
+        TextLine: Text;
+    begin
+        if Rec."V2 Consumption" then begin
+            if not AIConsumptionLogEntry.ReadPermission() then
+                exit('');
+            if not AIConsumptionLogEntry.GetBySystemId(Rec.SystemId) then
+                exit('');
+            AIConsumptionLogEntry.CalcFields(Description);
+            AIConsumptionLogEntry.Description.CreateInStream(DescriptionInStream, TextEncoding::UTF8);
+        end else begin
+            if not UserAIConsumptionData.ReadPermission() then
+                exit('');
+            UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
+            if not UserAIConsumptionData.FindFirst() then
+                exit('');
+            UserAIConsumptionData.CalcFields(Description);
+            UserAIConsumptionData.Description.CreateInStream(DescriptionInStream, TextEncoding::UTF8);
+        end;
+
+        while not DescriptionInStream.EOS() do begin
+            DescriptionInStream.ReadText(TextLine);
+            if FullDescription <> '' then
+                FullDescription += '\';
+            FullDescription += TextLine;
+        end;
     end;
 
     local procedure GetTaskDisplayNameForExpense(DestinationCompany: Text[30]; SourceSystemId: Guid): Text

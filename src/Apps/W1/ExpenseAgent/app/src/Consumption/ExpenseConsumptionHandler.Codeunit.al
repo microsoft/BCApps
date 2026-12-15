@@ -8,7 +8,7 @@ using System.AI;
 codeunit 6969 "Expense Consumption Handler"
 {
     Access = Internal;
-    Permissions = tabledata "Expense Agent Env. Consumption" = i;
+    Permissions = tabledata "Expense Agent Env. Consumption" = im;
 
     var
         ExpenseAuditSubscribers: Codeunit "Expense Audit Subscribers";
@@ -17,35 +17,31 @@ codeunit 6969 "Expense Consumption Handler"
         LogQuotaStartedTelemetryMsg: Label 'Started logging AI quota usage for Expense Agent. Trying to log %1 %2. Copilot Quota already exists: %3. Expense Agent Consumption already exists: %4. Trial available: %5.', Locked = true;
         PolicyEvaluationTrialSkippedTelemetryMsg: Label 'Skipped incrementing the Expense Agent feature trial for a policy evaluation operation.', Locked = true;
         UniqueIdTooLongTelemetryErr: Label 'Unique ID is for Expense Agent charge is too long. This leads to truncation, which in turn can lead to missing charging/billing.', Locked = true;
+        ConsumptionVersionErr: Label 'This consumption was submitted through a different reporting version. Retry the original action.';
 
     internal procedure ValidateConsumptionJson(AiConsumptionRequestJson: JsonObject): Boolean
     var
-        V1Json: JsonObject;
+        ModelJson: JsonObject;
         TempToken: JsonToken;
-        Usage: Integer;
-        CopilotQuotaUsageType: Enum "Copilot Quota Usage Type";
+        SerializedValue: Text;
     begin
+        if AiConsumptionRequestJson.Contains('v1') then
+            exit(false);
         if not AiConsumptionRequestJson.Get('model', TempToken) or not TempToken.IsObject() then
             exit(false);
-        if not AiConsumptionRequestJson.Get('v1', TempToken) or not TempToken.IsObject() then
+        ModelJson := TempToken.AsObject();
+        if not ModelJson.Get('modelResolvedName', TempToken) or not TempToken.IsValue() then
             exit(false);
-        V1Json := TempToken.AsObject();
-        if not V1Json.Get('usage', TempToken) or not TempToken.IsValue() then
+        TempToken.WriteTo(SerializedValue);
+        if not SerializedValue.StartsWith('"') then
             exit(false);
-        if TempToken.AsValue().IsNull() then
-            exit(false);
-        if not Evaluate(Usage, TempToken.AsValue().AsText()) then
-            exit(false);
-        if Usage < 0 then
-            exit(false);
-        if not V1Json.Get('usageType', TempToken) or not TempToken.IsValue() then
-            exit(false);
-        if TempToken.AsValue().IsNull() then
-            exit(false);
-        if not Evaluate(CopilotQuotaUsageType, TempToken.AsValue().AsText()) then
+        if TempToken.AsValue().AsText().Trim() = '' then
             exit(false);
 
-        exit(true);
+        exit(IsValidTokenCount(ModelJson, 'inputTokenCount') and
+             IsValidTokenCount(ModelJson, 'outputTokenCount') and
+             IsValidTokenCount(ModelJson, 'promptCacheReadTokenCount') and
+             IsValidTokenCount(ModelJson, 'promptCacheCreationTokenCount'));
     end;
 
     internal procedure LogAIConsumption(
@@ -79,8 +75,11 @@ codeunit 6969 "Expense Consumption Handler"
             ExpenseAgentEnvConsumption."Consumption Source Operation" := Operation;
             ExpenseAgentEnvConsumption."Is Feature Trial" := IsTrial;
             ExpenseAgentEnvConsumption.Insert();
-        end else
+        end else begin
+            if ExpenseAgentEnvConsumption."V2 Consumption" then
+                Error(ConsumptionVersionErr);
             IsTrial := ExpenseAgentEnvConsumption."Is Feature Trial";
+        end;
 
         // Increment the trial count if this is a trial consumption.
         // Notice platform allows over-reporting trials, so the tenant can use a little
@@ -93,32 +92,83 @@ codeunit 6969 "Expense Consumption Handler"
         exit(ExpenseAgentEnvConsumption.SystemId);
     end;
 
-    internal procedure LogAIConsumption(
+    [NonDebuggable]
+    internal procedure LogAIConsumptionV2(
         AiConsumptionRequestJson: JsonObject;
         ActionsSummary: Text;
         ConsumptionSourceType: Enum "Expense Agent Cons. Source";
         ConsumptionSourceSystemId: Guid;
         Operation: Code[50];
-        ExpenseUserNo: Code[20]): Guid
+        ExpenseUserNo: Code[20];
+        AgentConversationSessionId: Guid;
+        AgentTurnInteractionId: Guid;
+        ExpenseUserEntraId: Guid;
+        ExpenseUserDisplayName: Text): Guid
     var
-        V1Json: JsonObject;
-        Usage: Integer;
-        CopilotQuotaUsageType: Enum "Copilot Quota Usage Type";
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ModelJson: JsonObject;
+        ConsumptionUsageJson: JsonObject;
+        ConsumptionUsagePayload: Text;
+        UniqueId: Text[1024];
     begin
-        V1Json := AiConsumptionRequestJson.GetObject('v1');
-        Usage := V1Json.GetInteger('usage', false);
-        Evaluate(CopilotQuotaUsageType, V1Json.GetText('usageType', false));
+        ModelJson := AiConsumptionRequestJson.GetObject('model');
+        if (ModelJson.GetBigInteger('inputTokenCount') = 0) and
+           (ModelJson.GetBigInteger('outputTokenCount') = 0) and
+           (ModelJson.GetBigInteger('promptCacheReadTokenCount') = 0) and
+           (ModelJson.GetBigInteger('promptCacheCreationTokenCount') = 0)
+        then
+            exit;
 
-        exit(LogAIConsumption(Usage, CopilotQuotaUsageType,
-            Truncate(ActionsSummary), ActionsSummary, ConsumptionSourceType, ConsumptionSourceSystemId, Operation, ExpenseUserNo));
+        InitializeQuotaProvider();
+        UniqueId := MakeUniqueId(ConsumptionSourceType, ConsumptionSourceSystemId, Operation);
+        ExpenseAgentEnvConsumption.ReadIsolation := IsolationLevel::UpdLock;
+        if not ExpenseAgentEnvConsumption.Get(UniqueId) then begin
+            ExpenseAgentEnvConsumption.Init();
+            ExpenseAgentEnvConsumption."Consumption Unique ID" := UniqueId;
+            ExpenseAgentEnvConsumption."Expense User No." := ExpenseUserNo;
+            ExpenseAgentEnvConsumption."Consumption Source Type" := ConsumptionSourceType;
+            ExpenseAgentEnvConsumption."Consumption Source System ID" := ConsumptionSourceSystemId;
+            ExpenseAgentEnvConsumption."Consumption Source Operation" := Operation;
+            ExpenseAgentEnvConsumption."Is Feature Trial" := QuotaProvider.TrialQuotaAvailable();
+            ExpenseAgentEnvConsumption."Source Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Source Company Name"));
+            ExpenseAgentEnvConsumption."V2 Consumption" := true;
+            ExpenseAgentEnvConsumption.Insert();
+        end else
+            if not ExpenseAgentEnvConsumption."V2 Consumption" then
+                Error(ConsumptionVersionErr);
+
+        if ExpenseAgentEnvConsumption."V2 Handoff Completed" then
+            exit(ExpenseAgentEnvConsumption.SystemId);
+
+        // The platform uses a separate transaction. Persist the retry ID and trial classification first.
+        Commit();
+        ConsumptionUsageJson.Add('model', ModelJson);
+        ConsumptionUsageJson.WriteTo(ConsumptionUsagePayload);
+        QuotaProvider.RecordConsumption(ExpenseAgentEnvConsumption.SystemId, AgentConversationSessionId,
+            AgentTurnInteractionId, ConsumptionUsagePayload, ExpenseUserEntraId, ExpenseUserDisplayName,
+            ActionsSummary, ExpenseAgentEnvConsumption."Is Feature Trial");
+
+        if ExpenseAgentEnvConsumption."Is Feature Trial" and (Operation = 'PROCESS') then
+            QuotaProvider.ReportTrialConsumption(ExpenseAgentEnvConsumption.SystemId, TrialQuota());
+
+        ExpenseAgentEnvConsumption.GetBySystemId(ExpenseAgentEnvConsumption.SystemId);
+        ExpenseAgentEnvConsumption."V2 Handoff Completed" := true;
+        ExpenseAgentEnvConsumption.Modify();
+        exit(ExpenseAgentEnvConsumption.SystemId);
     end;
 
-    local procedure Truncate(TextToTruncate: Text): Text[1024]
+    local procedure IsValidTokenCount(ModelJson: JsonObject; FieldName: Text): Boolean
+    var
+        Token: JsonToken;
+        SerializedValue: Text;
+        TokenCount: BigInteger;
     begin
-        if StrLen(TextToTruncate) > 1024 then
-            exit(CopyStr(TextToTruncate, 1, 1024 - 3) + '...')
-        else
-            exit(CopyStr(TextToTruncate, 1, 1024));
+        if not ModelJson.Get(FieldName, Token) or not Token.IsValue() then
+            exit(false);
+        Token.WriteTo(SerializedValue);
+        if not Evaluate(TokenCount, SerializedValue, 9) then
+            exit(false);
+        exit(TokenCount >= 0);
     end;
 
     internal procedure GetRemainingFeatureTrialQuota(): Integer
@@ -163,6 +213,15 @@ codeunit 6969 "Expense Consumption Handler"
             exit(true);
 
         exit(QuotaProvider.CanConsumePaidQuota());
+    end;
+
+    [NonDebuggable]
+    internal procedure CanConsume(ConsumptionEntraPrincipalId: Guid): Boolean
+    begin
+        if TrialQuotaAvailable() then
+            exit(true);
+
+        exit(QuotaProvider.CanConsumePaidQuota(ConsumptionEntraPrincipalId));
     end;
 
     internal procedure SetQuotaProvider(NewQuotaProvider: Interface "Expense Agent Quota")

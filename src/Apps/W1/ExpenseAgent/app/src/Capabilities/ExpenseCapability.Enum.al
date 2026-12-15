@@ -172,4 +172,12 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Interim Approver Overwrite', Locked = true;
     }
+
+    /// <summary>
+    /// Model-only V2 consumption reporting and principal-aware quota checks are supported.
+    /// </summary>
+    value(18; ConsumptionV2)
+    {
+        Caption = 'Consumption V2', Locked = true;
+    }
 }

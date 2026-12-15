@@ -144,6 +144,55 @@ codeunit 148298 "Expense Quota Test"
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetPaidQuotaCheckCount(), 'Paid quota should not be queried while trial quota is available.');
     end;
 
+    [Test]
+    procedure PrincipalQuotaForwardsTheSuppliedEntraId()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        PrincipalId: Guid;
+    begin
+        // [SCENARIO] Paid V2 quota uses the supplied principal rather than the session
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 0, true);
+        PrincipalId := CreateGuid();
+
+        // [WHEN] [THEN] Explicit-principal quota is forwarded unchanged
+        Assert.IsTrue(ExpenseConsumptionHandler.CanConsume(PrincipalId), 'Paid principal quota must permit consumption.');
+        Assert.AreEqual(PrincipalId, ExpenseAgentQuotaMock.GetLastQuotaPrincipalId(), 'The supplied Entra principal must reach the quota provider.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetPaidQuotaCheckCount(), 'Exactly one paid quota check is required.');
+    end;
+
+    [Test]
+    procedure PrincipalQuotaHonorsTrialAndPaidDenial()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        PrincipalId: Guid;
+    begin
+        // [SCENARIO] V2 preserves trial allowance, then honors a paid denial after exhaustion
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 1, false);
+        PrincipalId := CreateGuid();
+
+        // [WHEN] Trial quota is still available
+        Assert.IsTrue(ExpenseConsumptionHandler.CanConsume(PrincipalId), 'Trial quota must permit consumption.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetPaidQuotaCheckCount(), 'Trial quota must not query paid quota.');
+        ExpenseAgentQuotaMock.SetTrialQuota(0);
+
+        // [THEN] The supplied principal's paid denial becomes authoritative
+        Assert.IsFalse(ExpenseConsumptionHandler.CanConsume(PrincipalId), 'Exhausted trial and denied paid quota must reject consumption.');
+        Assert.AreEqual(PrincipalId, ExpenseAgentQuotaMock.GetLastQuotaPrincipalId(), 'The paid denial must use the supplied principal.');
+    end;
+
+    [Test]
+    procedure PrincipalQuotaActionRequiresAnEntraId()
+    var
+        ExpenseUserConsAPI: Page "Expense User Cons. API";
+        EmptyId: Guid;
+    begin
+        // [SCENARIO] V2 quota can't silently use the session when no principal is supplied
+        asserterror ExpenseUserConsAPI.CanConsumeV2(EmptyId);
+        Assert.ExpectedError('Expense User Entra ID must be provided.');
+    end;
+
     local procedure InitializeQuotaProvider(
         var ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
         var ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
