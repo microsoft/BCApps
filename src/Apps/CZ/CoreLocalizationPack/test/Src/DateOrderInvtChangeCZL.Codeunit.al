@@ -196,6 +196,7 @@ codeunit 148063 "Date Order Invt. Change CZL"
         LibraryCosting: Codeunit "Library - Costing";
         LibraryERM: Codeunit "Library - ERM";
         LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryUtility: Codeunit "Library - Utility";
         BlankDateFormula: DateFormula;
         OriginalPostingDate: Date;
     begin
@@ -214,9 +215,10 @@ codeunit 148063 "Date Order Invt. Change CZL"
         PurchasesPayablesSetup.Get();
         PurchasesPayablesSetup."Posting Date Check on Posting" := false;
         PurchasesPayablesSetup."Invoice Rounding" := false;
+        PurchasesPayablesSetup.Validate("Order Nos.", LibraryUtility.GetGlobalNoSeriesCode());
+        PurchasesPayablesSetup.Validate("Posted Invoice Nos.", LibraryUtility.GetGlobalNoSeriesCode());
+        PurchasesPayablesSetup.Validate("Posted Receipt Nos.", LibraryUtility.GetGlobalNoSeriesCode());
         PurchasesPayablesSetup.Modify();
-        LibraryPurchase.SetOrderNoSeriesInSetup();
-        LibraryPurchase.SetPostedNoSeriesInSetup();
 
         OriginalPostingDate := CalcDate('<-2M>', Today());
         LibraryERM.CreateGeneralPostingSetupInvt(GeneralPostingSetup);
@@ -242,6 +244,7 @@ codeunit 148063 "Date Order Invt. Change CZL"
         Vendor.Modify(true);
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
         PurchaseHeader.Validate("Posting Date", OriginalPostingDate);
+        PurchaseHeader.Validate("Original Doc. VAT Date CZL", PurchaseHeader."VAT Reporting Date");
         PurchaseHeader.Modify(true);
         LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, TestItem."No.", 1);
         PurchaseLine.Validate("Direct Unit Cost", 10);
