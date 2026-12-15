@@ -886,6 +886,13 @@ table 30102 "Shpfy Shop"
             ValuesAllowed = "Credit Memo", "Return Order";
             InitValue = "Credit Memo";
         }
+        field(138; "Move Negative Lines To"; Enum "Shpfy Move Negative Lines To")
+        {
+            Caption = 'Move Negative Lines To';
+            ToolTip = 'Specifies whether negative lines on sales return orders created from Shopify returns and refunds are automatically moved to a sales order or sales invoice.';
+            DataClassification = CustomerContent;
+            InitValue = "Do Not Move";
+        }
         field(200; "Shop Id"; Integer)
         {
             DataClassification = SystemMetadata;
@@ -970,6 +977,12 @@ table 30102 "Shpfy Shop"
             ToolTip = 'Specifies whether the Tariff No. (as harmonized system code) and Country/Region of Origin Code are synchronized to Shopify variants. Required for AI channel distribution and customs-aware selling.';
             DataClassification = SystemMetadata;
             InitValue = true;
+        }
+        field(210; "Can Access Staff Members"; Boolean)
+        {
+            Caption = 'Can Access Staff Members';
+            ToolTip = 'Specifies whether the connected Shopify store permits access to staff-member data.';
+            DataClassification = SystemMetadata;
         }
     }
 
@@ -1160,6 +1173,9 @@ table 30102 "Shpfy Shop"
             if JItem.IsObject then
                 Rec.Validate("Advanced Shopify Plan", JsonHelper.GetValueAsBoolean(JItem, 'shopifyPlus') or
                                                 (JsonHelper.GetValueAsText(JItem, 'publicDisplayName') in ['Plus Trial', 'Development', 'Advanced']));
+        Rec."Can Access Staff Members" := false;
+        if Rec."Advanced Shopify Plan" then
+            Rec."Can Access Staff Members" := CommunicationMgt.CheckGraphQLAccess("Shpfy GraphQL Type"::Base_CheckStaffMemberAccess, 'staffMembers');
         Rec."Weight Unit" := ConvertToWeightUnit(JsonHelper.GetValueAsText(JResponse, 'data.shop.weightUnit'));
     end;
 

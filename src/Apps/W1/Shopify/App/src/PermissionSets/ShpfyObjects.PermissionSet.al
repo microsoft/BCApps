@@ -72,6 +72,7 @@ permissionset 30104 "Shpfy - Objects"
         table "Shpfy Shop Location" = X,
         table "Shpfy Skipped Record" = X,
         table "Shpfy Staff Member" = X,
+        table "Shpfy Store Authentication" = X,
         table "Shpfy Suggest Payment" = X,
         table "Shpfy Synchronization Info" = X,
         table "Shpfy Tag" = X,
