@@ -176,6 +176,7 @@ codeunit 20343 "Tax Posting Buffer Mgmt."
                 ValueLCY,
                 TaxComponent."Rounding Precision",
                 TaxComponent.Direction);
+            OnUpdateFormulaComponentOnAfterRoundAmountLCY(FormulaTransactionValue, TaxComponent, ValueLCY);
             FormulaTransactionValue.Modify();
         end;
     end;
@@ -357,6 +358,7 @@ codeunit 20343 "Tax Posting Buffer Mgmt."
         TaxComponent.get(TaxTransactionValue."Tax Type", TaxTransactionValue."Value ID");
 
         TaxTransactionValue."Amount (LCY)" := (TaxTransactionValue."Amount (LCY)" / Quantity) * InvoiceQty;
+        OnDivideComponentAmountOnBeforeRoundAmountLCY(TaxTransactionValue, TaxComponent);
         TaxTransactionValue."Amount (LCY)" := TaxRateComputation.RoundAmount(TaxTransactionValue."Amount (LCY)", TaxComponent."Rounding Precision", TaxComponent.Direction);
 
         if CurrencyCode = '' then
@@ -456,6 +458,16 @@ codeunit 20343 "Tax Posting Buffer Mgmt."
 
     [IntegrationEvent(true, false)]
     local procedure OnBeforeInitTempGroupTaxPostingBuffer2(var TempGroupTaxPostingBuffer2: Record "Transaction Posting Buffer" temporary; var TempGroupTaxPostingBuffer: Record "Transaction Posting Buffer" temporary; TaxID: Guid; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDivideComponentAmountOnBeforeRoundAmountLCY(var TaxTransactionValue: Record "Tax Transaction Value"; TaxComponent: Record "Tax Component")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnUpdateFormulaComponentOnAfterRoundAmountLCY(var FormulaTransactionValue: Record "Tax Transaction Value" temporary; TaxComponent: Record "Tax Component"; ValueLCY: Decimal)
     begin
     end;
 
