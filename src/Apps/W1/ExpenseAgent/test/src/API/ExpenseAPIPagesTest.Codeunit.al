@@ -26,6 +26,7 @@ codeunit 148377 "Expense API Pages Test"
         LibraryGraphMgt: Codeunit "Library - Graph Mgt";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         IsInitialized: Boolean;
+        TestApproverNo: Code[20];
         ExpensesServiceNameTok: Label 'expenses', Locked = true;
         ExpenseReportsServiceNameTok: Label 'expenseReports', Locked = true;
         ExpenseReportLinesServiceNameTok: Label 'expenseReportLines', Locked = true;
@@ -879,7 +880,7 @@ codeunit 148377 "Expense API Pages Test"
         CreateExpenseReportWithLineForUser(ExpenseReportHeader, ExpenseReportLine, ExpenseUser);
 
         // [GIVEN] Create an approver and configure the approval setup.
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(ApproverUser, true);
+        GetOrCreateTestApprover(ApproverUser);
         LibraryExpense.CreateExpenseApprovalSetup(ExpenseApprovalSetup, ExpenseUser."No.", ApproverUser."No.");
 
         // [GIVEN] Release the report.
@@ -928,7 +929,7 @@ codeunit 148377 "Expense API Pages Test"
         CreateExpenseReportWithLineForUser(ExpenseReportHeader, ExpenseReportLine, ExpenseUser);
 
         // [GIVEN] Create an approver and configure the approval setup.
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(ApproverUser, true);
+        GetOrCreateTestApprover(ApproverUser);
         LibraryExpense.CreateExpenseApprovalSetup(ExpenseApprovalSetup, ExpenseUser."No.", ApproverUser."No.");
 
         // [GIVEN] Get the open Expense Report.
@@ -974,7 +975,7 @@ codeunit 148377 "Expense API Pages Test"
         CreateExpenseReportWithLineForUser(ExpenseReportHeader, ExpenseReportLine, ExpenseUser);
 
         // [GIVEN] Create an approver and configure the approval setup.
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(ApproverUser, true);
+        GetOrCreateTestApprover(ApproverUser);
         LibraryExpense.CreateExpenseApprovalSetup(ExpenseApprovalSetup, ExpenseUser."No.", ApproverUser."No.");
 
         // [GIVEN] Release the report and mark it Pending Approval.
@@ -1024,7 +1025,7 @@ codeunit 148377 "Expense API Pages Test"
         CreateExpenseReportWithLineForUser(ExpenseReportHeader, ExpenseReportLine, ExpenseUser);
 
         // [GIVEN] Create an approver and configure the approval setup.
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(ApproverUser, true);
+        GetOrCreateTestApprover(ApproverUser);
         LibraryExpense.CreateExpenseApprovalSetup(ExpenseApprovalSetup, ExpenseUser."No.", ApproverUser."No.");
 
         // [GIVEN] Release the report and mark it Pending Approval.
@@ -1075,7 +1076,7 @@ codeunit 148377 "Expense API Pages Test"
         CreateExpenseReportWithLineForUser(ExpenseReportHeader, ExpenseReportLine, ExpenseUser);
 
         // [GIVEN] Create an approver and configure the approval setup.
-        LibraryExpense.CreateExpenseUserWithApprovalIdentity(ApproverUser, true);
+        GetOrCreateTestApprover(ApproverUser);
         LibraryExpense.CreateExpenseApprovalSetup(ExpenseApprovalSetup, ExpenseUser."No.", ApproverUser."No.");
 
         // [GIVEN] Release the report and mark it Pending Approval.
@@ -1298,6 +1299,16 @@ codeunit 148377 "Expense API Pages Test"
         // [THEN] No consumption is recorded for the source.
         ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", ConsumptionSourceSystemId);
         Assert.RecordIsEmpty(ExpenseAgentEnvConsumption);
+    end;
+
+    local procedure GetOrCreateTestApprover(var ApproverUser: Record "Expense User")
+    begin
+        if ApproverUser.Get(TestApproverNo) then
+            exit;
+
+        // API tests commit their fixtures, so reuse one licensed approver across the suite.
+        LibraryExpense.CreateExpenseUserWithApprovalIdentity(ApproverUser, true);
+        TestApproverNo := ApproverUser."No.";
     end;
 
     local procedure CreateExpenseReportHeaderWithLine(var ExpenseReportHeader: Record "Expense Report Header"; var ExpenseReportLine: Record "Expense Report Line")
