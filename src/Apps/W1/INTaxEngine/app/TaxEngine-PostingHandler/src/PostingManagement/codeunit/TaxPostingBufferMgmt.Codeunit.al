@@ -153,7 +153,6 @@ codeunit 20343 "Tax Posting Buffer Mgmt."
         CurrencyFactor: Decimal)
     var
         TaxComponent: Record "Tax Component";
-        TaxRateComputation: Codeunit "Tax Rate Computation";
         Value: Variant;
         ValueLCY: Variant;
     begin
@@ -172,10 +171,8 @@ codeunit 20343 "Tax Posting Buffer Mgmt."
             Symbols.Get("Symbol Type"::"Component Amount (LCY)", TaxComponent.ID);
             SymbolStore.GetSymbolValue(Symbols, ValueLCY);
 
-            FormulaTransactionValue."Amount (LCY)" := TaxRateComputation.RoundAmount(
-                ValueLCY,
-                TaxComponent."Rounding Precision",
-                TaxComponent.Direction);
+            FormulaTransactionValue."Amount (LCY)" := ValueLCY;
+            RoundComponentAmountLCY(FormulaTransactionValue, TaxComponent, true);
             FormulaTransactionValue.Modify();
         end;
     end;
@@ -352,17 +349,28 @@ codeunit 20343 "Tax Posting Buffer Mgmt."
         CurrencyFactor: Decimal)
     var
         TaxComponent: Record "Tax Component";
-        TaxRateComputation: Codeunit "Tax Rate Computation";
     begin
         TaxComponent.get(TaxTransactionValue."Tax Type", TaxTransactionValue."Value ID");
 
         TaxTransactionValue."Amount (LCY)" := (TaxTransactionValue."Amount (LCY)" / Quantity) * InvoiceQty;
-        TaxTransactionValue."Amount (LCY)" := TaxRateComputation.RoundAmount(TaxTransactionValue."Amount (LCY)", TaxComponent."Rounding Precision", TaxComponent.Direction);
+        RoundComponentAmountLCY(TaxTransactionValue, TaxComponent, false);
 
         if CurrencyCode = '' then
             TaxTransactionValue.Amount := TaxTransactionValue."Amount (LCY)"
         else
             TaxTransactionValue.Amount := TaxTransactionValue."Amount (LCY)" * CurrencyFactor;
+    end;
+
+    local procedure RoundComponentAmountLCY(var TaxTransactionValue: Record "Tax Transaction Value"; TaxComponent: Record "Tax Component"; IsFormulaRecalculation: Boolean)
+    var
+        TaxRateComputation: Codeunit "Tax Rate Computation";
+        IsHandled: Boolean;
+    begin
+        OnBeforeRoundComponentAmountLCY(TaxTransactionValue, TaxComponent, IsFormulaRecalculation, IsHandled);
+        if IsHandled then
+            exit;
+
+        TaxTransactionValue."Amount (LCY)" := TaxRateComputation.RoundAmount(TaxTransactionValue."Amount (LCY)", TaxComponent."Rounding Precision", TaxComponent.Direction);
     end;
 
     procedure GetTransactionValues(GroupID: Guid; var TempTransactionValues2: Record "Tax Transaction Value" temporary)
@@ -456,6 +464,11 @@ codeunit 20343 "Tax Posting Buffer Mgmt."
 
     [IntegrationEvent(true, false)]
     local procedure OnBeforeInitTempGroupTaxPostingBuffer2(var TempGroupTaxPostingBuffer2: Record "Transaction Posting Buffer" temporary; var TempGroupTaxPostingBuffer: Record "Transaction Posting Buffer" temporary; TaxID: Guid; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeRoundComponentAmountLCY(var TaxTransactionValue: Record "Tax Transaction Value"; TaxComponent: Record "Tax Component"; IsFormulaRecalculation: Boolean; var IsHandled: Boolean)
     begin
     end;
 

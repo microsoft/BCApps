@@ -15,6 +15,7 @@ codeunit 20301 "Tax Document Stats Mgmt."
     var
         CaseIDList: List of [Guid];
         i: Integer;
+        Amount: Decimal;
     begin
         ComponentSummary.Reset();
         ComponentSummary.DeleteAll();
@@ -32,6 +33,21 @@ codeunit 20301 "Tax Document Stats Mgmt."
             CreateUseCaseRecord(CaseIDList.Get(i));
             FillComponentSummaryFromBuffer(CaseIDList.Get(i));
         end;
+
+        TempTaxComponentSummary.Reset();
+        TempTaxComponentSummary.SetRange("Indentation Level", 1);
+        if TempTaxComponentSummary.FindSet() then
+            repeat
+                Amount := TempTaxComponentSummary.Amount;
+                OnAfterCalcComponentSummaryAmount(
+                    RecordIDList, TempTaxComponentSummary."Case ID", TempTaxComponentSummary."Component ID",
+                    TempTaxComponentSummary."Component %", Amount);
+                if Amount <> TempTaxComponentSummary.Amount then begin
+                    TempTaxComponentSummary.Amount := Amount;
+                    TempTaxComponentSummary.Modify();
+                end;
+            until TempTaxComponentSummary.Next() = 0;
+        TempTaxComponentSummary.Reset();
 
         CopyComponentRecord(ComponentSummary);
     end;
@@ -172,6 +188,11 @@ codeunit 20301 "Tax Document Stats Mgmt."
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterFillTotalsByTaxType(var TotalsByTaxType: Dictionary of [Code[20], Decimal])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterCalcComponentSummaryAmount(RecordIDList: List of [RecordID]; CaseID: Guid; ComponentID: Integer; ComponentPercent: Decimal; var Amount: Decimal)
     begin
     end;
 

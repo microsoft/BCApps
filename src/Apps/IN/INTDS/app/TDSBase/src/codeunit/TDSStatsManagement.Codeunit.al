@@ -5,6 +5,8 @@
 namespace Microsoft.Finance.TDS.TDSBase;
 
 using Microsoft.Finance.TaxEngine.UseCaseBuilder;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
 
 codeunit 18695 "TDS Stats Management"
 {
@@ -33,5 +35,45 @@ codeunit 18695 "TDS Stats Management"
     procedure ClearSessionVariable()
     begin
         TDSStatsAmount := 0;
+    end;
+
+    internal procedure RunOnAfterGetStatisticsAmount(PurchaseHeader: Record "Purchase Header"; var TDSAmount: Decimal)
+    begin
+        OnAfterGetStatisticsAmount(PurchaseHeader, TDSAmount);
+    end;
+
+    internal procedure RunOnAfterGetPartialPurchaseInvStatisticsAmount(PurchaseHeader: Record "Purchase Header"; var PartialTDSAmount: Decimal)
+    begin
+        OnAfterGetPartialPurchaseInvStatisticsAmount(PurchaseHeader, PartialTDSAmount);
+    end;
+
+    internal procedure RunOnAfterGetPartialPurchaseRcptStatisticsAmount(PurchaseHeader: Record "Purchase Header"; var PartialTDSAmount: Decimal)
+    begin
+        OnAfterGetPartialPurchaseRcptStatisticsAmount(PurchaseHeader, PartialTDSAmount);
+    end;
+
+    internal procedure RunOnAfterGetStatisticsPostedAmount(PurchInvHeader: Record "Purch. Inv. Header"; var TDSAmount: Decimal)
+    begin
+        OnAfterGetStatisticsPostedAmount(PurchInvHeader, TDSAmount);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetStatisticsAmount(PurchaseHeader: Record "Purchase Header"; var TDSAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetPartialPurchaseInvStatisticsAmount(PurchaseHeader: Record "Purchase Header"; var PartialTDSAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetPartialPurchaseRcptStatisticsAmount(PurchaseHeader: Record "Purchase Header"; var PartialTDSAmount: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetStatisticsPostedAmount(PurchInvHeader: Record "Purch. Inv. Header"; var TDSAmount: Decimal)
+    begin
     end;
 }
