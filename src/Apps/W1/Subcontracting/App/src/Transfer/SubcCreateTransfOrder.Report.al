@@ -112,6 +112,7 @@ report 20501 "Subc. Create Transf. Order"
         TransferToLocationCode: Code[10];
         TransferRouteExists: Boolean;
     begin
+        OnInsertTransferHeaderOnBeforeGetTransferToLocationCode("Purchase Line", TransferFromLocation);
         GetTransferToLocationCode(TransferToLocationCode);
 
         TransferHeader.Reset();
@@ -668,6 +669,11 @@ report 20501 "Subc. Create Transf. Order"
 
     [IntegrationEvent(false, false)]
     local procedure OnInsertTransferHeaderOnBeforeModify(var TransferHeader: Record "Transfer Header"; Vendor: Record Vendor; PurchaseHeader: Record "Purchase Header")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertTransferHeaderOnBeforeGetTransferToLocationCode(PurchaseLine: Record "Purchase Line"; TransferFromLoc: Code[10])
     begin
     end;
 
