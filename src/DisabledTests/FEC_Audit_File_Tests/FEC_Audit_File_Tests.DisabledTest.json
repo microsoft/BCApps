@@ -2,56 +2,67 @@
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportBankAccountDetailedBalanceInvoicesLCYAndFCY"
+    "method": "ExportBankAccountDetailedBalanceInvoicesLCYAndFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportBankAccountDetailedBalanceTwoAdjustedEntriesFCYDiffAccount"
+    "method": "ExportBankAccountDetailedBalanceTwoAdjustedEntriesFCYDiffAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportBankAccountDetailedBalanceTwoAdjustedEntriesFCYSameAccount"
+    "method": "ExportBankAccountDetailedBalanceTwoAdjustedEntriesFCYSameAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportCustomerDetailedBalanceAppliedInvoiceFCY"
+    "method": "ExportCustomerDetailedBalanceAppliedInvoiceFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportCustomerDetailedBalanceInvoicesLCYAndFCY"
+    "method": "ExportCustomerDetailedBalanceInvoicesLCYAndFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportCustomerDetailedBalanceTwoAdjustedInvoicesFCYDiffAccount"
+    "method": "ExportCustomerDetailedBalanceTwoAdjustedInvoicesFCYDiffAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportCustomerDetailedBalanceTwoAdjustedInvoicesFCYSameAccount"
+    "method": "ExportCustomerDetailedBalanceTwoAdjustedInvoicesFCYSameAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportVendorDetailedBalanceAppliedInvoiceFCY"
+    "method": "ExportVendorDetailedBalanceAppliedInvoiceFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportVendorDetailedBalanceInvoicesLCYAndFCY"
+    "method": "ExportVendorDetailedBalanceInvoicesLCYAndFCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportVendorDetailedBalanceTwoAdjustedInvoicesFCYDiffAccount"
+    "method": "ExportVendorDetailedBalanceTwoAdjustedInvoicesFCYDiffAccount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148017,
     "codeunitName": "FEC Audit File Export Tests",
-    "method": "ExportVendorDetailedBalanceTwoAdjustedInvoicesFCYSameAccount"
+    "method": "ExportVendorDetailedBalanceTwoAdjustedInvoicesFCYSameAccount",
+    "scope": "BCApps"
   }
 ]
