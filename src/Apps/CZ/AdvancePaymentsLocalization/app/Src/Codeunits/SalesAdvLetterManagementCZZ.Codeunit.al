@@ -470,7 +470,7 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
             until SalesAdvLetterLineCZZ.Next() = 0;
     end;
 
-    procedure LinkAdvanceLetter(AdvLetterUsageDocTypeCZZ: Enum "Adv. Letter Usage Doc.Type CZZ"; DocumentNo: Code[20]; BillToCustomerNo: Code[20]; PostingDate: Date; CurrencyCode: Code[10])
+    procedure LinkAdvanceLetter(AdvLetterUsageDocTypeCZZ: Enum "Adv. Letter Usage Doc.Type CZZ"; DocumentNo: Code[20]; BillToCustomerNo: Code[20]; PostingDate: Date; CurrencyCode: Code[10]): Boolean
     var
         TempAdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ" temporary;
         AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ";
@@ -480,42 +480,39 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         AdvanceLetterApplEditPageCZZ.InitializeSales(AdvLetterUsageDocTypeCZZ, DocumentNo, BillToCustomerNo, PostingDate, CurrencyCode);
         Commit();
         AdvanceLetterApplEditPageCZZ.LookupMode(true);
-        if AdvanceLetterApplEditPageCZZ.RunModal() = Action::LookupOK then begin
-            AdvanceLetterApplEditPageCZZ.GetAssignedAdvance(TempAdvanceLetterApplicationCZZ);
-            AdvanceLetterApplicationCZZ.SetRange("Document Type", AdvLetterUsageDocTypeCZZ);
-            AdvanceLetterApplicationCZZ.SetRange("Document No.", DocumentNo);
-            if AdvanceLetterApplicationCZZ.FindSet(true) then
-                repeat
-                    if TempAdvanceLetterApplicationCZZ.Get(AdvanceLetterApplicationCZZ."Advance Letter Type", AdvanceLetterApplicationCZZ."Advance Letter No.",
-                        AdvanceLetterApplicationCZZ."Document Type", AdvanceLetterApplicationCZZ."Document No.") then begin
-                        if TempAdvanceLetterApplicationCZZ.Amount <> AdvanceLetterApplicationCZZ.Amount then begin
-                            AdvanceLetterApplicationCZZ.Amount := TempAdvanceLetterApplicationCZZ.Amount;
-                            AdvanceLetterApplicationCZZ."Amount (LCY)" := TempAdvanceLetterApplicationCZZ."Amount (LCY)";
-                            ModifyRecord := true;
-                        end;
-                        OnLinkAdvanceLetterOnBeforeModifyAdvanceLetterApplication(AdvanceLetterApplicationCZZ, TempAdvanceLetterApplicationCZZ, ModifyRecord);
-                        if ModifyRecord then
-                            AdvanceLetterApplicationCZZ.Modify();
-                        TempAdvanceLetterApplicationCZZ.Delete(false);
-                    end else
-                        AdvanceLetterApplicationCZZ.Delete(true);
-                until AdvanceLetterApplicationCZZ.Next() = 0;
-            if TempAdvanceLetterApplicationCZZ.FindSet() then
-                repeat
-                    AdvanceLetterApplicationCZZ.Init();
-                    AdvanceLetterApplicationCZZ."Advance Letter Type" := TempAdvanceLetterApplicationCZZ."Advance Letter Type";
-                    AdvanceLetterApplicationCZZ."Advance Letter No." := TempAdvanceLetterApplicationCZZ."Advance Letter No.";
-                    AdvanceLetterApplicationCZZ."Posting Date" := TempAdvanceLetterApplicationCZZ."Posting Date";
-                    AdvanceLetterApplicationCZZ."Document Type" := AdvLetterUsageDocTypeCZZ;
-                    AdvanceLetterApplicationCZZ."Document No." := DocumentNo;
-                    AdvanceLetterApplicationCZZ."Job No." := TempAdvanceLetterApplicationCZZ."Job No.";
-                    AdvanceLetterApplicationCZZ."Job Task No." := TempAdvanceLetterApplicationCZZ."Job Task No.";
-                    AdvanceLetterApplicationCZZ.Amount := TempAdvanceLetterApplicationCZZ.Amount;
-                    AdvanceLetterApplicationCZZ."Amount (LCY)" := TempAdvanceLetterApplicationCZZ."Amount (LCY)";
-                    OnLinkAdvanceLetterOnBeforeInsertAdvanceLetterApplication(AdvanceLetterApplicationCZZ, TempAdvanceLetterApplicationCZZ);
-                    AdvanceLetterApplicationCZZ.Insert();
-                until TempAdvanceLetterApplicationCZZ.Next() = 0;
-        end;
+        if AdvanceLetterApplEditPageCZZ.RunModal() <> Action::LookupOK then
+            exit(false);
+        AdvanceLetterApplEditPageCZZ.GetAssignedAdvance(TempAdvanceLetterApplicationCZZ);
+        AdvanceLetterApplicationCZZ.SetRange("Document Type", AdvLetterUsageDocTypeCZZ);
+        AdvanceLetterApplicationCZZ.SetRange("Document No.", DocumentNo);
+        if AdvanceLetterApplicationCZZ.FindSet(true) then
+            repeat
+                if TempAdvanceLetterApplicationCZZ.Get(AdvanceLetterApplicationCZZ."Advance Letter Type", AdvanceLetterApplicationCZZ."Advance Letter No.",
+                    AdvanceLetterApplicationCZZ."Document Type", AdvanceLetterApplicationCZZ."Document No.") then begin
+                    if TempAdvanceLetterApplicationCZZ.Amount <> AdvanceLetterApplicationCZZ.Amount then begin
+                        AdvanceLetterApplicationCZZ.Amount := TempAdvanceLetterApplicationCZZ.Amount;
+                        AdvanceLetterApplicationCZZ."Amount (LCY)" := TempAdvanceLetterApplicationCZZ."Amount (LCY)";
+                        ModifyRecord := true;
+                    end;
+                    OnLinkAdvanceLetterOnBeforeModifyAdvanceLetterApplication(AdvanceLetterApplicationCZZ, TempAdvanceLetterApplicationCZZ, ModifyRecord);
+                    if ModifyRecord then
+                        AdvanceLetterApplicationCZZ.Modify();
+                    TempAdvanceLetterApplicationCZZ.Delete(false);
+                end else
+                    AdvanceLetterApplicationCZZ.Delete(true);
+            until AdvanceLetterApplicationCZZ.Next() = 0;
+        if TempAdvanceLetterApplicationCZZ.FindSet() then
+            repeat
+                AdvanceLetterApplicationCZZ.Init();
+                AdvanceLetterApplicationCZZ.CopyFrom(TempAdvanceLetterApplicationCZZ);
+                AdvanceLetterApplicationCZZ."Amount to Use" := 0;
+                AdvanceLetterApplicationCZZ."Amount to Use (LCY)" := 0;
+                AdvanceLetterApplicationCZZ."Used Amount" := 0;
+                AdvanceLetterApplicationCZZ."Used Amount (LCY)" := 0;
+                OnLinkAdvanceLetterOnBeforeInsertAdvanceLetterApplication(AdvanceLetterApplicationCZZ, TempAdvanceLetterApplicationCZZ);
+                AdvanceLetterApplicationCZZ.Insert();
+            until TempAdvanceLetterApplicationCZZ.Next() = 0;
+        exit(true);
     end;
 
     procedure UnlinkAdvancePayment(var CustLedgerEntry: Record "Cust. Ledger Entry")
@@ -1055,22 +1052,22 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ";
         AdvancePostingParametersCZZ: Record "Advance Posting Parameters CZZ";
         CustLedgerEntry: Record "Cust. Ledger Entry";
-        SalesAdvLetterManagementCZZ: Codeunit "SalesAdvLetterManagement CZZ";
         ConfirmManagement: Codeunit "Confirm Management";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         ApplyAdvanceLetterQst: Label 'Apply Advance Letter?';
         CannotApplyErr: Label 'You cannot apply more than %1.', Comment = '%1 = Remaining amount to apply';
     begin
-        AdvanceLetterApplicationCZZ.SetRange("Document Type", AdvanceLetterApplicationCZZ."Document Type"::"Posted Sales Invoice");
+        if not LinkAdvanceLetter("Adv. Letter Usage Doc.Type CZZ"::"Posted Sales Invoice", SalesInvoiceHeader."No.", SalesInvoiceHeader."Bill-to Customer No.", SalesInvoiceHeader."Posting Date", SalesInvoiceHeader."Currency Code") then
+            exit;
+
+        AdvanceLetterApplicationCZZ.SetRange("Document Type", "Adv. Letter Usage Doc.Type CZZ"::"Posted Sales Invoice");
         AdvanceLetterApplicationCZZ.SetRange("Document No.", SalesInvoiceHeader."No.");
-        if AdvanceLetterApplicationCZZ.IsEmpty() then
-            SalesAdvLetterManagementCZZ.LinkAdvanceLetter("Adv. Letter Usage Doc.Type CZZ"::"Posted Sales Invoice", SalesInvoiceHeader."No.", SalesInvoiceHeader."Bill-to Customer No.", SalesInvoiceHeader."Posting Date", SalesInvoiceHeader."Currency Code");
         if AdvanceLetterApplicationCZZ.IsEmpty() then
             exit;
         if not ConfirmManagement.GetResponseOrDefault(ApplyAdvanceLetterQst, false) then
             exit;
 
-        CheckAdvancePayment(AdvanceLetterApplicationCZZ."Document Type"::"Posted Sales Invoice", SalesInvoiceHeader);
+        CheckAdvanceLetterApplication(AdvanceLetterApplicationCZZ, SalesInvoiceHeader."Posting Date");
         AdvanceLetterApplicationCZZ.CalcSums(Amount);
         CustLedgerEntry.SetCurrentKey("Document No.");
         CustLedgerEntry.SetRange("Document No.", SalesInvoiceHeader."No.");
@@ -1088,28 +1085,15 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
     procedure CheckAdvancePayment(AdvLetterUsageDocTypeCZZ: Enum "Adv. Letter Usage Doc.Type CZZ"; DocumentHeader: Variant)
     var
         AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ";
-        SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ";
-        SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
-        ConfirmManagement: Codeunit "Confirm Management";
-        DocumentNo: Code[20];
-        PostingDate: Date;
-        IsHandled: Boolean;
-        UsageQst: Label 'Usage all applicated advances is not possible.\Continue?';
-    begin
-        OnBeforeCheckAdvancePayment(AdvLetterUsageDocTypeCZZ, DocumentHeader, IsHandled);
-        if IsHandled then
-            exit;
-        case AdvLetterUsageDocTypeCZZ of
-            AdvLetterUsageDocTypeCZZ::"Posted Sales Invoice":
+        AdvLetterUsageDocTypeCZZ::"Posted Sales Invoice":
                 begin
-                    SalesInvoiceHeader := DocumentHeader;
-                    DocumentNo := SalesInvoiceHeader."No.";
-                    PostingDate := SalesInvoiceHeader."Posting Date";
-                end;
+        SalesInvoiceHeader := DocumentHeader;
+        DocumentNo := SalesInvoiceHeader."No.";
+        PostingDate := SalesInvoiceHeader."Posting Date";
+    end;
             AdvLetterUsageDocTypeCZZ::"Sales Invoice",
-            AdvLetterUsageDocTypeCZZ::"Sales Order":
                 begin
                     SalesHeader := DocumentHeader;
                     DocumentNo := SalesHeader."No.";
@@ -1119,6 +1103,16 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
 
         AdvanceLetterApplicationCZZ.SetRange("Document Type", AdvLetterUsageDocTypeCZZ);
         AdvanceLetterApplicationCZZ.SetRange("Document No.", DocumentNo);
+        CheckAdvanceLetterApplication(AdvanceLetterApplicationCZZ, PostingDate);
+    end;
+
+    local procedure CheckAdvanceLetterApplication(var AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ"; PostingDate: Date)
+    var
+        SalesAdvLetterEntryCZZ: Record "Sales Adv. Letter Entry CZZ";
+        SalesAdvLetterHeaderCZZ: Record "Sales Adv. Letter Header CZZ";
+        ConfirmManagement: Codeunit "Confirm Management";
+        UsageQst: Label 'Usage all applicated advances is not possible.\Continue?';
+    begin
         if AdvanceLetterApplicationCZZ.FindSet() then
             repeat
                 SalesAdvLetterHeaderCZZ.SetAutoCalcFields("To Use");
