@@ -70,7 +70,9 @@ table 5227 "Employee Bank Account"
 
             trigger OnLookup()
             begin
+#pragma warning disable AA0139
                 PostCode.LookupPostCode(City, "Post Code", County, "Country/Region Code");
+#pragma warning restore AA0139
             end;
 
             trigger OnValidate()
@@ -94,7 +96,9 @@ table 5227 "Employee Bank Account"
 
             trigger OnLookup()
             begin
+#pragma warning disable AA0139
                 PostCode.LookupPostCode(City, "Post Code", County, "Country/Region Code");
+#pragma warning restore AA0139
             end;
 
             trigger OnValidate()
@@ -158,7 +162,9 @@ table 5227 "Employee Bank Account"
 
             trigger OnValidate()
             begin
+#pragma warning disable AA0139
                 PostCode.CheckClearPostCodeCityCounty(City, "Post Code", County, "Country/Region Code", xRec."Country/Region Code");
+#pragma warning restore AA0139
             end;
         }
         field(18; County; Text[30])
@@ -192,7 +198,9 @@ table 5227 "Employee Bank Account"
             var
                 MailManagement: Codeunit "Mail Management";
             begin
+#pragma warning disable AA0139
                 MailManagement.ValidateEmailAddressField("E-Mail");
+#pragma warning restore AA0139
             end;
         }
         field(23; "Home Page"; Text[255])
