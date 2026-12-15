@@ -56,11 +56,12 @@ Describe "AppObjectValidation" {
         function Invoke-AddedFileValidation {
             param(
                 [Parameter(Mandatory = $true)] [object] $Layout,
-                [Parameter(Mandatory = $true)] [string[]] $FilePaths
+                [Parameter(Mandatory = $true)] [string[]] $FilePaths,
+                [object[]] $AllowedOutOfRangeObjects = @()
             )
 
             $testFolders = Get-ALGoTestFolders -ProjectsPath $Layout.Projects -ProjectsJsonPath $Layout.ProjectsJson -RepositoryRoot $Layout.Root
-            Test-ObjectIDsInAddedALFilesAreInAllowedRange -FilePaths $FilePaths -SourceCodePaths $Layout.ValidationRoots -TestFolderPaths $testFolders -AllowedRanges $script:AllowedRanges
+            Test-ObjectIDsInAddedALFilesAreInAllowedRange -FilePaths $FilePaths -SourceCodePaths $Layout.ValidationRoots -TestFolderPaths $testFolders -AllowedRanges $script:AllowedRanges -AllowedOutOfRangeObjects $AllowedOutOfRangeObjects
         }
     }
 
@@ -305,6 +306,64 @@ Describe "AppObjectValidation" {
 
             $errorRecord | Should -Not -BeNullOrEmpty
             $errorRecord.Exception.Message | Should -Match '2 object\(s\)'
+        }
+
+        Context "Scoped legacy migration exceptions" {
+            BeforeEach {
+                $layout = New-ValidationLayout
+                $manifestPath = Join-Path $layout.Production 'app.json'
+                @{
+                    id = '6d51d1f2-2b87-4e3a-bf5e-c27682fa0320'
+                    name = 'Example Migration'
+                } | ConvertTo-Json | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+                $file = New-TestAlFile -Path (Join-Path $layout.Production 'Capture.al') -Declaration 'codeunit 149952 "Capture"'
+                $exception = [PSCustomObject]@{
+                    FilePath = $file
+                    ObjectType = 'codeunit'
+                    ObjectId = 149952
+                    ApplicationId = '6d51d1f2-2b87-4e3a-bf5e-c27682fa0320'
+                }
+            }
+
+            It "accepts the approved object only in its owning application and file" {
+                { Invoke-AddedFileValidation -Layout $layout -FilePaths @($file) -AllowedOutOfRangeObjects @($exception) } | Should -Not -Throw
+            }
+
+            It "still rejects unrelated invalid objects alongside an approved object" {
+                $otherFile = New-TestAlFile -Path (Join-Path $layout.Production 'Other.al') -Declaration 'table 50000 "Other"'
+
+                { Invoke-AddedFileValidation -Layout $layout -FilePaths @($file, $otherFile) -AllowedOutOfRangeObjects @($exception) } | Should -Throw '*1 object(s)*'
+            }
+
+            It "rejects the approved ID when declared in another file" {
+                $otherFile = New-TestAlFile -Path (Join-Path $layout.Production 'Other.al') -Declaration 'codeunit 149952 "Other"'
+
+                { Invoke-AddedFileValidation -Layout $layout -FilePaths @($otherFile) -AllowedOutOfRangeObjects @($exception) } | Should -Throw '*Object ID validation failed*'
+            }
+
+            It "rejects a changed object declaration: <Declaration>" -ForEach @(
+                @{ Declaration = 'codeunit 149953 "Capture"' }
+                @{ Declaration = 'table 149952 "Capture"' }
+            ) {
+                New-TestAlFile -Path $file -Declaration $Declaration
+
+                { Invoke-AddedFileValidation -Layout $layout -FilePaths @($file) -AllowedOutOfRangeObjects @($exception) } | Should -Throw '*Object ID validation failed*'
+            }
+
+            It "rejects a different or absent owning application ID: <ApplicationId>" -ForEach @(
+                @{ ApplicationId = 'a6e7c114-4860-4589-b1ef-39324f299d96' }
+                @{ ApplicationId = $null }
+            ) {
+                @{
+                    id = $ApplicationId
+                    name = 'Another Migration'
+                } | ConvertTo-Json | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+                if ($null -eq $ApplicationId) {
+                    $exception.ApplicationId = $null
+                }
+
+                { Invoke-AddedFileValidation -Layout $layout -FilePaths @($file) -AllowedOutOfRangeObjects @($exception) } | Should -Throw '*Object ID validation failed*'
+            }
         }
     }
 }

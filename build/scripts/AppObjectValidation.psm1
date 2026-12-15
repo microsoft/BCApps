@@ -512,6 +512,8 @@ function Test-IsFileInTestApplication {
     AL-Go test application folders that must not be checked against production ranges.
     .PARAMETER AllowedRanges
     An array of range objects, each exposing integer 'From' and 'To' properties (inclusive bounds).
+    .PARAMETER AllowedOutOfRangeObjects
+    Explicit exceptions requiring an exact absolute FilePath, ObjectType, ObjectId, and owning ApplicationId.
     .PARAMETER ObjectTypePattern
     A regular expression alternation of the AL object types to recognize.
 #>
@@ -521,7 +523,8 @@ function Test-ObjectIDsInAddedALFilesAreInAllowedRange {
         [Parameter(Mandatory = $true)] [string[]] $SourceCodePaths,
         [Parameter(Mandatory = $true)] [string[]] $TestFolderPaths,
         [Parameter(Mandatory = $true)] [object[]] $AllowedRanges,
-        [string] $ObjectTypePattern = 'tableextension|pageextension|reportextension|enumextension|permissionsetextension|permissionset|codeunit|page|table|report|xmlport|query|enum'
+        [string] $ObjectTypePattern = 'tableextension|pageextension|reportextension|enumextension|permissionsetextension|permissionset|codeunit|page|table|report|xmlport|query|enum',
+        [object[]] $AllowedOutOfRangeObjects = @()
     )
 
     $offendingObjects = @()
@@ -540,13 +543,40 @@ function Test-ObjectIDsInAddedALFilesAreInAllowedRange {
         }
 
         $objectInfo = GetALObjectInformation -FilePath $filePath -ObjectTypePattern $ObjectTypePattern
-        if (($null -ne $objectInfo) -and (-not (Test-IsObjectIdInAllowedRange -ObjectId ([int64]$objectInfo.ObjectId) -AllowedRanges $AllowedRanges))) {
-            $offendingObjects += [PSCustomObject]@{
-                ObjectType = $objectInfo.ObjectType
-                ObjectId   = $objectInfo.ObjectId
-                ObjectName = $objectInfo.ObjectName
-                Path       = $filePath
+        if (($null -eq $objectInfo) -or (Test-IsObjectIdInAllowedRange -ObjectId ([int64]$objectInfo.ObjectId) -AllowedRanges $AllowedRanges)) {
+            continue
+        }
+
+        $matchingExceptions = @($AllowedOutOfRangeObjects | Where-Object {
+            -not [string]::IsNullOrWhiteSpace($_.FilePath) -and
+            -not [string]::IsNullOrWhiteSpace($_.ApplicationId) -and
+            [System.IO.Path]::GetFullPath($_.FilePath) -eq [System.IO.Path]::GetFullPath($filePath) -and
+            $_.ObjectType -eq $objectInfo.ObjectType -and
+            $_.ObjectId -eq [int64]$objectInfo.ObjectId
+        })
+        $isAllowedException = $false
+        if ($matchingExceptions.Count -gt 0) {
+            $directory = [System.IO.DirectoryInfo](Split-Path -Path $filePath -Parent)
+            while ($null -ne $directory) {
+                $manifestPath = Join-Path -Path $directory.FullName -ChildPath 'app.json'
+                if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+                    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+                    $isAllowedException = $manifest.id -in $matchingExceptions.ApplicationId
+                    break
+                }
+                $directory = $directory.Parent
             }
+        }
+        if ($isAllowedException) {
+            Write-Host "Allowed legacy object ID exception: $($objectInfo.Signature) in '$filePath'."
+            continue
+        }
+
+        $offendingObjects += [PSCustomObject]@{
+            ObjectType = $objectInfo.ObjectType
+            ObjectId   = $objectInfo.ObjectId
+            ObjectName = $objectInfo.ObjectName
+            Path       = $filePath
         }
     }
 

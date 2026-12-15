@@ -117,6 +117,16 @@ $AllowedObjectIdRanges = @(
     [PSCustomObject]@{ From = 99000750; To = 99001048 }
 )
 
+# The legacy IT migration app owns 149951..149955; do not open that range to other production objects.
+$AllowedOutOfRangeObjects = @(
+    [PSCustomObject]@{
+        FilePath = Join-Path $sourceCodeFolder 'Apps\IT\SubcontractingMigrationIT\App\src\ITSubcWIPCapture.Codeunit.al'
+        ObjectType = 'codeunit'
+        ObjectId = 149952
+        ApplicationId = '6d51d1f2-2b87-4e3a-bf5e-c27682fa0320'
+    }
+)
+
 # '@($null)' has a Count of 1, so filter empties to make the guard below work.
 $addedFiles = @(Get-ChangedFilesForCI -DiffFilter 'A' -CompareFromMergeBase -RequireChangeDetection | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
 if ($addedFiles.Count -eq 0) {
@@ -142,5 +152,5 @@ else {
     $allowedRangesText = ($AllowedObjectIdRanges | ForEach-Object { "$($_.From)..$($_.To)" }) -join ', '
     Write-Host "Validating object IDs in newly added production AL files (allowed ranges: $allowedRangesText)."
 
-    Test-ObjectIDsInAddedALFilesAreInAllowedRange -FilePaths $addedFilePaths -SourceCodePaths $objectIdValidationPaths -TestFolderPaths $testFolderPaths -AllowedRanges $AllowedObjectIdRanges
+    Test-ObjectIDsInAddedALFilesAreInAllowedRange -FilePaths $addedFilePaths -SourceCodePaths $objectIdValidationPaths -TestFolderPaths $testFolderPaths -AllowedRanges $AllowedObjectIdRanges -AllowedOutOfRangeObjects $AllowedOutOfRangeObjects
 }
