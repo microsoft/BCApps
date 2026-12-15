@@ -2773,53 +2773,6 @@ Cstr(Fields!BuyfromVendNo_PurchHdr.Value)
       </Page>
     </ReportSection>
   </ReportSections>
-  <ReportParameters>
-    <ReportParameter Name="CurrencyCode_PurchHdrCaption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>CurrencyCode_PurchHdrCaption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>CurrencyCode_PurchHdrCaption</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="RequestedReceiptDate_PurchHdrCaption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>RequestedReceiptDate_PurchHdrCaption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>RequestedReceiptDate_PurchHdrCaption</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="DirectUnitCost_PurchaseLineCaption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>DirectUnitCost_PurchaseLineCaption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>DirectUnitCost_PurchaseLineCaption</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="LineDiscount_PurchaseLineCaption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>LineDiscount_PurchaseLineCaption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>LineDiscount_PurchaseLineCaption</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="LineAmount_PurchaseLineCaption">
-      <DataType>String</DataType>
-      <DefaultValue>
-        <Values>
-          <Value>LineAmount_PurchaseLineCaption</Value>
-        </Values>
-      </DefaultValue>
-      <Prompt>LineAmount_PurchaseLineCaption</Prompt>
-    </ReportParameter>
-  </ReportParameters>
   <Code>Public Function BlankZero(ByVal Value As Decimal)
     if Value = 0 then
         Return ""
@@ -3008,24 +2961,6 @@ End Function</Code>
         <Field Name="PayToContactEmail">
           <DataField>PayToContactEmail</DataField>
         </Field>
-        <Field Name="ExternalDocumentNoCaption">
-          <DataField>ExternalDocumentNoCaption</DataField>
-        </Field>
-        <Field Name="PaymentTermsDescCaption">
-          <DataField>PaymentTermsDescCaption</DataField>
-        </Field>
-        <Field Name="SubtotalCaption">
-          <DataField>SubtotalCaption</DataField>
-        </Field>
-        <Field Name="VATAmountCaption">
-          <DataField>VATAmountCaption</DataField>
-        </Field>
-        <Field Name="TotalAmountCaption">
-          <DataField>TotalAmountCaption</DataField>
-        </Field>
-        <Field Name="TotalInclVATCaption">
-          <DataField>TotalInclVATCaption</DataField>
-        </Field>
         <Field Name="PurchaseQuoteCopyText">
           <DataField>PurchaseQuoteCopyText</DataField>
         </Field>
@@ -3113,18 +3048,6 @@ End Function</Code>
         <Field Name="YourRef_PurchHdr">
           <DataField>YourRef_PurchHdr</DataField>
         </Field>
-        <Field Name="VendorOrderNo_PurchHdr">
-          <DataField>VendorOrderNo_PurchHdr</DataField>
-        </Field>
-        <Field Name="CurrencyCode_PurchHdr">
-          <DataField>CurrencyCode_PurchHdr</DataField>
-        </Field>
-        <Field Name="RequestedReceiptDate_PurchHdr">
-          <DataField>RequestedReceiptDate_PurchHdr</DataField>
-        </Field>
-        <Field Name="PaymentTermsDesc">
-          <DataField>PaymentTermsDesc</DataField>
-        </Field>
         <Field Name="VendAddr7">
           <DataField>VendAddr7</DataField>
         </Field>
@@ -3208,24 +3131,6 @@ End Function</Code>
         </Field>
         <Field Name="VendItemNo_PurchLine">
           <DataField>VendItemNo_PurchLine</DataField>
-        </Field>
-        <Field Name="DirectUnitCost_PurchaseLine">
-          <DataField>DirectUnitCost_PurchaseLine</DataField>
-        </Field>
-        <Field Name="DirectUnitCost_PurchaseLineFormat">
-          <DataField>DirectUnitCost_PurchaseLineFormat</DataField>
-        </Field>
-        <Field Name="LineDiscount_PurchaseLine">
-          <DataField>LineDiscount_PurchaseLine</DataField>
-        </Field>
-        <Field Name="LineDiscount_PurchaseLineFormat">
-          <DataField>LineDiscount_PurchaseLineFormat</DataField>
-        </Field>
-        <Field Name="LineAmount_PurchaseLine">
-          <DataField>LineAmount_PurchaseLine</DataField>
-        </Field>
-        <Field Name="LineAmount_PurchaseLineFormat">
-          <DataField>LineAmount_PurchaseLineFormat</DataField>
         </Field>
         <Field Name="PurchaseLineNoOurNoCap">
           <DataField>PurchaseLineNoOurNoCap</DataField>
