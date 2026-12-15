@@ -49,36 +49,70 @@ codeunit 1001 "Job Post-Line"
         Text005: Label 'You must post more usage or credit the sale of %1 %2 in %3 %4 before you can post purchase credit memo %5 %6 = %7.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
+        PlanningLineIncrementErr: Label 'The project planning line number increment must be between 1 and 10000.';
+        PlanningLineSpaceErr: Label 'There is not enough space to add planning lines for project %1, task %2. Use a different project task or contact your administrator to reduce the line number increment.', Comment = '%1 = project number, %2 = project task number';
 
     procedure InsertPlLineFromLedgEntry(var JobLedgEntry: Record "Job Ledger Entry")
     var
+        FirstLineNo: Integer;
+        SplitLineNo: Integer;
+    begin
+        InsertPlanningLinesFromLedgerEntry(JobLedgEntry, FirstLineNo, SplitLineNo);
+    end;
+
+    internal procedure InsertPlanningLinesFromLedgerEntry(var JobLedgEntry: Record "Job Ledger Entry"; var FirstLineNo: Integer; var SplitLineNo: Integer): Boolean
+    var
         JobPlanningLine: Record "Job Planning Line";
+        LineNoIncrement: Integer;
         IsHandled: Boolean;
     begin
+        FirstLineNo := 0;
+        SplitLineNo := 0;
         OnBeforeInsertPlLineFromLedgEntry(JobLedgEntry, IsHandled);
         if not IsHandled then begin
             if JobLedgEntry."Line Type" = JobLedgEntry."Line Type"::" " then
-                exit;
+                exit(false);
             ClearAll();
             JobPlanningLine."Job No." := JobLedgEntry."Job No.";
             JobPlanningLine."Job Task No." := JobLedgEntry."Job Task No.";
             JobPlanningLine.SetRange("Job No.", JobPlanningLine."Job No.");
             JobPlanningLine.SetRange("Job Task No.", JobPlanningLine."Job Task No.");
             if JobPlanningLine.FindLast() then;
-            JobPlanningLine."Line No." := JobPlanningLine."Line No." + 10000;
+            LineNoIncrement := 10000;
+            OnAfterSetJobPlanningLineNoIncrement(JobLedgEntry, JobPlanningLine."Line No.", LineNoIncrement);
+            if (LineNoIncrement < 1) or (LineNoIncrement > 10000) then
+                Error(PlanningLineIncrementErr);
+            JobPlanningLine."Line No." := GetNextPlanningLineNo(JobPlanningLine, LineNoIncrement);
             JobPlanningLine.Init();
             JobPlanningLine.Reset();
             Clear(JobTransferLine);
             JobTransferLine.FromJobLedgEntryToPlanningLine(JobLedgEntry, JobPlanningLine);
-            PostPlanningLine(JobPlanningLine);
+            PostPlanningLine(JobPlanningLine, LineNoIncrement, FirstLineNo, SplitLineNo);
         end;
 
         OnAfterInsertPlLineFromLedgEntry(JobLedgEntry, JobPlanningLine);
+        exit(not IsHandled);
+    end;
+
+    internal procedure GetNextPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer): Integer
+    begin
+        if JobPlanningLine."Line No." > 2147483647 - LineNoIncrement then
+            Error(PlanningLineSpaceErr, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
+        exit(JobPlanningLine."Line No." + LineNoIncrement);
     end;
 
     procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line")
     var
+        FirstLineNo: Integer;
+        SplitLineNo: Integer;
+    begin
+        PostPlanningLine(JobPlanningLine, 10000, FirstLineNo, SplitLineNo);
+    end;
+
+    local procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer; var FirstLineNo: Integer; var SplitLineNo: Integer)
+    var
         Job: Record Job;
+        SplitLines: Boolean;
     begin
         OnBeforePostPlanningLine(JobPlanningLine);
 
@@ -87,13 +121,17 @@ codeunit 1001 "Job Post-Line"
             if not Job."Allow Schedule/Contract Lines" or
                (JobPlanningLine.Type = JobPlanningLine.Type::"G/L Account")
             then begin
+                // Check both numbers before inserting the budget line.
+                SplitLines := true;
+                SplitLineNo := GetNextPlanningLineNo(JobPlanningLine, LineNoIncrement);
                 JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Budget);
                 JobPlanningLine.Insert(true);
+                FirstLineNo := JobPlanningLine."Line No.";
                 InsertJobUsageLink(JobPlanningLine);
                 JobPlanningLine.Validate("Qty. to Transfer to Journal", 0);
                 JobPlanningLine.Modify(true);
                 JobPlanningLine."Job Contract Entry No." := 0;
-                JobPlanningLine."Line No." := JobPlanningLine."Line No." + 10000;
+                JobPlanningLine."Line No." := SplitLineNo;
                 JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Billable);
             end;
         end;
@@ -103,6 +141,10 @@ codeunit 1001 "Job Post-Line"
             ChangeGLAccNo(JobPlanningLine);
         OnPostPlanningLineOnBeforeJobPlanningLineInsert(JobPlanningLine);
         JobPlanningLine.Insert(true);
+        if SplitLines then
+            SplitLineNo := JobPlanningLine."Line No."
+        else
+            FirstLineNo := JobPlanningLine."Line No.";
         JobPlanningLine.Validate("Qty. to Transfer to Journal", 0);
         JobPlanningLine.Modify(true);
         if JobPlanningLine."Line Type" in
@@ -674,6 +716,15 @@ codeunit 1001 "Job Post-Line"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeInsertPlLineFromLedgEntry(var JobLedgerEntry: Record "Job Ledger Entry"; var IsHandled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Sets the increment for planning lines created from one project ledger entry.
+    /// Subscribers can reduce the default of 10000 to a minimum of 1. Split lines use the same increment.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterSetJobPlanningLineNoIncrement(JobLedgerEntry: Record "Job Ledger Entry"; LastLineNo: Integer; var LineNoIncrement: Integer)
     begin
     end;
 
