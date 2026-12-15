@@ -59,6 +59,7 @@ codeunit 139981 "Subc. Location Handler Test"
         WizardFinishedSuccessfully: Boolean;
         CreateSubcontractingOrderAnywayQst: Label 'Do you want to create the Subcontracting Order anyway?';
 
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Location Handler Test");

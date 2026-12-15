@@ -1009,6 +1009,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
 
             TransferHeader.Get(TransferLine."Document No.");
             Assert.AreEqual(Loc40Code, TransferHeader."Transfer-to Code",
+
                 'Both WIP Transfer Orders must go TO Subcontractor 40''s location.');
             if TransferHeader."Transfer-from Code" = ProdOrderLocationCode then
                 ProdOrderLocTransferFound := true
@@ -2371,6 +2372,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
 
         SubcontractingMgmtLibrary.Initialize();
         SubcontractingMgmtLibrary.UpdateSubMgmtSetup_ComponentAtLocation("Components at Location"::Purchase);
+
         LibraryMfgManagement.Initialize();
         if IsInitialized then
             exit;

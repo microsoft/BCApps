@@ -1260,7 +1260,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         WorkCenter.Modify(true);
         WorkCenterNo := WorkCenter."No.";
     end;
-
+    
     [Test]
     procedure VendorSuppliedComponentPurchaseLineUsesComponentDates()
     begin

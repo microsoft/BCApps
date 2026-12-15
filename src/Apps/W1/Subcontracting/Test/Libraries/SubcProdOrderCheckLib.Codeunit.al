@@ -108,6 +108,7 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
         TempProdOrderRoutingLine.Insert();
     end;
 
+
     procedure VerifyProdOrder(PurchLine: Record "Purchase Line"; var ProdOrder: Record "Production Order")
     begin
         PurchLine.SetLoadFields("Prod. Order No.", Quantity);
@@ -196,10 +197,12 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
     end;
 
     procedure VerifyProdOrderRoutingLinesMatchTempRecords(ProdOrder: Record "Production Order"; var TempProdOrderRoutingLine: Record "Prod. Order Routing Line" temporary)
+
     var
         ActualProdOrderRoutingLine: Record "Prod. Order Routing Line";
         OperationNo: Code[10];
         ActualRoutingCount: Integer;
+
         TempRoutingCount: Integer;
     begin
         // Count temporary routing lines
@@ -210,6 +213,7 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
         ActualProdOrderRoutingLine.SetRange(Status, ProdOrder.Status);
         ActualProdOrderRoutingLine.SetRange("Prod. Order No.", ProdOrder."No.");
         ActualRoutingCount := ActualProdOrderRoutingLine.Count();
+
 
         // Verify counts match
         Assert.AreEqual(TempRoutingCount, ActualRoutingCount,

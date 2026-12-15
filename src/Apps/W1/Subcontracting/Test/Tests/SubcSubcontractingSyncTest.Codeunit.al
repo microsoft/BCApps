@@ -294,6 +294,7 @@ codeunit 139992 "Subc. Subcontracting Sync Test"
 
         LibraryMfgManagement.CreateMachineCenter(MachineCenterNo2, WorkCenterNo, "Flushing Method"::"Pick + Manual".AsInteger());
         MachineCenter[2].Get(MachineCenterNo2);
+
         LibraryManufacturing.CalculateMachCenterCalendar(MachineCenter[2], CalcDate('<-CY-1Y>', WorkDate()), CalcDate('<CM>', WorkDate()));
         if Subcontracting then
             CreateWorkCenter(WorkCenterNo2, ShopCalendarCode, "Flushing Method"::"Pick + Manual", Subcontracting, UnitCostCalculation, '')
@@ -416,6 +417,7 @@ codeunit 139992 "Subc. Subcontracting Sync Test"
         WorkCenter.Validate("Direct Unit Cost", LibraryRandom.RandDec(10, 2));
         WorkCenter.Validate("Indirect Cost %", LibraryRandom.RandDec(5, 1));
         WorkCenter.Validate("Overhead Rate", LibraryRandom.RandDec(5, 1));
+
         WorkCenter.Validate("Unit Cost Calculation", UnitCostCalc);
         if Subcontract then begin
             LibraryERM.FindVATPostingSetup(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT");
@@ -498,6 +500,7 @@ codeunit 139992 "Subc. Subcontracting Sync Test"
 
         SubcManagementLibrary.Initialize();
         UpdateSubMgmtSetupComponentAtLocation("Components at Location"::Purchase);
+
         LibraryMfgManagement.Initialize();
         if IsInitialized then
             exit;
