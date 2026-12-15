@@ -24,6 +24,34 @@ codeunit 148365 EACorpCardSelectionUITests
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
 
     [Test]
+    procedure AutoCreateDraftIsVisibleOnlyInManualLinkMode()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseAgentSetupPage: TestPage "Expense Agent Setup";
+    begin
+        // [SCENARIO] Changing create mode refreshes draft fallback visibility without clearing its value.
+        Initialize();
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Corp Card Create Mode" := ExpenseAgentSetup."Corp Card Create Mode"::AutoDraft;
+        ExpenseAgentSetup.Modify(true);
+
+        ExpenseAgentSetupPage.OpenEdit();
+        Assert.IsFalse(ExpenseAgentSetupPage."Corp Card Auto Create Draft".Visible(), 'Auto Draft mode must hide the draft fallback setting.');
+
+        ExpenseAgentSetupPage."Corp Card Create Mode".SetValue(ExpenseAgentSetup."Corp Card Create Mode"::ManualLink);
+        Assert.IsTrue(ExpenseAgentSetupPage."Corp Card Auto Create Draft".Visible(), 'Manual Link mode must show the draft fallback setting.');
+        ExpenseAgentSetupPage."Corp Card Auto Create Draft".SetValue(true);
+
+        ExpenseAgentSetupPage."Corp Card Create Mode".SetValue(ExpenseAgentSetup."Corp Card Create Mode"::AutoDraft);
+        Assert.IsFalse(ExpenseAgentSetupPage."Corp Card Auto Create Draft".Visible(), 'Switching to Auto Draft must hide the draft fallback setting.');
+
+        ExpenseAgentSetupPage."Corp Card Create Mode".SetValue(ExpenseAgentSetup."Corp Card Create Mode"::ManualLink);
+        Assert.IsTrue(ExpenseAgentSetupPage."Corp Card Auto Create Draft".Visible(), 'Switching back to Manual Link must show the draft fallback setting.');
+        ExpenseAgentSetupPage."Corp Card Auto Create Draft".AssertEquals(true);
+        ExpenseAgentSetupPage.Close();
+    end;
+
+    [Test]
     procedure SampleActionIsAvailableForEnabledCsvProvider()
     var
         CorpCardProvider: Record "EA Corp Card Provider";

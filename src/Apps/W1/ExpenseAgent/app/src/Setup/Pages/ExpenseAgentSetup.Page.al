@@ -255,9 +255,14 @@ page 6996 "Expense Agent Setup"
                 }
                 field("Corp Card Create Mode"; Rec."Corp Card Create Mode")
                 {
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Update(false);
+                    end;
                 }
                 field("Corp Card Auto Create Draft"; Rec."Corp Card Auto Create Draft")
                 {
+                    Visible = Rec."Corp Card Create Mode" = Rec."Corp Card Create Mode"::ManualLink;
                 }
                 field("Corp Card Date Match Window"; Rec."Corp Card Date Match Window")
                 {
