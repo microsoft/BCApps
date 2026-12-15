@@ -56,7 +56,7 @@ if ($initializeEmptyDatabase) {
         }
     }
 
-    $startupUrl = 'https://raw.githubusercontent.com/microsoft/nav-docker/33212a5d13689a5feba09b0dd2efbc214e0c88a7/generic/Run'
+    $startupUrl = 'https://raw.githubusercontent.com/microsoft/nav-docker/cdb624f1cba2cf17796fbde4dafbdef5fd503aa5/generic/Run'
     $startupFolder = Join-Path (Get-ArtifactsCacheFolder -ContainerName $parameters.ContainerName) 'emptyDatabase'
     New-Item -ItemType Directory -Path $startupFolder -Force | Out-Null
     $setupDatabase = Join-Path $startupFolder 'SetupDatabase.ps1'

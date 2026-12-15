@@ -78,8 +78,8 @@ Describe 'Empty database experiment startup' {
         . $script:containerScript -parameters $script:parameters
         $script:parameters.myScripts.Count | Should -Be 4
         $script:parameters.myScripts[0]['AdditionalSetup.ps1'] | Should -Be 'Existing hook'
-        $script:parameters.myScripts[1] | Should -Be 'https://raw.githubusercontent.com/microsoft/nav-docker/33212a5d13689a5feba09b0dd2efbc214e0c88a7/generic/Run/start.ps1'
-        $script:parameters.myScripts[2] | Should -BeLike '*/33212a5d13689a5feba09b0dd2efbc214e0c88a7/generic/Run/290/navinstall.ps1'
+        $script:parameters.myScripts[1] | Should -Be 'https://raw.githubusercontent.com/microsoft/nav-docker/cdb624f1cba2cf17796fbde4dafbdef5fd503aa5/generic/Run/start.ps1'
+        $script:parameters.myScripts[2] | Should -BeLike '*/cdb624f1cba2cf17796fbde4dafbdef5fd503aa5/generic/Run/290/navinstall.ps1'
         $setup = Get-Content -LiteralPath $script:parameters.myScripts[3] -Raw -Encoding UTF8
         $setup.IndexOf('RESTORE HEADERONLY') | Should -BeLessThan $setup.IndexOf('Write-Host "Pinned initializer"')
         $script:parameters.additionalParameters | Should -Be @('--env existing=Y', '--env initializeEmptyDatabase=Y')
