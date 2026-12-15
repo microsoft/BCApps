@@ -29,7 +29,7 @@ codeunit 133737 "PA Review Parity Tests"
         OtherInvoice: Record "Purchase Header";
         WorkItem: Codeunit "PA Work Item";
     begin
-        // [SCENARIO 659523] A purchase document counts as created by the agent while it is a work item's outcome.
+        // [SCENARIO] A purchase document counts as created by the agent while it is a work item's outcome.
         // [GIVEN] An invoice registered as a work item's outcome and an invoice that is not.
         CreatePurchaseDocument(AgentInvoice, AgentInvoice."Document Type"::Invoice);
         RegisterAsOutcome(CreateWorkItem(), AgentInvoice);
@@ -55,7 +55,7 @@ codeunit 133737 "PA Review Parity Tests"
         WorkItem: Codeunit "PA Work Item";
         DraftWorkItemId: Guid;
     begin
-        // [SCENARIO 659523] Documents created from a version 1 draft are recognized the same way.
+        // [SCENARIO] Documents created from a version 1 draft are recognized the same way.
         // [GIVEN] An invoice created from a Payables Agent draft.
         CreatePurchaseDocument(AgentInvoice, AgentInvoice."Document Type"::Invoice);
         DraftWorkItemId := DraftFixtures.CreateMatchedDraftForTest('', CreateGuid());
@@ -74,7 +74,7 @@ codeunit 133737 "PA Review Parity Tests"
         Invoice: Record "Purchase Header";
         PurchaseInvoice: TestPage "Purchase Invoice";
     begin
-        // [SCENARIO 659523] An ordinary purchase invoice never shows the Payables Agent feedback action.
+        // [SCENARIO] An ordinary purchase invoice never shows the Payables Agent feedback action.
         // [GIVEN] A purchase invoice that is no work item's outcome.
         CreatePurchaseDocument(Invoice, Invoice."Document Type"::Invoice);
 
@@ -95,7 +95,7 @@ codeunit 133737 "PA Review Parity Tests"
         TenantFeedbackSettings: Codeunit "Tenant Feedback Settings";
         PurchaseInvoice: TestPage "Purchase Invoice";
     begin
-        // [SCENARIO 659523] A purchase invoice the agent created offers feedback only when user-initiated feedback is enabled for the tenant.
+        // [SCENARIO] A purchase invoice the agent created offers feedback only when user-initiated feedback is enabled for the tenant.
         // [GIVEN] A purchase invoice registered as a work item's outcome.
         CreatePurchaseDocument(Invoice, Invoice."Document Type"::Invoice);
         RegisterAsOutcome(CreateWorkItem(), Invoice);
@@ -118,7 +118,7 @@ codeunit 133737 "PA Review Parity Tests"
         TenantFeedbackSettings: Codeunit "Tenant Feedback Settings";
         PurchaseCreditMemo: TestPage "Purchase Credit Memo";
     begin
-        // [SCENARIO 659523] Credit memos follow the same rule as invoices.
+        // [SCENARIO] Credit memos follow the same rule as invoices.
         // [GIVEN] A credit memo the agent created and one it did not.
         CreatePurchaseDocument(AgentCreditMemo, AgentCreditMemo."Document Type"::"Credit Memo");
         RegisterAsOutcome(CreateWorkItem(), AgentCreditMemo);
@@ -141,7 +141,7 @@ codeunit 133737 "PA Review Parity Tests"
     var
         PayablesAgentActivities: TestPage "Payables Agent Activities";
     begin
-        // [SCENARIO 659523] Only version 1 has drafts to review; version 2 review requests count under Need attention.
+        // [SCENARIO] Only version 1 has drafts to review; version 2 review requests count under Need attention.
         // [GIVEN] Version 1 is active.
         Fixtures.PrepareEvaluationVersion(1);
 

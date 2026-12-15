@@ -265,7 +265,7 @@ codeunit 3332 "PA Draft Based Work Item"
         exit(not EDocument.IsEmpty());
     end;
 
-    internal procedure TryGetIdByOutcome(Outcome: RecordId; var WorkItemId: Guid): Boolean
+    internal procedure GetIdByOutcome(Outcome: RecordId; var WorkItemId: Guid): Boolean
     var
         EDocument: Record "E-Document";
     begin

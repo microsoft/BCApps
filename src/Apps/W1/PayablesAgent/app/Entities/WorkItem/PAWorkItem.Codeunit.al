@@ -405,7 +405,7 @@ codeunit 3341 "PA Work Item"
         StoredWorkItem.SetRange(Outcome, Candidate);
         if not StoredWorkItem.IsEmpty() then
             exit(true);
-        exit(DraftBasedOutcomes.TryGetIdByOutcome(Candidate, DraftBasedWorkItemId));
+        exit(DraftBasedOutcomes.GetIdByOutcome(Candidate, DraftBasedWorkItemId));
     end;
 
     internal procedure LoadByOutcome(Outcome: RecordId): Boolean
@@ -421,7 +421,7 @@ codeunit 3341 "PA Work Item"
         StoredWorkItem.SetLoadFields(SystemId);
         if StoredWorkItem.FindLast() then
             exit(Load(StoredWorkItem.SystemId));
-        if DraftBasedOutcomes.TryGetIdByOutcome(Outcome, DraftBasedWorkItemId) then
+        if DraftBasedOutcomes.GetIdByOutcome(Outcome, DraftBasedWorkItemId) then
             exit(Load(DraftBasedWorkItemId));
         exit(false);
     end;
