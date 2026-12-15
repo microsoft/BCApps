@@ -187,7 +187,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         PurchAdvLetterHeaderCZZ.CalcFields("To Pay");
         if PurchAdvLetterHeaderCZZ."To Pay" = 0 then
             exit;
-
         if Cancel then begin
             PurchAdvLetterHeaderCZZ.CalcFields("Amount Including VAT");
             PurchAdvLetterHeaderCZZ.TestField("To Pay", PurchAdvLetterHeaderCZZ."Amount Including VAT");
@@ -200,7 +199,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         if PurchAdvLetterEntryCZZ.FindFirst() then begin
             if EntryDate = 0D then
                 EntryDate := PurchAdvLetterEntryCZZ."Posting Date";
-
             if PurchAdvLetterEntryCZZ."Currency Factor" = 0 then
                 ToPayLCY := PurchAdvLetterHeaderCZZ."To Pay"
             else
@@ -213,7 +211,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
                 PurchAdvLetterHeaderCZZ."To Pay", ToPayLCY,
                 PurchAdvLetterHeaderCZZ."Currency Code", PurchAdvLetterEntryCZZ."Currency Factor", PurchAdvLetterHeaderCZZ."No.", '',
                 PurchAdvLetterHeaderCZZ."Shortcut Dimension 1 Code", PurchAdvLetterHeaderCZZ."Shortcut Dimension 2 Code", PurchAdvLetterHeaderCZZ."Dimension Set ID", false);
-
             if Cancel then begin
                 PurchAdvLetterEntryCZZ.Cancelled := true;
                 PurchAdvLetterEntryCZZ.Modify();
@@ -331,7 +328,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         OnBeforePostPaymentVAT(PurchAdvLetterEntryCZZ, PostingDate, IsHandled);
         if IsHandled then
             exit;
-
         if PurchAdvLetterEntryCZZ."Entry Type" <> PurchAdvLetterEntryCZZ."Entry Type"::Payment then
             exit;
 
@@ -349,7 +345,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         if not PurchAdvLetterEntryCZZ2.IsEmpty() then
             if not ConfirmManagement.GetResponseOrDefault(VATDocumentExistsQst, false) then
                 exit;
-
         if PostingDate = 0D then
             PostingDate := PurchAdvLetterEntryCZZ."Posting Date";
 
@@ -375,7 +370,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         VATDocumentCZZ.SaveNoSeries();
         VATDocumentCZZ.GetDocument(DocumentNo, PostingDate, DocumentDate, VATDate,
             OriginalDocumentVATDate, ExternalDocumentNo, TempAdvancePostingBufferCZZ);
-
         if NonDeductibleVATCZZ.IsNonDeductibleVATEnabled() then
             if TempAdvancePostingBufferCZZ.IsNonDeductibleVATAllowedInBuffer() then
                 if NonDeductibleVATCZL.CheckNonDeductibleVATSetupToDate(VATDate, false) then begin
@@ -455,7 +449,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
 
         PurchAdvLetterEntryCZZ."Non-Deductible VAT %" := TempAdvancePostingBufferCZZ."Non-Deductible VAT %";
         PurchAdvLetterEntryCZZ.Modify();
-
         if not PreviewMode then
             Message(NonDeductVATPostedMsg);
     end;
@@ -469,7 +462,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
     begin
         AdvancePostingBufferCZZ.Reset();
         AdvancePostingBufferCZZ.DeleteAll();
-
         if Amount = 0 then
             exit;
 
@@ -512,7 +504,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
             repeat
                 TempAdvancePostingBufferCZZ.PrepareForPurchAdvLetterLine(PurchAdvLetterLineCZZ);
                 AdvancePostingBufferCZZ.Update(TempAdvancePostingBufferCZZ);
-
                 if (not AdvanceLetterTemplateCZZ."Post VAT Doc. for Rev. Charge") and
                    (AdvancePostingBufferCZZ."VAT Calculation Type" = "Tax Calculation Type"::"Reverse Charge VAT")
                 then begin
@@ -522,7 +513,7 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
             until PurchAdvLetterLineCZZ.Next() = 0;
     end;
 
-    procedure LinkAdvanceLetter(AdvLetterUsageDocTypeCZZ: Enum "Adv. Letter Usage Doc.Type CZZ"; DocumentNo: Code[20]; PayToVendorNo: Code[20]; PostingDate: Date; CurrencyCode: Code[10])
+    procedure LinkAdvanceLetter(AdvLetterUsageDocTypeCZZ: Enum "Adv. Letter Usage Doc.Type CZZ"; DocumentNo: Code[20]; PayToVendorNo: Code[20]; PostingDate: Date; CurrencyCode: Code[10]): Boolean
     var
         TempAdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ" temporary;
         AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ";
@@ -532,41 +523,39 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         AdvanceLetterApplEditPageCZZ.InitializePurchase(AdvLetterUsageDocTypeCZZ, DocumentNo, PayToVendorNo, PostingDate, CurrencyCode);
         Commit();
         AdvanceLetterApplEditPageCZZ.LookupMode(true);
-        if AdvanceLetterApplEditPageCZZ.RunModal() = Action::LookupOK then begin
-            AdvanceLetterApplEditPageCZZ.GetAssignedAdvance(TempAdvanceLetterApplicationCZZ);
-            AdvanceLetterApplicationCZZ.SetRange("Document Type", AdvLetterUsageDocTypeCZZ);
-            AdvanceLetterApplicationCZZ.SetRange("Document No.", DocumentNo);
-            if AdvanceLetterApplicationCZZ.FindSet(true) then
-                repeat
-                    if TempAdvanceLetterApplicationCZZ.Get(AdvanceLetterApplicationCZZ."Advance Letter Type", AdvanceLetterApplicationCZZ."Advance Letter No.",
-                        AdvanceLetterApplicationCZZ."Document Type", AdvanceLetterApplicationCZZ."Document No.") then begin
-                        if TempAdvanceLetterApplicationCZZ.Amount <> AdvanceLetterApplicationCZZ.Amount then begin
-                            AdvanceLetterApplicationCZZ.Amount := TempAdvanceLetterApplicationCZZ.Amount;
-                            AdvanceLetterApplicationCZZ."Amount (LCY)" := TempAdvanceLetterApplicationCZZ."Amount (LCY)";
-                            ModifyRecord := true;
-                        end;
-                        OnLinkAdvanceLetterOnBeforeModifyAdvanceLetterApplication(AdvanceLetterApplicationCZZ, TempAdvanceLetterApplicationCZZ, ModifyRecord);
-                        if ModifyRecord then
-                            AdvanceLetterApplicationCZZ.Modify();
-                        TempAdvanceLetterApplicationCZZ.Delete(false);
-                    end else
-                        AdvanceLetterApplicationCZZ.Delete(true);
-                until AdvanceLetterApplicationCZZ.Next() = 0;
-
-            if TempAdvanceLetterApplicationCZZ.FindSet() then
-                repeat
-                    AdvanceLetterApplicationCZZ.Init();
-                    AdvanceLetterApplicationCZZ."Advance Letter Type" := TempAdvanceLetterApplicationCZZ."Advance Letter Type";
-                    AdvanceLetterApplicationCZZ."Advance Letter No." := TempAdvanceLetterApplicationCZZ."Advance Letter No.";
-                    AdvanceLetterApplicationCZZ."Posting Date" := TempAdvanceLetterApplicationCZZ."Posting Date";
-                    AdvanceLetterApplicationCZZ."Document Type" := AdvLetterUsageDocTypeCZZ;
-                    AdvanceLetterApplicationCZZ."Document No." := DocumentNo;
-                    AdvanceLetterApplicationCZZ.Amount := TempAdvanceLetterApplicationCZZ.Amount;
-                    AdvanceLetterApplicationCZZ."Amount (LCY)" := TempAdvanceLetterApplicationCZZ."Amount (LCY)";
-                    OnLinkAdvanceLetterOnBeforeInsertAdvanceLetterApplication(AdvanceLetterApplicationCZZ, TempAdvanceLetterApplicationCZZ);
-                    AdvanceLetterApplicationCZZ.Insert();
-                until TempAdvanceLetterApplicationCZZ.Next() = 0;
-        end;
+        if AdvanceLetterApplEditPageCZZ.RunModal() <> Action::LookupOK then
+            exit(false);
+        AdvanceLetterApplEditPageCZZ.GetAssignedAdvance(TempAdvanceLetterApplicationCZZ);
+        AdvanceLetterApplicationCZZ.SetRange("Document Type", AdvLetterUsageDocTypeCZZ);
+        AdvanceLetterApplicationCZZ.SetRange("Document No.", DocumentNo);
+        if AdvanceLetterApplicationCZZ.FindSet(true) then
+            repeat
+                if TempAdvanceLetterApplicationCZZ.Get(AdvanceLetterApplicationCZZ."Advance Letter Type", AdvanceLetterApplicationCZZ."Advance Letter No.",
+                    AdvanceLetterApplicationCZZ."Document Type", AdvanceLetterApplicationCZZ."Document No.") then begin
+                    if TempAdvanceLetterApplicationCZZ.Amount <> AdvanceLetterApplicationCZZ.Amount then begin
+                        AdvanceLetterApplicationCZZ.Amount := TempAdvanceLetterApplicationCZZ.Amount;
+                        AdvanceLetterApplicationCZZ."Amount (LCY)" := TempAdvanceLetterApplicationCZZ."Amount (LCY)";
+                        ModifyRecord := true;
+                    end;
+                    OnLinkAdvanceLetterOnBeforeModifyAdvanceLetterApplication(AdvanceLetterApplicationCZZ, TempAdvanceLetterApplicationCZZ, ModifyRecord);
+                    if ModifyRecord then
+                        AdvanceLetterApplicationCZZ.Modify();
+                    TempAdvanceLetterApplicationCZZ.Delete(false);
+                end else
+                    AdvanceLetterApplicationCZZ.Delete(true);
+            until AdvanceLetterApplicationCZZ.Next() = 0;
+        if TempAdvanceLetterApplicationCZZ.FindSet() then
+            repeat
+                AdvanceLetterApplicationCZZ.Init();
+                AdvanceLetterApplicationCZZ.CopyFrom(TempAdvanceLetterApplicationCZZ);
+                AdvanceLetterApplicationCZZ."Amount to Use" := 0;
+                AdvanceLetterApplicationCZZ."Amount to Use (LCY)" := 0;
+                AdvanceLetterApplicationCZZ."Used Amount" := 0;
+                AdvanceLetterApplicationCZZ."Used Amount (LCY)" := 0;
+                OnLinkAdvanceLetterOnBeforeInsertAdvanceLetterApplication(AdvanceLetterApplicationCZZ, TempAdvanceLetterApplicationCZZ);
+                AdvanceLetterApplicationCZZ.Insert();
+            until TempAdvanceLetterApplicationCZZ.Next() = 0;
+        exit(true);
     end;
 
     procedure UnlinkAdvancePayment(var VendorLedgerEntry: Record "Vendor Ledger Entry")
@@ -695,7 +684,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         PurchAdvLetterEntryCZZ2.TestField(PurchAdvLetterEntryCZZ2."Entry Type", PurchAdvLetterEntryCZZ2."Entry Type"::Payment);
 
         VendorLedgerEntry.Get(PurchAdvLetterEntryCZZ."Vendor Ledger Entry No.");
-
         if PurchInvHeader.Get(VendorLedgerEntry."Document No.") then begin
             CurrencyFactor := PurchInvHeader."VAT Currency Factor CZL";
             AddCurrencyFactor := PurchInvHeader."Additional Currency Factor CZL";
@@ -719,7 +707,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         TempAdvancePostingBufferCZZ.SetFilter(Amount, '<>0');
         if TempAdvancePostingBufferCZZ.IsEmpty() then
             Error(NothingToPostErr);
-
         if UsedAmount <> 0 then begin
             TempAdvancePostingBufferCZZ.CalcSums(Amount);
             if TempAdvancePostingBufferCZZ.Amount > UsedAmount then
@@ -764,7 +751,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         DeductPurchAdvLetterEntryCZZ.SetFilter("Entry Type", '%1|%2',
             DeductPurchAdvLetterEntryCZZ."Entry Type"::Usage,
             DeductPurchAdvLetterEntryCZZ."Entry Type"::Close);
-
         case PurchAdvLetterEntryCZZ."Entry Type" of
             PurchAdvLetterEntryCZZ."Entry Type"::Payment:
                 begin
@@ -870,7 +856,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
     begin
         if PurchAdvLetterHeaderCZZ.Status = PurchAdvLetterHeaderCZZ.Status::Closed then
             exit;
-
         if PurchAdvLetterHeaderCZZ.Status = PurchAdvLetterHeaderCZZ.Status::New then begin
             PurchAdvLetterHeaderCZZ.UpdateStatus(PurchAdvLetterHeaderCZZ.Status::Closed);
             exit;
@@ -902,12 +887,10 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
     begin
         if PurchAdvLetterHeaderCZZ.Status = PurchAdvLetterHeaderCZZ.Status::Closed then
             exit;
-
         if PurchAdvLetterHeaderCZZ.Status = PurchAdvLetterHeaderCZZ.Status::New then begin
             PurchAdvLetterHeaderCZZ.UpdateStatus(PurchAdvLetterHeaderCZZ.Status::Closed);
             exit;
         end;
-
         if PostingDate = 0D then
             PostingDate := WorkDate();
         if VATDate = 0D then
@@ -1052,21 +1035,18 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         PurchAdvLetterEntryCZZ.SetRange(Cancelled, false);
         if not PurchAdvLetterEntryCZZ.FindSet() then
             exit;
-
         repeat
             if not TempPurchAdvLetterHeaderCZZ.Get(PurchAdvLetterEntryCZZ."Purch. Adv. Letter No.") then begin
                 TempPurchAdvLetterHeaderCZZ."No." := PurchAdvLetterEntryCZZ."Purch. Adv. Letter No.";
                 TempPurchAdvLetterHeaderCZZ.Insert();
             end;
         until PurchAdvLetterEntryCZZ.Next() = 0;
-
         if TempPurchAdvLetterHeaderCZZ.FindSet() then
             repeat
                 if AdvLetters <> '' then
                     AdvLetters := AdvLetters + ', ';
                 AdvLetters := AdvLetters + TempPurchAdvLetterHeaderCZZ."No.";
             until TempPurchAdvLetterHeaderCZZ.Next() = 0;
-
         if not ConfirmManagement.GetResponseOrDefault(StrSubstNo(UnapplyAdvLetterQst, AdvLetters), false) then
             exit;
 
@@ -1086,18 +1066,17 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         ApplyAdvanceLetterQst: Label 'Apply Advance Letter?';
         CannotApplyErr: Label 'You cannot apply more than %1.', Comment = '%1 = Remaining amount to apply';
     begin
-        AdvanceLetterApplicationCZZ.SetRange("Document Type", AdvanceLetterApplicationCZZ."Document Type"::"Posted Purchase Invoice");
-        AdvanceLetterApplicationCZZ.SetRange("Document No.", PurchInvHeader."No.");
-        if AdvanceLetterApplicationCZZ.IsEmpty() then
-            LinkAdvanceLetter("Adv. Letter Usage Doc.Type CZZ"::"Posted Purchase Invoice", PurchInvHeader."No.", PurchInvHeader."Pay-to Vendor No.", PurchInvHeader."Posting Date", PurchInvHeader."Currency Code");
-
-        if AdvanceLetterApplicationCZZ.IsEmpty() then
+        if not LinkAdvanceLetter("Adv. Letter Usage Doc.Type CZZ"::"Posted Purchase Invoice", PurchInvHeader."No.", PurchInvHeader."Pay-to Vendor No.", PurchInvHeader."Posting Date", PurchInvHeader."Currency Code") then
             exit;
 
+        AdvanceLetterApplicationCZZ.SetRange("Document Type", "Adv. Letter Usage Doc.Type CZZ"::"Posted Purchase Invoice");
+        AdvanceLetterApplicationCZZ.SetRange("Document No.", PurchInvHeader."No.");
+        if AdvanceLetterApplicationCZZ.IsEmpty() then
+            exit;
         if not ConfirmManagement.GetResponseOrDefault(ApplyAdvanceLetterQst, false) then
             exit;
 
-        CheckAdvancePayment(AdvanceLetterApplicationCZZ."Document Type"::"Posted Purchase Invoice", PurchInvHeader);
+        CheckAdvanceLetterApplication(AdvanceLetterApplicationCZZ, PurchInvHeader."Posting Date");
         AdvanceLetterApplicationCZZ.CalcSums(Amount);
         VendorLedgerEntry.SetCurrentKey("Document No.");
         VendorLedgerEntry.SetRange("Document No.", PurchInvHeader."No.");
@@ -1115,20 +1094,15 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
     procedure CheckAdvancePayment(AdvLetterUsageDocTypeCZZ: Enum "Adv. Letter Usage Doc.Type CZZ"; DocumentHeader: Variant)
     var
         AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ";
-        PurchAdvLetterEntryCZZ: Record "Purch. Adv. Letter Entry CZZ";
-        PurchAdvLetterHeaderCZZ: Record "Purch. Adv. Letter Header CZZ";
         PurchInvHeader: Record "Purch. Inv. Header";
         PurchaseHeader: Record "Purchase Header";
-        ConfirmManagement: Codeunit "Confirm Management";
         DocumentNo: Code[20];
         PostingDate: Date;
         IsHandled: Boolean;
-        UsageQst: Label 'Usage all applicated advances is not possible.\Continue?';
     begin
         OnBeforeCheckAdvancePayment(AdvLetterUsageDocTypeCZZ, DocumentHeader, IsHandled);
         if IsHandled then
             exit;
-
         case AdvLetterUsageDocTypeCZZ of
             AdvLetterUsageDocTypeCZZ::"Posted Purchase Invoice":
                 begin
@@ -1147,6 +1121,16 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
 
         AdvanceLetterApplicationCZZ.SetRange("Document Type", AdvLetterUsageDocTypeCZZ);
         AdvanceLetterApplicationCZZ.SetRange("Document No.", DocumentNo);
+        CheckAdvanceLetterApplication(AdvanceLetterApplicationCZZ, PostingDate);
+    end;
+
+    local procedure CheckAdvanceLetterApplication(var AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ"; PostingDate: Date)
+    var
+        PurchAdvLetterEntryCZZ: Record "Purch. Adv. Letter Entry CZZ";
+        PurchAdvLetterHeaderCZZ: Record "Purch. Adv. Letter Header CZZ";
+        ConfirmManagement: Codeunit "Confirm Management";
+        UsageQst: Label 'Usage all applicated advances is not possible.\Continue?';
+    begin
         if AdvanceLetterApplicationCZZ.FindSet() then
             repeat
                 PurchAdvLetterHeaderCZZ.SetAutoCalcFields("To Use");
@@ -1209,7 +1193,6 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
                 TempAdvancePostingBufferCZZ2.Insert();
                 AmountRemainder -= TempAdvancePostingBufferCZZ2.Amount;
             until TempAdvancePostingBufferCZZ1.Next() = 0;
-
             if TempAdvancePostingBufferCZZ2.FindSet() then
                 repeat
                     VATPostingSetup.Get(TempAdvancePostingBufferCZZ2."VAT Bus. Posting Group", TempAdvancePostingBufferCZZ2."VAT Prod. Posting Group");
