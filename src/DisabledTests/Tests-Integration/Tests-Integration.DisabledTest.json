@@ -14,11 +14,6 @@
   {
     "codeunitId": 134401,
     "codeunitName": "ERM KPI Web Service",
-    "method": "LastUpdatedEntryResetOnDeletingService"
-  },
-  {
-    "codeunitId": 134401,
-    "codeunitName": "ERM KPI Web Service",
     "method": "TestAccountingPeriodExistsFalse",
     "scope": "BCApps"
   },
@@ -33,11 +28,6 @@
     "codeunitName": "ERM KPI Web Service",
     "method": "TestCalcNextStartDate",
     "scope": "BCApps"
-  },
-  {
-    "codeunitId": 134401,
-    "codeunitName": "ERM KPI Web Service",
-    "method": "TestDeleteWebService"
   },
   {
     "codeunitId": 134401,
@@ -92,11 +82,6 @@
     "codeunitName": "ERM KPI Web Service",
     "method": "TestOnModifyGlBudgetEntryOtherBudget",
     "scope": "BCApps"
-  },
-  {
-    "codeunitId": 134401,
-    "codeunitName": "ERM KPI Web Service",
-    "method": "TestPublishWebService"
   },
   {
     "codeunitId": 134401,
@@ -445,82 +430,6 @@
     "codeunitName": "Add-in Hyperlink Sales",
     "method": "CreateSalesInvoiceTitle",
     "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestUrlsAreSet"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithNoTenantService"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestNonPublishedAppServiceWithMatchingPublishedTenantService"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingNonPublishedTenantService"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingLessIDNonPublishedTenantService"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingLessIDPublishedTenantService"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestDisallowedAppServiceObject"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestPublishedTenantService"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithPublishedTenantService"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithNonPublishedTenantService"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestAllTenantsDefault",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestModifyUnselectAllTenants"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestModifyUnselectAllTenantsExistingTenantRecord"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestModifySelectAllTenants"
   },
   {
     "codeunitId": 139088,
