@@ -65,8 +65,8 @@ enum 6984 "Expense Capability"
 
     /// <summary>
     /// The backend supports AI-assisted policy evaluation. Reported
-    /// enabled only when the admin has turned on "Evaluate Policies" in the Expense Agent
-    /// Setup. A backend that predates this feature omits the value entirely, so the frontend
+    /// enabled only when "Evaluate Policies" is enabled in the Expense Agent Setup.
+    /// It's enabled by default for new setups. A backend that predates this feature omits the value entirely, so the frontend
     /// can treat an absent capability as "backend not ready".
     /// </summary>
     value(5; AiAssistedPolicyEvaluation)
@@ -128,6 +128,14 @@ enum 6984 "Expense Capability"
     value(14; CardReceiptReplace)
     {
         Caption = 'Card Receipt Replace', Locked = true;
+    }
+
+    /// <summary>
+    /// Enabled category policies require itemization except for mileage and per diem expenses.
+    /// </summary>
+    value(15; ItemizationForPolicies)
+    {
+        Caption = 'Itemization For Policies', Locked = true;
     }
 
     /// <summary>
