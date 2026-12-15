@@ -453,6 +453,45 @@ codeunit 144100 "ERM Fiscal LIFO"
     [Test]
     [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
     [Scope('OnPrem')]
+    procedure LIFOForPurchItemKeepsLastKnownCostWithoutCurrentYearPurchases()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        // [SCENARIO 662874] LIFO cost values stock increased without current year purchases at the last known purchase cost.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Purchased item. In the previous year the stock went to zero, then 100 pcs were purchased by 10 LCY.
+        // [GIVEN] The previous year is closed as definitive.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::Purchase);
+        PostZeroStockInPreviousYear(Item."No.");
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::Purchase, Item."No.", CalcDate('<-1Y>', WorkDate()), 100, 10.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<-CY-1D>', WorkDate()), true);
+
+        // [GIVEN] 50 pcs positive adjustment in the current year, no current year purchases.
+        CreateItemJournalLine(
+          ItemJournalLine, ItemJournalLine."Entry Type"::"Positive Adjmt.", Item."No.", WorkDate(), 50, 30.0);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] "LIFO Cost" = 10 LCY (100 pcs from the previous year history and 50 pcs at the last known purchase cost of 10 LCY).
+        ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
+        ItemCostHistory.TestField("End Year Inventory", 150);
+        ItemCostHistory.TestField("LIFO Cost", 10.0);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
     procedure LIFOForProdItemWithPrevYearOutputAfterZeroStockNoDivisionByZero()
     var
         Item: Record Item;
