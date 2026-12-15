@@ -399,7 +399,7 @@ codeunit 148095 "Swiss QR-Bill Test IncomingDoc"
             TestField("Document Type", "Document Type"::Invoice);
             TestField("Account Type", "Account Type"::Vendor);
             TestField("Account No.", VendorNo);
-            TestField("Recipient Bank Account", VendorBankAccountNo);
+            TestField("Recipient Bank Account Code", VendorBankAccountNo);
             TestField("Currency Code", '');
             TestField(Amount, -PmtAmount);
             TestField("External Document No.", 'DOCNO123');

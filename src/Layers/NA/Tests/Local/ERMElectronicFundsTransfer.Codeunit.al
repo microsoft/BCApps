@@ -51,8 +51,8 @@
         AppliedIsTrueErr: Label 'Applied(Yes/No) must be Yes.';
         VendorLedgLedgerErr: Label '%1 must be exist.', Comment = '%=1 Table Caption';
         TargetEmailAddressNotSpecifiedErr: Label 'The target email address has not been specified on the document layout for %1', Comment = '%1 - Source Data RecordID';
-        EmployeeRecipientBankAccountMismatchErr: Label 'The recipient bank account %1 does not match employee %2', Comment = '%1=Recipient Bank Account, %2=Employee Number';
         InvalidEmployeeBankAccountErr: Label 'This employee bank account cannot be used for electronic payments: Employee No. = %1, Code = %2.', Comment = '%1=Employee Number, %2=Bank Account Code';
+        UseForElecPaymentCheckedErr: Label 'The Use for Electronic Payments check box must be selected on the vendor, customer or employee bank account card.';
         IsInitialized: Boolean;
 
     [Test]
@@ -700,6 +700,34 @@
     end;
 
     [Test]
+    procedure ExportEmployeePaymentWithMissingBankAccount()
+    begin
+        // [SCENARIO 638371] The employee bank account must exist for an employee account line.
+        VerifyEmployeeBankAccountExportError(false, true);
+    end;
+
+    [Test]
+    procedure ExportEmployeeBalAccountWithMissingBankAccount()
+    begin
+        // [SCENARIO 638371] The employee bank account must exist for an employee balancing account line.
+        VerifyEmployeeBankAccountExportError(true, true);
+    end;
+
+    [Test]
+    procedure ExportEmployeePaymentWithoutElectronicPayments()
+    begin
+        // [SCENARIO 638371] The employee bank account must be enabled for an employee account line.
+        VerifyEmployeeBankAccountExportError(false, false);
+    end;
+
+    [Test]
+    procedure ExportEmployeeBalAccountWithoutElectronicPayments()
+    begin
+        // [SCENARIO 638371] The employee bank account must be enabled for an employee balancing account line.
+        VerifyEmployeeBankAccountExportError(true, false);
+    end;
+
+    [Test]
     [HandlerFunctions('ExportElectronicPaymentsWordLayoutRequestPageHandler')]
     [Scope('OnPrem')]
     procedure ExportPaymentJournaGenerateEFTFile()
@@ -887,7 +915,7 @@
               GenJournalLine, GenJournalBatch, GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor,
               VendorBankAccount[i]."Vendor No.", GenJournalLine."Document Type"::" ", '',
               GenJournalLine."Bal. Account Type"::"Bank Account", BankAccount."No.", 1);
-            GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount[i].Code);
+            GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount[i].Code);
             GenJournalLine.Modify(true);
         end;
         LibraryVariableStorage.Enqueue(BankAccount."No.");  // Enqueue for ExportElectronicPaymentsRequestPageHandler.
@@ -1576,7 +1604,7 @@
         GenJournalLine.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
         GenJournalLine.SetRange("Line No.", GenJournalLine."Line No.");
         if GenJournalLine.FindFirst() then begin
-            GenJournalLine."Recipient Bank Account" := VendorBankAccount.Code;
+            GenJournalLine."Recipient Bank Account Code" := VendorBankAccount.Code;
             GenJournalLine.Modify();
         end;
 
@@ -2993,7 +3021,7 @@
             VendorLedgerEntry.Amount);
 
         // [GIVEN] Validate "Recipient Bank Account" and "Document No." in Gen. Journal Line.
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount[2].Code);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount[2].Code);
         GenJournalLine.Validate("Document No.", LibraryRandom.RandText(MaxStrLen(GenJournalLine."Document No.")));
         GenJournalLine.Validate("Bank Payment Type", GenJournalLine."Bank Payment Type"::"Electronic Payment");
         GenJournalLine.Modify(true);
@@ -3357,7 +3385,7 @@
         Assert.AreEqual('PPD', TextLine.Substring(51, 3), 'The SEC code of an employee batch must be PPD.');
 
         // [THEN] The entry detail record contains the employee's preferred bank details, transaction code 22 (checking credit) and payee type E
-        EmployeeBankAccount.GetPreferredBankAccount(Employee."No.");
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
         TempACHUSDetail.FindFirst();
         TempACHUSDetail.TestField("Transaction Code", 22);
         TempACHUSDetail.TestField("Payee Transit Routing Number", EmployeeBankAccount."Transit No.");
@@ -3439,12 +3467,13 @@
         EmployeeBankAccount.Validate("Bank Account Type", EmployeeBankAccount."Bank Account Type"::Savings);
         EmployeeBankAccount.Validate("Use for Electronic Payments", true);
         EmployeeBankAccount.Modify(true);
-        EmployeeBankAccount.TestField(Preferred, false);
+        Employee.Find();
+        Assert.AreNotEqual(EmployeeBankAccount.Code, Employee."Preferred Bank Account Code", 'B2 must not be the preferred bank account.');
 
-        // [GIVEN] Exported electronic payment to "E" with "Employee Bank Account Code" = "B2"
+        // [GIVEN] Exported electronic payment to "E" with "Recipient Bank Account Code" = "B2"
         CreateAndExportEmployeePayment(TempEFTExportWorkset, GenJournalLine, Employee."No.", BankAccount."No.");
         GenJournalLine.Find();
-        GenJournalLine."Employee Bank Account Code" := EmployeeBankAccount.Code;
+        GenJournalLine."Recipient Bank Account Code" := EmployeeBankAccount.Code;
         GenJournalLine.Modify();
 
         // [WHEN] Generate EFT file
@@ -3522,7 +3551,7 @@
         // [SCENARIO 638371] The routing number of a bank account of a US employee must have nine digits
         Initialize();
         CreateEmployeeForACH(Employee, Enum::"Employee Bank Account Type"::Checking);
-        EmployeeBankAccount.GetPreferredBankAccount(Employee."No.");
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
 
         // [GIVEN] A valid routing number is accepted
         EmployeeBankAccount.Validate("Transit No.", GetTransitNo(DummyBankAccount."Export Format"::US));
@@ -3544,7 +3573,7 @@
         // [SCENARIO 638371] The routing number of a bank account of a US employee must have a valid check digit
         Initialize();
         CreateEmployeeForACH(Employee, Enum::"Employee Bank Account Type"::Checking);
-        EmployeeBankAccount.GetPreferredBankAccount(Employee."No.");
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
 
         // [WHEN] Routing number with an invalid check digit is entered
         asserterror EmployeeBankAccount.Validate("Transit No.", '123456789');
@@ -3553,7 +3582,7 @@
     end;
 
     [Test]
-    procedure GenJnlLineEmployeePaymentMethodDefaultsFromPreferredBankAccount()
+    procedure GenJnlLineEmployeePaymentMethodDefaultsFromEmployee()
     var
         Employee: Record Employee;
         EmployeeBankAccount: Record "Employee Bank Account";
@@ -3561,23 +3590,24 @@
         GenJournalLine: Record "Gen. Journal Line";
     begin
         // [FEATURE] [Employee] [Journal]
-        // [SCENARIO 638371] The payment method of the employee's preferred bank account and the employee as recipient bank account are used when an employee is selected on a payment journal line
+        // [SCENARIO 638371] The employee's preferred bank account and payment method are used when an employee is selected on a payment journal line
         Initialize();
 
-        // [GIVEN] Employee "E" with preferred bank account that has payment method "PM"
+        // [GIVEN] Employee "E" with a preferred bank account and payment method "PM"
         CreateEmployeeForACH(Employee, Enum::"Employee Bank Account Type"::Checking);
         LibraryERM.CreatePaymentMethod(PaymentMethod);
-        EmployeeBankAccount.GetPreferredBankAccount(Employee."No.");
-        EmployeeBankAccount.Validate("Payment Method Code", PaymentMethod.Code);
-        EmployeeBankAccount.Modify(true);
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
+        Employee.Get(Employee."No.");
+        Employee.Validate("Payment Method Code", PaymentMethod.Code);
+        Employee.Modify(true);
 
         // [WHEN] Payment journal line for "E" is created
         CreateGeneralJnlLineForEmployee(GenJournalLine, Employee."No.");
 
-        // [THEN] "Employee Bank Account Code" is the preferred bank account, "Payment Method Code" is "PM" and "Recipient Bank Account" is "E"
-        GenJournalLine.TestField("Employee Bank Account Code", EmployeeBankAccount.Code);
+        // [THEN] "Recipient Bank Account Code" is the preferred bank account and "Payment Method Code" is "PM"
+        GenJournalLine.TestField("Recipient Bank Account Code", EmployeeBankAccount.Code);
         GenJournalLine.TestField("Payment Method Code", PaymentMethod.Code);
-        GenJournalLine.TestField("Recipient Bank Account", Employee."No.");
+        GenJournalLine.TestField("Recipient Bank Account Code", EmployeeBankAccount.Code);
     end;
 
     [Test]
@@ -3674,7 +3704,7 @@
         CreateAndExportEmployeePayment(TempEFTExportWorkset, GenJournalLine, Employee."No.", BankAccount."No.");
 
         // [GIVEN] The preferred bank account of employee "E" has no bank account number
-        EmployeeBankAccount.GetPreferredBankAccount(Employee."No.");
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
         EmployeeBankAccount."Bank Account No." := '';
         EmployeeBankAccount.Modify();
 
@@ -3683,45 +3713,6 @@
 
         // [THEN] An error about the missing bank account number is shown
         Assert.ExpectedError(EmployeeBankAccount.FieldCaption("Bank Account No."));
-    end;
-
-    [Test]
-    [HandlerFunctions('ExportElectronicPaymentsRequestPageHandler')]
-    procedure GenerateEFTFailsWhenEmployeeHasNoPreferredBankAccount()
-    var
-        Employee: Record Employee;
-        EmployeeBankAccount: Record "Employee Bank Account";
-        BankAccount: Record "Bank Account";
-        GenJournalLine: Record "Gen. Journal Line";
-        TempEFTExportWorkset: Record "EFT Export Workset" temporary;
-        GenerateEFT: Codeunit "Generate EFT";
-        EFTValues: Codeunit "EFT Values";
-        TestClientTypeSubscriber: Codeunit "Test Client Type Subscriber";
-    begin
-        // [FEATURE] [EFT] [US] [Employee]
-        // [SCENARIO 638371] An employee payment cannot be exported to an ACH file when the employee has no preferred bank account
-        Initialize();
-        TestClientTypeSubscriber.SetClientType(ClientType::Web);
-        BindSubscription(TestClientTypeSubscriber);
-        CreateExportReportSelection(Layout::RDLC);
-        CreateBankAccountForCountry(
-            BankAccount, BankAccount."Export Format"::US, CreateBankExportImportSetup('US EFT DEFAULT'), '', '');
-        CreateEmployeeForACH(Employee, Enum::"Employee Bank Account Type"::Checking);
-        CreateAndExportEmployeePayment(TempEFTExportWorkset, GenJournalLine, Employee."No.", BankAccount."No.");
-
-        // [GIVEN] The bank account of employee "E" is not preferred and no employee bank account is specified on the payment journal line
-        EmployeeBankAccount.GetPreferredBankAccount(Employee."No.");
-        EmployeeBankAccount.Preferred := false;
-        EmployeeBankAccount.Modify();
-        GenJournalLine.Find();
-        GenJournalLine."Employee Bank Account Code" := '';
-        GenJournalLine.Modify();
-
-        // [WHEN] Generate EFT file
-        asserterror GenerateEFT.ProcessAndGenerateEFTFile(BankAccount."No.", WorkDate(), TempEFTExportWorkset, EFTValues);
-
-        // [THEN] An error about the missing preferred bank account is shown
-        Assert.ExpectedError('does not have a preferred bank account');
     end;
 
     [Test]
@@ -3749,7 +3740,7 @@
 
         // [GIVEN] "Recipient Bank Account" is removed from the exported payment journal line
         GenJournalLine.Find();
-        GenJournalLine."Recipient Bank Account" := '';
+        GenJournalLine."Recipient Bank Account Code" := '';
         GenJournalLine.Modify();
 
         // [WHEN] Generate EFT file
@@ -3772,7 +3763,7 @@
         TestClientTypeSubscriber: Codeunit "Test Client Type Subscriber";
     begin
         // [FEATURE] [EFT] [US] [Employee]
-        // [SCENARIO 638371] An employee payment cannot be exported to an ACH file when "Recipient Bank Account" is not the paid employee
+        // [SCENARIO 638371] An employee payment cannot be exported to an ACH file when "Recipient Bank Account Code" is not a bank account of the paid employee
         Initialize();
         TestClientTypeSubscriber.SetClientType(ClientType::Web);
         BindSubscription(TestClientTypeSubscriber);
@@ -3783,16 +3774,16 @@
         LibraryHumanResource.CreateEmployee(Employee[2]);
         CreateAndExportEmployeePayment(TempEFTExportWorkset, GenJournalLine, Employee[1]."No.", BankAccount."No.");
 
-        // [GIVEN] "Recipient Bank Account" of the payment to employee "E1" is changed to employee "E2"
+        // [GIVEN] "Recipient Bank Account Code" of the payment to employee "E1" is changed to a code that is not a bank account of "E1"
         GenJournalLine.Find();
-        GenJournalLine."Recipient Bank Account" := Employee[2]."No.";
+        GenJournalLine."Recipient Bank Account Code" := Employee[2]."No.";
         GenJournalLine.Modify();
 
         // [WHEN] Generate EFT file
         asserterror GenerateEFT.ProcessAndGenerateEFTFile(BankAccount."No.", WorkDate(), TempEFTExportWorkset, EFTValues);
 
-        // [THEN] An error explains that the recipient bank account does not match employee "E1"
-        Assert.ExpectedError(StrSubstNo(EmployeeRecipientBankAccountMismatchErr, Employee[2]."No.", Employee[1]."No."));
+        // [THEN] An error explains that the recipient bank account is invalid
+        Assert.ExpectedError('Invalid recepient bank account');
     end;
 
     [Test]
@@ -3820,7 +3811,7 @@
         CreateAndExportEmployeePayment(TempEFTExportWorkset, GenJournalLine, Employee."No.", BankAccount."No.");
 
         // [GIVEN] "Use for Electronic Payments" is cleared on the employee bank account "B" of the payment
-        EmployeeBankAccount.GetPreferredBankAccount(Employee."No.");
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
         EmployeeBankAccount.Validate("Use for Electronic Payments", false);
         EmployeeBankAccount.Modify(true);
 
@@ -3943,6 +3934,7 @@
     var
         Employee: Record Employee;
         EmployeeBankAccount: Record "Employee Bank Account";
+        EmployeeLedgerEntry: Record "Employee Ledger Entry";
         PaymentMethod: Record "Payment Method";
         BankAccount: Record "Bank Account";
         GenJournalBatch: Record "Gen. Journal Batch";
@@ -3952,19 +3944,22 @@
         Amount: Decimal;
     begin
         // [FEATURE] [Employee] [Suggest Employee Payments]
-        // [SCENARIO 638371] Suggest Employee Payments uses the payment method of the employee's preferred bank account on the suggested payment journal line
+        // [SCENARIO 638371] Suggest Employee Payments uses the employee's payment method when the ledger entry has no payment method
         Initialize();
 
-        // [GIVEN] Employee "E" with preferred bank account that has payment method "PM"
+        // [GIVEN] Employee "E" with a preferred bank account and a posted expense without a payment method
         LibraryHumanResource.CreateEmployee(Employee);
         CreateEmployeeBankAccount(EmployeeBankAccount, Employee."No.");
-        LibraryERM.CreatePaymentMethod(PaymentMethod);
-        EmployeeBankAccount.Validate("Payment Method Code", PaymentMethod.Code);
-        EmployeeBankAccount.Modify(true);
-
-        // [GIVEN] Posted expense with amount "A" for "E"
         Amount := LibraryRandom.RandDecInRange(100, 1000, 2);
         ExpenseDocumentNo := PostEmployeeExpense(Employee."No.", Amount);
+        FindEmployeeLedgerEntry(EmployeeLedgerEntry, Employee."No.", ExpenseDocumentNo);
+        EmployeeLedgerEntry.TestField("Payment Method Code", '');
+
+        // [GIVEN] Payment method "PM" is set on "E"
+        LibraryERM.CreatePaymentMethod(PaymentMethod);
+        Employee.Get(Employee."No.");
+        Employee.Validate("Payment Method Code", PaymentMethod.Code);
+        Employee.Modify(true);
 
         // [WHEN] Run Suggest Employee Payments for "E" with electronic payment from bank account "BA"
         LibraryERM.CreateBankAccount(BankAccount);
@@ -3993,7 +3988,7 @@
         GenJournalLine.TestField(Amount, Amount);
         GenJournalLine.TestField("Applies-to Doc. No.", ExpenseDocumentNo);
         GenJournalLine.TestField("Bal. Account No.", BankAccount."No.");
-        GenJournalLine.TestField("Recipient Bank Account", Employee."No.");
+        GenJournalLine.TestField("Recipient Bank Account Code", EmployeeBankAccount.Code);
     end;
 
     [Test]
@@ -4878,7 +4873,7 @@
         CreateBankAccount(BankAccount, VendorBankAccount."Transit No.", BankAccount."Export Format"::US);
         CreateBankAccWithBankStatementSetup(BankAccount, 'US EFT DEFAULT');
         CreatePaymentJournalAfterPostPurchaseOrder(GenJournalLine, VendorBankAccount."Vendor No.", BankAccount."No.");
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
         GenJournalLine.Modify();
         Commit();
     end;
@@ -4942,7 +4937,7 @@
         GenJournalLine.Validate("Bal. Account Type", BalAccountType);
         GenJournalLine.Validate("Bal. Account No.", BalAccountNo);
         GenJournalLine.Validate("Bank Payment Type", GenJournalLine."Bank Payment Type"::"Electronic Payment");
-        GenJournalLine.Validate("Recipient Bank Account", CustomerBankAccountCode);
+        GenJournalLine.Validate("Recipient Bank Account Code", CustomerBankAccountCode);
         GenJournalLine.Modify(true);
     end;
 
@@ -5017,13 +5012,13 @@
           GenJournalLine, GenJournalBatch, GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, VendorNo,
           GenJournalLine."Applies-to Doc. Type"::Invoice, DocumentNo, GenJournalLine."Bal. Account Type"::"Bank Account", BankAccountNo,
           PurchaseHeader.Amount);
-        GenJournalLine.Validate("Recipient Bank Account", BankAccountCode);
+        GenJournalLine.Validate("Recipient Bank Account Code", BankAccountCode);
         GenJournalLine.Modify();
         CreatePaymentGLLine(
           GenJournalLine, GenJournalBatch, GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, VendorNo,
           GenJournalLine."Applies-to Doc. Type"::Invoice, DocumentNo, GenJournalLine."Bal. Account Type"::"Bank Account", BankAccountNo,
           PurchaseHeader.Amount);
-        GenJournalLine.Validate("Recipient Bank Account", BankAccountCode);
+        GenJournalLine.Validate("Recipient Bank Account Code", BankAccountCode);
         GenJournalLine.Modify();
         LibraryVariableStorage.Enqueue(BankAccountNo);  // Enqueue for ExportElectronicPaymentsRequestPageHandler.
     end;
@@ -5050,7 +5045,7 @@
               GenJournalLine."Applies-to Doc. Type"::Invoice, InvoiceNo,
               GenJournalLine."Bal. Account Type"::"Bank Account", BankAccountNo,
               PurchaseHeader.Amount);
-            GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount[i].Code);
+            GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount[i].Code);
             GenJournalLine.Modify(true);
         end;
 
@@ -5080,7 +5075,7 @@
           GenJournalLine."Account Type"::Vendor, VendorNo,
           GenJournalLine."Applies-to Doc. Type"::" ", '',
           GenJournalLine."Bal. Account Type"::"Bank Account", BankAccountNo, LibraryRandom.RandInt(1000));
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccountNo);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccountNo);
         GenJournalLine.Modify(true);
     end;
 
@@ -5104,7 +5099,7 @@
           GenJournalLine."Applies-to Doc. Type"::Invoice, InvoiceNo,
           GenJournalLine."Bal. Account Type"::"Bank Account", BankAccountNo,
           PurchaseHeader.Amount);
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
         GenJournalLine.Modify(true);
 
         LibraryVariableStorage.Enqueue(BankAccountNo);
@@ -5188,14 +5183,24 @@
         EmployeeBankAccount.Validate("Bank Account Type", BankAccountType);
         EmployeeBankAccount.Validate("Use for Electronic Payments", true);
         EmployeeBankAccount.Modify(true);
+        Employee.Get(Employee."No.");
     end;
 
     local procedure CreateEmployeeBankAccount(var EmployeeBankAccount: Record "Employee Bank Account"; EmployeeNo: Code[20])
+    var
+        Employee: Record Employee;
     begin
         EmployeeBankAccount.Init();
         EmployeeBankAccount.Validate("Employee No.", EmployeeNo);
         EmployeeBankAccount.Validate(Code, LibraryUtility.GenerateRandomCode(EmployeeBankAccount.FieldNo(Code), Database::"Employee Bank Account"));
         EmployeeBankAccount.Insert(true);
+
+        // The first bank account of the employee becomes the preferred bank account.
+        Employee.Get(EmployeeNo);
+        if Employee."Preferred Bank Account Code" = '' then begin
+            Employee.Validate("Preferred Bank Account Code", EmployeeBankAccount.Code);
+            Employee.Modify(true);
+        end;
     end;
 
     local procedure PostEmployeeExpense(EmployeeNo: Code[20]; Amount: Decimal): Code[20]
@@ -5243,6 +5248,62 @@
         TempEFTExportWorkset.TransferFields(EFTExport);
         TempEFTExportWorkset.Include := true;
         TempEFTExportWorkset.Insert();
+    end;
+
+    local procedure VerifyEmployeeBankAccountExportError(EmployeeIsBalAccount: Boolean; BankAccountMissing: Boolean)
+    var
+        Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
+        BankAccount: Record "Bank Account";
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        PaymentJnlExportErrorText: Record "Payment Jnl. Export Error Text";
+        TestClientTypeSubscriber: Codeunit "Test Client Type Subscriber";
+        PaymentJournal: TestPage "Payment Journal";
+    begin
+        // [GIVEN] Employee payment with a missing or disabled recipient bank account
+        Initialize();
+        TestClientTypeSubscriber.SetClientType(ClientType::Web);
+        BindSubscription(TestClientTypeSubscriber);
+        CreateBankAccountForCountry(
+          BankAccount, BankAccount."Export Format"::US, CreateBankExportImportSetup('US EFT DEFAULT'), '', '');
+        CreateEmployeeForACH(Employee, Enum::"Employee Bank Account Type"::Checking);
+        CreateGeneralJournalBatch(GenJournalBatch, BankAccount."No.");
+        if EmployeeIsBalAccount then
+            CreatePaymentGLLine(
+              GenJournalLine, GenJournalBatch, GenJournalLine."Document Type"::Payment,
+              GenJournalLine."Account Type"::"Bank Account", BankAccount."No.",
+              GenJournalLine."Applies-to Doc. Type"::" ", '',
+              GenJournalLine."Bal. Account Type"::Employee, Employee."No.", 100)
+        else
+            CreatePaymentGLLine(
+              GenJournalLine, GenJournalBatch, GenJournalLine."Document Type"::Payment,
+              GenJournalLine."Account Type"::Employee, Employee."No.",
+              GenJournalLine."Applies-to Doc. Type"::" ", '',
+              GenJournalLine."Bal. Account Type"::"Bank Account", BankAccount."No.", 100);
+
+        if BankAccountMissing then begin
+            GenJournalLine."Recipient Bank Account Code" := LibraryUtility.GenerateRandomCode(EmployeeBankAccount.FieldNo(Code), Database::"Employee Bank Account");
+            GenJournalLine.Modify();
+        end else begin
+            EmployeeBankAccount.Get(Employee."No.", GenJournalLine."Recipient Bank Account Code");
+            EmployeeBankAccount.Validate("Use for Electronic Payments", false);
+            EmployeeBankAccount.Modify(true);
+        end;
+
+        // [WHEN] Exporting the payment journal.
+        PaymentJournal.OpenEdit();
+        asserterror ExportPaymentJournal(PaymentJournal, GenJournalLine);
+        Assert.ExpectedError(HasErrorsErr);
+        PaymentJournal.Close();
+
+        // [THEN] The line has the electronic payments bank account error
+        PaymentJnlExportErrorText.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
+        PaymentJnlExportErrorText.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
+        PaymentJnlExportErrorText.SetRange("Document No.", GenJournalLine."Document No.");
+        PaymentJnlExportErrorText.SetRange("Journal Line No.", GenJournalLine."Line No.");
+        PaymentJnlExportErrorText.SetRange("Error Text", UseForElecPaymentCheckedErr);
+        Assert.RecordIsNotEmpty(PaymentJnlExportErrorText);
     end;
 
     local procedure CreateGeneralJnlLineForEmployee(var GenJournalLine: Record "Gen. Journal Line"; EmployeeNo: Code[20])
@@ -6416,7 +6477,7 @@
             GenJournalLine."Bal. Account Type"::"Bank Account",
             BankAccountNo,
             PurchaseHeader.Amount);
-        GenJournalLine.Validate("Recipient Bank Account", BankAccountCode);
+        GenJournalLine.Validate("Recipient Bank Account Code", BankAccountCode);
         GenJournalLine.Validate("Document No.", LibraryRandom.RandText(MaxStrLen(GenJournalLine."Document No.")));
         GenJournalLine.Modify();
 
@@ -6566,7 +6627,7 @@
         GenJournalLine.Validate("Bank Payment Type", GenJournalLine."Bank Payment Type"::"Electronic Payment");
         GenJournalLine.Validate("External Document No.", LibraryUtility.GenerateGUID());
         GenJournalLine.Validate("Payment Reference", LibraryUtility.GenerateGUID());
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccountNo);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccountNo);
         GenJournalLine.Modify(true);
     end;
 

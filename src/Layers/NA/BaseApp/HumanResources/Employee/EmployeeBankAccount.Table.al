@@ -4,16 +4,18 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.HumanResources.Employee;
 
-using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Payment;
 using Microsoft.Bank.Setup;
 using Microsoft.Finance.Currency;
+using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.HumanResources.Payables;
+using System.Email;
+using System.Globalization;
 
 /// <summary>
 /// Stores the bank accounts that an employee can be paid to, for example for expense reimbursements.
-/// One bank account per employee can be marked as preferred and is used for employee payments.
+/// The bank account that is used by default for payments is specified in the Preferred Bank Account Code field on the employee.
 /// </summary>
 table 5227 "Employee Bank Account"
 {
@@ -43,61 +45,95 @@ table 5227 "Employee Bank Account"
             Caption = 'Name';
             ToolTip = 'Specifies the name of the bank where the employee has this bank account.';
         }
-        field(10; "Bank Account No."; Text[30])
+        field(5; "Name 2"; Text[50])
+        {
+            Caption = 'Name 2';
+        }
+        field(6; Address; Text[100])
+        {
+            Caption = 'Address';
+            ToolTip = 'Specifies the address of the bank where the employee has the bank account.';
+        }
+        field(7; "Address 2"; Text[50])
+        {
+            Caption = 'Address 2';
+            ToolTip = 'Specifies additional address information.';
+        }
+        field(8; City; Text[30])
+        {
+            Caption = 'City';
+            ToolTip = 'Specifies the city of the bank where the employee has the bank account.';
+            TableRelation = if ("Country/Region Code" = const('')) "Post Code".City
+            else
+            if ("Country/Region Code" = filter(<> '')) "Post Code".City where("Country/Region Code" = field("Country/Region Code"));
+            ValidateTableRelation = false;
+
+            trigger OnLookup()
+            begin
+                PostCode.LookupPostCode(City, "Post Code", County, "Country/Region Code");
+            end;
+
+            trigger OnValidate()
+            var
+                IsHandled: Boolean;
+            begin
+                IsHandled := false;
+                OnBeforeValidateCity(Rec, PostCode, CurrFieldNo, IsHandled);
+                if not IsHandled then
+                    PostCode.ValidateCity(City, "Post Code", County, "Country/Region Code", (CurrFieldNo <> 0) and GuiAllowed);
+            end;
+        }
+        field(9; "Post Code"; Code[20])
+        {
+            Caption = 'Post Code';
+            ToolTip = 'Specifies the postal code.';
+            TableRelation = if ("Country/Region Code" = const('')) "Post Code"
+            else
+            if ("Country/Region Code" = filter(<> '')) "Post Code" where("Country/Region Code" = field("Country/Region Code"));
+            ValidateTableRelation = false;
+
+            trigger OnLookup()
+            begin
+                PostCode.LookupPostCode(City, "Post Code", County, "Country/Region Code");
+            end;
+
+            trigger OnValidate()
+            var
+                IsHandled: Boolean;
+            begin
+                IsHandled := false;
+                OnBeforeValidatePostCode(Rec, PostCode, CurrFieldNo, IsHandled);
+                if not IsHandled then
+                    PostCode.ValidatePostCode(City, "Post Code", County, "Country/Region Code", (CurrFieldNo <> 0) and GuiAllowed);
+            end;
+        }
+        field(10; Contact; Text[100])
+        {
+            Caption = 'Contact';
+            ToolTip = 'Specifies the name of the bank employee regularly contacted in connection with this bank account.';
+        }
+        field(11; "Phone No."; Text[30])
+        {
+            Caption = 'Phone No.';
+            ToolTip = 'Specifies the telephone number of the bank where the employee has the bank account.';
+            ExtendedDatatype = PhoneNo;
+        }
+        field(12; "Telex No."; Text[20])
+        {
+            Caption = 'Telex No.';
+        }
+        field(13; "Bank Branch No."; Text[20])
+        {
+            Caption = 'Bank Branch No.';
+            ToolTip = 'Specifies the number of the bank branch.';
+        }
+        field(14; "Bank Account No."; Text[30])
         {
             Caption = 'Bank Account No.';
             ToolTip = 'Specifies the number used by the bank for the bank account.';
             MaskType = Concealed;
         }
-        field(11; IBAN; Code[50])
-        {
-            Caption = 'IBAN';
-            ToolTip = 'Specifies the bank account''s international bank account number.';
-            MaskType = Concealed;
-
-            trigger OnValidate()
-            var
-                CompanyInformation: Record "Company Information";
-            begin
-                CompanyInformation.CheckIBAN(IBAN);
-            end;
-        }
-        field(12; "SWIFT Code"; Code[20])
-        {
-            Caption = 'SWIFT Code';
-            ToolTip = 'Specifies the SWIFT code (international bank identifier code) of the bank where the employee has the account.';
-            TableRelation = "SWIFT Code";
-            ValidateTableRelation = false;
-        }
-        field(13; "Currency Code"; Code[10])
-        {
-            Caption = 'Currency Code';
-            ToolTip = 'Specifies the relevant currency code for the bank account.';
-            TableRelation = Currency;
-        }
-        field(14; Preferred; Boolean)
-        {
-            Caption = 'Preferred';
-            ToolTip = 'Specifies if this is the bank account that is used for payments to the employee. Only one bank account per employee can be preferred.';
-
-            trigger OnValidate()
-            begin
-                if Preferred then
-                    ClearOtherPreferredBankAccounts();
-            end;
-        }
-        field(15; "Payment Method Code"; Code[10])
-        {
-            Caption = 'Payment Method Code';
-            ToolTip = 'Specifies the payment method that is used to pay the employee to this bank account.';
-            TableRelation = "Payment Method";
-        }
-        field(16; "Use for Electronic Payments"; Boolean)
-        {
-            Caption = 'Use for Electronic Payments';
-            ToolTip = 'Specifies if the bank account can be used for electronic payments to the employee.';
-        }
-        field(10000; "Transit No."; Text[20])
+        field(15; "Transit No."; Text[20])
         {
             Caption = 'Transit No.';
             ToolTip = 'Specifies the nine-digit ABA routing number of the employee''s bank for US ACH payments.';
@@ -108,7 +144,106 @@ table 5227 "Employee Bank Account"
                 CheckTransitNo();
             end;
         }
-        field(10001; "Bank Account Type"; Enum "Employee Bank Account Type")
+        field(16; "Currency Code"; Code[10])
+        {
+            Caption = 'Currency Code';
+            ToolTip = 'Specifies the relevant currency code for the bank account.';
+            TableRelation = Currency;
+        }
+        field(17; "Country/Region Code"; Code[10])
+        {
+            Caption = 'Country/Region Code';
+            ToolTip = 'Specifies the country/region of the address.';
+            TableRelation = "Country/Region";
+
+            trigger OnValidate()
+            begin
+                PostCode.CheckClearPostCodeCityCounty(City, "Post Code", County, "Country/Region Code", xRec."Country/Region Code");
+            end;
+        }
+        field(18; County; Text[30])
+        {
+            CaptionClass = '5,1,' + "Country/Region Code";
+            Caption = 'County';
+            ToolTip = 'Specifies the state, province or county as a part of the address.';
+        }
+        field(19; "Fax No."; Text[30])
+        {
+            Caption = 'Fax No.';
+            ToolTip = 'Specifies the fax number associated with the address.';
+        }
+        field(20; "Telex Answer Back"; Text[20])
+        {
+            Caption = 'Telex Answer Back';
+        }
+        field(21; "Language Code"; Code[10])
+        {
+            Caption = 'Language Code';
+            ToolTip = 'Specifies the language that is used when translating specified text on documents to foreign business partner, such as an item description on an order confirmation.';
+            TableRelation = Language;
+        }
+        field(22; "E-Mail"; Text[80])
+        {
+            Caption = 'Email';
+            ToolTip = 'Specifies the email address associated with the bank account.';
+            ExtendedDatatype = EMail;
+
+            trigger OnValidate()
+            var
+                MailManagement: Codeunit "Mail Management";
+            begin
+                MailManagement.ValidateEmailAddressField("E-Mail");
+            end;
+        }
+        field(23; "Home Page"; Text[255])
+        {
+            Caption = 'Home Page';
+            ToolTip = 'Specifies the bank web site.';
+            ExtendedDatatype = URL;
+        }
+        field(24; IBAN; Code[50])
+        {
+            Caption = 'IBAN';
+            ToolTip = 'Specifies the bank account''s international bank account number.';
+            MaskType = Concealed;
+
+            trigger OnValidate()
+            var
+                CompanyInfo: Record "Company Information";
+                IsHandled: Boolean;
+            begin
+                IsHandled := false;
+                OnBeforeValidateIBAN(Rec, xRec, IsHandled);
+                if IsHandled then
+                    exit;
+
+                CompanyInfo.CheckIBAN(IBAN);
+            end;
+        }
+        field(25; "SWIFT Code"; Code[20])
+        {
+            Caption = 'SWIFT Code';
+            ToolTip = 'Specifies the SWIFT code (international bank identifier code) of the bank where the employee has the account.';
+            TableRelation = "SWIFT Code";
+            ValidateTableRelation = false;
+        }
+        field(31; "Use for Electronic Payments"; Boolean)
+        {
+            Caption = 'Use for Electronic Payments';
+            ToolTip = 'Specifies if the bank account can be used for electronic payments to the employee.';
+        }
+        field(1211; "Bank Clearing Code"; Text[50])
+        {
+            Caption = 'Bank Clearing Code';
+            ToolTip = 'Specifies the code for bank clearing that is required according to the format standard you selected in the Bank Clearing Standard field.';
+        }
+        field(1212; "Bank Clearing Standard"; Text[50])
+        {
+            Caption = 'Bank Clearing Standard';
+            ToolTip = 'Specifies the format standard to be used in bank transfers if you use the Bank Clearing Code field to identify you as the sender.';
+            TableRelation = "Bank Clearing Standard";
+        }
+        field(10000; "Bank Account Type"; Enum "Employee Bank Account Type")
         {
             Caption = 'Bank Account Type';
             ToolTip = 'Specifies whether the employee''s bank account is a checking or a savings account. This determines the ACH transaction code.';
@@ -125,10 +260,10 @@ table 5227 "Employee Bank Account"
 
     fieldgroups
     {
-        fieldgroup(DropDown; "Code", Name, Preferred)
+        fieldgroup(DropDown; "Code", Name)
         {
         }
-        fieldgroup(Brick; "Code", Name, Preferred)
+        fieldgroup(Brick; "Code", Name, "Phone No.", Contact)
         {
         }
     }
@@ -136,6 +271,7 @@ table 5227 "Employee Bank Account"
     trigger OnDelete()
     var
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
+        Employee: Record Employee;
     begin
         EmployeeLedgerEntry.SetRange("Employee No.", "Employee No.");
         EmployeeLedgerEntry.SetRange("Recipient Bank Account", Code);
@@ -143,84 +279,44 @@ table 5227 "Employee Bank Account"
         OnDeleteOnAfterSetFilters(Rec, EmployeeLedgerEntry);
         if not EmployeeLedgerEntry.IsEmpty() then
             Error(BankAccDeleteErr);
-    end;
-
-    trigger OnInsert()
-    begin
-        if not Preferred then
-            Preferred := not PreferredBankAccountExists();
-        if Preferred then
-            ClearOtherPreferredBankAccounts();
+        if Employee.Get("Employee No.") and (Employee."Preferred Bank Account Code" = Code) then begin
+            Employee."Preferred Bank Account Code" := '';
+            Employee.Modify();
+        end;
     end;
 
     var
+        PostCode: Record "Post Code";
+        BankAccIdentifierIsEmptyErr: Label 'You must specify either a Bank Account No. or an IBAN.';
+        BankAccDeleteErr: Label 'You cannot delete this bank account because it is associated with one or more open ledger entries.';
         InvalidTransitNoLengthErr: Label 'The routing number must consist of exactly 9 digits.';
         InvalidTransitNoErr: Label 'The routing number %1 is not valid.', Comment = '%1 = the routing (transit) number';
-        BankAccDeleteErr: Label 'You cannot delete this bank account because it is associated with one or more open ledger entries.';
 
-    /// <summary>
-    /// Finds the preferred bank account of the specified employee.
-    /// </summary>
-    /// <param name="EmployeeNo">The number of the employee.</param>
-    /// <returns>True if the employee has a preferred bank account; otherwise, false.</returns>
-    procedure GetPreferredBankAccount(EmployeeNo: Code[20]): Boolean
+    procedure GetBankAccountNoWithCheck() AccountNo: Text
     begin
-        Reset();
-        SetRange("Employee No.", EmployeeNo);
-        SetRange(Preferred, true);
-        exit(FindFirst());
-    end;
-
-    /// <summary>
-    /// Finds the specified bank account of the employee or, if no bank account code is specified, the preferred bank account of the employee.
-    /// </summary>
-    /// <param name="EmployeeNo">The number of the employee.</param>
-    /// <param name="BankAccountCode">The code of the employee bank account, or an empty code to use the preferred bank account.</param>
-    /// <returns>True if the bank account is found; otherwise, false.</returns>
-    procedure GetEmployeeBankAccount(EmployeeNo: Code[20]; BankAccountCode: Code[20]): Boolean
-    begin
-        if BankAccountCode = '' then
-            exit(GetPreferredBankAccount(EmployeeNo));
-        Reset();
-        exit(Get(EmployeeNo, BankAccountCode));
-    end;
-
-    /// <summary>
-    /// Returns the code of the preferred bank account of the specified employee.
-    /// </summary>
-    /// <param name="EmployeeNo">The number of the employee.</param>
-    /// <returns>The bank account code, or an empty code if the employee has no preferred bank account.</returns>
-    procedure GetPreferredBankAccountCode(EmployeeNo: Code[20]): Code[20]
-    var
-        EmployeeBankAccount: Record "Employee Bank Account";
-    begin
-        if EmployeeBankAccount.GetPreferredBankAccount(EmployeeNo) then
-            exit(EmployeeBankAccount.Code);
-        exit('');
-    end;
-
-    /// <summary>
-    /// Returns the payment method of the preferred bank account of the specified employee.
-    /// </summary>
-    /// <param name="EmployeeNo">The number of the employee.</param>
-    /// <returns>The payment method code, or an empty code if the employee has no preferred bank account.</returns>
-    procedure GetPreferredPaymentMethodCode(EmployeeNo: Code[20]): Code[10]
-    var
-        EmployeeBankAccount: Record "Employee Bank Account";
-    begin
-        if EmployeeBankAccount.GetPreferredBankAccount(EmployeeNo) then
-            exit(EmployeeBankAccount."Payment Method Code");
-        exit('');
+        AccountNo := GetBankAccountNo();
+        if AccountNo = '' then
+            Error(BankAccIdentifierIsEmptyErr);
     end;
 
     /// <summary>
     /// Returns the IBAN of the bank account or, if no IBAN is specified, the bank account number.
     /// </summary>
     procedure GetBankAccountNo(): Text
+    var
+        Handled: Boolean;
+        ResultBankAccountNo: Text;
     begin
+        OnGetBankAccount(Handled, Rec, ResultBankAccountNo);
+
+        if Handled then
+            exit(ResultBankAccountNo);
+
         if IBAN <> '' then
             exit(DelChr(IBAN, '=<>'));
-        exit("Bank Account No.");
+
+        if "Bank Account No." <> '' then
+            exit("Bank Account No.");
     end;
 
     local procedure CheckTransitNo()
@@ -247,24 +343,24 @@ table 5227 "Employee Bank Account"
             Error(InvalidTransitNoErr, "Transit No.");
     end;
 
-    local procedure PreferredBankAccountExists(): Boolean
-    var
-        EmployeeBankAccount: Record "Employee Bank Account";
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeValidateIBAN(var EmployeeBankAccount: Record "Employee Bank Account"; var xEmployeeBankAccount: Record "Employee Bank Account"; var IsHandled: Boolean)
     begin
-        EmployeeBankAccount.SetRange("Employee No.", "Employee No.");
-        EmployeeBankAccount.SetFilter(Code, '<>%1', Code);
-        EmployeeBankAccount.SetRange(Preferred, true);
-        exit(not EmployeeBankAccount.IsEmpty());
     end;
 
-    local procedure ClearOtherPreferredBankAccounts()
-    var
-        EmployeeBankAccount: Record "Employee Bank Account";
+    [IntegrationEvent(false, false)]
+    local procedure OnGetBankAccount(var Handled: Boolean; EmployeeBankAccount: Record "Employee Bank Account"; var ResultBankAccountNo: Text)
     begin
-        EmployeeBankAccount.SetRange("Employee No.", "Employee No.");
-        EmployeeBankAccount.SetFilter(Code, '<>%1', Code);
-        EmployeeBankAccount.SetRange(Preferred, true);
-        EmployeeBankAccount.ModifyAll(Preferred, false);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeValidateCity(var EmployeeBankAccount: Record "Employee Bank Account"; var PostCodeRec: Record "Post Code"; CurrentFieldNo: Integer; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeValidatePostCode(var EmployeeBankAccount: Record "Employee Bank Account"; var PostCodeRec: Record "Post Code"; CurrentFieldNo: Integer; var IsHandled: Boolean)
+    begin
     end;
 
     [IntegrationEvent(false, false)]

@@ -178,14 +178,10 @@ page 256 "Payment Journal"
                         OnAfterValidateAccountNo(Rec, xRec, Balance, TotalBalance, ShowBalance, ShowTotalBalance, BalanceVisible, TotalBalanceVisible, NumberOfRecords);
                     end;
                 }
-                field("Recipient Bank Account"; Rec."Recipient Bank Account")
+                field("Recipient Bank Account"; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ShowMandatory = RecipientBankAccountMandatory;
-                }
-                field("Employee Bank Account Code"; Rec."Employee Bank Account Code")
-                {
-                    ApplicationArea = Basic, Suite;
                 }
                 field("Message to Recipient"; Rec."Message to Recipient")
                 {

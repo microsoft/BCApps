@@ -317,34 +317,68 @@ page 5200 "Employee Card"
                 {
                     ApplicationArea = BasicHR;
                 }
+                field("Payment Method Code"; Rec."Payment Method Code")
+                {
+                    ApplicationArea = BasicHR;
+                }
+                field("Preferred Bank Account Code"; Rec."Preferred Bank Account Code")
+                {
+                    ApplicationArea = BasicHR;
+                }
+#if not CLEAN30
                 field("Bank Branch No."; Rec."Bank Branch No.")
                 {
                     ApplicationArea = BasicHR;
                     MaskType = Concealed;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field("Bank Account No."; Rec."Bank Account No.")
                 {
                     ApplicationArea = BasicHR;
                     MaskType = Concealed;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field("Bank Name"; Rec."Bank Name")
                 {
                     ApplicationArea = BasicHR;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field("Bank City"; Rec."Bank City")
                 {
                     ApplicationArea = BasicHR;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field(IBAN; Rec.IBAN)
                 {
                     ApplicationArea = BasicHR;
                     MaskType = Concealed;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
                 field("SWIFT Code"; Rec."SWIFT Code")
                 {
                     ApplicationArea = BasicHR;
                     MaskType = Concealed;
+                    Visible = false;
+                    ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
                 }
+#endif
             }
             group("Payroll")
             {

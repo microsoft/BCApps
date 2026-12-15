@@ -1146,7 +1146,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         CreateGenJnlLineWithAppln(GenJournalLine, GenJournalLine."Account Type"::Customer, CustomerNo, InvoiceNo);
 
         // [THEN] "Recipient Bank Account" is equal to Customer Bank Account "B" in Payment Journal Line
-        GenJournalLine.TestField("Recipient Bank Account", CustomerBankAccNo);
+        GenJournalLine.TestField("Recipient Bank Account Code", CustomerBankAccNo);
     end;
 
     [Test]
@@ -1178,7 +1178,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         GenJournalLine.Validate("Applies-to Doc. Type", 0);
 
         // [THEN] "Recipient Bank Account" is equal to Preferred Bank Account "A" in Payment Journal Line
-        GenJournalLine.TestField("Recipient Bank Account", CustomerPreferredBankAccNo);
+        GenJournalLine.TestField("Recipient Bank Account Code", CustomerPreferredBankAccNo);
     end;
 
     [Test]
@@ -1207,7 +1207,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         CreateGenJnlLineWithAppln(GenJournalLine, GenJournalLine."Account Type"::Vendor, VendorNo, InvoiceNo);
 
         // [THEN] "Recipient Bank Account" is equal to Vendor Bank Account "B" in Payment Journal Line
-        GenJournalLine.TestField("Recipient Bank Account", VendorBankAccNo);
+        GenJournalLine.TestField("Recipient Bank Account Code", VendorBankAccNo);
     end;
 
     [Test]
@@ -1239,7 +1239,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         GenJournalLine.Validate("Applies-to Doc. Type", 0);
 
         // [THEN] "Recipient Bank Account" is equal to Preferred Bank Account "A" in Payment Journal Line
-        GenJournalLine.TestField("Recipient Bank Account", VendorPreferredBankAccNo);
+        GenJournalLine.TestField("Recipient Bank Account Code", VendorPreferredBankAccNo);
     end;
 
     [Test]
@@ -1752,7 +1752,7 @@ codeunit 144072 "ERM Miscellaneous ES"
         VendorLedgerEntry.SetRange("Document No.", AppliestoDoc);
         VendorLedgerEntry.FindFirst();
         Assert.AreEqual(
-            GenJournalLine."Recipient Bank Account",
+            GenJournalLine."Recipient Bank Account Code",
             VendorLedgerEntry."Recipient Bank Account",
             StrSubstNo(
                 RecipientBankErr,
@@ -2689,7 +2689,7 @@ codeunit 144072 "ERM Miscellaneous ES"
     begin
         GenJournalLine.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
         GenJournalLine.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
-        GenJournalLine.SetRange("Recipient Bank Account", ExpectedPmtBankAcc);
+        GenJournalLine.SetRange("Recipient Bank Account Code", ExpectedPmtBankAcc);
         Assert.RecordCount(GenJournalLine, 2);
         // prepayment and invoice
         DummyPurchInvHeader.SetRange("Buy-from Vendor No.", VendorNo);

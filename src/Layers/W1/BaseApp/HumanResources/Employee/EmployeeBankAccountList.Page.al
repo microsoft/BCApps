@@ -28,11 +28,21 @@ page 5241 "Employee Bank Account List"
                 {
                     ApplicationArea = Basic, Suite;
                 }
-                field(Preferred; Rec.Preferred)
+                field("Post Code"; Rec."Post Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Visible = false;
+                }
+                field("Country/Region Code"; Rec."Country/Region Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Visible = false;
+                }
+                field("Phone No."; Rec."Phone No.")
                 {
                     ApplicationArea = Basic, Suite;
                 }
-                field("Payment Method Code"; Rec."Payment Method Code")
+                field(Contact; Rec.Contact)
                 {
                     ApplicationArea = Basic, Suite;
                 }
@@ -48,6 +58,11 @@ page 5241 "Employee Bank Account List"
                 field("Currency Code"; Rec."Currency Code")
                 {
                     ApplicationArea = Suite;
+                    Visible = false;
+                }
+                field("Language Code"; Rec."Language Code")
+                {
+                    ApplicationArea = Basic, Suite;
                     Visible = false;
                 }
             }

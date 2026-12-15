@@ -47,7 +47,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine.GetAppliesToDocEntryNo(),
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount / 2, '',
-          GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+          GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
 
         // [THEN] "Recipient Name", "Recipient IBAN", "Recipient Bank Account No." filled.
         CreditTransferEntry.TestField("Recipient Name", Vendor.Name);
@@ -76,11 +76,11 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine.GetAppliesToDocEntryNo(),
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount / 2, '',
-          GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+          GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", 2,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine.GetAppliesToDocEntryNo(),
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount / 2, '',
-          GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+          GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
 
         // Exercise
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::"File Created");
@@ -135,11 +135,11 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount / 2, '',
-          GenJnlLine."Recipient Bank Account", CTEntryMessageToRecipient1);
+          GenJnlLine."Recipient Bank Account Code", CTEntryMessageToRecipient1);
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo + 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount / 2, '',
-          GenJnlLine."Recipient Bank Account", CTEntryMessageToRecipient2);
+          GenJnlLine."Recipient Bank Account Code", CTEntryMessageToRecipient2);
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::"File Created");
         CreditTransferRegister.Modify();
 
@@ -193,7 +193,7 @@ codeunit 132570 "Credit Transfer Register UT"
         LibraryERM.CreateGeneralJnlLine(GenJnlLine,
           GenJnlBatch."Journal Template Name", GenJnlBatch.Name, GenJnlLine."Document Type"::Refund,
           GenJnlLine."Account Type"::Customer, Customer."No.", LibraryRandom.RandDec(100, 2));
-        GenJnlLine."Recipient Bank Account" := CustomerBankAccount.Code;
+        GenJnlLine."Recipient Bank Account Code" := CustomerBankAccount.Code;
         GenJnlLine.Modify();
 
         // Setup
@@ -202,7 +202,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::"File Created");
         CreditTransferRegister.Modify();
 
@@ -227,6 +227,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferRegister: Record "Credit Transfer Register";
         GenJnlLine: Record "Gen. Journal Line";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         CreditTransferRegEntries: TestPage "Credit Transfer Reg. Entries";
         CTEntryNo: Integer;
         CTEntryMessageToRecipient1: Text[70];
@@ -239,7 +240,8 @@ codeunit 132570 "Credit Transfer Register UT"
 
         Initialize();
         PreSetupForEmployee(BankAcc, Employee, GenJnlLine);
-        xIBAN := Employee.IBAN;
+        EmployeeBankAccount.Get(Employee."No.", GenJnlLine."Recipient Bank Account Code");
+        xIBAN := EmployeeBankAccount.IBAN;
         // Setup
         CTEntryNo := LibraryRandom.RandInt(1000);
         CreditTransferRegister.CreateNew(LibraryUtility.GenerateGUID(), BankAcc."No.");
@@ -247,16 +249,16 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount / 2, '',
-          GenJnlLine."Recipient Bank Account", CTEntryMessageToRecipient1);
+          GenJnlLine."Recipient Bank Account Code", CTEntryMessageToRecipient1);
         CTEntryMessageToRecipient2 := CopyStr(LibraryUtility.GenerateRandomText(70), 1, 70);
 
-        Employee.IBAN := LibraryUtility.GenerateGUID();
-        Employee.Modify();
+        EmployeeBankAccount.IBAN := LibraryUtility.GenerateGUID();
+        EmployeeBankAccount.Modify();
 
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo + 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount / 2, '',
-          GenJnlLine."Recipient Bank Account", CTEntryMessageToRecipient2);
+          GenJnlLine."Recipient Bank Account Code", CTEntryMessageToRecipient2);
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::"File Created");
         CreditTransferRegister.Modify();
 
@@ -272,7 +274,7 @@ codeunit 132570 "Credit Transfer Register UT"
         Assert.AreEqual(xIBAN, CreditTransferRegEntries.RecipientIBAN.Value, UnexpectedIBANErr);
         CreditTransferRegEntries.Next();
         Assert.AreEqual(CTEntryNo + 1, CreditTransferRegEntries."Entry No.".AsInteger(), UnexpectedCTEntryErr);
-        Assert.AreEqual(Employee.IBAN, CreditTransferRegEntries.RecipientIBAN.Value, UnexpectedIBANErr);
+        Assert.AreEqual(EmployeeBankAccount.IBAN, CreditTransferRegEntries.RecipientIBAN.Value, UnexpectedIBANErr);
         Assert.AreEqual(CTEntryMessageToRecipient2, CreditTransferRegEntries."Message to Recipient".Value, UnexpectedMsgToCreditorErr);
         Assert.AreNearlyEqual(GenJnlLine.Amount / 2, CreditTransferRegEntries."Transfer Amount".AsDecimal(),
           LibraryERM.GetAmountRoundingPrecision(), UnexpectedAmountErr);
@@ -316,11 +318,11 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry1Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo + 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry2Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::"File Created");
         CreditTransferRegister.Modify();
 
@@ -328,7 +330,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister2."No.", CTEntryNo + 2,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry3Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferRegister2.Validate(Status, CreditTransferRegister2.Status::Canceled);
         CreditTransferRegister2.Modify();
 
@@ -371,17 +373,17 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry1Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo + 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry2Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
 
         CreditTransferRegister2.CreateNew(LibraryUtility.GenerateGUID(), BankAcc."No.");
         CreditTransferEntry.CreateNew(CreditTransferRegister2."No.", CTEntryNo + 2,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry3Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::"File Created");
         CreditTransferRegister.Modify();
         CreditTransferRegister2.Validate(Status, CreditTransferRegister2.Status::Canceled);
@@ -435,11 +437,11 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo,
           GenJnlLine2."Account Type", GenJnlLine."Account No.", GenJnlLine2."Source Line No.",
           GenJnlLine2."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine2."Currency Code"), CTEntry1Amount, '',
-          GenJnlLine2."Recipient Bank Account", '');
+          GenJnlLine2."Recipient Bank Account Code", '');
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo + 1,
           GenJnlLine2."Account Type", GenJnlLine2."Account No.", GenJnlLine2."Source Line No.",
           GenJnlLine2."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine2."Currency Code"), CTEntry2Amount, '',
-          GenJnlLine2."Recipient Bank Account", '');
+          GenJnlLine2."Recipient Bank Account Code", '');
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::"File Created");
         CreditTransferRegister.Modify();
 
@@ -447,7 +449,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister2."No.", CTEntryNo + 2,
           GenJnlLine2."Account Type", GenJnlLine."Account No.", GenJnlLine2."Source Line No.",
           GenJnlLine2."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry3Amount, '',
-          GenJnlLine2."Recipient Bank Account", '');
+          GenJnlLine2."Recipient Bank Account Code", '');
         CreditTransferRegister2.Validate(Status, CreditTransferRegister2.Status::Canceled);
         CreditTransferRegister2.Modify();
 
@@ -495,11 +497,11 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo,
           GenJnlLine."Account Type", GenJnlLine."Account No.", 0,
           GenJnlLine."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry1Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo + 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", 0,
           GenJnlLine."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry2Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::"File Created");
         CreditTransferRegister.Modify();
 
@@ -507,7 +509,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister2."No.", CTEntryNo + 2,
           GenJnlLine."Account Type", GenJnlLine."Account No.", 0,
           GenJnlLine."Posting Date", GeneralLedgerSetup.GetCurrencyCode(GenJnlLine."Currency Code"), CTEntry3Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferRegister2.Validate(Status, CreditTransferRegister2.Status::Canceled);
         CreditTransferRegister2.Modify();
 
@@ -540,7 +542,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount / 2, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::Canceled);
         CreditTransferRegister.Modify();
 
@@ -584,7 +586,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", CTEntryNo,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine."Source Line No.",
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount, '',
-          GenJnlLine."Recipient Bank Account", '');
+          GenJnlLine."Recipient Bank Account Code", '');
 
         // Pre-Exercise
         DataExch.Init();
@@ -956,7 +958,7 @@ codeunit 132570 "Credit Transfer Register UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", LedgerEntryNo,
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", TransferAmount, '',
-          GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+          GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
         CreditTransferRegister.Validate(Status, CreditTransferRegister.Status::"File Created");
         CreditTransferRegister.Modify(true);
     end;
@@ -1077,7 +1079,7 @@ codeunit 132570 "Credit Transfer Register UT"
         LibraryERM.CreateGeneralJnlLine(GenJnlLine,
           GenJnlBatch."Journal Template Name", GenJnlBatch.Name, GenJnlLine."Document Type"::Payment,
           GenJnlLine."Account Type"::Vendor, Vendor."No.", PurchaseLine."Direct Unit Cost");
-        GenJnlLine."Recipient Bank Account" := VendorBankAccount.Code;
+        GenJnlLine."Recipient Bank Account Code" := VendorBankAccount.Code;
         GenJnlLine."Applies-to Doc. Type" := GenJnlLine."Applies-to Doc. Type"::Invoice;
         GenJnlLine."Applies-to Doc. No." := PurchInvoiceNo;
         GenJnlLine."Source Line No." := VendorLedgerEntry."Entry No.";

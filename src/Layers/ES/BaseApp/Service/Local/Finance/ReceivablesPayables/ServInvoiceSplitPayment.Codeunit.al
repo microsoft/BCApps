@@ -127,7 +127,7 @@ codeunit 7000035 "Serv. Invoice-Split Payment"
             GenJnlLine."Source Code" := SourceCode;
             GenJnlLine."Currency Factor" := CurrencyFactor;
             GenJnlLine."Payment Method Code" := ServiceHeader."Payment Method Code";
-            GenJnlLine."Recipient Bank Account" := ServiceHeader."Cust. Bank Acc. Code";
+            GenJnlLine."Recipient Bank Account Code" := ServiceHeader."Cust. Bank Acc. Code";
             GenJnlLine."Salespers./Purch. Code" := ServiceHeader."Salesperson Code";
 
             if GLSetup."Unrealized VAT" then begin
@@ -180,7 +180,7 @@ codeunit 7000035 "Serv. Invoice-Split Payment"
         GenJnlLine."Source Code" := SourceCode;
         GenJnlLine."Currency Factor" := CurrencyFactor;
         GenJnlLine."Payment Method Code" := ServiceHeader."Payment Method Code";
-        GenJnlLine."Recipient Bank Account" := ServiceHeader."Cust. Bank Acc. Code";
+        GenJnlLine."Recipient Bank Account Code" := ServiceHeader."Cust. Bank Acc. Code";
         GenJnlLine."Salespers./Purch. Code" := ServiceHeader."Salesperson Code";
 
         CurrDocNo := 1;

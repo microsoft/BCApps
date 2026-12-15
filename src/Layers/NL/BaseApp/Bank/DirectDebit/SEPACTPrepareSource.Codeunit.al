@@ -99,7 +99,7 @@ codeunit 1222 "SEPA CT-Prepare Source"
                 TempGenJnlLine."Bal. Account Type" := TempGenJnlLine."Bal. Account Type"::"Bank Account";
                 TempGenJnlLine."Currency Code" := PaymentHistoryLine."Currency Code";
                 TempGenJnlLine."Posting Date" := PaymentHistoryLine.Date;
-                TempGenJnlLine."Recipient Bank Account" := PaymentHistoryLine.Bank;
+                TempGenJnlLine."Recipient Bank Account Code" := PaymentHistoryLine."Bank Account Code";
 
                 TempGenJnlLine.Description := PaymentHistoryLine."Description 1";
                 DescriptionLen := MaxStrLen(TempGenJnlLine.Description);

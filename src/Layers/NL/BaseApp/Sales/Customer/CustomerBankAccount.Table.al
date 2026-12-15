@@ -485,7 +485,7 @@ table 287 "Customer Bank Account"
     begin
         ProposalLine.SetRange("Account Type", ProposalLine."Account Type"::Customer);
         ProposalLine.SetRange("Account No.", "Customer No.");
-        ProposalLine.SetRange(Bank, "Code");
+        ProposalLine.SetRange("Bank Account Code", "Code");
         exit(not ProposalLine.IsEmpty());
     end;
 

@@ -755,7 +755,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine."Payment Discount %" := PurchHeader."Payment Discount %";
         GenJnlLine."Payment Reference" := PurchHeader."Payment Reference";
         GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
-        GenJnlLine."Recipient Bank Account" := PurchHeader."Bank Account";
+        GenJnlLine."Recipient Bank Account Code" := PurchHeader."Bank Account";
         GenJnlLine."Related Entry No." := PurchHeader."Related Entry No.";
         GenJnlLine."Spend Request No." := PurchHeader."Spend Request No.";
         GenJnlLine."Spend Request Close" := PurchHeader."Spend Request Close";

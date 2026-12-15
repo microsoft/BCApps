@@ -4,6 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.HumanResources.Employee;
 
+using Microsoft.Foundation.Address;
+
 page 5242 "Employee Bank Account Card"
 {
     Caption = 'Employee Bank Account Card';
@@ -25,15 +27,45 @@ page 5242 "Employee Bank Account Card"
                 {
                     ApplicationArea = Basic, Suite;
                 }
-                field(Preferred; Rec.Preferred)
+                field(Address; Rec.Address)
                 {
                     ApplicationArea = Basic, Suite;
                 }
-                field("Payment Method Code"; Rec."Payment Method Code")
+                field("Address 2"; Rec."Address 2")
                 {
                     ApplicationArea = Basic, Suite;
                 }
-                field("Use for Electronic Payments"; Rec."Use for Electronic Payments")
+                field("Post Code"; Rec."Post Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field(City; Rec.City)
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field("Country/Region Code"; Rec."Country/Region Code")
+                {
+                    ApplicationArea = Basic, Suite;
+
+                    trigger OnValidate()
+                    begin
+                        IsCountyVisible := FormatAddress.UseCounty(Rec."Country/Region Code");
+                    end;
+                }
+                group(CountyGroup)
+                {
+                    ShowCaption = false;
+                    Visible = IsCountyVisible;
+                    field(County; Rec.County)
+                    {
+                        ApplicationArea = Basic, Suite;
+                    }
+                }
+                field("Phone No."; Rec."Phone No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+                field(Contact; Rec.Contact)
                 {
                     ApplicationArea = Basic, Suite;
                 }
@@ -41,11 +73,53 @@ page 5242 "Employee Bank Account Card"
                 {
                     ApplicationArea = Suite;
                 }
+                field("Bank Branch No."; Rec."Bank Branch No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                    MaskType = Concealed;
+                }
+                field("Bank Account No."; Rec."Bank Account No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                    MaskType = Concealed;
+                }
+                field("Transit No."; Rec."Transit No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                    MaskType = Concealed;
+                }
+            }
+            group(Payment)
+            {
+                Caption = 'Payment';
+                field("Use for Electronic Payments"; Rec."Use for Electronic Payments")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
+            }
+            group(Communication)
+            {
+                Caption = 'Communication';
+                field("Fax No."; Rec."Fax No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Importance = Additional;
+                    ToolTip = 'Specifies the fax number of the bank where the employee has the bank account.';
+                }
+                field("E-Mail"; Rec."E-Mail")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ExtendedDatatype = EMail;
+                }
+                field("Home Page"; Rec."Home Page")
+                {
+                    ApplicationArea = Basic, Suite;
+                }
             }
             group(Transfer)
             {
                 Caption = 'Transfer';
-                field("Bank Account No."; Rec."Bank Account No.")
+                field("SWIFT Code"; Rec."SWIFT Code")
                 {
                     ApplicationArea = Basic, Suite;
                     MaskType = Concealed;
@@ -55,15 +129,13 @@ page 5242 "Employee Bank Account Card"
                     ApplicationArea = Basic, Suite;
                     MaskType = Concealed;
                 }
-                field("SWIFT Code"; Rec."SWIFT Code")
+                field("Bank Clearing Standard"; Rec."Bank Clearing Standard")
                 {
                     ApplicationArea = Basic, Suite;
-                    MaskType = Concealed;
                 }
-                field("Transit No."; Rec."Transit No.")
+                field("Bank Clearing Code"; Rec."Bank Clearing Code")
                 {
                     ApplicationArea = Basic, Suite;
-                    MaskType = Concealed;
                 }
                 field("Bank Account Type"; Rec."Bank Account Type")
                 {
@@ -85,4 +157,13 @@ page 5242 "Employee Bank Account Card"
             }
         }
     }
+
+    trigger OnAfterGetRecord()
+    begin
+        IsCountyVisible := FormatAddress.UseCounty(Rec."Country/Region Code");
+    end;
+
+    var
+        FormatAddress: Codeunit "Format Address";
+        IsCountyVisible: Boolean;
 }

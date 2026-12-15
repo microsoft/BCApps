@@ -19,9 +19,6 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
         InvalidRecepientBankAccountErr: Label 'Invalid recepient bank account on the following General Journal Line: Journal Template Name = %1, Line No. = %2.', Comment = '%1=Journal Template Name, %2=Line Number';
         InvalidVendorBankAccountErr: Label 'This vendor bank account cannot be used for electronic payments: Vendor No. = %1, Code = %2.', Comment = '%1=Vendor Number, %2=Code property';
         InvalidCustomerBankAccountErr: Label 'This customer bank account cannot be used for electronic payments: Customer No. = %1, Code = %2.', Comment = '%1=Customer Number, %2=Code property';
-        NoPreferredEmployeeBankAccountErr: Label 'Employee %1 does not have a preferred bank account. Set up a bank account for the employee and select the Preferred check box.', Comment = '%1=Employee Number';
-        EmployeeBankAccountNotFoundErr: Label 'The employee bank account %1 does not exist for employee %2.', Comment = '%1=Employee Bank Account Code, %2=Employee Number';
-        EmployeeRecipientBankAccountMismatchErr: Label 'The recipient bank account %1 does not match employee %2 on the following General Journal Line: Journal Template Name = %3, Line No. = %4. For employee payments, the recipient bank account must be the employee number.', Comment = '%1=Recipient Bank Account, %2=Employee Number, %3=Journal Template Name, %4=Line Number';
         InvalidEmployeeBankAccountErr: Label 'This employee bank account cannot be used for electronic payments: Employee No. = %1, Code = %2.', Comment = '%1=Employee Number, %2=Code property';
         GenJnlLineDoesNotExistErr: Label 'The General Journal Line with Journal Template Name %1, Journal Batch Name %2 and Line No. %3 does not exist.', Comment = '%1=Journal Template Name, %2=Journal Batch Name, %3=Line Number';
 
@@ -40,7 +37,7 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
 
         ValidateRecipientBankAccount(GenJnlLine);
 
-        if not VendBankAccount.Get(VendorNo, GenJnlLine."Recipient Bank Account") then
+        if not VendBankAccount.Get(VendorNo, GenJnlLine."Recipient Bank Account Code") then
             Error(InvalidRecepientBankAccountErr, GenJnlLine."Journal Template Name", GenJnlLine."Line No.");
 
         if not VendBankAccount."Use for Electronic Payments" then
@@ -62,7 +59,7 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
 
         ValidateRecipientBankAccount(GenJnlLine);
 
-        if not CustBankAccount.Get(CustomerNo, GenJnlLine."Recipient Bank Account") then
+        if not CustBankAccount.Get(CustomerNo, GenJnlLine."Recipient Bank Account Code") then
             Error(InvalidRecepientBankAccountErr, GenJnlLine."Journal Template Name", GenJnlLine."Line No.");
 
         if not CustBankAccount."Use for Electronic Payments" then
@@ -86,14 +83,9 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
 
         if not Employee.Get(EmployeeNo) then
             Error(InvalidRecepientBankAccountErr, GenJnlLine."Journal Template Name", GenJnlLine."Line No.");
-        if GenJnlLine."Recipient Bank Account" <> EmployeeNo then
-            Error(EmployeeRecipientBankAccountMismatchErr, GenJnlLine."Recipient Bank Account", EmployeeNo, GenJnlLine."Journal Template Name", GenJnlLine."Line No.");
 
-        if not EmployeeBankAccount.GetEmployeeBankAccount(EmployeeNo, GenJnlLine."Employee Bank Account Code") then
-            if GenJnlLine."Employee Bank Account Code" = '' then
-                Error(NoPreferredEmployeeBankAccountErr, EmployeeNo)
-            else
-                Error(EmployeeBankAccountNotFoundErr, GenJnlLine."Employee Bank Account Code", EmployeeNo);
+        if not EmployeeBankAccount.Get(EmployeeNo, GenJnlLine."Recipient Bank Account Code") then
+            Error(InvalidRecepientBankAccountErr, GenJnlLine."Journal Template Name", GenJnlLine."Line No.");
 
         if not EmployeeBankAccount."Use for Electronic Payments" then
             Error(InvalidEmployeeBankAccountErr, EmployeeBankAccount."Employee No.", EmployeeBankAccount.Code);
@@ -131,7 +123,7 @@ codeunit 10200 "EFT Recipient Bank Account Mgt"
 
     local procedure ValidateRecipientBankAccount(GenJnlLine: Record "Gen. Journal Line")
     begin
-        if GenJnlLine."Recipient Bank Account" = '' then
+        if GenJnlLine."Recipient Bank Account Code" = '' then
             Error(EmptyRecipientBankAccountErr, GenJnlLine."Journal Batch Name",
                 GenJnlLine."Journal Template Name", GenJnlLine."Line No.");
     end;

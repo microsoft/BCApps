@@ -132,7 +132,7 @@ codeunit 13653 PaymentExportManagement
             IF "Account Type" <> "Account Type"::Vendor THEN
                 InsertPaymentFileError(MustBeVendorPmtErr);
 
-            IF ("Recipient Bank Account" <> '') AND (("Currency Code" <> '') AND ("Currency Code" <> EuroCurrency.Code)) THEN
+            IF ("Recipient Bank Account Code" <> '') AND (("Currency Code" <> '') AND ("Currency Code" <> EuroCurrency.Code)) THEN
                 InsertPaymentFileError(STRSUBSTNO(WrongTransferCurrencyErr,
                   FIELDCAPTION("Currency Code"), TABLECAPTION(), GeneralLedgerSetup."LCY Code", EuroCurrency.Code));
 

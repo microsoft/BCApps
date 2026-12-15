@@ -81,7 +81,7 @@ codeunit 148021 "Payment Export Sunshine"
         Vendor.GET(GenJournalLine."Account No.");
 
         // Verify
-        GenJournalLine.TESTFIELD("Recipient Bank Account", Vendor."Preferred Bank Account Code");
+        GenJournalLine.TESTFIELD("Recipient Bank Account Code", Vendor."Preferred Bank Account Code");
     end;
 
     [Test]
@@ -134,7 +134,7 @@ codeunit 148021 "Payment Export Sunshine"
 
         // Post-Setup
         LineNo := GenJournalLine."Line No.";
-        RecipientBankAccount := GenJournalLine."Recipient Bank Account";
+        RecipientBankAccount := GenJournalLine."Recipient Bank Account Code";
 
         // Pre-Exercise
         PaymentJournal.OPENEDIT();
@@ -148,7 +148,7 @@ codeunit 148021 "Payment Export Sunshine"
 
         // Verify
         GenJournalLine.GET(GenJournalBatch."Journal Template Name", GenJournalBatch.Name, LineNo);
-        GenJournalLine.TESTFIELD("Recipient Bank Account", '');
+        GenJournalLine.TESTFIELD("Recipient Bank Account Code", '');
     end;
 
     [Test]
@@ -320,7 +320,7 @@ codeunit 148021 "Payment Export Sunshine"
         LibraryPaymentExportDK.CreateVendorPmtJnlLineWithPreferredBankAcc(GenJournalLine, GenJournalBatch);
 
         // Setup
-        GenJournalLine."Recipient Bank Account" := '';
+        GenJournalLine."Recipient Bank Account Code" := '';
         GenJournalLine."Exported to Payment File" := TRUE;
         GenJournalLine.MODIFY();
 
@@ -567,7 +567,7 @@ codeunit 148021 "Payment Export Sunshine"
 
         // Verify
         GenJournalLine.GET(GenJournalBatch."Journal Template Name", GenJournalBatch.Name, LineNo);
-        GenJournalLine.TESTFIELD("Recipient Bank Account");
+        GenJournalLine.TESTFIELD("Recipient Bank Account Code");
     end;
 
     [Test]
@@ -617,7 +617,7 @@ codeunit 148021 "Payment Export Sunshine"
 
         // Post-Setup
         CustomerNo := GenJournalLine."Account No.";
-        RecipientBankAccount := GenJournalLine."Recipient Bank Account";
+        RecipientBankAccount := GenJournalLine."Recipient Bank Account Code";
         MessageToRecipient := GenJournalLine."Message to Recipient";
         DocumentNo := GenJournalLine."Document No.";
 
@@ -675,7 +675,7 @@ codeunit 148021 "Payment Export Sunshine"
 
         // Post-Setup
         VendorNo := GenJournalLine."Account No.";
-        RecipientBankAccount := GenJournalLine."Recipient Bank Account";
+        RecipientBankAccount := GenJournalLine."Recipient Bank Account Code";
         MessageToRecipient := GenJournalLine."Message to Recipient";
         DocumentNo := GenJournalLine."Document No.";
 
