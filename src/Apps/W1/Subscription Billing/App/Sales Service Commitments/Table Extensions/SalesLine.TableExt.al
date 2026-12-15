@@ -149,7 +149,7 @@ tableextension 8054 "Sales Line" extends "Sales Line"
         }
         modify("Deferral Code")
         {
-            trigger OnAfterValidate()
+            trigger OnBeforeValidate()
             begin
                 if Rec."Deferral Code" <> '' then
                     if Rec.IsLineAttachedToBillingLine() then
@@ -406,20 +406,13 @@ tableextension 8054 "Sales Line" extends "Sales Line"
         exit(Rec.IsContractRenewal());
     end;
 
-    internal procedure IsContractRenewal(): Boolean
+    procedure IsContractRenewal(): Boolean
     var
         SalesServiceCommitment: Record "Sales Subscription Line";
     begin
         SalesServiceCommitment.FilterOnSalesLine(Rec);
         SalesServiceCommitment.SetRange(Process, Enum::Process::"Contract Renewal");
         exit(not SalesServiceCommitment.IsEmpty());
-    end;
-
-    internal procedure GetSalesDocumentSign(): Integer
-    begin
-        if Rec."Document Type" = "Sales Document Type"::"Credit Memo" then
-            exit(-1);
-        exit(1);
     end;
 
     [IntegrationEvent(false, false)]

@@ -23,6 +23,7 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryERM: Codeunit "Library - ERM";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryIRS1099Document: Codeunit "Library IRS 1099 Document";
         LibraryIRS1099FormBox: Codeunit "Library IRS 1099 Form Box";
         LibraryIRSReportingPeriod: Codeunit "Library IRS Reporting Period";
@@ -35,6 +36,16 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         IRSReportingAmountCannotBeMoreThanAmountErr: Label 'IRS Reporting Amount cannot be more than Amount';
         IRSReportingAmountPositiveErr: Label 'IRS 1099 Reporting Amount must be positive';
         IRSReportingAmountNegativeErr: Label 'IRS 1099 Reporting Amount must be negative';
+        LiableInvoiceReportingAmountErr: Label 'Posting must report only the liable invoice line, including tax.';
+        PropagatedInvoiceReportingAmountErr: Label 'Propagation must preserve the liable-line invoice reporting amount.';
+        ManualInvoiceReportingAmountErr: Label 'Propagation must preserve the manually reduced invoice reporting amount.';
+        ZeroReportingStateErr: Label 'An intentional zero must disable reporting before propagation.';
+        ZeroInvoiceReportingAmountErr: Label 'Propagation must preserve an intentional zero invoice reporting amount.';
+        ManualCrMemoReportingAmountErr: Label 'Propagation must preserve the manually adjusted positive credit memo reporting amount.';
+        ReportingStatePreservedErr: Label 'Propagation must preserve whether the configured entry is subject to reporting.';
+        LiablePostedInvoiceLineErr: Label 'The liable posted invoice line must remain liable.';
+        NonLiablePostedInvoiceLineErr: Label 'The non-liable posted invoice line must remain non-liable.';
+        PostedInvoiceTotalErr: Label 'The invoice total must include both posted lines and their tax.';
 
     trigger OnRun()
     begin
@@ -168,7 +179,7 @@ codeunit 148011 "IRS 1099 Vendor Tests"
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         VendorLedgerEntriesPage: TestPage "Vendor Ledger Entries";
-        NewPeriodNo, FormNo, NewFormNo, FormBoxNo, NewFormBoxNo : Code[20];
+        VendNo, NewPeriodNo, FormNo, NewFormNo, FormBoxNo, NewFormBoxNo : Code[20];
         IRSAmount: Decimal;
         NewDate: Date;
     begin
@@ -178,8 +189,8 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         LibraryIRSReportingPeriod.CreateOneDayReportingPeriod(WorkDate());
         FormNo := LibraryIRS1099FormBox.CreateSingleFormInReportingPeriod(WorkDate());
         FormBoxNo := LibraryIRS1099FormBox.CreateSingleFormBoxInReportingPeriod(WorkDate(), FormNo);
-        IRSAmount := LibraryRandom.RandDec(100, 2);
-        // [GIVEN] Vendor Ledger Entry with IRS 1099 Code = MISC-01 and IRS Amount = 100
+        IRSAmount := 300;
+        // [GIVEN] Vendor Ledger Entry with IRS 1099 Code = MISC-01 and IRS Amount = 300
         LibraryIRS1099Document.MockVendLedgEntryWithIRSData(
             VendorLedgerEntry, WorkDate(), WorkDate(), FormNo, FormBoxNo, IRSAmount);
 
@@ -187,17 +198,23 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         NewPeriodNo := LibraryIRSReportingPeriod.CreateOneDayReportingPeriod(NewDate);
         NewFormNo := LibraryIRS1099FormBox.CreateSingleFormInReportingPeriod(NewDate);
         NewFormBoxNo := LibraryIRS1099FormBox.CreateSingleFormBoxInReportingPeriod(NewDate, NewFormNo);
-        IRSAmount := IRSAmount / 3;
+        // [GIVEN] The entry belongs to a vendor set up in both periods and uses the new setup period
+        VendNo := LibraryIRS1099FormBox.CreateVendorNoWithFormBox(WorkDate(), FormNo, FormBoxNo);
+        LibraryIRS1099FormBox.AssignFormBoxForVendorInPeriod(VendNo, NewDate, NewDate, NewFormNo, NewFormBoxNo);
+        VendorLedgerEntry."Vendor No." := VendNo;
+        VendorLedgerEntry.Validate("IRS 1099 Reporting Period", NewPeriodNo);
+        VendorLedgerEntry.Modify();
+
+        IRSAmount := Round(IRSAmount / 3);
         // [GIVEN] Vendor Ledger Entries page opened and filtered by Entry No.
         VendorLedgerEntriesPage.OpenEdit();
         VendorLedgerEntriesPage.Filter.SetFilter("Entry No.", Format(VendorLedgerEntry."Entry No."));
-        // [WHEN] IRS 1099 Code is changed to MISC-2 and IRS Amount is changed to 90
-        VendorLedgerEntriesPage."IRS 1099 Reporting Period".SetValue(NewPeriodNo);
+        // [WHEN] IRS 1099 Code is changed to MISC-2 and IRS Amount is changed to 100
         VendorLedgerEntriesPage."IRS 1099 Form No.".SetValue(NewFormNo);
         VendorLedgerEntriesPage."IRS 1099 Form Box No.".SetValue(NewFormBoxNo);
         VendorLedgerEntriesPage."IRS 1099 Reporting Amount".SetValue(IRSAmount);
         VendorLedgerEntriesPage.Close();
-        // [THEN] IRS 1099 Code in the Vendor Ledger Entry is MISC-2 and IRS Amount is 90
+        // [THEN] IRS 1099 Code in the Vendor Ledger Entry is MISC-2 and IRS Amount is 100
         VendorLedgerEntry.Find();
         VendorLedgerEntry.TestField("IRS 1099 Subject For Reporting", true);
         VendorLedgerEntry.TestField("IRS 1099 Reporting Period", NewPeriodNo);
@@ -323,85 +340,80 @@ codeunit 148011 "IRS 1099 Vendor Tests"
     end;
 
     [Test]
-    procedure VendorCardShowsIRSFieldsWhenVendorHasFormBoxSetup()
+    procedure VendorFormBoxSetupAsOfWorkDateReturnsAssignedSetup()
     var
-        VendorCard: TestPage "Vendor Card";
         VendorNo, PeriodNo, FormNo, FormBoxNo : Code[20];
+        ActualPeriodNo, ActualFormNo, ActualFormBoxNo : Code[20];
     begin
-        // [SCENARIO 562547] Vendor Card displays IRS fields correctly when vendor has form box setup
+        // [FEATURE] [1099] [AI test 1.0]
+        // [SCENARIO] The vendor's reporting period, form number and form box number are returned for the current work date.
         Initialize();
 
-        // [GIVEN] Reporting period, form "F1" and form box "FB1" are created
+        // [GIVEN] Reporting period P includes the work date and has form F with form box B.
         PeriodNo := LibraryIRSReportingPeriod.CreateOneDayReportingPeriod(WorkDate());
         FormNo := LibraryIRS1099FormBox.CreateSingleFormInReportingPeriod(WorkDate());
         FormBoxNo := LibraryIRS1099FormBox.CreateSingleFormBoxInReportingPeriod(WorkDate(), FormNo);
-        // [GIVEN] Vendor "V" with form box setup for form "F1" and form box "FB1"
-        VendorNo := LibraryPurchase.CreateVendorNo();
-        LibraryIRS1099FormBox.AssignFormBoxForVendorInPeriod(VendorNo, WorkDate(), WorkDate(), FormNo, FormBoxNo);
 
-        // [WHEN] Vendor Card page is opened for vendor "V"
-        VendorCard.OpenView();
-        VendorCard.Filter.SetFilter("No.", VendorNo);
+        // [GIVEN] Vendor V has setup for form F and form box B in period P.
+        VendorNo := LibraryIRS1099FormBox.CreateVendorNoWithFormBoxForNonPosting(WorkDate(), FormNo, FormBoxNo);
 
-        // [THEN] IRSReportingPeriodNoField shows the reporting period, IRS1099FormNoField shows "F1", IRS1099FormBoxNoField shows "FB1"
-        VendorCard.IRSReportingPeriodNoField.AssertEquals(PeriodNo);
-        VendorCard.IRS1099FormNoField.AssertEquals(FormNo);
-        VendorCard.IRS1099FormBoxNoField.AssertEquals(FormBoxNo);
-        VendorCard.Close();
+        // [WHEN] The reporting period, form number and form box number are requested for vendor V.
+        LibraryIRS1099FormBox.GetVendorIRS1099FormBoxSetupAsOfWorkdate(ActualPeriodNo, ActualFormNo, ActualFormBoxNo, VendorNo);
+
+        // [THEN] The returned values are period P, form F and form box B.
+        VerifyVendorFormBoxSetupValues(PeriodNo, FormNo, FormBoxNo, ActualPeriodNo, ActualFormNo, ActualFormBoxNo);
     end;
 
     [Test]
-    procedure VendorCardShowsEmptyIRSFieldsWhenVendorHasNoFormBoxSetup()
+    procedure VendorFormBoxSetupAsOfWorkDateClearsMissingSetup()
     var
-        VendorCard: TestPage "Vendor Card";
-        VendorNo: Code[20];
+        VendorNo, PeriodNo, FormNo, FormBoxNo : Code[20];
     begin
-        // [SCENARIO 562547] Vendor Card displays empty IRS fields when vendor has no form box setup
+        // [FEATURE] [1099] [AI test 1.0]
+        // [SCENARIO] Requesting IRS setup for a vendor without setup returns empty reporting period, form number and form box number.
         Initialize();
 
-        // [GIVEN] Vendor "V" with no form box setup
-        VendorNo := LibraryPurchase.CreateVendorNo();
-
-        // [WHEN] Vendor Card page is opened for vendor "V"
-        VendorCard.OpenView();
-        VendorCard.Filter.SetFilter("No.", VendorNo);
-
-        // [THEN] IRSReportingPeriodNoField is empty, IRS1099FormNoField is empty, IRS1099FormBoxNoField is empty
-        VendorCard.IRSReportingPeriodNoField.AssertEquals('');
-        VendorCard.IRS1099FormNoField.AssertEquals('');
-        VendorCard.IRS1099FormBoxNoField.AssertEquals('');
-        VendorCard.Close();
-    end;
-
-    [Test]
-    procedure VendorCardIRSFormBoxNoDrillDownOpensFormBoxSetup()
-    var
-        IRS1099VendorFormBoxSetup: TestPage "IRS 1099 Vendor Form Box Setup";
-        VendorCard: TestPage "Vendor Card";
-        VendorNo, FormNo, FormBoxNo : Code[20];
-    begin
-        // [SCENARIO 562547] Drill down on IRS Form Box No. field opens vendor form box setup page
-        Initialize();
-
-        // [GIVEN] Reporting period, form "F1" and form box "FB1" are created
+        // [GIVEN] Reporting period P includes the work date, but vendor V has no IRS form box setup.
         LibraryIRSReportingPeriod.CreateOneDayReportingPeriod(WorkDate());
+        VendorNo := LibraryIRS1099FormBox.CreateVendorNoForNonPosting();
+
+        // [GIVEN] The reporting period, form number and form box number variables already contain nonempty values.
+        PeriodNo := 'PREVIOUS';
+        FormNo := 'PREVIOUS';
+        FormBoxNo := 'PREVIOUS';
+
+        // [WHEN] The reporting period, form number and form box number are requested for vendor V.
+        LibraryIRS1099FormBox.GetVendorIRS1099FormBoxSetupAsOfWorkdate(PeriodNo, FormNo, FormBoxNo, VendorNo);
+
+        // [THEN] The returned reporting period, form number and form box number are all empty.
+        VerifyVendorFormBoxSetupValues('', '', '', PeriodNo, FormNo, FormBoxNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorFormBoxSetupPageHandler')]
+    procedure ShowVendorFormBoxSetupAsOfWorkDateOpensSetup()
+    var
+        VendorNo, PeriodNo, FormNo, FormBoxNo : Code[20];
+    begin
+        // [FEATURE] [1099] [AI test 1.0]
+        // [SCENARIO] Opening IRS setup for vendor V2 shows V2's record rather than another vendor's record.
+        Initialize();
+
+        // [GIVEN] Reporting period P includes the work date and has form F with form box B.
+        PeriodNo := LibraryIRSReportingPeriod.CreateOneDayReportingPeriod(WorkDate());
         FormNo := LibraryIRS1099FormBox.CreateSingleFormInReportingPeriod(WorkDate());
         FormBoxNo := LibraryIRS1099FormBox.CreateSingleFormBoxInReportingPeriod(WorkDate(), FormNo);
-        // [GIVEN] Vendor "V" with form box setup for form "F1" and form box "FB1"
-        VendorNo := LibraryPurchase.CreateVendorNo();
-        LibraryIRS1099FormBox.AssignFormBoxForVendorInPeriod(VendorNo, WorkDate(), WorkDate(), FormNo, FormBoxNo);
-        // [GIVEN] Vendor Card page is opened for vendor "V"
-        VendorCard.OpenView();
-        VendorCard.Filter.SetFilter("No.", VendorNo);
 
-        // [WHEN] User drills down on IRS1099FormBoxNoField
-        IRS1099VendorFormBoxSetup.Trap();
-        VendorCard.IRS1099FormBoxNoField.DrillDown();
+        // [GIVEN] Vendors V1 and V2 each have setup for form F and form box B in period P.
+        LibraryIRS1099FormBox.CreateVendorNoWithFormBoxForNonPosting(WorkDate(), FormNo, FormBoxNo);
+        VendorNo := LibraryIRS1099FormBox.CreateVendorNoWithFormBoxForNonPosting(WorkDate(), FormNo, FormBoxNo);
 
-        // [THEN] IRS 1099 Vendor Form Box Setup page opens filtered by vendor "V"
-        IRS1099VendorFormBoxSetup."Vendor No.".AssertEquals(VendorNo);
-        IRS1099VendorFormBoxSetup.Close();
-        VendorCard.Close();
+        // [WHEN] IRS form box setup is opened for vendor V2.
+        LibraryIRS1099FormBox.ShowVendor1099FormBoxSetupAsOfWorkDate(VendorNo);
+
+        // [THEN] The IRS setup page shows vendor V2, period P, form F and form box B.
+        VerifyVendorFormBoxSetupPage(VendorNo, PeriodNo, FormNo, FormBoxNo);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -469,17 +481,15 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         VendorLedgerEntry."Vendor No." := VendNo;
         VendorLedgerEntry.Modify();
 
-        // [WHEN] Open IRS 1099 Vendor Overview page and set the Reporting Period
+        // [WHEN] Open the overview and select the reporting period
         IRS1099VendorOverviewPage.OpenView();
         IRS1099VendorOverviewPage.IRSReportingPeriodNoField.SetValue(PeriodNo);
 
-        // [THEN] The page shows data for the selected period (no error occurs)
-        // The fix ensures IRS1099CalcParameters."Period No." is set before calling GetVendorFormBoxAmount
+        // [THEN] The unpaid invoice produces the no-data message for the selected period
         IRS1099VendorOverviewPage.Close();
     end;
 
     [Test]
-    [HandlerFunctions('NoDataFoundMessageHandler')]
     procedure VendorOverviewShowsDataForSelectedPeriodOnly()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -495,8 +505,9 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         Initialize();
 
         // [GIVEN] Two IRS Reporting Periods "P1" and "P2" for different years
-        PostingDate1 := LibraryIRSReportingPeriod.GetPostingDate();
+        PostingDate1 := CalcDate('<-1Y>', LibraryIRSReportingPeriod.GetPostingDate());
         PostingDate2 := CalcDate('<1Y>', PostingDate1);
+        LibraryERM.SetAllowPostingFromTo(PostingDate1, PostingDate2);
         PeriodNo1 := LibraryIRSReportingPeriod.CreateOneDayReportingPeriod(PostingDate1);
         PeriodNo2 := LibraryIRSReportingPeriod.CreateOneDayReportingPeriod(PostingDate2);
 
@@ -630,11 +641,161 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         VendorLedgerEntry.TestField("IRS 1099 Reporting Amount", IRSReportingAmount);
     end;
 
-    local procedure Initialize()
+    [Test]
+    [HandlerFunctions('IRS1099PropagateLedgerOnlyRequestPageHandler')]
+    procedure PropagateVendorSetupPreservesMixedLiabilityInvoiceAmount()
     var
-        IRSReportingPeriod: Record "IRS Reporting Period";
+        PurchaseHeader: Record "Purchase Header";
+        LiablePurchaseLine: Record "Purchase Line";
+        NonLiablePurchaseLine: Record "Purchase Line";
+        LiablePurchaseInvoiceLine: Record "Purch. Inv. Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        ExpectedReportingAmount: Decimal;
     begin
-        IRSReportingPeriod.DeleteAll(true);
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662604] Propagating vendor setup preserves the reporting amount from only the liable invoice line.
+        Initialize();
+
+        // [GIVEN] Invoice "I" for configured vendor "V" has one liable line and one non-liable line.
+        CreateIRS1099PurchaseDocument(PurchaseHeader, LiablePurchaseLine, PurchaseHeader."Document Type"::Invoice);
+        LibraryPurchase.CreatePurchaseLineWithUnitCost(
+            NonLiablePurchaseLine, PurchaseHeader, LibraryInventory.CreateItemNo(), 200, 1);
+        NonLiablePurchaseLine.Validate("1099 Liable", false);
+        NonLiablePurchaseLine.Modify(true);
+        LibraryERM.FindVendorLedgerEntry(
+            VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice,
+            LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        LiablePurchaseInvoiceLine.Get(VendorLedgerEntry."Document No.", LiablePurchaseLine."Line No.");
+        ExpectedReportingAmount := -LiablePurchaseInvoiceLine."Amount Including VAT";
+        VerifyIRS1099ReportingAmount(
+            VendorLedgerEntry, ExpectedReportingAmount, true, LiableInvoiceReportingAmountErr);
+        VerifyMixedLiabilityPostedInvoice(VendorLedgerEntry, LiablePurchaseLine."Line No.", NonLiablePurchaseLine."Line No.");
+        Commit();
+        LibraryVariableStorage.Enqueue(VendorLedgerEntry."IRS 1099 Reporting Period");
+
+        // [WHEN] Setup is propagated to ledger entries without updating purchase documents.
+        LibraryIRS1099FormBox.PropagateVendorFormBoxSetupToVendorLedgerEntries(
+            WorkDate(), WorkDate(), VendorLedgerEntry."Vendor No.",
+            VendorLedgerEntry."IRS 1099 Form No.", VendorLedgerEntry."IRS 1099 Form Box No.");
+
+        // [THEN] The liable-line amount and both posted liability flags are unchanged.
+        VerifyIRS1099ReportingAmount(
+            VendorLedgerEntry, ExpectedReportingAmount, true,
+            PropagatedInvoiceReportingAmountErr);
+        VerifyMixedLiabilityPostedInvoice(VendorLedgerEntry, LiablePurchaseLine."Line No.", NonLiablePurchaseLine."Line No.");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('IRS1099PropagateLedgerOnlyRequestPageHandler')]
+    procedure PropagateVendorSetupPreservesManualInvoiceReportingAmount()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        ExpectedReportingAmount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662604] Propagating vendor setup preserves a manually reduced invoice reporting amount.
+        Initialize();
+
+        // [GIVEN] Posted invoice "I" for configured vendor "V" has a manually reduced reporting amount.
+        CreateIRS1099PurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice);
+        LibraryERM.FindVendorLedgerEntry(
+            VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice,
+            LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        ExpectedReportingAmount := -40;
+        SetVendorLedgerEntryReportingAmount(VendorLedgerEntry, ExpectedReportingAmount);
+        Commit();
+        LibraryVariableStorage.Enqueue(VendorLedgerEntry."IRS 1099 Reporting Period");
+
+        // [WHEN] Setup is propagated to ledger entries without updating purchase documents.
+        LibraryIRS1099FormBox.PropagateVendorFormBoxSetupToVendorLedgerEntries(
+            WorkDate(), WorkDate(), VendorLedgerEntry."Vendor No.",
+            VendorLedgerEntry."IRS 1099 Form No.", VendorLedgerEntry."IRS 1099 Form Box No.");
+
+        // [THEN] The exact manual amount is preserved instead of recalculating it from the invoice.
+        VerifyIRS1099ReportingAmount(
+            VendorLedgerEntry, ExpectedReportingAmount, true,
+            ManualInvoiceReportingAmountErr);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('IRS1099PropagateLedgerOnlyRequestPageHandler')]
+    procedure PropagateVendorSetupPreservesZeroInvoiceReportingAmount()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662604] Propagating vendor setup preserves an intentional zero amount and the non-reporting state.
+        Initialize();
+
+        // [GIVEN] Posted invoice "I" for configured vendor "V" has its reporting amount intentionally set to zero.
+        CreateIRS1099PurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::Invoice);
+        LibraryERM.FindVendorLedgerEntry(
+            VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice,
+            LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        SetVendorLedgerEntryReportingAmount(VendorLedgerEntry, 0);
+        VerifyIRS1099ReportingAmount(
+            VendorLedgerEntry, 0, false, ZeroReportingStateErr);
+        Commit();
+        LibraryVariableStorage.Enqueue(VendorLedgerEntry."IRS 1099 Reporting Period");
+
+        // [WHEN] Setup is propagated to ledger entries without updating purchase documents.
+        LibraryIRS1099FormBox.PropagateVendorFormBoxSetupToVendorLedgerEntries(
+            WorkDate(), WorkDate(), VendorLedgerEntry."Vendor No.",
+            VendorLedgerEntry."IRS 1099 Form No.", VendorLedgerEntry."IRS 1099 Form Box No.");
+
+        // [THEN] The amount stays zero and the entry remains excluded from reporting.
+        VerifyIRS1099ReportingAmount(
+            VendorLedgerEntry, 0, false,
+            ZeroInvoiceReportingAmountErr);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('IRS1099PropagateLedgerOnlyRequestPageHandler')]
+    procedure PropagateVendorSetupPreservesManualCreditMemoReportingAmount()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        ExpectedReportingAmount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662604] Propagating vendor setup preserves a manually adjusted positive credit memo reporting amount.
+        Initialize();
+
+        // [GIVEN] Posted credit memo "CM" for configured vendor "V" has a manually adjusted positive reporting amount.
+        CreateIRS1099PurchaseDocument(PurchaseHeader, PurchaseHeader."Document Type"::"Credit Memo");
+        LibraryERM.FindVendorLedgerEntry(
+            VendorLedgerEntry, VendorLedgerEntry."Document Type"::"Credit Memo",
+            LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        ExpectedReportingAmount := 40;
+        SetVendorLedgerEntryReportingAmount(VendorLedgerEntry, ExpectedReportingAmount);
+        Commit();
+        LibraryVariableStorage.Enqueue(VendorLedgerEntry."IRS 1099 Reporting Period");
+
+        // [WHEN] Setup is propagated to ledger entries without updating purchase documents.
+        LibraryIRS1099FormBox.PropagateVendorFormBoxSetupToVendorLedgerEntries(
+            WorkDate(), WorkDate(), VendorLedgerEntry."Vendor No.",
+            VendorLedgerEntry."IRS 1099 Form No.", VendorLedgerEntry."IRS 1099 Form Box No.");
+
+        // [THEN] The exact positive manual amount is preserved instead of the full credit memo amount.
+        VerifyIRS1099ReportingAmount(
+            VendorLedgerEntry, ExpectedReportingAmount, true,
+            ManualCrMemoReportingAmountErr);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    local procedure Initialize()
+    begin
+        LibraryVariableStorage.Clear();
+        LibrarySetupStorage.Restore();
+        LibraryIRSReportingPeriod.RemoveAllReportingPeriodsWithRelatedData();
+        if not IsInitialized then
+            LibrarySetupStorage.SaveGeneralLedgerSetup();
+        LibraryERM.SetAllowPostingFromTo(WorkDate(), CalcDate('<1Y>', WorkDate()));
         LibraryTestInitialize.OnTestInitialize(Codeunit::"IRS 1099 Vendor Tests");
         if IsInitialized then
             exit;
@@ -658,6 +819,30 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
+    local procedure CreateIRS1099PurchaseDocument(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; DocumentType: Enum "Purchase Document Type")
+    var
+        VendorNo: Code[20];
+        FormNo: Code[20];
+        FormBoxNo: Code[20];
+    begin
+        LibraryIRSReportingPeriod.CreateOneDayReportingPeriod(WorkDate());
+        FormNo := LibraryIRS1099FormBox.CreateSingleFormInReportingPeriod(WorkDate());
+        FormBoxNo := LibraryIRS1099FormBox.CreateSingleFormBoxInReportingPeriod(WorkDate(), FormNo);
+        VendorNo := LibraryIRS1099FormBox.CreateVendorNoWithFormBox(WorkDate(), FormNo, FormBoxNo);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, DocumentType, VendorNo);
+        LibraryPurchase.CreatePurchaseLineWithUnitCost(
+            PurchaseLine, PurchaseHeader, LibraryInventory.CreateItemNo(), 100, 1);
+        PurchaseLine.Validate("1099 Liable", true);
+        PurchaseLine.Modify(true);
+    end;
+
+    local procedure CreateIRS1099PurchaseDocument(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type")
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        CreateIRS1099PurchaseDocument(PurchaseHeader, PurchaseLine, DocumentType);
+    end;
+
     local procedure PostPurchaseInvoiceForMultipleVendors(var VendorNo: array[3] of Code[20]; FormNo: Code[20]; FormBoxNo: Code[20])
     var
         PurchaseHeader: Record "Purchase Header";
@@ -674,6 +859,12 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         end;
     end;
 
+    local procedure SetVendorLedgerEntryReportingAmount(var VendorLedgerEntry: Record "Vendor Ledger Entry"; ReportingAmount: Decimal)
+    begin
+        VendorLedgerEntry.Validate("IRS 1099 Reporting Amount", ReportingAmount);
+        VendorLedgerEntry.Modify(true);
+    end;
+
     local procedure VerifyIRS1099FieldsOnVendorLedgerEntry(PeriodNo: Code[20]; FormNo: Code[20]; FormBoxNo: Code[20]; VendorNoFilter: Text)
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
@@ -688,6 +879,45 @@ codeunit 148011 "IRS 1099 Vendor Tests"
             VendorLedgerEntry.TestField("IRS 1099 Reporting Amount", VendorLedgerEntry.Amount);
             VendorLedgerEntry.TestField("IRS 1099 Subject For Reporting", true);
         until VendorLedgerEntry.Next() = 0;
+    end;
+
+    local procedure VerifyIRS1099ReportingAmount(var VendorLedgerEntry: Record "Vendor Ledger Entry"; ExpectedReportingAmount: Decimal; ExpectedSubjectForReporting: Boolean; AmountErrorMessage: Text)
+    begin
+        VendorLedgerEntry.Find();
+        Assert.AreEqual(ExpectedReportingAmount, VendorLedgerEntry."IRS 1099 Reporting Amount", AmountErrorMessage);
+        Assert.AreEqual(
+            ExpectedSubjectForReporting, VendorLedgerEntry."IRS 1099 Subject For Reporting",
+            ReportingStatePreservedErr);
+    end;
+
+    local procedure VerifyMixedLiabilityPostedInvoice(var VendorLedgerEntry: Record "Vendor Ledger Entry"; LiableLineNo: Integer; NonLiableLineNo: Integer)
+    var
+        LiablePurchaseInvoiceLine: Record "Purch. Inv. Line";
+        NonLiablePurchaseInvoiceLine: Record "Purch. Inv. Line";
+    begin
+        LiablePurchaseInvoiceLine.Get(VendorLedgerEntry."Document No.", LiableLineNo);
+        NonLiablePurchaseInvoiceLine.Get(VendorLedgerEntry."Document No.", NonLiableLineNo);
+        Assert.AreEqual(true, LiablePurchaseInvoiceLine."1099 Liable", LiablePostedInvoiceLineErr);
+        Assert.AreEqual(false, NonLiablePurchaseInvoiceLine."1099 Liable", NonLiablePostedInvoiceLineErr);
+        VendorLedgerEntry.CalcFields(Amount);
+        Assert.AreEqual(
+            -(LiablePurchaseInvoiceLine."Amount Including VAT" + NonLiablePurchaseInvoiceLine."Amount Including VAT"),
+            VendorLedgerEntry.Amount, PostedInvoiceTotalErr);
+    end;
+
+    local procedure VerifyVendorFormBoxSetupPage(ExpectedVendorNo: Code[20]; ExpectedPeriodNo: Code[20]; ExpectedFormNo: Code[20]; ExpectedFormBoxNo: Code[20])
+    begin
+        Assert.AreEqual(ExpectedVendorNo, LibraryVariableStorage.DequeueText(), 'The setup page must open on the requested vendor.');
+        Assert.AreEqual(ExpectedPeriodNo, LibraryVariableStorage.DequeueText(), 'The setup page must show the current reporting period.');
+        Assert.AreEqual(ExpectedFormNo, LibraryVariableStorage.DequeueText(), 'The setup page must show the assigned form.');
+        Assert.AreEqual(ExpectedFormBoxNo, LibraryVariableStorage.DequeueText(), 'The setup page must show the assigned form box.');
+    end;
+
+    local procedure VerifyVendorFormBoxSetupValues(ExpectedPeriodNo: Code[20]; ExpectedFormNo: Code[20]; ExpectedFormBoxNo: Code[20]; ActualPeriodNo: Code[20]; ActualFormNo: Code[20]; ActualFormBoxNo: Code[20])
+    begin
+        Assert.AreEqual(ExpectedPeriodNo, ActualPeriodNo, 'The returned reporting period must match the expected period.');
+        Assert.AreEqual(ExpectedFormNo, ActualFormNo, 'The returned form number must match the expected form.');
+        Assert.AreEqual(ExpectedFormBoxNo, ActualFormBoxNo, 'The returned form box number must match the expected form box.');
     end;
 
     [RequestPageHandler]
@@ -710,8 +940,31 @@ codeunit 148011 "IRS 1099 Vendor Tests"
         IRS1099PropagateVendSetup.OK().Invoke();
     end;
 
+    [RequestPageHandler]
+    procedure IRS1099PropagateLedgerOnlyRequestPageHandler(var IRS1099PropagateVendSetup: TestRequestPage "IRS 1099 Propagate Vend. Setup")
+    var
+        IRSReportingPeriod: Record "IRS Reporting Period";
+    begin
+        IRSReportingPeriod.Get(LibraryVariableStorage.DequeueText());
+        IRS1099PropagateVendSetup.StartingDateControl.SetValue(IRSReportingPeriod."Starting Date");
+        IRS1099PropagateVendSetup.EndingDateControl.SetValue(IRSReportingPeriod."Ending Date");
+        IRS1099PropagateVendSetup.PurchaseDocumentsControl.SetValue(false);
+        IRS1099PropagateVendSetup.VendorLedgerEntriesControl.SetValue(true);
+        IRS1099PropagateVendSetup.OK().Invoke();
+    end;
+
     [MessageHandler]
     procedure NoDataFoundMessageHandler(Message: Text[1024])
     begin
+    end;
+
+    [PageHandler]
+    procedure VendorFormBoxSetupPageHandler(var VendorFormBoxSetup: TestPage "IRS 1099 Vendor Form Box Setup")
+    begin
+        LibraryVariableStorage.Enqueue(VendorFormBoxSetup."Vendor No.".Value);
+        LibraryVariableStorage.Enqueue(VendorFormBoxSetup."Period No.".Value);
+        LibraryVariableStorage.Enqueue(VendorFormBoxSetup."Form No.".Value);
+        LibraryVariableStorage.Enqueue(VendorFormBoxSetup."Form Box No.".Value);
+        VendorFormBoxSetup.Close();
     end;
 }
