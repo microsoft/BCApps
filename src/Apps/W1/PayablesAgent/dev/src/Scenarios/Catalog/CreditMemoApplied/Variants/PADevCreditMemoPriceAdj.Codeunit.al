@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>Sunshine credits a price difference on the A4 paper of the same posted invoice (charged 4.50, agreed 4.00); minimal layout.</summary>
 codeunit 133382 "PADev CreditMemo Price Adj." implements "PADev Credit Memo Variant"
 {
     Access = Internal;
@@ -22,6 +21,6 @@ codeunit 133382 "PADev CreditMemo Price Adj." implements "PADev Credit Memo Vari
 
     procedure GetPdfResourceName(): Text
     begin
-        exit('CreditMemoApplied.PRICE-ADJUSTMENT.pdf'); // credit note SOS-CN-0043 for invoice SOS-10180: 20 x 0.50 price adjustment
+        exit('CreditMemoApplied.PRICE-ADJUSTMENT.pdf');
     end;
 }

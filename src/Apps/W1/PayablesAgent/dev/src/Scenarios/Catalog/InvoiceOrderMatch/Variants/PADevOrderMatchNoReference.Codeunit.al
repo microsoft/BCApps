@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>The same delivery invoiced without quoting the order, in the vendor's own words and in another order; minimal layout.</summary>
 codeunit 133362 "PADev OrderMatch No Reference" implements "PADev Order Match Variant"
 {
     Access = Internal;
@@ -22,6 +21,6 @@ codeunit 133362 "PADev OrderMatch No Reference" implements "PADev Order Match Va
 
     procedure GetPdfResourceName(): Text
     begin
-        exit('InvoiceOrderMatch.NO-REFERENCE.pdf'); // invoice BLF-2026-0458: same lines, reworded, no order reference
+        exit('InvoiceOrderMatch.NO-REFERENCE.pdf');
     end;
 }

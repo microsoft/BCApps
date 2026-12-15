@@ -5,11 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// One line per scenario (its first variant stands for it): what it is about, its expected behavior and first document
-/// in the factbox. Run runs the first variant; the variant count drills down to page "PADev Scenarios" filtered on the
-/// scenario. The header selects the Payables Agent version the runs use.
-/// </summary>
 page 133304 "PADev Scenario Worksheet"
 {
     Caption = 'Payables Agent Development Worksheet';
@@ -52,6 +47,19 @@ page 133304 "PADev Scenario Worksheet"
                     Caption = 'Agent';
                     Editable = false;
                     ToolTip = 'Specifies whether the Payables Agent is active. Running a scenario activates it.';
+                }
+                field(AgentViewerBaseUrl; AgentViewerBaseUrl)
+                {
+                    Caption = 'Agent Viewer Base URL';
+                    Importance = Additional;
+                    ToolTip = 'Specifies the browser URL of your agent log viewer, for example http://localhost:4546. This setting is saved per user.';
+
+                    trigger OnValidate()
+                    var
+                        AgentViewer: Codeunit "PADev Agent Viewer";
+                    begin
+                        AgentViewerBaseUrl := AgentViewer.SetBaseUrl(AgentViewerBaseUrl);
+                    end;
                 }
             }
             repeater(Scenarios)
@@ -153,6 +161,33 @@ page 133304 "PADev Scenario Worksheet"
                     ScenarioCard.Run();
                 end;
             }
+            action(Runs)
+            {
+                Caption = 'Runs';
+                Image = History;
+                ToolTip = 'Shows the run history of the first variant.';
+
+                trigger OnAction()
+                var
+                    ScenarioActions: Codeunit "PADev Scenario Actions";
+                begin
+                    ScenarioActions.ShowRuns(Rec);
+                end;
+            }
+            action(BulkCreateTasks)
+            {
+                Caption = 'Bulk Create Tasks';
+                Image = Start;
+                ToolTip = 'Opens the report to prepare one variant and submit its document multiple times.';
+
+                trigger OnAction()
+                var
+                    ScenarioActions: Codeunit "PADev Scenario Actions";
+                begin
+                    ScenarioActions.BulkCreateTasks(Rec);
+                    RefreshAgentState();
+                end;
+            }
             action(ViewPdf)
             {
                 Caption = 'View PDF';
@@ -189,6 +224,7 @@ page 133304 "PADev Scenario Worksheet"
             actionref(ShowVariants_Promoted; ShowVariants) { }
             actionref(Open_Promoted; Open) { }
             actionref(ViewPdf_Promoted; ViewPdf) { }
+            actionref(Runs_Promoted; Runs) { }
             actionref(DeactivateAgent_Promoted; DeactivateAgent) { }
         }
     }
@@ -196,6 +232,7 @@ page 133304 "PADev Scenario Worksheet"
     var
         Version: Option "Version 1","Version 2";
         AgentState: Text;
+        AgentViewerBaseUrl: Text;
         VariantCount: Integer;
         ActiveLbl: Label 'Active', Locked = true;
         InactiveLbl: Label 'Inactive', Locked = true;
@@ -204,8 +241,10 @@ page 133304 "PADev Scenario Worksheet"
     var
         TempVariant: Record "PADev Scenario Variant" temporary;
         Preparation: Codeunit "PADev Scenario Preparation";
+        AgentViewer: Codeunit "PADev Agent Viewer";
         Ordinal: Integer;
     begin
+        AgentViewerBaseUrl := AgentViewer.GetBaseUrl();
         foreach Ordinal in Enum::"PADev Scenario".Ordinals() do begin
             Preparation.GetDefaultVariant(Enum::"PADev Scenario".FromInteger(Ordinal), TempVariant);
             Rec := TempVariant;

@@ -7,12 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Finance.GeneralLedger.Account;
 
-/// <summary>
-/// A purchase expense account with a meaningful name (what the agent sees), so a scenario doesn't depend on the
-/// company's chart of accounts. Identity: the account No., given by the fixture (e.g. PADEV-TRAVEL: outside the
-/// numeric ranges of a chart of accounts). Posting groups copied from an existing expense account.
-/// Kind-level DeleteAllOwned: delete every owned account, without validation (its G/L entries stay behind).
-/// </summary>
 codeunit 133313 "PADev G/L Account Fixture" implements "PADev Controlled Fixture", "PADev Fixture Kind"
 {
     Access = Internal;
@@ -94,7 +88,6 @@ codeunit 133313 "PADev G/L Account Fixture" implements "PADev Controlled Fixture
         GLAccount.DeleteAll(false);
     end;
 
-    /// <summary>Copies the posting groups of a direct-posting purchase expense account.</summary>
     local procedure CopyGLAccountPostingSetup(var GLAccount: Record "G/L Account")
     var
         Reference: Record "G/L Account";

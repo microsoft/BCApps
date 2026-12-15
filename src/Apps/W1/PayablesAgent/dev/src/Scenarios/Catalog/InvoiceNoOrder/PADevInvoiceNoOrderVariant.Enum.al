@@ -5,11 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// The variants of "Invoice from a known vendor (no order)", in order (the first is the default). Value name = variant code.
-/// Adding a variant: a codeunit in Variants/ implementing only what differs, a value here, and for a document-side
-/// variant the same code in tools/dev-scenarios-pdf-gen/scenarios/invoice_no_order.py.
-/// </summary>
 enum 133330 "PADev Invoice No Order Variant" implements "PADev Invoice No Order Variant"
 {
     Access = Internal;

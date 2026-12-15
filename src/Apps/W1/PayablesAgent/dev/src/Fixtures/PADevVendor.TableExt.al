@@ -7,9 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Purchases.Vendor;
 
-/// <summary>
-/// Marks the vendors the development tools own (controlled fixtures). Empty = not a fixture. See "PADev Fixture Key".
-/// </summary>
 tableextension 133300 "PADev Vendor" extends Vendor
 {
     fields

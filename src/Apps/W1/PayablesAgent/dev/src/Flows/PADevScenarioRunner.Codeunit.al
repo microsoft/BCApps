@@ -7,15 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using System.Agents;
 
-/// <summary>
-/// The only place that decides the order of operations: Prepare (idempotent, committed), then Launch (hand the
-/// variant's PDF to the Payables Agent through the same intake as "New from PDF"). No UI: see "PADev Scenario Actions".
-/// A variant comes from "PADev Scenario Preparation" (GetVariant, GetDefaultVariant, GetAllVariants).
-/// Guard: Prepare cleans the data of every scenario, so it refuses while an agent task the tools launched is not
-/// finished (it would work on deleted data). Only the tools' own tasks count ("PADev Scenario Run"); SkipRunGuard
-/// overrides it (the UI asks first).
-/// Which Payables Agent version runs is up to the Payables Agent; the tools don't select one.
-/// </summary>
 codeunit 133300 "PADev Scenario Runner"
 {
     Access = Internal;
@@ -29,7 +20,6 @@ codeunit 133300 "PADev Scenario Runner"
         RunInProgressErr: Label 'Agent task %1 of %2 is not finished (%3). Preparing now deletes the data it works on: wait until it finishes, or stop it.', Comment = '%1 = agent task id, %2 = scenario / variant, %3 = task status', Locked = true;
         RunInProgressTxt: Label 'Agent task %1 of %2 (%3)', Comment = '%1 = agent task id, %2 = scenario / variant, %3 = task status', Locked = true;
 
-    /// <summary>Puts the company in the variant's start state, and commits. Errors while a run of the tools is in progress, unless SkipRunGuard.</summary>
     procedure Prepare(ScenarioVariant: Record "PADev Scenario Variant" temporary)
     var
         Impl: Interface "PADev Scenario";
@@ -37,18 +27,20 @@ codeunit 133300 "PADev Scenario Runner"
         if not SkipRunGuard then
             CheckNoRunInProgress();
         Impl := ScenarioVariant.Scenario;
-        Impl.Prepare(ScenarioVariant."Code"); // default: "PADev Scenario Preparation".PrepareDeclared
-        Commit();                              // the prepared state survives a failing launch; preparing again is idempotent
+        Impl.Prepare(ScenarioVariant."Code");
+        Commit();
     end;
 
-    /// <summary>Prepare, then launch the Payables Agent on the variant's PDF. Returns the agent task id.</summary>
     procedure Run(ScenarioVariant: Record "PADev Scenario Variant" temporary): BigInteger
+    var
+        AgentTaskId: BigInteger;
     begin
         Prepare(ScenarioVariant);
-        exit(Launch(ScenarioVariant));
+        AgentTaskId := Launch(ScenarioVariant, "PADev Review Policy"::Normal);
+        Commit();
+        exit(AgentTaskId);
     end;
 
-    /// <summary>The PDF sent to the agent; its file name is the variant's "PDF File Name".</summary>
     procedure GetPdf(ScenarioVariant: Record "PADev Scenario Variant" temporary; var PdfInStream: InStream)
     begin
         if ScenarioVariant."PDF File Name" = '' then
@@ -58,7 +50,6 @@ codeunit 133300 "PADev Scenario Runner"
         NavApp.GetResource(PdfFolderTok + ScenarioVariant."PDF File Name", PdfInStream);
     end;
 
-    /// <summary>Whether the app contains the variant's PDF (a resource generated before the build).</summary>
     procedure HasPdf(ScenarioVariant: Record "PADev Scenario Variant" temporary): Boolean
     begin
         if ScenarioVariant."PDF File Name" = '' then
@@ -67,13 +58,11 @@ codeunit 133300 "PADev Scenario Runner"
     end;
 
     #region Run guard
-    /// <summary>Prepare (and Run) without checking for runs in progress.</summary>
     procedure SetSkipRunGuard(NewSkipRunGuard: Boolean)
     begin
         SkipRunGuard := NewSkipRunGuard;
     end;
 
-    /// <summary>The agent tasks the tools launched that are not finished (one line each, empty if none). Read only.</summary>
     procedure GetRunsInProgress(): Text
     var
         ScenarioRun: Record "PADev Scenario Run";
@@ -103,7 +92,6 @@ codeunit 133300 "PADev Scenario Runner"
             until ScenarioRun.Next() = 0;
     end;
 
-    /// <summary>Not completed nor stopped. Paused counts: a task waiting for the user resumes on the data when answered.</summary>
     local procedure IsUnfinished(ScenarioRun: Record "PADev Scenario Run"; var AgentTask: Record "Agent Task"): Boolean
     begin
         if not AgentTask.Get(ScenarioRun."Agent Task ID") then
@@ -116,39 +104,41 @@ codeunit 133300 "PADev Scenario Runner"
         exit(Format(ScenarioRun.Scenario) + ' / ' + ScenarioRun."Variant Code");
     end;
 
-    /// <summary>Records the launched task, and forgets the finished ones.</summary>
     local procedure RecordRun(ScenarioVariant: Record "PADev Scenario Variant" temporary; AgentTaskId: BigInteger)
     var
         ScenarioRun: Record "PADev Scenario Run";
         AgentTask: Record "Agent Task";
     begin
-        if ScenarioRun.FindSet() then
-            repeat
-                if not IsUnfinished(ScenarioRun, AgentTask) then
-                    ScenarioRun.Delete();
-            until ScenarioRun.Next() = 0;
-        if AgentTaskId = 0 then
-            exit;
         ScenarioRun.Init();
         ScenarioRun.Scenario := ScenarioVariant.Scenario;
         ScenarioRun."Variant Code" := ScenarioVariant."Code";
         ScenarioRun."Agent Task ID" := AgentTaskId;
         ScenarioRun."Launched At" := CurrentDateTime();
+        if AgentTask.Get(AgentTaskId) then
+            ScenarioRun."Agent User Security ID" := AgentTask."Agent User Security ID";
         ScenarioRun.Insert();
     end;
     #endregion
 
-    local procedure Launch(ScenarioVariant: Record "PADev Scenario Variant" temporary): BigInteger
+    procedure Launch(ScenarioVariant: Record "PADev Scenario Variant" temporary; ReviewPolicy: Enum "PADev Review Policy"): BigInteger
     var
         PATestFixtures: Codeunit "PA Test Fixtures";
         WorkItem: Codeunit "PA Work Item";
         PdfInStream: InStream;
+        AgentTaskId: BigInteger;
+        Admitted: Boolean;
     begin
         GetPdf(ScenarioVariant, PdfInStream);
-        if not PATestFixtures.EnsureActivatedAndReceivePdf(ScenarioVariant."PDF File Name", PdfInStream, WorkItem) then
+        if ReviewPolicy = ReviewPolicy::Normal then
+            Admitted := PATestFixtures.EnsureActivatedAndReceivePdf(ScenarioVariant."PDF File Name", PdfInStream, WorkItem)
+        else
+            Admitted := PATestFixtures.EnsureActivatedAndAdmitPdf(ScenarioVariant."PDF File Name", PdfInStream, ReviewPolicy = ReviewPolicy::Request, WorkItem);
+        if not Admitted then
             Error(LaunchFailedErr, ScenarioVariant.FullCaption());
-        RecordRun(ScenarioVariant, WorkItem.GetAgentTaskId());
-        Commit();
-        exit(WorkItem.GetAgentTaskId());
+        AgentTaskId := WorkItem.GetAgentTaskId();
+        if AgentTaskId = 0 then
+            Error(LaunchFailedErr, ScenarioVariant.FullCaption());
+        RecordRun(ScenarioVariant, AgentTaskId);
+        exit(AgentTaskId);
     end;
 }

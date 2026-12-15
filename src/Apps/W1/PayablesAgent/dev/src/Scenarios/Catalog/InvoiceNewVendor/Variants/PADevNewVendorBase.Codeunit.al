@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>BASE: everything is the interface's default.</summary>
 codeunit 133351 "PADev NewVendor Base" implements "PADev New Vendor Variant"
 {
     Access = Internal;

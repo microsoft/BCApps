@@ -5,12 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// Invoice for services billed before. Accounts with meaningful names, and posted invoices of the vendor that show which service goes to which account.
-/// What distinguishes its variants is the interface "PADev Service History Variant" (one codeunit per variant in Variants/, the enum of the
-/// same name lists them); this codeunit delegates what differs to the variant.
-/// PDFs: tools/dev-scenarios-pdf-gen/scenarios/invoice_service_history.py.
-/// </summary>
 codeunit 133340 "PADev Invoice Service History" implements "PADev Scenario"
 {
     Access = Internal;
@@ -78,7 +72,6 @@ codeunit 133340 "PADev Invoice Service History" implements "PADev Scenario"
             .AddSideEffect(PurchaseDocuments.ForVendor(Vendor));
     end;
 
-    /// <summary>Variant code = enum value name.</summary>
     local procedure ForVariant(VariantCode: Code[20]): Interface "PADev Service History Variant"
     var
         Ordinal: Integer;

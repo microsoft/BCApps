@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>BASE: everything is the interface's default.</summary>
 codeunit 133361 "PADev OrderMatch Base" implements "PADev Order Match Variant"
 {
     Access = Internal;

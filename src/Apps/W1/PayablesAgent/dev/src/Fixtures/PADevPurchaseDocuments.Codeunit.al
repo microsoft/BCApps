@@ -11,11 +11,6 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Posting;
 
-/// <summary>
-/// Purchase documents for fixtures and side effects: build one from "PADev Purch. Line Spec" lines (items and G/L
-/// accounts found by fixture key), post it with BC's posting (so posted documents, ledger entries and history are
-/// real), and delete documents without validation (one, or every owned one).
-/// </summary>
 codeunit 133316 "PADev Purchase Documents"
 {
     Access = Internal;
@@ -26,7 +21,6 @@ codeunit 133316 "PADev Purchase Documents"
         LineDetailsLbl: Label '%1 x %2 at %3', Comment = '%1 = quantity, %2 = item or account, %3 = unit cost', Locked = true;
 
     #region Build
-    /// <summary>A new document of the vendor carrying the fixture key. DocumentNo blank = from the number series; PostingDate 0D = work date.</summary>
     procedure CreateHeader(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type"; DocumentNo: Code[20]; VendorNo: Code[20]; PostingDate: Date; NewFixtureKey: Text[250])
     begin
         PurchaseHeader.Init();
@@ -68,7 +62,6 @@ codeunit 133316 "PADev Purchase Documents"
         until TempLineSpec.Next() = 0;
     end;
 
-    /// <summary>BC's posting (commits). The posted documents carry the fixture key (TransferFields).</summary>
     procedure Post(var PurchaseHeader: Record "Purchase Header"; Receive: Boolean; Invoice: Boolean)
     begin
         PurchaseHeader.Receive := Receive;
@@ -76,7 +69,6 @@ codeunit 133316 "PADev Purchase Documents"
         Codeunit.Run(Codeunit::"Purch.-Post", PurchaseHeader);
     end;
 
-    /// <summary>One line per document line, e.g. 4 x Item "LED desk lamp, dimmable" at 39.00.</summary>
     procedure GetLineDetails(var TempLineSpec: Record "PADev Purch. Line Spec" temporary): Text
     var
         Details: Text;
@@ -119,7 +111,6 @@ codeunit 133316 "PADev Purchase Documents"
     #endregion
 
     #region Delete (without validation)
-    /// <summary>Every owned open purchase document, of any type, with its lines.</summary>
     procedure DeleteAllOwnedOpen()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -131,7 +122,6 @@ codeunit 133316 "PADev Purchase Documents"
             until PurchaseHeader.Next() = 0;
     end;
 
-    /// <summary>Every owned posted purchase document (invoices, credit memos, receipts, return shipments), with its lines.</summary>
     procedure DeleteAllOwnedPosted()
     var
         PurchInvHeader: Record "Purch. Inv. Header";
@@ -161,7 +151,6 @@ codeunit 133316 "PADev Purchase Documents"
             until ReturnShipmentHeader.Next() = 0;
     end;
 
-    /// <summary>A purchase document header (open or posted) and its lines. Ledger entries stay.</summary>
     procedure Delete(Found: RecordId)
     begin
         case Found.TableNo() of

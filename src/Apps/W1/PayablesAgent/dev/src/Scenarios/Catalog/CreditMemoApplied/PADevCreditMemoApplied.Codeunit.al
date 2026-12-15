@@ -5,12 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// Credit note for a posted invoice. The invoice the credit note quotes is a posted invoice fixture (posted with BC, so its vendor ledger entry is open).
-/// What distinguishes its variants is the interface "PADev Credit Memo Variant" (one codeunit per variant in Variants/, the enum of the
-/// same name lists them); this codeunit delegates what differs to the variant.
-/// PDFs: tools/dev-scenarios-pdf-gen/scenarios/credit_memo_applied.py.
-/// </summary>
 codeunit 133380 "PADev Credit Memo Applied" implements "PADev Scenario"
 {
     Access = Internal;
@@ -68,7 +62,6 @@ codeunit 133380 "PADev Credit Memo Applied" implements "PADev Scenario"
             .AddSideEffect(PurchaseDocuments.ForVendor(Vendor));
     end;
 
-    /// <summary>Variant code = enum value name.</summary>
     local procedure ForVariant(VariantCode: Code[20]): Interface "PADev Credit Memo Variant"
     var
         Ordinal: Integer;

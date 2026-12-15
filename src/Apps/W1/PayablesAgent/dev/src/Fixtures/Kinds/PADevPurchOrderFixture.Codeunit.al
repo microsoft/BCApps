@@ -7,13 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Purchases.Document;
 
-/// <summary>
-/// A purchase order of a vendor fixture, with item and G/L account lines, optionally received (its receipt is posted,
-/// and owned too). Identity: the order No., given by the fixture so the document can quote it (e.g. PADEV-PO-1001).
-/// Create: a document can't be updated in place once received, so an existing one is kept (Prepare starts from a
-/// clean company anyway).
-/// Kind-level DeleteAllOwned ("Purchase Document"): every owned open purchase document, of any type.
-/// </summary>
 codeunit 133314 "PADev Purch. Order Fixture" implements "PADev Controlled Fixture", "PADev Fixture Kind"
 {
     Access = Internal;
@@ -48,7 +41,6 @@ codeunit 133314 "PADev Purch. Order Fixture" implements "PADev Controlled Fixtur
         exit(this);
     end;
 
-    /// <summary>Post the receipt of the whole order.</summary>
     procedure SetReceived(): Codeunit "PADev Purch. Order Fixture"
     begin
         Received := true;

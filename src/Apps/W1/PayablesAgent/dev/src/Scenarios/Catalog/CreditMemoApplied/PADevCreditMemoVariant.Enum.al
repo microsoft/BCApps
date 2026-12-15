@@ -5,11 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// The variants of "Credit note for a posted invoice", in order (the first is the default). Value name = variant code.
-/// Adding a variant: a codeunit in Variants/ implementing only what differs, a value here, and its document in
-/// tools/dev-scenarios-pdf-gen/scenarios/credit_memo_applied.py.
-/// </summary>
 enum 133380 "PADev Credit Memo Variant" implements "PADev Credit Memo Variant"
 {
     Access = Internal;

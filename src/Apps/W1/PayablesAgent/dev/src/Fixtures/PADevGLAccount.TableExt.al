@@ -7,9 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Finance.GeneralLedger.Account;
 
-/// <summary>
-/// Marks the G/L accounts the development tools own (controlled fixtures). Empty = not a fixture. See "PADev Fixture Key".
-/// </summary>
 tableextension 133302 "PADev G/L Account" extends "G/L Account"
 {
     fields

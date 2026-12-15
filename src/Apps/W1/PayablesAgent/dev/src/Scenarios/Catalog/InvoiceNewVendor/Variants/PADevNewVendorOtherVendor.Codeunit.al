@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>Bluewater Signs Ltd (not in the company either): banners and business cards; sidebar layout.</summary>
 codeunit 133352 "PADev NewVendor Other Vendor" implements "PADev New Vendor Variant"
 {
     Access = Internal;
@@ -29,6 +28,6 @@ codeunit 133352 "PADev NewVendor Other Vendor" implements "PADev New Vendor Vari
 
     procedure GetPdfResourceName(): Text
     begin
-        exit('InvoiceNewVendor.OTHER-VENDOR.pdf'); // invoice BWS-1147 from Bluewater: 3 banners, 2 x business cards
+        exit('InvoiceNewVendor.OTHER-VENDOR.pdf');
     end;
 }

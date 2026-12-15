@@ -7,9 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Purchases.History;
 
-/// <summary>
-/// Marks the posted purchase credit memos the development tools own. Same field number as on "Purchase Header": posting copies it (TransferFields), so what an owned document posts is owned too. Empty = not owned. See "PADev Fixture Key".
-/// </summary>
 tableextension 133306 "PADev Purch. Cr. Memo Hdr." extends "Purch. Cr. Memo Hdr."
 {
     fields

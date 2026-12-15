@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>BASE: everything is the interface's default.</summary>
 codeunit 133371 "PADev UtilityBill Base" implements "PADev Utility Bill Variant"
 {
     Access = Internal;

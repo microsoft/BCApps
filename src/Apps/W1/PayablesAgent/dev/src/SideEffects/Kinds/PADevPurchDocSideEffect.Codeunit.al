@@ -8,13 +8,6 @@ namespace Microsoft.Agent.PayablesAgent;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 
-/// <summary>
-/// The purchase documents of a vendor fixture's current vendor, open and posted (e.g. the invoice the agent created in
-/// a previous run, and what posting it produced): open documents of any type, posted invoices, credit memos, receipts
-/// and return shipments. Owned documents (fixtures such as a purchase order or a posted invoice, and what they
-/// posted) are not side effects. Deleted with their lines and without validation. Ledger entries (vendor, G/L, VAT,
-/// item, value) stay: they only point to numbers Prepare never reuses.
-/// </summary>
 codeunit 133309 "PADev Purch. Doc. Side Effect" implements "PADev Run Side Effect"
 {
     Access = Internal;
@@ -48,7 +41,6 @@ codeunit 133309 "PADev Purch. Doc. Side Effect" implements "PADev Run Side Effec
         PurchaseDocuments.Delete(Found);
     end;
 
-    /// <summary>The documents of any vendor that the tools don't own.</summary>
     procedure FindForVendorNo(VendorNo: Code[20]; var Found: List of [RecordId])
     var
         PurchaseHeader: Record "Purchase Header";

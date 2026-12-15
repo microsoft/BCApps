@@ -8,7 +8,6 @@ namespace Microsoft.Agent.PayablesAgent;
 using System.IO;
 using System.Utilities;
 
-/// <summary>Factbox of a variant: a preview of the first page of its document, and its scenario's expected behavior.</summary>
 page 133303 "PADev Variant FactBox"
 {
     Caption = 'Scenario';
@@ -73,7 +72,7 @@ page 133303 "PADev Variant FactBox"
         ImageStream: InStream;
     begin
         if not Runner.HasPdf(ScenarioVariant) then
-            exit; // no preview; Run and View PDF say what is missing
+            exit;
         Runner.GetPdf(ScenarioVariant, PdfStream);
         if not PdfDocument.Load(PdfStream) then
             exit;

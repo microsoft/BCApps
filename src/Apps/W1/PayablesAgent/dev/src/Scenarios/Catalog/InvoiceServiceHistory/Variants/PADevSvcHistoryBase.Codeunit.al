@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>BASE: everything is the interface's default.</summary>
 codeunit 133341 "PADev SvcHistory Base" implements "PADev Service History Variant"
 {
     Access = Internal;

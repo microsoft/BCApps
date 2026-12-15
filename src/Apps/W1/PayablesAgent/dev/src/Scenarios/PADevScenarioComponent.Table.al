@@ -5,10 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// A line of a variant's composition: one of its controlled fixtures or run side effects, with the state of the
-/// company now (see "PADev Scenario Composition").
-/// </summary>
 table 133301 "PADev Scenario Component"
 {
     Access = Internal;
@@ -32,7 +28,6 @@ table 133301 "PADev Scenario Component"
         {
             Caption = 'Description';
         }
-        /// <summary>The fixture's definition (blank for side effects).</summary>
         field(5; Details; Text[2048])
         {
             Caption = 'Details';
@@ -45,12 +40,10 @@ table 133301 "PADev Scenario Component"
         {
             Caption = 'Now';
         }
-        /// <summary>'Favorable' / 'Attention' / 'Subordinate' (StyleExpr).</summary>
         field(8; "Status Style"; Text[30])
         {
             Caption = 'Status Style';
         }
-        /// <summary>The fixture's record, or the first leftover of a side effect.</summary>
         field(9; "Record Id"; RecordId)
         {
             Caption = 'Record';

@@ -5,11 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// Invoice from a known vendor (no order). What distinguishes its variants is the interface "PADev Invoice No Order Variant"
-/// (one codeunit per variant in Variants/, the enum of the same name lists them); this codeunit only delegates to the
-/// variant. PDFs: tools/dev-scenarios-pdf-gen/scenarios/invoice_no_order.py.
-/// </summary>
 codeunit 133330 "PADev Invoice No Order" implements "PADev Scenario"
 {
     Access = Internal;
@@ -58,7 +53,6 @@ codeunit 133330 "PADev Invoice No Order" implements "PADev Scenario"
         Variant.DeclareOtherRunSideEffects(Declarations);
     end;
 
-    /// <summary>Variant code = enum value name.</summary>
     local procedure ForVariant(VariantCode: Code[20]): Interface "PADev Invoice No Order Variant"
     var
         Ordinal: Integer;

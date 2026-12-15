@@ -9,13 +9,6 @@ using Microsoft.CRM.BusinessRelation;
 using Microsoft.CRM.Contact;
 using Microsoft.Purchases.Vendor;
 
-/// <summary>
-/// Identity: name. Create: upsert on the key; a new vendor gets its No. from the series.
-/// Kind-level DeleteAllOwned: delete every owned vendor without validation (its history stays behind), with its
-/// contacts: BC keeps a deleted vendor's contact, and its duplicate check would then stop the next vendor with the
-/// same VAT registration no. (e.g. the one the agent creates). DeleteVendor does the same for one vendor (e.g. one a
-/// run created). A new vendor's posting setup is copied from an existing vendor of the same country.
-/// </summary>
 codeunit 133306 "PADev Vendor Fixture" implements "PADev Controlled Fixture", "PADev Fixture Kind"
 {
     Access = Internal;
@@ -132,13 +125,13 @@ codeunit 133306 "PADev Vendor Fixture" implements "PADev Controlled Fixture", "P
         SetKeyFilter(Vendor);
         if not Vendor.FindFirst() then begin
             Vendor.Init();
-            Vendor.Insert(true); // No. from Purchases & Payables Setup
+            Vendor.Insert(true);
             CopyVendorPostingSetup(Vendor);
         end;
         Vendor.Validate(Name, VendorName);
         Vendor.Address := Address;
         Vendor.Validate("Country/Region Code", CountryCode);
-        Vendor."Post Code" := PostCode; // assigned, not validated: avoid post code lookups rewriting City
+        Vendor."Post Code" := PostCode;
         Vendor.City := City;
         Vendor."VAT Registration No." := VATRegistrationNo;
         Vendor."E-Mail" := Email;
@@ -161,7 +154,6 @@ codeunit 133306 "PADev Vendor Fixture" implements "PADev Controlled Fixture", "P
     end;
     #endregion
 
-    /// <summary>Deletes a vendor without validation (its history stays behind), with its contacts.</summary>
     procedure DeleteVendor(Vendor: Record Vendor)
     begin
         DeleteContacts(Vendor);
@@ -169,7 +161,6 @@ codeunit 133306 "PADev Vendor Fixture" implements "PADev Controlled Fixture", "P
             Vendor.Delete(false);
     end;
 
-    /// <summary>The vendor's company contacts, and older ones with its VAT registration no. that no business relation uses.</summary>
     local procedure DeleteContacts(Vendor: Record Vendor)
     var
         Contact: Record Contact;
@@ -196,10 +187,9 @@ codeunit 133306 "PADev Vendor Fixture" implements "PADev Controlled Fixture", "P
         end;
         foreach ContactNo in ContactNos do
             if Contact.Get(ContactNo) then
-                Contact.Delete(true); // also its business relations, persons and duplicate index
+                Contact.Delete(true);
     end;
 
-    /// <summary>Copies from a vendor of the same country, so a GB vendor gets the domestic setup in a GB company.</summary>
     local procedure CopyVendorPostingSetup(var Vendor: Record Vendor)
     var
         Reference: Record Vendor;

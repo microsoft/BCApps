@@ -7,11 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using System.Agents;
 
-/// <summary>
-/// Which Payables Agent version runs the scenarios (1 or 2), and the agent's state. Changing the version deactivates
-/// the agent first; the next Run activates it again (PA "EnsureActivated"), configured for the selected version.
-/// Uses Payables Agent's own setup procedures (internalsVisibleTo), as its evaluation fixtures do.
-/// </summary>
 codeunit 133318 "PADev Agent Version"
 {
     Access = Internal;
@@ -28,7 +23,6 @@ codeunit 133318 "PADev Agent Version"
         exit(1);
     end;
 
-    /// <summary>Deactivates the agent, then selects the version. Errors if the version isn't available here.</summary>
     procedure SetVersion(Version: Integer)
     var
         PATestFixtures: Codeunit "PA Test Fixtures";
@@ -44,7 +38,6 @@ codeunit 133318 "PADev Agent Version"
         exit(PASetup.IsStoredAgentEnabled());
     end;
 
-    /// <summary>The agent's state becomes Disabled (email monitoring goes off with it). Nothing if it isn't active.</summary>
     procedure DeactivateAgent()
     var
         TempAgentSetupBuffer: Record "Agent Setup Buffer" temporary;
@@ -56,8 +49,6 @@ codeunit 133318 "PADev Agent Version"
             exit;
         PATestFixtures.LoadConfiguration(PASetupUpdateParameters, true);
         PASetupUpdateParameters.GetAgentSetupBuffer(TempAgentSetupBuffer);
-        // Validate, not assign: only the State validation marks the change ("State Updated"), and Agent Setup saves the
-        // state only when it is marked.
         TempAgentSetupBuffer.Validate(State, TempAgentSetupBuffer.State::Disabled);
         PASetupUpdateParameters.SetAgentSetupBuffer(TempAgentSetupBuffer);
         PASetupUpdate.Update(PASetupUpdateParameters);

@@ -5,10 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// Another known vendor with four known items, on a different invoice layout.
-/// PDF: InvoiceNoOrder.OTHER-VENDOR.pdf (tools/dev-scenarios-pdf-gen: class OtherVendor, layout sidebar).
-/// </summary>
 codeunit 133332 "PADev InvNoOrder Other Vendor" implements "PADev Invoice No Order Variant"
 {
     Access = Internal;
@@ -43,6 +39,6 @@ codeunit 133332 "PADev InvNoOrder Other Vendor" implements "PADev Invoice No Ord
 
     procedure GetPdfResourceName(): Text
     begin
-        exit('InvoiceNoOrder.OTHER-VENDOR.pdf'); // invoice BLF-2026-0412: 2 chairs, 3 monitor stands, 6 organisers, 4 cable trays
+        exit('InvoiceNoOrder.OTHER-VENDOR.pdf');
     end;
 }

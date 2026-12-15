@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>The same services worded differently from the previous invoices and in another order; classic layout.</summary>
 codeunit 133342 "PADev SvcHistory Reworded" implements "PADev Service History Variant"
 {
     Access = Internal;
@@ -22,6 +21,6 @@ codeunit 133342 "PADev SvcHistory Reworded" implements "PADev Service History Va
 
     procedure GetPdfResourceName(): Text
     begin
-        exit('InvoiceServiceHistory.REWORDED.pdf'); // invoice KCS-2026-1002, the vendor's new wording
+        exit('InvoiceServiceHistory.REWORDED.pdf');
     end;
 }

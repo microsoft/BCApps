@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>BASE: everything is the interface's default.</summary>
 codeunit 133381 "PADev CreditMemo Base" implements "PADev Credit Memo Variant"
 {
     Access = Internal;

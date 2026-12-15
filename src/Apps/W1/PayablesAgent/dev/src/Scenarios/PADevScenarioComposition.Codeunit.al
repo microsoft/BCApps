@@ -5,10 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// What a variant is made of: its own declarations, in declaration order (controlled fixtures, then run side
-/// effects), each with the state of the company now. Read only: nothing is prepared or cleaned up.
-/// </summary>
 codeunit 133311 "PADev Scenario Composition"
 {
     Access = Internal;

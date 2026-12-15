@@ -7,9 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Purchases.History;
 
-/// <summary>
-/// Marks the posted return shipments the development tools own. Same field number as on "Purchase Header": posting copies it (TransferFields), so what an owned document posts is owned too. Empty = not owned. See "PADev Fixture Key".
-/// </summary>
 tableextension 133307 "PADev Return Shipment Header" extends "Return Shipment Header"
 {
     fields

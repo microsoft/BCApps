@@ -7,10 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Purchases.Document;
 
-/// <summary>
-/// A line of a purchase document fixture (purchase order, posted invoice), by fixture: the item or G/L account is
-/// found by its fixture key when the document is created. See "PADev Purch. Doc. Builder".
-/// </summary>
 table 133302 "PADev Purch. Line Spec"
 {
     Access = Internal;
@@ -24,7 +20,6 @@ table 133302 "PADev Purch. Line Spec"
         {
             Caption = 'Line No.';
         }
-        /// <summary>Item or G/L Account.</summary>
         field(2; Type; Enum "Purchase Line Type")
         {
             Caption = 'Type';
@@ -33,12 +28,10 @@ table 133302 "PADev Purch. Line Spec"
         {
             Caption = 'Fixture Key';
         }
-        /// <summary>The fixture's Describe(), for GetDetails.</summary>
         field(4; "Fixture Description"; Text[250])
         {
             Caption = 'Fixture Description';
         }
-        /// <summary>Blank = the description of the item or account.</summary>
         field(5; Description; Text[100])
         {
             Caption = 'Description';

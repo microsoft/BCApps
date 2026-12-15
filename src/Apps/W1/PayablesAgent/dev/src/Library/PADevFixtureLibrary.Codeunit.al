@@ -5,11 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// The single definition of every SHARED fixture (one key = one definition app-wide), and of the vendors BC doesn't
-/// know but documents print. Scenarios compose from here; documents (orders, posted invoices) are defined by their
-/// scenario. The values must match what the PDFs print (tools/dev-scenarios-pdf-gen/fixture_library.py).
-/// </summary>
 codeunit 133310 "PADev Fixture Library"
 {
     Access = Internal;
@@ -72,7 +67,6 @@ codeunit 133310 "PADev Fixture Library"
     #endregion
 
     #region Vendors BC doesn't know (run side effects: the vendor a run creates)
-    /// <summary>Fernhill Print Studio Ltd, 41 Mill Lane, LS2 7HP Leeds, GB, GB161803398 (as its documents print it).</summary>
     procedure FernhillCreatedVendor(): Codeunit "PADev New Vendor Side Effect"
     var
         NewVendor: Codeunit "PADev New Vendor Side Effect";
@@ -80,7 +74,6 @@ codeunit 133310 "PADev Fixture Library"
         exit(NewVendor.Init('Fernhill Print Studio Ltd', 'GB161803398'));
     end;
 
-    /// <summary>Bluewater Signs Ltd, 9 Marina Way, PL1 3DG Plymouth, GB, GB173205080 (as its documents print it).</summary>
     procedure BluewaterCreatedVendor(): Codeunit "PADev New Vendor Side Effect"
     var
         NewVendor: Codeunit "PADev New Vendor Side Effect";

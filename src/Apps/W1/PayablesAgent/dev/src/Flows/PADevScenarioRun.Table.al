@@ -5,10 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// The agent tasks the tools launched (one per Run) that may not be finished yet: Prepare must not clean the company
-/// under them (see "PADev Scenario Runner"). Finished tasks are dropped at the next launch. Not cleaned by Prepare.
-/// </summary>
 table 133303 "PADev Scenario Run"
 {
     Access = Internal;
@@ -40,6 +36,11 @@ table 133303 "PADev Scenario Run"
         {
             Caption = 'Launched At';
         }
+        field(7; "Agent User Security ID"; Guid)
+        {
+            Caption = 'Agent User Security ID';
+            DataClassification = EndUserPseudonymousIdentifiers;
+        }
     }
 
     keys
@@ -48,5 +49,6 @@ table 133303 "PADev Scenario Run"
         {
             Clustered = true;
         }
+        key(VariantHistory; Scenario, "Variant Code", "Launched At", "Entry No.") { }
     }
 }

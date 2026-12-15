@@ -7,9 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Inventory.Item;
 
-/// <summary>
-/// Marks the items the development tools own (controlled fixtures). Empty = not a fixture. See "PADev Fixture Key".
-/// </summary>
 tableextension 133301 "PADev Item" extends Item
 {
     fields

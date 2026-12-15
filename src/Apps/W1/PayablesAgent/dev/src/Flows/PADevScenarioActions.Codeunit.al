@@ -5,9 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// What the pages do with a variant: "PADev Scenario Runner" plus the UI around it (message, agent task, PDF viewer).
-/// </summary>
 codeunit 133312 "PADev Scenario Actions"
 {
     Access = Internal;
@@ -26,7 +23,6 @@ codeunit 133312 "PADev Scenario Actions"
         Message(PreparedMsg, ScenarioVariant.FullCaption());
     end;
 
-    /// <summary>Prepare, launch and open the agent task.</summary>
     procedure Run(ScenarioVariant: Record "PADev Scenario Variant" temporary)
     var
         Runner: Codeunit "PADev Scenario Runner";
@@ -37,7 +33,6 @@ codeunit 133312 "PADev Scenario Actions"
         PAWorkItemPresentation.OpenAgentTask(Runner.Run(ScenarioVariant));
     end;
 
-    /// <summary>True if no run of the tools is in progress, or the user goes ahead anyway (the runner then skips its guard).</summary>
     local procedure ConfirmRunsInProgress(var Runner: Codeunit "PADev Scenario Runner"): Boolean
     var
         Runs: Text;
@@ -49,6 +44,27 @@ codeunit 133312 "PADev Scenario Actions"
             exit(false);
         Runner.SetSkipRunGuard(true);
         exit(true);
+    end;
+
+    procedure ShowRuns(ScenarioVariant: Record "PADev Scenario Variant" temporary)
+    var
+        ScenarioRun: Record "PADev Scenario Run";
+        Runs: Page "PADev Scenario Runs";
+    begin
+        ScenarioRun.SetCurrentKey(Scenario, "Variant Code", "Launched At", "Entry No.");
+        ScenarioRun.Ascending(false);
+        ScenarioRun.SetRange(Scenario, ScenarioVariant.Scenario);
+        ScenarioRun.SetRange("Variant Code", ScenarioVariant."Code");
+        Runs.SetTableView(ScenarioRun);
+        Runs.Run();
+    end;
+
+    procedure BulkCreateTasks(ScenarioVariant: Record "PADev Scenario Variant" temporary)
+    var
+        BulkCreateTasksReport: Report "PADev Bulk Create Tasks";
+    begin
+        BulkCreateTasksReport.SetVariant(ScenarioVariant);
+        BulkCreateTasksReport.RunModal();
     end;
 
     procedure ViewPdf(ScenarioVariant: Record "PADev Scenario Variant" temporary)

@@ -5,10 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// One variant of a scenario in detail: what it is, the document sent to the agent, and its composition (controlled
-/// fixtures and run side effects) with the state of the company now. Next/previous browse all variants of all scenarios.
-/// </summary>
 page 133301 "PADev Scenario Card"
 {
     Caption = 'Payables Agent Development Scenario';
@@ -115,6 +111,32 @@ page 133301 "PADev Scenario Card"
                     CurrPage.Components.Page.Load(Rec);
                 end;
             }
+            action(Runs)
+            {
+                Caption = 'Runs';
+                Image = History;
+                ToolTip = 'Shows the run history of this variant.';
+
+                trigger OnAction()
+                var
+                    ScenarioActions: Codeunit "PADev Scenario Actions";
+                begin
+                    ScenarioActions.ShowRuns(Rec);
+                end;
+            }
+            action(BulkCreateTasks)
+            {
+                Caption = 'Bulk Create Tasks';
+                Image = Start;
+                ToolTip = 'Opens the report to prepare one variant and submit its document multiple times.';
+
+                trigger OnAction()
+                var
+                    ScenarioActions: Codeunit "PADev Scenario Actions";
+                begin
+                    ScenarioActions.BulkCreateTasks(Rec);
+                end;
+            }
             action(ViewPdf)
             {
                 Caption = 'View PDF';
@@ -145,6 +167,7 @@ page 133301 "PADev Scenario Card"
             actionref(Prepare_Promoted; Prepare) { }
             actionref(Run_Promoted; Run) { }
             actionref(ViewPdf_Promoted; ViewPdf) { }
+            actionref(Runs_Promoted; Runs) { }
             actionref(Refresh_Promoted; Refresh) { }
         }
     }

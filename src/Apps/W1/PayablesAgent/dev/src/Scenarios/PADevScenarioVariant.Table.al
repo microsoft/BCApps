@@ -5,12 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// The cross-scenario view of a variant: what the UI (and later scripts) know about it. What a variant means for its
-/// scenario lives in code next to the scenario (see interface "PADev Scenario").
-/// A scenario fills only Code, Caption, Description (Add); "PADev Scenario Preparation".GetVariants fills the rest.
-/// The variants of a scenario are a list (Sequence No.); the first one is the default.
-/// </summary>
 table 133300 "PADev Scenario Variant"
 {
     Access = Internal;
@@ -48,7 +42,6 @@ table 133300 "PADev Scenario Variant"
         {
             Caption = 'Scenario Description';
         }
-        /// <summary>Scenario-level: the same for every variant of the scenario.</summary>
         field(8; "Expected Behavior"; Text[2048])
         {
             Caption = 'Expected Behavior';
@@ -83,7 +76,6 @@ table 133300 "PADev Scenario Variant"
         Rec.Insert();
     end;
 
-    /// <summary>E.g. 'Invoice from a known vendor (no order) / Other vendor, four lines'.</summary>
     procedure FullCaption(): Text
     begin
         exit(StrSubstNo(FullCaptionLbl, Format(Rec.Scenario), Rec.Caption));

@@ -8,14 +8,6 @@ namespace Microsoft.Agent.PayablesAgent;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 
-/// <summary>
-/// A posted purchase invoice of a vendor fixture: history (how the vendor's invoices were filled before) or what a
-/// credit note refers to. Made with BC's posting, so ledger entries exist (e.g. an open vendor ledger entry to apply
-/// to). Identity: vendor + vendor invoice No. (what the vendor's documents quote).
-/// Create: posted documents can't change, so an existing one is kept (Prepare starts from a clean company anyway).
-/// Kind-level DeleteAllOwned ("Posted Purchase Document"): every owned posted purchase document (invoices, credit
-/// memos, receipts, return shipments), including what owned purchase orders posted. Ledger entries stay.
-/// </summary>
 codeunit 133315 "PADev Posted Invoice Fixture" implements "PADev Controlled Fixture", "PADev Fixture Kind"
 {
     Access = Internal;
@@ -31,7 +23,6 @@ codeunit 133315 "PADev Posted Invoice Fixture" implements "PADev Controlled Fixt
         DescribeLbl: Label 'Posted invoice %1 of %2', Comment = '%1 = vendor invoice no., %2 = vendor fixture description', Locked = true;
 
     #region Configuration
-    /// <summary>PostingDate: e.g. CalcDate('&lt;-1M&gt;', WorkDate()).</summary>
     procedure Init(Vendor: Codeunit "PADev Vendor Fixture"; NewVendorInvoiceNo: Code[35]; NewPostingDate: Date): Codeunit "PADev Posted Invoice Fixture"
     begin
         VendorFixture := Vendor;

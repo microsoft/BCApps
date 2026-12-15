@@ -5,10 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// The catalog of scenarios (one expected behavior each, see interface "PADev Scenario"). Value name = scenario folder
-/// next to this file (without spaces) = PDF module in tools/dev-scenarios-pdf-gen (snake case).
-/// </summary>
 enum 133300 "PADev Scenario" implements "PADev Scenario"
 {
     Access = Internal;

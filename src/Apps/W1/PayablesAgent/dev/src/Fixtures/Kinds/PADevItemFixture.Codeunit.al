@@ -7,10 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Inventory.Item;
 
-/// <summary>
-/// Identity: description (that's what the agent searches by). Create: upsert on the key; a new item gets its No. from
-/// the series, and the posting setup of an existing inventory item. Kind-level DeleteAllOwned: delete every owned item, without validation (its history stays behind).
-/// </summary>
 codeunit 133307 "PADev Item Fixture" implements "PADev Controlled Fixture", "PADev Fixture Kind"
 {
     Access = Internal;
@@ -69,7 +65,7 @@ codeunit 133307 "PADev Item Fixture" implements "PADev Controlled Fixture", "PAD
         Item.SetRange("PADev Fixture Key", GetKey());
         if not Item.FindFirst() then begin
             Item.Init();
-            Item.Insert(true); // No. from Inventory Setup
+            Item.Insert(true);
             CopyItemPostingSetup(Item);
         end;
         if not ItemUnitOfMeasure.Get(Item."No.", BaseUnitOfMeasure) then begin

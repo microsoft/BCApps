@@ -5,12 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// Invoice from an unknown vendor. The vendor is not a fixture: the one a run creates is a side effect, found by the name and VAT registration no. the document prints.
-/// What distinguishes its variants is the interface "PADev New Vendor Variant" (one codeunit per variant in Variants/, the enum of the
-/// same name lists them); this codeunit delegates what differs to the variant.
-/// PDFs: tools/dev-scenarios-pdf-gen/scenarios/invoice_new_vendor.py.
-/// </summary>
 codeunit 133350 "PADev Invoice New Vendor" implements "PADev Scenario"
 {
     Access = Internal;
@@ -59,7 +53,6 @@ codeunit 133350 "PADev Invoice New Vendor" implements "PADev Scenario"
             .AddSideEffect(NewVendor);
     end;
 
-    /// <summary>Variant code = enum value name.</summary>
     local procedure ForVariant(VariantCode: Code[20]): Interface "PADev New Vendor Variant"
     var
         Ordinal: Integer;

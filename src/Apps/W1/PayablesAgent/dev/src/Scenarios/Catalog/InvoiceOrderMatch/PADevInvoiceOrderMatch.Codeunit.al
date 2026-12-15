@@ -5,12 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// Invoice for a received order. A purchase order with a fixed No. (a document can quote it), received in full.
-/// What distinguishes its variants is the interface "PADev Order Match Variant" (one codeunit per variant in Variants/, the enum of the
-/// same name lists them); this codeunit delegates what differs to the variant.
-/// PDFs: tools/dev-scenarios-pdf-gen/scenarios/invoice_order_match.py.
-/// </summary>
 codeunit 133360 "PADev Invoice Order Match" implements "PADev Scenario"
 {
     Access = Internal;
@@ -69,7 +63,6 @@ codeunit 133360 "PADev Invoice Order Match" implements "PADev Scenario"
             .AddSideEffect(PurchaseDocuments.ForVendor(Vendor));
     end;
 
-    /// <summary>Variant code = enum value name.</summary>
     local procedure ForVariant(VariantCode: Code[20]): Interface "PADev Order Match Variant"
     var
         Ordinal: Integer;

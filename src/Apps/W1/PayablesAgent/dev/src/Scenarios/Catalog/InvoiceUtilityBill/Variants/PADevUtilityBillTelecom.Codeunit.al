@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>Skyline Telecom Ltd, October phone and broadband: six charges (line rental, plans, calls, roaming), order PADEV-PO-1002 with one line for the net total; utility layout.</summary>
 codeunit 133372 "PADev UtilityBill Telecom" implements "PADev Utility Bill Variant"
 {
     Access = Internal;
@@ -46,6 +45,6 @@ codeunit 133372 "PADev UtilityBill Telecom" implements "PADev Utility Bill Varia
 
     procedure GetPdfResourceName(): Text
     begin
-        exit('InvoiceUtilityBill.TELECOM.pdf'); // bill SKY-30418-1026: 6 telecom charges, net 326.52
+        exit('InvoiceUtilityBill.TELECOM.pdf');
     end;
 }

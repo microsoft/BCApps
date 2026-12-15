@@ -5,12 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// Utility bill for a one-line order. The order's single line is the bill's net total (the sum of the charges in invoice_utility_bill.py). A blanket order invoiced month by month is another scenario.
-/// What distinguishes its variants is the interface "PADev Utility Bill Variant" (one codeunit per variant in Variants/, the enum of the
-/// same name lists them); this codeunit delegates what differs to the variant.
-/// PDFs: tools/dev-scenarios-pdf-gen/scenarios/invoice_utility_bill.py.
-/// </summary>
 codeunit 133370 "PADev Invoice Utility Bill" implements "PADev Scenario"
 {
     Access = Internal;
@@ -66,7 +60,6 @@ codeunit 133370 "PADev Invoice Utility Bill" implements "PADev Scenario"
             .AddSideEffect(PurchaseDocuments.ForVendor(Vendor));
     end;
 
-    /// <summary>Variant code = enum value name.</summary>
     local procedure ForVariant(VariantCode: Code[20]): Interface "PADev Utility Bill Variant"
     var
         Ordinal: Integer;

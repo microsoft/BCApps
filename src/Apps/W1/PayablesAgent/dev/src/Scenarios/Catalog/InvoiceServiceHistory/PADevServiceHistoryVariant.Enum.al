@@ -5,11 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// The variants of "Invoice for services billed before", in order (the first is the default). Value name = variant code.
-/// Adding a variant: a codeunit in Variants/ implementing only what differs, a value here, and its document in
-/// tools/dev-scenarios-pdf-gen/scenarios/invoice_service_history.py.
-/// </summary>
 enum 133340 "PADev Service History Variant" implements "PADev Service History Variant"
 {
     Access = Internal;

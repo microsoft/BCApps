@@ -5,10 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// Every variant of every scenario (or of one, from page "PADev Scenario Worksheet"). Open one in detail (page "PADev Scenario Card"), prepare it, run it
-/// (prepare + launch the Payables Agent), view its PDF.
-/// </summary>
 page 133300 "PADev Scenarios"
 {
     Caption = 'Payables Agent Development Scenarios';
@@ -109,6 +105,19 @@ page 133300 "PADev Scenarios"
                     ScenarioActions.Run(Rec);
                 end;
             }
+            action(Runs)
+            {
+                Caption = 'Runs';
+                Image = History;
+                ToolTip = 'Shows the run history of the selected variant.';
+
+                trigger OnAction()
+                var
+                    ScenarioActions: Codeunit "PADev Scenario Actions";
+                begin
+                    ScenarioActions.ShowRuns(Rec);
+                end;
+            }
             action(ViewPdf)
             {
                 Caption = 'View PDF';
@@ -129,6 +138,7 @@ page 133300 "PADev Scenarios"
             actionref(Prepare_Promoted; Prepare) { }
             actionref(Run_Promoted; Run) { }
             actionref(ViewPdf_Promoted; ViewPdf) { }
+            actionref(Runs_Promoted; Runs) { }
         }
     }
 
@@ -149,7 +159,6 @@ page 133300 "PADev Scenarios"
         ScenarioFilter: Enum "PADev Scenario";
         HasScenarioFilter: Boolean;
 
-    /// <summary>Show only the variants of one scenario (e.g. from page "PADev Scenario Worksheet").</summary>
     internal procedure SetScenarioFilter(NewScenarioFilter: Enum "PADev Scenario")
     begin
         ScenarioFilter := NewScenarioFilter;

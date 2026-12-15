@@ -9,12 +9,6 @@ using Microsoft.CRM.BusinessRelation;
 using Microsoft.CRM.Contact;
 using Microsoft.Purchases.Vendor;
 
-/// <summary>
-/// A vendor a run creates (the tools don't own it): found by the name or the VAT registration no. its documents print,
-/// so a vendor created with a slightly different name is still found. Deleted with its purchase documents (first) and
-/// contacts, and company contacts with that name or VAT registration no. that no business relation uses.
-/// Only for vendors that don't exist in the company otherwise: everything with that name or VAT no. is deleted.
-/// </summary>
 codeunit 133317 "PADev New Vendor Side Effect" implements "PADev Run Side Effect"
 {
     Access = Internal;

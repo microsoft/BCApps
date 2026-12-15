@@ -7,7 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Utilities;
 
-/// <summary>The composition of a variant: its controlled fixtures and run side effects, with the state of the company now.</summary>
 page 133302 "PADev Scenario Components"
 {
     Caption = 'Composition';

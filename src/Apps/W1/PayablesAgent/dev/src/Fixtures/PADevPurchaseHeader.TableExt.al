@@ -7,9 +7,6 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using Microsoft.Purchases.Document;
 
-/// <summary>
-/// Marks the purchase documents the development tools own (controlled fixtures, e.g. a purchase order). Posting copies the field to the posted documents (same field number there). Empty = not owned. See "PADev Fixture Key".
-/// </summary>
 tableextension 133303 "PADev Purchase Header" extends "Purchase Header"
 {
     fields

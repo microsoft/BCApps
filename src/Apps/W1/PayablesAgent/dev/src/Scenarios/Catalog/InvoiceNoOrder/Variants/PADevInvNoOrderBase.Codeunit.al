@@ -5,7 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>BASE: everything is the interface's default.</summary>
 codeunit 133331 "PADev InvNoOrder Base" implements "PADev Invoice No Order Variant"
 {
     Access = Internal;

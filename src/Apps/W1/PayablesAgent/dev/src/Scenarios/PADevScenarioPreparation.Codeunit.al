@@ -5,11 +5,6 @@
 
 namespace Microsoft.Agent.PayablesAgent;
 
-/// <summary>
-/// The default behavior of "PADev Scenario" (its Prepare body calls this) and the variants: the only way to get a
-/// "PADev Scenario Variant" from a scenario (GetVariant, GetDefaultVariant, GetVariants, GetAllVariants).
-/// A scenario that overrides Prepare calls PrepareDeclared(this, VariantCode) and adds its own steps.
-/// </summary>
 codeunit 133301 "PADev Scenario Preparation"
 {
     Access = Internal;
@@ -19,7 +14,6 @@ codeunit 133301 "PADev Scenario Preparation"
         NoVariantsErr: Label 'Scenario %1 declares no variants: Variant.Add(...) in GetVariants.', Comment = '%1 = scenario description', Locked = true;
         BlankVariantCodeErr: Label 'Scenario %1 declares a variant without code.', Comment = '%1 = scenario description', Locked = true;
 
-    /// <summary>Clean the company of everything the tools own, then create this variant's fixtures.</summary>
     procedure PrepareDeclared(Scenario: Interface "PADev Scenario"; VariantCode: Code[20])
     var
         Declarations: Codeunit "PADev Scenario Declarations";
@@ -29,11 +23,6 @@ codeunit 133301 "PADev Scenario Preparation"
         Declarations.CreateFixtures();
     end;
 
-    /// <summary>
-    /// Removes everything the tools own: first what runs left (the run side effects of every variant of every
-    /// scenario; they are found through the fixtures, so they go first), then every owned record of every fixture
-    /// kind, dependents first.
-    /// </summary>
     procedure CleanCompany()
     var
         AllDeclarations: Codeunit "PADev Scenario Declarations";
@@ -50,7 +39,6 @@ codeunit 133301 "PADev Scenario Preparation"
         end;
     end;
 
-    /// <summary>Every variant of every scenario declares into the same declarations (only their side effects are used).</summary>
     local procedure DeclareAllVariants(var AllDeclarations: Codeunit "PADev Scenario Declarations")
     var
         TempVariant: Record "PADev Scenario Variant" temporary;
@@ -64,7 +52,6 @@ codeunit 133301 "PADev Scenario Preparation"
             until TempVariant.Next() = 0;
     end;
 
-    /// <summary>The variants of one scenario, in order, with the cross-scenario fields filled. Adds to TempVariant (the parameter).</summary>
     procedure GetVariants(Scenario: Enum "PADev Scenario"; var TempVariant: Record "PADev Scenario Variant" temporary)
     var
         TempDeclared: Record "PADev Scenario Variant" temporary;
@@ -94,7 +81,6 @@ codeunit 133301 "PADev Scenario Preparation"
         TempVariant.SetCurrentKey(Scenario, "Sequence No.");
     end;
 
-    /// <summary>The variant (Scenario, VariantCode), with every field filled. Errors if the scenario has no such variant.</summary>
     procedure GetVariant(Scenario: Enum "PADev Scenario"; VariantCode: Code[20]; var ScenarioVariant: Record "PADev Scenario Variant" temporary)
     var
         TempVariant: Record "PADev Scenario Variant" temporary;
@@ -105,7 +91,6 @@ codeunit 133301 "PADev Scenario Preparation"
         ScenarioVariant := TempVariant;
     end;
 
-    /// <summary>The first variant of the scenario, with every field filled.</summary>
     procedure GetDefaultVariant(Scenario: Enum "PADev Scenario"; var ScenarioVariant: Record "PADev Scenario Variant" temporary)
     var
         TempVariant: Record "PADev Scenario Variant" temporary;
@@ -115,7 +100,6 @@ codeunit 133301 "PADev Scenario Preparation"
         ScenarioVariant := TempVariant;
     end;
 
-    /// <summary>Checks the variants as GetVariants declared them: at least one, none without code (codes are unique by key).</summary>
     procedure CheckVariants(var TempVariant: Record "PADev Scenario Variant" temporary; ScenarioDescription: Text)
     begin
         TempVariant.Reset();
