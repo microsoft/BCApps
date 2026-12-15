@@ -5,7 +5,6 @@ using Microsoft.Bank.Payment;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.HumanResources.Employee;
 using Microsoft.HumanResources.Payables;
-using Microsoft.Purchases.Vendor;
 
 codeunit 134248 "ERM Employee Bank Account"
 {
