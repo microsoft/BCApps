@@ -22,6 +22,8 @@
 
 Set-StrictMode -Version 2.0
 
+Import-Module (Join-Path $PSScriptRoot '..\EnlistmentHelperFunctions.psm1') -DisableNameChecking
+
 <#
 .Synopsis
     Resolves the tolerance branch for the current build context.
@@ -640,8 +642,10 @@ function Receive-UnstableTestsArtifact {
 
     try {
         Write-Host "Looking up unstable tests artifact '$artifactName' ..."
-        $response = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/actions/artifacts?name=$([uri]::EscapeDataString($artifactName))&per_page=1" `
-            -Headers $headers -ErrorAction Stop
+        $response = Invoke-CommandWithRetry -ScriptBlock {
+            Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/actions/artifacts?name=$([uri]::EscapeDataString($artifactName))&per_page=1" `
+                -Headers $headers -ErrorAction Stop
+        }
 
         if ($response.total_count -eq 0 -or $response.artifacts.Count -eq 0) {
             Write-Host "No unstable tests artifact found for branch '$Branch'."
@@ -661,9 +665,11 @@ function Receive-UnstableTestsArtifact {
         }
 
         $zipPath = Join-Path -Path $OutputDirectory -ChildPath 'unstable-tests.zip'
-        Invoke-WebRequest -Uri "https://api.github.com/repos/$repo/actions/artifacts/$($artifact.id)/zip" `
-            -Headers $headers `
-            -OutFile $zipPath -ErrorAction Stop
+        Invoke-CommandWithRetry -ScriptBlock {
+            Invoke-WebRequest -Uri "https://api.github.com/repos/$repo/actions/artifacts/$($artifact.id)/zip" `
+                -Headers $headers `
+                -OutFile $zipPath -ErrorAction Stop
+        } | Out-Null
 
         Expand-Archive -Path $zipPath -DestinationPath $OutputDirectory -Force -ErrorAction Stop
         Remove-Item -Path $zipPath -Force -ErrorAction SilentlyContinue
