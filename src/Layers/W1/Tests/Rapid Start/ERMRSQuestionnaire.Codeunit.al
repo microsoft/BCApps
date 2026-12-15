@@ -101,24 +101,26 @@ codeunit 136600 "ERM RS Questionnaire"
         SecondByte: Byte;
         FilePath: Text;
     begin
-        // [SCENARIO] Questionnaire Setup can be exported to XML.
+        // [FEATURE] [XML]
+        // [SCENARIO] A questionnaire exported to a UTF-16 file preserves its Unicode description.
 
-        // [GIVEN] Create new Config. Questionnaire, Question Area, update Questions and input Comments.
+        // [GIVEN] A questionnaire with questions, comments and a description containing a supplementary character.
         SetupQuestionnaireTestScenarioWithComments(ConfigQuestionnaire, ConfigQuestionArea, FindTable());
         ConfigQuestionnaire.Description := UnicodeDescription();
 
-        // [WHEN] Export Questionnaire to XML.
+        // [WHEN] Export the questionnaire to an XML file.
         QuestionnaireManagement.SetCalledFromCode();
         FilePath := FileMgt.ServerTempFileName('xml');
         QuestionnaireManagement.ExportQuestionnaireAsXML(FilePath, ConfigQuestionnaire);
 
-        // [THEN] A standard XML reader can read the UTF-16 file without the questionnaire importer's encoding fallback.
+        // [THEN] The file starts with a UTF-16LE byte order mark.
         FileMgt.BLOBImportFromServerFile(TempBlob, FilePath);
         Erase(FilePath);
         TempBlob.CreateInStream(XMLInStream);
         XMLInStream.Read(FirstByte);
         XMLInStream.Read(SecondByte);
         Assert.IsTrue((FirstByte = 255) and (SecondByte = 254), UTF16BOMErr);
+        // [THEN] An XML reader recovers the original description without using the questionnaire importer.
         TempBlob.CreateInStream(XMLInStream);
         XmlDocument.ReadFrom(XMLInStream, QuestionnaireXML);
         Assert.AreEqual(ConfigQuestionnaire.Description, GetXMLNodeText(QuestionnaireXML, 'Description'), ConfigQuestionnaire.FieldCaption(Description));
@@ -132,14 +134,18 @@ codeunit 136600 "ERM RS Questionnaire"
         ConfigQuestionnaire: Record "Config. Questionnaire";
         QuestionnaireXML: DotNet XmlDocument;
     begin
-        // [SCENARIO] The legacy overload loads the serialized bytes without losing non-ASCII characters.
+        // [FEATURE] [XML]
+        // [SCENARIO] Callers of the legacy XML export receive the full Unicode description.
         Initialize();
+        // [GIVEN] A questionnaire whose description contains a non-ASCII letter and a supplementary character.
         LibraryRapidStart.CreateQuestionnaire(ConfigQuestionnaire);
         ConfigQuestionnaire.Description := UnicodeDescription();
         QuestionnaireXML := QuestionnaireXML.XmlDocument();
 
+        // [WHEN] Generate the questionnaire in the caller's .NET XML document.
         QuestionnaireManagement.GenerateQuestionnaireXMLDocument(QuestionnaireXML, ConfigQuestionnaire);
 
+        // [THEN] The Description element contains both characters unchanged.
         Assert.AreEqual(ConfigQuestionnaire.Description, QuestionnaireXML.SelectSingleNode('/Questionnaire/Description').InnerText, ConfigQuestionnaire.FieldCaption(Description));
     end;
 #endif
@@ -482,7 +488,11 @@ codeunit 136600 "ERM RS Questionnaire"
     [Scope('OnPrem')]
     procedure XMLImport_UTF8FileDeclaringUTF16_Ok()
     begin
-        // [SCENARIO] A questionnaire file saved as UTF-8 without a byte order mark is imported even though its XML declaration says UTF-16.
+        // [FEATURE] [XML]
+        // [SCENARIO] Import defaults to UTF-8 when an editor saves the file without a byte order mark.
+        // [GIVEN] A UTF-8 questionnaire file without a BOM still declares UTF-16.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
         VerifyQuestionnaireFileImport(0);
     end;
 
@@ -490,6 +500,11 @@ codeunit 136600 "ERM RS Questionnaire"
     [Scope('OnPrem')]
     procedure XMLImport_UTF8WithBOMFile_Ok()
     begin
+        // [FEATURE] [XML]
+        // [SCENARIO] A UTF-8 byte order mark takes precedence over a stale XML declaration.
+        // [GIVEN] A questionnaire file starts with EF BB BF but declares UTF-16.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
         VerifyQuestionnaireFileImport(65001);
     end;
 
@@ -497,6 +512,11 @@ codeunit 136600 "ERM RS Questionnaire"
     [Scope('OnPrem')]
     procedure XMLImport_UTF16LittleEndianFile_Ok()
     begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Import preserves Unicode text in the questionnaire's standard export encoding.
+        // [GIVEN] A UTF-16 little-endian questionnaire file starts with FF FE.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
         VerifyQuestionnaireFileImport(1200);
     end;
 
@@ -504,6 +524,11 @@ codeunit 136600 "ERM RS Questionnaire"
     [Scope('OnPrem')]
     procedure XMLImport_UTF16BigEndianFile_Ok()
     begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Import respects the byte order of a big-endian UTF-16 questionnaire.
+        // [GIVEN] A UTF-16 big-endian questionnaire file starts with FE FF.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
         VerifyQuestionnaireFileImport(1201);
     end;
 
@@ -511,6 +536,11 @@ codeunit 136600 "ERM RS Questionnaire"
     [Scope('OnPrem')]
     procedure XMLImport_UTF32LittleEndianFile_Ok()
     begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Import distinguishes a UTF-32 little-endian byte order mark from its UTF-16 prefix.
+        // [GIVEN] A questionnaire file starts with FF FE 00 00 but declares UTF-16.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
         VerifyQuestionnaireFileImport(12000);
     end;
 
@@ -518,6 +548,11 @@ codeunit 136600 "ERM RS Questionnaire"
     [Scope('OnPrem')]
     procedure XMLImport_UTF32BigEndianFile_Ok()
     begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Import recognizes big-endian UTF-32 instead of falling back to UTF-8.
+        // [GIVEN] A questionnaire file starts with 00 00 FE FF but declares UTF-16.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
         VerifyQuestionnaireFileImport(12001);
     end;
 
