@@ -504,7 +504,7 @@ report 11307 "VAT - Form"
 
     local procedure CreateDocument(var XMLDocOut: XmlDocument)
     var
-        DocumentTxt: Label '<?xml version="1.0" encoding="UTF-8"?><VATConsignment VATDeclarationsNbr="1" xmlns="%1" xmlns:common="http://www.minfin.fgov.be/InputCommon" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="%1 NewTVA-in_v0_9.xsd" />', Locked = true;
+        DocumentTxt: Label '<?xml version="1.0" encoding="UTF-8"?><VATConsignment VATDeclarationsNbr="1" xmlns="%1" xmlns:common="http://www.minfin.fgov.be/InputCommon" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="%1 NewTVA-in_v0_9.xsd" />', Locked = true, Comment = '%1 = VATConsignment namespace URI';
     begin
         DocNameSpace := 'http://www.minfin.fgov.be/VATConsignment';
         XmlDocument.ReadFrom(StrSubstNo(DocumentTxt, DocNameSpace), XMLDocOut);
