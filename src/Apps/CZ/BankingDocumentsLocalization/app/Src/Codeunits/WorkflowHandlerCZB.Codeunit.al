@@ -102,7 +102,6 @@ codeunit 31350 "Workflow Handler CZB"
     begin
         if Handled then
             exit;
-
         if RecRef.Number = Database::"Payment Order Header CZB" then begin
             RecRef.SetTable(PaymentOrderHeaderCZB);
             Codeunit.Run(Codeunit::"Issue Payment Order CZB", PaymentOrderHeaderCZB);
@@ -118,7 +117,6 @@ codeunit 31350 "Workflow Handler CZB"
     begin
         if Handled then
             exit;
-
         if RecRef.Number = Database::"Payment Order Header CZB" then begin
             RecRef.SetTable(PaymentOrderHeaderCZB);
             BankingApprovalsMgtCZB.ReopenPaymentOrder(PaymentOrderHeaderCZB);
@@ -228,6 +226,8 @@ codeunit 31350 "Workflow Handler CZB"
             BuildPaymentOrderHeaderTypeConditions(PaymentOrderHeaderCZB.Status::"Pending Approval"),
             RunWorkflowOnCancelPaymentOrderApprovalRequestCode(),
             WorkflowStepArgument, true);
+
+        ModifyPaymentOrderWorkflowSteps(Workflow);
     end;
 
     procedure BuildPaymentOrderHeaderTypeConditions(Status: Enum "Payment Order Head. Status CZB"): Text
@@ -239,6 +239,21 @@ codeunit 31350 "Workflow Handler CZB"
         exit(StrSubstNo(PaymentOrderHeaderTypeCondnTxt,
                 WorkflowSetup.Encode(PaymentOrderHeaderCZB.GetView(false)),
                 WorkflowSetup.Encode(PaymentOrderLineCZB.GetView(false))));
+    end;
+
+    local procedure ModifyPaymentOrderWorkflowSteps(Workflow: Record Workflow)
+    var
+        WorkflowStepRecord: Record "Workflow Step";
+        WorkflowResponseHandlingCZL: Codeunit "Workflow Response Handling CZL";
+    begin
+        WorkflowStepRecord.SetRange("Workflow Code", Workflow.Code);
+        WorkflowStepRecord.SetRange("Function Name", WorkflowResponseHandling.ReleaseDocumentCode());
+        WorkflowStepRecord.FindFirst();
+        WorkflowStepRecord.Delete(true);
+        WorkflowStepRecord.SetRange("Function Name", WorkflowResponseHandling.AllowRecordUsageCode());
+        WorkflowStepRecord.FindFirst();
+
+        WorkflowSetup.InsertResponseStep(Workflow, WorkflowResponseHandlingCZL.SetStatusToApprovedCode(), WorkflowStepRecord.ID);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Workflow Request Page Handling", 'OnAfterAssignEntitiesToWorkflowEvents', '', false, false)]

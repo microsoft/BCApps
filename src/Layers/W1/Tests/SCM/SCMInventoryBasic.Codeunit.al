@@ -685,14 +685,14 @@ codeunit 137280 "SCM Inventory Basic"
     end;
 
     [Test]
-    procedure TransferRoutesMatrixDirectPrecedence()
+    procedure TransferRoutesMatrixInTransitCodePrecedenceOverDirect()
     var
         TransferRoute: Record "Transfer Route";
         InTransitLocation: Record Location;
         TransferRoutesMatrix: TestPage "Transfer Routes Matrix";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 648938] Direct transfer takes precedence over a populated in-transit code.
+        // [SCENARIO 659448] A configured in-transit code takes precedence over Direct for a direct route.
         Initialize();
 
         // [GIVEN] A direct route from "L1" to "L2" also has in-transit location "I".
@@ -704,8 +704,8 @@ codeunit 137280 "SCM Inventory Basic"
           TransferRoutesMatrix, TransferRoute."Transfer-from Code", TransferRoute."Transfer-to Code",
           "Transfer Routes Show"::"In-Transit Code");
 
-        // [THEN] Direct transfer, rather than the in-transit code, is displayed.
-        TransferRoutesMatrix.Field1.AssertEquals(DirectTransferTxt);
+        // [THEN] The in-transit code "I", rather than Direct, is displayed.
+        Assert.AreEqual(Format(InTransitLocation.Code), TransferRoutesMatrix.Field1.Value(), 'Matrix cell of a direct route with an in-transit code');
         TransferRoutesMatrix.Close();
     end;
 

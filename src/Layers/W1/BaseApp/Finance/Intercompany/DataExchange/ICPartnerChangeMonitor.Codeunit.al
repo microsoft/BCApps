@@ -98,6 +98,13 @@ codeunit 489 "IC Partner Change Monitor"
         RegisterActivity(Rec, InsertICPartnerContextTok, InsertICPartnerDescriptionTxt, StrSubstNo(ICPartnerDetailsTxt, Rec.Code, Rec.SystemId));
     end;
 
+    [EventSubscriber(ObjectType::Table, Database::"IC Partner", 'OnAfterInsertEvent', '', false, false)]
+    local procedure EnableICPartnerCodeIndexesOnAfterInsertEvent(RunTrigger: Boolean; var Rec: Record "IC Partner")
+    begin
+        // A table event instead of the OnInsert trigger, so that inserts that skip table triggers (for example, configuration package imports) are also covered.
+        Rec.EnableICPartnerCodeIndexesIfFirstICPartner();
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"IC Partner", 'OnBeforeModifyEvent', '', false, false)]
     local procedure CheckPermissionsOnBeforeModifyEvent(RunTrigger: Boolean; var Rec: Record "IC Partner"; var xRec: Record "IC Partner")
     begin
