@@ -53,7 +53,7 @@ page 4404 "SOA Email Message"
                         {
                             ShowCaption = false;
                             Visible = FromGroupVisible;
-                            field(MessageFrom; SOAEmail."Sender Address")
+                            field(MessageFrom; GlobalFromAddress)
                             {
                                 Caption = 'From';
                                 ToolTip = 'Specifies the sender of the message.';
@@ -70,18 +70,6 @@ page 4404 "SOA Email Message"
                                 Caption = 'To';
                                 ToolTip = 'Specifies the recipient of the message.';
                                 Editable = false;
-                            }
-                        }
-                        group(CcGroup)
-                        {
-                            ShowCaption = false;
-
-                            field(MessageCc; GlobalCcRecipients)
-                            {
-                                Caption = 'Cc';
-                                ToolTip = 'Specifies the email CC recipients.';
-                                Editable = false;
-                                Importance = Additional;
                             }
                         }
                         group(UnknownContact)
@@ -147,6 +135,18 @@ page 4404 "SOA Email Message"
                                     Editable = false;
                                     Style = Attention;
                                 }
+                            }
+                        }
+                        group(CcGroup)
+                        {
+                            ShowCaption = false;
+
+                            field(MessageCc; GlobalCcRecipients)
+                            {
+                                Caption = 'Cc';
+                                ToolTip = 'Specifies the email CC recipients.';
+                                Editable = false;
+                                Importance = Additional;
                             }
                         }
                         group(AttachmentsGroup)
@@ -361,15 +361,14 @@ page 4404 "SOA Email Message"
         AttachmentsVisible := AttachmentCount > 0;
 
         if not GetSOAEmail(Rec) then
-            Clear(SOAEmail)
-        else begin
-            ReceivedDateTimeVisible := SOAEmail."Received DateTime" <> 0DT;
-            SentDateTimeVisible := SOAEmail."Sent DateTime" <> 0DT;
-        end;
+            Clear(SOAEmail);
+        ReceivedDateTimeVisible := SOAEmail."Received DateTime" <> 0DT;
+        SentDateTimeVisible := SOAEmail."Sent DateTime" <> 0DT;
 
         if Rec.Type = Rec.Type::Input then begin
             ToGroupVisible := false;
-            FromGroupVisible := (Rec.Type = Rec.Type::Input) and (SOAEmail."Sender Address" <> '');
+            GlobalFromAddress := GetContactEmail();
+            FromGroupVisible := GlobalFromAddress <> '';
             EmailAddress := Rec.From;
             exit;
         end;
@@ -395,6 +394,7 @@ page 4404 "SOA Email Message"
     var
         SOAFiltersImpl: Codeunit "SOA Filters Impl.";
         ContactCount: Integer;
+        HasAmbiguousContacts: Boolean;
     begin
         ContactVisible := false;
         ContactOverrideActive := false;
@@ -417,7 +417,11 @@ page 4404 "SOA Email Message"
         else
             SOAFiltersImpl.RecallMissingContactNotification();
 
-        if (Rec.Type = Rec.Type::Input) and (ContactCount >= 2) then
+        HasAmbiguousContacts := (Rec.Type = Rec.Type::Input) and (ContactCount >= 2);
+        if HasAmbiguousContacts and CustomerVisible then
+            HasAmbiguousContacts := not SOAFiltersImpl.ContactsResolveToCustomer(EmailAddress, GlobalCustomer."No.");
+
+        if HasAmbiguousContacts then
             SOAFiltersImpl.ShowDuplicateContactNotification(EmailAddress, ContactCount, Rec."Task ID", GetInputTaskMessageID())
         else
             SOAFiltersImpl.RecallDuplicateContactNotification();
@@ -510,6 +514,7 @@ page 4404 "SOA Email Message"
         CustomerVisible: Boolean;
         FromGroupVisible: Boolean;
         ToGroupVisible: Boolean;
+        GlobalFromAddress: Text;
         GlobalSendToAddress: Text;
         GlobalCcRecipients: Text;
         GlobalMessageText: Text;
