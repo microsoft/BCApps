@@ -256,10 +256,11 @@ report 11000004 Docket
                             CurrReport.Language := ReportLanguage;
 
                         FormatAddr.Employee(EmplAddr, Employee);
-                        YourBank := "No.";
-                        YourAccount := "Bank Account No.";
-                        YourIBAN := IBAN;
-                        YourSWIFTCode := "SWIFT Code";
+                        EmployeeBankAccount.Get(Employee."No.", "Payment History Line"."Bank Account Code");
+                        YourBank := EmployeeBankAccount.Name;
+                        YourAccount := EmployeeBankAccount."Bank Account No.";
+                        YourIBAN := EmployeeBankAccount.IBAN;
+                        YourSWIFTCode := EmployeeBankAccount."SWIFT Code";
                     end;
 
                     trigger OnPreDataItem()
@@ -830,6 +831,7 @@ report 11000004 Docket
         CompanyAddr: array[8] of Text[100];
         Cust: Record "Customer Bank Account";
         VendBank: Record "Vendor Bank Account";
+        EmployeeBankAccount: Record "Employee Bank Account";
         YourBank: Text[100];
         YourAccount: Text[30];
         YourIBAN: Code[50];
