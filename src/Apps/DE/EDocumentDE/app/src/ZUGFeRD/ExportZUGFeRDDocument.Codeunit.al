@@ -12,6 +12,7 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
+using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.Reporting;
@@ -25,6 +26,7 @@ using Microsoft.Service.History;
 using System.IO;
 using System.Reflection;
 using System.Telemetry;
+using System.Text;
 using System.Utilities;
 
 codeunit 13917 "Export ZUGFeRD Document"
@@ -51,6 +53,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         StartEventNameTok: Label 'E-document ZUGFeRD export started', Locked = true;
         EndEventNameTok: Label 'E-document ZUGFeRD export completed', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
+        AdditionalDocumentTypeCodeTok: Label '916', Locked = true;
         XmlNamespaceRSM: Text;
         XmlNamespaceRAM: Text;
         XmlNamespaceUDT: Text;
@@ -573,14 +576,13 @@ codeunit 13917 "Export ZUGFeRD Document"
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
-        TempBodyReportSelections: Record "Report Selections" temporary;
-        ReportSelections: Record "Report Selections";
         DataTypeManagement: Codeunit "Data Type Management";
         HeaderRecordRef: RecordRef;
         HeaderTradeAgreementElement, SellerTradePartyElement, BuyerTradePartyElement, SpecifiedTaxRegistrationElement, IDElement : XmlElement;
         SellerOrderReferencedDocumentElement, BuyerOrderReferencedDocumentElement : XmlElement;
         PostalTradeAddressElement, ContactElement, BuyerLegalOrganizationElement : XmlElement;
         SellerIDAttr, BuyerIDAttr : XmlAttribute;
+        DocumentNo: Code[20];
         CustomerNo: Code[20];
         CustomerGLN: Code[13];
         CustomerName: Text[100];
@@ -595,6 +597,9 @@ codeunit 13917 "Export ZUGFeRD Document"
         YourReference: Text[35];
         Contact: Text[100];
         CustomerEmail: Text[250];
+        BuyerEndpointID: Text;
+        BuyerEndpointSchemeID: Text;
+        HasBuyerEndpoint: Boolean;
         PhoneNumber: Text[30];
         OrderNo: Code[20];
         ExternalDocumentNo: Code[35];
@@ -614,6 +619,7 @@ codeunit 13917 "Export ZUGFeRD Document"
             Database::"Sales Invoice Header":
                 begin
                     HeaderRecordRef.SetTable(SalesInvoiceHeader);
+                    DocumentNo := SalesInvoiceHeader."No.";
                     CustomerNo := SalesInvoiceHeader."Bill-to Customer No.";
                     CustomerName := SalesInvoiceHeader."Bill-to Name";
                     Address := SalesInvoiceHeader."Bill-to Address";
@@ -625,8 +631,6 @@ codeunit 13917 "Export ZUGFeRD Document"
                     VATRegistrationNo := SalesInvoiceHeader."VAT Registration No.";
                     YourReference := SalesInvoiceHeader."Your Reference";
                     Contact := SalesInvoiceHeader."Sell-to Contact";
-                    ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Invoice", CustomerNo, TempBodyReportSelections);
-                    CustomerEmail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Invoice".AsInteger(), RecordVariant, CustomerNo, TempBodyReportSelections);
                     PhoneNumber := SalesInvoiceHeader."Sell-to Phone No.";
                     OrderNo := SalesInvoiceHeader."Order No.";
                     ExternalDocumentNo := SalesInvoiceHeader."External Document No.";
@@ -636,6 +640,7 @@ codeunit 13917 "Export ZUGFeRD Document"
             Database::"Sales Cr.Memo Header":
                 begin
                     HeaderRecordRef.SetTable(SalesCrMemoHeader);
+                    DocumentNo := SalesCrMemoHeader."No.";
                     CustomerNo := SalesCrMemoHeader."Bill-to Customer No.";
                     CustomerName := SalesCrMemoHeader."Bill-to Name";
                     Address := SalesCrMemoHeader."Bill-to Address";
@@ -647,8 +652,6 @@ codeunit 13917 "Export ZUGFeRD Document"
                     VATRegistrationNo := SalesCrMemoHeader."VAT Registration No.";
                     YourReference := SalesCrMemoHeader."Your Reference";
                     Contact := SalesCrMemoHeader."Sell-to Contact";
-                    ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Cr.Memo", CustomerNo, TempBodyReportSelections);
-                    CustomerEmail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Cr.Memo".AsInteger(), RecordVariant, CustomerNo, TempBodyReportSelections);
                     PhoneNumber := SalesCrMemoHeader."Sell-to Phone No.";
                     OrderNo := SalesCrMemoHeader."Return Order No.";
                     ExternalDocumentNo := SalesCrMemoHeader."External Document No.";
@@ -736,6 +739,9 @@ codeunit 13917 "Export ZUGFeRD Document"
             BuyerTradePartyElement.Add(BuyerLegalOrganizationElement);
         end;
 
+        // Buyer e-mail (BT-58) and buyer electronic address (BT-49), resolved once for the source document
+        HasBuyerEndpoint := EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(RecordVariant), EDocumentService, CustomerEmail, BuyerEndpointID, BuyerEndpointSchemeID);
+
         // Buyer Contact
         InsertBuyerContact(BuyerTradePartyElement, Contact, PhoneNumber, CustomerEmail);
 
@@ -749,10 +755,10 @@ codeunit 13917 "Export ZUGFeRD Document"
         PostalTradeAddressElement.Add(XmlElement.Create('CountryID', XmlNamespaceRAM, GetCountryISOCode(GetCountryRegionCode(BillToCountryCode))));
         BuyerTradePartyElement.Add(PostalTradeAddressElement);
 
-        // Buyer E-Mail
-        if CustomerEmail <> '' then
+        // Buyer electronic address (BT-49)
+        if HasBuyerEndpoint then
             BuyerTradePartyElement.Add(XmlElement.Create('URIUniversalCommunication', XmlNamespaceRAM,
-                XmlElement.Create('URIID', XmlNamespaceRAM, XmlAttribute.Create('schemeID', 'EM'), CustomerEmail)));
+                XmlElement.Create('URIID', XmlNamespaceRAM, XmlAttribute.Create('schemeID', BuyerEndpointSchemeID), BuyerEndpointID)));
 
         if VATRegistrationNo <> '' then begin
             BuyerIDAttr := XmlAttribute.Create('schemeID', 'VA');
@@ -777,7 +783,81 @@ codeunit 13917 "Export ZUGFeRD Document"
         end;
 
         OnAfterInsertApplicableHeaderTradeAgreement(HeaderTradeAgreementElement, HeaderRecordRef);
+
+        // The attachments are added after the event and placed at their schema position, so references that subscribers append
+        // (such as ContractReferencedDocument, which must precede them) keep a valid element order.
+        // The posted service documents are exported through their sales counterparts, so the attachments are read from the source document.
+        // The passed header is only used when InsertSupplyChainTradeTransaction is called directly, without CreateXML.
+        if SourceDocumentRecordRef.Number() <> 0 then
+            InsertAttachment(HeaderTradeAgreementElement, SourceDocumentRecordRef.Number(), DocumentNo)
+        else
+            InsertAttachment(HeaderTradeAgreementElement, HeaderRecordRef.Number(), DocumentNo);
+
         RootXMLNode.Add(HeaderTradeAgreementElement);
+    end;
+
+    local procedure InsertAttachment(var HeaderTradeAgreementElement: XmlElement; TableNo: Integer; DocumentNo: Code[20])
+    var
+        DocumentAttachment: Record "Document Attachment";
+        FollowingElement: XmlElement;
+        HasFollowingElement: Boolean;
+    begin
+        DocumentAttachment.SetRange("Table ID", TableNo);
+        DocumentAttachment.SetRange("No.", DocumentNo);
+        OnInsertAttachmentOnAfterSetFilters(TableNo, DocumentNo, DocumentAttachment);
+        if not DocumentAttachment.FindSet() then
+            exit;
+
+        HasFollowingElement := FindElementFollowingAttachments(HeaderTradeAgreementElement, FollowingElement);
+        repeat
+            AddAttachment(HeaderTradeAgreementElement, FollowingElement, HasFollowingElement, DocumentAttachment);
+        until DocumentAttachment.Next() = 0;
+    end;
+
+    local procedure FindElementFollowingAttachments(HeaderTradeAgreementElement: XmlElement; var FollowingElement: XmlElement): Boolean
+    var
+        ChildNode: XmlNode;
+    begin
+        // In the header trade agreement, only these elements follow AdditionalReferencedDocument in the schema sequence.
+        foreach ChildNode in HeaderTradeAgreementElement.GetChildElements() do
+            if ChildNode.AsXmlElement().LocalName() in ['BuyerAgentTradeParty', 'SpecifiedProcuringProject', 'UltimateCustomerOrderReferencedDocument'] then begin
+                FollowingElement := ChildNode.AsXmlElement();
+                exit(true);
+            end;
+        exit(false);
+    end;
+
+    local procedure AddAttachment(var HeaderTradeAgreementElement: XmlElement; FollowingElement: XmlElement; HasFollowingElement: Boolean; var DocumentAttachment: Record "Document Attachment")
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Base64Convert: Codeunit "Base64 Convert";
+        AdditionalReferencedDocumentElement: XmlElement;
+        OutStream: OutStream;
+        InStream: InStream;
+        MimeCode: Text;
+        FileName: Text;
+    begin
+        MimeCode := EDocumentDEHelper.GetAttachmentMimeCode(DocumentAttachment);
+        if not EDocumentDEHelper.IsSupportedAttachmentMimeCode(MimeCode) then
+            exit;
+
+        TempBlob.CreateOutStream(OutStream);
+        DocumentAttachment.ExportToStream(OutStream);
+        TempBlob.CreateInStream(InStream);
+
+        FileName := DocumentAttachment."File Name" + '.' + DocumentAttachment."File Extension";
+        AdditionalReferencedDocumentElement := XmlElement.Create('AdditionalReferencedDocument', XmlNamespaceRAM);
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('IssuerAssignedID', XmlNamespaceRAM, FileName));
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('TypeCode', XmlNamespaceRAM, AdditionalDocumentTypeCodeTok));
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('Name', XmlNamespaceRAM, DocumentAttachment."File Name"));
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('AttachmentBinaryObject', XmlNamespaceRAM,
+            XmlAttribute.Create('mimeCode', MimeCode),
+            XmlAttribute.Create('filename', FileName),
+            Base64Convert.ToBase64(InStream)));
+        if HasFollowingElement then
+            FollowingElement.AddBeforeSelf(AdditionalReferencedDocumentElement)
+        else
+            HeaderTradeAgreementElement.Add(AdditionalReferencedDocumentElement);
     end;
 
     local procedure InsertApplicableHeaderTradeDelivery(var RootXMLNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header")
@@ -1564,6 +1644,18 @@ codeunit 13917 "Export ZUGFeRD Document"
             TotalAmounts.Set(VATPercent, TotalAmounts.Get(VATPercent) + NewAmount);
     end;
 
+    /// <summary>
+    /// Returns the document the buyer e-mail and buyer electronic address are resolved for: the source document
+    /// of the export (for example the posted service invoice), so the report selection usage and the subscribers of
+    /// OnAfterGetBuyerElectronicAddress see the same document as in the check. Falls back to the given header.
+    /// </summary>
+    local procedure GetBuyerSourceDocument(DocumentHeader: Variant): Variant
+    begin
+        if SourceDocumentRecordRef.Number() <> 0 then
+            exit(SourceDocumentRecordRef);
+        exit(DocumentHeader);
+    end;
+
     local procedure GetBuyerReference(RecordVariant: Variant): Text
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -2311,6 +2403,17 @@ codeunit 13917 "Export ZUGFeRD Document"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterInsertApplicableHeaderTradeAgreement(var HeaderTradeAgreementElement: XmlElement; HeaderRecordRef: RecordRef)
+    begin
+    end;
+
+    /// <summary>
+    /// Allows subscribers to add additional filters on the Document Attachment record after the default filters are set.
+    /// </summary>
+    /// <param name="TableNo">The table ID being filtered.</param>
+    /// <param name="DocumentNo">The document number being filtered.</param>
+    /// <param name="DocumentAttachment">The Document Attachment record to filter.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertAttachmentOnAfterSetFilters(TableNo: Integer; DocumentNo: Code[20]; var DocumentAttachment: Record "Document Attachment")
     begin
     end;
 

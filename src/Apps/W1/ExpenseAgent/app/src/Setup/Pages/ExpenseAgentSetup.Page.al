@@ -86,10 +86,15 @@ page 6996 "Expense Agent Setup"
                 {
                     ApplicationArea = VAT;
                 }
+#if not CLEAN30
                 field("Expense Report Grouping"; Rec."Expense Report Grouping")
                 {
                     Visible = false;
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
                 }
+#endif
 #if not CLEAN29
                 field("Exp. Report Rounding Precision"; Rec."Exp. Report Rounding Precision")
                 {
@@ -362,6 +367,10 @@ page 6996 "Expense Agent Setup"
                             end;
                         end;
                     end;
+                }
+                field("Can Overwrite Interim Approver"; Rec."Can Overwrite Interim Approver")
+                {
+                    Enabled = Rec."Allow Interim Approvers";
                 }
             }
 #if not CLEAN29

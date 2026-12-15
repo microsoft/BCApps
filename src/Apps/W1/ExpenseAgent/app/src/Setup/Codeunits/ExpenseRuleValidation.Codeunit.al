@@ -399,6 +399,9 @@ codeunit 6902 "Expense Rule Validation"
         DuplicateExpense: Record Expense;
         ExpenseRuleViolation: Record "Expense Rule Violation";
     begin
+        if (Expense."Expense Ext. Doc. No." = '') and (Expense."Credit Card Feed No." <> 0) then
+            exit;
+
         DuplicateExpense.SetRange("Expense Ext. Doc. No.", Expense."Expense Ext. Doc. No.");
         DuplicateExpense.SetRange("Expense Date", Expense."Expense Date");
         DuplicateExpense.SetRange("Merchant Name", Expense."Merchant Name");
@@ -425,6 +428,9 @@ codeunit 6902 "Expense Rule Validation"
         ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
         DuplicateFound: Boolean;
     begin
+        if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (ExpenseReportLine."Credit Card Feed No." <> 0) then
+            exit;
+
         DuplicateFound := ExistDuplicateInExpenseReportLine(ExpenseReportLine);
         if not DuplicateFound then
             DuplicateFound := ExistDuplicateInPostedExpenseReportLine(ExpenseReportLine);
@@ -538,8 +544,8 @@ codeunit 6902 "Expense Rule Validation"
         TravelRequestNo: Code[20];
     begin
         PostedExpenseReportLine.SetRange("Expense Ext. Doc. No.", ExpenseReportLine."Expense Ext. Doc. No.");
-        if TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
-            PostedExpenseReportLine.SetRange("Expense Date", CalcDate(NegativeExpenseDateFormula, Today()), Today())
+        if (ExpenseReportLine."Expense Date" <> 0D) and TryGetNegativeExpenseDateFormula(NegativeExpenseDateFormula) then
+            PostedExpenseReportLine.SetRange("Expense Date", CalcDate(NegativeExpenseDateFormula, ExpenseReportLine."Expense Date"), ExpenseReportLine."Expense Date")
         else
             PostedExpenseReportLine.SetRange("Expense Date", ExpenseReportLine."Expense Date");
 
@@ -621,8 +627,9 @@ codeunit 6902 "Expense Rule Validation"
         end;
 
         ExpenseItemization.SetRange("Expense No.", Expense."No.");
-        if ExpenseItemization.IsEmpty() then
-            ExpenseRuleViolation.AddRuleViolation(Expense."No.", ItemizationRequiredErr);
+        if not EnforcedItemization then
+            if ExpenseItemization.IsEmpty() then
+                ExpenseRuleViolation.AddRuleViolation(Expense."No.", ItemizationRequiredErr);
 
         ValidateExpenseItemizationCurrency(Expense);
 
@@ -991,8 +998,9 @@ codeunit 6902 "Expense Rule Validation"
 
         ExpReportLineItemization.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
         ExpReportLineItemization.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
-        if ExpReportLineItemization.IsEmpty() then
-            ExpenseReportRuleViolation.AddRuleViolation(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.", ItemizationRequiredErr);
+        if not EnforcedItemization then
+            if ExpReportLineItemization.IsEmpty() then
+                ExpenseReportRuleViolation.AddRuleViolation(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.", ItemizationRequiredErr);
 
         ValidateExpenseReportItemizationCurrency(ExpenseReportLine);
 
