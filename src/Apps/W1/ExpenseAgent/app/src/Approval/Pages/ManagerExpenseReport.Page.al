@@ -120,7 +120,7 @@ page 6980 "Manager Expense Report"
                 field("Anti-Corruption Description"; Rec."Anti-corruption description")
                 {
                     ApplicationArea = Basic, Suite;
-                    ToolTip = 'Specifies details about the anti-corruption attestation for this report.';
+                    ToolTip = 'Specifies the statement explaining the anti-corruption attestation.';
                 }
             }
             group(Administration)
