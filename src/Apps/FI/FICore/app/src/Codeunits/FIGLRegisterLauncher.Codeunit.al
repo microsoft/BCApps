@@ -10,6 +10,8 @@ using Microsoft.Finance.Core;
 
 codeunit 13519 "FI G/L Register Launcher"
 {
+    Access = Internal;
+
     trigger OnRun()
 #if not CLEAN30
     var
