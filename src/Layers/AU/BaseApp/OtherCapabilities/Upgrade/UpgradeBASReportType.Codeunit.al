@@ -4,13 +4,13 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Upgrade;
 
+#if CLEAN30
 using Microsoft.Finance.VAT.Reporting;
 using Microsoft.Foundation.Attachment;
 using System.Environment;
 using System.Environment.Configuration;
 using System.Upgrade;
 
-#if CLEAN30
 codeunit 11699 "Upgrade BAS Report Type"
 {
     Subtype = Upgrade;
