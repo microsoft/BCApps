@@ -68,6 +68,7 @@ page 6996 "Expense Agent Setup"
                 }
                 field("Allow Prepayment-Cash Advance"; Rec."Allow Prepayment-Cash Advance")
                 {
+                    Visible = false;
                 }
                 field("Allow Grp. of Trans. in Report"; Rec."Allow Grp. of Trans. in Report")
                 {
