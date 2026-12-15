@@ -218,6 +218,74 @@ codeunit 132691 "Troubleshooting Session Pages"
 
     [Test]
     [Scope('OnPrem')]
+    procedure CardShowsSourcesUnderTheirAnswers()
+    var
+        SessionCard: Page "Troubleshooting Session Card";
+        ReportJson: Text;
+        Expected: TextBuilder;
+    begin
+        ReportJson :=
+            '{"history":[{"role":"assistant","text":"{\"schemaVersion\":1,\"answer\":\"Check the error.\",\"assessment\":{},' +
+            '\"contextSources\":[{\"tool\":\"support_QuerySessionTrail\",\"references\":[' +
+            '{\"eventType\":\"ErrorMessage\",\"capturedAtUtc\":\"2026-12-14T08:30:00Z\",\"sessionId\":\"42\"}]}]}"},' +
+            '{"role":"assistant","text":"{\"schemaVersion\":2,\"answer\":\"Follow the app guide.\",\"assessment\":{},' +
+            '\"contextSources\":[{\"tool\":\"support_GetAppTroubleshootingGuide\",\"references\":[' +
+            '{\"appId\":\"app-with-page\",\"helpPageUrl\":\"https://example.com/help?a=1&b=2\",\"packageId\":\"guide-package\"},' +
+            '{\"appId\":\"app-with-guide\",\"helpPageUrl\":null,\"packageId\":\"guide-only-package\"}]},' +
+            '{\"tool\":\"support_QuerySessionTrail\",\"references\":[' +
+            '{\"eventType\":\"UserAction\",\"capturedAtUtc\":\"2026-12-14T08:31:00Z\",\"sessionId\":\"42\",\"eventId\":\"trail-event\"},' +
+            '{\"eventType\":\"ErrorMessage\",\"capturedAtUtc\":\"2026-12-14T08:32:00Z\",\"sessionId\":\"42\",\"eventId\":null}]}]}"}]}';
+
+        Expected.AppendLine('Answer');
+        Expected.AppendLine('Check the error.');
+        Expected.AppendLine();
+        Expected.AppendLine('Sources used');
+        Expected.AppendLine('Session Trail: ErrorMessage at 2026-12-14T08:30:00Z (session 42)');
+        Expected.AppendLine();
+        Expected.AppendLine('Answer');
+        Expected.AppendLine('Follow the app guide.');
+        Expected.AppendLine();
+        Expected.AppendLine('Sources used');
+        Expected.AppendLine('App guidance: app-with-page');
+        Expected.AppendLine('  Help page: https://example.com/help?a=1&b=2');
+        Expected.AppendLine('  Guide package ID: guide-package');
+        Expected.AppendLine('App guidance: app-with-guide');
+        Expected.AppendLine('  Guide package ID: guide-only-package');
+        Expected.AppendLine('Session Trail: UserAction at 2026-12-14T08:31:00Z (session 42)');
+        Expected.AppendLine('  Event ID: trail-event');
+        Expected.AppendLine('Session Trail: ErrorMessage at 2026-12-14T08:32:00Z (session 42)');
+
+        if SessionCard.FormatConversation(ReportJson) <> Expected.ToText() then
+            Error('The card must show each answer with its own references, omitting unavailable details.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CardKeepsAnswerWithUnreadableSources()
+    var
+        SessionCard: Page "Troubleshooting Session Card";
+        ReportJson: Text;
+        Expected: TextBuilder;
+    begin
+        ReportJson :=
+            '{"history":[{"role":"assistant","text":"{\"schemaVersion\":2,\"answer\":\"Proceed with the fix.\",\"assessment\":{},' +
+            '\"contextSources\":[{\"tool\":\"support_GetAppTroubleshootingGuide\",\"references\":[' +
+            'null,{\"appId\":\"app-with-help\",\"helpPageUrl\":\"https://example.com/help\",\"packageId\":null}]}]}"}]}';
+
+        Expected.AppendLine('Answer');
+        Expected.AppendLine('Proceed with the fix.');
+        Expected.AppendLine();
+        Expected.AppendLine('Sources used');
+        Expected.AppendLine('App guidance: app-with-help');
+        Expected.AppendLine('  Help page: https://example.com/help');
+        Expected.AppendLine('Some source references could not be displayed. Download the report JSON to inspect them.');
+
+        if SessionCard.FormatConversation(ReportJson) <> Expected.ToText() then
+            Error('An unreadable reference must not hide the answer or readable references.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure CardExplainsUnreadableHistory()
     var
         SessionCard: Page "Troubleshooting Session Card";

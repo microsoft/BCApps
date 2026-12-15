@@ -70,7 +70,7 @@ page 7786 "Troubleshooting Session Card"
                 field(Details; DetailsText)
                 {
                     Caption = 'Conversation';
-                    ToolTip = 'Specifies the saved questions and answers in order, followed by any report limitations.';
+                    ToolTip = 'Specifies the saved questions, answers, and sources in order, followed by any report limitations.';
                     MultiLine = true;
                 }
             }
@@ -155,16 +155,18 @@ page 7786 "Troubleshooting Session Card"
                 Conversation.AppendLine();
             case Role of
                 'user':
-                    Conversation.AppendLine(QuestionLbl);
+                    begin
+                        Conversation.AppendLine(QuestionLbl);
+                        Conversation.AppendLine(MessageText);
+                    end;
                 'assistant':
                     begin
                         Conversation.AppendLine(AnswerLbl);
-                        MessageText := ReadAnswer(MessageText);
+                        AppendAnswer(MessageText, Conversation);
                     end;
                 else
                     exit(InvalidReportLbl);
             end;
-            Conversation.AppendLine(MessageText);
         end;
 
         if Conversation.Length() = 0 then
@@ -174,7 +176,7 @@ page 7786 "Troubleshooting Session Card"
         exit(Conversation.ToText());
     end;
 
-    local procedure ReadAnswer(MessageText: Text): Text
+    local procedure AppendAnswer(MessageText: Text; var Conversation: TextBuilder)
     var
         Response: JsonObject;
         Assessment: JsonToken;
@@ -187,9 +189,92 @@ page 7786 "Troubleshooting Session Card"
                Response.Get('assessment', Assessment) and Assessment.IsObject() and
                Response.Get('contextSources', Sources) and Sources.IsArray() and
                TryReadText(Response, 'answer', Answer)
-            then
-                exit(Answer);
-        exit(MessageText);
+            then begin
+                Conversation.AppendLine(Answer);
+                AppendSources(Sources.AsArray(), Conversation);
+                exit;
+            end;
+        Conversation.AppendLine(MessageText);
+    end;
+
+    local procedure AppendSources(Sources: JsonArray; var Conversation: TextBuilder)
+    var
+        Source: JsonToken;
+        SourceLines: TextBuilder;
+        HasUnreadableReferences: Boolean;
+    begin
+        foreach Source in Sources do
+            if not TryAppendSourceGroup(Source, SourceLines) then
+                HasUnreadableReferences := true;
+
+        if (SourceLines.Length() = 0) and not HasUnreadableReferences then
+            exit;
+
+        Conversation.AppendLine();
+        Conversation.AppendLine(SourcesUsedLbl);
+        Conversation.Append(SourceLines.ToText());
+        if HasUnreadableReferences then
+            Conversation.AppendLine(UnreadableSourcesLbl);
+    end;
+
+    local procedure TryAppendSourceGroup(Source: JsonToken; var SourceLines: TextBuilder): Boolean
+    var
+        SourceGroup: JsonObject;
+        References: JsonToken;
+        SourceReference: JsonToken;
+        Tool: Text;
+        AllReferencesDisplayed: Boolean;
+    begin
+        if not Source.IsObject() then
+            exit(false);
+        SourceGroup := Source.AsObject();
+        if not TryReadText(SourceGroup, 'tool', Tool) or not SourceGroup.Get('references', References) or not References.IsArray() then
+            exit(false);
+
+        AllReferencesDisplayed := true;
+        foreach SourceReference in References.AsArray() do
+            if not TryAppendReference(Tool, SourceReference, SourceLines) then
+                AllReferencesDisplayed := false;
+        exit(AllReferencesDisplayed);
+    end;
+
+    local procedure TryAppendReference(Tool: Text; SourceReference: JsonToken; var SourceLines: TextBuilder): Boolean
+    var
+        Entry: JsonObject;
+        EventType: Text;
+        CaptureTime: Text;
+        SessionId: Text;
+        AppId: Text;
+        Detail: Text;
+    begin
+        if not SourceReference.IsObject() then
+            exit(false);
+        Entry := SourceReference.AsObject();
+        case Tool of
+            'support_QuerySessionTrail':
+                begin
+                    if not TryReadText(Entry, 'eventType', EventType) or not TryReadText(Entry, 'capturedAtUtc', CaptureTime) or
+                       not TryReadText(Entry, 'sessionId', SessionId)
+                    then
+                        exit(false);
+                    SourceLines.AppendLine(StrSubstNo(SessionTrailSourceLbl, EventType, CaptureTime, SessionId));
+                    if TryReadText(Entry, 'eventId', Detail) and (Detail <> '') then
+                        SourceLines.AppendLine(StrSubstNo(EventIdLbl, Detail));
+                end;
+            'support_GetAppTroubleshootingGuide':
+                begin
+                    if not TryReadText(Entry, 'appId', AppId) then
+                        exit(false);
+                    SourceLines.AppendLine(StrSubstNo(AppGuidanceSourceLbl, AppId));
+                    if TryReadText(Entry, 'helpPageUrl', Detail) and (Detail <> '') then
+                        SourceLines.AppendLine(StrSubstNo(HelpPageLbl, Detail));
+                    if TryReadText(Entry, 'packageId', Detail) and (Detail <> '') then
+                        SourceLines.AppendLine(StrSubstNo(GuidePackageIdLbl, Detail));
+                end;
+            else
+                exit(false);
+        end;
+        exit(true);
     end;
 
     local procedure AppendLimitations(Report: JsonObject; var Conversation: TextBuilder)
@@ -231,10 +316,17 @@ page 7786 "Troubleshooting Session Card"
         HasReportDetails: Boolean;
         OwnerName: Text;
         AnswerLbl: Label 'Answer';
+        AppGuidanceSourceLbl: Label 'App guidance: %1', Comment = '%1 = App ID';
         EmptyHistoryLbl: Label 'This report has no saved conversation.';
+        EventIdLbl: Label '  Event ID: %1', Comment = '%1 = Session Trail event ID';
+        GuidePackageIdLbl: Label '  Guide package ID: %1', Comment = '%1 = App package ID';
+        HelpPageLbl: Label '  Help page: %1', Comment = '%1 = Help page URL';
         InvalidReportLbl: Label 'The saved conversation could not be displayed. Download the report JSON to inspect it.';
         LimitationsLbl: Label 'Report limitations';
         NoReportErr: Label 'No saved report is available to download.';
         QuestionLbl: Label 'Question';
         ReportFileNameLbl: Label 'Troubleshooting-report.json', Locked = true;
+        SessionTrailSourceLbl: Label 'Session Trail: %1 at %2 (session %3)', Comment = '%1 = Event type, %2 = UTC capture time, %3 = Session ID';
+        SourcesUsedLbl: Label 'Sources used';
+        UnreadableSourcesLbl: Label 'Some source references could not be displayed. Download the report JSON to inspect them.';
 }
