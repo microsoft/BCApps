@@ -766,7 +766,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
         TaxDeprBookCode: Code[10];
         ExpectedBookValue: Decimal;
         LastFALedgerEntryNo: BigInteger;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 617319] Reverse the depreciation+derogatory for the first depreciation of a fixed asset
@@ -3167,7 +3167,7 @@ codeunit 134149 "ERM Derogatory Depr. Posting"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"FA Jnl.-Post Line", 'OnBeforeGenJnlPostLine', '', false, false)]
-    local procedure MutateDescriptionBeforeGenJnlPostLine(var GenJournalLine: Record "Gen. Journal Line"; var FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry"; FAAmount: Decimal; VATAmount: Decimal; NextTransactionNo: Integer; NextGLEntryNo: BigInteger; GLRegisterNo: Integer; var IsHandled: Boolean)
+    local procedure MutateDescriptionBeforeGenJnlPostLine(var GenJournalLine: Record "Gen. Journal Line"; var FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry"; FAAmount: Decimal; VATAmount: Decimal; NextTransactionNo: BigInteger; NextGLEntryNo: BigInteger; GLRegisterNo: Integer; var IsHandled: Boolean)
     begin
         if GenJournalLine.Description <> GenJnlPostLineEventMarkerLbl then
             exit;

@@ -891,7 +891,7 @@ codeunit 134807 "RED Test Unit for Doc With Inv"
         LineAmtExcVAT: Decimal;
         LineAmt: Decimal;
         GLCount: Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         TransactionNo := GLCalcSum(DocNo, AccNo, PostingDate, PeriodDate, GLCount, GLSum, NonDeferralAmt);
         ValidateAccounts(DeferralCount, DeferralSum, GLCount, GLSum);
@@ -912,7 +912,7 @@ codeunit 134807 "RED Test Unit for Doc With Inv"
         LineAmtExcVAT: Decimal;
         LineAmt: Decimal;
         GLCount: Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         TransactionNo := GLCalcSum(DocNo, Line1AccNo, PostingDate, Line1PeriodDate, GLCount, GLSum, NonDeferralAmt);
         ValidateAccounts(Line1DeferralCount, 0, GLCount, GLSum);
@@ -928,7 +928,7 @@ codeunit 134807 "RED Test Unit for Doc With Inv"
         VerifyGLEntryAmount(TransactionNo, LineAmtExcVAT, LineAmt);
     end;
 
-    local procedure VerifyVAT(TransactionNo: Integer; LineAmtExcVAT: Decimal; LineAmt: Decimal)
+    local procedure VerifyVAT(TransactionNo: BigInteger; LineAmtExcVAT: Decimal; LineAmt: Decimal)
     var
         VATEntry: Record "VAT Entry";
     begin
@@ -939,7 +939,7 @@ codeunit 134807 "RED Test Unit for Doc With Inv"
         Assert.AreEqual(Abs(VATEntry.Amount), LineAmt, 'VAT Amount is not correct for the Discount');
     end;
 
-    local procedure VerifyGLEntryAmount(TransactionNo: Integer; ExpectedAmount: Decimal; ExpectedVATAmount: Decimal)
+    local procedure VerifyGLEntryAmount(TransactionNo: BigInteger; ExpectedAmount: Decimal; ExpectedVATAmount: Decimal)
     var
         GLEntry: Record "G/L Entry";
     begin

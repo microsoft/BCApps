@@ -228,7 +228,7 @@ report 28140 "Adjust Settlement Exch. Rates"
         VATEntry4: Record "VAT Entry";
 
     [Scope('OnPrem')]
-    procedure GetVatEntryPaymentTotal(VATEntryNo: Integer) TotalAmt: Decimal
+    procedure GetVatEntryPaymentTotal(VATEntryNo: BigInteger) TotalAmt: Decimal
     var
         VATEntryPay: Record "VAT Entry";
     begin
@@ -240,7 +240,7 @@ report 28140 "Adjust Settlement Exch. Rates"
     end;
 
     [Scope('OnPrem')]
-    procedure GetVatEntryBaseTotal(VATEntryNo: Integer) TotalAmt: Decimal
+    procedure GetVatEntryBaseTotal(VATEntryNo: BigInteger) TotalAmt: Decimal
     var
         VATEntryBase: Record "VAT Entry";
     begin
@@ -252,11 +252,11 @@ report 28140 "Adjust Settlement Exch. Rates"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertVATEntry(VATEntryNo: Integer; VATAmount: Decimal; VATBase: Decimal)
+    procedure InsertVATEntry(VATEntryNo: BigInteger; VATAmount: Decimal; VATBase: Decimal)
     var
         VATEntry2: Record "VAT Entry";
         VATEntry3: Record "VAT Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if (VATAmount = 0) and (VATBase = 0) then
             exit;

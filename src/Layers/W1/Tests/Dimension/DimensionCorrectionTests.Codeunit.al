@@ -1711,7 +1711,7 @@ codeunit 134371 "Dimension Correction Tests"
     local procedure GetGLEntryTransactionNo(): BigInteger
     var
         GLEntry: Record "G/L Entry";
-        GLEntryTransactionNo: Integer;
+        GLEntryTransactionNo: BigInteger;
     begin
         GLEntry.SetCurrentKey("Transaction No.");
         if GLEntry.FindLast() then

@@ -123,7 +123,7 @@ codeunit 134129 "ERM Reverse For Cust/Vendor"
         CustNo: Code[20];
         DocNo: Code[20];
         PmtDocNo: Code[20];
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // Setup: Set "Unrealized VAT", Create Customer, Create and Post Invoice, Create, Post, and Apply/Unapply Payment
         Initialize();
@@ -150,7 +150,7 @@ codeunit 134129 "ERM Reverse For Cust/Vendor"
         VendNo: Code[20];
         DocNo: Code[20];
         PmtDocNo: Code[20];
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // Setup: Set "Unrealized VAT", Create Vendor, Create and Post Invoice, Create, Post, and Apply/Unapply Payment
         Initialize();
@@ -177,7 +177,7 @@ codeunit 134129 "ERM Reverse For Cust/Vendor"
         CustNo: Code[20];
         DocNo: Code[20];
         PmtDocNo: Code[20];
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // [SCENARIO 360351] It is not allowed to reverse unapplied Sales Payment transaction with associated Payment Discount
         Initialize();
@@ -213,7 +213,7 @@ codeunit 134129 "ERM Reverse For Cust/Vendor"
         VendNo: Code[20];
         DocNo: Code[20];
         PmtDocNo: Code[20];
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // [SCENARIO 360351] It is not allowed to reverse unapplied Purchase Payment transaction with associated Payment Discount
         Initialize();

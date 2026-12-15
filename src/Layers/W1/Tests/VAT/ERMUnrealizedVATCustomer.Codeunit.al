@@ -2098,7 +2098,7 @@ codeunit 134025 "ERM Unrealized VAT Customer"
           UnrealizedVATAmount, GLEntry.Amount, LibraryERM.GetAmountRoundingPrecision(), GLEntry.FieldCaption(Amount));
     end;
 
-    local procedure VerifyUnrealizedVATEntryIsRealized(PmtDocumentNo: Code[20]; UnrealizedTransactionNo: Integer; RealizedTransactionNo: Integer)
+    local procedure VerifyUnrealizedVATEntryIsRealized(PmtDocumentNo: Code[20]; UnrealizedTransactionNo: BigInteger; RealizedTransactionNo: BigInteger)
     var
         VATEntry: Record "VAT Entry";
         UnrealVATEntry: Record "VAT Entry";

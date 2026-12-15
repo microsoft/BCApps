@@ -263,7 +263,7 @@ codeunit 134021 "ERM Unrealized VAT With FCY"
         PaymentDate: Date;
         PartialPaymentFactor: Integer;
         ExchangeRateSign: Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
 
@@ -308,7 +308,7 @@ codeunit 134021 "ERM Unrealized VAT With FCY"
         DocDate: Date;
         PartialPaymentFactor: Integer;
         ExchangeRateSign: Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
 
@@ -355,7 +355,7 @@ codeunit 134021 "ERM Unrealized VAT With FCY"
         PartialPaymentAmount: Decimal;
         PartialPaymentFactor: Integer;
         ExchangeRateSign: Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
 
@@ -579,7 +579,7 @@ codeunit 134021 "ERM Unrealized VAT With FCY"
         PaymentDate: Date;
         PartialPaymentFactor: Integer;
         ExchangeRateSign: Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
 
@@ -624,7 +624,7 @@ codeunit 134021 "ERM Unrealized VAT With FCY"
         DocDate: Date;
         PartialPaymentFactor: Integer;
         ExchangeRateSign: Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
 
@@ -672,7 +672,7 @@ codeunit 134021 "ERM Unrealized VAT With FCY"
         PartialPaymentAmount: Decimal;
         PartialPaymentFactor: Integer;
         ExchangeRateSign: Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         Initialize();
 
@@ -1105,21 +1105,21 @@ codeunit 134021 "ERM Unrealized VAT With FCY"
         LibraryERM.SetUnrealizedVAT(false);
     end;
 
-    local procedure VerifyEntriesPurch(ExpectedAmount: Decimal; VATPostingSetup: Record "VAT Posting Setup"; TransactionNo: Integer)
+    local procedure VerifyEntriesPurch(ExpectedAmount: Decimal; VATPostingSetup: Record "VAT Posting Setup"; TransactionNo: BigInteger)
     begin
         VerifyGLEntry(VATPostingSetup."Purch. VAT Unreal. Account", TransactionNo, ExpectedAmount);
         VerifyGLEntry(VATPostingSetup."Purchase VAT Account", TransactionNo, -ExpectedAmount);
         VerifyVATEntry(TransactionNo, -ExpectedAmount);
     end;
 
-    local procedure VerifyEntriesSales(ExpectedAmount: Decimal; VATPostingSetup: Record "VAT Posting Setup"; TransactionNo: Integer)
+    local procedure VerifyEntriesSales(ExpectedAmount: Decimal; VATPostingSetup: Record "VAT Posting Setup"; TransactionNo: BigInteger)
     begin
         VerifyGLEntry(VATPostingSetup."Sales VAT Unreal. Account", TransactionNo, ExpectedAmount);
         VerifyGLEntry(VATPostingSetup."Sales VAT Account", TransactionNo, -ExpectedAmount);
         VerifyVATEntry(TransactionNo, -ExpectedAmount);
     end;
 
-    local procedure VerifyGLEntry(GLAccountNo: Code[20]; TransactionNo: Integer; ExpectedAmount: Decimal)
+    local procedure VerifyGLEntry(GLAccountNo: Code[20]; TransactionNo: BigInteger; ExpectedAmount: Decimal)
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -1130,7 +1130,7 @@ codeunit 134021 "ERM Unrealized VAT With FCY"
         Assert.AreEqual(ExpectedAmount, GLEntry.Amount, StrSubstNo(AmountError, GLEntry.TableCaption(), GLEntry."Entry No."));
     end;
 
-    local procedure VerifyVATEntry(TransactionNo: Integer; ExpectedAmount: Decimal)
+    local procedure VerifyVATEntry(TransactionNo: BigInteger; ExpectedAmount: Decimal)
     var
         VATEntry: Record "VAT Entry";
     begin

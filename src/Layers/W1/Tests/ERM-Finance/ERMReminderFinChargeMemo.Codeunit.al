@@ -2280,8 +2280,8 @@ codeunit 134909 "ERM Reminder/Fin.Charge Memo"
     var
         SourceGLEntry: Record "G/L Entry";
         ReversedGLEntry: Record "G/L Entry";
-        FirstTransactionNo: Integer;
-        LastTransactionNo: Integer;
+        FirstTransactionNo: BigInteger;
+        LastTransactionNo: BigInteger;
     begin
         FirstTransactionNo := GetFirstTransactionNo(DocumentNo);
         LastTransactionNo := GetLastTransactionNo(CancelledDocumentNo);

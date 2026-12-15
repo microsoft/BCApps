@@ -266,7 +266,7 @@
         CurrencyCode: Code[10];
         DocumentNo: Code[20];
         LastTransactionNo: array[2] of Integer;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
         i: Integer;
         TotalAmount: Decimal;
         InvAmount: Decimal;

@@ -446,13 +446,13 @@ codeunit 442 "Sales-Post Prepayments"
              SalesPrepmtAmount, PrepmtAmountInclVAT, SalesHeader."Currency Code", SalesSetup."Invoice Rounding");
     end;
 
-   /// <summary>
+    /// <summary>
     /// Validates the sales order and prepayment settings before posting a prepayment document.
     /// </summary>
     /// <param name="SalesHeader">Specifies the sales header of the order to validate.</param>
     /// <param name="DocumentType">Specifies the prepayment document type (Invoice or Credit Memo) to validate for.</param>
     procedure CheckPrepmtDoc(SalesHeader: Record "Sales Header"; DocumentType: Option Invoice,"Credit Memo")
-   var
+    var
         Cust: Record Customer;
         GenJnlCheckLine: Codeunit "Gen. Jnl.-Check Line";
         CheckDimensions: Codeunit "Check Dimensions";
@@ -706,7 +706,7 @@ codeunit 442 "Sales-Post Prepayments"
                 end;
             until SalesLine.Next() = 0;
         UpdateDifferenceAmount(SalesHeader, TotalPrepmtInvLineBuffer, TempPrepmtInvLineBuf, HasInvoiceDiscount);
-        
+
         if SalesSetup."Invoice Rounding" then
             if InsertInvoiceRounding(
                  SalesHeader, PrepmtInvLineBuf2, TotalPrepmtInvLineBuffer, SalesLine."Line No.")
@@ -2224,7 +2224,7 @@ codeunit 442 "Sales-Post Prepayments"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertGST(SalesHeader: Record "Sales Header"; PrepmtInvBuf2: Record "Prepayment Inv. Line Buffer"; DocumentType: Option Invoice,"Credit Memo"; DocumentNo: Code[20]; VATEntryNo: Integer)
+    procedure InsertGST(SalesHeader: Record "Sales Header"; PrepmtInvBuf2: Record "Prepayment Inv. Line Buffer"; DocumentType: Option Invoice,"Credit Memo"; DocumentNo: Code[20]; VATEntryNo: BigInteger)
     var
         GSTSalesEntry: Record "GST Sales Entry";
         SalesCrmemoLine3: Record "Sales Cr.Memo Line";
@@ -2545,7 +2545,7 @@ codeunit 442 "Sales-Post Prepayments"
         PrepmtAmt: Decimal;
     begin
         ApplyFilter(SalesHeader, 2, SalesLine);
-	    SalesLine.SetLoadFields(Amount, "Prepayment %");
+        SalesLine.SetLoadFields(Amount, "Prepayment %");
         if SalesLine.FindSet() then
             repeat
                 PrepmtAmt += SalesLine.Amount * SalesLine."Prepayment %" / 100;

@@ -211,7 +211,7 @@
     var
         Customer: Record Customer;
         ReversalEntry: Record "Reversal Entry";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // Setup: Create Customer, Make document line and Post from General Journal and set "Privacy Blocked" := TRUE;
         TransactionNo := CommonReversalSetup(Customer, DocumentType, BlockedType, Amount);
@@ -230,7 +230,7 @@
     var
         Customer: Record Customer;
         ReversalEntry: Record "Reversal Entry";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // Setup: Create Customer, Make document line and Post from General Journal and Block the same Customer.
         TransactionNo := CommonReversalSetup(Customer, DocumentType, BlockedType, Amount);

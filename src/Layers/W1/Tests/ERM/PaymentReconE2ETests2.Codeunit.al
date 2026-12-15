@@ -2086,7 +2086,7 @@ codeunit 134266 "Payment Recon. E2E Tests 2"
         PmtReconciliationJournals.EditJournal.Invoke();
     end;
 
-    local procedure FilterPmtVATEntry(var VATEntry: Record "VAT Entry"; DocNo: Code[20]; TransactionNo: Integer)
+    local procedure FilterPmtVATEntry(var VATEntry: Record "VAT Entry"; DocNo: Code[20]; TransactionNo: BigInteger)
     begin
         VATEntry.SetRange("Document Type", VATEntry."Document Type"::Payment);
         VATEntry.SetRange("Document No.", DocNo);

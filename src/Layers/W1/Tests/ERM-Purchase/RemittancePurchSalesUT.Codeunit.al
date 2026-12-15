@@ -498,7 +498,7 @@ codeunit 133772 "Remittance Purch & Sales UT"
         LibraryVariableStorage.Enqueue(PrintVendLedgerDetails);
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; TransactionNo: Integer): BigInteger
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; TransactionNo: BigInteger): BigInteger
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin

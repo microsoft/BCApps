@@ -2371,9 +2371,9 @@ codeunit 134235 "Record Set UT"
     var
         GLEntry: Record "G/L Entry";
         ExpectedLastEntryNo: BigInteger;
-        ExpectedLastTransactionNo: Integer;
+        ExpectedLastTransactionNo: BigInteger;
         LastEntryNo: BigInteger;
-        LastTransactionNo: Integer;
+        LastTransactionNo: BigInteger;
     begin
         // [FEATURE] [Find Record Management]
         // [SCENARIO 333173] GLEntry.GetLastEntry() returns the last entry and last transaction numbers

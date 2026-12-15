@@ -178,7 +178,7 @@ codeunit 7057 "WHT Exp. Report Post Handler"
         TempGenJnlLine."Amount (LCY)" := TempGenJnlLine.Amount;
     end;
 
-    local procedure PostBufferedWHT(EmployeeGenJnlLine: Record "Gen. Journal Line"; NextTransactionNo: Integer; var NextTaxEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
+    local procedure PostBufferedWHT(EmployeeGenJnlLine: Record "Gen. Journal Line"; NextTransactionNo: BigInteger; var NextTaxEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
     var
         WHTExpReportBuffer: Record "WHT Exp. Report Buffer";
         WorkGenJnlLine: Record "Gen. Journal Line";
@@ -207,7 +207,7 @@ codeunit 7057 "WHT Exp. Report Post Handler"
         WHTExpReportBuffer.DeleteAll();
     end;
 
-    local procedure PostWHTSingle(GenJnlLine: Record "Gen. Journal Line"; WHTAmount: Decimal; WHTBaseAmount: Decimal; ThresholdBaseAmount: Decimal; NextTransactionNo: Integer; var NextTaxEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
+    local procedure PostWHTSingle(GenJnlLine: Record "Gen. Journal Line"; WHTAmount: Decimal; WHTBaseAmount: Decimal; ThresholdBaseAmount: Decimal; NextTransactionNo: BigInteger; var NextTaxEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
     var
         WHTPostingSetup: Record "Withholding Tax Posting Setup";
         GLEntry: Record "G/L Entry";
@@ -232,7 +232,7 @@ codeunit 7057 "WHT Exp. Report Post Handler"
             WHTEmployeeCalc.AccumulateBaseForPeriodThreshold(GenJnlLine, ThresholdBaseAmount);
     end;
 
-    local procedure PostWHTGroup(GenJnlLine: Record "Gen. Journal Line"; WHTGroupCode: Code[20]; WHTBaseAmount: Decimal; ThresholdBaseAmount: Decimal; NextTransactionNo: Integer; var NextTaxEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
+    local procedure PostWHTGroup(GenJnlLine: Record "Gen. Journal Line"; WHTGroupCode: Code[20]; WHTBaseAmount: Decimal; ThresholdBaseAmount: Decimal; NextTransactionNo: BigInteger; var NextTaxEntryNo: Integer; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line")
     var
         WHTGroupLine: Record "Withholding Tax Group Line";
         ComponentSetup: Record "Withholding Tax Posting Setup";
