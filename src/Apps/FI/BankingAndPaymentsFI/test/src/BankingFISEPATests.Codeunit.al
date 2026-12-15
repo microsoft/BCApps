@@ -12,6 +12,8 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using System.Utilities;
@@ -27,12 +29,16 @@ codeunit 148234 "Banking FI SEPA Tests"
         Assert: Codeunit Assert;
         LibraryBanking: Codeunit "Library - Banking FI";
         LibraryERM: Codeunit "Library - ERM";
+        LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryUtility: Codeunit "Library - Utility";
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
         Subscribers: Codeunit "Banking FI SEPA Tests";
         CapturedDownloadCount: Integer;
         NothingToSendErr: Label 'There is nothing to send.';
+        FileExportHasErrorsErr: Label 'The file export has one or more errors.';
+        MissingBankFieldErr: Label '%1 %2 must have a value in %3.', Comment = '%1 = table caption, %2 = bank account code, %3 = field caption';
 
     [Test]
     procedure Legacy02RequiresSEPABeneficiaryIBAN()
@@ -486,6 +492,132 @@ codeunit 148234 "Banking FI SEPA Tests"
         DisableFeature();
     end;
 
+    [Test]
+    [HandlerFunctions('StandardSuggestionRequestPage')]
+    procedure SEPAV3PaymentExported()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        JournalLine: Record "Gen. Journal Line";
+        PaymentExportData: Record "Payment Export Data";
+        SEPAFillExportBuffer: Codeunit "SEPA CT-Fill Export Buffer";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Standard SEPA export preserves the original fields and transfer state of suggested payment "P".
+        Initialize();
+
+        // [GIVEN] Invoice "I" is posted and the local suggestion creates SEPA payment "P".
+        CreateStandardSEPAInvoice(VendorLedgerEntry, true);
+        Commit();
+        SuggestStandardSEPAPayment(Payment, VendorLedgerEntry);
+        PrepareStandardSEPAJournal(JournalLine, VendorLedgerEntry);
+
+        // [WHEN] The standard SEPA codeunit fills the real export buffer.
+        SEPAFillExportBuffer.FillExportBuffer(JournalLine, PaymentExportData);
+
+        // [THEN] All original sender, recipient, document, amount, date and batch assertions hold.
+        VerifyStandardSEPAExport(Payment, PaymentExportData);
+        LibraryVariableStorage.AssertEmpty();
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardSuggestionRequestPage')]
+    procedure SEPAV3PaymentExportWithErrors()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        JournalLine: Record "Gen. Journal Line";
+        PaymentExportData: Record "Payment Export Data";
+        SEPAFillExportBuffer: Codeunit "SEPA CT-Fill Export Buffer";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Standard SEPA export records the original missing beneficiary IBAN error without transferring "P".
+        Initialize();
+
+        // [GIVEN] Invoice "I" is posted and suggested with a beneficiary bank lacking its IBAN.
+        CreateStandardSEPAInvoice(VendorLedgerEntry, false);
+        Commit();
+        SuggestStandardSEPAPayment(Payment, VendorLedgerEntry);
+        PrepareStandardSEPAJournal(JournalLine, VendorLedgerEntry);
+        Commit();
+
+        // [WHEN] The standard SEPA codeunit validates its export buffer.
+        asserterror SEPAFillExportBuffer.FillExportBuffer(JournalLine, PaymentExportData);
+
+        // [THEN] The original single IBAN error is stored and the execution date remains empty.
+        Assert.ExpectedError(FileExportHasErrorsErr);
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyStandardSEPAIBANError(Payment);
+        LibraryVariableStorage.AssertEmpty();
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardSuggestionRequestPage')]
+    procedure SEPAV3PaymentExportsLocalData()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The configured standard export facade validates replacement payment "P", not unrelated journal data.
+        Initialize();
+
+        // [GIVEN] Suggested payment "P" has no selected beneficiary bank and an unrelated journal line exists.
+        CreateStandardSEPAInvoice(VendorLedgerEntry, true);
+        CreateUnrelatedStandardSEPAJournal();
+        Commit();
+        SuggestStandardSEPAPayment(Payment, VendorLedgerEntry);
+        Payment."Vendor Account" := '';
+        Payment.Modify();
+        Payment.Get(Payment."No.");
+        BindSubscription(Subscribers);
+        Commit();
+
+        // [WHEN] The replacement table invokes the bank's actual configured export codeunit and XMLport.
+        asserterror Payment.ExportToFile();
+
+        // [THEN] The original file-export error is raised without transferring "P" or delivering XML.
+        Assert.ExpectedError(FileExportHasErrorsErr);
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyUnchangedPayment(Payment);
+        VerifyNoDownload();
+        LibraryVariableStorage.AssertEmpty();
+        UnbindSubscription(Subscribers);
+        LibrarySetupStorage.Restore();
+    end;
+
+    [Test]
+    [HandlerFunctions('StandardSuggestionRequestPage')]
+    procedure VerifyApplicationOnCreditTransferEntry()
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        JournalLine: Record "Gen. Journal Line";
+        PaymentExportData: Record "Payment Export Data";
+        SEPAFillExportBuffer: Codeunit "SEPA CT-Fill Export Buffer";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The real standard credit transfer for payment "P" applies to posted invoice "I".
+        Initialize();
+
+        // [GIVEN] Invoice "I" is genuinely posted and selected by the local payment suggestion.
+        CreateStandardSEPAInvoice(VendorLedgerEntry, true);
+        Commit();
+        SuggestStandardSEPAPayment(Payment, VendorLedgerEntry);
+        PrepareStandardSEPAJournal(JournalLine, VendorLedgerEntry);
+
+        // [WHEN] The standard SEPA export creates its buffer and credit transfer entries.
+        SEPAFillExportBuffer.FillExportBuffer(JournalLine, PaymentExportData);
+
+        // [THEN] The new transfer in this exact batch refers to the original vendor ledger entry.
+        VerifyStandardSEPAExport(Payment, PaymentExportData);
+        VerifyStandardSEPAAppliesToEntry(Payment, PaymentExportData, VendorLedgerEntry);
+        LibraryVariableStorage.AssertEmpty();
+        LibrarySetupStorage.Restore();
+    end;
+
     local procedure Initialize()
     begin
         Clear(LibrarySetupStorage);
@@ -505,6 +637,198 @@ codeunit 148234 "Banking FI SEPA Tests"
     procedure GetCapturedDownloadCount(): Integer
     begin
         exit(CapturedDownloadCount);
+    end;
+
+    local procedure CreateStandardSEPAInvoice(var VendorLedgerEntry: Record "Vendor Ledger Entry"; HasBeneficiaryIBAN: Boolean)
+    var
+        BankAccount: Record "Bank Account";
+        BankExportImportSetup: Record "Bank Export/Import Setup";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+        ReferenceFileSetup: Record "Reference File Setup FI";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Payment: Record "Ref. Payment - Exported FI";
+        PaymentExportData: Record "Payment Export Data";
+        PostedInvoiceNo: Code[20];
+        PaymentDate: Date;
+    begin
+        LibraryVariableStorage.Clear();
+        Payment.DeleteAll();
+        PaymentExportData.DeleteAll();
+        BankExportImportSetup.Init();
+        BankExportImportSetup.Code :=
+            LibraryUtility.GenerateRandomCode(BankExportImportSetup.FieldNo(Code), Database::"Bank Export/Import Setup");
+        BankExportImportSetup.Validate(Direction, BankExportImportSetup.Direction::Export);
+        BankExportImportSetup.Validate("Processing Codeunit ID", Codeunit::"SEPA CT-Export File");
+        BankExportImportSetup.Validate("Processing XMLport ID", Xmlport::"SEPA CT pain.001.001.03");
+        BankExportImportSetup.Validate("Check Export Codeunit", Codeunit::"SEPA CT-Check Line");
+        BankExportImportSetup.Insert(true);
+        LibraryERM.CreateBankAccount(BankAccount);
+        BankAccount.Validate("Country/Region Code", 'FI');
+        BankAccount.Validate(IBAN, 'FI2112345600000785');
+        BankAccount."SWIFT Code" := 'NDEAFIHH';
+        BankAccount.Validate("Payment Export Format", BankExportImportSetup.Code);
+        BankAccount.Validate("Credit Transfer Msg. Nos.", LibraryUtility.GetGlobalNoSeriesCode());
+        BankAccount.Modify(true);
+        ReferenceFileSetup."No." := BankAccount."No.";
+        ReferenceFileSetup."Bank Party ID" := '12345678';
+        ReferenceFileSetup."File Name" := 'standard-sepa.xml';
+        ReferenceFileSetup.Insert(true);
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate(Name, 'FI SEPA VENDOR');
+        Vendor.Validate("Country/Region Code", 'FI');
+        Vendor.Validate("Currency Code", '');
+        Vendor.Validate("Payment Method Code", '');
+        Vendor.Validate("Payment Terms Code", '');
+        Vendor.Validate("Application Method", Vendor."Application Method"::Manual);
+        LibraryPurchase.CreateVendorBankAccount(VendorBankAccount, Vendor."No.");
+        VendorBankAccount.Name := Vendor.Name;
+        VendorBankAccount.Validate("Country/Region Code", 'FI');
+        VendorBankAccount."SWIFT Code" := BankAccount."SWIFT Code";
+        if HasBeneficiaryIBAN then
+            VendorBankAccount.Validate(IBAN, BankAccount.IBAN);
+        VendorBankAccount."SEPA Payment Enabled" := true;
+        VendorBankAccount.Modify(true);
+        Vendor.Validate("Preferred Bank Account Code", VendorBankAccount.Code);
+        Vendor.Modify(true);
+        PaymentDate := WorkDate();
+        if PaymentDate < Today() then
+            PaymentDate := Today();
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, Vendor."No.");
+        PurchaseHeader.SetHideValidationDialog(true);
+        PurchaseHeader.Validate("Currency Code", '');
+        PurchaseHeader.Validate("Payment Discount %", 0);
+        PurchaseHeader.Validate("Due Date", PaymentDate);
+        PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
+        PurchaseHeader.Validate("Payment Message", 'SEPA invoice settlement');
+        PurchaseHeader.Modify(true);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindFirst();
+        PurchaseLine.Validate(Quantity, 1);
+        PurchaseLine.Validate("Direct Unit Cost", 1000);
+        PurchaseLine.Modify(true);
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
+        VendorLedgerEntry.SetRange("Document Type", VendorLedgerEntry."Document Type"::Invoice);
+        VendorLedgerEntry.SetRange("Document No.", PostedInvoiceNo);
+        Assert.AreEqual(1, VendorLedgerEntry.Count(), 'The fixture must create one actual posted vendor invoice.');
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.CalcFields("Remaining Amount");
+        Assert.IsTrue(VendorLedgerEntry.Open, 'Suggestion must start from a real open posted invoice.');
+        Assert.IsTrue(VendorLedgerEntry."Remaining Amount" < 0, 'The posted invoice must have a nonzero payable balance.');
+        LibraryVariableStorage.Enqueue(BankAccount."No.");
+        LibraryVariableStorage.Enqueue(Vendor."No.");
+    end;
+
+    local procedure SuggestStandardSEPAPayment(var Payment: Record "Ref. Payment - Exported FI"; VendorLedgerEntry: Record "Vendor Ledger Entry")
+    var
+        SuggestPayments: Report "Suggest Bank Payments FI";
+    begin
+        SuggestPayments.InitializeRequest(VendorLedgerEntry."Due Date", false, 0);
+        SuggestPayments.RunModal();
+        Assert.AreEqual(1, Payment.Count(), 'Local suggestion must create exactly one original SEPA payment.');
+        Payment.FindFirst();
+        Assert.AreEqual(VendorLedgerEntry."Entry No.", Payment."Entry No.", 'Suggestion must select the real posted vendor entry.');
+        Assert.AreEqual(VendorLedgerEntry."Vendor No.", Payment."Vendor No.", 'Suggestion must preserve the posted vendor.');
+        Assert.AreEqual(VendorLedgerEntry."Document No.", Payment."Document No.", 'Suggestion must preserve the posted invoice identity.');
+        Assert.AreEqual(-VendorLedgerEntry."Remaining Amount", Payment.Amount, 'Suggestion must preserve the actual payable invoice amount.');
+        Assert.AreEqual(VendorLedgerEntry."Due Date", Payment."Payment Date", 'The original transfer date must come from the posted invoice.');
+        Assert.AreEqual('', Payment."Currency Code", 'The original standard-SEPA scenario uses EUR as LCY.');
+        Assert.IsTrue(Payment."SEPA Payment", 'The real preferred beneficiary bank must enable SEPA.');
+        Assert.IsFalse(Payment.Transferred, 'The suggested payment must not already be transferred.');
+        Assert.AreEqual(0D, Payment."Payment Execution Date", 'The execution date must be empty before standard export.');
+    end;
+
+    local procedure PrepareStandardSEPAJournal(var JournalLine: Record "Gen. Journal Line"; VendorLedgerEntry: Record "Vendor Ledger Entry")
+    begin
+        JournalLine.SetRange("Journal Template Name", '');
+        JournalLine.SetRange("Journal Batch Name", '');
+        JournalLine.SetRange("Account Type", JournalLine."Account Type"::Vendor);
+        JournalLine.SetRange("Account No.", VendorLedgerEntry."Vendor No.");
+        Assert.IsTrue(JournalLine.IsEmpty(), 'The standard buffer must obtain its source from replacement payments, not journal rows.');
+    end;
+
+    local procedure CreateUnrelatedStandardSEPAJournal()
+    var
+        JournalTemplate: Record "Gen. Journal Template";
+        JournalBatch: Record "Gen. Journal Batch";
+        JournalLine: Record "Gen. Journal Line";
+    begin
+        LibraryERM.CreateGenJournalTemplate(JournalTemplate);
+        LibraryERM.CreateGenJournalBatch(JournalBatch, JournalTemplate.Name);
+        LibraryERM.CreateGeneralJnlLine(
+            JournalLine, JournalTemplate.Name, JournalBatch.Name, JournalLine."Document Type"::" ",
+            JournalLine."Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo(), 0);
+    end;
+
+    local procedure VerifyStandardSEPAExport(OriginalPayment: Record "Ref. Payment - Exported FI"; PaymentExportData: Record "Payment Export Data")
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        BankAccount: Record "Bank Account";
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        Assert.AreEqual(1, PaymentExportData.Count(), 'Standard export must produce exactly one buffer record.');
+        PaymentExportData.FindFirst();
+        Assert.AreNotEqual('', PaymentExportData."Message ID", 'Standard export must assign a real message identity.');
+        Payment.SetRange(Transferred, true);
+        Payment.SetRange("SEPA Payment", true);
+        Payment.SetRange("Batch Code", PaymentExportData."Message ID");
+        Assert.AreEqual(1, Payment.Count(), 'Exactly one replacement payment must be transferred in this batch.');
+        Payment.FindFirst();
+        Assert.AreEqual(OriginalPayment.SystemId, Payment.SystemId, 'Standard export must transfer the actual suggested payment.');
+        Assert.AreEqual(Payment."Payment Date", Payment."Payment Execution Date", 'The original execution date must match the payment date.');
+        Assert.AreEqual(Payment."Payment Date", PaymentExportData."Transfer Date", 'Standard export must preserve the original transfer date.');
+        Assert.AreEqual(Payment.Amount, PaymentExportData.Amount, 'Standard export must preserve the original payment amount.');
+        Assert.AreEqual('EUR', PaymentExportData."Currency Code", 'Standard export must resolve the original LCY to EUR.');
+        BankAccount.Get(Payment."Payment Account");
+        Assert.AreEqual(BankAccount.IBAN, PaymentExportData."Sender Bank Account No.", 'Standard export must preserve the original sender IBAN.');
+        Assert.AreEqual(BankAccount."SWIFT Code", PaymentExportData."Sender Bank BIC", 'Standard export must preserve the original sender BIC.');
+        VendorBankAccount.Get(Payment."Vendor No.", Payment."Vendor Account");
+        Assert.AreEqual(VendorBankAccount.IBAN, PaymentExportData."Recipient Bank Acc. No.", 'Standard export must preserve the original beneficiary IBAN.');
+        Assert.AreEqual(VendorBankAccount."SWIFT Code", PaymentExportData."Recipient Bank BIC", 'Standard export must preserve the original beneficiary BIC.');
+        Assert.AreEqual(Payment."Description 2", PaymentExportData."Recipient Name", 'Standard export must preserve the original beneficiary name.');
+        Assert.AreEqual(Payment."Document No.", PaymentExportData."Document No.", 'Standard export must preserve the original invoice number.');
+    end;
+
+    local procedure VerifyStandardSEPAIBANError(OriginalPayment: Record "Ref. Payment - Exported FI")
+    var
+        Payment: Record "Ref. Payment - Exported FI";
+        VendorBankAccount: Record "Vendor Bank Account";
+        ExportError: Record "Payment Jnl. Export Error Text";
+    begin
+        VerifyUnchangedPayment(OriginalPayment);
+        Assert.AreEqual(1, Payment.Count(), 'The invalid standard export must retain its single suggested payment.');
+        Payment.Get(OriginalPayment."No.");
+        Assert.AreEqual(0D, Payment."Payment Execution Date", 'The invalid payment must retain the original empty execution date.');
+        VendorBankAccount.Get(Payment."Vendor No.", Payment."Vendor Account");
+        ExportError.SetRange("Journal Template Name", '');
+        ExportError.SetRange("Journal Batch Name", '');
+        ExportError.SetRange("Journal Line No.", Payment."No.");
+        ExportError.SetRange("Document No.", Payment."Document No.");
+        Assert.AreEqual(1, ExportError.Count(), 'Only the original missing-IBAN error must be recorded.');
+        ExportError.FindFirst();
+        Assert.AreEqual(
+            StrSubstNo(MissingBankFieldErr, VendorBankAccount.TableCaption(), VendorBankAccount.Code, VendorBankAccount.FieldCaption(IBAN)),
+            ExportError."Error Text", 'Standard export must report the original beneficiary IBAN error.');
+    end;
+
+    local procedure VerifyStandardSEPAAppliesToEntry(Payment: Record "Ref. Payment - Exported FI"; PaymentExportData: Record "Payment Export Data"; VendorLedgerEntry: Record "Vendor Ledger Entry")
+    var
+        CreditTransferRegister: Record "Credit Transfer Register";
+        CreditTransferEntry: Record "Credit Transfer Entry";
+    begin
+        CreditTransferRegister.SetRange(Identifier, PaymentExportData."Message ID");
+        CreditTransferRegister.SetRange("From Bank Account No.", Payment."Payment Account");
+        Assert.AreEqual(1, CreditTransferRegister.Count(), 'The standard export must create one register for this exact payment batch.');
+        CreditTransferRegister.FindFirst();
+        CreditTransferEntry.SetRange("Credit Transfer Register No.", CreditTransferRegister."No.");
+        CreditTransferEntry.SetRange("Account Type", CreditTransferEntry."Account Type"::Vendor);
+        CreditTransferEntry.SetRange("Account No.", VendorLedgerEntry."Vendor No.");
+        Assert.AreEqual(1, CreditTransferEntry.Count(), 'The actual standard export must create one matching vendor credit transfer.');
+        CreditTransferEntry.FindFirst();
+        Assert.AreEqual(VendorLedgerEntry."Entry No.", CreditTransferEntry."Applies-to Entry No.", 'The credit transfer must apply to the real posted invoice entry.');
     end;
 
     local procedure RemoveBeneficiaryIBAN(var Payment: Record "Ref. Payment - Exported FI"; var VendorBankAccount: Record "Vendor Bank Account")
@@ -767,6 +1091,13 @@ codeunit 148234 "Banking FI SEPA Tests"
         Capture(TempBlob, CancelDownload);
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"SEPA CT-Export File", 'OnBeforeBLOBExport', '', false, false)]
+    local procedure CaptureStandardExport(var TempBlob: Codeunit "Temp Blob"; var FieldCreated: Boolean; var IsHandled: Boolean)
+    begin
+        Capture(TempBlob, IsHandled);
+        FieldCreated := true;
+    end;
+
     [EventSubscriber(ObjectType::Report, Report::"SEPA CT pain.001.001.09 FI", 'OnBeforeDownloadFromBlob', '', false, false)]
     local procedure Capture09(var TempBlob: Codeunit "Temp Blob"; var CancelDownload: Boolean)
     begin
@@ -802,5 +1133,17 @@ codeunit 148234 "Banking FI SEPA Tests"
 #if not CLEAN30
         UnbindSubscription(LibraryBanking);
 #endif
+    end;
+
+    [RequestPageHandler]
+    procedure StandardSuggestionRequestPage(var RequestPage: TestRequestPage "Suggest Bank Payments FI")
+    begin
+        RequestPage."Find Payment Discounts".SetValue(false);
+        RequestPage.UsePmtDiscTolerance.SetValue(false);
+        RequestPage."Payment Account".SetValue(LibraryVariableStorage.DequeueText());
+        RequestPage.Vendor.SetFilter("No.", LibraryVariableStorage.DequeueText());
+        RequestPage.Vendor.SetFilter("Payment Method Code", '');
+        RequestPage.Vendor.SetFilter("Currency Filter", '');
+        RequestPage.OK().Invoke();
     end;
 }
