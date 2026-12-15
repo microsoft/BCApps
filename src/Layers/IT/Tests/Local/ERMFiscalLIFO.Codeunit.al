@@ -575,7 +575,7 @@ codeunit 144100 "ERM Fiscal LIFO"
         CreateReleasedProdOrderAndPostOutput(Item."No.", 100, CalcDate('<-1Y>', WorkDate()), 0);
 
         // [GIVEN] The output of production order "A" is reversed in the previous year.
-        ReverseOutput(ProdOrderLine, CalcDate('<-1Y>', WorkDate()));
+        ReverseOutput(ProdOrderLine, 100, CalcDate('<-1Y>', WorkDate()));
 
         // [GIVEN] 100 pcs output from production order "C" in the current year without component and routing costs.
         CreateReleasedProdOrderAndPostOutput(Item."No.", 100, WorkDate(), 0);
@@ -588,6 +588,42 @@ codeunit 144100 "ERM Fiscal LIFO"
         ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
         ItemCostHistory.TestField("End Year Inventory", 200);
         ItemCostHistory.TestField("LIFO Cost", (100 * 10.0 + 100 * 0) / 200);
+    end;
+
+    [Test]
+    [HandlerFunctions('CalculateEndYearCostsRequestPageHandler')]
+    [Scope('OnPrem')]
+    procedure LIFOForProdItemWithoutPrevYearHistoryExcludesCurrentYearReversalOfPrevYearOutput()
+    var
+        Item: Record Item;
+        ItemCostingSetup: Record "Item Costing Setup";
+        ItemCostHistory: Record "Item Cost History";
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        // [SCENARIO 662874] LIFO cost excludes previous year output reversed in the current year when no previous year history exists.
+        Initialize();
+        CreateAndUpdateItemCostingSetup(ItemCostingSetup."Components Valuation"::"Average Cost", false);
+
+        // [GIVEN] Production item without Item Cost History. In the previous year the stock went to zero, then 100 pcs were output from production order "A" by 10 LCY.
+        CreateItemForReplenishmentSystem(Item, Item."Replenishment System"::"Prod. Order");
+        PostZeroStockInPreviousYear(Item."No.");
+        SetItemUnitCost(Item, 10.0);
+        CreateReleasedProdOrderWithOutput(ProdOrderLine, Item."No.", 100, CalcDate('<-1Y>', WorkDate()));
+
+        // [GIVEN] 50 pcs of the output of production order "A" are reversed in the current year.
+        ReverseOutput(ProdOrderLine, 50, WorkDate());
+
+        // [GIVEN] 50 pcs output from production order "B" in the current year without component and routing costs.
+        CreateReleasedProdOrderAndPostOutput(Item."No.", 50, WorkDate(), 0);
+
+        // [WHEN] Run "Calculate End Year Costs" for the current year.
+        Commit();
+        RunCalculateEndYearCostsReport(CalcDate('<CY>', WorkDate()), false);
+
+        // [THEN] "LIFO Cost" = 5 LCY (50 remaining pcs by 10 LCY from order "A", 50 pcs by 0 LCY from order "B").
+        ItemCostHistory.Get(Item."No.", CalcDate('<CY>', WorkDate()));
+        ItemCostHistory.TestField("End Year Inventory", 100);
+        ItemCostHistory.TestField("LIFO Cost", (50 * 10.0 + 50 * 0) / 100);
     end;
 
     local procedure PostZeroStockInPreviousYear(ItemNo: Code[20])
@@ -629,7 +665,7 @@ codeunit 144100 "ERM Fiscal LIFO"
         LibraryManufacturing.PostOutput(ProdOrderLine, Qty, PostingDate, 0);
     end;
 
-    local procedure ReverseOutput(ProdOrderLine: Record "Prod. Order Line"; PostingDate: Date)
+    local procedure ReverseOutput(ProdOrderLine: Record "Prod. Order Line"; Qty: Decimal; PostingDate: Date)
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
         ItemJournalBatch: Record "Item Journal Batch";
@@ -641,7 +677,7 @@ codeunit 144100 "ERM Fiscal LIFO"
         ItemLedgerEntry.SetRange("Order Line No.", ProdOrderLine."Line No.");
         ItemLedgerEntry.SetRange(Positive, true);
         ItemLedgerEntry.FindFirst();
-        LibraryManufacturing.CreateOutputJournalLine(ItemJournalBatch, ProdOrderLine, PostingDate, -ItemLedgerEntry.Quantity, 0);
+        LibraryManufacturing.CreateOutputJournalLine(ItemJournalBatch, ProdOrderLine, PostingDate, -Qty, 0);
         ItemJournalLine.SetRange("Journal Template Name", ItemJournalBatch."Journal Template Name");
         ItemJournalLine.SetRange("Journal Batch Name", ItemJournalBatch.Name);
         ItemJournalLine.FindFirst();
