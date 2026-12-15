@@ -4332,40 +4332,12 @@ codeunit 104000 "Upgrade - BaseApp"
         GenJournalLine: Record "Gen. Journal Line";
         GenJournalLineDataTransfer: DataTransfer;
     begin
-        // Lines without employees keep the same bank account code.
+        // Employee lines refer to the employee number in the obsolete field, which is also the code of the bank account created for the employee.
         GenJournalLineDataTransfer.SetTables(Database::"Gen. Journal Line", Database::"Gen. Journal Line");
         GenJournalLineDataTransfer.AddSourceFilter(GenJournalLine.FieldNo("Recipient Bank Account"), '<>%1', '');
         GenJournalLineDataTransfer.AddSourceFilter(GenJournalLine.FieldNo("Recipient Bank Account Code"), '=%1', '');
-        GenJournalLineDataTransfer.AddSourceFilter(GenJournalLine.FieldNo("Account Type"), '<>%1', GenJournalLine."Account Type"::Employee);
-        GenJournalLineDataTransfer.AddSourceFilter(GenJournalLine.FieldNo("Bal. Account Type"), '<>%1', GenJournalLine."Bal. Account Type"::Employee);
         GenJournalLineDataTransfer.AddFieldValue(GenJournalLine.FieldNo("Recipient Bank Account"), GenJournalLine.FieldNo("Recipient Bank Account Code"));
         GenJournalLineDataTransfer.CopyFields();
-
-        // Lines with employees refer to the employee in the obsolete field and to the employee bank account in the new field.
-        UpdateRecipientBankAccountCodeOnGenJnlLinesForEmployees(GenJournalLine.FieldNo("Account Type"));
-        UpdateRecipientBankAccountCodeOnGenJnlLinesForEmployees(GenJournalLine.FieldNo("Bal. Account Type"));
-    end;
-
-    local procedure UpdateRecipientBankAccountCodeOnGenJnlLinesForEmployees(AccountTypeFieldNo: Integer)
-    var
-        GenJournalLine: Record "Gen. Journal Line";
-        EmployeeNo: Code[20];
-    begin
-        GenJournalLine.SetFilter("Recipient Bank Account", '<>%1', '');
-        GenJournalLine.SetRange("Recipient Bank Account Code", '');
-        if AccountTypeFieldNo = GenJournalLine.FieldNo("Account Type") then
-            GenJournalLine.SetRange("Account Type", GenJournalLine."Account Type"::Employee)
-        else
-            GenJournalLine.SetRange("Bal. Account Type", GenJournalLine."Bal. Account Type"::Employee);
-        if not GenJournalLine.FindSet(true) then
-            exit;
-
-        repeat
-            EmployeeNo := GetEmployeeNoForRecipientBankAccount(GenJournalLine."Account Type", GenJournalLine."Account No.", GenJournalLine."Bal. Account Type", GenJournalLine."Bal. Account No.");
-            GenJournalLine."Recipient Bank Account Code" := GetEmployeeRecipientBankAccountCode(EmployeeNo, GenJournalLine."Recipient Bank Account");
-            if GenJournalLine."Recipient Bank Account Code" <> '' then
-                GenJournalLine.Modify();
-        until GenJournalLine.Next() = 0;
     end;
 
     local procedure UpdateRecipientBankAccountCodeOnPostedGenJnlLines()
@@ -4376,59 +4348,9 @@ codeunit 104000 "Upgrade - BaseApp"
         PostedGenJournalLineDataTransfer.SetTables(Database::"Posted Gen. Journal Line", Database::"Posted Gen. Journal Line");
         PostedGenJournalLineDataTransfer.AddSourceFilter(PostedGenJournalLine.FieldNo("Recipient Bank Account"), '<>%1', '');
         PostedGenJournalLineDataTransfer.AddSourceFilter(PostedGenJournalLine.FieldNo("Recipient Bank Account Code"), '=%1', '');
-        PostedGenJournalLineDataTransfer.AddSourceFilter(PostedGenJournalLine.FieldNo("Account Type"), '<>%1', PostedGenJournalLine."Account Type"::Employee);
-        PostedGenJournalLineDataTransfer.AddSourceFilter(PostedGenJournalLine.FieldNo("Bal. Account Type"), '<>%1', PostedGenJournalLine."Bal. Account Type"::Employee);
         PostedGenJournalLineDataTransfer.AddFieldValue(PostedGenJournalLine.FieldNo("Recipient Bank Account"), PostedGenJournalLine.FieldNo("Recipient Bank Account Code"));
         PostedGenJournalLineDataTransfer.CopyFields();
-
-        UpdateRecipientBankAccountCodeOnPostedGenJnlLinesForEmployees(PostedGenJournalLine.FieldNo("Account Type"));
-        UpdateRecipientBankAccountCodeOnPostedGenJnlLinesForEmployees(PostedGenJournalLine.FieldNo("Bal. Account Type"));
-    end;
-
-    local procedure UpdateRecipientBankAccountCodeOnPostedGenJnlLinesForEmployees(AccountTypeFieldNo: Integer)
-    var
-        PostedGenJournalLine: Record "Posted Gen. Journal Line";
-        EmployeeNo: Code[20];
-    begin
-        PostedGenJournalLine.SetFilter("Recipient Bank Account", '<>%1', '');
-        PostedGenJournalLine.SetRange("Recipient Bank Account Code", '');
-        if AccountTypeFieldNo = PostedGenJournalLine.FieldNo("Account Type") then
-            PostedGenJournalLine.SetRange("Account Type", PostedGenJournalLine."Account Type"::Employee)
-        else
-            PostedGenJournalLine.SetRange("Bal. Account Type", PostedGenJournalLine."Bal. Account Type"::Employee);
-        if not PostedGenJournalLine.FindSet(true) then
-            exit;
-
-        repeat
-            EmployeeNo := GetEmployeeNoForRecipientBankAccount(PostedGenJournalLine."Account Type", PostedGenJournalLine."Account No.", PostedGenJournalLine."Bal. Account Type", PostedGenJournalLine."Bal. Account No.");
-            PostedGenJournalLine."Recipient Bank Account Code" := GetEmployeeRecipientBankAccountCode(EmployeeNo, PostedGenJournalLine."Recipient Bank Account");
-            if PostedGenJournalLine."Recipient Bank Account Code" <> '' then
-                PostedGenJournalLine.Modify();
-        until PostedGenJournalLine.Next() = 0;
     end;
 #pragma warning restore AL0432
-
-    local procedure GetEmployeeNoForRecipientBankAccount(AccountType: Enum "Gen. Journal Account Type"; AccountNo: Code[20]; BalAccountType: Enum "Gen. Journal Account Type"; BalAccountNo: Code[20]): Code[20]
-    begin
-        if AccountType in [AccountType::Customer, AccountType::Vendor] then
-            exit('');
-        if AccountType = AccountType::Employee then
-            exit(AccountNo);
-        if BalAccountType = BalAccountType::Employee then
-            exit(BalAccountNo);
-        exit('');
-    end;
-
-    local procedure GetEmployeeRecipientBankAccountCode(EmployeeNo: Code[20]; RecipientBankAccount: Code[20]): Code[20]
-    var
-        EmployeeBankAccount: Record "Employee Bank Account";
-    begin
-        if EmployeeNo = '' then
-            exit(RecipientBankAccount);
-        // The obsolete field contains the employee number, which is also the code of the bank account created from the employee.
-        if EmployeeBankAccount.Get(EmployeeNo, RecipientBankAccount) then
-            exit(RecipientBankAccount);
-        exit('');
-    end;
 #endif
 }
