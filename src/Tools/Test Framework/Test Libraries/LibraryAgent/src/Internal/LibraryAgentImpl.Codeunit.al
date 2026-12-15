@@ -611,7 +611,7 @@ codeunit 130561 "Library - Agent Impl."
         Commit();
 
         if SystemStopError <> '' then
-            Error(TaskStoppedBySystemErr, AgentTask.ID);
+            exit(false);
 
         ValidateInterventionExpectation(AgentTask);
         if not TurnSuccessful then

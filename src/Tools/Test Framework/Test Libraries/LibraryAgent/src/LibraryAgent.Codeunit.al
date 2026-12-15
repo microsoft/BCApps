@@ -321,7 +321,7 @@ codeunit 130560 "Library - Agent"
     /// Writes the turn output and determines if the test should continue to the next turn.
     /// Calls Commit() after writing output.
     /// Validates that the task did not pause for an unexpected intervention (no intervention_request in expected_data).
-    /// For a failed turn stopped by the system, records the task status before the caller's validation failure and raises the system-stop diagnostic after writing output.
+    /// For a failed turn stopped by the system, records the task status before the caller's validation failure and returns false without raising a system-stop error or validating interventions.
     /// Successful turns are not reclassified, allowing tests that explicitly expect a system stop.
     /// </summary>
     /// <param name="AgentTask">The agent task for the current turn.</param>

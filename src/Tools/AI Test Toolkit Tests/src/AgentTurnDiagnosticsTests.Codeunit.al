@@ -36,16 +36,15 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
         Initialize(TempAgentTask);
 
         // [WHEN] The failed turn is finalized.
-        asserterror LibraryAgent.FinalizeTurn(TempAgentTask, false, 'Required skill was not loaded.');
+        Assert.IsFalse(LibraryAgent.FinalizeTurn(TempAgentTask, false, 'Required skill was not loaded.'), 'A failed system-stopped turn must not advance.');
 
-        // [THEN] The system stop is raised and both diagnostics remain in the failed answer.
-        Assert.ExpectedError('Agent task -1 was stopped by the system.');
+        // [THEN] The system stop is not raised and both diagnostics remain in the failed answer.
         AssertTurnOutput(TempAgentTask, false,
             'Agent task -1 was stopped by the system. Turn validation failure: Required skill was not loaded.');
     end;
 
     [Test]
-    procedure SystemStopPrecedesInterventionValidation()
+    procedure SystemStopSkipsInterventionValidation()
     var
         TempAgentTask: Record "Agent Task" temporary;
     begin
@@ -55,10 +54,9 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
         TestInput.GetTestInput().Initialize('{"expected_data":{"intervention_request":{"type":"Assistance"}}}');
 
         // [WHEN] The failed turn is finalized.
-        asserterror LibraryAgent.FinalizeTurn(TempAgentTask, false, 'Expected assistance.');
+        Assert.IsFalse(LibraryAgent.FinalizeTurn(TempAgentTask, false, 'Expected assistance.'), 'A failed system-stopped turn must not validate interventions or advance.');
 
-        // [THEN] The task status takes precedence over intervention validation without losing output.
-        Assert.ExpectedError('Agent task -1 was stopped by the system.');
+        // [THEN] Intervention validation is skipped without raising an error or losing output.
         AssertTurnOutput(TempAgentTask, false,
             'Agent task -1 was stopped by the system. Turn validation failure: Expected assistance.');
     end;
@@ -73,10 +71,9 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
         Initialize(TempAgentTask);
 
         // [WHEN] The turn is finalized without a validation error message.
-        asserterror LibraryAgent.FinalizeTurn(TempAgentTask, false, '');
+        Assert.IsFalse(LibraryAgent.FinalizeTurn(TempAgentTask, false, ''), 'A failed system-stopped turn must not advance.');
 
-        // [THEN] The status alone provides the primary error and recorded reason.
-        Assert.ExpectedError('Agent task -1 was stopped by the system.');
+        // [THEN] The status alone provides the recorded reason without raising an error.
         AssertTurnOutput(TempAgentTask, false, 'Agent task -1 was stopped by the system.');
     end;
 
