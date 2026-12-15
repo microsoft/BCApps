@@ -217,7 +217,7 @@ codeunit 11821 "Delivery Reminders Migration"
         PageManagement: Codeunit "Page Management";
         DestinationRecordId: RecordId;
         Destination: RecordRef;
-        DocumentNoField: FieldRef;
+        DocumentNo: Code[20];
     begin
         LegacyRecordLinkErrorInfo.Message := LegacyRecordLinkReadOnlyErr;
         LegacyRecordLinkErrorInfo.DataClassification := DataClassification::CustomerContent;
@@ -232,16 +232,16 @@ codeunit 11821 "Delivery Reminders Migration"
         case Destination.Number of
             Database::"Purch. Deliv. Rem. Line":
                 begin
-                    DocumentNoField := Destination.Field(1);
-                    if DeliveryReminderHeader.Get(DocumentNoField.Value) then begin
+                    DocumentNo := Destination.Field(1).Value;
+                    if DeliveryReminderHeader.Get(DocumentNo) then begin
                         Destination.Close();
                         Destination.GetTable(DeliveryReminderHeader);
                     end;
                 end;
             Database::"Iss. Purch. Deliv. Rem. Line":
                 begin
-                    DocumentNoField := Destination.Field(1);
-                    if IssuedDeliveryReminderHeader.Get(DocumentNoField.Value) then begin
+                    DocumentNo := Destination.Field(1).Value;
+                    if IssuedDeliveryReminderHeader.Get(DocumentNo) then begin
                         Destination.Close();
                         Destination.GetTable(IssuedDeliveryReminderHeader);
                     end;
