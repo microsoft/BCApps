@@ -58,11 +58,11 @@ codeunit 104100 "Upg Local Functionality"
     procedure MigrateServiceDeclarationConfigurations(var VATReportsConfiguration: Record "VAT Reports Configuration")
     var
         RecordLink: Record "Record Link";
+        OldRecordId: RecordId;
         ConfigurationRef: RecordRef;
         ReportTypeField: FieldRef;
         Versions: List of [Code[10]];
         Version: Code[10];
-        OldRecordId: RecordId;
     begin
         ConfigurationRef.GetTable(VATReportsConfiguration);
         ReportTypeField := ConfigurationRef.Field(VATReportsConfiguration.FieldNo("VAT Report Type"));
