@@ -254,7 +254,7 @@ The temporary-record tests do not establish persisted cascade behavior or produc
 | `Test-PreprocessorSymbols` on changed AL files | Passed | Cleanup symbol spelling and allowed ranges |
 | `Test-ObsoleteTagPreprocessors` on changed AL files | Passed | Obsolete tags are inside preprocessor blocks |
 | 30.0 through 33.0 source-contract matrix | Passed | Option and BAS ordinal `3` retained through 32.x; Enum, AU-local member, migration tests, rename exception, and fresh-company tags activate only with `CLEANSCHEMA33` |
-| `git diff HEAD --check` | Passed | Tracked-diff whitespace |
+| `git -c core.whitespace=cr-at-eol diff $base --check` | Passed | Full PR whitespace against its merge base with origin/main |
 | `Test-ObjectIDsInAddedALFilesAreInAllowedRange` | Passed after correcting the AU upgrade codeunit ID | Both added production AL files, using the CI-approved ranges; `104011` rejected and `11699` accepted |
 | Session-local source invariant checker | Passed before documentation | Both cleanup variants, exact clean DACH field definition versus W1, AU ordinal isolation, country tag guards, conflict markers |
 | AU `AS0083` pragma-balance source check | Passed after the scope correction | Disable/restore balance in both cleanup variants |
@@ -266,7 +266,8 @@ The session-local checker was a source-text check, not an AL compiler or runtime
 Reusable source-check commands from the implementation:
 
 ```powershell
-$files = @(git diff HEAD --name-only) + @(git ls-files --others --exclude-standard)
+$base = git merge-base HEAD origin/main
+$files = @(git diff $base --name-only)
 Import-Module '.\build\scripts\Miapp\MicroSnapApp.psm1' -DisableNameChecking
 Invoke-MiSnapApp -Files $files
 
@@ -287,7 +288,7 @@ if ($issues.Count) {
     $issues | Format-List
     throw 'Source preprocessor validation failed.'
 }
-git diff HEAD --check
+git -c core.whitespace=cr-at-eol diff $base --check
 ```
 
 ### Not performed
