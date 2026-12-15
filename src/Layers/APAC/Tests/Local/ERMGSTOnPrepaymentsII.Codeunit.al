@@ -1033,7 +1033,6 @@ codeunit 141027 "ERM GST On Prepayments II"
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesLine: Record "Sales Line";
         DocumentNo: Code[20];
-        PrepmtInvoiceNo2: Code[20];
         DeductedVATAmount: Decimal;
         DeductedVATBase: Decimal;
         Deducted2VATAmount: Decimal;
@@ -1083,12 +1082,11 @@ codeunit 141027 "ERM GST On Prepayments II"
 
         // [GIVEN] Re-invoice the prepayment.
         LibrarySales.ReopenSalesDocument(SalesHeader);
-        PrepmtInvoiceNo2 := NoSeriesBatch.GetNextNo(SalesHeader."Posting No. Series");
         LibrarySales.PostSalesPrepaymentInvoice(SalesHeader);
-        SalesInvoiceHeader.Get(PrepmtInvoiceNo2);
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesInvoiceHeader.Get(SalesHeader."Last Prepayment No.");
         SalesInvoiceHeader.CalcFields(Amount, "Amount Including VAT");
         PrepmtInv2VATAmount := SalesInvoiceHeader."Amount Including VAT" - SalesInvoiceHeader.Amount;
-        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
 
         // [WHEN] Post the remaining final Invoice.
         DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);  // Post as Ship and Invoice.
