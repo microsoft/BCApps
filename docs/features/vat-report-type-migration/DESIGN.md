@@ -188,7 +188,11 @@ The implementation uses renames rather than delete/reinsert operations, intendin
 
 After migration it explicitly checks all five fields for remaining `3` values. It sets the per-company tag only after these checks succeed.
 
-VAT Report Header normally rejects renaming. The cutover implementation permits only the legacy BAS `3` to canonical BAS transition with the same report number, and only in upgrade context or while Data Upgrade Mgt. reports an upgrade in progress. Ordinary renames remain rejected.
+The production entry point checks `GetCurrentModuleExecutionContext() = ExecutionContext::Upgrade` before checking the tag or accessing migration data. This requires the Base Application itself to be upgrading, not merely another app in the session. `Subtype = Upgrade`, Hybrid Deployment readiness, and the caller-settable Data Upgrade Mgt. flag are not used as authorization boundaries.
+
+VAT Report Header normally rejects renaming. For persisted records, the cutover implementation permits only the legacy BAS `3` to canonical BAS transition with the same report number during the Base Application upgrade. The same key transition is allowed for temporary headers so the shared migration implementation remains testable without granting access to persisted data.
+
+The separately guarded `MigrateTemporaryRecords` test seam requires all six supplied records, including Record Links, to be temporary before any processing. It calls the same local migration implementation, which uses `RecordRef.GetTable` rather than reopening physical tables. It does not set the production upgrade tag or bind the application upgrade flag. Passing even one persisted record is rejected.
 
 ### 4.4 Upgrade tags and country propagation
 
@@ -228,11 +232,16 @@ Tests were authored but have not been compiled or executed.
 | DACH `UT COD VATSTAT`, both variants | `ServiceDeclarationReportTypeUpgradePreservesConfiguration` | Legacy no-op versus cutover migration, payload and SystemId preservation, unchanged common report type, repeat safety |
 | DACH `UT COD VATSTAT`, cutover | `ServiceDeclarationReportTypeUpgradeRejectsCollision` | Existing canonical configuration key is not overwritten |
 | DACH `UT COD VATSTAT`, legacy | `ServiceDeclarationReportTypeUpgradeDoesNotMarkLegacyBuild` | Option-backed builds do not complete the upgrade tag |
-| AU `BAS Reporting`, cutover | `BASReportTypeUpgradePreservesRecordsAndLinks` | All five tables, SystemIds, submitted status, archive BLOB, attachment metadata, Record Link, upgrade tag, repeat safety |
+| AU `BAS Reporting`, cutover | `BASReportTypeUpgradePreservesRecordsAndLinks` | Temporary versions of all five tables and Record Links, SystemIds, submitted status, archive BLOB, attachment metadata, repeat safety, and no production tag writes |
 | AU `BAS Reporting`, cutover | `BASReportTypeUpgradeRejectsDestinationCollision` | Statement-line collision is caught during preflight |
+| AU `BAS Reporting`, cutover | `BASReportTypeUpgradeRejectsOrdinaryExecution` | Normal execution is rejected, including when the application upgrade flag has been set; records and tag remain unchanged |
+| AU `BAS Reporting`, cutover | `BASReportTypeTemporaryMigrationRejectsPersistentRecords` | Every record parameter is individually checked for temporary-only access |
+| AU `BAS Reporting`, cutover | `BASReportHeaderRejectsCallerSetUpgradeFlag` | The application upgrade flag cannot authorize a persisted legacy-to-canonical header rename |
 | AU `BAS Reporting`, cutover | `BASReportHeaderStillRejectsOrdinaryRename` | Normal report renaming remains prohibited |
 
 Existing AU BAS tests were updated to obtain the active report type through the mediator helper.
+
+The temporary-record tests do not establish persisted cascade behavior or production tag completion. Those remain part of the actual historical-database upgrade validation gate.
 
 ## 6. Validation results
 
@@ -248,6 +257,7 @@ Existing AU BAS tests were updated to obtain the active report type through the 
 | `Test-ObjectIDsInAddedALFilesAreInAllowedRange` | Passed after correcting the AU upgrade codeunit ID | Both added production AL files, using the CI-approved ranges; `104011` rejected and `11699` accepted |
 | Session-local source invariant checker | Passed before documentation | Both cleanup variants, exact clean DACH field definition versus W1, AU ordinal isolation, country tag guards, conflict markers |
 | AU `AS0083` pragma-balance source check | Passed after the scope correction | Disable/restore balance in both cleanup variants |
+| AU upgrade-boundary source check | Passed after entry-point hardening | Module-context gate before tag/data access, all six temporary-only parameters, no physical table reopen or tag writes in the test seam, and unchanged non-`CLEAN30` active source |
 | Documentation integrity check | Passed | ASCII text, balanced code fences, no trailing whitespace or conflict markers |
 
 The session-local checker was a source-text check, not an AL compiler or runtime test.

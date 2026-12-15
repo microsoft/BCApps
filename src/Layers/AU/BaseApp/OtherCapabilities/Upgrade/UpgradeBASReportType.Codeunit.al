@@ -8,7 +8,6 @@ namespace Microsoft.Upgrade;
 using Microsoft.Finance.VAT.Reporting;
 using Microsoft.Foundation.Attachment;
 using System.Environment;
-using System.Environment.Configuration;
 using System.Upgrade;
 
 codeunit 11699 "Upgrade BAS Report Type"
@@ -16,6 +15,8 @@ codeunit 11699 "Upgrade BAS Report Type"
     Subtype = Upgrade;
 
     var
+        UpgradeContextErr: Label 'The BAS report type migration can only run during the Base Application upgrade.';
+        TemporaryRecordsRequiredErr: Label 'Only temporary records can be used to test the BAS report type migration.';
         ReportTypeCollisionErr: Label 'Cannot migrate %1 to the AU-local BAS report type because the destination key %2 already exists. Resolve the duplicate records before upgrading.', Comment = '%1 = table caption, %2 = destination record ID';
         LegacyReportTypeRemainingErr: Label 'The BAS report type upgrade is incomplete. Legacy report type 3 remains in %1.', Comment = '%1 = table caption';
 
@@ -37,82 +38,111 @@ codeunit 11699 "Upgrade BAS Report Type"
         VATStatementReportLine: Record "VAT Statement Report Line";
         DocumentAttachment: Record "Document Attachment";
         RecordLink: Record "Record Link";
-        DataUpgradeMgt: Codeunit "Data Upgrade Mgt.";
         UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if GetCurrentModuleExecutionContext() <> ExecutionContext::Upgrade then
+            Error(UpgradeContextErr);
+        if UpgradeTag.HasUpgradeTag(GetUpgradeTag()) then
+            exit;
+
+        MigrateRecords(VATReportsConfiguration, VATReportHeader, VATReportArchive, VATStatementReportLine, DocumentAttachment, RecordLink);
+        UpgradeTag.SetUpgradeTag(GetUpgradeTag());
+    end;
+
+    procedure MigrateTemporaryRecords(
+        var VATReportsConfiguration: Record "VAT Reports Configuration"; var VATReportHeader: Record "VAT Report Header";
+        var VATReportArchive: Record "VAT Report Archive"; var VATStatementReportLine: Record "VAT Statement Report Line";
+        var DocumentAttachment: Record "Document Attachment"; var RecordLink: Record "Record Link")
+    begin
+        if not (VATReportsConfiguration.IsTemporary() and VATReportHeader.IsTemporary() and VATReportArchive.IsTemporary() and
+                VATStatementReportLine.IsTemporary() and DocumentAttachment.IsTemporary() and RecordLink.IsTemporary())
+        then
+            Error(TemporaryRecordsRequiredErr);
+
+        MigrateRecords(VATReportsConfiguration, VATReportHeader, VATReportArchive, VATStatementReportLine, DocumentAttachment, RecordLink);
+    end;
+
+    local procedure MigrateRecords(
+        var VATReportsConfiguration: Record "VAT Reports Configuration"; var VATReportHeader: Record "VAT Report Header";
+        var VATReportArchive: Record "VAT Report Archive"; var VATStatementReportLine: Record "VAT Statement Report Line";
+        var DocumentAttachment: Record "Document Attachment"; var RecordLink: Record "Record Link")
+    var
         OldRecordIds: List of [RecordId];
         NewRecordIds: List of [RecordId];
         NewReportType: Enum "VAT Report Configuration";
         Index: Integer;
     begin
-        if UpgradeTag.HasUpgradeTag(GetUpgradeTag()) then
-            exit;
-
         NewReportType := NewReportType::"BAS Report AU";
-        CheckKeys(Database::"VAT Reports Configuration", VATReportsConfiguration.FieldNo("VAT Report Type"), OldRecordIds, NewRecordIds);
-        CheckKeys(Database::"VAT Report Header", VATReportHeader.FieldNo("VAT Report Config. Code"), OldRecordIds, NewRecordIds);
-        CheckKeys(Database::"VAT Report Archive", VATReportArchive.FieldNo("VAT Report Type"), OldRecordIds, NewRecordIds);
-        CheckKeys(Database::"VAT Statement Report Line", VATStatementReportLine.FieldNo("VAT Report Config. Code"), OldRecordIds, NewRecordIds);
+        CheckKeys(VATReportsConfiguration, VATReportsConfiguration.FieldNo("VAT Report Type"), OldRecordIds, NewRecordIds);
+        CheckKeys(VATReportHeader, VATReportHeader.FieldNo("VAT Report Config. Code"), OldRecordIds, NewRecordIds);
+        CheckKeys(VATReportArchive, VATReportArchive.FieldNo("VAT Report Type"), OldRecordIds, NewRecordIds);
+        CheckKeys(VATStatementReportLine, VATStatementReportLine.FieldNo("VAT Report Config. Code"), OldRecordIds, NewRecordIds);
         DocumentAttachment.LockTable();
 
-        if not DataUpgradeMgt.IsUpgradeInProgress() then
-            DataUpgradeMgt.SetUpgradeInProgress();
-
+        VATReportsConfiguration.Reset();
         VATReportsConfiguration.SetRange("VAT Report Type", 3);
         while VATReportsConfiguration.FindFirst() do
             VATReportsConfiguration.Rename(NewReportType, VATReportsConfiguration."VAT Report Version");
 
+        VATReportHeader.Reset();
         VATReportHeader.SetRange("VAT Report Config. Code", 3);
         while VATReportHeader.FindFirst() do
             VATReportHeader.Rename(NewReportType, VATReportHeader."No.");
 
+        VATReportArchive.Reset();
         VATReportArchive.SetRange("VAT Report Type", 3);
         while VATReportArchive.FindFirst() do
             VATReportArchive.Rename(NewReportType, VATReportArchive."VAT Report No.");
 
+        VATStatementReportLine.Reset();
         VATStatementReportLine.SetRange("VAT Report Config. Code", 3);
         while VATStatementReportLine.FindFirst() do
             VATStatementReportLine.Rename(VATStatementReportLine."VAT Report No.", NewReportType, VATStatementReportLine."Line No.");
 
+        DocumentAttachment.Reset();
         DocumentAttachment.SetRange("VAT Report Config. Code", 3);
         DocumentAttachment.ModifyAll("VAT Report Config. Code", NewReportType);
 
         // Use the keys captured before any cascading rename.
+        RecordLink.Reset();
         RecordLink.SetFilter(Company, '%1|%2', CompanyName(), '');
         for Index := 1 to OldRecordIds.Count() do begin
             RecordLink.SetRange("Record ID", OldRecordIds.Get(Index));
             RecordLink.ModifyAll("Record ID", NewRecordIds.Get(Index));
         end;
 
-        CheckMigrationCompleted(Database::"VAT Reports Configuration", VATReportsConfiguration.FieldNo("VAT Report Type"));
-        CheckMigrationCompleted(Database::"VAT Report Header", VATReportHeader.FieldNo("VAT Report Config. Code"));
-        CheckMigrationCompleted(Database::"VAT Report Archive", VATReportArchive.FieldNo("VAT Report Type"));
-        CheckMigrationCompleted(Database::"VAT Statement Report Line", VATStatementReportLine.FieldNo("VAT Report Config. Code"));
-        CheckMigrationCompleted(Database::"Document Attachment", DocumentAttachment.FieldNo("VAT Report Config. Code"));
-        UpgradeTag.SetUpgradeTag(GetUpgradeTag());
+        CheckMigrationCompleted(VATReportsConfiguration, VATReportsConfiguration.FieldNo("VAT Report Type"));
+        CheckMigrationCompleted(VATReportHeader, VATReportHeader.FieldNo("VAT Report Config. Code"));
+        CheckMigrationCompleted(VATReportArchive, VATReportArchive.FieldNo("VAT Report Type"));
+        CheckMigrationCompleted(VATStatementReportLine, VATStatementReportLine.FieldNo("VAT Report Config. Code"));
+        CheckMigrationCompleted(DocumentAttachment, DocumentAttachment.FieldNo("VAT Report Config. Code"));
     end;
 
-    local procedure CheckMigrationCompleted(TableId: Integer; ReportTypeFieldNo: Integer)
+    local procedure CheckMigrationCompleted(SourceRecord: Variant; ReportTypeFieldNo: Integer)
     var
         RecordRef: RecordRef;
         ReportTypeField: FieldRef;
     begin
-        RecordRef.Open(TableId);
+        RecordRef.GetTable(SourceRecord);
+        RecordRef.Reset();
         ReportTypeField := RecordRef.Field(ReportTypeFieldNo);
         ReportTypeField.SetRange(3);
         if not RecordRef.IsEmpty() then
             Error(LegacyReportTypeRemainingErr, RecordRef.Caption());
     end;
 
-    local procedure CheckKeys(TableId: Integer; ReportTypeFieldNo: Integer; var OldRecordIds: List of [RecordId]; var NewRecordIds: List of [RecordId])
+    local procedure CheckKeys(SourceRecord: Variant; ReportTypeFieldNo: Integer; var OldRecordIds: List of [RecordId]; var NewRecordIds: List of [RecordId])
     var
         SourceRef: RecordRef;
         TargetRef: RecordRef;
         ReportTypeField: FieldRef;
         NewRecordId: RecordId;
     begin
-        SourceRef.Open(TableId);
+        SourceRef.GetTable(SourceRecord);
+        SourceRef.Reset();
         SourceRef.LockTable();
-        TargetRef.Open(TableId);
+        TargetRef.GetTable(SourceRecord);
+        TargetRef.Reset();
         ReportTypeField := SourceRef.Field(ReportTypeFieldNo);
         ReportTypeField.SetRange(3);
         if SourceRef.FindSet() then
