@@ -1,0 +1,5 @@
+[
+  "src/Layers/CH/Tests/General Journal/ERMGeneralJournalUT.Codeunit.al",
+  "src/Layers/RU/Tests/Data Exchange/PmtExportMgtGenJnlTest.Codeunit.al",
+  "src/Layers/RU/Tests/Resource/ResourceEmployee.Codeunit.al"
+]
