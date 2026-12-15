@@ -56,6 +56,15 @@ page 4164 "Business Skill Group Card"
                 Visible = HasGroup;
             }
         }
+        area(FactBoxes)
+        {
+            part(GroupLogo; "Business Skill Group Logo Part")
+            {
+                ApplicationArea = All;
+                Visible = HasGroup and not IsGeneral;
+                SubPageLink = Code = field(Code);
+            }
+        }
     }
 
     actions

@@ -115,6 +115,20 @@ page 4166 **Business Skill Group List**, which lists the readable groups with a 
 summary and offers **View All Skills** (back to page 4160), **General**, **New Group**,
 group activation and export. As a lookup, page 4166 shows only the groups the user can manage.
 
+Both lists are filled from temporary buffers (tables 4164 **Business Skill List Buffer** and
+4165 **Bus. Skill Group List Buffer**) because the platform skill table cannot declare field
+groups. Their tiles show Publisher, Name, status (for a group, with its skill count),
+Description and Logo. The publisher is the owning app's publisher, or the creating user's
+name for manual items. Logos are optional and set from the logo FactBox on the skill or
+group card, or through `Business Skill.SetLogo`/`RemoveLogo` and
+`Business Skill Group.SetLogo`/`RemoveLogo`. Only the owning app can change the logo of an
+app-owned item; manual items need edit (skill) or manage (group) access. Skill logos are
+stored per tenant in table 4166 **Business Skill Logo** and deleted with the skill.
+
+`Business Skill.OpenSkillAccess(UserSecurityId)` opens the skill access configuration for a
+user or agent. It raises `OnOpenSkillAccess(UserSecurityId; var Handled)` so an extension
+that stores per-user skill selections can show its own page; unhandled, it opens page 4160.
+
 Opening a group opens page 4164 **Business Skill Group Card** in this order:
 `General` (name and definition), `Skills` (page 4167 **Business Skill List Part**), then
 `Scopes`. Extensions can add company/user scope controls to `Scopes` and configuration

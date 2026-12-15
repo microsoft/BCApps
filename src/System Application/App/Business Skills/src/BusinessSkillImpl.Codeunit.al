@@ -351,6 +351,7 @@ codeunit 4163 "Business Skill Impl."
         if BusinessSkill.Manual then
             BusinessSkillContentHistory.DeleteHistory(SkillId);
         BusinessSkillGroupImpl.DeleteSkillAssignments(SkillId);
+        BusinessSkillLogoImpl.DeleteSkillLogo(SkillId);
         BusinessSkillFacade.OnAfterDeleteSkill(SkillId, SkillSystemId);
     end;
 
@@ -656,6 +657,7 @@ codeunit 4163 "Business Skill Impl."
     var
         BusinessSkillContentHistory: Codeunit "Business Skill Content History";
         BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+        BusinessSkillLogoImpl: Codeunit "Business Skill Logo Impl.";
         RecordedCallerAppId: Guid;
         RecordedCallerAppIdSet: Boolean;
         ReservedMetadataKeyErr: Label 'The metadata key %1 is reserved for the core skill fields.', Comment = '%1 = metadata key';

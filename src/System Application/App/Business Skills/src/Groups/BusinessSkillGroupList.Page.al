@@ -16,7 +16,8 @@ page 4166 "Business Skill Group List"
     PageType = List;
     RefreshOnActivate = true;
     Caption = 'Business Skill Groups';
-    SourceTable = "Business Skill Group";
+    SourceTable = "Bus. Skill Group List Buffer";
+    SourceTableTemporary = true;
     Editable = false;
     InsertAllowed = false;
     ModifyAllowed = false;
@@ -41,6 +42,10 @@ page 4166 "Business Skill Group List"
                         OpenGroup(Rec.Code);
                     end;
                 }
+                field(Publisher; Rec.Publisher)
+                {
+                    Visible = false;
+                }
                 field(Name; Rec.Name)
                 {
                     trigger OnDrillDown()
@@ -49,15 +54,9 @@ page 4166 "Business Skill Group List"
                     end;
                 }
                 field(Description; Rec.Description) { }
-                field(GroupStatus; StatusText)
+                field(GroupStatus; Rec."Status Text") { }
+                field(NoOfSkills; Rec."No. of Skills")
                 {
-                    Caption = 'Status';
-                    ToolTip = 'Specifies whether the readable skills in the group are active.';
-                }
-                field(NoOfSkills; NoOfSkills)
-                {
-                    Caption = 'No. of Skills';
-                    ToolTip = 'Specifies the number of readable skills in the group.';
                     BlankZero = true;
 
                     trigger OnDrillDown()
@@ -177,41 +176,34 @@ page 4166 "Business Skill Group List"
     begin
         ManageableOnly := CurrPage.LookupMode();
         CanCreate := AgentUtilities.CanCurrentUserManageBusinessSkills();
-        MarkReadableGroups();
+        LoadGroups();
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
-        // Re-mark on every find, so groups created while the page is open are shown.
-        MarkReadableGroups();
+        // Reload on every find, so groups created or changed while the page is open are shown.
+        LoadGroups();
         exit(Rec.Find(Which));
     end;
 
-    trigger OnAfterGetRecord()
-    var
-        NoOfActiveSkills: Integer;
-    begin
-        CountSkills(Rec.Code, NoOfSkills, NoOfActiveSkills);
-        StatusText := GetStatusText(NoOfSkills, NoOfActiveSkills);
-    end;
-
     trigger OnAfterGetCurrRecord()
-    var
-        CurrNoOfSkills: Integer;
-        CurrNoOfActiveSkills: Integer;
     begin
         HasGroup := Rec.Code <> '';
         CanManage := HasGroup and SkillAccess.CanManageGroup(Rec.Code);
-        if HasGroup then
-            CountSkills(Rec.Code, CurrNoOfSkills, CurrNoOfActiveSkills);
-        CanActivate := CurrNoOfActiveSkills < CurrNoOfSkills;
-        CanDeactivate := CurrNoOfActiveSkills > 0;
+        CanActivate := Rec."No. of Active Skills" < Rec."No. of Skills";
+        CanDeactivate := Rec."No. of Active Skills" > 0;
     end;
 
     trigger OnDeleteRecord(): Boolean
     begin
         GroupImpl.DeleteGroup(Rec.Code, GroupImpl.GetModuleId());
-        exit(false);
+        exit(true);
+    end;
+
+    /// <summary>Returns the code of the selected group, for example when the page is used as a lookup.</summary>
+    procedure GetSelectedGroupCode(): Code[20]
+    begin
+        exit(Rec.Code);
     end;
 
     local procedure OpenGroup(GroupCode: Code[20])
@@ -222,24 +214,29 @@ page 4166 "Business Skill Group List"
         GroupCard.Run();
     end;
 
-    local procedure MarkReadableGroups()
+    local procedure LoadGroups()
     var
         SkillGroup: Record "Business Skill Group";
-        CurrentGroupCode: Code[20];
+        TempAllGroups: Record "Bus. Skill Group List Buffer" temporary;
+        SkillUI: Codeunit "Business Skill UI";
     begin
-        CurrentGroupCode := Rec.Code;
-        Rec.MarkedOnly(false);
-        Rec.ClearMarks();
+        TempAllGroups.Copy(Rec, true);
+        TempAllGroups.Reset();
+        TempAllGroups.DeleteAll();
         if SkillGroup.FindSet() then
             repeat
                 if SkillAccess.CanReadGroup(SkillGroup.Code) and (not ManageableOnly or SkillAccess.CanManageGroup(SkillGroup.Code)) then begin
-                    Rec.Get(SkillGroup.Code);
-                    Rec.Mark(true);
+                    TempAllGroups.Init();
+                    TempAllGroups.Code := SkillGroup.Code;
+                    TempAllGroups.Publisher := CopyStr(SkillUI.GetGroupPublisher(SkillGroup), 1, MaxStrLen(TempAllGroups.Publisher));
+                    TempAllGroups.Name := SkillGroup.Name;
+                    TempAllGroups.Description := SkillGroup.Description;
+                    TempAllGroups.Logo := SkillGroup.Logo;
+                    CountSkills(SkillGroup.Code, TempAllGroups."No. of Skills", TempAllGroups."No. of Active Skills");
+                    TempAllGroups."Status Text" := CopyStr(GetStatusText(TempAllGroups."No. of Skills", TempAllGroups."No. of Active Skills"), 1, MaxStrLen(TempAllGroups."Status Text"));
+                    TempAllGroups.Insert();
                 end;
             until SkillGroup.Next() = 0;
-        Rec.MarkedOnly(true);
-        if CurrentGroupCode <> '' then
-            if Rec.Get(CurrentGroupCode) then;
     end;
 
     local procedure CountSkills(GroupCode: Code[20]; var NoOfGroupSkills: Integer; var NoOfActiveSkills: Integer)
@@ -258,7 +255,6 @@ page 4166 "Business Skill Group List"
                     NoOfActiveSkills += 1;
             end;
     end;
-
     local procedure GetStatusText(NoOfGroupSkills: Integer; NoOfActiveSkills: Integer): Text
     var
         CountText: Text;
@@ -291,32 +287,30 @@ page 4166 "Business Skill Group List"
 
     local procedure GetSelectedGroupSkills(var Skill: Record "Business Skill"; CheckStateAccess: Boolean; Active: Boolean)
     var
-        SelectedGroup: Record "Business Skill Group";
+        TempSelectedGroup: Record "Bus. Skill Group List Buffer" temporary;
         SkillIds: List of [BigInteger];
         SkillId: BigInteger;
     begin
-        SelectedGroup.Copy(Rec);
-        CurrPage.SetSelectionFilter(SelectedGroup);
-        if SelectedGroup.FindSet() then
+        TempSelectedGroup.Copy(Rec, true);
+        CurrPage.SetSelectionFilter(TempSelectedGroup);
+        if TempSelectedGroup.FindSet() then
             repeat
-                SkillAccess.VerifyReadGroup(SelectedGroup.Code);
-                GroupImpl.GetSkills(SelectedGroup.Code, SkillIds);
+                SkillAccess.VerifyReadGroup(TempSelectedGroup.Code);
+                GroupImpl.GetSkills(TempSelectedGroup.Code, SkillIds);
                 foreach SkillId in SkillIds do
                     if Skill.Get(SkillId) and SkillAccess.CanReadSkill(SkillId) then begin
                         if CheckStateAccess and ((Skill.Status = Skill.Status::Active) <> Active) then
-                            if not SkillAccess.CanChangeSkillState(SkillId, true, SelectedGroup.Code) then
+                            if not SkillAccess.CanChangeSkillState(SkillId, true, TempSelectedGroup.Code) then
                                 Error(StateChangeDeniedErr);
                         Skill.Mark(true);
                     end;
-            until SelectedGroup.Next() = 0;
+            until TempSelectedGroup.Next() = 0;
         Skill.MarkedOnly(true);
     end;
 
     var
         GroupImpl: Codeunit "Business Skill Group Impl.";
         SkillAccess: Codeunit "Business Skill Access";
-        StatusText: Text;
-        NoOfSkills: Integer;
         ManageableOnly: Boolean;
         HasGroup: Boolean;
         CanCreate: Boolean;

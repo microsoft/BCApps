@@ -94,6 +94,58 @@ codeunit 4160 "Business Skill"
     end;
 
     /// <summary>
+    /// Sets the logo that is shown on the tile of a skill. Only the owning app can change the logo of an app-owned skill; other skills need the permission to edit them.
+    /// </summary>
+    /// <param name="SkillId">The ID of the skill.</param>
+    /// <param name="LogoInStream">The image.</param>
+    /// <param name="FileName">The file name of the image.</param>
+    procedure SetLogo(SkillId: BigInteger; LogoInStream: InStream; FileName: Text)
+    var
+        BusinessSkillLogoImpl: Codeunit "Business Skill Logo Impl.";
+        CallerModule: ModuleInfo;
+    begin
+        NavApp.GetCallerModuleInfo(CallerModule);
+        BusinessSkillLogoImpl.SetSkillLogo(SkillId, LogoInStream, FileName, CallerModule.Id);
+    end;
+
+    /// <summary>
+    /// Removes the logo of a skill. Only the owning app can change the logo of an app-owned skill; other skills need the permission to edit them.
+    /// </summary>
+    /// <param name="SkillId">The ID of the skill.</param>
+    procedure RemoveLogo(SkillId: BigInteger)
+    var
+        BusinessSkillLogoImpl: Codeunit "Business Skill Logo Impl.";
+        CallerModule: ModuleInfo;
+    begin
+        NavApp.GetCallerModuleInfo(CallerModule);
+        BusinessSkillLogoImpl.RemoveSkillLogo(SkillId, CallerModule.Id);
+    end;
+
+    /// <summary>
+    /// Opens the business skills that a user or an agent can use. Extensions that limit skills per user handle OnOpenSkillAccess
+    /// to show their settings; otherwise, the list of business skills opens.
+    /// </summary>
+    /// <param name="UserSecurityId">The security ID of the user or the agent. Empty when the user or agent is not created yet.</param>
+    procedure OpenSkillAccess(UserSecurityId: Guid)
+    var
+        Handled: Boolean;
+    begin
+        OnOpenSkillAccess(UserSecurityId, Handled);
+        if not Handled then
+            Page.Run(Page::"Business Skills");
+    end;
+
+    /// <summary>
+    /// Raised to open the skill access settings of a user or an agent. Set Handled after opening them.
+    /// </summary>
+    /// <param name="UserSecurityId">The security ID of the user or the agent.</param>
+    /// <param name="Handled">Whether a subscriber opened the settings.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnOpenSkillAccess(UserSecurityId: Guid; var Handled: Boolean)
+    begin
+    end;
+
+    /// <summary>
     /// Updates manual content only if the expected identity and revision still match, without committing.
     /// Changed content automatically advances the version and appends history. Identical content does not write.
     /// </summary>

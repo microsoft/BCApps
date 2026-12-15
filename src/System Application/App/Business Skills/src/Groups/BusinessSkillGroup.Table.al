@@ -19,8 +19,6 @@ table 4162 "Business Skill Group"
     DataClassification = CustomerContent;
     InherentPermissions = RIMDX;
     InherentEntitlements = RIMDX;
-    LookupPageId = "Business Skill Group List";
-    DrillDownPageId = "Business Skill Group List";
 
     fields
     {
@@ -58,6 +56,11 @@ table 4162 "Business Skill Group"
             FieldClass = FlowField;
             CalcFormula = count("Business Skill Group Member" where("Group Code" = field("Code")));
             Editable = false;
+        }
+        field(6; Logo; Media)
+        {
+            Caption = 'Logo';
+            ToolTip = 'Specifies the logo of the skill group, which is shown on its tile.';
         }
     }
 

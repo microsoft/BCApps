@@ -63,6 +63,32 @@ codeunit 4170 "Business Skill Group"
     end;
 
     /// <summary>
+    /// Sets the logo that is shown on the tile of a group. Only the owning app can change the logo of an app-owned group; other groups need the permission to manage them.
+    /// </summary>
+    /// <param name="GroupCode">The code of the group.</param>
+    /// <param name="LogoInStream">The image.</param>
+    /// <param name="FileName">The file name of the image.</param>
+    procedure SetLogo(GroupCode: Code[20]; LogoInStream: InStream; FileName: Text)
+    var
+        CallerModule: ModuleInfo;
+    begin
+        NavApp.GetCallerModuleInfo(CallerModule);
+        BusinessSkillGroupImpl.SetGroupLogo(GroupCode, LogoInStream, FileName, CallerModule.Id);
+    end;
+
+    /// <summary>
+    /// Removes the logo of a group. Only the owning app can change the logo of an app-owned group; other groups need the permission to manage them.
+    /// </summary>
+    /// <param name="GroupCode">The code of the group.</param>
+    procedure RemoveLogo(GroupCode: Code[20])
+    var
+        CallerModule: ModuleInfo;
+    begin
+        NavApp.GetCallerModuleInfo(CallerModule);
+        BusinessSkillGroupImpl.RemoveGroupLogo(GroupCode, CallerModule.Id);
+    end;
+
+    /// <summary>
     /// Returns whether a skill group exists.
     /// </summary>
     /// <param name="GroupCode">The code of the group.</param>

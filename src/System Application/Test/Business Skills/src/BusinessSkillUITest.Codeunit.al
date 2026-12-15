@@ -8,6 +8,8 @@ namespace System.Test.AI.BusinessSkills;
 using System.AI.BusinessSkills;
 using System.TestLibraries.AI.BusinessSkills;
 using System.TestLibraries.Utilities;
+using System.Text;
+using System.Utilities;
 
 codeunit 130052 "Business Skill UI Test"
 {
@@ -272,6 +274,110 @@ codeunit 130052 "Business Skill UI Test"
         Assert.IsTrue(AllSkills.GoToKey(GroupedSkillId), 'Grouped skills must also be shown.');
         AllSkills.Close();
         GroupList.Close();
+        SkillList.Close();
+    end;
+
+    /// <summary>
+    /// Skill and group tiles show the status and skill count, and logos can be set, removed, and are deleted with their skill.
+    /// </summary>
+    [Test]
+    procedure TilesShowStatusAndLogos()
+    var
+        SkillGroupRec: Record "Business Skill Group";
+        SkillLogo: Record "Business Skill Logo";
+        BusinessSkill: Codeunit "Business Skill";
+        SkillGroup: Codeunit "Business Skill Group";
+        SkillList: TestPage "Business Skills";
+        GroupList: TestPage "Business Skill Group List";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] Tiles show the publisher, name, status and logo of skills and groups.
+        // [GIVEN] An inactive skill in a group.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Tile skill', SecretStrSubstNo('Body'));
+        BusinessSkill.Deactivate(SkillId);
+        SkillGroup.Create('TILES', 'Tiles', '');
+        SkillGroup.AddSkill('TILES', SkillId);
+
+        // [WHEN] Logos are set on the skill and the group.
+        BusinessSkill.SetLogo(SkillId, GetLogoStream(), 'logo.png');
+        SkillGroup.SetLogo('TILES', GetLogoStream(), 'logo.png');
+        Commit();
+
+        // [THEN] The logos are stored and the tiles show the status and the skill count.
+        Assert.IsTrue(SkillLogo.Get(SkillId) and SkillLogo.Logo.HasValue(), 'The skill logo must be stored.');
+        SkillGroupRec.Get('TILES');
+        Assert.IsTrue(SkillGroupRec.Logo.HasValue(), 'The group logo must be stored.');
+        SkillList.OpenView();
+        Assert.IsTrue(SkillList.GoToKey(SkillId), 'The skill must be shown.');
+        SkillList.Status.AssertEquals(Format(Enum::"Business Skill Status"::Inactive));
+        SkillList.Close();
+        GroupList.OpenView();
+        Assert.IsTrue(GoToGroup(GroupList, 'TILES'), 'The group must be shown.');
+        GroupList.GroupStatus.AssertEquals('Inactive (1 skill)');
+        GroupList.Close();
+
+        // [WHEN] The group logo is removed and the skill is deleted.
+        SkillGroup.RemoveLogo('TILES');
+        BusinessSkill.Delete(SkillId);
+
+        // [THEN] Both logos are gone.
+        SkillGroupRec.Get('TILES');
+        Assert.IsFalse(SkillGroupRec.Logo.HasValue(), 'The group logo must be removed.');
+        Assert.IsFalse(SkillLogo.Get(SkillId), 'The skill logo must be deleted with the skill.');
+    end;
+
+    /// <summary>
+    /// Add to Group on the skill list picks the group from the group list and adds all selected skills.
+    /// </summary>
+    [Test]
+    [HandlerFunctions('PickGroup')]
+    procedure AddToGroupPicksGroupFromGroupList()
+    var
+        SkillGroup: Codeunit "Business Skill Group";
+        SkillList: TestPage "Business Skills";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] The group lookup returns the picked group.
+        // [GIVEN] A skill without a group and a group.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Skill to group', SecretStrSubstNo('Body'));
+        SkillGroup.Create('PICKED', 'Picked', '');
+        Commit();
+
+        // [WHEN] The skill is added to the group from the skill list.
+        SkillList.OpenView();
+        Assert.IsTrue(SkillList.GoToKey(SkillId), 'The skill must be shown.');
+        GroupToPick := 'PICKED';
+        SkillList.AddToGroup.Invoke();
+
+        // [THEN] The skill belongs to the picked group.
+        Assert.IsTrue(SkillGroup.HasSkill('PICKED', SkillId), 'The skill must be added to the picked group.');
+        SkillList.Close();
+    end;
+
+    /// <summary>
+    /// Opening the skill access of a user falls back to the skill list when no extension handles it.
+    /// </summary>
+    [Test]
+    procedure OpenSkillAccessFallsBackToSkillList()
+    var
+        BusinessSkill: Codeunit "Business Skill";
+        SkillList: TestPage "Business Skills";
+        SkillId: BigInteger;
+        NotCreatedUserId: Guid;
+    begin
+        // [SCENARIO] For a user or agent that is not created yet, skill access opens all business skills.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Any skill', SecretStrSubstNo('Body'));
+        Commit();
+
+        // [WHEN] The skill access is opened without a user.
+        SkillList.Trap();
+        BusinessSkill.OpenSkillAccess(NotCreatedUserId);
+
+        // [THEN] The skill list is shown.
+        Assert.IsTrue(SkillList.GoToKey(SkillId), 'The skill list must be opened.');
         SkillList.Close();
     end;
 
@@ -1058,6 +1164,13 @@ codeunit 130052 "Business Skill UI Test"
         SkillList.OK().Invoke();
     end;
 
+    [ModalPageHandler]
+    procedure PickGroup(var GroupList: TestPage "Business Skill Group List")
+    begin
+        Assert.IsTrue(GoToGroup(GroupList, GroupToPick), 'The manageable group must be selectable.');
+        GroupList.OK().Invoke();
+    end;
+
     procedure SetReadOnlySkill(SkillId: BigInteger)
     begin
         ReadOnlySkillId := SkillId;
@@ -1124,6 +1237,17 @@ codeunit 130052 "Business Skill UI Test"
         Assert.AreEqual(ExpectedCount, Version.Count(), 'Unexpected number of canonical content versions.');
     end;
 
+    local procedure GetLogoStream() LogoInStream: InStream
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        LogoOutStream: OutStream;
+    begin
+        Clear(LogoTempBlob);
+        LogoTempBlob.CreateOutStream(LogoOutStream);
+        Base64Convert.FromBase64(LogoPngTok, LogoOutStream);
+        LogoTempBlob.CreateInStream(LogoInStream);
+    end;
+
     local procedure GetLineBreak(): Text
     var
         Builder: TextBuilder;
@@ -1136,9 +1260,12 @@ codeunit 130052 "Business Skill UI Test"
         Assert: Codeunit "Library Assert";
         LibraryBusinessSkill: Codeunit "Library - Business Skill";
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
+        LogoTempBlob: Codeunit "Temp Blob";
         ConfirmSharedState: Boolean;
         ExistingSkillToPick: BigInteger;
+        GroupToPick: Code[20];
         ReadOnlySkillId: BigInteger;
         HiddenSkillId: BigInteger;
         StateGroupCode: Code[20];
+        LogoPngTok: Label 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', Locked = true;
 }

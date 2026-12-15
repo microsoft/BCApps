@@ -94,6 +94,14 @@ page 4161 "Business Skill Card"
                 UpdatePropagation = Both;
             }
         }
+        area(FactBoxes)
+        {
+            part(SkillLogo; "Business Skill Logo Part")
+            {
+                Visible = HasSavedSkill;
+                SubPageLink = "Skill ID" = field(ID);
+            }
+        }
     }
 
     actions

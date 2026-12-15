@@ -234,9 +234,51 @@ codeunit 4171 "Business Skill Group Impl."
         exit(CurrentModule.Id);
     end;
 
-    local procedure IsModule(CallerAppId: Guid): Boolean
+    procedure IsModule(CallerAppId: Guid): Boolean
     begin
         exit(CallerAppId = GetModuleId());
+    end;
+
+    /// <summary>
+    /// Returns whether the caller may change the logo of a group. Only the owning app can change the logo of an app-owned group;
+    /// other groups need the permission to manage them. The logo is presentation only, so it does not raise the group change events.
+    /// </summary>
+    procedure CanChangeGroupLogo(GroupCode: Code[20]; CallerAppId: Guid): Boolean
+    var
+        SkillGroup: Record "Business Skill Group";
+        SkillAccess: Codeunit "Business Skill Access";
+    begin
+        if not SkillGroup.Get(GroupCode) then
+            exit(false);
+        if not IsModule(CallerAppId) and IsAppOwned(SkillGroup) then
+            exit(SkillGroup."Owning App ID" = CallerAppId);
+        exit(SkillAccess.CanReadGroup(GroupCode) and SkillAccess.CanManageGroup(GroupCode));
+    end;
+
+    procedure VerifyCanChangeGroupLogo(GroupCode: Code[20]; CallerAppId: Guid)
+    begin
+        if not CanChangeGroupLogo(GroupCode, CallerAppId) then
+            Error(ChangeGroupLogoDeniedErr);
+    end;
+
+    procedure SetGroupLogo(GroupCode: Code[20]; LogoInStream: InStream; FileName: Text; CallerAppId: Guid)
+    var
+        SkillGroup: Record "Business Skill Group";
+    begin
+        VerifyCanChangeGroupLogo(GroupCode, CallerAppId);
+        SkillGroup.Get(GroupCode);
+        SkillGroup.Logo.ImportStream(LogoInStream, FileName);
+        SkillGroup.Modify();
+    end;
+
+    procedure RemoveGroupLogo(GroupCode: Code[20]; CallerAppId: Guid)
+    var
+        SkillGroup: Record "Business Skill Group";
+    begin
+        VerifyCanChangeGroupLogo(GroupCode, CallerAppId);
+        SkillGroup.Get(GroupCode);
+        Clear(SkillGroup.Logo);
+        SkillGroup.Modify();
     end;
 
     local procedure VerifyCanChangeGroup(SkillGroup: Record "Business Skill Group"; CallerAppId: Guid)
@@ -298,4 +340,5 @@ codeunit 4171 "Business Skill Group Impl."
         GroupNotFoundErr: Label 'The skill group %1 does not exist.', Comment = '%1 = group code';
         GroupOwnedByAppErr: Label 'The skill group %1 belongs to the %2 app and can be changed only by that app.', Comment = '%1 = group code, %2 = app name';
         ManageNotAllowedErr: Label 'You do not have permission to manage business skills.';
+        ChangeGroupLogoDeniedErr: Label 'You do not have permission to change the logo of this business skill group.';
 }

@@ -5,11 +5,14 @@
 
 namespace System.AI.BusinessSkills;
 
+using System.Security.AccessControl;
+
 codeunit 4173 "Business Skill UI"
 {
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
+    Permissions = tabledata User = r;
 
     procedure SetSkillsActive(var Skill: Record "Business Skill"; Active: Boolean; HasGroupContext: Boolean; GroupCode: Code[20]): Boolean
     var
@@ -112,6 +115,79 @@ codeunit 4173 "Business Skill UI"
             end;
     end;
 
+    /// <summary>Fills the tile buffer with the readable skills, limited to a group when there is a group context.</summary>
+    procedure LoadSkillBuffer(var TempSkillBuffer: Record "Business Skill List Buffer" temporary; HasGroupContext: Boolean; GroupCode: Code[20])
+    var
+        Skill: Record "Business Skill";
+        TempAllSkills: Record "Business Skill List Buffer" temporary;
+        LogoImpl: Codeunit "Business Skill Logo Impl.";
+    begin
+        TempAllSkills.Copy(TempSkillBuffer, true);
+        TempAllSkills.Reset();
+        TempAllSkills.DeleteAll();
+        MarkReadableSkills(Skill, HasGroupContext, GroupCode);
+        if Skill.FindSet() then
+            repeat
+                TempAllSkills.Init();
+                TempAllSkills.ID := Skill.ID;
+                TempAllSkills.Publisher := CopyStr(GetSkillPublisher(Skill), 1, MaxStrLen(TempAllSkills.Publisher));
+                TempAllSkills.Title := Skill.Title;
+                TempAllSkills.Status := Skill.Status;
+                TempAllSkills.Description := Skill.Description;
+                TempAllSkills.Groups := CopyStr(GetGroupNames(Skill.ID), 1, MaxStrLen(TempAllSkills.Groups));
+                TempAllSkills."Read-Only" := Skill."Read-Only";
+                TempAllSkills.Version := Skill.Version;
+                LogoImpl.CopySkillLogo(Skill.ID, TempAllSkills);
+                TempAllSkills.Insert();
+            until Skill.Next() = 0;
+    end;
+
+    /// <summary>Returns the real skills of the buffer rows in the filter, for example the selection on a page.</summary>
+    procedure GetBufferSkills(var TempSkillBuffer: Record "Business Skill List Buffer" temporary; var Skill: Record "Business Skill")
+    begin
+        Skill.Reset();
+        Skill.ClearMarks();
+        if TempSkillBuffer.FindSet() then
+            repeat
+                if Skill.Get(TempSkillBuffer.ID) then
+                    Skill.Mark(true);
+            until TempSkillBuffer.Next() = 0;
+        Skill.MarkedOnly(true);
+    end;
+
+    /// <summary>Returns the publisher of the owning app, or the user who created a manual skill.</summary>
+    procedure GetSkillPublisher(Skill: Record "Business Skill"): Text
+    var
+        SkillImpl: Codeunit "Business Skill Impl.";
+    begin
+        if Skill."Owning App Publisher" <> '' then
+            exit(Skill."Owning App Publisher");
+        if not IsNullGuid(Skill."Owning App ID") then
+            exit(SkillImpl.GetAppPublisher(Skill."Owning App ID"));
+        exit(GetUserName(Skill.SystemCreatedBy));
+    end;
+
+    /// <summary>Returns the publisher of the owning app, or the user who created a group.</summary>
+    procedure GetGroupPublisher(SkillGroup: Record "Business Skill Group"): Text
+    var
+        SkillImpl: Codeunit "Business Skill Impl.";
+    begin
+        if not IsNullGuid(SkillGroup."Owning App ID") then
+            exit(SkillImpl.GetAppPublisher(SkillGroup."Owning App ID"));
+        exit(GetUserName(SkillGroup.SystemCreatedBy));
+    end;
+
+    local procedure GetUserName(UserSecurityId: Guid): Text
+    var
+        User: Record User;
+    begin
+        if IsNullGuid(UserSecurityId) then
+            exit('');
+        if User.Get(UserSecurityId) then
+            exit(User."User Name");
+        exit('');
+    end;
+
     /// <summary>Creates a manual copy of a skill in the same groups and opens it.</summary>
     procedure CopyAndOpenSkill(SkillId: BigInteger; HasGroupContext: Boolean; GroupCode: Code[20])
     var
@@ -126,14 +202,19 @@ codeunit 4173 "Business Skill UI"
     /// <summary>Lets the user pick a manageable group and adds the skills to it.</summary>
     procedure AddSkillsToGroup(var Skill: Record "Business Skill")
     var
-        SkillGroup: Record "Business Skill Group";
         GroupImpl: Codeunit "Business Skill Group Impl.";
+        GroupList: Page "Business Skill Group List";
+        GroupCode: Code[20];
     begin
-        if Page.RunModal(Page::"Business Skill Group List", SkillGroup) <> Action::LookupOK then
+        GroupList.LookupMode(true);
+        if GroupList.RunModal() <> Action::LookupOK then
+            exit;
+        GroupCode := GroupList.GetSelectedGroupCode();
+        if GroupCode = '' then
             exit;
         if Skill.FindSet() then
             repeat
-                GroupImpl.AddSkill(SkillGroup.Code, Skill.ID, GroupImpl.GetModuleId());
+                GroupImpl.AddSkill(GroupCode, Skill.ID, GroupImpl.GetModuleId());
             until Skill.Next() = 0;
     end;
 

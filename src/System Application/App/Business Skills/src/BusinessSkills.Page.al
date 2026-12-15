@@ -16,8 +16,9 @@ page 4160 "Business Skills"
     PageType = List;
     RefreshOnActivate = true;
     Caption = 'Business Skills';
-    SourceTable = "Business Skill";
-    CardPageId = "Business Skill Card";
+    SourceTable = "Business Skill List Buffer";
+    SourceTableTemporary = true;
+    SourceTableView = sorting(Title);
     Editable = false;
     DeleteAllowed = true;
     Extensible = true;
@@ -39,10 +40,19 @@ page 4160 "Business Skills"
                 {
                     Visible = false;
                 }
+                field(Publisher; Rec.Publisher)
+                {
+                    Visible = false;
+                }
                 field(Title; Rec.Title)
                 {
                     Caption = 'Name';
                     ToolTip = 'Specifies the name shown when Copilot or an agent uses this skill.';
+
+                    trigger OnDrillDown()
+                    begin
+                        SkillUI.OpenSkill(Rec.ID, false, '');
+                    end;
                 }
                 field(Description; Rec.Description)
                 {
@@ -52,9 +62,8 @@ page 4160 "Business Skills"
                 {
                     ToolTip = 'Specifies whether the skill is active in all its groups.';
                 }
-                field(Groups; GroupNames)
+                field(Groups; Rec.Groups)
                 {
-                    Caption = 'Groups';
                     ToolTip = 'Specifies the groups that contain the skill. Skills that belong to no group are in General.';
                 }
                 field("Read-Only"; Rec."Read-Only") { }
@@ -81,6 +90,29 @@ page 4160 "Business Skills"
         }
         area(Processing)
         {
+            action(Open)
+            {
+                Caption = 'Open';
+                ToolTip = 'Open the skill card.';
+                Image = Edit;
+                Enabled = HasSkill;
+                Scope = Repeater;
+                ShortcutKey = 'Return';
+
+                trigger OnAction()
+                begin
+                    SkillUI.OpenSkill(Rec.ID, false, '');
+                end;
+            }
+            action(NewSkill)
+            {
+                Caption = 'New';
+                ToolTip = 'Create a business skill.';
+                Image = New;
+                Enabled = CanManage;
+                RunObject = page "Business Skill Card";
+                RunPageMode = Create;
+            }
             action(Activate)
             {
                 Caption = 'Activate';
@@ -115,6 +147,7 @@ page 4160 "Business Skills"
                 trigger OnAction()
                 begin
                     SkillUI.CopyAndOpenSkill(Rec.ID, false, '');
+                    CurrPage.Update(false);
                 end;
             }
             action(AddToGroup)
@@ -169,6 +202,7 @@ page 4160 "Business Skills"
         }
         area(Promoted)
         {
+            actionref(NewSkillRef; NewSkill) { }
             actionref(SkillGroupsRef; SkillGroups) { }
             group(Activation)
             {
@@ -196,19 +230,14 @@ page 4160 "Business Skills"
         AgentUtilities: Codeunit "Agent Utilities";
     begin
         CanManage := AgentUtilities.CanCurrentUserManageBusinessSkills();
-        SkillUI.MarkReadableSkills(Rec, false, '');
+        SkillUI.LoadSkillBuffer(Rec, false, '');
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
-        // Re-mark on every find, so skills created, imported or copied while the page is open are shown.
-        SkillUI.MarkReadableSkills(Rec, false, '');
+        // Reload on every find, so skills created, imported or copied while the page is open are shown.
+        SkillUI.LoadSkillBuffer(Rec, false, '');
         exit(Rec.Find(Which));
-    end;
-
-    trigger OnAfterGetRecord()
-    begin
-        GroupNames := SkillUI.GetGroupNames(Rec.ID);
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -221,16 +250,18 @@ page 4160 "Business Skills"
         SkillImpl: Codeunit "Business Skill Impl.";
     begin
         SkillImpl.DeleteSkill(Rec.ID);
-        exit(false);
+        exit(true);
     end;
 
     /// <summary>Returns the selected readable skills, for example when the page is used as a lookup.</summary>
     procedure GetSelectedSkills(var Skill: Record "Business Skill")
+    var
+        TempSelectedSkill: Record "Business Skill List Buffer" temporary;
     begin
-        Skill.Copy(Rec);
-        CurrPage.SetSelectionFilter(Skill);
+        TempSelectedSkill.Copy(Rec, true);
+        CurrPage.SetSelectionFilter(TempSelectedSkill);
+        SkillUI.GetBufferSkills(TempSelectedSkill, Skill);
     end;
-
     local procedure SetSelectedSkillsActive(Active: Boolean)
     var
         SelectedSkill: Record "Business Skill";
@@ -242,7 +273,6 @@ page 4160 "Business Skills"
 
     var
         SkillUI: Codeunit "Business Skill UI";
-        GroupNames: Text;
         HasSkill: Boolean;
         CanManage: Boolean;
 }
