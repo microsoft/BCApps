@@ -399,7 +399,12 @@ report 10083 "Export Electronic Payments"
                         }
 
                         trigger OnAfterGetRecord()
+                        var
+                            Currency: Record Currency;
+                            CurrExchRate: Record "Currency Exchange Rate";
+                            ValidExchRate: Boolean;
                         begin
+                            ValidExchRate := true;
                             CalcFields("Remaining Amt. (LCY)");
                             DiscountTaken := 0;
                             if (-ExportAmount - TotalAmountPaid) > -"Amount to Apply" then
@@ -407,7 +412,16 @@ report 10083 "Export Electronic Payments"
                             else
                                 AmountPaid := -ExportAmount - TotalAmountPaid;
 
-                            TotalAmountPaid := TotalAmountPaid + AmountPaid;
+                            if "Gen. Journal Line"."Currency Code" = '' then begin
+                                Currency.Reset();
+                                Currency.SetRange(Code, "Currency Code");
+                                if Currency.FindFirst() then
+                                    TotalAmountPaid := TotalAmountPaid + Round(CurrExchRate.ApplnExchangeAmtFCYToFCY(
+                                             "Posting Date", "Currency Code", "Gen. Journal Line"."Currency Code", AmountPaid, ValidExchRate), Currency."Amount Rounding Precision")
+                                else
+                                    TotalAmountPaid := TotalAmountPaid + AmountPaid;
+                            end else
+                                TotalAmountPaid := TotalAmountPaid + AmountPaid;
                         end;
 
                         trigger OnPreDataItem()

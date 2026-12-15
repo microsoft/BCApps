@@ -931,10 +931,17 @@ table 5200 Employee
     end;
 
 #if not CLEAN30
+#pragma warning disable AL0432
     [Obsolete('Bank account information of employees is stored in the Employee Bank Account table. Use the GetBankAccountNo procedure on the Employee Bank Account table instead.', '30.0')]
     procedure GetBankAccountNo(): Text
     begin
+        if IBAN <> '' then
+            exit(DelChr(IBAN, '=<>'));
+
+        if "Bank Account No." <> '' then
+            exit("Bank Account No.");
     end;
+#pragma warning restore AL0432
 #endif
 
     procedure CheckBlockedEmployeeOnJnls(IsPosting: Boolean)
