@@ -95,18 +95,32 @@ codeunit 5522 "Order Planning Mgt."
     end;
 
     procedure PrepareRequisitionRecord(var RequisitionLine: Record "Requisition Line")
+    var
+        PreviousBatchName: Code[10];
+    begin
+        PreviousBatchName := DeleteOrderPlanningLines(RequisitionLine);
+        RequisitionLine.Reset();
+        RequisitionLine."Worksheet Template Name" := '';
+        RequisitionLine."Journal Batch Name" := RequisitionLine.ResolveOrderPlanningBatch(PreviousBatchName);
+        RequisitionLine."Line No." := 0;
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("Journal Batch Name", RequisitionLine."Journal Batch Name");
+        // A filtered calculation can leave lines in the user's batch.
+        if RequisitionLine.FindLast() then
+            RequisitionLine.TestField("User ID", UserId());
+    end;
+
+    internal procedure DeleteOrderPlanningLines(var RequisitionLine: Record "Requisition Line") PreviousBatchName: Code[10]
     begin
         RequisitionLine.SetCurrentKey("User ID", "Worksheet Template Name");
         RequisitionLine.SetRange("User ID", UserId);
         RequisitionLine.SetRange("Worksheet Template Name", '');
         OnPrepareRequisitionRecordOnBeforeDeleteAll(RequisitionLine);
-        if not RequisitionLine.IsEmpty() then
+        RequisitionLine.ReadIsolation := IsolationLevel::UpdLock;
+        if RequisitionLine.FindFirst() then begin
+            PreviousBatchName := RequisitionLine."Journal Batch Name";
             RequisitionLine.DeleteAll(true);
-
-        RequisitionLine.Reset();
-        RequisitionLine.SetRange("Worksheet Template Name", '');
-        RequisitionLine.SetRange("Journal Batch Name", RequisitionLine.GetJnlBatchNameForOrderPlanning());
-        if RequisitionLine.FindLast() then;
+        end;
     end;
 
     local procedure TransformUnplannedDemandToRequisitionLines(var RequisitionLine: Record "Requisition Line")
@@ -217,7 +231,6 @@ codeunit 5522 "Order Planning Mgt."
     local procedure InsertDemandHeader(UnplannedDemand: Record "Unplanned Demand"; var ReqLine: Record "Requisition Line")
     begin
         ReqLine.Init();
-        ReqLine."Journal Batch Name" := ReqLine.GetJnlBatchNameForOrderPlanning();
         ReqLine.SetDemandTypeFromUnplannedDemand(UnplannedDemand);
         ReqLine."Demand Subtype" := UnplannedDemand."Demand SubType";
         ReqLine."Demand Order No." := UnplannedDemand."Demand Order No.";
@@ -243,7 +256,7 @@ codeunit 5522 "Order Planning Mgt."
         if IsHandled then
             exit;
 
-        ReqLine."Line No." := ReqLine."Line No." + 10000;
+        ReqLine.IncreaseOrderPlanningLineNo();
     end;
 
     procedure DeleteLine(): Boolean

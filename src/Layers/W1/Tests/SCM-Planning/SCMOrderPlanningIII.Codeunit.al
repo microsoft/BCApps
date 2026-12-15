@@ -50,6 +50,8 @@ codeunit 137088 "SCM Order Planning - III"
         RelesedProdOrderComponentExpQtyRoundingErr: Label 'Relesed Production Order Item Component Expected Quantity %1 Not Match With Expected Result %2';
         RequisitionLineQuantityMismatchErr: Label 'Mismatch in Requisition Line Quantity';
         RequisitionLinesShouldBeEmptyErr: Label 'Requisition lines should be empty.';
+        SharedOrderPlanningBatchErr: Label 'Order planning must not use another user''s batch.';
+        OrderPlanningLineNoErr: Label 'There is not enough space to insert another order planning line';
         NotAllItemsWerePlannedMsg: Label 'Not all items were planned. A total of %1 items were not planned.', Comment = '%1 = Number of items not planned';
         ProdBOMMustBeCertifiedErr: Label '%1 %2 %3 is not certified.', Comment = '%1 = Table caption, %2 = No. field caption, %3 = Production BOM number';
         PlanningParametersTakenFromItemCardTxt: Label 'Attention: No stockkeeping unit exists for Item %1 at Location %2. The item was planned using planning parameters from the Item Card, as configured by Missing SKU Planning Policy.', Comment = '%1: Item No., %2: Location Code';
@@ -1639,11 +1641,7 @@ codeunit 137088 "SCM Order Planning - III"
 
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
-        RequisitionLine.SetRange("Journal Batch Name", '0');
-        Assert.RecordIsNotEmpty(RequisitionLine);
-
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '0');
-        Assert.RecordIsEmpty(RequisitionLine);
+        VerifySingleOrderPlanningBatch();
     end;
 
     [Test]
@@ -1664,12 +1662,7 @@ codeunit 137088 "SCM Order Planning - III"
 
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
-        RequisitionLine.SetRange("User ID", UserId);
-        RequisitionLine.SetRange("Journal Batch Name", '0');
-        Assert.RecordIsNotEmpty(RequisitionLine);
-
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '0');
-        Assert.RecordIsEmpty(RequisitionLine);
+        VerifySingleOrderPlanningBatch();
     end;
 
     [Test]
@@ -1677,6 +1670,7 @@ codeunit 137088 "SCM Order Planning - III"
     procedure NewBatchNoOnOrderPlanningHavingOtherUserLines()
     var
         RequisitionLine: Record "Requisition Line";
+        OtherBatchName: Code[10];
     begin
         // [FEATURE] [Order Planning] [Requisition Line] [UT]
         // [SCENARIO 358664] New batch name on Order Planning when planning lines created by another user exist.
@@ -1685,16 +1679,12 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine.DeleteAll();
 
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+        OtherBatchName := VerifySingleOrderPlanningBatch();
         RequisitionLine.ModifyAll("User ID", LibraryUtility.GenerateGUID());
 
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
-        RequisitionLine.SetRange("User ID", UserId);
-        RequisitionLine.SetRange("Journal Batch Name", '1');
-        Assert.RecordIsNotEmpty(RequisitionLine);
-
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '1');
-        Assert.RecordIsEmpty(RequisitionLine);
+        Assert.AreNotEqual(OtherBatchName, VerifySingleOrderPlanningBatch(), SharedOrderPlanningBatchErr);
     end;
 
     [Test]
@@ -1702,6 +1692,7 @@ codeunit 137088 "SCM Order Planning - III"
     procedure RunningOrderPlanningTwiceForDifferentSources()
     var
         RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
     begin
         // [FEATURE] [Order Planning] [Requisition Line] [UT]
         // [SCENARIO 358664] Find batch name on Order Planning when planning lines created for another source exist.
@@ -1710,16 +1701,134 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine.DeleteAll();
 
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+        BatchName := VerifySingleOrderPlanningBatch();
         RequisitionLine.FindLast();
 
         RequisitionLine.SetFilter("Line No.", '>%1', RequisitionLine."Line No.");
         LibraryPlanning.CalculateOrderPlanProduction(RequisitionLine);
 
-        RequisitionLine.SetRange("User ID", UserId);
-        RequisitionLine.SetRange("Journal Batch Name", '0');
-        Assert.RecordIsNotEmpty(RequisitionLine);
+        Assert.AreEqual(BatchName, VerifySingleOrderPlanningBatch(), RequisitionLine.FieldCaption("Journal Batch Name"));
+    end;
 
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '0');
+    [Test]
+    procedure OrderPlanningSkipsOccupiedBatchAtDigitBoundary()
+    var
+        RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+    begin
+        // [SCENARIO 659694] The lexical successor of 99 is already occupied and almost out of line numbers.
+        Initialize();
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('99', 10000, 0, LibraryUtility.GenerateGUID());
+        InsertOrderPlanningLine('100', 2147480000, 0, LibraryUtility.GenerateGUID());
+
+        LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+
+        BatchName := VerifySingleOrderPlanningBatch();
+        Assert.AreNotEqual('100', BatchName, SharedOrderPlanningBatchErr);
+        RequisitionLine.Get('', BatchName, 10000);
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.Get('', '100', 2147480000);
+        RequisitionLine.Get('', '99', 10000);
+    end;
+
+    [Test]
+    procedure SalesOrderPlanningReusesExclusiveBatch()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+    begin
+        // [SCENARIO 659694] Reuse a nonnumeric batch but not its previous line number.
+        Initialize();
+        LibraryInventory.CreateItem(Item);
+        CreateSalesOrder(SalesHeader, Item."No.", '', 1, 0);
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('BATCH01', 2147480000, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+
+        Assert.AreEqual('BATCH01', VerifySingleOrderPlanningBatch(), RequisitionLine.FieldCaption("Journal Batch Name"));
+        RequisitionLine.Get('', 'BATCH01', 10000);
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.Get('', 'BATCH01', 20000);
+        RequisitionLine.TestField("No.", Item."No.");
+    end;
+
+    [Test]
+    procedure OrderPlanningLeavesOtherUsersSharedBatchLinesIntact()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OtherUser: Code[50];
+    begin
+        // [SCENARIO 659694] The next detail in a legacy shared batch belongs to another user.
+        Initialize();
+        RequisitionLine.DeleteAll();
+        OtherUser := LibraryUtility.GenerateGUID();
+        InsertOrderPlanningLine('100', 10000, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        InsertOrderPlanningLine('100', 20000, 1, OtherUser);
+
+        LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+
+        Assert.AreNotEqual('100', VerifySingleOrderPlanningBatch(), SharedOrderPlanningBatchErr);
+        RequisitionLine.Get('', '100', 20000);
+        RequisitionLine.TestField("User ID", OtherUser);
+        Assert.IsFalse(RequisitionLine.Get('', '100', 10000), RequisitionLinesShouldBeEmptyErr);
+    end;
+
+    [Test]
+    procedure OrderPlanningHeaderRejectsExhaustedLineNumbers()
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        // [SCENARIO 659694] A filtered recalculation must append after the retained line, not wrap.
+        Initialize();
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('BATCH01', 2147473648, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        RequisitionLine.SetFilter("Line No.", '>%1', 2147473648);
+
+        asserterror LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+        Assert.ExpectedError(OrderPlanningLineNoErr);
+    end;
+
+    [Test]
+    procedure OrderPlanningDetailRejectsExhaustedLineNumbers()
+    var
+        RequisitionLine: Record "Requisition Line";
+        UnplannedDemand: Record "Unplanned Demand" temporary;
+    begin
+        // [SCENARIO 659694] Reject the first unsafe increment before validating the demand.
+        Initialize();
+        RequisitionLine."Line No." := 2147473648;
+        asserterror RequisitionLine.TransferFromUnplannedDemand(UnplannedDemand);
+        Assert.ExpectedError(OrderPlanningLineNoErr);
+    end;
+
+    local procedure InsertOrderPlanningLine(BatchName: Code[10]; LineNo: Integer; LineLevel: Integer; PlanningUser: Code[50])
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine."Journal Batch Name" := BatchName;
+        RequisitionLine."Line No." := LineNo;
+        RequisitionLine.Level := LineLevel;
+        RequisitionLine."User ID" := PlanningUser;
+        RequisitionLine.Insert();
+    end;
+
+    local procedure VerifySingleOrderPlanningBatch() BatchName: Code[10]
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Journal Batch Name");
+        BatchName := RequisitionLine."Journal Batch Name";
+        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', BatchName);
+        Assert.RecordIsEmpty(RequisitionLine);
+        RequisitionLine.SetRange("Journal Batch Name", BatchName);
+        RequisitionLine.SetFilter("User ID", '<>%1', UserId());
         Assert.RecordIsEmpty(RequisitionLine);
     end;
 
