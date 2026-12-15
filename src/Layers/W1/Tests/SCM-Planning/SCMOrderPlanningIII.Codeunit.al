@@ -1716,14 +1716,18 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine: Record "Requisition Line";
         BatchName: Code[10];
     begin
-        // [SCENARIO 659694] The lexical successor of 99 is already occupied and almost out of line numbers.
+        // [SCENARIO 659694] Incrementing the last batch in text order must not select an occupied batch.
         Initialize();
+
+        // [GIVEN] Batch 99 sorts after 100, and another user's batch 100 is nearly full.
         RequisitionLine.DeleteAll();
         InsertOrderPlanningLine('99', 10000, 0, LibraryUtility.GenerateGUID());
         InsertOrderPlanningLine('100', 2147480000, 0, LibraryUtility.GenerateGUID());
 
+        // [WHEN] The current user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
+        // [THEN] The new batch starts at 10000 and both existing lines remain.
         BatchName := VerifySingleOrderPlanningBatch();
         Assert.AreNotEqual('100', BatchName, SharedOrderPlanningBatchErr);
         RequisitionLine.Get('', BatchName, 10000);
@@ -1740,15 +1744,19 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine: Record "Requisition Line";
         OrderPlanningMgt: Codeunit "Order Planning Mgt.";
     begin
-        // [SCENARIO 659694] Reuse a nonnumeric batch but not its previous line number.
+        // [SCENARIO 659694] Reuse an exclusive batch without carrying over its last line number.
         Initialize();
+
+        // [GIVEN] The current user owns BATCH01 and its last line is close to the Integer limit.
         LibraryInventory.CreateItem(Item);
         CreateSalesOrder(SalesHeader, Item."No.", '', 1, 0);
         RequisitionLine.DeleteAll();
         InsertOrderPlanningLine('BATCH01', 2147480000, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
 
+        // [WHEN] The user plans a single sales order.
         OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
 
+        // [THEN] The header and detail restart at 10000 and 20000 in BATCH01.
         Assert.AreEqual('BATCH01', VerifySingleOrderPlanningBatch(), RequisitionLine.FieldCaption("Journal Batch Name"));
         RequisitionLine.Get('', 'BATCH01', 10000);
         RequisitionLine.TestField(Level, 0);
@@ -1762,15 +1770,19 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine: Record "Requisition Line";
         OtherUser: Code[50];
     begin
-        // [SCENARIO 659694] The next detail in a legacy shared batch belongs to another user.
+        // [SCENARIO 659694] Recalculating a shared batch must preserve another user's details.
         Initialize();
+
+        // [GIVEN] Another user's detail immediately follows the current user's header in batch 100.
         RequisitionLine.DeleteAll();
         OtherUser := LibraryUtility.GenerateGUID();
         InsertOrderPlanningLine('100', 10000, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
         InsertOrderPlanningLine('100', 20000, 1, OtherUser);
 
+        // [WHEN] The current user recalculates the sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
+        // [THEN] Only the header is removed from batch 100 and the new plan uses a different batch.
         Assert.AreNotEqual('100', VerifySingleOrderPlanningBatch(), SharedOrderPlanningBatchErr);
         RequisitionLine.Get('', '100', 20000);
         RequisitionLine.TestField("User ID", OtherUser);
@@ -1781,12 +1793,21 @@ codeunit 137088 "SCM Order Planning - III"
     procedure OrderPlanningRollsOverBeforeHeaderWhenOnlyHeaderFits()
     var
         RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
         NewBatchName: Code[10];
     begin
-        // [SCENARIO 659694] One slot remains. Both the header and its detail must move to the new batch.
+        // [SCENARIO 659694] Move the entire order to a new batch when only the header fits.
         Initialize();
-        PlanSalesOrderAfterRetainedLine(RequisitionLine, 2147463648);
 
+        // [GIVEN] A retained line leaves room for just one more increment in BATCH01.
+        SalesOrderNo := CreateSalesOrderWithRetainedLine(RequisitionLine, 2147463648);
+
+        // [WHEN] The user plans an order requiring a header and one detail.
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesOrderNo);
+
+        // [THEN] Both lines start in a new batch and the retained line stays in BATCH01.
+        Assert.RecordCount(RequisitionLine, 2);
         RequisitionLine.FindFirst();
         RequisitionLine.TestField("Journal Batch Name");
         NewBatchName := RequisitionLine."Journal Batch Name";
@@ -1805,11 +1826,20 @@ codeunit 137088 "SCM Order Planning - III"
     procedure OrderPlanningKeepsBatchWhenDemandFitsExactly()
     var
         RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
     begin
-        // [SCENARIO 659694] The final detail can use the maximum Integer value.
+        // [SCENARIO 659694] Keep the batch when the last detail fits exactly.
         Initialize();
-        PlanSalesOrderAfterRetainedLine(RequisitionLine, 2147463647);
 
+        // [GIVEN] A retained line leaves room for exactly two more increments in BATCH01.
+        SalesOrderNo := CreateSalesOrderWithRetainedLine(RequisitionLine, 2147463647);
+
+        // [WHEN] The user plans an order requiring a header and one detail.
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesOrderNo);
+
+        // [THEN] Both lines stay in BATCH01 and the detail uses the maximum Integer value.
+        Assert.RecordCount(RequisitionLine, 2);
         RequisitionLine.FindFirst();
         RequisitionLine.TestField("Journal Batch Name", 'BATCH01');
         RequisitionLine.TestField("Line No.", 2147473647);
@@ -1818,20 +1848,17 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine.TestField("Line No.", 2147483647);
     end;
 
-    local procedure PlanSalesOrderAfterRetainedLine(var RequisitionLine: Record "Requisition Line"; LastLineNo: Integer)
+    local procedure CreateSalesOrderWithRetainedLine(var RequisitionLine: Record "Requisition Line"; LastLineNo: Integer): Code[20]
     var
         Item: Record Item;
         SalesHeader: Record "Sales Header";
-        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
     begin
         LibraryInventory.CreateItem(Item);
         CreateSalesOrder(SalesHeader, Item."No.", '', 1, 0);
         RequisitionLine.DeleteAll();
         InsertOrderPlanningLine('BATCH01', LastLineNo, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
         RequisitionLine.SetFilter("Line No.", '>%1', LastLineNo);
-
-        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
-        Assert.RecordCount(RequisitionLine, 2);
+        exit(SalesHeader."No.");
     end;
 
     [Test]
@@ -1842,8 +1869,14 @@ codeunit 137088 "SCM Order Planning - III"
     begin
         // [SCENARIO 659694] Reject the first unsafe increment before validating the demand.
         Initialize();
+
+        // [GIVEN] Adding 10000 to the current line number would exceed the Integer limit by one.
         RequisitionLine."Line No." := 2147473648;
+
+        // [WHEN] The user transfers demand to a planning detail line.
         asserterror RequisitionLine.TransferFromUnplannedDemand(TempUnplannedDemand);
+
+        // [THEN] Planning reports insufficient space instead of an arithmetic overflow.
         Assert.ExpectedError(OrderPlanningLineNoErr);
     end;
 
