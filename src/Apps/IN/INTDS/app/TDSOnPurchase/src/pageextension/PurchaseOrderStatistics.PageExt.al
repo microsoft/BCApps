@@ -60,6 +60,7 @@ pageextension 18719 "Purchase Order Statistics" extends "Purchase Order Statisti
         TDSStatistics: Codeunit "TDS Statistics";
     begin
         TDSAmount := TDSStatsManagement.GetTDSStatsAmount();
+        OnAfterGetTDSAmount(Rec, TDSAmount);
         TDSStatistics.GetPartialPurchaseInvStatisticsAmount(Rec, PartialInvTDSAmount);
         TDSStatistics.GetPartialPurchaseRcptStatisticsAmount(Rec, PartialRcptTDSAmount);
         Calculated := true;
@@ -70,6 +71,11 @@ pageextension 18719 "Purchase Order Statistics" extends "Purchase Order Statisti
     begin
         if not Calculated then
             GetTDSAmount();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetTDSAmount(PurchaseHeader: Record "Purchase Header"; var TDSAmount: Decimal)
+    begin
     end;
 
     var

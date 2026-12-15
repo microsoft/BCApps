@@ -217,7 +217,8 @@ table 18689 "TDS Entry"
             Caption = 'Account No.';
             Editable = false;
             DataClassification = CustomerContent;
-            TableRelation = if ("Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Account Type" = const(Vendor)) Vendor;
         }
@@ -522,7 +523,13 @@ table 18689 "TDS Entry"
         VendorLedgerEntryByTransaction: Record "Vendor Ledger Entry";
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         TDSEntityManagement: Codeunit "TDS Entity Management";
+        VendorLedgerTDSAmount: Decimal;
+        TotalTDSAmountsInLCY: Boolean;
     begin
+        VendorLedgerTDSAmount := Rec."Total TDS Including SHE CESS";
+        TotalTDSAmountsInLCY := false;
+        OnBeforeUpdateVendorLedgerTDSAmount(Rec, VendorLedgerTDSAmount, TotalTDSAmountsInLCY);
+
         VendorLedgerEntry.Reset();
         VendorLedgerEntry.SetRange("Transaction No.", Rec."Transaction No.");
         VendorLedgerEntry.SetRange("Vendor No.", Rec."Vendor No.");
@@ -537,7 +544,7 @@ table 18689 "TDS Entry"
 
         if not VendorLedgerEntry.IsEmpty() then begin
             if VendorLedgerEntry."Document Type" in [VendorLedgerEntry."Document Type"::Invoice, VendorLedgerEntry."Document Type"::Payment] then
-                VendorLedgerEntry."Total TDS Including SHE CESS" += Rec."Total TDS Including SHE CESS";
+                VendorLedgerEntry."Total TDS Including SHE CESS" += VendorLedgerTDSAmount;
 
             if VendorLedgerEntry."TDS Section Code" = '' then
                 VendorLedgerEntry."TDS Section Code" := Rec.Section;
@@ -554,11 +561,13 @@ table 18689 "TDS Entry"
             "eCESS Amount" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."eCESS Amount", Rec."Currency Factor", Rec."Posting Date");
             "SHE Cess Amount" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."SHE Cess Amount", Rec."Currency Factor", Rec."Posting Date");
             "TDS Amount Including Surcharge" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."TDS Amount Including Surcharge", Rec."Currency Factor", Rec."Posting Date");
-            "Bal. TDS Including SHE CESS" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."Bal. TDS Including SHE CESS", Rec."Currency Factor", Rec."Posting Date");
+            if not TotalTDSAmountsInLCY then
+                "Bal. TDS Including SHE CESS" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."Bal. TDS Including SHE CESS", Rec."Currency Factor", Rec."Posting Date");
             "Invoice Amount" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."Invoice Amount", Rec."Currency Factor", Rec."Posting Date");
             "Remaining Surcharge Amount" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."Remaining Surcharge Amount", Rec."Currency Factor", Rec."Posting Date");
             "Remaining TDS Amount" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."Remaining TDS Amount", Rec."Currency Factor", Rec."Posting Date");
-            "Total TDS Including SHE CESS" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."Total TDS Including SHE CESS", Rec."Currency Factor", Rec."Posting Date");
+            if not TotalTDSAmountsInLCY then
+                "Total TDS Including SHE CESS" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."Total TDS Including SHE CESS", Rec."Currency Factor", Rec."Posting Date");
         end;
 
         if Rec."Document Type" = Rec."Document Type"::Invoice then begin
@@ -567,6 +576,11 @@ table 18689 "TDS Entry"
             Rec."TDS Line Amount" := Abs(DetailedVendorLedgEntry."Amount (LCY)") + Rec."Total TDS Including SHE CESS";
             "TDS Line Amount" := "TDS Base Amount";
         end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeUpdateVendorLedgerTDSAmount(var TDSEntry: Record "TDS Entry"; var VendorLedgerTDSAmount: Decimal; var TotalTDSAmountsInLCY: Boolean)
+    begin
     end;
 
     local procedure IsMultiSectionTransaction(): Boolean
