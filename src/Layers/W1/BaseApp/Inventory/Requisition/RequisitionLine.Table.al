@@ -1484,8 +1484,14 @@ table 246 "Requisition Line"
 
         ReqLine.Reset();
         ReqLine.Get("Worksheet Template Name", "Journal Batch Name", "Line No.");
-        while (ReqLine.Next() <> 0) and (ReqLine.Level > Level) do
+        while (ReqLine.Next() <> 0) and (ReqLine.Level > Level) do begin
+            // A legacy planning batch can contain more than one user's lines.
+            if ("Worksheet Template Name" = '') and
+               ((ReqLine."Worksheet Template Name" <> '') or (ReqLine."Journal Batch Name" <> "Journal Batch Name") or (ReqLine."User ID" <> "User ID"))
+            then
+                break;
             ReqLine.Delete(true);
+        end;
 
         ReqLineReserve.DeleteLine(Rec);
 
@@ -2971,7 +2977,12 @@ table 246 "Requisition Line"
     /// <param name="UnplannedDemand">Source unplanned demand record.</param>
     procedure TransferFromUnplannedDemand(var UnplannedDemand: Record "Unplanned Demand")
     begin
-        InitRecordForOrderPlanning();
+        TransferFromUnplannedDemand(UnplannedDemand, '');
+    end;
+
+    local procedure TransferFromUnplannedDemand(var UnplannedDemand: Record "Unplanned Demand"; PlanningBatchName: Code[10])
+    begin
+        InitRecordForOrderPlanning(PlanningBatchName);
 
         OnTransferFromUnplannedDemandOnBeforeSetType(Rec);
         Type := Type::Item;
@@ -3012,21 +3023,22 @@ table 246 "Requisition Line"
     /// The blocked item check runs at its regular place during validation of the 'No.' field, including the OnBeforeCheckBlockedItem event.
     /// </summary>
     /// <param name="UnplannedDemand">Source unplanned demand record.</param>
+    /// <param name="PlanningBatchName">Batch selected when preparing this calculation.</param>
     /// <returns>False if the demand was skipped because the item is blocked; otherwise, true.</returns>
-    internal procedure TransferFromUnplannedDemandSkipBlockedItem(var UnplannedDemand: Record "Unplanned Demand"): Boolean
+    internal procedure TransferFromUnplannedDemandSkipBlockedItem(var UnplannedDemand: Record "Unplanned Demand"; PlanningBatchName: Code[10]): Boolean
     var
         ItemSkipped: Boolean;
     begin
         SkipBlockedItem := true;
         BlockedItemSkipped := false;
-        TransferFromUnplannedDemand(UnplannedDemand);
+        TransferFromUnplannedDemand(UnplannedDemand, PlanningBatchName);
         ItemSkipped := BlockedItemSkipped;
         SkipBlockedItem := false;
         BlockedItemSkipped := false;
         exit(not ItemSkipped);
     end;
 
-    local procedure InitRecordForOrderPlanning()
+    local procedure InitRecordForOrderPlanning(PlanningBatchName: Code[10])
     var
         IsHandled: Boolean;
     begin
@@ -3036,9 +3048,20 @@ table 246 "Requisition Line"
             exit;
 
         Init();
-        "Journal Batch Name" := GetJnlBatchNameForOrderPlanning();
-        "Line No." := "Line No." + 10000;
+        if PlanningBatchName = '' then
+            PlanningBatchName := GetJnlBatchNameForOrderPlanning();
+        "Journal Batch Name" := PlanningBatchName;
+        IncreaseOrderPlanningLineNo();
         "Planning Line Origin" := "Planning Line Origin"::"Order Planning";
+    end;
+
+    internal procedure IncreaseOrderPlanningLineNo()
+    var
+        PlanningLineNoErr: Label 'There is not enough space to number the order planning lines. Reduce the demand to plan and calculate the plan again.';
+    begin
+        if "Line No." > 2147483647 - 10000 then
+            Error(PlanningLineNoErr);
+        "Line No." += 10000;
     end;
 
     /// <summary>
@@ -3503,20 +3526,45 @@ table 246 "Requisition Line"
     procedure GetJnlBatchNameForOrderPlanning(): Code[10]
     var
         RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+        NoFreeBatchErr: Label 'There are no available order planning batch names. Contact your administrator.';
     begin
-        RequisitionLine.ReadIsolation := RequisitionLine.ReadIsolation::ReadUncommitted;
+        RequisitionLine.ReadIsolation := IsolationLevel::ReadCommitted;
         RequisitionLine.SetLoadFields("Journal Batch Name");
         RequisitionLine.SetRange("Worksheet Template Name", '');
         RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '');
         RequisitionLine.SetRange("User ID", UserId());
-        if RequisitionLine.FindFirst() then
-            exit(RequisitionLine."Journal Batch Name");
+        if RequisitionLine.FindFirst() then begin
+            BatchName := RequisitionLine."Journal Batch Name";
+            RequisitionLine.SetRange("Journal Batch Name", BatchName);
+            RequisitionLine.SetFilter("User ID", '<>%1', UserId());
+            if RequisitionLine.IsEmpty() then
+                exit(BatchName);
+        end;
 
         RequisitionLine.SetRange("User ID");
-        if RequisitionLine.FindLast() then
-            exit(IncStr(RequisitionLine."Journal Batch Name"));
+        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '');
+        if not RequisitionLine.FindLast() then
+            exit('0');
 
-        exit('0');
+        // Character order is only a hint: '99' can sort after an occupied '100'.
+        BatchName := RequisitionLine."Journal Batch Name";
+        if (StrLen(BatchName) < MaxStrLen(BatchName)) and (DelChr(BatchName, '=', '0123456789') = '') then begin
+            BatchName := IncStr(BatchName);
+            RequisitionLine.SetRange("Journal Batch Name", BatchName);
+            if RequisitionLine.IsEmpty() then
+                exit(BatchName);
+        end;
+
+        BatchName := '0';
+        repeat
+            RequisitionLine.SetRange("Journal Batch Name", BatchName);
+            if RequisitionLine.IsEmpty() then
+                exit(BatchName);
+            if BatchName = '9999999999' then
+                Error(NoFreeBatchErr);
+            BatchName := IncStr(BatchName);
+        until false;
     end;
 
     procedure CreateDimFromDefaultDim()

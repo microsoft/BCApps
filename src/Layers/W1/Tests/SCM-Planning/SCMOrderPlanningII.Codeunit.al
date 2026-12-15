@@ -37,6 +37,12 @@ codeunit 137087 "SCM Order Planning - II"
         HandleCheckBlockedItem: Boolean;
         NotBlockedItemNo: Code[20];
         NotBlockedItemEventCount: Integer;
+        HeaderLineNo: Integer;
+        DetailLineNo: Integer;
+        HandleHeaderIncrement: Boolean;
+        SimulateBatchClaim: Boolean;
+        PlanningLineNoErr: Label 'There is not enough space to number the order planning lines.';
+        LastHeaderInsertedErr: Label 'The last representable header was inserted.';
         DemandTypeGlobal: Option Sales,Production;
         IsInitialized: Boolean;
         ValidationError: Label '%1  must be %2 in %3.';
@@ -1564,6 +1570,224 @@ codeunit 137087 "SCM Order Planning - II"
         RestoreSalesReceivableSetup(TempSalesReceivablesSetup);
     end;
 
+    [Test]
+    procedure OrderPlanningSkipsOccupiedBatchAtDigitBoundaries()
+    begin
+        Initialize();
+        VerifyFreePlanningBatch('9', '10');
+        VerifyFreePlanningBatch('99', '100');
+        VerifyFreePlanningBatch('999', '1000');
+    end;
+
+    [Test]
+    procedure OrderPlanningIgnoresOtherTemplatesAndHandlesLegacyNames()
+    var
+        RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+    begin
+        Initialize();
+        InsertPlanningLine('OTHER', '0', 'OTHER USER', 10000, 0);
+        InsertPlanningLine('', '', 'OTHER USER', 10000, 0);
+        Assert.AreEqual('0', RequisitionLine.GetJnlBatchNameForOrderPlanning(), 'The planning namespace is empty.');
+
+        InsertPlanningLine('', '0', 'OTHER USER', 10000, 0);
+        InsertPlanningLine('', '0001', 'OTHER USER', 10000, 0);
+        InsertPlanningLine('', '9999999999', 'OTHER USER', 10000, 0);
+        BatchName := RequisitionLine.GetJnlBatchNameForOrderPlanning();
+        VerifyUnoccupiedPlanningBatch(BatchName);
+        InsertPlanningLine('', 'LEGACY', 'OTHER USER', 10000, 0);
+        VerifyUnoccupiedPlanningBatch(RequisitionLine.GetJnlBatchNameForOrderPlanning());
+    end;
+
+    [Test]
+    procedure OrderPlanningReusesOwnBatchAndDoesNotInheritForeignLineNumbers()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        BatchName: Code[10];
+    begin
+        Initialize();
+        LibraryInventory.CreateItem(Item);
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 1, '', WorkDate());
+        InsertPlanningLine('', '99', 'LEGACY USER', 10000, 0);
+        InsertPlanningLine('', '100', 'OTHER USER', 2147480000, 0);
+
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        BatchName := RequisitionLine."Journal Batch Name";
+        Assert.AreNotEqual('100', BatchName, 'An occupied batch must not be allocated to a second user.');
+        Assert.AreEqual(BatchName, RequisitionLine.GetJnlBatchNameForOrderPlanning(), 'Reuse the current user batch.');
+        VerifyPlanningHeaderAndDetail(BatchName, SalesHeader."No.", 10000, 20000);
+
+        Clear(OrderPlanningMgt);
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        VerifyPlanningHeaderAndDetail(BatchName, SalesHeader."No.", 10000, 20000);
+        RequisitionLine.Get('', '100', 2147480000);
+        RequisitionLine.TestField("User ID", 'OTHER USER');
+    end;
+
+    [Test]
+    procedure OrderPlanningSeparatesLegacySharedBatchDuringPreparation()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+    begin
+        Initialize();
+        InsertPlanningLine('', '99', 'LEGACY USER', 10000, 0);
+        InsertPlanningLine('', '100', CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")), 10000, 0);
+        InsertPlanningLine('', '100', 'OTHER USER', 2147480000, 1);
+        Assert.AreNotEqual('100', RequisitionLine.GetJnlBatchNameForOrderPlanning(), 'A shared batch is not reusable.');
+
+        RequisitionLine."Line No." := 2147480000;
+        OrderPlanningMgt.PrepareRequisitionRecord(RequisitionLine);
+        RequisitionLine.TestField("Line No.", 0);
+        VerifyUnoccupiedPlanningBatch(RequisitionLine."Journal Batch Name");
+        RequisitionLine.Get('', '100', 2147480000);
+        RequisitionLine.TestField("User ID", 'OTHER USER');
+        Assert.IsFalse(RequisitionLine.Get('', '100', 10000), 'The old header should be removed.');
+    end;
+
+    [Test]
+    procedure OrderPlanningRejectsBatchClaimedBeforeFirstHeader()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+    begin
+        Initialize();
+        LibraryInventory.CreateItem(Item);
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 1, '', WorkDate());
+        SimulateBatchClaim := true;
+        BindSubscription(this);
+        asserterror OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        Assert.ExpectedError('Another user has started using order planning batch');
+        UnbindSubscription(this);
+    end;
+
+    [Test]
+    procedure OrderPlanningHeaderAcceptsLastRepresentableLineNo()
+    begin
+        VerifyPlanningLineNoError(2147473647, 0, LastHeaderInsertedErr);
+    end;
+
+    [Test]
+    procedure OrderPlanningHeaderRejectsUnrepresentableLineNo()
+    begin
+        VerifyPlanningLineNoError(2147473648, 0, PlanningLineNoErr);
+        VerifyPlanningLineNoError(2147480000, 0, PlanningLineNoErr);
+    end;
+
+    [Test]
+    procedure OrderPlanningDetailRejectsUnrepresentableLineNo()
+    begin
+        VerifyPlanningLineNoError(0, 2147473648, PlanningLineNoErr);
+        VerifyPlanningLineNoError(0, 2147480000, PlanningLineNoErr);
+    end;
+
+    [Test]
+    procedure OrderPlanningAcceptsLastRepresentableDetailLineAndHandledHeader()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+    begin
+        Initialize();
+        LibraryInventory.CreateItem(Item);
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 1, '', WorkDate());
+        HeaderLineNo := 100;
+        HandleHeaderIncrement := true;
+        DetailLineNo := 2147473647;
+        BindSubscription(this);
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        UnbindSubscription(this);
+        VerifyPlanningHeaderAndDetail(RequisitionLine."Journal Batch Name", SalesHeader."No.", 100, 2147483647);
+    end;
+
+    local procedure VerifyFreePlanningBatch(LastBatch: Code[10]; OccupiedBatch: Code[10])
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine.DeleteAll();
+        InsertPlanningLine('', LastBatch, 'LEGACY USER', 10000, 0);
+        InsertPlanningLine('', OccupiedBatch, 'OTHER USER', 10000, 0);
+        VerifyUnoccupiedPlanningBatch(RequisitionLine.GetJnlBatchNameForOrderPlanning());
+    end;
+
+    local procedure VerifyUnoccupiedPlanningBatch(BatchName: Code[10])
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        Assert.AreNotEqual('', BatchName, 'The planning batch must be nonblank.');
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("Journal Batch Name", BatchName);
+        Assert.RecordIsEmpty(RequisitionLine);
+    end;
+
+    local procedure InsertPlanningLine(TemplateName: Code[10]; BatchName: Code[10]; PlanningUser: Code[50]; LineNo: Integer; PlanningLevel: Integer)
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine."Worksheet Template Name" := TemplateName;
+        RequisitionLine."Journal Batch Name" := BatchName;
+        RequisitionLine."User ID" := PlanningUser;
+        RequisitionLine."Line No." := LineNo;
+        RequisitionLine.Level := PlanningLevel;
+        RequisitionLine.Insert();
+    end;
+
+    local procedure VerifyPlanningHeaderAndDetail(BatchName: Code[10]; OrderNo: Code[20]; HeaderNo: Integer; DetailNo: Integer)
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("Journal Batch Name", BatchName);
+        RequisitionLine.SetRange("Demand Order No.", OrderNo);
+        RequisitionLine.SetRange("User ID", UserId());
+        Assert.RecordCount(RequisitionLine, 2);
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.TestField("Line No.", HeaderNo);
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField(Level, 1);
+        RequisitionLine.TestField("Line No.", DetailNo);
+    end;
+
+    local procedure VerifyPlanningLineNoError(HeaderNo: Integer; DetailNo: Integer; ExpectedErr: Text)
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+    begin
+        Initialize();
+        LibraryInventory.CreateItem(Item);
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 1, '', WorkDate());
+        InsertPlanningLine('', '42', CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")), 10000, 0);
+        Commit();
+        HeaderLineNo := HeaderNo;
+        DetailLineNo := DetailNo;
+        BindSubscription(this);
+        asserterror OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        Assert.ExpectedError(ExpectedErr);
+        UnbindSubscription(this);
+        RequisitionLine.Reset();
+        RequisitionLine.Get('', '42', 10000);
+        RequisitionLine.TestField("User ID", UserId());
+        RequisitionLine.SetRange("Demand Order No.", SalesHeader."No.");
+        Assert.RecordIsEmpty(RequisitionLine);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -1598,6 +1822,10 @@ codeunit 137087 "SCM Order Planning - II"
         Clear(HandleCheckBlockedItem);
         Clear(NotBlockedItemNo);
         Clear(NotBlockedItemEventCount);
+        Clear(HeaderLineNo);
+        Clear(DetailLineNo);
+        Clear(HandleHeaderIncrement);
+        Clear(SimulateBatchClaim);
         RequisitionLine.DeleteAll();
         ClearManufacturingUserTemplate();
     end;
@@ -2490,6 +2718,38 @@ codeunit 137087 "SCM Order Planning - II"
     procedure ConfirmHandlerYes(Question: Text; var Reply: Boolean)
     begin
         Reply := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Order Planning Mgt.", 'OnBeforeIncreaseReqLineNo', '', false, false)]
+    local procedure SetHeaderLineNo(var ReqLine: Record "Requisition Line"; var IsHandled: Boolean)
+    begin
+        if HeaderLineNo = 0 then
+            exit;
+        ReqLine."Line No." := HeaderLineNo;
+        IsHandled := HandleHeaderIncrement;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Requisition Line", 'OnBeforeInitRecordForOrderPlanning', '', false, false)]
+    local procedure SetDetailLineNo(var RequisitionLine: Record "Requisition Line")
+    begin
+        if DetailLineNo <> 0 then
+            RequisitionLine."Line No." := DetailLineNo;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Order Planning Mgt.", 'OnInsertDemandHeaderOnAfterReqLineInsert', '', false, false)]
+    local procedure CheckLastHeaderLineNo(var ReqLine: Record "Requisition Line")
+    begin
+        if HeaderLineNo <> 2147473647 then
+            exit;
+        ReqLine.TestField("Line No.", 2147483647);
+        Error(LastHeaderInsertedErr);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Order Planning Mgt.", 'OnInsertDemandHeaderOnBeforeReqLineInsert', '', false, false)]
+    local procedure ClaimBatchBeforeFirstInsert(var ReqLine: Record "Requisition Line")
+    begin
+        if SimulateBatchClaim then
+            InsertPlanningLine('', ReqLine."Journal Batch Name", 'OTHER USER', 5000, 0);
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Requisition Line", 'OnBeforeCheckBlockedItem', '', false, false)]
