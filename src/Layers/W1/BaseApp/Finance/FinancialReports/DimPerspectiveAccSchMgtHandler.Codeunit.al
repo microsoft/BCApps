@@ -27,8 +27,8 @@ codeunit 8363 DimPerspectiveAccSchMgtHandler
         this.DimPerspectiveLine := DimPerspectiveLine;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::AccSchedManagement, OnGetActiveDimPerspective, '', false, false)]
-    local procedure OnGetActiveDimPerspective(var DimPerspectiveName: Record "Dimension Perspective Name"; var DimPerspectiveLine: Record "Dimension Perspective Line"; var Found: Boolean)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::AccSchedManagement, OnBeforeGetActiveDimPerspective, '', false, false)]
+    local procedure OnBeforeGetActiveDimPerspective(var DimPerspectiveName: Record "Dimension Perspective Name"; var DimPerspectiveLine: Record "Dimension Perspective Line"; var Found: Boolean)
     begin
         DimPerspectiveName := this.DimPerspectiveName;
         DimPerspectiveLine := this.DimPerspectiveLine;

@@ -653,7 +653,7 @@ codeunit 8 AccSchedManagement
     var
         Found: Boolean;
     begin
-        OnGetActiveDimPerspective(DimPerspectiveName, DimPerspectiveLine, Found);
+        OnBeforeGetActiveDimPerspective(DimPerspectiveName, DimPerspectiveLine, Found);
         exit(Found);
     end;
 
@@ -3117,7 +3117,7 @@ codeunit 8 AccSchedManagement
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnGetActiveDimPerspective(var DimPerspectiveName: Record "Dimension Perspective Name"; var DimPerspectiveLine: Record "Dimension Perspective Line"; var Found: Boolean)
+    local procedure OnBeforeGetActiveDimPerspective(var DimPerspectiveName: Record "Dimension Perspective Name"; var DimPerspectiveLine: Record "Dimension Perspective Line"; var Found: Boolean)
     begin
     end;
 
