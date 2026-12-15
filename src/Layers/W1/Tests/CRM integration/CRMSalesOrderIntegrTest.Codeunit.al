@@ -2149,17 +2149,35 @@ codeunit 139175 "CRM Sales Order Integr. Test"
         SalesLine: Record "Sales Line";
         VATPostingSetup: Record "VAT Posting Setup";
     begin
-        // Prepayment % validation on the header propagates to lines and runs UpdatePrepmtSetupFields,
-        // which requires a VAT Posting Setup entry for each line's (VAT Bus. Posting Group, VAT Prod.
-        // Posting Group). CRM-sourced sales lines may land on a combination that the default test
-        // VAT data does not cover — insert it on the fly so the validation has the setup it needs.
         SalesLine.SetRange("Document Type", SalesHeader."Document Type");
         SalesLine.SetRange("Document No.", SalesHeader."No.");
         if SalesLine.FindSet() then
             repeat
                 if not VATPostingSetup.Get(SalesLine."VAT Bus. Posting Group", SalesLine."VAT Prod. Posting Group") then
                     LibraryERM.CreateVATPostingSetup(VATPostingSetup, SalesLine."VAT Bus. Posting Group", SalesLine."VAT Prod. Posting Group");
+                EnsurePrepaymentVATPostingSetup(SalesLine, VATPostingSetup);
             until SalesLine.Next() = 0;
+    end;
+
+    local procedure EnsurePrepaymentVATPostingSetup(SalesLine: Record "Sales Line"; LineVATPostingSetup: Record "VAT Posting Setup")
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+        PrepaymentAccount: Record "G/L Account";
+        PrepaymentVATPostingSetup: Record "VAT Posting Setup";
+    begin
+        if not GeneralPostingSetup.Get(SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group") then
+            exit;
+        if GeneralPostingSetup."Sales Prepayments Account" = '' then
+            exit;
+
+        PrepaymentAccount.Get(GeneralPostingSetup."Sales Prepayments Account");
+        if PrepaymentVATPostingSetup.Get(SalesLine."VAT Bus. Posting Group", PrepaymentAccount."VAT Prod. Posting Group") then
+            exit;
+
+        // Prepayment validation uses the account's product group, but requires the line's VAT calculation type.
+        PrepaymentVATPostingSetup := LineVATPostingSetup;
+        PrepaymentVATPostingSetup."VAT Prod. Posting Group" := PrepaymentAccount."VAT Prod. Posting Group";
+        PrepaymentVATPostingSetup.Insert(true);
     end;
 
     local procedure CreateSalesInvoiceWithGetShipmentLine(var SalesHeaderInvoice: Record "Sales Header"; SalesHeaderOrder: Record "Sales Header"; ShipmentNo: Code[20])
