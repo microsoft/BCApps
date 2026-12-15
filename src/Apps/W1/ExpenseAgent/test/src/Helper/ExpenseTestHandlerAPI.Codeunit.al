@@ -6,6 +6,7 @@ namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.CRM.Team;
 using Microsoft.ExpenseAgent;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.HumanResources.Employee;
 using Microsoft.Projects.Project.Job;
 using Microsoft.Projects.Project.Planning;
@@ -26,9 +27,263 @@ codeunit 148307 "Expense Test Handler API"
     procedure Initialize(): Text[30]
     var
         LibraryExpense: Codeunit "Library - Expense";
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
     begin
+        // Card transactions reference expenses, so they are removed first to avoid links to deleted expenses.
+        CorpCardTestLib.DeleteCorpCardTransactionalData();
         LibraryExpense.CleanTransactionalData();
         exit('Initialize completed');
+    end;
+
+    /// <summary>
+    /// Deletes corporate card transactions, statements, settlements and exceptions. Cards and providers are kept.
+    /// Example: curl.exe -X POST ".../ExpenseTestHandler_CleanupCorporateCards?company=..." -d "{}"
+    /// </summary>
+    [ServiceEnabled]
+    procedure CleanupCorporateCards(): Text[50]
+    var
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
+    begin
+        CorpCardTestLib.DeleteCorpCardTransactionalData();
+        exit('Corporate card cleanup completed');
+    end;
+
+    /// <summary>
+    /// Prepares the corporate card setup (AutoDraft, date window, MCC mappings, card payment method) and the CSV provider.
+    /// Does not delete any data, so it can run before every test.
+    /// Example: curl.exe -X POST ".../ExpenseTestHandler_ConfigureCorporateCards?company=..." -d "{}"
+    /// </summary>
+    [ServiceEnabled]
+    procedure ConfigureCorporateCards(): Text[50]
+    var
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
+    begin
+        CorpCardTestLib.EnsureCorpCardSetupForE2E();
+        exit('Corporate card configuration completed');
+    end;
+
+    /// <summary>
+    /// Returns the corporate card of the expense user that ends in the given digits, creating it on the CSV provider when needed.
+    /// When lastFourDigits is blank, unused digits are generated. Use EnsureCorporateCardV2 for provider-configured suffix lengths.
+    /// Example: curl.exe -X POST ".../ExpenseTestHandler_EnsureCorporateCard?company=..." -d "{\"expenseUserId\": \"...\", \"lastFourDigits\": \"4321\"}"
+    /// </summary>
+    /// <returns>JSON with cardId, identificationDigits, legacy lastFourDigits and providerCode.</returns>
+    [ServiceEnabled]
+    procedure EnsureCorporateCard(expenseUserId: Guid; lastFourDigits: Text[4]): Text
+    begin
+        exit(EnsureCorporateCardV2(expenseUserId, lastFourDigits));
+    end;
+
+    /// <summary>
+    /// Returns or creates the expense user's CSV corporate card using the provider-configured identification length.
+    /// When identificationDigits is blank, unused digits are generated.
+    /// </summary>
+    /// <returns>JSON with cardId, identificationDigits, legacy lastFourDigits and providerCode.</returns>
+    [ServiceEnabled]
+    procedure EnsureCorporateCardV2(expenseUserId: Guid; identificationDigits: Text): Text
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        FindOrCreateCorporateCard(expenseUserId, identificationDigits, CorpCard);
+        exit(GetCorporateCardJson(CorpCard));
+    end;
+
+    /// <summary>
+    /// Imports one corporate card transaction through the CSV provider for the expense user's card. Post-import processing
+    /// then links a matching existing expense or creates a draft card expense, as in production.
+    /// A blank currencyCode uses the local currency code; a blank providerTransactionId gets a unique one.
+    /// Use CreateCorporateCardTransactionV2 for provider-configured suffix lengths.
+    /// Example: curl.exe -X POST ".../ExpenseTestHandler_CreateCorporateCardTransaction?company=..." -d "{\"expenseUserId\": \"...\", \"lastFourDigits\": \"4321\", \"transactionDate\": \"2026-06-02\", \"amount\": 42.5, \"currencyCode\": \"\", \"merchantName\": \"Contoso Coffee\", \"mcc\": \"5812\", \"providerTransactionId\": \"\"}"
+    /// </summary>
+    /// <returns>
+    /// JSON with transactionEntryNo, providerTransactionId, status, matchType, cardId, expenseNo, expenseId (empty when no expense
+    /// was linked or created) and exceptionMessage (the latest exception of the transaction, if any).
+    /// </returns>
+    [ServiceEnabled]
+    procedure CreateCorporateCardTransaction(expenseUserId: Guid; lastFourDigits: Text[4]; transactionDate: Date; amount: Decimal; currencyCode: Code[10]; merchantName: Text[100]; mcc: Code[4]; providerTransactionId: Text[100]): Text
+    begin
+        exit(CreateCorporateCardTransactionV2(expenseUserId, lastFourDigits, transactionDate, amount, currencyCode, merchantName, mcc, providerTransactionId));
+    end;
+
+    /// <summary>
+    /// Imports a CSV corporate card transaction using the provider-configured identification length.
+    /// Post-import processing links a matching expense or creates a draft, as in production.
+    /// A blank currencyCode uses the local currency code; a blank providerTransactionId gets a unique one.
+    /// </summary>
+    /// <returns>
+    /// JSON with transactionEntryNo, providerTransactionId, status, matchType, cardId, identificationDigits,
+    /// legacy lastFourDigits, expenseNo, expenseId and exceptionMessage.
+    /// </returns>
+    [ServiceEnabled]
+    procedure CreateCorporateCardTransactionV2(expenseUserId: Guid; identificationDigits: Text; transactionDate: Date; amount: Decimal; currencyCode: Code[10]; merchantName: Text[100]; mcc: Code[4]; providerTransactionId: Text[100]): Text
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
+        ProviderTransId: Code[100];
+    begin
+        CorpCardTestLib.EnsureCorpCardSetupForE2E();
+        FindOrCreateCorporateCard(expenseUserId, identificationDigits, CorpCard);
+
+        ProviderTransId := CopyStr(UpperCase(providerTransactionId), 1, MaxStrLen(ProviderTransId));
+        if ProviderTransId = '' then
+            ProviderTransId := CopyStr('E2E-' + DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(ProviderTransId));
+        if transactionDate = 0D then
+            transactionDate := WorkDate();
+        if currencyCode = '' then
+            currencyCode := GetLocalCurrencyCode();
+
+        CorpCardTestLib.ImportCsvTransaction(
+            ProviderTransId, CorpCard.GetIdentificationDigits(), transactionDate, amount, currencyCode, merchantName, mcc);
+
+        CorpCardTrans.SetRange("Provider Code", CorpCard."Provider Code");
+        CorpCardTrans.SetRange("Provider Trans Id", ProviderTransId);
+        if not CorpCardTrans.FindLast() then
+            Error(CorporateCardTransactionNotImportedErr, ProviderTransId);
+        exit(GetCorporateCardTransactionJson(CorpCardTrans));
+    end;
+
+    /// <summary>
+    /// Blocks or unblocks a corporate card, so tests can make adding its expenses to a report fail and then retry.
+    /// Example: curl.exe -X POST ".../ExpenseTestHandler_SetCorporateCardBlocked?company=..." -d "{\"cardId\": \"E2E-EU0001-4321\", \"blocked\": true}"
+    /// </summary>
+    [ServiceEnabled]
+    procedure SetCorporateCardBlocked(cardId: Code[50]; blocked: Boolean): Text[50]
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        CorpCard.Get(cardId);
+        CorpCard.Validate(Blocked, blocked);
+        CorpCard.Modify(true);
+        exit('Corporate card updated');
+    end;
+
+    /// <summary>
+    /// Reopens a released expense that is not on a report, so tests can edit an expense created through POST /expenses,
+    /// which releases it.
+    /// Example: curl.exe -X POST ".../ExpenseTestHandler_ReopenExpense?company=..." -d "{\"expenseId\": \"...\"}"
+    /// </summary>
+    [ServiceEnabled]
+    procedure ReopenExpense(expenseId: Guid): Text[50]
+    var
+        Expense: Record Expense;
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        Expense.GetBySystemId(expenseId);
+        ReleaseExpenseDocument.PerformManualReopen(Expense);
+        exit('Expense reopened');
+    end;
+
+    local procedure FindOrCreateCorporateCard(ExpenseUserId: Guid; CardSuffix: Text; var CorpCard: Record "EA Corp Card")
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        ExpenseUser: Record "Expense User";
+        CorpCardTestLib: Codeunit EACorpCardTestLib;
+        ProviderCode: Code[20];
+    begin
+        CorpCardTestLib.EnsureCorpCardSetupForE2E();
+        ProviderCode := CorpCardTestLib.GetCsvProviderCode();
+        CorpCardProvider.Get(ProviderCode);
+        if not ExpenseUser.GetBySystemId(ExpenseUserId) then
+            Error(ExpenseUserNotFoundErr, ExpenseUserId);
+
+        if CardSuffix = '' then
+            CardSuffix := GetUnusedCardDigits(ProviderCode)
+        else
+            if not CorpCardProvider.IsValidCardSuffix(CardSuffix) then
+                Error(InvalidCardDigitsErr, CorpCardProvider.GetIdentificationLength());
+
+        CorpCard.SetRange("Provider Code", ProviderCode);
+        CorpCard.SetFilter("Masked Card No.", '%1', '*' + CardSuffix);
+        if CorpCard.FindFirst() then begin
+            if CorpCard."Expense User No." <> ExpenseUser."No." then
+                Error(CardDigitsUsedByOtherUserErr, CardSuffix, CorpCard."Expense User No.");
+            if CorpCard.Blocked then begin
+                CorpCard.Blocked := false;
+                CorpCard.Modify(true);
+            end;
+            exit;
+        end;
+
+        CorpCard.Init();
+        CorpCard."Card Id" := CopyStr('E2E-' + ExpenseUser."No." + '-' + CardSuffix, 1, MaxStrLen(CorpCard."Card Id"));
+        CorpCard."Provider Code" := ProviderCode;
+        CorpCard."Expense User No." := ExpenseUser."No.";
+        CorpCard.Validate("Masked Card No.", CopyStr(CardSuffix, 1, MaxStrLen(CorpCard."Masked Card No.")));
+        CorpCard.Insert(true);
+    end;
+
+    local procedure GetUnusedCardDigits(ProviderCode: Code[20]): Text[6]
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CardSuffix: Text[6];
+        DigitCount: Integer;
+        MinimumValue: Integer;
+        DigitNo: Integer;
+        Attempt: Integer;
+    begin
+        CorpCardProvider.Get(ProviderCode);
+        DigitCount := CorpCardProvider.GetIdentificationLength();
+        MinimumValue := 1;
+        for DigitNo := 1 to DigitCount - 1 do
+            MinimumValue *= 10;
+        CorpCard.SetRange("Provider Code", ProviderCode);
+        for Attempt := 1 to 100 do begin
+            CardSuffix := CopyStr(Format(MinimumValue + Random(9 * MinimumValue - 1), 0, 9), 1, MaxStrLen(CardSuffix));
+            CorpCard.SetFilter("Masked Card No.", '%1', '*' + CardSuffix);
+            if CorpCard.IsEmpty() then
+                exit(CardSuffix);
+        end;
+        Error(NoUnusedCardDigitsErr);
+    end;
+
+    local procedure GetLocalCurrencyCode(): Code[10]
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        GeneralLedgerSetup.Get();
+        exit(GeneralLedgerSetup."LCY Code");
+    end;
+
+    local procedure GetCorporateCardJson(CorpCard: Record "EA Corp Card") Result: Text
+    var
+        CardJson: JsonObject;
+    begin
+        CardJson.Add('cardId', CorpCard."Card Id");
+        CardJson.Add('lastFourDigits', CorpCard.GetLastFourDigits());
+        CardJson.Add('identificationDigits', CorpCard.GetIdentificationDigits());
+        CardJson.Add('providerCode', CorpCard."Provider Code");
+        CardJson.WriteTo(Result);
+    end;
+
+    local procedure GetCorporateCardTransactionJson(CorpCardTrans: Record "EA Corp Card Trans") Result: Text
+    var
+        Expense: Record Expense;
+        CorpCardException: Record "EA Corp Card Exception";
+        TransactionJson: JsonObject;
+        ExpenseId: Text;
+        ExceptionMessage: Text;
+    begin
+        if CorpCardTrans."Expense No." <> '' then
+            if Expense.Get(CorpCardTrans."Expense No.") then
+                ExpenseId := LowerCase(DelChr(Format(Expense.SystemId), '=', '{}'));
+
+        CorpCardException.SetRange("Trans Entry No.", CorpCardTrans."Entry No.");
+        if CorpCardException.FindLast() then
+            ExceptionMessage := CorpCardException.Message;
+
+        TransactionJson.Add('transactionEntryNo', CorpCardTrans."Entry No.");
+        TransactionJson.Add('providerTransactionId', CorpCardTrans."Provider Trans Id");
+        TransactionJson.Add('status', Format(CorpCardTrans.Status));
+        TransactionJson.Add('matchType', Format(CorpCardTrans."Match Type"));
+        TransactionJson.Add('cardId', CorpCardTrans."Card Id");
+        TransactionJson.Add('lastFourDigits', CorpCardTrans."Card Last 4");
+        TransactionJson.Add('identificationDigits', CorpCardTrans.GetIdentificationDigits());
+        TransactionJson.Add('expenseNo', CorpCardTrans."Expense No.");
+        TransactionJson.Add('expenseId', ExpenseId);
+        TransactionJson.Add('exceptionMessage', ExceptionMessage);
+        TransactionJson.WriteTo(Result);
     end;
 
     /// <summary>
@@ -684,4 +939,9 @@ codeunit 148307 "Expense Test Handler API"
         FixtureCompanyMismatchErr: Label 'Delete the approver fixture in the company where it was created.';
         CannotDeleteFixtureCallerErr: Label 'The current Business Central user cannot be deleted as part of an approver fixture.';
         FixtureIdentifierRequiredErr: Label 'The approver fixture must contain a non-empty %1 identifier.', Comment = '%1 = JSON property name';
+        ExpenseUserNotFoundErr: Label 'The Expense User with SystemId %1 does not exist.', Comment = '%1 = Expense User SystemId';
+        InvalidCardDigitsErr: Label 'Card identification must contain exactly %1 digits.', Comment = '%1 = configured number of card identification digits';
+        CardDigitsUsedByOtherUserErr: Label 'A corporate card ending in %1 already belongs to Expense User %2.', Comment = '%1 = card identification digits, %2 = Expense User No.';
+        NoUnusedCardDigitsErr: Label 'No unused card identification digits were found for the corporate card provider.';
+        CorporateCardTransactionNotImportedErr: Label 'The corporate card transaction %1 was not imported.', Comment = '%1 = provider transaction ID';
 }

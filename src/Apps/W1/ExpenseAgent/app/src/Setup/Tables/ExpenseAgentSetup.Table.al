@@ -26,7 +26,8 @@ table 6930 "Expense Agent Setup"
     InherentEntitlements = RIMDX;
     InherentPermissions = rimdX;
     DataClassification = CustomerContent;
-    Permissions = tabledata "Expense Agent Setup" = ri;
+    Permissions = tabledata "Expense Agent Setup" = ri,
+                  tabledata "Access Control" = r;
 
     fields
     {
@@ -92,23 +93,32 @@ table 6930 "Expense Agent Setup"
             Caption = 'If expense is older than allowed';
             ToolTip = 'Specifies how the system handles expenses older than the allowed date: warn, require justification, or block submission.';
         }
+#if not CLEANSCHEMA30
         field(10; "Allow Prepayment-Cash Advance"; Boolean)
         {
             Caption = 'Allow prepayment-cash advance';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies whether prepayments and cash advances are allowed.';
         }
         field(11; "Allow Grp. of Trans. in Report"; Boolean)
         {
             Caption = 'Allow grouping of transactions in report';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies whether similar transactions are grouped together in expense reports.';
-
-            trigger OnValidate()
-            var
-                FeatureTelemetry: Codeunit "Feature Telemetry";
-            begin
-                FeatureTelemetry.LogUptake('0000TE9', GetFeatureName(), Enum::"Feature Uptake Status"::Used);
-            end;
         }
+#endif
         field(12; "Exp. Report Rounding Precision"; Decimal)
         {
             AutoFormatType = 0;
@@ -145,12 +155,21 @@ table 6930 "Expense Agent Setup"
             Caption = 'Check category/subcategory usage';
             ToolTip = 'Specifies whether both category and subcategory are required on each expense.';
         }
+#if not CLEANSCHEMA30
         field(15; "Create Exp. Rep. Automatically"; Boolean)
         {
             Access = Internal;
             Caption = 'Create Expense Reports Automatically';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies whether the system automatically creates expense reports according to the selected frequency.';
         }
+#endif
         field(16; "When to Create Expense Reports"; Enum "Expense Report Frequency")
         {
             Access = Internal;
@@ -197,18 +216,38 @@ table 6930 "Expense Agent Setup"
                     Rec.TestField("When to Create Expense Reports", "Expense Report Frequency"::Custom);
             end;
         }
+#if not CLEANSCHEMA30
+#pragma warning disable AL0432
+#pragma warning disable AS0105
         field(18; "Communication Channel"; Enum "Expense Communication Channel")
+#pragma warning restore AL0432
+#pragma warning restore AS0105
         {
             Access = Internal;
             Caption = 'Communication Channel';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies the communication channel used to send expense notifications.';
         }
         field(19; "System Communication Channel"; Text[100])
         {
             Access = Internal;
             Caption = 'System Communication Channel';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies the identifier or email address used as the system communication channel.';
         }
+#endif
         field(20; "Approval Reminder After"; DateFormula)
         {
             Access = Internal;
@@ -304,13 +343,22 @@ table 6930 "Expense Agent Setup"
             Caption = 'Reduction for Dinner %';
             ToolTip = 'Specifies the percentage deducted from the per diem when dinner is provided.';
         }
+#if not CLEANSCHEMA30
         field(29; "Time Tolerance for Calendar"; Decimal)
         {
             Access = Internal;
             AutoFormatType = 0;
             Caption = 'Time Tolerance for Calendar';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies the allowed time deviation when matching calendar events to expenses.';
         }
+#endif
         field(30; "Enable Anti-Corp. Statement"; Boolean)
         {
             Caption = 'Display anti-corruption attestation';
@@ -384,6 +432,14 @@ table 6930 "Expense Agent Setup"
             Access = Internal;
             Caption = 'Only Shortest Route';
             ToolTip = 'Specifies whether only the shortest route is shown for mileage expenses. When enabled, alternative routes are not displayed on the map and only the shortest route is used for distance calculation.';
+        }
+        field(43; "Partial Day Rounding Precision"; Decimal)
+        {
+            AutoFormatType = 0;
+            Caption = 'Partial Day Rounding Precision';
+            DecimalPlaces = 0 : 5;
+            MinValue = 0;
+            ToolTip = 'Specifies the rounding precision applied to the calculated partial-day per diem amount, for example 0.01, 0.10, or 1. Amounts are rounded to the nearest increment. If the field is empty, the partial-day amount is not rounded.';
         }
         field(52; "User Security ID"; Guid)
         {
@@ -498,12 +554,25 @@ table 6930 "Expense Agent Setup"
                         Rec.TestField("When to Create Expense Reports", "Expense Report Frequency"::Monthly);
             end;
         }
+#if not CLEANSCHEMA30
+#pragma warning disable AL0432
+#pragma warning disable AS0105
         field(83; "Expense Report Grouping"; Enum "Expense Reports Grouping")
+#pragma warning restore AL0432
+#pragma warning restore AS0105
         {
             Access = Internal;
             Caption = 'Expense Report Grouping';
+            ObsoleteReason = 'This field is no longer required and will be removed in a future release.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
             ToolTip = 'Specifies how expense reports are grouped when they are created automatically.';
         }
+#endif
         field(84; "Enable Open Report Notif."; Boolean)
         {
             Access = Internal;
@@ -717,6 +786,18 @@ table 6930 "Expense Agent Setup"
             Caption = 'Allow No Receipt';
             ToolTip = 'Specifies whether users can replace a missing original receipt with a system-generated no receipt declaration.';
         }
+        field(107; "Can Overwrite Interim Approver"; Boolean)
+        {
+            Access = Internal;
+            Caption = 'Can Overwrite Interim Approver';
+            ToolTip = 'Specifies whether submitters can assign or change the interim approver on their expense reports. When turned off, the interim approver is assigned only from the Expense Approval Setup and cannot be changed by the submitter. Requires Allow Interim Approvers to be turned on.';
+
+            trigger OnValidate()
+            begin
+                if Rec."Can Overwrite Interim Approver" then
+                    Rec.TestField("Allow Interim Approvers");
+            end;
+        }
         field(120; "Enable Project Fields"; Boolean)
         {
             Access = Internal;
@@ -789,6 +870,19 @@ table 6930 "Expense Agent Setup"
             Caption = 'Require Corporate Card';
             DataClassification = SystemMetadata;
             ToolTip = 'Specifies whether a corporate card must be selected for credit-card expenses before release or posting. This also applies to existing unposted expenses and expense reports.';
+        }
+        field(129; "Allow Interim Approvers"; Boolean)
+        {
+            Caption = 'Allow interim approvers';
+            DataClassification = SystemMetadata;
+            InitValue = true;
+            ToolTip = 'Specifies whether expense submitters can assign interim approvers to expense reports.';
+
+            trigger OnValidate()
+            begin
+                if not Rec."Allow Interim Approvers" then
+                    Rec.TestField("Can Overwrite Interim Approver", false);
+            end;
         }
         field(150; "Use Canary Endpoint"; Boolean)
         {
@@ -1098,6 +1192,71 @@ table 6930 "Expense Agent Setup"
         if User."Full Name" <> '' then
             exit(User."Full Name");
         exit(User."User Name");
+    end;
+
+    /// <summary>
+    /// Returns the Expense Agent that belongs to the current company, or a null GUID when the company has none.
+    /// The Agent table is system-wide, so an agent belongs to this company only when it can access it. The stored
+    /// pointer is preferred. Otherwise an Expense Agent that was set up in this company and can access it is recovered,
+    /// so a lost pointer does not lead to a duplicate. An agent from another company, including a deleted one or one
+    /// that was also granted access to this company, is never adopted.
+    /// </summary>
+    internal procedure GetCurrentCompanyAgentUserSecurityID(): Guid
+    var
+        Agent: Record Agent;
+    begin
+        if not IsNullGuid(Rec."User Security ID") then
+            if CanAgentAccessCurrentCompany(Rec."User Security ID") then
+                exit(Rec."User Security ID");
+
+        Agent.SetRange("Agent Metadata Provider", "Agent Metadata Provider"::"Expense Agent");
+        if Agent.FindSet() then
+            repeat
+                if IsAgentFromCurrentCompany(Agent."User Security ID") then
+                    if CanUserAccessCurrentCompany(Agent."User Security ID") then
+                        exit(Agent."User Security ID");
+            until Agent.Next() = 0;
+    end;
+
+    /// <summary>
+    /// Specifies whether the user is an Expense Agent that can access the current company.
+    /// </summary>
+    local procedure CanAgentAccessCurrentCompany(AgentUserSecurityID: Guid): Boolean
+    var
+        Agent: Record Agent;
+    begin
+        if not Agent.Get(AgentUserSecurityID) then
+            exit(false);
+        if Agent."Agent Metadata Provider" <> "Agent Metadata Provider"::"Expense Agent" then
+            exit(false);
+        exit(CanUserAccessCurrentCompany(AgentUserSecurityID));
+    end;
+
+    /// <summary>
+    /// Specifies whether the agent was set up in the current company. The agent's user settings hold its originating
+    /// company; a blank company reports the current one, so callers must also check access.
+    /// </summary>
+    local procedure IsAgentFromCurrentCompany(AgentUserSecurityID: Guid): Boolean
+    var
+        TempUserSettings: Record "User Settings" temporary;
+        AgentCU: Codeunit Agent;
+    begin
+        AgentCU.GetUserSettings(AgentUserSecurityID, TempUserSettings);
+        exit(TempUserSettings.Company = CopyStr(CompanyName(), 1, MaxStrLen(TempUserSettings.Company)));
+    end;
+
+    /// <summary>
+    /// Specifies whether the user has permissions in the current company. Agents get company access only through their
+    /// own Access Control rows, so the rows are read directly rather than through the platform's allowed-companies
+    /// lookup, which caches its result and would miss changes made earlier in the same transaction.
+    /// </summary>
+    local procedure CanUserAccessCurrentCompany(UserSecurityID: Guid): Boolean
+    var
+        AccessControl: Record "Access Control";
+    begin
+        AccessControl.SetRange("User Security ID", UserSecurityID);
+        AccessControl.SetFilter("Company Name", '%1|%2', CompanyName(), '');
+        exit(not AccessControl.IsEmpty());
     end;
 
     local procedure RaiseHttpClientErrorIfBlocked()

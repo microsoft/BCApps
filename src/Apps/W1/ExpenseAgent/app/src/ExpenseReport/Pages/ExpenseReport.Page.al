@@ -483,7 +483,7 @@ page 6910 "Expense Report"
                     Caption = 'Assign Interim Approver';
                     Image = UserSetup;
                     ToolTip = 'Assign an optional interim approver who approves before the final approver.';
-                    Visible = AgentEnabled;
+                    Visible = InterimApproverAssignmentVisible;
                     Enabled = AssignInterimApproverEnabled;
 
                     trigger OnAction()
@@ -571,6 +571,21 @@ page 6910 "Expense Report"
                     RunPageLink = "No." = field("No.");
                     ToolTip = 'View statistical information, such as VAT amounts, for the expense report.';
                     Visible = Rec."No." <> '';
+                }
+                action(ChangeHistory)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Change History';
+                    Image = ChangeLog;
+                    ToolTip = 'View the changes to dimensions, accounts, billing, purchase invoice, merchant, project, and VAT information that were made after the expense report was submitted, including who made each change.';
+                    Visible = Rec."No." <> '';
+
+                    trigger OnAction()
+                    var
+                        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
+                    begin
+                        ExpReportChangeLogMgt.ShowChangeLog(Rec);
+                    end;
                 }
             }
         }
@@ -725,6 +740,9 @@ page 6910 "Expense Report"
                 actionref(Statistics_Promoted; Statistics)
                 {
                 }
+                actionref(ChangeHistory_Promoted; ChangeHistory)
+                {
+                }
             }
         }
     }
@@ -784,6 +802,7 @@ page 6910 "Expense Report"
         SubmitterComment: Text;
         ApprovalActionsEnabled: Boolean;
         AgentEnabled: Boolean;
+        InterimApproverAssignmentVisible: Boolean;
         ExpenseAppUrl: Text;
         AssignInterimApproverEnabled: Boolean;
 
@@ -801,10 +820,11 @@ page 6910 "Expense Report"
         ReopenSubmittedEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::"Reopen Submitted");
         ApproveEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::Approve);
         ReopenApprovedEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::"Reopen Approved");
-        AssignInterimApproverEnabled := ExpenseReportApprovalMgt.CanAssignInterimApprover(Rec);
+        AssignInterimApproverEnabled := ExpenseReportApprovalMgt.CanAssignInterimApprover(Rec) and ExpenseReportApprovalMgt.IsInterimApproverOverwriteAllowed();
 
         ExpenseAgentSetup.GetRecordOnce();
         AgentEnabled := ExpenseAgentSetup."Enable Agent";
+        InterimApproverAssignmentVisible := ExpenseAgentSetup."Enable Agent" and ExpenseAgentSetup."Allow Interim Approvers";
         ApprovalActionsEnabled := ExpenseAgentSetup."Enable Agent" and ApproveEnabled and (Rec."Approver Expense User ID" = UserId());
     end;
 
