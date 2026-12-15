@@ -108,7 +108,7 @@ codeunit 7452 "Expense Trip Time Zone"
     /// </summary>
     procedure FormatLocalDateTime(UtcDateTime: DateTime; TimeZoneId: Text): Text
     var
-        LocalDateTimeTxt: Label '%1 %2 (%3)', Locked = true;
+        LocalDateTimeTxt: Label '%1 %2 (%3)', Locked = true, Comment = '%1 = Local date, %2 = Local time, %3 = Time zone ID';
         UtcTxt: Label 'UTC', Locked = true;
         DisplayTimeZone: Text;
     begin

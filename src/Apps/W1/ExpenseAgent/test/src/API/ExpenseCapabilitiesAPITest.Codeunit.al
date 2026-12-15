@@ -104,6 +104,7 @@ codeunit 148318 "Expense Capabilities API Test"
         ResponseText: Text;
     begin
         // [SCENARIO] Time zones are advertised when the APIs accept start and end time zones.
+        // [GIVEN] The expense agent setup.
         Initialize();
 
         // [WHEN] The expenseCapabilities collection is fetched through the API.

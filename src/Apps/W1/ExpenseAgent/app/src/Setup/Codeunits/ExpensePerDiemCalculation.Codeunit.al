@@ -59,7 +59,7 @@ codeunit 6911 "Expense Per Diem Calculation"
     begin
         EndTimeZone := ExpenseTripTimeZone.GetEndTimeZone(StartTimeZone, EndTimeZone);
         PerDiemAmount := CalculatePerDiemAmount(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime, StartTimeZone, EndTimeZone);
-        OnAfterCalculatePerDiemForSingleDay(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime, ExpenseAgentSetup, PerDiemAmount);
+        OnAfterCalculatePerDiemForSingleDay(CurrentDate, BaseRate, TripStartDateTime, TripEndDateTime, ExpenseAgentSetup, PerDiemAmount, StartTimeZone, EndTimeZone);
         exit(PerDiemAmount);
     end;
 
@@ -253,9 +253,11 @@ codeunit 6911 "Expense Per Diem Calculation"
     /// <param name="TripEndDateTime">The date and time when the trip ends.</param>
     /// <param name="ExpenseAgentSetup">The expense management setup that holds the per diem calculation settings.</param>
     /// <param name="PerDiemAmount">The calculated per diem amount for the day. Change this value to override the amount.</param>
+    /// <param name="StartTimeZone">The Windows time zone ID where the trip starts. A blank value means UTC.</param>
+    /// <param name="EndTimeZone">The Windows time zone ID where the trip ends.</param>
     [CommitBehavior(CommitBehavior::Ignore)]
     [IntegrationEvent(false, false)]
-    local procedure OnAfterCalculatePerDiemForSingleDay(CurrentDate: Date; BaseRate: Decimal; TripStartDateTime: DateTime; TripEndDateTime: DateTime; ExpenseAgentSetup: Record "Expense Agent Setup"; var PerDiemAmount: Decimal)
+    local procedure OnAfterCalculatePerDiemForSingleDay(CurrentDate: Date; BaseRate: Decimal; TripStartDateTime: DateTime; TripEndDateTime: DateTime; ExpenseAgentSetup: Record "Expense Agent Setup"; var PerDiemAmount: Decimal; StartTimeZone: Text; EndTimeZone: Text)
     begin
     end;
 }

@@ -490,7 +490,7 @@ page 7129 "Travel Request Card"
             Rec.Validate("End Time Zone", UserTimeZone);
     end;
 
-    local procedure LookupTimeZone(var TimeZoneId: Text[180]; FieldNo: Integer)
+    local procedure LookupTimeZone(TimeZoneId: Text[180]; FieldNo: Integer)
     var
         SelectedTimeZoneId: Text[180];
     begin

@@ -7,6 +7,7 @@ namespace Microsoft.Test.ExpenseAgent;
 using Microsoft.ExpenseAgent;
 using Microsoft.Finance.SpendRequest;
 
+// [FEATURE] [Expense Agent] [Time Zones] [Per Diem]
 codeunit 148377 "Expense Trip Time Zone Test"
 {
     Subtype = Test;
@@ -28,8 +29,11 @@ codeunit 148377 "Expense Trip Time Zone Test"
         TripDateTime: DateTime;
     begin
         // [SCENARIO] A blank time zone interprets a trip date-time in UTC, whatever the time zone of the session is.
+        // [GIVEN] A trip date-time of 1 March 23:30 UTC.
         TripDateTime := UtcDateTime('2027-03-01T23:30:00Z');
 
+        // [WHEN] The date-time is converted with a blank time zone.
+        // [THEN] The local date and time are the UTC date and time, and converting back gives the same date-time.
         Assert.AreEqual(20270301D, ExpenseTripTimeZone.GetLocalDate(TripDateTime, ''), 'A blank time zone must give the UTC date.');
         Assert.AreEqual(233000T, ExpenseTripTimeZone.GetLocalTime(TripDateTime, ''), 'A blank time zone must give the UTC time.');
         Assert.AreEqual(TripDateTime, ExpenseTripTimeZone.CreateUtcDateTime(20270301D, 233000T, ''), 'A blank time zone must create the UTC date-time.');
@@ -41,8 +45,11 @@ codeunit 148377 "Expense Trip Time Zone Test"
         TripDateTime: DateTime;
     begin
         // [SCENARIO] A trip date-time is converted to the local date and time of the trip time zone.
+        // [GIVEN] A trip date-time of 1 March 23:30 UTC.
         TripDateTime := UtcDateTime('2027-03-01T23:30:00Z');
 
+        // [WHEN] The date-time is converted to Tokyo time.
+        // [THEN] The local date is 2 March, the local time is 08:30, and converting back gives the same date-time.
         Assert.AreEqual(20270302D, ExpenseTripTimeZone.GetLocalDate(TripDateTime, TokyoTimeZoneTxt), 'The local date in Tokyo is the next day.');
         Assert.AreEqual(083000T, ExpenseTripTimeZone.GetLocalTime(TripDateTime, TokyoTimeZoneTxt), 'The local time in Tokyo is 9 hours ahead of UTC.');
         Assert.AreEqual(TripDateTime, ExpenseTripTimeZone.CreateUtcDateTime(20270302D, 083000T, TokyoTimeZoneTxt), 'The local time in Tokyo must convert back to the same UTC date-time.');
@@ -53,6 +60,8 @@ codeunit 148377 "Expense Trip Time Zone Test"
     begin
         // [SCENARIO] The conversion uses the UTC offset that is in effect at the date-time, before and after daylight saving time starts.
         // [GIVEN] Daylight saving time starts in Central Europe on 28 March 2027 at 02:00 local time.
+        // [WHEN] Local times on 28 March are converted to and from UTC.
+        // [THEN] The offset is one hour before the change and two hours after it.
         Assert.AreEqual(UtcDateTime('2027-03-28T00:30:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270328D, 013000T, CentralEuropeTimeZoneTxt), 'Before the change the offset is one hour.');
         Assert.AreEqual(UtcDateTime('2027-03-28T10:00:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270328D, 120000T, CentralEuropeTimeZoneTxt), 'After the change the offset is two hours.');
         Assert.AreEqual(UtcDateTime('2027-03-27T23:00:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270328D, 000000T, CentralEuropeTimeZoneTxt), 'The local midnight before the change is 23:00 UTC.');
@@ -63,12 +72,17 @@ codeunit 148377 "Expense Trip Time Zone Test"
     procedure TripEndDateUsesEndTimeZoneAndIsNotBeforeStartDate()
     begin
         // [SCENARIO] The trip end date is the local date in the end time zone, or in the start time zone when the end time zone is blank, and is never before the start date.
+        // [GIVEN] A trip in Tokyo that ends on 2 March 20:00 UTC, and the end time zone is blank.
+        // [WHEN] The trip end date is calculated.
+        // [THEN] The end date is the local date in Tokyo, 3 March.
         Assert.AreEqual(
             20270303D,
             ExpenseTripTimeZone.GetTripEndDate(UtcDateTime('2027-03-01T10:00:00Z'), UtcDateTime('2027-03-02T20:00:00Z'), TokyoTimeZoneTxt, ''),
             'A blank end time zone must use the start time zone.');
 
         // [GIVEN] A flight from Tokyo to Hawaii that lands on an earlier local date than it left.
+        // [WHEN] The trip end date is calculated.
+        // [THEN] The end date is the start date.
         Assert.AreEqual(
             20270302D,
             ExpenseTripTimeZone.GetTripEndDate(UtcDateTime('2027-03-01T23:00:00Z'), UtcDateTime('2027-03-02T02:00:00Z'), TokyoTimeZoneTxt, HawaiiTimeZoneTxt),
@@ -83,12 +97,14 @@ codeunit 148377 "Expense Trip Time Zone Test"
         TripEnd: DateTime;
     begin
         // [SCENARIO] Full Calendar Day counts the local calendar days of the trip time zone, not the UTC days.
+        // [GIVEN] Full Calendar Day calculation with 50 % for partial days.
         SetupPerDiemCalculation(ExpensePerDiemCalculation, "Exp. Full Per Diem Calculation"::"Full Calendar Day", "Expense Partial Day Rules"::"Flat Percentage Of Full Rate", 50, 0, 0);
 
         // [GIVEN] A trip in Tokyo from 2 March 08:30 to 3 March 18:00 local time, which starts on 1 March in UTC.
         TripStart := UtcDateTime('2027-03-01T23:30:00Z');
         TripEnd := UtcDateTime('2027-03-03T09:00:00Z');
 
+        // [WHEN] The per diem is calculated for 2 and 3 March.
         // [THEN] 2 March is the partial first day and 3 March is the partial last day.
         Assert.AreEqual(50, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270302D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20270302D));
         Assert.AreEqual(50, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270303D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20270303D));
@@ -100,9 +116,11 @@ codeunit 148377 "Expense Trip Time Zone Test"
         ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
     begin
         // [SCENARIO] A trip from local midnight to 23:59 is a full calendar day, also on the day daylight saving time starts.
+        // [GIVEN] Full Calendar Day calculation with 50 % for partial days.
         SetupPerDiemCalculation(ExpensePerDiemCalculation, "Exp. Full Per Diem Calculation"::"Full Calendar Day", "Expense Partial Day Rules"::"Flat Percentage Of Full Rate", 50, 0, 0);
 
         // [GIVEN] A trip in Central Europe on 28 March 2027 from 00:00 (UTC+1) to 23:59 (UTC+2).
+        // [WHEN] The per diem is calculated for 28 March.
         // [THEN] The full daily rate is paid.
         Assert.AreEqual(
             100,
@@ -126,6 +144,7 @@ codeunit 148377 "Expense Trip Time Zone Test"
         TripStart := UtcDateTime('2027-06-01T06:00:00Z');
         TripEnd := UtcDateTime('2027-06-02T20:00:00Z');
 
+        // [WHEN] The per diem is calculated for 1 and 2 June.
         // [THEN] Both days are 16 hours long and get no per diem. In UTC they would be 18 and 20 hours long.
         Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270601D, 100, TripStart, TripEnd, CentralEuropeTimeZoneTxt, EasternTimeZoneTxt), StrSubstNo(PerDiemAmountErr, 20270601D));
         Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270602D, 100, TripStart, TripEnd, CentralEuropeTimeZoneTxt, EasternTimeZoneTxt), StrSubstNo(PerDiemAmountErr, 20270602D));
@@ -139,12 +158,14 @@ codeunit 148377 "Expense Trip Time Zone Test"
         TripEnd: DateTime;
     begin
         // [SCENARIO] A 24-hour rolling period belongs to the local date in the start time zone where it starts.
+        // [GIVEN] 24-hour Rolling Period calculation based on eligible hours.
         SetupPerDiemCalculation(ExpensePerDiemCalculation, "Exp. Full Per Diem Calculation"::"24-hour Rolling Period", "Expense Partial Day Rules"::"Based On Eligible Hours", 50, 20, 4);
 
         // [GIVEN] A 24-hour trip that starts in Tokyo on 2 March at 08:30 local time, which is 1 March in UTC.
         TripStart := UtcDateTime('2027-03-01T23:30:00Z');
         TripEnd := UtcDateTime('2027-03-02T23:30:00Z');
 
+        // [WHEN] The per diem is calculated for 1 and 2 March.
         // [THEN] The period belongs to 2 March.
         Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270301D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20270301D));
         Assert.AreEqual(100, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270302D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20270302D));
@@ -158,12 +179,14 @@ codeunit 148377 "Expense Trip Time Zone Test"
         TripEnd: DateTime;
     begin
         // [SCENARIO] Overnight Stay pays nothing for a trip on one local day, even when the trip spans midnight in UTC.
+        // [GIVEN] Overnight Stay calculation based on eligible hours.
         SetupPerDiemCalculation(ExpensePerDiemCalculation, "Exp. Full Per Diem Calculation"::"Overnight Stay", "Expense Partial Day Rules"::"Based On Eligible Hours", 50, 8, 4);
 
         // [GIVEN] A trip in Tokyo on 2 March from 08:00 to 19:00 local time, which spans 1 and 2 March in UTC.
         TripStart := UtcDateTime('2027-03-01T23:00:00Z');
         TripEnd := UtcDateTime('2027-03-02T10:00:00Z');
 
+        // [WHEN] The per diem is calculated for 1 and 2 March.
         // [THEN] No per diem is paid.
         Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270301D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20270301D));
         Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20270302D, 100, TripStart, TripEnd, TokyoTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20270302D));
@@ -174,12 +197,18 @@ codeunit 148377 "Expense Trip Time Zone Test"
     var
         SpendRequest: Record "Spend Request";
     begin
-        // [SCENARIO] A time zone that is not a Windows time zone ID cannot be entered on a travel request.
+        // [SCENARIO] A time zone that is not a Windows time zone ID cannot be entered on a travel request, but a blank time zone can.
+        // [GIVEN] A travel request.
+        // [WHEN] The start time zone is set to a value that is not a time zone ID.
         asserterror SpendRequest.Validate("Start Time Zone", 'Not A Time Zone');
+
+        // [THEN] An error is raised.
         Assert.ExpectedErrorCode('DB:RecordNotFound');
 
-        // [SCENARIO] A blank time zone is allowed.
+        // [WHEN] The end time zone is set to blank.
         SpendRequest.Validate("End Time Zone", '');
+
+        // [THEN] The blank time zone is kept.
         Assert.AreEqual('', SpendRequest."End Time Zone", 'A blank time zone must be allowed.');
     end;
 
