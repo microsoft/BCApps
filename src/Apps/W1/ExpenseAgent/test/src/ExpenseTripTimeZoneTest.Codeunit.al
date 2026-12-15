@@ -6,6 +6,7 @@ namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
 using Microsoft.Finance.SpendRequest;
+using System.DateTime;
 
 // [FEATURE] [Expense Agent] [Time Zones] [Per Diem]
 codeunit 148377 "Expense Trip Time Zone Test"
@@ -22,6 +23,7 @@ codeunit 148377 "Expense Trip Time Zone Test"
         EasternTimeZoneTxt: Label 'Eastern Standard Time', Locked = true;
         HawaiiTimeZoneTxt: Label 'Hawaiian Standard Time', Locked = true;
         CubaTimeZoneTxt: Label 'Cuba Standard Time', Locked = true;
+        InvalidTimeZoneTxt: Label 'Not A Time Zone', Locked = true;
         PerDiemAmountErr: Label 'The per diem amount for %1 is wrong.', Comment = '%1 = Date';
 
     [Test]
@@ -70,25 +72,39 @@ codeunit 148377 "Expense Trip Time Zone Test"
     end;
 
     [Test]
-    procedure SkippedAndRepeatedLocalTimesAreResolved()
+    procedure SkippedLocalMidnightMovesToFirstLocalTimeOfTheDay()
     begin
-        // [SCENARIO] A local time that daylight saving time skips moves to the first local time after the gap, and a repeated local time uses its first occurrence.
+        // [SCENARIO] A local midnight that daylight saving time skips moves to the first local time of the day.
         // [GIVEN] In Cuba the clocks go from 00:00 to 01:00 on 14 March 2027, so local midnight does not exist.
         // [WHEN] Local midnight on 14 March is converted to UTC.
         // [THEN] The result is 01:00 local time on 14 March, which is 05:00 UTC.
         Assert.AreEqual(UtcDateTime('2027-03-14T05:00:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270314D, 000000T, CubaTimeZoneTxt), 'A skipped midnight must move to the first local time of the day.');
+    end;
 
-        // [GIVEN] In Central Europe the clocks go from 02:00 to 03:00 on 28 March 2027 and from 03:00 back to 02:00 on 31 October 2027.
-        // [WHEN] 02:30 local time is converted to UTC on both days.
-        // [THEN] The skipped 02:30 becomes 03:30 local time, and the repeated 02:30 is its first occurrence.
+    [Test]
+    procedure SkippedLocalTimeMovesForwardByTheGap()
+    begin
+        // [SCENARIO] A local time that daylight saving time skips moves forward by the length of the gap.
+        // [GIVEN] In Central Europe the clocks go from 02:00 to 03:00 on 28 March 2027.
+        // [WHEN] 02:30 local time on 28 March is converted to UTC.
+        // [THEN] The result is 03:30 local time, which is 01:30 UTC.
         Assert.AreEqual(UtcDateTime('2027-03-28T01:30:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20270328D, 023000T, CentralEuropeTimeZoneTxt), 'A skipped local time must move forward by the gap.');
+    end;
+
+    [Test]
+    procedure RepeatedLocalTimeUsesFirstOccurrence()
+    begin
+        // [SCENARIO] A local time that occurs twice when the clocks go back uses its first occurrence.
+        // [GIVEN] In Central Europe the clocks go from 03:00 back to 02:00 on 31 October 2027.
+        // [WHEN] 02:30 local time on 31 October is converted to UTC.
+        // [THEN] The result is the first 02:30, which is 00:30 UTC.
         Assert.AreEqual(UtcDateTime('2027-10-31T00:30:00Z'), ExpenseTripTimeZone.CreateUtcDateTime(20271031D, 023000T, CentralEuropeTimeZoneTxt), 'A repeated local time must use its first occurrence.');
     end;
 
     [Test]
-    procedure TripEndDateUsesEndTimeZoneAndIsNotBeforeStartDate()
+    procedure TripEndDateUsesStartTimeZoneWhenEndTimeZoneIsBlank()
     begin
-        // [SCENARIO] The trip end date is the local date in the end time zone, or in the start time zone when the end time zone is blank, and is never before the start date.
+        // [SCENARIO] When the end time zone is blank, the trip end date is the local date in the start time zone.
         // [GIVEN] A trip in Tokyo that ends on 2 March 20:00 UTC, and the end time zone is blank.
         // [WHEN] The trip end date is calculated.
         // [THEN] The end date is the local date in Tokyo, 3 March.
@@ -96,7 +112,12 @@ codeunit 148377 "Expense Trip Time Zone Test"
             20270303D,
             ExpenseTripTimeZone.GetTripEndDate(UtcDateTime('2027-03-01T10:00:00Z'), UtcDateTime('2027-03-02T20:00:00Z'), TokyoTimeZoneTxt, ''),
             'A blank end time zone must use the start time zone.');
+    end;
 
+    [Test]
+    procedure TripEndDateIsNotBeforeStartDate()
+    begin
+        // [SCENARIO] The trip end date is never before the trip start date, even when the end time zone is behind the start time zone.
         // [GIVEN] A flight from Tokyo to Hawaii that lands on an earlier local date than it left.
         // [WHEN] The trip end date is calculated.
         // [THEN] The end date is the start date.
@@ -270,9 +291,22 @@ codeunit 148377 "Expense Trip Time Zone Test"
         // [THEN] 31 October gets both periods, and 1 November gets none.
         Assert.AreEqual(200, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20271031D, 100, TripStart, TripEnd, CentralEuropeTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20271031D));
         Assert.AreEqual(0, ExpensePerDiemCalculation.CalculatePerDiemForSingleDay(20271101D, 100, TripStart, TripEnd, CentralEuropeTimeZoneTxt, ''), StrSubstNo(PerDiemAmountErr, 20271101D));
+    end;
 
+    [Test]
+    procedure OvernightStayPeriodsStartingOnSameLocalDateAreAdded()
+    var
+        ExpensePerDiemCalculation: Codeunit "Expense Per Diem Calculation";
+        TripStart: DateTime;
+        TripEnd: DateTime;
+    begin
+        // [SCENARIO] With Overnight Stay, when the clocks go back, two periods can start on the same local date, and both are paid.
         // [GIVEN] Overnight Stay calculation.
         SetupPerDiemCalculation(ExpensePerDiemCalculation, "Exp. Full Per Diem Calculation"::"Overnight Stay", "Expense Partial Day Rules"::"Based On Eligible Hours", 50, 8, 4);
+
+        // [GIVEN] A 48-hour trip in Central Europe from 31 October 2027 at 00:30 (UTC+2). The second period starts on 31 October at 23:30 (UTC+1).
+        TripStart := UtcDateTime('2027-10-30T22:30:00Z');
+        TripEnd := UtcDateTime('2027-11-01T22:30:00Z');
 
         // [WHEN] The per diem is calculated for 31 October.
         // [THEN] 31 October gets both periods.
@@ -284,14 +318,22 @@ codeunit 148377 "Expense Trip Time Zone Test"
     var
         SpendRequest: Record "Spend Request";
     begin
-        // [SCENARIO] A time zone that is not a Windows time zone ID cannot be entered on a travel request, but a blank time zone can.
+        // [SCENARIO] A time zone that is not a Windows time zone ID cannot be entered on a travel request.
         // [GIVEN] A travel request.
         // [WHEN] The start time zone is set to a value that is not a time zone ID.
-        asserterror SpendRequest.Validate("Start Time Zone", 'Not A Time Zone');
+        asserterror SpendRequest.Validate("Start Time Zone", InvalidTimeZoneTxt);
 
-        // [THEN] An error is raised.
-        Assert.ExpectedErrorCode('DB:RecordNotFound');
+        // [THEN] An error is raised because no time zone matches the value.
+        Assert.ExpectedErrorCannotFind(Database::"Time Zone");
+    end;
 
+    [Test]
+    procedure BlankTimeZoneIsAllowed()
+    var
+        SpendRequest: Record "Spend Request";
+    begin
+        // [SCENARIO] A blank time zone can be entered on a travel request.
+        // [GIVEN] A travel request.
         // [WHEN] The end time zone is set to blank.
         SpendRequest.Validate("End Time Zone", '');
 

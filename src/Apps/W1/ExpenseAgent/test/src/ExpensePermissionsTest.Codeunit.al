@@ -95,6 +95,22 @@ codeunit 148338 "Expense Permissions Test"
     end;
 
     [Test]
+    procedure ExpenseAgentConvertsTripTimeZones()
+    begin
+        // [SCENARIO] The Expense Agent can validate a trip time zone and convert trip date-times to local dates.
+        Initialize();
+        VerifyTripTimeZoneWithPermissionSet(ExpenseAgentPermissionSetTok);
+    end;
+
+    [Test]
+    procedure ExpenseMgmtEditConvertsTripTimeZones()
+    begin
+        // [SCENARIO] The Expense Management edit role can validate a trip time zone and convert trip date-times to local dates.
+        Initialize();
+        VerifyTripTimeZoneWithPermissionSet('Expense Mgmt. Edit');
+    end;
+
+    [Test]
     procedure ExpenseMgmtReadRetainsAppPermissions()
     begin
         // [SCENARIO] The read role retains app-owned reads without granting BaseApp request access.
@@ -995,6 +1011,30 @@ codeunit 148338 "Expense Permissions Test"
     begin
         LibraryLowerPermissions.SetExactPermissionSet(PermissionSetId);
         Assert.IsFalse(ExpenseUser.ReadPermission(), 'The caller must not have direct access to Expense User.');
+    end;
+
+    local procedure VerifyTripTimeZoneWithPermissionSet(PermissionSetName: Code[20])
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        TimeZoneId: Text[180];
+        TripDateTime: DateTime;
+        LocalDate: Date;
+    begin
+        // [GIVEN] A trip date-time of 1 March 2027 23:30 UTC and the Tokyo time zone.
+        Evaluate(TripDateTime, '2027-03-01T23:30:00Z', 9);
+        TimeZoneId := 'Tokyo Standard Time';
+
+        // [GIVEN] The current user has only the given permission set.
+        LibraryLowerPermissions.SetExactPermissionSet(PermissionSetName);
+
+        // [WHEN] The time zone is validated and the trip date-time is converted to the local date.
+        ExpenseTripTimeZone.ValidateTimeZone(TimeZoneId);
+        LocalDate := ExpenseTripTimeZone.GetLocalDate(TripDateTime, TimeZoneId);
+        RestoreFullPermissions();
+
+        // [THEN] The time zone is kept and the local date is 2 March in Tokyo.
+        Assert.AreEqual('Tokyo Standard Time', TimeZoneId, 'The time zone must be kept.');
+        Assert.AreEqual(20270302D, LocalDate, 'The local date in Tokyo must be the next day.');
     end;
 
     local procedure RestoreFullPermissions()
