@@ -53,6 +53,9 @@ codeunit 148318 "Expense Capabilities API Test"
         Assert.IsTrue(
             ResponseContainsCapabilityState(ResponseText, 'approvalsWithOutcome', true),
             'Response must contain an enabled approvalsWithOutcome capability row.');
+        Assert.IsTrue(
+            ResponseContainsCapabilityState(ResponseText, 'itemizationForPolicies', true),
+            'Response must contain an enabled itemizationForPolicies capability row.');
     end;
 
     [Test]

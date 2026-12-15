@@ -46,7 +46,8 @@ codeunit 6906 "Expense Capabilities Provider"
             Capability::CreditCardFeed,
             Capability::CardReceiptReplace,
             Capability::ActiveApproverRouting,
-            Capability::ApprovalsWithOutcome:
+            Capability::ApprovalsWithOutcome,
+            Capability::ItemizationForPolicies:
                 exit(true);
         end;
         exit(false);
