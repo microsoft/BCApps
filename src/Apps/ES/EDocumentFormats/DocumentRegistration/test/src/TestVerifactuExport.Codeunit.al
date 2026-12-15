@@ -21,6 +21,7 @@ using Microsoft.Sales.History;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using Microsoft.Service.Test;
+using System.Security.Encryption;
 using System.Utilities;
 
 codeunit 148004 "Test Verifactu Export"
@@ -49,6 +50,7 @@ codeunit 148004 "Test Verifactu Export"
         RecipientChildXPathLbl: Label '//*[local-name()="IDDestinatario"]/*[local-name()="%1"]', Locked = true, Comment = '%1 = Child node name';
         RecipientIDOtroChildXPathLbl: Label '//*[local-name()="IDDestinatario"]/*[local-name()="IDOtro"]/*[local-name()="%1"]', Locked = true, Comment = '%1 = IDOtro child node name';
         RegisteredDocumentXPathLbl: Label '//*[local-name()="RegistroAlta"][*[local-name()="IDFactura"]/*[local-name()="NumSerieFactura" and text()="%1"]]', Locked = true, Comment = '%1 = Document number';
+        RegisteredDocumentBreakdownXPathLbl: Label '*[local-name()="Desglose"]/*[local-name()="DetalleDesglose"]/*[local-name()="CalificacionOperacion" and text()="%1"]', Locked = true, Comment = '%1 = Operation qualification code';
         PostedBatchRecipientNameLbl: Label 'Posted bill-to recipient %1', Locked = true, Comment = '%1 = Invoice index';
         PostedBatchRecipientVATLbl: Label 'B0000000%1', Locked = true, Comment = '%1 = Invoice index';
         SistemaInformaticoXPathLbl: Label '//*[local-name()="SistemaInformatico"]', Locked = true;
@@ -2014,6 +2016,318 @@ codeunit 148004 "Test Verifactu Export"
         VerifyNonTaxableBreakdown(XMLText, 'N1', 100);
         VerifyNonTaxableBreakdown(XMLText, 'N2', 200);
     end;
+
+    [Test]
+    procedure IgnoreInVerifactuDefaultsToFalse()
+    var
+        VATBusinessPostingGroup: Record "VAT Business Posting Group";
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO 649013] A VAT posting setup is included in VeriFactu by default.
+        Initialize();
+
+        // [GIVEN] A VAT posting setup.
+        LibraryERM.CreateVATBusinessPostingGroup(VATBusinessPostingGroup);
+        CreateNoTaxableVATPostingSetup(
+            VATPostingSetup, VATBusinessPostingGroup.Code,
+            VATPostingSetup."No Taxable Type"::"Non Taxable Art 7-14 and others");
+
+        // [WHEN] The VeriFactu exclusion setting is read.
+        // [THEN] The VAT posting setup is not excluded by default.
+        Assert.IsFalse(VATPostingSetup."Ignore in VeriFactu", 'VAT posting setup should be included in VeriFactu by default');
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceExcludesIgnoredVATPostingSetup()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        XMLText: Text;
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO 649013] A sales invoice excludes a line configured to be ignored in VeriFactu.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] Customer "C" has one ignored and one included non-taxable VAT posting setup.
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+
+        // [GIVEN] Posted sales invoice "I" has an ignored line of 100 and an included line of 200.
+        CreatePostedSalesInvoiceWithVATPostingSetups(
+            SalesInvoiceHeader, Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+
+        // [WHEN] Invoice "I" is exported.
+        ExportInvoice(SalesInvoiceHeader, XMLText);
+
+        // [THEN] Only the included line contributes to the breakdown and totals.
+        VerifyRegisteredDocumentTotals(XMLText, SalesInvoiceHeader."No.", 'N2', 200, 0);
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoExcludesIgnoredVATPostingSetup()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        XMLText: Text;
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO 649013] A sales credit memo excludes a line configured to be ignored in VeriFactu.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] Posted sales invoice "I" exists for customer "C".
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreatePostedSalesInvoice(SalesInvoiceHeader, Customer."No.", 50, 21);
+
+        // [GIVEN] Sales credit memo "M" has an ignored line of 100 and an included line of 200.
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        CreatePostedSalesCreditMemoWithVATPostingSetups(
+            SalesCrMemoHeader, Customer, SalesInvoiceHeader."No.", IgnoredVATPostingSetup, IncludedVATPostingSetup);
+
+        // [WHEN] Credit memo "M" is exported.
+        ExportCreditMemo(SalesCrMemoHeader, XMLText);
+
+        // [THEN] Only the included line contributes to the breakdown and totals.
+        VerifyRegisteredDocumentTotals(XMLText, SalesCrMemoHeader."No.", 'N2', -200, 0);
+    end;
+
+    [Test]
+    procedure ExportServiceInvoiceExcludesIgnoredVATPostingSetup()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceHeader: Record "Service Header";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        XMLText: Text;
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO 649013] A service invoice excludes a line configured to be ignored in VeriFactu.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] Service invoice "I" has an ignored line of 100 and an included line of 200.
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        CreateServiceDocumentWithVATPostingSetups(
+            ServiceHeader, Customer, ServiceHeader."Document Type"::Invoice, '',
+            IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        ServiceInvoiceHeader := PostServiceInvoice(ServiceHeader);
+
+        // [WHEN] Service invoice "I" is exported.
+        ExportServiceInvoice(ServiceInvoiceHeader, XMLText);
+
+        // [THEN] Only the included line contributes to the breakdown and totals.
+        VerifyRegisteredDocumentTotals(XMLText, ServiceInvoiceHeader."No.", 'N2', 200, 0);
+    end;
+
+    [Test]
+    procedure ExportServiceCreditMemoExcludesIgnoredVATPostingSetup()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        XMLText: Text;
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO 649013] A service credit memo excludes a line configured to be ignored in VeriFactu.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] Posted service invoice "I" exists for customer "C".
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreateServiceDocWithLine(
+            ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice,
+            ServiceLine.Type::"G/L Account", CreateGLAccountNo(), WorkDate(), Customer."No.");
+        ServiceHeader.Validate("Invoice Type", ServiceHeader."Invoice Type"::"F1 Invoice");
+        ServiceHeader.Validate("Special Scheme Code", ServiceHeader."Special Scheme Code"::"01 General");
+        ServiceHeader.Modify(true);
+        ServiceInvoiceHeader := PostServiceInvoice(ServiceHeader);
+
+        // [GIVEN] Service credit memo "M" has an ignored line of 100 and an included line of 200.
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        CreateServiceDocumentWithVATPostingSetups(
+            ServiceHeader, Customer, ServiceHeader."Document Type"::"Credit Memo", ServiceInvoiceHeader."No.",
+            IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        ServiceCrMemoHeader := PostServiceCreditMemo(ServiceHeader);
+
+        // [WHEN] Service credit memo "M" is exported.
+        ExportServiceCreditMemo(ServiceCrMemoHeader, XMLText);
+
+        // [THEN] Only the included line contributes to the breakdown and totals.
+        VerifyRegisteredDocumentTotals(XMLText, ServiceCrMemoHeader."No.", 'N2', -200, 0);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceBatchExcludesIgnoredVATPostingSetup()
+    var
+        SalesInvoiceHeader: array[3] of Record "Sales Invoice Header";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        XMLText: Text;
+        InvoiceIndex: Integer;
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO 649013] Batch export applies the VeriFactu VAT-posting-setup exclusion per document.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] First invoice "I1" has an ignored line of 100 and an included line of 200.
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        CreatePostedSalesInvoiceWithVATPostingSetups(
+            SalesInvoiceHeader[1], Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+
+        // [GIVEN] Two additional invoices are included in the same batch.
+        for InvoiceIndex := 2 to ArrayLen(SalesInvoiceHeader) do begin
+            LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+            CreatePostedSalesInvoice(SalesInvoiceHeader[InvoiceIndex], Customer."No.", InvoiceIndex * 100, 21);
+        end;
+
+        // [WHEN] The three invoices are exported in one batch.
+        ExportInvoiceBatch(SalesInvoiceHeader, XMLText);
+
+        // [THEN] Invoice "I1" contains only its included line in its breakdown and totals.
+        VerifyRegisteredDocumentTotals(XMLText, SalesInvoiceHeader[1]."No.", 'N2', 200, 0);
+    end;
+
+    [Test]
+    procedure IgnoreInSIIDoesNotExcludeLineFromVerifactu()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        VATBusinessPostingGroup: Record "VAT Business Posting Group";
+        VATPostingSetup: Record "VAT Posting Setup";
+        XMLText: Text;
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO 649013] The SII exclusion setting does not exclude a line from VeriFactu.
+        Initialize();
+
+        // [GIVEN] A non-taxable VAT posting setup is ignored in SII only.
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        LibraryERM.CreateVATBusinessPostingGroup(VATBusinessPostingGroup);
+        CreateNoTaxableVATPostingSetup(
+            VATPostingSetup, VATBusinessPostingGroup.Code,
+            VATPostingSetup."No Taxable Type"::"Non Taxable Art 7-14 and others");
+        VATPostingSetup.Validate("Ignore In SII", true);
+        VATPostingSetup.Modify(true);
+
+        // [GIVEN] Posted sales invoice "I" has a line of 100 using that setup.
+        CreatePostedSalesInvoiceWithVATPostingSetup(SalesInvoiceHeader, Customer, VATPostingSetup, 100);
+
+        // [WHEN] Invoice "I" is exported to VeriFactu.
+        ExportInvoice(SalesInvoiceHeader, XMLText);
+
+        // [THEN] The line remains included in the VeriFactu breakdown and totals.
+        VerifyRegisteredDocumentTotals(XMLText, SalesInvoiceHeader."No.", 'N1', 100, 0);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceExcludesIgnoredLineFromVATAndHash()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        XMLText: Text;
+    begin
+        // [SCENARIO 649013] An ignored disbursement does not contribute to taxable invoice totals or its hash.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] An invoice with an ignored line of 100 and an included line of 200 plus 21% VAT.
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        MakeVATPostingSetupTaxable(IncludedVATPostingSetup);
+        CreatePostedSalesInvoiceWithVATPostingSetups(
+            SalesInvoiceHeader, Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+
+        // [WHEN] The invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, XMLText);
+
+        // [THEN] The base is 200, VAT is 42, and the total and hash use 242 rather than 342.
+        VerifyRegisteredDocumentTotals(XMLText, SalesInvoiceHeader."No.", 'S1', 200, 42);
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoExcludesIgnoredLineFromVATAndHash()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        XMLText: Text;
+    begin
+        // [SCENARIO 649013] A credit memo uses negative included amounts in the common totals writer and hash.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] A corrected invoice and a credit memo with an ignored line of 100 and an included line of 200 plus 21% VAT.
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreatePostedSalesInvoice(SalesInvoiceHeader, Customer."No.", 50, 21);
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        MakeVATPostingSetupTaxable(IncludedVATPostingSetup);
+        CreatePostedSalesCreditMemoWithVATPostingSetups(
+            SalesCrMemoHeader, Customer, SalesInvoiceHeader."No.", IgnoredVATPostingSetup, IncludedVATPostingSetup);
+
+        // [WHEN] The credit memo is exported.
+        ExportCreditMemo(SalesCrMemoHeader, XMLText);
+
+        // [THEN] The base is -200, VAT is -42, and the total and hash use -242 rather than -342.
+        VerifyRegisteredDocumentTotals(XMLText, SalesCrMemoHeader."No.", 'S1', -200, -42);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithAllLinesIgnoredFails()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        VerifactuDocument: Record "Verifactu Document";
+        XMLText: Text;
+    begin
+        // [SCENARIO 649013] An invoice without reportable lines is rejected before a VeriFactu registration is created.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] An invoice whose VAT posting setups are both ignored.
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        SetIgnoreInVerifactu(IncludedVATPostingSetup, true);
+        CreatePostedSalesInvoiceWithVATPostingSetups(
+            SalesInvoiceHeader, Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+
+        // [WHEN] The invoice is exported.
+        asserterror ExportInvoice(SalesInvoiceHeader, XMLText);
+
+        // [THEN] The error identifies the document and no registration is created.
+        Assert.ExpectedError(StrSubstNo('Document %1 does not contain any lines to export to VeriFactu.', SalesInvoiceHeader."No."));
+        VerifactuDocument.SetRange("Source Document No.", SalesInvoiceHeader."No.");
+        Assert.IsTrue(VerifactuDocument.IsEmpty(), 'A document without reportable lines must not be registered');
+    end;
     #endregion
 
     [Test]
@@ -2920,6 +3234,107 @@ codeunit 148004 "Test Verifactu Export"
         SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
+    local procedure CreatePostedSalesCreditMemoWithVATPostingSetups(var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var Customer: Record Customer; CorrectedInvoiceNo: Code[20]; IgnoredVATPostingSetup: Record "VAT Posting Setup"; IncludedVATPostingSetup: Record "VAT Posting Setup")
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Item: Record Item;
+    begin
+        Customer.Validate("VAT Bus. Posting Group", IgnoredVATPostingSetup."VAT Bus. Posting Group");
+        Customer.Modify(true);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::"Credit Memo", Customer."No.");
+        SalesHeader.Validate("Invoice Type", SalesHeader."Invoice Type"::"R1 Corrected Invoice");
+        SalesHeader.Validate("Special Scheme Code", SalesHeader."Special Scheme Code"::"01 General");
+        SalesHeader.Validate("Operation Description", 'Test Credit Memo');
+        SalesHeader.Validate("Corrected Invoice No.", CorrectedInvoiceNo);
+        SalesHeader.Modify(true);
+
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("VAT Prod. Posting Group", IgnoredVATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("VAT Prod. Posting Group", IncludedVATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 1);
+        SalesLine.Validate("Unit Price", 200);
+        SalesLine.Modify(true);
+
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateVerifactuVATPostingSetups(var Customer: Record Customer; var IgnoredVATPostingSetup: Record "VAT Posting Setup"; var IncludedVATPostingSetup: Record "VAT Posting Setup")
+    var
+        VATBusinessPostingGroup: Record "VAT Business Posting Group";
+    begin
+        LibraryERM.CreateVATBusinessPostingGroup(VATBusinessPostingGroup);
+        CreateNoTaxableVATPostingSetup(
+            IgnoredVATPostingSetup, VATBusinessPostingGroup.Code,
+            IgnoredVATPostingSetup."No Taxable Type"::"Non Taxable Art 7-14 and others");
+        CreateNoTaxableVATPostingSetup(
+            IncludedVATPostingSetup, VATBusinessPostingGroup.Code,
+            IncludedVATPostingSetup."No Taxable Type"::"Non Taxable Due To Localization Rules");
+        Customer.Validate("VAT Bus. Posting Group", VATBusinessPostingGroup.Code);
+        Customer.Modify(true);
+    end;
+
+    local procedure CreateServiceDocumentWithVATPostingSetups(var ServiceHeader: Record "Service Header"; Customer: Record Customer; DocumentType: Enum "Service Document Type"; CorrectedInvoiceNo: Code[20]; IgnoredVATPostingSetup: Record "VAT Posting Setup"; IncludedVATPostingSetup: Record "VAT Posting Setup")
+    var
+        ServiceLine: Record "Service Line";
+    begin
+        LibraryService.CreateServiceHeader(ServiceHeader, DocumentType, Customer."No.");
+        ServiceHeader.Validate("Posting Date", WorkDate());
+        if DocumentType = ServiceHeader."Document Type"::Invoice then
+            ServiceHeader.Validate("Invoice Type", ServiceHeader."Invoice Type"::"F1 Invoice")
+        else begin
+            ServiceHeader.Validate("Invoice Type", ServiceHeader."Invoice Type"::"R1 Corrected Invoice");
+            ServiceHeader.Validate("Corrected Invoice No.", CorrectedInvoiceNo);
+        end;
+        ServiceHeader.Validate("Special Scheme Code", ServiceHeader."Special Scheme Code"::"01 General");
+        ServiceHeader.Validate("Operation Description", 'Test Service Document');
+        ServiceHeader.Modify(true);
+
+        CreateServiceLineWithVATPostingSetup(ServiceLine, ServiceHeader, IgnoredVATPostingSetup, 100);
+        CreateServiceLineWithVATPostingSetup(ServiceLine, ServiceHeader, IncludedVATPostingSetup, 200);
+    end;
+
+    local procedure CreateServiceLineWithVATPostingSetup(var ServiceLine: Record "Service Line"; ServiceHeader: Record "Service Header"; VATPostingSetup: Record "VAT Posting Setup"; UnitPrice: Decimal)
+    var
+        GLAccount: Record "G/L Account";
+    begin
+        GLAccount.Get(CreateGLAccountNo());
+        GLAccount.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        GLAccount.Modify(true);
+        LibraryService.CreateServiceLine(ServiceLine, ServiceHeader, ServiceLine.Type::"G/L Account", GLAccount."No.");
+        ServiceLine.Validate(Quantity, 1);
+        ServiceLine.Validate("Unit Price", UnitPrice);
+        ServiceLine.Modify(true);
+    end;
+
+    local procedure MakeVATPostingSetupTaxable(var VATPostingSetup: Record "VAT Posting Setup")
+    begin
+        VATPostingSetup.Validate("VAT Calculation Type", VATPostingSetup."VAT Calculation Type"::"Normal VAT");
+        VATPostingSetup.Validate("VAT %", 21);
+        VATPostingSetup.Validate("VAT Identifier", VATPostingSetup."VAT Prod. Posting Group");
+        VATPostingSetup.Modify(true);
+    end;
+
+    local procedure SetIgnoreInVerifactu(var VATPostingSetup: Record "VAT Posting Setup"; IgnoreInVerifactu: Boolean)
+    begin
+        VATPostingSetup.Validate("Ignore in VeriFactu", IgnoreInVerifactu);
+        VATPostingSetup.Modify(true);
+    end;
+
+    local procedure ClearVerifactuDocuments()
+    var
+        VerifactuDocument: Record "Verifactu Document";
+    begin
+        VerifactuDocument.DeleteAll();
+    end;
+
     local procedure CreateAndPostSalesCreditMemo(PostedSalesInvoiceNo: Code[20]; CustomerNo: Code[20]; Amount: Decimal): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -3140,6 +3555,79 @@ codeunit 148004 "Test Verifactu Export"
         Assert.IsTrue(XmlDocument.ReadFrom(XMLText, ParsedXMLDocument), 'Export should be valid XML');
         Assert.IsTrue(ParsedXMLDocument.SelectNodes('//*[local-name()="DetalleDesglose"]', BreakdownXMLNodes), 'Export should contain breakdowns');
         Assert.AreEqual(ExpectedCount, BreakdownXMLNodes.Count(), 'Number of breakdowns is incorrect');
+    end;
+
+    local procedure VerifyRegisteredDocumentTotals(XMLText: Text; DocumentNo: Code[20]; OperationQualification: Text; ExpectedAmount: Decimal; ExpectedVATAmount: Decimal)
+    var
+        ParsedXMLDocument: XmlDocument;
+        DocumentXMLNodes: XmlNodeList;
+        BreakdownXMLNodes: XmlNodeList;
+        DocumentXMLNode: XmlNode;
+        XMLNode: XmlNode;
+    begin
+        Assert.IsTrue(XmlDocument.ReadFrom(XMLText, ParsedXMLDocument), 'Export should be valid XML');
+        Assert.IsTrue(
+            ParsedXMLDocument.SelectNodes(StrSubstNo(RegisteredDocumentXPathLbl, DocumentNo), DocumentXMLNodes),
+            'Export should contain the requested registered document');
+        Assert.AreEqual(1, DocumentXMLNodes.Count(), 'Document number should identify exactly one registration');
+        DocumentXMLNodes.Get(1, DocumentXMLNode);
+        Assert.IsTrue(
+            DocumentXMLNode.SelectNodes('*[local-name()="Desglose"]/*[local-name()="DetalleDesglose"]', BreakdownXMLNodes),
+            'Registered document should contain a breakdown');
+        Assert.AreEqual(1, BreakdownXMLNodes.Count(), 'Registered document should contain only one breakdown');
+        Assert.IsTrue(
+            DocumentXMLNode.SelectSingleNode(
+                StrSubstNo(RegisteredDocumentBreakdownXPathLbl, OperationQualification),
+                XMLNode),
+            'Registered document should contain the expected operation qualification');
+        Assert.IsTrue(
+            DocumentXMLNode.SelectSingleNode(
+                '*[local-name()="Desglose"]/*[local-name()="DetalleDesglose"]/*[local-name()="BaseImponibleOimporteNoSujeto"]',
+                XMLNode),
+            'Registered document should contain the included base amount');
+        Assert.AreEqual(Format(ExpectedAmount, 0, 9), XMLNode.AsXmlElement().InnerText(), 'Included base amount is incorrect');
+        VerifyRegisteredDocumentXMLValue(DocumentXMLNode, '*[local-name()="CuotaTotal"]', FormatAmount(ExpectedVATAmount), 'Total VAT amount is incorrect');
+        VerifyRegisteredDocumentXMLValue(DocumentXMLNode, '*[local-name()="ImporteTotal"]', FormatAmount(ExpectedAmount + ExpectedVATAmount), 'Document total is incorrect');
+        VerifyRegisteredDocumentHash(DocumentXMLNode, DocumentNo, ExpectedVATAmount, ExpectedAmount + ExpectedVATAmount);
+    end;
+
+    local procedure VerifyRegisteredDocumentHash(DocumentXMLNode: XmlNode; DocumentNo: Code[20]; ExpectedVATAmount: Decimal; ExpectedTotalAmount: Decimal)
+    var
+        VerifactuDocument: Record "Verifactu Document";
+        CryptographyManagement: Codeunit "Cryptography Management";
+        XMLNode: XmlNode;
+        HashAlgorithmType: Option MD5,SHA1,SHA256,SHA384,SHA512;
+        InputString, PreviousHash, ExpectedHash: Text;
+    begin
+        if DocumentXMLNode.SelectSingleNode('*[local-name()="Encadenamiento"]/*[local-name()="RegistroAnterior"]/*[local-name()="Huella"]', XMLNode) then
+            PreviousHash := XMLNode.AsXmlElement().InnerText();
+        InputString :=
+            'IDEmisorFactura=' + GetRegisteredDocumentXMLValue(DocumentXMLNode, '*[local-name()="IDFactura"]/*[local-name()="IDEmisorFactura"]') +
+            '&NumSerieFactura=' + DocumentNo +
+            '&FechaExpedicionFactura=' + GetRegisteredDocumentXMLValue(DocumentXMLNode, '*[local-name()="IDFactura"]/*[local-name()="FechaExpedicionFactura"]') +
+            '&TipoFactura=' + GetRegisteredDocumentXMLValue(DocumentXMLNode, '*[local-name()="TipoFactura"]') +
+            '&CuotaTotal=' + FormatAmount(ExpectedVATAmount) +
+            '&ImporteTotal=' + FormatAmount(ExpectedTotalAmount) +
+            '&Huella=' + PreviousHash +
+            '&FechaHoraHusoGenRegistro=' + GetRegisteredDocumentXMLValue(DocumentXMLNode, '*[local-name()="FechaHoraHusoGenRegistro"]');
+        ExpectedHash := CryptographyManagement.GenerateHash(InputString, HashAlgorithmType::SHA256);
+        VerifyRegisteredDocumentXMLValue(DocumentXMLNode, '*[local-name()="Huella"]', ExpectedHash, 'Hash must use only included amounts');
+        VerifactuDocument.SetRange("Source Document No.", DocumentNo);
+        Assert.IsTrue(VerifactuDocument.FindFirst(), 'Export should create a VeriFactu registration');
+        Assert.AreEqual(ExpectedHash, VerifactuDocument."Verifactu Hash", 'Stored hash must match the exported hash');
+    end;
+
+    local procedure VerifyRegisteredDocumentXMLValue(DocumentXMLNode: XmlNode; XPath: Text; ExpectedValue: Text; FailureMessage: Text)
+    begin
+        Assert.AreEqual(ExpectedValue, GetRegisteredDocumentXMLValue(DocumentXMLNode, XPath), FailureMessage);
+    end;
+
+    local procedure GetRegisteredDocumentXMLValue(DocumentXMLNode: XmlNode; XPath: Text): Text
+    var
+        XMLNode: XmlNode;
+    begin
+        Assert.IsTrue(DocumentXMLNode.SelectSingleNode(XPath, XMLNode), StrSubstNo(XMLNodeNotFoundLbl, XPath));
+        exit(XMLNode.AsXmlElement().InnerText());
     end;
 
     local procedure VerifyCompanyInformation(CompanyInformation: Record "Company Information"; XMLText: Text)

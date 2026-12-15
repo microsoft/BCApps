@@ -33,7 +33,8 @@ codeunit 10778 "Verifactu Export"
                   tabledata "Sales Cr.Memo Line" = rm,
                   tabledata "Service Invoice Header" = rm,
                   tabledata "Service Invoice Line" = rm,
-                  tabledata "No Taxable Entry" = r;
+                  tabledata "No Taxable Entry" = r,
+                  tabledata "VAT Posting Setup" = r;
 
     var
         CompanyInformation: Record "Company Information";
@@ -45,6 +46,7 @@ codeunit 10778 "Verifactu Export"
         StartEventNameTok: Label 'Export initiated. IsBatch is: %1', Locked = true;
         EndEventNameTok: Label 'Export completed', Locked = true;
         MaxBatchSizeErr: Label 'Sending more than 1000 documents in a batch is not allowed.';
+        NoLinesToExportErr: Label 'Document %1 does not contain any lines to export to VeriFactu.', Comment = '%1 = Document No.';
 
     internal procedure Export(var SourceDocumentHeader: RecordRef; var SourceDocumentLines: RecordRef; var EDocument: Record "E-Document"; var TempBlob: Codeunit "Temp Blob"; IsBatch: Boolean)
     var
@@ -158,27 +160,27 @@ codeunit 10778 "Verifactu Export"
         VerifactuHash: Text[64];
         PreviousPostingDate: Date;
         InvoiceXMLNode: XmlElement;
+        BaseAmount, TotalAmount: Decimal;
         OutStr: OutStream;
         InStr: InStream;
     begin
         InvoiceType := GetOptionFirstTwoChars(SalesInvoiceHeader."Invoice Type");
         VerifactuDateTime := GetCustomDateTimeFormat(CurrentDateTime());
         FindLastRegisteredDocument(PreviousDocumentNo, PreviousPostingDate, PreviousHuella);
-        VerifactuHash := GenerateHash(SalesInvoiceHeader, InvoiceType, VerifactuDateTime, PreviousHuella);
-        VerifactuDocUploadMgt.InsertVerifactuDocument(EDocument, SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date", VerifactuHash);
-
         InvoiceXMLNode := XmlElement.Create('RegistroAlta', XmlNamespaceSum1);
 
         InsertInvoiceHeaderData(InvoiceXMLNode, SalesInvoiceHeader, InvoiceType);
-        InsertInvoiceBreakdown(InvoiceXMLNode, SalesInvoiceHeader, SalesInvoiceLine);
-        InsertTotals(InvoiceXMLNode, SalesInvoiceHeader);
+        InsertInvoiceBreakdown(InvoiceXMLNode, SalesInvoiceHeader, SalesInvoiceLine, BaseAmount, TotalAmount);
+        VerifactuHash := GenerateHash(SalesInvoiceHeader, InvoiceType, VerifactuDateTime, PreviousHuella, BaseAmount, TotalAmount);
+        VerifactuDocUploadMgt.InsertVerifactuDocument(EDocument, SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date", VerifactuHash);
+        InsertTotals(InvoiceXMLNode, BaseAmount, TotalAmount);
         InsertRegistroAnterior(InvoiceXMLNode, PreviousDocumentNo, PreviousPostingDate, PreviousHuella);
         InsertInformationSystem(InvoiceXMLNode);
         InsertHuellaDigital(InvoiceXMLNode, VerifactuDateTime, VerifactuHash);
 
         RootXMLNode.Add(InvoiceXMLNode);
 
-        TempBlobQR := GenerateQRCode(SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date", SalesInvoiceHeader."Amount Including VAT");
+        TempBlobQR := GenerateQRCode(SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date", TotalAmount);
         TempBlobQR.CreateInStream(InStr);
         SalesInvoiceHeader."QR Code Base64".CreateOutStream(OutStr, TextEncoding::UTF8);
         CopyStream(OutStr, InStr);
@@ -210,7 +212,7 @@ codeunit 10778 "Verifactu Export"
             SalesInvoiceHeader."ID Type");
     end;
 
-    local procedure InsertInvoiceBreakdown(var InvoiceXMLNode: XmlElement; var SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line")
+    local procedure InsertInvoiceBreakdown(var InvoiceXMLNode: XmlElement; var SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line"; var BaseAmount: Decimal; var TotalAmount: Decimal)
     var
         TempSalesInvoiceLine: Record "Sales Invoice Line" temporary;
         DesgloseXMLNode: XmlElement;
@@ -220,15 +222,16 @@ codeunit 10778 "Verifactu Export"
         SalesInvoiceLine.SetFilter(Type, '<>%1', SalesInvoiceLine.Type::" ");
         if SalesInvoiceLine.FindSet() then
             repeat
-                if FindLineInTempSalesInvoiceLine(TempSalesInvoiceLine, SalesInvoiceLine) then begin
-                    TempSalesInvoiceLine.Amount += SalesInvoiceLine.Amount;
-                    TempSalesInvoiceLine."Amount Including VAT" += SalesInvoiceLine."Amount Including VAT";
-                    TempSalesInvoiceLine.Modify();
-                end else begin
-                    TempSalesInvoiceLine.Init();
-                    TempSalesInvoiceLine := SalesInvoiceLine;
-                    TempSalesInvoiceLine.Insert();
-                end;
+                if not IsIgnoredInVerifactu(SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group") then
+                    if FindLineInTempSalesInvoiceLine(TempSalesInvoiceLine, SalesInvoiceLine) then begin
+                        TempSalesInvoiceLine.Amount += SalesInvoiceLine.Amount;
+                        TempSalesInvoiceLine."Amount Including VAT" += SalesInvoiceLine."Amount Including VAT";
+                        TempSalesInvoiceLine.Modify();
+                    end else begin
+                        TempSalesInvoiceLine.Init();
+                        TempSalesInvoiceLine := SalesInvoiceLine;
+                        TempSalesInvoiceLine.Insert();
+                    end;
             until SalesInvoiceLine.Next() = 0;
 
         DesgloseXMLNode := XmlElement.Create('Desglose', XmlNamespaceSum1);
@@ -236,24 +239,21 @@ codeunit 10778 "Verifactu Export"
 
         TempSalesInvoiceLine.Reset();
         TempSalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
-        if TempSalesInvoiceLine.FindSet() then
-            repeat
-                InsertBreakdownDetail(
-                    DesgloseXMLNode, SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date",
-                    GetOptionFirstTwoChars(SalesInvoiceHeader."Special Scheme Code"), TempSalesInvoiceLine."VAT Bus. Posting Group",
-                    TempSalesInvoiceLine."VAT Prod. Posting Group", TempSalesInvoiceLine."VAT Identifier", TempSalesInvoiceLine."VAT %",
-                    TempSalesInvoiceLine.Amount, TempSalesInvoiceLine."Amount Including VAT" - TempSalesInvoiceLine.Amount,
-                    false, IsIntraCommunity);
-            until TempSalesInvoiceLine.Next() = 0;
+        if not TempSalesInvoiceLine.FindSet() then
+            Error(NoLinesToExportErr, SalesInvoiceHeader."No.");
+        repeat
+            InsertBreakdownDetail(
+                DesgloseXMLNode, SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date",
+                GetOptionFirstTwoChars(SalesInvoiceHeader."Special Scheme Code"), TempSalesInvoiceLine."VAT Bus. Posting Group",
+                TempSalesInvoiceLine."VAT Prod. Posting Group", TempSalesInvoiceLine."VAT Identifier", TempSalesInvoiceLine."VAT %",
+                TempSalesInvoiceLine.Amount, TempSalesInvoiceLine."Amount Including VAT" - TempSalesInvoiceLine.Amount,
+                false, IsIntraCommunity);
+        until TempSalesInvoiceLine.Next() = 0;
         TempSalesInvoiceLine.CalcSums(Amount, "Amount Including VAT");
+        BaseAmount := TempSalesInvoiceLine.Amount;
+        TotalAmount := TempSalesInvoiceLine."Amount Including VAT";
 
         InvoiceXMLNode.Add(DesgloseXMLNode);
-    end;
-
-    local procedure InsertTotals(var InvoiceXMLNode: XmlElement; var SalesInvoiceHeader: Record "Sales Invoice Header")
-    begin
-        InvoiceXMLNode.Add(XmlElement.Create('CuotaTotal', XmlNamespaceSum1, FormatAmount(SalesInvoiceHeader."Amount Including VAT" - SalesInvoiceHeader.Amount)));
-        InvoiceXMLNode.Add(XmlElement.Create('ImporteTotal', XmlNamespaceSum1, FormatAmount(SalesInvoiceHeader."Amount Including VAT")));
     end;
 
     local procedure FindLineInTempSalesInvoiceLine(var TempSalesInvoiceLine: Record "Sales Invoice Line" temporary; var SalesInvoiceLine: Record "Sales Invoice Line"): Boolean
@@ -266,7 +266,7 @@ codeunit 10778 "Verifactu Export"
         exit(TempSalesInvoiceLine.FindFirst());
     end;
 
-    local procedure GenerateHash(SalesInvoiceHeader: Record "Sales Invoice Header"; InvoiceType: Text; VerifactuDateTime: Text; PreviousHuella: Text): Text[64]
+    local procedure GenerateHash(SalesInvoiceHeader: Record "Sales Invoice Header"; InvoiceType: Text; VerifactuDateTime: Text; PreviousHuella: Text; BaseAmount: Decimal; TotalAmount: Decimal): Text[64]
     var
         CryptographyManagement: Codeunit "Cryptography Management";
         HashAlgorithmType: Option MD5,SHA1,SHA256,SHA384,SHA512;
@@ -281,9 +281,9 @@ codeunit 10778 "Verifactu Export"
             '&' +
             'TipoFactura=' + InvoiceType +
             '&' +
-            'CuotaTotal=' + FormatAmount(SalesInvoiceHeader."Amount Including VAT" - SalesInvoiceHeader.Amount) +
+            'CuotaTotal=' + FormatAmount(TotalAmount - BaseAmount) +
             '&' +
-            'ImporteTotal=' + FormatAmount(SalesInvoiceHeader."Amount Including VAT") +
+            'ImporteTotal=' + FormatAmount(TotalAmount) +
             '&' +
             'Huella=' + PreviousHuella +
             '&' +
@@ -350,27 +350,27 @@ codeunit 10778 "Verifactu Export"
         VerifactuHash: Text[64];
         PreviousPostingDate: Date;
         InvoiceXMLNode: XmlElement;
+        BaseAmount, TotalAmount: Decimal;
         OutStr: OutStream;
         InStr: InStream;
     begin
         InvoiceType := GetOptionFirstTwoChars(ServiceInvoiceHeader."Invoice Type");
         VerifactuDateTime := GetCustomDateTimeFormat(CurrentDateTime());
         FindLastRegisteredDocument(PreviousDocumentNo, PreviousPostingDate, PreviousHuella);
-        VerifactuHash := GenerateHash(ServiceInvoiceHeader, InvoiceType, VerifactuDateTime, PreviousHuella);
-        VerifactuDocUploadMgt.InsertVerifactuDocument(EDocument, ServiceInvoiceHeader."No.", ServiceInvoiceHeader."Posting Date", VerifactuHash);
-
         InvoiceXMLNode := XmlElement.Create('RegistroAlta', XmlNamespaceSum1);
 
         InsertServiceInvoiceHeaderData(InvoiceXMLNode, ServiceInvoiceHeader, InvoiceType);
-        InsertServiceInvoiceBreakdown(InvoiceXMLNode, ServiceInvoiceHeader, ServiceInvoiceLine);
-        InsertTotals(InvoiceXMLNode, ServiceInvoiceHeader);
+        InsertServiceInvoiceBreakdown(InvoiceXMLNode, ServiceInvoiceHeader, ServiceInvoiceLine, BaseAmount, TotalAmount);
+        VerifactuHash := GenerateHash(ServiceInvoiceHeader, InvoiceType, VerifactuDateTime, PreviousHuella, BaseAmount, TotalAmount);
+        VerifactuDocUploadMgt.InsertVerifactuDocument(EDocument, ServiceInvoiceHeader."No.", ServiceInvoiceHeader."Posting Date", VerifactuHash);
+        InsertTotals(InvoiceXMLNode, BaseAmount, TotalAmount);
         InsertRegistroAnterior(InvoiceXMLNode, PreviousDocumentNo, PreviousPostingDate, PreviousHuella);
         InsertInformationSystem(InvoiceXMLNode);
         InsertHuellaDigital(InvoiceXMLNode, VerifactuDateTime, VerifactuHash);
 
         RootXMLNode.Add(InvoiceXMLNode);
 
-        TempBlobQR := GenerateQRCode(ServiceInvoiceHeader."No.", ServiceInvoiceHeader."Posting Date", ServiceInvoiceHeader."Amount Including VAT");
+        TempBlobQR := GenerateQRCode(ServiceInvoiceHeader."No.", ServiceInvoiceHeader."Posting Date", TotalAmount);
         TempBlobQR.CreateInStream(InStr);
         ServiceInvoiceHeader."QR Code Base64".CreateOutStream(OutStr, TextEncoding::UTF8);
         CopyStream(OutStr, InStr);
@@ -402,7 +402,7 @@ codeunit 10778 "Verifactu Export"
             ServiceInvoiceHeader."ID Type");
     end;
 
-    local procedure InsertServiceInvoiceBreakdown(var InvoiceXMLNode: XmlElement; var ServiceInvoiceHeader: Record "Service Invoice Header"; var ServiceInvoiceLine: Record "Service Invoice Line")
+    local procedure InsertServiceInvoiceBreakdown(var InvoiceXMLNode: XmlElement; var ServiceInvoiceHeader: Record "Service Invoice Header"; var ServiceInvoiceLine: Record "Service Invoice Line"; var BaseAmount: Decimal; var TotalAmount: Decimal)
     var
         TempServiceInvoiceLine: Record "Service Invoice Line" temporary;
         DesgloseXMLNode: XmlElement;
@@ -412,15 +412,16 @@ codeunit 10778 "Verifactu Export"
         ServiceInvoiceLine.SetFilter(Type, '<>%1', ServiceInvoiceLine.Type::" ");
         if ServiceInvoiceLine.FindSet() then
             repeat
-                if FindLineInTempServiceInvoiceLine(TempServiceInvoiceLine, ServiceInvoiceLine) then begin
-                    TempServiceInvoiceLine.Amount += ServiceInvoiceLine.Amount;
-                    TempServiceInvoiceLine."Amount Including VAT" += ServiceInvoiceLine."Amount Including VAT";
-                    TempServiceInvoiceLine.Modify();
-                end else begin
-                    TempServiceInvoiceLine.Init();
-                    TempServiceInvoiceLine := ServiceInvoiceLine;
-                    TempServiceInvoiceLine.Insert();
-                end;
+                if not IsIgnoredInVerifactu(ServiceInvoiceLine."VAT Bus. Posting Group", ServiceInvoiceLine."VAT Prod. Posting Group") then
+                    if FindLineInTempServiceInvoiceLine(TempServiceInvoiceLine, ServiceInvoiceLine) then begin
+                        TempServiceInvoiceLine.Amount += ServiceInvoiceLine.Amount;
+                        TempServiceInvoiceLine."Amount Including VAT" += ServiceInvoiceLine."Amount Including VAT";
+                        TempServiceInvoiceLine.Modify();
+                    end else begin
+                        TempServiceInvoiceLine.Init();
+                        TempServiceInvoiceLine := ServiceInvoiceLine;
+                        TempServiceInvoiceLine.Insert();
+                    end;
             until ServiceInvoiceLine.Next() = 0;
 
         DesgloseXMLNode := XmlElement.Create('Desglose', XmlNamespaceSum1);
@@ -428,24 +429,21 @@ codeunit 10778 "Verifactu Export"
 
         TempServiceInvoiceLine.Reset();
         TempServiceInvoiceLine.SetRange("Document No.", ServiceInvoiceHeader."No.");
-        if TempServiceInvoiceLine.FindSet() then
-            repeat
-                InsertBreakdownDetail(
-                    DesgloseXMLNode, ServiceInvoiceHeader."No.", ServiceInvoiceHeader."Posting Date",
-                    GetOptionFirstTwoChars(ServiceInvoiceHeader."Special Scheme Code"), TempServiceInvoiceLine."VAT Bus. Posting Group",
-                    TempServiceInvoiceLine."VAT Prod. Posting Group", TempServiceInvoiceLine."VAT Identifier", TempServiceInvoiceLine."VAT %",
-                    TempServiceInvoiceLine.Amount, TempServiceInvoiceLine."Amount Including VAT" - TempServiceInvoiceLine.Amount,
-                    false, IsIntraCommunity);
-            until TempServiceInvoiceLine.Next() = 0;
+        if not TempServiceInvoiceLine.FindSet() then
+            Error(NoLinesToExportErr, ServiceInvoiceHeader."No.");
+        repeat
+            InsertBreakdownDetail(
+                DesgloseXMLNode, ServiceInvoiceHeader."No.", ServiceInvoiceHeader."Posting Date",
+                GetOptionFirstTwoChars(ServiceInvoiceHeader."Special Scheme Code"), TempServiceInvoiceLine."VAT Bus. Posting Group",
+                TempServiceInvoiceLine."VAT Prod. Posting Group", TempServiceInvoiceLine."VAT Identifier", TempServiceInvoiceLine."VAT %",
+                TempServiceInvoiceLine.Amount, TempServiceInvoiceLine."Amount Including VAT" - TempServiceInvoiceLine.Amount,
+                false, IsIntraCommunity);
+        until TempServiceInvoiceLine.Next() = 0;
         TempServiceInvoiceLine.CalcSums(Amount, "Amount Including VAT");
+        BaseAmount := TempServiceInvoiceLine.Amount;
+        TotalAmount := TempServiceInvoiceLine."Amount Including VAT";
 
         InvoiceXMLNode.Add(DesgloseXMLNode);
-    end;
-
-    local procedure InsertTotals(var InvoiceXMLNode: XmlElement; var ServiceInvoiceHeader: Record "Service Invoice Header")
-    begin
-        InvoiceXMLNode.Add(XmlElement.Create('CuotaTotal', XmlNamespaceSum1, FormatAmount(ServiceInvoiceHeader."Amount Including VAT" - ServiceInvoiceHeader.Amount)));
-        InvoiceXMLNode.Add(XmlElement.Create('ImporteTotal', XmlNamespaceSum1, FormatAmount(ServiceInvoiceHeader."Amount Including VAT")));
     end;
 
     local procedure FindLineInTempServiceInvoiceLine(var TempServiceInvoiceLine: Record "Service Invoice Line" temporary; var ServiceInvoiceLine: Record "Service Invoice Line"): Boolean
@@ -458,7 +456,7 @@ codeunit 10778 "Verifactu Export"
         exit(TempServiceInvoiceLine.FindFirst());
     end;
 
-    local procedure GenerateHash(ServiceInvoiceHeader: Record "Service Invoice Header"; InvoiceType: Text; VerifactuDateTime: Text; PreviousHuella: Text): Text[64]
+    local procedure GenerateHash(ServiceInvoiceHeader: Record "Service Invoice Header"; InvoiceType: Text; VerifactuDateTime: Text; PreviousHuella: Text; BaseAmount: Decimal; TotalAmount: Decimal): Text[64]
     var
         CryptographyManagement: Codeunit "Cryptography Management";
         HashAlgorithmType: Option MD5,SHA1,SHA256,SHA384,SHA512;
@@ -473,9 +471,9 @@ codeunit 10778 "Verifactu Export"
             '&' +
             'TipoFactura=' + InvoiceType +
             '&' +
-            'CuotaTotal=' + FormatAmount(ServiceInvoiceHeader."Amount Including VAT" - ServiceInvoiceHeader.Amount) +
+            'CuotaTotal=' + FormatAmount(TotalAmount - BaseAmount) +
             '&' +
-            'ImporteTotal=' + FormatAmount(ServiceInvoiceHeader."Amount Including VAT") +
+            'ImporteTotal=' + FormatAmount(TotalAmount) +
             '&' +
             'Huella=' + PreviousHuella +
             '&' +
@@ -542,27 +540,27 @@ codeunit 10778 "Verifactu Export"
         VerifactuHash: Text[64];
         PreviousPostingDate: Date;
         CrMemoXMLNode: XmlElement;
+        BaseAmount, TotalAmount: Decimal;
         OutStr: OutStream;
         InStr: InStream;
     begin
         InvoiceType := GetOptionFirstTwoChars(SalesCrMemoHeader."Cr. Memo Type");
         VerifactuDateTime := GetCustomDateTimeFormat(CurrentDateTime());
         FindLastRegisteredDocument(PreviousDocumentNo, PreviousPostingDate, PreviousHuella);
-        VerifactuHash := GenerateHash(SalesCrMemoHeader, InvoiceType, VerifactuDateTime, PreviousHuella);
-        VerifactuDocUploadMgt.InsertVerifactuDocument(EDocument, SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date", VerifactuHash);
-
         CrMemoXMLNode := XmlElement.Create('RegistroAlta', XmlNamespaceSum1);
 
         InsertCreditMemoHeaderData(CrMemoXMLNode, SalesCrMemoHeader, InvoiceType);
-        InsertCreditMemoBreakdown(CrMemoXMLNode, SalesCrMemoHeader, SalesCrMemoLine);
-        InsertTotals(CrMemoXMLNode, SalesCrMemoHeader);
+        InsertCreditMemoBreakdown(CrMemoXMLNode, SalesCrMemoHeader, SalesCrMemoLine, BaseAmount, TotalAmount);
+        VerifactuHash := GenerateHash(SalesCrMemoHeader, InvoiceType, VerifactuDateTime, PreviousHuella, BaseAmount, TotalAmount);
+        VerifactuDocUploadMgt.InsertVerifactuDocument(EDocument, SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date", VerifactuHash);
+        InsertTotals(CrMemoXMLNode, -BaseAmount, -TotalAmount);
         InsertRegistroAnterior(CrMemoXMLNode, PreviousDocumentNo, PreviousPostingDate, PreviousHuella);
         InsertInformationSystem(CrMemoXMLNode);
         InsertHuellaDigital(CrMemoXMLNode, VerifactuDateTime, VerifactuHash);
 
         RootXMLNode.Add(CrMemoXMLNode);
 
-        TempBlobQR := GenerateQRCode(SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date", SalesCrMemoHeader."Amount Including VAT");
+        TempBlobQR := GenerateQRCode(SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date", -TotalAmount);
         TempBlobQR.CreateInStream(InStr);
         SalesCrMemoHeader."QR Code Base64".CreateOutStream(OutStr, TextEncoding::UTF8);
         CopyStream(OutStr, InStr);
@@ -596,7 +594,7 @@ codeunit 10778 "Verifactu Export"
             SalesCrMemoHeader."ID Type");
     end;
 
-    local procedure InsertCreditMemoBreakdown(var InvoiceXMLNode: XmlElement; var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SalesCrMemoLine: Record "Sales Cr.Memo Line")
+    local procedure InsertCreditMemoBreakdown(var InvoiceXMLNode: XmlElement; var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SalesCrMemoLine: Record "Sales Cr.Memo Line"; var BaseAmount: Decimal; var TotalAmount: Decimal)
     var
         TempSalesCrMemoLine: Record "Sales Cr.Memo Line" temporary;
         DesgloseXMLNode: XmlElement;
@@ -606,15 +604,16 @@ codeunit 10778 "Verifactu Export"
         SalesCrMemoLine.SetFilter(Type, '<>%1', SalesCrMemoLine.Type::" ");
         if SalesCrMemoLine.FindSet() then
             repeat
-                if FindLineInTempSalesCrMemoLine(TempSalesCrMemoLine, SalesCrMemoLine) then begin
-                    TempSalesCrMemoLine.Amount += SalesCrMemoLine.Amount;
-                    TempSalesCrMemoLine."Amount Including VAT" += SalesCrMemoLine."Amount Including VAT";
-                    TempSalesCrMemoLine.Modify();
-                end else begin
-                    TempSalesCrMemoLine.Init();
-                    TempSalesCrMemoLine := SalesCrMemoLine;
-                    TempSalesCrMemoLine.Insert();
-                end;
+                if not IsIgnoredInVerifactu(SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group") then
+                    if FindLineInTempSalesCrMemoLine(TempSalesCrMemoLine, SalesCrMemoLine) then begin
+                        TempSalesCrMemoLine.Amount += SalesCrMemoLine.Amount;
+                        TempSalesCrMemoLine."Amount Including VAT" += SalesCrMemoLine."Amount Including VAT";
+                        TempSalesCrMemoLine.Modify();
+                    end else begin
+                        TempSalesCrMemoLine.Init();
+                        TempSalesCrMemoLine := SalesCrMemoLine;
+                        TempSalesCrMemoLine.Insert();
+                    end;
             until SalesCrMemoLine.Next() = 0;
 
         DesgloseXMLNode := XmlElement.Create('Desglose', XmlNamespaceSum1);
@@ -622,27 +621,24 @@ codeunit 10778 "Verifactu Export"
 
         TempSalesCrMemoLine.Reset();
         TempSalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
-        if TempSalesCrMemoLine.FindSet() then
-            repeat
-                InsertBreakdownDetail(
-                    DesgloseXMLNode, SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date",
-                    GetOptionFirstTwoChars(TempSalesCrMemoLine."Special Scheme Code"), TempSalesCrMemoLine."VAT Bus. Posting Group",
-                    TempSalesCrMemoLine."VAT Prod. Posting Group", TempSalesCrMemoLine."VAT Identifier", TempSalesCrMemoLine."VAT %",
-                    -TempSalesCrMemoLine.Amount, -(TempSalesCrMemoLine."Amount Including VAT" - TempSalesCrMemoLine.Amount),
-                    true, IsIntraCommunity);
-            until TempSalesCrMemoLine.Next() = 0;
+        if not TempSalesCrMemoLine.FindSet() then
+            Error(NoLinesToExportErr, SalesCrMemoHeader."No.");
+        repeat
+            InsertBreakdownDetail(
+                DesgloseXMLNode, SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date",
+                GetOptionFirstTwoChars(TempSalesCrMemoLine."Special Scheme Code"), TempSalesCrMemoLine."VAT Bus. Posting Group",
+                TempSalesCrMemoLine."VAT Prod. Posting Group", TempSalesCrMemoLine."VAT Identifier", TempSalesCrMemoLine."VAT %",
+                -TempSalesCrMemoLine.Amount, -(TempSalesCrMemoLine."Amount Including VAT" - TempSalesCrMemoLine.Amount),
+                true, IsIntraCommunity);
+        until TempSalesCrMemoLine.Next() = 0;
         TempSalesCrMemoLine.CalcSums(Amount, "Amount Including VAT");
+        BaseAmount := TempSalesCrMemoLine.Amount;
+        TotalAmount := TempSalesCrMemoLine."Amount Including VAT";
 
         InvoiceXMLNode.Add(DesgloseXMLNode);
     end;
 
-    local procedure InsertTotals(var InvoiceXMLNode: XmlElement; var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
-    begin
-        InvoiceXMLNode.Add(XmlElement.Create('CuotaTotal', XmlNamespaceSum1, FormatAmount(-(SalesCrMemoHeader."Amount Including VAT" - SalesCrMemoHeader.Amount))));
-        InvoiceXMLNode.Add(XmlElement.Create('ImporteTotal', XmlNamespaceSum1, FormatAmount(-SalesCrMemoHeader."Amount Including VAT")));
-    end;
-
-    local procedure GenerateHash(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; InvoiceType: Text; VerifactuDateTime: Text; PreviousHuella: Text): Text[64]
+    local procedure GenerateHash(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; InvoiceType: Text; VerifactuDateTime: Text; PreviousHuella: Text; BaseAmount: Decimal; TotalAmount: Decimal): Text[64]
     var
         CryptographyManagement: Codeunit "Cryptography Management";
         HashAlgorithmType: Option MD5,SHA1,SHA256,SHA384,SHA512;
@@ -657,9 +653,9 @@ codeunit 10778 "Verifactu Export"
             '&' +
             'TipoFactura=' + InvoiceType +
             '&' +
-            'CuotaTotal=' + FormatAmount(-(SalesCrMemoHeader."Amount Including VAT" - SalesCrMemoHeader.Amount)) +
+            'CuotaTotal=' + FormatAmount(-(TotalAmount - BaseAmount)) +
             '&' +
-            'ImporteTotal=' + FormatAmount(-SalesCrMemoHeader."Amount Including VAT") +
+            'ImporteTotal=' + FormatAmount(-TotalAmount) +
             '&' +
             'Huella=' + PreviousHuella +
             '&' +
@@ -753,27 +749,27 @@ codeunit 10778 "Verifactu Export"
         VerifactuHash: Text[64];
         PreviousPostingDate: Date;
         CrMemoXMLNode: XmlElement;
+        BaseAmount, TotalAmount: Decimal;
         OutStr: OutStream;
         InStr: InStream;
     begin
         InvoiceType := GetOptionFirstTwoChars(ServiceCrMemoHeader."Cr. Memo Type");
         VerifactuDateTime := GetCustomDateTimeFormat(CurrentDateTime());
         FindLastRegisteredDocument(PreviousDocumentNo, PreviousPostingDate, PreviousHuella);
-        VerifactuHash := GenerateHash(ServiceCrMemoHeader, InvoiceType, VerifactuDateTime, PreviousHuella);
-        VerifactuDocUploadMgt.InsertVerifactuDocument(EDocument, ServiceCrMemoHeader."No.", ServiceCrMemoHeader."Posting Date", VerifactuHash);
-
         CrMemoXMLNode := XmlElement.Create('RegistroAlta', XmlNamespaceSum1);
 
         InsertServiceCreditMemoHeaderData(CrMemoXMLNode, ServiceCrMemoHeader, InvoiceType);
-        InsertServiceCreditMemoBreakdown(CrMemoXMLNode, ServiceCrMemoHeader, ServiceCrMemoLine);
-        InsertTotals(CrMemoXMLNode, ServiceCrMemoHeader);
+        InsertServiceCreditMemoBreakdown(CrMemoXMLNode, ServiceCrMemoHeader, ServiceCrMemoLine, BaseAmount, TotalAmount);
+        VerifactuHash := GenerateHash(ServiceCrMemoHeader, InvoiceType, VerifactuDateTime, PreviousHuella, BaseAmount, TotalAmount);
+        VerifactuDocUploadMgt.InsertVerifactuDocument(EDocument, ServiceCrMemoHeader."No.", ServiceCrMemoHeader."Posting Date", VerifactuHash);
+        InsertTotals(CrMemoXMLNode, -BaseAmount, -TotalAmount);
         InsertRegistroAnterior(CrMemoXMLNode, PreviousDocumentNo, PreviousPostingDate, PreviousHuella);
         InsertInformationSystem(CrMemoXMLNode);
         InsertHuellaDigital(CrMemoXMLNode, VerifactuDateTime, VerifactuHash);
 
         RootXMLNode.Add(CrMemoXMLNode);
 
-        TempBlobQR := GenerateQRCode(ServiceCrMemoHeader."No.", ServiceCrMemoHeader."Posting Date", ServiceCrMemoHeader."Amount Including VAT");
+        TempBlobQR := GenerateQRCode(ServiceCrMemoHeader."No.", ServiceCrMemoHeader."Posting Date", -TotalAmount);
         TempBlobQR.CreateInStream(InStr);
         ServiceCrMemoHeader."QR Code Base64".CreateOutStream(OutStr, TextEncoding::UTF8);
         CopyStream(OutStr, InStr);
@@ -807,7 +803,7 @@ codeunit 10778 "Verifactu Export"
             ServiceCrMemoHeader."ID Type");
     end;
 
-    local procedure InsertServiceCreditMemoBreakdown(var InvoiceXMLNode: XmlElement; var ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var ServiceCrMemoLine: Record "Service Cr.Memo Line")
+    local procedure InsertServiceCreditMemoBreakdown(var InvoiceXMLNode: XmlElement; var ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var ServiceCrMemoLine: Record "Service Cr.Memo Line"; var BaseAmount: Decimal; var TotalAmount: Decimal)
     var
         TempServiceCrMemoLine: Record "Service Cr.Memo Line" temporary;
         DesgloseXMLNode: XmlElement;
@@ -817,15 +813,16 @@ codeunit 10778 "Verifactu Export"
         ServiceCrMemoLine.SetFilter(Type, '<>%1', ServiceCrMemoLine.Type::" ");
         if ServiceCrMemoLine.FindSet() then
             repeat
-                if FindLineInTempServiceCrMemoLine(TempServiceCrMemoLine, ServiceCrMemoLine) then begin
-                    TempServiceCrMemoLine.Amount += ServiceCrMemoLine.Amount;
-                    TempServiceCrMemoLine."Amount Including VAT" += ServiceCrMemoLine."Amount Including VAT";
-                    TempServiceCrMemoLine.Modify();
-                end else begin
-                    TempServiceCrMemoLine.Init();
-                    TempServiceCrMemoLine := ServiceCrMemoLine;
-                    TempServiceCrMemoLine.Insert();
-                end;
+                if not IsIgnoredInVerifactu(ServiceCrMemoLine."VAT Bus. Posting Group", ServiceCrMemoLine."VAT Prod. Posting Group") then
+                    if FindLineInTempServiceCrMemoLine(TempServiceCrMemoLine, ServiceCrMemoLine) then begin
+                        TempServiceCrMemoLine.Amount += ServiceCrMemoLine.Amount;
+                        TempServiceCrMemoLine."Amount Including VAT" += ServiceCrMemoLine."Amount Including VAT";
+                        TempServiceCrMemoLine.Modify();
+                    end else begin
+                        TempServiceCrMemoLine.Init();
+                        TempServiceCrMemoLine := ServiceCrMemoLine;
+                        TempServiceCrMemoLine.Insert();
+                    end;
             until ServiceCrMemoLine.Next() = 0;
 
         DesgloseXMLNode := XmlElement.Create('Desglose', XmlNamespaceSum1);
@@ -833,24 +830,21 @@ codeunit 10778 "Verifactu Export"
 
         TempServiceCrMemoLine.Reset();
         TempServiceCrMemoLine.SetRange("Document No.", ServiceCrMemoHeader."No.");
-        if TempServiceCrMemoLine.FindSet() then
-            repeat
-                InsertBreakdownDetail(
-                    DesgloseXMLNode, ServiceCrMemoHeader."No.", ServiceCrMemoHeader."Posting Date",
-                    GetOptionFirstTwoChars(TempServiceCrMemoLine."Special Scheme Code"), TempServiceCrMemoLine."VAT Bus. Posting Group",
-                    TempServiceCrMemoLine."VAT Prod. Posting Group", TempServiceCrMemoLine."VAT Identifier", TempServiceCrMemoLine."VAT %",
-                    -TempServiceCrMemoLine.Amount, -(TempServiceCrMemoLine."Amount Including VAT" - TempServiceCrMemoLine.Amount),
-                    true, IsIntraCommunity);
-            until TempServiceCrMemoLine.Next() = 0;
+        if not TempServiceCrMemoLine.FindSet() then
+            Error(NoLinesToExportErr, ServiceCrMemoHeader."No.");
+        repeat
+            InsertBreakdownDetail(
+                DesgloseXMLNode, ServiceCrMemoHeader."No.", ServiceCrMemoHeader."Posting Date",
+                GetOptionFirstTwoChars(TempServiceCrMemoLine."Special Scheme Code"), TempServiceCrMemoLine."VAT Bus. Posting Group",
+                TempServiceCrMemoLine."VAT Prod. Posting Group", TempServiceCrMemoLine."VAT Identifier", TempServiceCrMemoLine."VAT %",
+                -TempServiceCrMemoLine.Amount, -(TempServiceCrMemoLine."Amount Including VAT" - TempServiceCrMemoLine.Amount),
+                true, IsIntraCommunity);
+        until TempServiceCrMemoLine.Next() = 0;
         TempServiceCrMemoLine.CalcSums(Amount, "Amount Including VAT");
+        BaseAmount := TempServiceCrMemoLine.Amount;
+        TotalAmount := TempServiceCrMemoLine."Amount Including VAT";
 
         InvoiceXMLNode.Add(DesgloseXMLNode);
-    end;
-
-    local procedure InsertTotals(var InvoiceXMLNode: XmlElement; var ServiceCrMemoHeader: Record "Service Cr.Memo Header")
-    begin
-        InvoiceXMLNode.Add(XmlElement.Create('CuotaTotal', XmlNamespaceSum1, FormatAmount(-(ServiceCrMemoHeader."Amount Including VAT" - ServiceCrMemoHeader.Amount))));
-        InvoiceXMLNode.Add(XmlElement.Create('ImporteTotal', XmlNamespaceSum1, FormatAmount(-ServiceCrMemoHeader."Amount Including VAT")));
     end;
 
     local procedure FindLineInTempServiceCrMemoLine(var TempServiceCrMemoLine: Record "Service Cr.Memo Line" temporary; var ServiceCrMemoLine: Record "Service Cr.Memo Line"): Boolean
@@ -863,7 +857,7 @@ codeunit 10778 "Verifactu Export"
         exit(TempServiceCrMemoLine.FindFirst());
     end;
 
-    local procedure GenerateHash(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; InvoiceType: Text; VerifactuDateTime: Text; PreviousHuella: Text): Text[64]
+    local procedure GenerateHash(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; InvoiceType: Text; VerifactuDateTime: Text; PreviousHuella: Text; BaseAmount: Decimal; TotalAmount: Decimal): Text[64]
     var
         CryptographyManagement: Codeunit "Cryptography Management";
         HashAlgorithmType: Option MD5,SHA1,SHA256,SHA384,SHA512;
@@ -878,9 +872,9 @@ codeunit 10778 "Verifactu Export"
             '&' +
             'TipoFactura=' + InvoiceType +
             '&' +
-            'CuotaTotal=' + FormatAmount(-(ServiceCrMemoHeader."Amount Including VAT" - ServiceCrMemoHeader.Amount)) +
+            'CuotaTotal=' + FormatAmount(-(TotalAmount - BaseAmount)) +
             '&' +
-            'ImporteTotal=' + FormatAmount(-ServiceCrMemoHeader."Amount Including VAT") +
+            'ImporteTotal=' + FormatAmount(-TotalAmount) +
             '&' +
             'Huella=' + PreviousHuella +
             '&' +
@@ -908,6 +902,23 @@ codeunit 10778 "Verifactu Export"
     end;
     #endregion
     #region Common Procedures
+    local procedure IsIgnoredInVerifactu(VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]): Boolean
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        VATPostingSetup.SetLoadFields(VATPostingSetup."Ignore in VeriFactu");
+        if not VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
+            exit(false);
+
+        exit(VATPostingSetup."Ignore in VeriFactu");
+    end;
+
+    local procedure InsertTotals(var InvoiceXMLNode: XmlElement; BaseAmount: Decimal; TotalAmount: Decimal)
+    begin
+        InvoiceXMLNode.Add(XmlElement.Create('CuotaTotal', XmlNamespaceSum1, FormatAmount(TotalAmount - BaseAmount)));
+        InvoiceXMLNode.Add(XmlElement.Create('ImporteTotal', XmlNamespaceSum1, FormatAmount(TotalAmount)));
+    end;
+
     local procedure GenerateQRCode(DocumentNo: Text; DocumentDate: Date; DocumentAmount: Decimal): Codeunit "Temp Blob"
     var
         IBarcodeImageProvider2D: Interface "Barcode Image Provider 2D";
