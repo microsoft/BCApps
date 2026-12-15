@@ -24,8 +24,8 @@ codeunit 9854 "Permission Set About"
     procedure Read(PermissionScope: Option System,Tenant; AppId: Guid; RoleId: Code[20]; var AboutTitle: Text; var AboutText: Text): Boolean
     var
         AggregatePermissionSet: Record "Aggregate Permission Set";
-        AboutInStream: InStream;
-        AboutBigText: BigText;
+        PermissionSetProvider: Codeunit "Permission Set Provider";
+        PermissionSetRecordRef: RecordRef;
     begin
         Clear(AboutTitle);
         Clear(AboutText);
@@ -34,20 +34,9 @@ codeunit 9854 "Permission Set About"
         if not AggregatePermissionSet.Get(PermissionScope, AppId, RoleId) then
             exit(false);
 
-        AggregatePermissionSet.CalcFields(AboutText, AboutTitle);
-        if AggregatePermissionSet.AboutTitle.HasValue() then begin
-            AggregatePermissionSet.AboutTitle.CreateInStream(AboutInStream, TextEncoding::UTF8);
-            if not AboutBigText.Read(AboutInStream) then
-                Error(CannotReadPermissionSetAboutErr);
-            AboutBigText.GetSubText(AboutTitle, 1);
-        end;
-        if AggregatePermissionSet.AboutText.HasValue() then begin
-            Clear(AboutBigText);
-            AggregatePermissionSet.AboutText.CreateInStream(AboutInStream, TextEncoding::UTF8);
-            if not AboutBigText.Read(AboutInStream) then
-                Error(CannotReadPermissionSetAboutErr);
-            AboutBigText.GetSubText(AboutText, 1);
-        end;
+        PermissionSetRecordRef.GetTable(AggregatePermissionSet);
+        AboutTitle := PermissionSetProvider.GetAboutTitle(PermissionSetRecordRef);
+        AboutText := PermissionSetProvider.GetAboutText(PermissionSetRecordRef);
         exit(true);
     end;
 
@@ -72,5 +61,4 @@ codeunit 9854 "Permission Set About"
 
     var
         PermissionSetUnavailableErr: Label 'This permission set is no longer available. Refresh the Permission Sets page and try again.';
-        CannotReadPermissionSetAboutErr: Label 'The additional information for this permission set could not be read.';
 }

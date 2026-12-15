@@ -5,6 +5,6 @@
 
 permissionset 139936 "API ABOUT B TITLE"
 {
-    Assignable = false;
+    Assignable = true;
     AboutTitle = 'API title only';
 }

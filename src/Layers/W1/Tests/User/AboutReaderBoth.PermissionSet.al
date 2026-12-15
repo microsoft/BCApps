@@ -4,7 +4,7 @@ using System.Security.AccessControl;
 
 permissionset 135802 "ABOUT READER BOTH"
 {
-    Assignable = false;
+    Assignable = true;
     Caption = 'Caption is not the About title';
     Permissions = page "Permission Set About" = X;
     AboutTitle = 'About reader title';

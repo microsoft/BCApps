@@ -4,7 +4,7 @@ using System.Security.AccessControl;
 
 permissionset 135803 "ABOUT READER TITLE"
 {
-    Assignable = false;
+    Assignable = true;
     Permissions = page "Permission Set About" = X;
     AboutTitle = 'Title only';
 }

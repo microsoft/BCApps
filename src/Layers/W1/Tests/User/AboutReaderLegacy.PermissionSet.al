@@ -2,6 +2,6 @@ namespace Microsoft.Security.AccessControl.Test;
 
 permissionset 135805 "ABOUT READER LEGACY"
 {
-    Assignable = false;
+    Assignable = true;
     Caption = 'Legacy caption is not About';
 }
