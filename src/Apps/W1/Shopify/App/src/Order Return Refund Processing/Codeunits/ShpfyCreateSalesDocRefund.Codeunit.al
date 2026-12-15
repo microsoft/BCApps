@@ -17,7 +17,6 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
         Shop: Record "Shpfy Shop";
         RefundProcessEvents: Codeunit "Shpfy Refund Process Events";
         RefundId: BigInteger;
-        SalesDocumentType: Enum "Sales Document Type";
         RestockingFeeLbl: Label 'Restocking Fee';
         ReturnShippingFeeLbl: Label 'Return Shipping Fee';
 
@@ -29,11 +28,6 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
     internal procedure SetSource(SourceDocumentId: BigInteger)
     begin
         RefundId := SourceDocumentId;
-    end;
-
-    internal procedure SetTargetDocumentType(SalesDocType: Enum "Sales Document Type")
-    begin
-        SalesDocumentType := SalesDocType;
     end;
 
     internal procedure GetSalesHeader(): Record "Sales Header";
@@ -55,7 +49,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                 ReturnHeader.LockTable();
                 ReturnHeader.Get(RefundHeader."Return Id");
             end;
-            if DoCreateSalesHeader(RefundHeader, SalesDocumentType, OrderSalesHeader) then begin
+            if DoCreateSalesHeader(RefundHeader, Shop."Process Returns As", OrderSalesHeader) then begin
                 CreateSalesLines(RefundHeader, ReturnHeader, OrderSalesHeader);
                 MoveNegativeSalesLines(OrderSalesHeader, ReplacementSalesHeader);
                 RefundHeader.Get(RefundHeader."Refund Id");
