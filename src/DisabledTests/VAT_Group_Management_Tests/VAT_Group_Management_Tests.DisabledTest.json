@@ -7,7 +7,8 @@
   {
     "codeunitId": 139524,
     "codeunitName": "VAT Group Setup Page Test",
-    "method": "TestVATReportSetupMemberOAUTHPageBehavior"
+    "method": "TestVATReportSetupMemberOAUTHPageBehavior",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139740,
@@ -32,7 +33,8 @@
   {
     "codeunitId": 139741,
     "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestQueryAPIEndpoint"
+    "method": "TestQueryAPIEndpoint",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139741,
@@ -42,7 +44,8 @@
   {
     "codeunitId": 139741,
     "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestUpdateSingleVATReportStatusError"
+    "method": "TestUpdateSingleVATReportStatusError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139741,
@@ -57,6 +60,7 @@
   {
     "codeunitId": 139741,
     "codeunitName": "VAT Group Sub. Status Test",
-    "method": "TestVATGroupSubmissionStatusWrongBatchEndpoint"
+    "method": "TestVATGroupSubmissionStatusWrongBatchEndpoint",
+    "scope": "BCApps"
   }
 ]
