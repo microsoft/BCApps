@@ -121,7 +121,7 @@ table 7426 "EA Corp Card Provider"
         {
             Caption = 'No. of Identification Digits';
             DataClassification = SystemMetadata;
-            ToolTip = 'Specifies whether the last 4, 5, or 6 digits identify cards from this provider. Card identification values cannot exceed this length, and imported suffixes must contain exactly this number of digits.';
+            ToolTip = 'Specifies the number of card identification digits required for this provider: 4, 5, or 6. Card setup accepts up to this number of digits; imported values must contain exactly this number.';
 
             trigger OnValidate()
             begin

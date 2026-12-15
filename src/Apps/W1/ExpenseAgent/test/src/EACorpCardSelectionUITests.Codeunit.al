@@ -5,6 +5,10 @@
 namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
+using Microsoft.Foundation.NoSeries;
+using Microsoft.HumanResources.Employee;
+using Microsoft.TestLibraries.Foundation.NoSeries;
+using System.TestLibraries.Utilities;
 
 // [FEATURE] [Expense Agent] [Corporate Card] [UI]
 codeunit 148365 EACorpCardSelectionUITests
@@ -17,6 +21,7 @@ codeunit 148365 EACorpCardSelectionUITests
     var
         Assert: Codeunit Assert;
         CorpCardTestLib: Codeunit EACorpCardTestLib;
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
 
     [Test]
     procedure SampleActionIsAvailableForEnabledCsvProvider()
@@ -249,6 +254,168 @@ codeunit 148365 EACorpCardSelectionUITests
     end;
 
     [Test]
+    procedure ExpenseUsersListCorporateCardsAreFilteredToSelectedUser()
+    var
+        CorpCard: Record "EA Corp Card";
+        UnassignedCorpCard: Record "EA Corp Card";
+        ExpenseUser: Record "Expense User";
+        ExpenseUsers: TestPage "Expense Users";
+        CorporateCards: TestPage "EA Corp Card Cards";
+    begin
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        UnassignedCorpCard := CorpCard;
+        UnassignedCorpCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(UnassignedCorpCard."Card Id"));
+        UnassignedCorpCard."Expense User No." := '';
+        UnassignedCorpCard."Masked Card No." := CorpCard.GetIdentificationDigits();
+        UnassignedCorpCard.Insert(true);
+        ExpenseUser.Get(CorpCard."Expense User No.");
+        ExpenseUsers.OpenView();
+        ExpenseUsers.GoToRecord(ExpenseUser);
+        CorporateCards.Trap();
+
+        ExpenseUsers.CorporateCards.Invoke();
+
+        Assert.IsTrue(CorporateCards.First(), 'The selected expense user must have corporate cards in the filtered list.');
+        Assert.IsFalse(CorporateCards.Editable(), 'The corporate card list must open in view mode.');
+        repeat
+            CorporateCards."Expense User No.".AssertEquals(ExpenseUser."No.");
+        until not CorporateCards.Next();
+        CorporateCards.Close();
+        ExpenseUsers.Close();
+    end;
+
+    [Test]
+    procedure ExpenseUsersListWithoutCardsShowsEmptyCorporateCardList()
+    var
+        ExpenseUser: Record "Expense User";
+        LibraryExpense: Codeunit "Library - Expense";
+        ExpenseUsers: TestPage "Expense Users";
+        CorporateCards: TestPage "EA Corp Card Cards";
+    begin
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUsers.OpenView();
+        ExpenseUsers.GoToRecord(ExpenseUser);
+        CorporateCards.Trap();
+
+        ExpenseUsers.CorporateCards.Invoke();
+
+        Assert.IsFalse(CorporateCards.First(), 'An expense user without cards must not see cards assigned to other users.');
+        Assert.AreNotEqual('', CorporateCards.Filter.GetFilter("Expense User No."), 'The empty list must retain the expense-user filter for card creation.');
+        CorporateCards.Close();
+        ExpenseUsers.Close();
+    end;
+
+    [Test]
+    procedure EmployeeCardCorporateCardsAreFilteredToLinkedExpenseUser()
+    var
+        CorpCard: Record "EA Corp Card";
+        ExpenseUser: Record "Expense User";
+        Employee: Record Employee;
+        EmployeeCard: TestPage "Employee Card";
+        CorporateCards: TestPage "EA Corp Card Cards";
+    begin
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        ExpenseUser.Get(CorpCard."Expense User No.");
+        Employee.Get(ExpenseUser."Employee No.");
+        EmployeeCard.OpenView();
+        EmployeeCard.GoToRecord(Employee);
+        CorporateCards.Trap();
+
+        EmployeeCard.CorporateCards.Invoke();
+
+        Assert.IsTrue(CorporateCards.First(), 'The employee must see cards assigned to their linked expense user.');
+        Assert.IsFalse(CorporateCards.Editable(), 'The corporate card list must remain read-only.');
+        repeat
+            CorporateCards."Expense User No.".AssertEquals(ExpenseUser."No.");
+        until not CorporateCards.Next();
+        CorporateCards.Close();
+        EmployeeCard.Close();
+    end;
+
+    [Test]
+    procedure EmployeeListCorporateCardsAreFilteredToLinkedExpenseUser()
+    var
+        CorpCard: Record "EA Corp Card";
+        ExpenseUser: Record "Expense User";
+        Employee: Record Employee;
+        EmployeeList: TestPage "Employee List";
+        CorporateCards: TestPage "EA Corp Card Cards";
+    begin
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        ExpenseUser.Get(CorpCard."Expense User No.");
+        Employee.Get(ExpenseUser."Employee No.");
+        EmployeeList.OpenView();
+        EmployeeList.GoToRecord(Employee);
+        CorporateCards.Trap();
+
+        EmployeeList.CorporateCards.Invoke();
+
+        Assert.IsTrue(CorporateCards.First(), 'The selected employee must see cards assigned to their linked expense user.');
+        Assert.IsFalse(CorporateCards.Editable(), 'The corporate card list must remain read-only.');
+        repeat
+            CorporateCards."Expense User No.".AssertEquals(ExpenseUser."No.");
+        until not CorporateCards.Next();
+        CorporateCards.Close();
+        EmployeeList.Close();
+    end;
+
+    [Test]
+    procedure EmployeeWithoutExpenseUserReportsMissingSetup()
+    var
+        Employee: Record Employee;
+        LibraryHumanResource: Codeunit "Library - Human Resource";
+        EmployeeCard: TestPage "Employee Card";
+        EmployeeList: TestPage "Employee List";
+    begin
+        Initialize();
+        LibraryHumanResource.CreateEmployee(Employee);
+        EmployeeCard.OpenView();
+        EmployeeCard.GoToRecord(Employee);
+
+        asserterror EmployeeCard.CorporateCards.Invoke();
+
+        Assert.ExpectedError('is not set up as an expense user');
+        Assert.ExpectedError(Employee."No.");
+        EmployeeCard.Close();
+        EmployeeList.OpenView();
+        EmployeeList.GoToRecord(Employee);
+
+        asserterror EmployeeList.CorporateCards.Invoke();
+
+        Assert.ExpectedError('is not set up as an expense user');
+        Assert.ExpectedError(Employee."No.");
+        EmployeeList.Close();
+    end;
+
+    [Test]
+    procedure EmployeeWithExpenseUserWithoutCardsShowsEmptyCardList()
+    var
+        Employee: Record Employee;
+        ExpenseUser: Record "Expense User";
+        LibraryExpense: Codeunit "Library - Expense";
+        EmployeeList: TestPage "Employee List";
+        CorporateCards: TestPage "EA Corp Card Cards";
+    begin
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        Employee.Get(ExpenseUser."Employee No.");
+        EmployeeList.OpenView();
+        EmployeeList.GoToRecord(Employee);
+        CorporateCards.Trap();
+
+        EmployeeList.CorporateCards.Invoke();
+
+        Assert.IsFalse(CorporateCards.First(), 'An employee without cards must not see cards assigned to other expense users.');
+        Assert.AreNotEqual('', CorporateCards.Filter.GetFilter("Expense User No."), 'The empty list must retain the linked expense-user filter for card creation.');
+        CorporateCards.Close();
+        EmployeeList.Close();
+    end;
+
+    [Test]
     procedure ExpenseUserCardCorporateCardsAreFilteredToCurrentExpenseUser()
     var
         CorpCard: Record "EA Corp Card";
@@ -367,28 +534,196 @@ codeunit 148365 EACorpCardSelectionUITests
     end;
 
     [Test]
-    procedure NewCorporateCardReceivesProviderNumberWhenSaved()
+    procedure NewCorporateCardReceivesNumberWhenProviderSelected()
     var
         CorpCard: Record "EA Corp Card";
+        NoSeries: Codeunit "No. Series";
         CorporateCard: TestPage "EA Corp Card Card";
+        SeriesCode: Code[20];
     begin
-        // [SCENARIO] Saving a new corporate card assigns an identifier from its provider's number series.
+        // [SCENARIO] Selecting a provider assigns a card identifier without validating or leaving the primary key field.
         Initialize();
 
-        // [GIVEN] A new card has a provider with automatic numbering and identification digits but no identifier.
-        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
+        // [GIVEN] A new card has no provider or identification digits.
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
         CorporateCard.OpenNew();
-        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
         CorporateCard."Card Id".AssertEquals('');
-        CorporateCard."Masked Card No.".SetValue('0001');
 
-        // [WHEN] The new card is saved.
+        // [WHEN] Its provider is selected.
+        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+
+        // [THEN] The generated identifier and number series are immediately visible.
+        CorporateCard."Card Id".AssertEquals('AUTO0001');
+        CorporateCard."No. Series".AssertEquals(SeriesCode);
+
+        // [WHEN] Identification digits are entered and the card is saved.
+        CorporateCard."Masked Card No.".SetValue('0001');
         CorporateCard.Close();
 
-        // [THEN] The card is stored with the generated identifier, selected provider, and entered digits.
+        // [THEN] Saving retains the displayed identifier without consuming another number.
         CorpCard.Get('AUTO0001');
         CorpCard.TestField("Provider Code", 'CORPCARDCSV');
         CorpCard.TestField("Masked Card No.", '0001');
+        Assert.AreEqual('AUTO0002', NoSeries.PeekNextNo(SeriesCode), 'Saving must not assign a second identifier.');
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectCardProviderHandler,SelectCardNoSeriesHandler')]
+    procedure CorporateCardAssistEditSelectsProviderAndRelatedSeries()
+    var
+        CorpCard: Record "EA Corp Card";
+        LibraryNoSeries: Codeunit "Library - No. Series";
+        CorporateCard: TestPage "EA Corp Card Card";
+        DefaultSeriesCode: Code[20];
+        RelatedSeriesCode: Code[20];
+    begin
+        // [SCENARIO] AssistEdit on a blank card selects a provider and related number series, skipping occupied identifiers.
+        Initialize();
+
+        // [GIVEN] The provider has a related series whose first number already identifies another card.
+        DefaultSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
+        RelatedSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDXML', 'ALT0001', 'ALT9999');
+        LibraryNoSeries.CreateNoSeriesRelationship(DefaultSeriesCode, RelatedSeriesCode);
+        CorpCard.Get('CORPCARD-0002');
+        CorpCard.Rename('ALT0001');
+        LibraryVariableStorage.Enqueue(RelatedSeriesCode);
+        CorporateCard.OpenNew();
+
+        // [WHEN] The first field's AssistEdit selects the provider and related series before any digits are entered.
+        CorporateCard."Card Id".AssistEdit();
+
+        // [THEN] The selected provider, next available identifier, and related series are shown without inserting an incomplete card.
+        CorporateCard."Provider Code".AssertEquals('CORPCARDCSV');
+        CorporateCard."Card Id".AssertEquals('ALT0002');
+        CorporateCard."No. Series".AssertEquals(RelatedSeriesCode);
+        Assert.IsFalse(CorpCard.Get('ALT0002'), 'AssistEdit must not insert the card before identification digits are entered.');
+
+        // [WHEN] The provider is validated again and the card is completed.
+        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Close();
+
+        // [THEN] The assisted identifier is not treated as a manual number or replaced by the default series.
+        CorpCard.Get('ALT0002');
+        CorpCard.TestField("No. Series", RelatedSeriesCode);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('CancelCardNoSeriesHandler')]
+    procedure CorporateCardAssistEditCancellationPreservesNumber()
+    var
+        CorpCard: Record "EA Corp Card";
+        NoSeries: Codeunit "No. Series";
+        CorporateCard: TestPage "EA Corp Card Card";
+        SeriesCode: Code[20];
+    begin
+        // [SCENARIO] Cancelling number-series selection preserves the card identifier without consuming another number.
+        Initialize();
+
+        // [GIVEN] A provider has assigned a number to a new card.
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
+        CorporateCard.OpenNew();
+        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+
+        // [WHEN] The number-series lookup is cancelled.
+        CorporateCard."Card Id".AssistEdit();
+
+        // [THEN] The existing identifier and series remain unchanged.
+        CorporateCard."Card Id".AssertEquals('AUTO0001');
+        CorporateCard."No. Series".AssertEquals(SeriesCode);
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Close();
+        CorpCard.Get('AUTO0001');
+        Assert.AreEqual('AUTO0002', NoSeries.PeekNextNo(SeriesCode), 'Cancelling AssistEdit must not consume a number.');
+    end;
+
+    [Test]
+    procedure NewCorporateCardProviderChangeUsesCorrectNumberSeries()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorporateCard: TestPage "EA Corp Card Card";
+        XmlSeriesCode: Code[20];
+    begin
+        // [SCENARIO] Changing the provider before saving assigns a number from the newly selected provider's series.
+        Initialize();
+
+        // [GIVEN] A new card has an automatically assigned CSV identifier but no identification digits.
+        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        XmlSeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDXML', 'XML0001', 'XML9999');
+        CorporateCard.OpenNew();
+        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+        CorporateCard."Card Id".AssertEquals('CSV0001');
+
+        // [WHEN] The provider is changed before the card is saved.
+        CorporateCard."Provider Code".SetValue('CORPCARDXML');
+
+        // [THEN] The identifier and series now belong to the selected provider.
+        CorporateCard."Card Id".AssertEquals('XML0001');
+        CorporateCard."No. Series".AssertEquals(XmlSeriesCode);
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Close();
+        CorpCard.Get('XML0001');
+        CorpCard.TestField("Provider Code", 'CORPCARDXML');
+        CorpCard.TestField("No. Series", XmlSeriesCode);
+        Assert.IsFalse(CorpCard.Get('CSV0001'), 'The abandoned CSV identifier must not create an incomplete card.');
+    end;
+
+    [Test]
+    procedure NewCorporateCardAllowsManualOnlyNumberSeries()
+    var
+        CorpCard: Record "EA Corp Card";
+        NoSeries: Record "No. Series";
+        CorporateCard: TestPage "EA Corp Card Card";
+    begin
+        // [SCENARIO] A manual-only provider series leaves the identifier blank for manual entry.
+        Initialize();
+
+        // [GIVEN] The provider's series permits only manual numbering.
+        NoSeries.Get(CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999'));
+        NoSeries."Default Nos." := false;
+        NoSeries."Manual Nos." := true;
+        NoSeries.Modify(true);
+        CorporateCard.OpenNew();
+
+        // [WHEN] The provider is selected and a manual identifier longer than twenty characters is entered.
+        CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+        CorporateCard."Card Id".AssertEquals('');
+        CorporateCard."Card Id".SetValue('MANUALLY-ASSIGNED-CORPORATE-CARD');
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Close();
+
+        // [THEN] The manual identifier is saved without claiming automatic number-series assignment.
+        CorpCard.Get('MANUALLY-ASSIGNED-CORPORATE-CARD');
+        CorpCard.TestField("No. Series", '');
+    end;
+
+    [Test]
+    procedure NewCorporateCardUsesDefaultedProviderNumberSeries()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorporateCard: TestPage "EA Corp Card Card";
+        SeriesCode: Code[20];
+    begin
+        // [SCENARIO] A card created with a provider filter is automatically numbered without reentering the provider.
+        Initialize();
+
+        // [GIVEN] The card page is filtered to a provider with automatic numbering.
+        SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
+        CorporateCard.OpenEdit();
+        CorporateCard.Filter.SetFilter("Provider Code", 'CORPCARDCSV');
+
+        // [WHEN] A new card is started.
+        CorporateCard.New();
+
+        // [THEN] Its provider and identifier are defaulted immediately.
+        CorporateCard."Provider Code".AssertEquals('CORPCARDCSV');
+        CorporateCard."Card Id".AssertEquals('AUTO0001');
+        CorporateCard."No. Series".AssertEquals(SeriesCode);
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Close();
+        CorpCard.Get('AUTO0001');
+        CorpCard.TestField("Provider Code", 'CORPCARDCSV');
     end;
 
     [Test]
@@ -399,14 +734,13 @@ codeunit 148365 EACorpCardSelectionUITests
         ExpenseUserCard: TestPage "Expense User";
         CorporateCards: TestPage "EA Corp Card Cards";
         CorporateCard: TestPage "EA Corp Card Card";
-        NewCardId: Code[50];
         ExpenseUserFilter: Text;
     begin
         // [SCENARIO] Creating and saving a corporate card preserves the expense user defaulted by the originating list.
         Initialize();
 
         // [GIVEN] The corporate card list is opened from an expense user.
-        NewCardId := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewCardId));
+        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
         CorpCard.Get('CORPCARD-0001');
         ExpenseUser.Get(CorpCard."Expense User No.");
         ExpenseUserCard.OpenView();
@@ -427,14 +761,14 @@ codeunit 148365 EACorpCardSelectionUITests
         Assert.IsTrue(CorporateCard."Masked Card No.".ShowMandatory(), 'Corporate cards must indicate that identification digits are required.');
 
         // [WHEN] The new card is completed and saved without overriding its defaulted expense user.
-        CorporateCard."Card Id".SetValue(NewCardId);
         CorporateCard."Provider Code".SetValue(CorpCard."Provider Code");
+        CorporateCard."Card Id".AssertEquals('AUTO0001');
         CorporateCard."Masked Card No.".SetValue('0001');
         CorporateCard.Close();
         ExpenseUserCard.Close();
 
         // [THEN] The expense user defaulted before saving is retained on the persisted card.
-        CorpCard.Get(NewCardId);
+        CorpCard.Get('AUTO0001');
         CorpCard.TestField("Expense User No.", ExpenseUser."No.");
         CorpCard.TestField("Masked Card No.", '0001');
     end;
@@ -812,6 +1146,32 @@ codeunit 148365 EACorpCardSelectionUITests
     end;
 
     [ModalPageHandler]
+    procedure SelectCardProviderHandler(var CorpCardProviders: TestPage "EA Corp Card Providers")
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
+        CorpCardProvider.Get('CORPCARDCSV');
+        Assert.IsTrue(CorpCardProviders.GoToRecord(CorpCardProvider), 'The provider must be available in the lookup.');
+        CorpCardProviders.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure SelectCardNoSeriesHandler(var NoSeriesPage: TestPage "No. Series")
+    var
+        NoSeries: Record "No. Series";
+    begin
+        NoSeries.Get(LibraryVariableStorage.DequeueText());
+        Assert.IsTrue(NoSeriesPage.GoToRecord(NoSeries), 'The related series must be available in the lookup.');
+        NoSeriesPage.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure CancelCardNoSeriesHandler(var NoSeriesPage: TestPage "No. Series")
+    begin
+        NoSeriesPage.Cancel().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure CancelCardLookupHandler(var CardLookup: TestPage "EA Corp Card Lookup")
     begin
         CardLookup.Cancel().Invoke();
@@ -1047,6 +1407,7 @@ codeunit 148365 EACorpCardSelectionUITests
 
     local procedure Initialize()
     begin
+        LibraryVariableStorage.Clear();
         CorpCardTestLib.InitializeCorpCardData();
     end;
 }

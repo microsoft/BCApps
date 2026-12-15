@@ -1173,6 +1173,76 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure CardValidityDatesRejectReversedRangeInEitherEntryOrder()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Either validity date rejects an end date before the start date.
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Validate("Valid From", WorkDate());
+        CorpCard.Validate("Valid To", WorkDate() + 1);
+        CorpCard.Modify(true);
+        Commit();
+
+        asserterror CorpCard.Validate("Valid To", WorkDate() - 1);
+        Assert.ExpectedError('Valid To must not be before Valid From.');
+
+        CorpCard.Get('CORPCARD-0001');
+        asserterror CorpCard.Validate("Valid From", WorkDate() + 2);
+        Assert.ExpectedError('Valid To must not be before Valid From.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure SavingCardRejectsDirectlyAssignedReversedValidityDates()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Insert and modify reject invalid date ranges even when field validation is bypassed.
+        Initialize();
+        Commit();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Valid From" := WorkDate();
+        CorpCard."Valid To" := WorkDate() - 1;
+
+        asserterror CorpCard.Modify(true);
+        Assert.ExpectedError('Valid To must not be before Valid From.');
+
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Card Id" := 'INVALID-VALIDITY-RANGE';
+        CorpCard."Masked Card No." := '0001';
+        CorpCard."Valid From" := WorkDate();
+        CorpCard."Valid To" := WorkDate() - 1;
+        asserterror CorpCard.Insert(true);
+        Assert.ExpectedError('Valid To must not be before Valid From.');
+    end;
+
+    [Test]
+    procedure CardValidityDatesAllowSameDayAndOpenEndedRanges()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Same-day validity and either unspecified validity boundary remain supported.
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+
+        CorpCard.Validate("Valid From", WorkDate());
+        CorpCard.Validate("Valid To", WorkDate());
+        CorpCard.Modify(true);
+        CorpCard.Validate("Valid From", 0D);
+        CorpCard.Modify(true);
+        CorpCard.Validate("Valid From", WorkDate());
+        CorpCard.Validate("Valid To", 0D);
+        CorpCard.Modify(true);
+
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.TestField("Valid From", WorkDate());
+        CorpCard.TestField("Valid To", 0D);
+    end;
+
+    [Test]
     procedure CardSelectionRejectsExpiredCards()
     var
         CorpCard: Record "EA Corp Card";
