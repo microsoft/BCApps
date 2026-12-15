@@ -1050,7 +1050,10 @@ page 8850 "Bank Statement File Wizard"
             FileLine := FileLinesList.Get(LineCount);
             Regex.Match(FileLine, Seperator, TempMatches);
             if (TempMatches.Count() > 2) and not HeaderLinesFound then begin
-                HeaderLines := LineCount;
+                if (LineCount = 1) and IsTransactionLine(TempMatches) then
+                    HeaderLines := 0
+                else
+                    HeaderLines := LineCount;
                 HeaderLinesFound := true;
             end;
             if LineCount < 10 then
@@ -1062,6 +1065,30 @@ page 8850 "Bank Statement File Wizard"
                 end else
                     FilePreviewHeaderTxt += Format(LineCount) + '.  ' + FileLine + CRLF
         end;
+    end;
+
+    local procedure IsTransactionLine(var TempMatches: Record Matches): Boolean
+    var
+        Regex: Codeunit Regex;
+        ColumnValue: Text;
+        DateFound: Boolean;
+        AmountFound: Boolean;
+        ColumnNo: Integer;
+    begin
+        for ColumnNo := 0 to TempMatches.Count() - 1 do begin
+            TempMatches.Get(ColumnNo);
+            ColumnValue := TempMatches.ReadValue().TrimStart(',;').Trim();
+            if Regex.IsMatch(ColumnValue, DateRegexLbl) or Regex.IsMatch(ColumnValue, DateWithMonthNameRegexLbl) or
+               Regex.IsMatch(ColumnValue, DateTimeDayFirstRegexLbl) or Regex.IsMatch(ColumnValue, DateTimeMonthFirstRegexLbl)
+            then
+                DateFound := true;
+            if (Regex.IsMatch(ColumnValue.TrimStart('-'), AmountWithDotRegexLbl) and ColumnValue.Contains('.')) or
+               (Regex.IsMatch(ColumnValue.TrimStart('-'), AmountWithCommaRegexLbl) and ColumnValue.Contains(','))
+            then
+                AmountFound := true;
+        end;
+
+        exit(DateFound and AmountFound);
     end;
 
     local procedure ReadTestBankFile(): Boolean

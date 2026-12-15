@@ -38,10 +38,92 @@ codeunit 148130 "Bank Stmt File Wizard Tests"
         AmountHeaderTxt: Label 'Amount';
 
     [Test]
+    [HandlerFunctions('BankStatementImportPreviewEnqueueAmountsModalPageHandler,ConfirmHandler')]
+    procedure HeaderlessCsvIncludesFirstTransaction()
+    var
+        BankAccount: Record "Bank Account";
+        DataExch: Record "Data Exch.";
+        DataExchDef: Record "Data Exch. Def";
+        DataExchField: Record "Data Exch. Field";
+        BankStmtFileWizardTests: Codeunit "Bank Stmt File Wizard Tests";
+        TempBlob: Codeunit "Temp Blob";
+        BankStatementFileWizard: TestPage "Bank Statement File Wizard";
+        FileName: Code[20];
+        InStream: InStream;
+    begin
+        LibraryERM.CreateBankAccount(BankAccount);
+        WriteHeaderlessCsvToBlob(TempBlob);
+        FileName := LibraryUtility.GenerateGUID();
+        BankStmtFileWizardTests.CopyBlobToGlobalBlob(TempBlob);
+        BankStmtFileWizardTests.EnqueueFileName(GenerateCsvFileName(FileName));
+
+        BankStatementFileWizard.OpenEdit();
+        BankStatementFileWizard.ActionNext.Invoke();
+        BindSubscription(BankStmtFileWizardTests);
+        BankStatementFileWizard.UploadFile.Drilldown();
+        BankStatementFileWizard.ActionNext.Invoke();
+
+        Assert.AreEqual(0, BankStatementFileWizard.HeaderLines.AsInteger(), 'The first transaction must not be treated as a header.');
+
+        BankStatementFileWizard.ActionNext.Invoke();
+        BankStatementFileWizard.ActionNext.Invoke();
+        BankStatementFileWizard.ActionNext.Invoke();
+        BankStatementFileWizard.ActionNext.Invoke();
+        BankStatementFileWizard.TestFormat.Drilldown();
+
+        Assert.AreEqual(10, LibraryVariableStorage.DequeueDecimal(), 'The first transaction must appear in the preview.');
+        Assert.AreEqual(20, LibraryVariableStorage.DequeueDecimal(), 'The second transaction must appear in the preview.');
+        Assert.AreEqual(30, LibraryVariableStorage.DequeueDecimal(), 'The third transaction must appear in the preview.');
+
+        BankStatementFileWizard.ActionNext.Invoke();
+        BankStatementFileWizard.SelectBankAccount.SetValue(BankAccount."No.");
+        BankStatementFileWizard.ActionFinish.Invoke();
+        DataExchDef.Get(FileName);
+        DataExchDef.TestField("Header Lines", 0);
+
+        TempBlob.CreateInStream(InStream);
+        DataExch.InsertRec('', InStream, DataExchDef.Code);
+        DataExch.SetRange("Entry No.", DataExch."Entry No.");
+        TempBlob.CreateInStream(InStream);
+        Xmlport.Import(DataExchDef."Reading/Writing XMLport", InStream, DataExch);
+
+        DataExchField.Get(DataExch."Entry No.", 1, 2);
+        DataExchField.TestField(Value, 'Payment A');
+        DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+        DataExchField.SetRange("Column No.", 2);
+        Assert.AreEqual(3, DataExchField.Count(), 'All three transactions must be imported.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure AmbiguousFirstRowKeepsHeaderSuggestion()
+    var
+        BankStmtFileWizardTests: Codeunit "Bank Stmt File Wizard Tests";
+        TempBlob: Codeunit "Temp Blob";
+        BankStatementFileWizard: TestPage "Bank Statement File Wizard";
+    begin
+        Clear(TempBlob);
+        WriteAmbiguousCsvToBlob(TempBlob);
+        BankStmtFileWizardTests.CopyBlobToGlobalBlob(TempBlob);
+        BankStmtFileWizardTests.EnqueueFileName(GenerateCsvFileName(LibraryUtility.GenerateGUID()));
+
+        BankStatementFileWizard.OpenEdit();
+        BankStatementFileWizard.ActionNext.Invoke();
+        BindSubscription(BankStmtFileWizardTests);
+        BankStatementFileWizard.UploadFile.Drilldown();
+        BankStatementFileWizard.ActionNext.Invoke();
+
+        Assert.AreEqual(1, BankStatementFileWizard.HeaderLines.AsInteger(), 'An ambiguous first row must keep the existing suggestion.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     procedure WizardAllStepsCsvSeparatorSemicolonAndDecimalSeparatorComma()
     var
         BankAccount: Record "Bank Account";
+        DataExch: Record "Data Exch.";
         DataExchDef: Record "Data Exch. Def";
+        DataExchField: Record "Data Exch. Field";
         DataExchLineDef: Record "Data Exch. Line Def";
         DataExchColumnDef: Record "Data Exch. Column Def";
         BankExportImportSetup: Record "Bank Export/Import Setup";
@@ -51,6 +133,7 @@ codeunit 148130 "Bank Stmt File Wizard Tests"
         DataExchDefinitionType: Enum "Data Exchange Definition Type";
         FileName: Code[20];
         CsvFileName: Text;
+        InStream: InStream;
     begin
         // [SCENARIO 397260] Load CSV file with semicolon csv separator and comma decimal separator to Bank Statement File Wizard. Run wizard through all steps.
 
@@ -128,6 +211,19 @@ codeunit 148130 "Bank Stmt File Wizard Tests"
         // [THEN] Bank Statement Import Format for Bank Account "BA" is set to "FN01".
         BankAccount.Get(BankAccount."No.");
         BankAccount.TestField("Bank Statement Import Format", FileName);
+
+        DataExchDef.Get(FileName);
+        TempBlob.CreateInStream(InStream);
+        DataExch.InsertRec('', InStream, DataExchDef.Code);
+        DataExch.SetRange("Entry No.", DataExch."Entry No.");
+        TempBlob.CreateInStream(InStream);
+        Xmlport.Import(DataExchDef."Reading/Writing XMLport", InStream, DataExch);
+
+        DataExchField.Get(DataExch."Entry No.", 1, 1);
+        Assert.AreNotEqual(DateHeaderTxt, DataExchField.Value, 'The header must not be imported as a transaction.');
+        DataExchField.SetRange("Data Exch. No.", DataExch."Entry No.");
+        DataExchField.SetRange("Column No.", 1);
+        Assert.AreEqual(3, DataExchField.Count(), 'Only the three transaction rows must be imported.');
 
         LibraryVariableStorage.AssertEmpty();
     end;
@@ -417,6 +513,28 @@ codeunit 148130 "Bank Stmt File Wizard Tests"
     local procedure WriteCsvTextWithSemicolonSeparatorToBlob(var TempBlob: Codeunit "Temp Blob")
     begin
         WriteCsvTextToBlob(TempBlob, ';', '<Sign><Integer><Decimals><Comma,,>', '<Day,2>.<Month,2>.<Year4>');
+    end;
+
+    local procedure WriteHeaderlessCsvToBlob(var TempBlob: Codeunit "Temp Blob")
+    var
+        OutStream: OutStream;
+    begin
+        Clear(TempBlob);
+        TempBlob.CreateOutStream(OutStream);
+        WriteLine(OutStream, '01.12.2026,Payment A,10.00');
+        WriteLine(OutStream, '02.12.2026,Payment B,20.00');
+        WriteLine(OutStream, '03.12.2026,Payment C,30.00');
+    end;
+
+    local procedure WriteAmbiguousCsvToBlob(var TempBlob: Codeunit "Temp Blob")
+    var
+        OutStream: OutStream;
+    begin
+        Clear(TempBlob);
+        TempBlob.CreateOutStream(OutStream);
+        WriteLine(OutStream, 'Statement,Details,Opening Balance');
+        WriteLine(OutStream, '01.12.2026,Payment A,10.00');
+        WriteLine(OutStream, '02.12.2026,Payment B,20.00');
     end;
 
     local procedure WriteCsvTextWithCommaSeparatorToBlob(var TempBlob: Codeunit "Temp Blob")
