@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace System.AI;
 
+using System;
 using System.Apps;
 using System.Privacy;
 
@@ -84,6 +85,27 @@ table 7775 "Copilot Settings"
         }
     }
 
+    var
+        MicrosoftCopilotLbl: Label 'Microsoft Copilot', Locked = true;
+
+    procedure GetCapabilityDisplayName(): Text
+    var
+        CurrentModuleInfo: ModuleInfo;
+        ALCopilotFunctions: DotNet ALCopilotFunctions;
+    begin
+        if Rec.Capability <> Rec.Capability::Chat then
+            exit(Format(Rec.Capability));
+
+        NavApp.GetCurrentModuleInfo(CurrentModuleInfo);
+        if Rec."App Id" <> CurrentModuleInfo.Id() then
+            exit(Format(Rec.Capability));
+
+        if ALCopilotFunctions.IsMicrosoftCopilotGAEnabled() then
+            exit(MicrosoftCopilotLbl);
+
+        exit(Format(Rec.Capability));
+    end;
+
     procedure EvaluateStatus(): Enum "Copilot Status"
     var
         CopilotCapability: Codeunit "Copilot Capability";
@@ -101,17 +123,21 @@ table 7775 "Copilot Settings"
     var
         CopilotCapability: Codeunit "Copilot Capability";
         PrivacyNotice: Codeunit "Privacy Notice";
+        SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
         RequiredPrivacyNotices: List of [Code[50]];
         RequiredPrivacyNotice: Code[50];
+        SkipCheckInEval: Boolean;
     begin
         CopilotCapability.OnGetRequiredPrivacyNotices(Rec.Capability, Rec."App Id", RequiredPrivacyNotices);
 
         if RequiredPrivacyNotices.Count() <= 0 then
             exit(true);
 
-        foreach RequiredPrivacyNotice in RequiredPrivacyNotices do
-            if not PrivacyNotice.ConfirmPrivacyNoticeApproval(RequiredPrivacyNotice, true) then
+        foreach RequiredPrivacyNotice in RequiredPrivacyNotices do begin
+            SkipCheckInEval := RequiredPrivacyNotice <> SystemPrivacyNoticeReg.GetMicrosoftCopilotID();
+            if not PrivacyNotice.ConfirmPrivacyNoticeApproval(RequiredPrivacyNotice, SkipCheckInEval) then
                 exit(false);
+        end;
 
         exit(true);
     end;

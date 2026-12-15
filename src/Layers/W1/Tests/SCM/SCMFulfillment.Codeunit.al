@@ -522,6 +522,8 @@ codeunit 137014 "SCM Fulfillment"
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         WarehouseShipmentLine: Record "Warehouse Shipment Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        LibraryERM: Codeunit "Library - ERM";
     begin
         // [FEATURE] [Create Warehouse Shipment] [Reservation] [Purchase] [Return Order]
         // [SCENARIO 471183] Respect "Reserved From Stock" = Full in Create Warehouse Shipment report.
@@ -530,9 +532,14 @@ codeunit 137014 "SCM Fulfillment"
         // [GIVEN] Item in inventory
         CreateWMSLocation(Location, false, false, false, false, true);
 
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 0);
         LibraryInventory.CreateItem(Item);
+        Item.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
 
-        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::"Return Order", '');
+        LibraryPurchase.CreatePurchHeader(
+          PurchaseHeader, PurchaseHeader."Document Type"::"Return Order",
+          LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
         PurchaseHeader.Validate("Location Code", Location.Code);
         PurchaseHeader.Modify(true);
 
@@ -966,7 +973,7 @@ codeunit 137014 "SCM Fulfillment"
         JobPlanningLine.SetRange("Job Task No.", JobTask."Job Task No.");
         JobPlanningLine.FindFirst();
         WarehouseActivityLine.FindFirst();
-        WarehouseActivityLine.TestField("Source Type", Database::Job);
+        WarehouseActivityLine.TestField("Source Type", Database::"Job Planning Line");
         WarehouseActivityLine.TestField("Source No.", Job."No.");
         WarehouseActivityLine.TestField("Source Line No.", JobPlanningLine."Job Contract Entry No.");
         WarehouseActivityLine.TestField(Quantity, JobPlanningLine.Quantity);
@@ -1813,7 +1820,7 @@ codeunit 137014 "SCM Fulfillment"
 
         // [THEN] Warehouse pick is created only for the reserved assembly line.
         WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::Pick);
-        WarehouseActivityLine.SetRange("Source Type", Database::Job);
+        WarehouseActivityLine.SetRange("Source Type", Database::"Job Planning Line");
         WarehouseActivityLine.SetRange("Location Code", Location.Code);
         Assert.RecordCount(WarehouseActivityLine, 1);
     end;

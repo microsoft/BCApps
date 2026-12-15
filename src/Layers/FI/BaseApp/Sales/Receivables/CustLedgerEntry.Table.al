@@ -44,7 +44,7 @@ table 21 "Cust. Ledger Entry"
         /// <summary>
         /// Specifies the unique sequential number assigned to this customer ledger entry.
         /// </summary>
-        field(1; "Entry No."; Integer)
+        field(1; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
             ToolTip = 'Specifies the number of the entry, as assigned from the specified number series when the entry was created.';
@@ -146,7 +146,8 @@ table 21 "Cust. Ledger Entry"
             AutoFormatExpression = Rec."Currency Code";
             AutoFormatType = 1;
             CalcFormula = sum("Detailed Cust. Ledg. Entry".Amount where("Cust. Ledger Entry No." = field("Entry No."),
-                                                                         "Posting Date" = field("Date Filter")));
+                                                                         "Posting Date" = field("Date Filter"),
+                                                                         "Excluded from calculation" = const(false)));
             Caption = 'Remaining Amount';
             Editable = false;
             FieldClass = FlowField;
@@ -175,7 +176,8 @@ table 21 "Cust. Ledger Entry"
             AutoFormatType = 1;
             AutoFormatExpression = '';
             CalcFormula = sum("Detailed Cust. Ledg. Entry"."Amount (LCY)" where("Cust. Ledger Entry No." = field("Entry No."),
-                                                                                 "Posting Date" = field("Date Filter")));
+                                                                                 "Posting Date" = field("Date Filter"),
+                                                                                 "Excluded from calculation" = const(false)));
             Caption = 'Remaining Amt. (LCY)';
             Editable = false;
             FieldClass = FlowField;
@@ -420,7 +422,7 @@ table 21 "Cust. Ledger Entry"
         /// <summary>
         /// Specifies the entry number of the customer ledger entry that closed this entry through application.
         /// </summary>
-        field(44; "Closed by Entry No."; Integer)
+        field(44; "Closed by Entry No."; BigInteger)
         {
             Caption = 'Closed by Entry No.';
             TableRelation = "Cust. Ledger Entry";
@@ -507,7 +509,7 @@ table 21 "Cust. Ledger Entry"
         /// <summary>
         /// Specifies the transaction number that links all entries posted in the same posting operation.
         /// </summary>
-        field(53; "Transaction No."; Integer)
+        field(53; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
             TableRelation = "G/L Transaction";
@@ -826,7 +828,7 @@ table 21 "Cust. Ledger Entry"
         /// <summary>
         /// Specifies the entry number of the correcting entry that reversed this original entry.
         /// </summary>
-        field(88; "Reversed by Entry No."; Integer)
+        field(88; "Reversed by Entry No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Reversed by Entry No.';
@@ -836,7 +838,7 @@ table 21 "Cust. Ledger Entry"
         /// <summary>
         /// Specifies the entry number of the original entry that was reversed by this correcting entry.
         /// </summary>
-        field(89; "Reversed Entry No."; Integer)
+        field(89; "Reversed Entry No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Reversed Entry No.';
@@ -851,7 +853,7 @@ table 21 "Cust. Ledger Entry"
             Caption = 'Prepayment';
             ToolTip = 'Specifies if the related payment is a prepayment.';
         }
-        field(95; "G/L Register No."; Integer)
+        field(95; "G/L Register No."; BigInteger)
         {
             Caption = 'G/L Register No.';
             Editable = false;
@@ -1040,12 +1042,19 @@ table 21 "Cust. Ledger Entry"
             var
                 DisputeStatus: Record "Dispute Status";
                 MarkedAsOnHoldLbl: label 'X', Locked = true;
+                NewOnHold: Code[3];
             begin
-                if Rec."Dispute Status" = '' then
-                    exit;
-                if DisputeStatus.get(Rec."Dispute Status") then
-                    if DisputeStatus."Overwrite on hold" then
-                        "On Hold" := MarkedAsOnHoldLbl;
+                NewOnHold := "On Hold";
+                if (xRec."Dispute Status" <> '') and (xRec."Dispute Status" <> Rec."Dispute Status") and (NewOnHold = MarkedAsOnHoldLbl) then
+                    if DisputeStatus.Get(xRec."Dispute Status") then
+                        if DisputeStatus."Overwrite on hold" then
+                            NewOnHold := '';
+                if Rec."Dispute Status" <> '' then
+                    if DisputeStatus.Get(Rec."Dispute Status") then
+                        if DisputeStatus."Overwrite on hold" then
+                            NewOnHold := MarkedAsOnHoldLbl;
+                if NewOnHold <> "On Hold" then
+                    Validate("On Hold", NewOnHold);
             end;
         }
         /// <summary>
@@ -1148,11 +1157,6 @@ table 21 "Cust. Ledger Entry"
         }
     }
 
-    trigger OnInsert()
-    begin
-        TestField("G/L Register No.");
-    end;
-
     var
 #pragma warning disable AA0074
 #pragma warning disable AA0470
@@ -1167,7 +1171,7 @@ table 21 "Cust. Ledger Entry"
     /// </summary>
     /// <returns>The entry number of the last customer ledger entry.</returns>
     [InherentPermissions(PermissionObjectType::TableData, Database::"Cust. Ledger Entry", 'r')]
-    procedure GetLastEntryNo(): Integer;
+    procedure GetLastEntryNo(): BigInteger;
     var
         FindRecordManagement: Codeunit "Find Record Management";
     begin
@@ -1822,4 +1826,3 @@ table 21 "Cust. Ledger Entry"
     begin
     end;
 }
-

@@ -5,7 +5,7 @@
 
 namespace System.Agents;
 
-using System.Agents.TaskPane;
+using System.Agents.Troubleshooting;
 
 page 4300 "Agent Task List"
 {
@@ -37,9 +37,9 @@ page 4300 "Agent Task List"
 
                     trigger OnDrillDown()
                     var
-                        TaskPane: Codeunit "Task Pane";
+                        AgentTaskImpl: Codeunit "Agent Task Impl.";
                     begin
-                        TaskPane.ShowTask(Rec);
+                        AgentTaskImpl.ShowTask(Rec);
                     end;
                 }
                 field(Title; Rec.Title)
@@ -92,10 +92,17 @@ page 4300 "Agent Task List"
 
                     trigger OnDrillDown()
                     var
-                        TaskPane: Codeunit "Task Pane";
+                        AgentImpl: Codeunit "Agent Impl.";
                     begin
-                        TaskPane.ShowAgent(Rec."Agent User Security ID");
+                        AgentImpl.ShowAgent(Rec."Agent User Security ID");
                     end;
+                }
+                field(AgentSubstate; Rec."Agent Substate")
+                {
+                    Caption = 'Agent Substate';
+                    ToolTip = 'Specifies the substate of the agent that is associated with the task.';
+                    Editable = false;
+                    Visible = ShouldShowAllAgents;
                 }
                 field(TaskArchived; Rec.Archived)
                 {
@@ -118,8 +125,6 @@ page 4300 "Agent Task List"
                     DecimalPlaces = 0 : 2;
 
                     trigger OnDrillDown()
-                    var
-                        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
                     begin
                         AgentConsumptionOverview.OpenAgentTaskConsumptionOverview(Rec.ID);
                     end;
@@ -158,6 +163,22 @@ page 4300 "Agent Task List"
                     AgentTaskImpl: Codeunit "Agent Task Impl.";
                 begin
                     AgentTaskImpl.ShowTaskLogEntries(Rec);
+                end;
+            }
+            action(ExportTaskLogEntries)
+            {
+                ApplicationArea = All;
+                Caption = 'Export log entries';
+                ToolTip = 'Download all log entries and related troubleshooting memory for the selected task as a JSON file.';
+                Enabled = TaskSelected;
+                Image = ExportFile;
+                Scope = Repeater;
+
+                trigger OnAction()
+                var
+                    AgentTaskLogExport: Codeunit "Agent Task Log Export";
+                begin
+                    AgentTaskLogExport.ExportTaskToJsonFile(Rec.ID);
                 end;
             }
             action(Stop)
@@ -211,6 +232,34 @@ page 4300 "Agent Task List"
                     CurrPage.Update(false);
                 end;
             }
+            action(ShowTasksFromAllAgents)
+            {
+                ApplicationArea = All;
+                Caption = 'Show tasks from all agents';
+                ToolTip = 'Show tasks from all agents, including archived ones.';
+                Image = RemoveFilterLines;
+                Visible = not ShouldShowAllAgents;
+
+                trigger OnAction()
+                begin
+                    ShouldShowAllAgents := true;
+                    SetAgentSubstateFilter();
+                end;
+            }
+            action(HideTasksFromArchivedAgents)
+            {
+                ApplicationArea = All;
+                Caption = 'Hide tasks from archived agents';
+                ToolTip = 'Hide tasks from agents that have been archived.';
+                Image = FilterLines;
+                Visible = ShouldShowAllAgents;
+
+                trigger OnAction()
+                begin
+                    ShouldShowAllAgents := false;
+                    SetAgentSubstateFilter();
+                end;
+            }
         }
 
         area(Navigation)
@@ -234,8 +283,16 @@ page 4300 "Agent Task List"
                 actionref(ViewTaskMessage_Promoted; ViewTaskMessage)
                 {
                 }
-                actionref(ViewTaskLogEntries_Promoted; ViewTaskLogEntries)
+                group(TaskLogEntries)
                 {
+                    ShowAs = SplitButton;
+
+                    actionref(ViewTaskLogEntries_Promoted; ViewTaskLogEntries)
+                    {
+                    }
+                    actionref(ExportTaskLogEntries_Promoted; ExportTaskLogEntries)
+                    {
+                    }
                 }
             }
         }
@@ -253,6 +310,8 @@ page 4300 "Agent Task List"
     trigger OnOpenPage()
     begin
         Rec.SetRange(Archived, false);
+        ShouldShowAllAgents := Rec.GetFilter("Agent User Security ID") <> '';
+        SetAgentSubstateFilter();
     end;
 
     trigger OnAfterGetRecord()
@@ -268,8 +327,6 @@ page 4300 "Agent Task List"
     end;
 
     local procedure CalculateTaskConsumedCredits()
-    var
-        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
     begin
         ConsumedCredits := AgentConsumptionOverview.GetCopilotCreditsConsumed(Rec.ID);
     end;
@@ -290,9 +347,22 @@ page 4300 "Agent Task List"
         Page.Run(Page::"Agent Task Message List", AgentTaskMessage);
     end;
 
+    local procedure SetAgentSubstateFilter()
+    begin
+        Rec.FilterGroup(2);
+        if ShouldShowAllAgents then
+            Rec.SetRange("Agent Substate")
+        else
+            Rec.SetRange("Agent Substate", Rec."Agent Substate"::None);
+        Rec.FilterGroup(0);
+        CurrPage.Update(false);
+    end;
+
     var
+        AgentConsumptionOverview: Codeunit "Agent Consumption Overview";
         NumberOfStepsDone: Integer;
         TaskSelected: Boolean;
         ConsumedCredits: Decimal;
+        ShouldShowAllAgents: Boolean;
         AreYouSureThatYouWantToArchiveTheTasksQst: Label 'Are you sure that you want to archive the %1 selected tasks?', Comment = '%1 = number of selected tasks';
 }

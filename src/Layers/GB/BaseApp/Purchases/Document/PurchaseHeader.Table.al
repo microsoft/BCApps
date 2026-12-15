@@ -21,6 +21,7 @@ using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Finance.SalesTax;
+using Microsoft.Finance.SpendRequest;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.AuditCodes;
@@ -85,6 +86,7 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -201,6 +203,8 @@ table 38 "Purchase Header"
                         Rec.Validate("Remit-to Code", '');
                 end else
                     SelectDefaultRemitAddress(Rec);
+
+                MatchedOrderLineMgmt.ApplyVendorsReceiptOnInvoicePolicy(Rec);
             end;
         }
         field(3; "No."; Code[20])
@@ -304,8 +308,12 @@ table 38 "Purchase Header"
 
                 if (xRec."Buy-from Vendor No." = "Buy-from Vendor No.") and
                    (xRec."Pay-to Vendor No." <> "Pay-to Vendor No.")
-                then
-                    RecreatePurchLines(PayToVendorTxt);
+                then begin
+                    IsHandled := false;
+                    OnValidatePayToVendorNoOnBeforeRecreatePurchLines(Rec, xRec, IsHandled);
+                    if not IsHandled then
+                        RecreatePurchLines(PayToVendorTxt);
+                end;
 
                 if not SkipPayToContact then
                     UpdatePayToCont("Pay-to Vendor No.");
@@ -543,6 +551,7 @@ table 38 "Purchase Header"
                 SkipJobCurrFactorUpdate: Boolean;
                 IsHandled: Boolean;
                 NeedUpdateCurrencyFactor: Boolean;
+                DeferralDateUpdateConfirmed: Boolean;
             begin
                 IsHandled := false;
                 OnBeforeValidatePostingDate(Rec, xRec, CurrFieldNo, IsHandled);
@@ -559,6 +568,17 @@ table 38 "Purchase Header"
                 TestNoSeriesDate(
                   "Prepmt. Cr. Memo No.", "Prepmt. Cr. Memo No. Series",
                   FieldCaption("Prepmt. Cr. Memo No."), FieldCaption("Prepmt. Cr. Memo No. Series"));
+
+                if ("Document Type" = "Document Type"::Order) and (Status = Status::Released) and
+                   ("Posting Date" <> xRec."Posting Date")
+                then
+                    if DeferralHeadersExist() then begin
+                        DeferralDateUpdateConfirmed := ConfirmDeferralDateUpdate();
+                        if not DeferralDateUpdateConfirmed then begin
+                            "Posting Date" := xRec."Posting Date";
+                            exit;
+                        end;
+                    end;
 
                 GLSetup.Get();
                 GLSetup.UpdateVATDate("Posting Date", Enum::"VAT Reporting Date"::"Posting Date", "VAT Reporting Date");
@@ -589,7 +609,10 @@ table 38 "Purchase Header"
 
                 if "Posting Date" <> xRec."Posting Date" then
                     if DeferralHeadersExist() then
-                        ConfirmUpdateDeferralDate();
+                        if DeferralDateUpdateConfirmed then
+                            UpdatePurchLinesByFieldNo(PurchLine.FieldNo("Deferral Code"), false)
+                        else
+                            ConfirmUpdateDeferralDate();
 
                 if PurchLinesExist() then
                     JobUpdatePurchLines(SkipJobCurrFactorUpdate);
@@ -2163,6 +2186,36 @@ table 38 "Purchase Header"
                 Validate("VAT Base Discount %");
             end;
         }
+        field(146; "Spend Request No."; Code[20])
+        {
+            Caption = 'Spend Request No.';
+            ToolTip = 'Specifies the spend request that this purchase document relates to.';
+            TableRelation = "Spend Request" where(Status = const(Approved), "Document Type" = const(" "));
+            DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            var
+                SpendRequest: Record "Spend Request";
+                DimensionSetIDArr: array[10] of Integer;
+            begin
+                if Rec."Spend Request No." = '' then begin
+                    Rec."Spend Request Close" := false;
+                    exit;
+                end;
+                SpendRequest.ValidateSpendRequest(Rec."Spend Request No.", Rec."Spend Request Close");
+                if SpendRequest."Dimension Set ID" <> 0 then begin
+                    DimensionSetIDArr[1] := Rec."Dimension Set ID";
+                    DimensionSetIDArr[2] := SpendRequest."Dimension Set ID";
+                    Rec."Dimension Set ID" := DimMgt.GetCombinedDimensionSetID(DimensionSetIDArr, Rec."Shortcut Dimension 1 Code", Rec."Shortcut Dimension 2 Code");
+                end;
+            end;
+        }
+        field(147; "Spend Request Close"; Boolean)
+        {
+            Caption = 'Spend Request Close';
+            ToolTip = 'Specifies that the spend request will be closed when the purchase document is posted.';
+            DataClassification = CustomerContent;
+        }
         field(151; "Quote No."; Code[20])
         {
             Caption = 'Quote No.';
@@ -2189,7 +2242,7 @@ table 38 "Purchase Header"
             Caption = 'Job Queue Entry ID';
             Editable = false;
         }
-        field(165; "Incoming Document Entry No."; Integer)
+        field(165; "Incoming Document Entry No."; BigInteger)
         {
             Caption = 'Incoming Document Entry No.';
             ToolTip = 'Specifies the number of the incoming document that this purchase document is created for.';
@@ -2734,10 +2787,7 @@ table 38 "Purchase Header"
             var
                 MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
             begin
-                if "Receipt on Invoice" then
-                    MatchedOrderLineMgmt.CheckReceiptOnInvoiceAllowed(Rec);
-
-                MatchedOrderLineMgmt.RefreshMatchedOrderLineReceipt(Rec);
+                MatchedOrderLineMgmt.ApplyReceiptOnInvoiceToLines(Rec);
             end;
         }
         field(7000; "Price Calculation Method"; Enum "Price Calculation Method")
@@ -3092,6 +3142,7 @@ table 38 "Purchase Header"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         DeferralLineQst: Label 'You have changed the %1 on the purchase header, do you want to update the deferral schedules for the lines with this date?', Comment = '%1=The posting date on the document.';
+        BatchDeferralDateChangeErr: Label 'You cannot change the posting date of a released purchase order without updating its deferral schedules.';
         PostedDocsToPrintCreatedMsg: Label 'One or more related posted documents have been generated during deletion to fill gaps in the posting number series. You can view or print the documents from the respective document archive.';
         BuyFromVendorTxt: Label 'Buy-from Vendor';
         PayToVendorTxt: Label 'Pay-to Vendor';
@@ -4188,6 +4239,7 @@ table 38 "Purchase Header"
         Question: Text[250];
         IsHandled: Boolean;
         ShouldConfirmReservationDateConflict: Boolean;
+        StatusCheckWasSuspended: Boolean;
     begin
         IsHandled := false;
         OnBeforeUpdatePurchLinesByFieldNo(Rec, ChangedFieldNo, AskQuestion, IsHandled);
@@ -4264,8 +4316,14 @@ table 38 "Purchase Header"
                             if PurchLine."No." <> '' then
                                 PurchLine.Validate("Inbound Whse. Handling Time", "Inbound Whse. Handling Time");
                         PurchLine.FieldNo("Deferral Code"):
-                            if PurchLine."No." <> '' then
+                            if PurchLine."No." <> '' then begin
+                                PurchLine.SetPurchHeader(Rec);
+                                StatusCheckWasSuspended := PurchLine.GetSuspendedStatusCheck();
+                                if ("Document Type" = "Document Type"::Order) and (Status = Status::Released) then
+                                    PurchLine.SuspendStatusCheck(true);
                                 PurchLine.Validate("Deferral Code");
+                                PurchLine.SuspendStatusCheck(StatusCheckWasSuspended);
+                            end;
                         FieldNo("Order Date"):
                             if PurchLine."No." <> '' then begin
                                 PurchLine.Validate("Order Date", "Order Date");
@@ -5768,12 +5826,16 @@ table 38 "Purchase Header"
 
     local procedure ConfirmUpdateDeferralDate()
     begin
-        if GetHideValidationDialog() or not GuiAllowed then
-            Confirmed := true
-        else
-            Confirmed := Confirm(DeferralLineQst, false, FieldCaption("Posting Date"));
+        Confirmed := ConfirmDeferralDateUpdate();
         if Confirmed then
             UpdatePurchLinesByFieldNo(PurchLine.FieldNo("Deferral Code"), false);
+    end;
+
+    local procedure ConfirmDeferralDateUpdate(): Boolean
+    begin
+        if GetHideValidationDialog() or not GuiAllowed then
+            exit(true);
+        exit(Confirm(DeferralLineQst, false, FieldCaption("Posting Date")));
     end;
 
     local procedure ConfirmUpdateField(UpdatingFieldNo: Integer) Result: Boolean
@@ -6390,7 +6452,7 @@ table 38 "Purchase Header"
         IsHandled: Boolean;
     begin
         IsHandled := false;
-        OnBeforeHasMixedDropShipment(Rec, Result, IsHandled);
+        OnBeforeHasMixedDropShipment(Rec, Result, IsHandled, PurchaseLine);
         if IsHandled then
             exit(Result);
 
@@ -6572,7 +6634,12 @@ table 38 "Purchase Header"
     /// <param name="ReplaceVATDate"></param>
     /// <param name="VATDateReq">Vat reporting date to replace.</param>
     procedure BatchConfirmUpdateDeferralDate(var BatchConfirm: Option " ",Skip,Update; ReplacePostingDate: Boolean; PostingDateReq: Date; ReplaceVATDate: Boolean; VATDateReq: Date)
+    var
+        OriginalPostingDate: Date;
+        OriginalVATDate: Date;
     begin
+        if BatchConfirm = BatchConfirm::Skip then
+            CheckBatchDeferralDateChange(ReplacePostingDate, PostingDateReq);
         if ((not ReplacePostingDate) and (not ReplaceVATDate)) or (BatchConfirm = BatchConfirm::Skip) then
             exit;
         if (PostingDateReq = "Posting Date") and (VATDateReq = "VAT Reporting Date") then
@@ -6580,6 +6647,8 @@ table 38 "Purchase Header"
         if not DeferralHeadersExist() then
             exit;
 
+        OriginalPostingDate := "Posting Date";
+        OriginalVATDate := "VAT Reporting Date";
         if ReplacePostingDate then
             "Posting Date" := PostingDateReq;
         if ReplaceVATDate then
@@ -6591,13 +6660,28 @@ table 38 "Purchase Header"
                     ConfirmUpdateDeferralDate();
                     if Confirmed then
                         BatchConfirm := BatchConfirm::Update
-                    else
+                    else begin
                         BatchConfirm := BatchConfirm::Skip;
+                        if ("Document Type" = "Document Type"::Order) and (Status = Status::Released) then begin
+                            "Posting Date" := OriginalPostingDate;
+                            "VAT Reporting Date" := OriginalVATDate;
+                            CheckBatchDeferralDateChange(ReplacePostingDate, PostingDateReq);
+                        end;
+                    end;
                 end;
             BatchConfirm::Update:
                 UpdatePurchLinesByFieldNo(PurchLine.FieldNo("Deferral Code"), false);
         end;
         Commit();
+    end;
+
+    local procedure CheckBatchDeferralDateChange(ReplacePostingDate: Boolean; PostingDateReq: Date)
+    begin
+        if ReplacePostingDate and (PostingDateReq <> "Posting Date") and
+           ("Document Type" = "Document Type"::Order) and (Status = Status::Released)
+        then
+            if DeferralHeadersExist() then
+                Error(BatchDeferralDateChangeErr);
     end;
 
     procedure BatchConfirmUpdatePostingDate(ReplacePostingDate: Boolean; PostingDateReq: Date; ReplaceDocDate: Boolean)
@@ -8922,6 +9006,11 @@ table 38 "Purchase Header"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnValidatePayToVendorNoOnBeforeRecreatePurchLines(var PurchaseHeader: Record "Purchase Header"; xPurchaseHeader: Record "Purchase Header"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnValidatePricesIncludingVATOnBeforePurchLineModify(var PurchaseHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; Currency: Record Currency; RecalculatePrice: Boolean);
     begin
     end;
@@ -9289,7 +9378,7 @@ table 38 "Purchase Header"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeHasMixedDropShipment(var PurchaseHeader: Record "Purchase Header"; var Result: Boolean; var IsHandled: Boolean)
+    local procedure OnBeforeHasMixedDropShipment(var PurchaseHeader: Record "Purchase Header"; var Result: Boolean; var IsHandled: Boolean; var PurchaseLine: Record "Purchase Line")
     begin
     end;
 

@@ -70,6 +70,7 @@ codeunit 5816 "Undo Return Receipt Line"
         Text004: Label 'This receipt has already been invoiced. Undo Return Receipt can be applied only to posted, but not invoiced receipts.';
 #pragma warning restore AA0074
         AlreadyReversedErr: Label 'This return receipt has already been reversed.';
+        NoLinesToReverseErr: Label 'No lines with a quantity available for reversal were found among the selected lines. Select a line with a quantity that has not already been reversed, and try again.';
 
     /// <summary>
     /// Sets whether the confirmation dialog should be hidden when undoing return receipt lines.
@@ -85,7 +86,7 @@ codeunit 5816 "Undo Return Receipt Line"
         PostedWhseRcptLine: Record "Posted Whse. Receipt Line";
         SalesLine: Record "Sales Line";
         Window: Dialog;
-        ItemShptEntryNo: Integer;
+        ItemShptEntryNo: BigInteger;
         DocLineNo: Integer;
         PostedWhseRcptLineFound: Boolean;
         IsHandled: Boolean;
@@ -97,7 +98,7 @@ codeunit 5816 "Undo Return Receipt Line"
             ReturnRcptLine.SetRange(Correction, false);
             ReturnRcptLine.SetFilter(Quantity, '<>0');
             if ReturnRcptLine.IsEmpty() then
-                Error(AlreadyReversedErr);
+                Error(NoLinesToReverseErr);
 
             ReturnRcptLine.FindFirst();
             repeat
@@ -237,7 +238,7 @@ codeunit 5816 "Undo Return Receipt Line"
         SourceCodeSetup: Record "Source Code Setup";
         ReturnRcptHeader: Record "Return Receipt Header";
         TempApplyToEntryList: Record "Item Ledger Entry" temporary;
-        ItemLedgEntryNo: Integer;
+        ItemLedgEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -296,7 +297,7 @@ codeunit 5816 "Undo Return Receipt Line"
         exit(0); // "Item Shpt. Entry No."
     end;
 
-    local procedure InsertNewReceiptLine(OldReturnRcptLine: Record "Return Receipt Line"; ItemShptEntryNo: Integer; DocLineNo: Integer)
+    local procedure InsertNewReceiptLine(OldReturnRcptLine: Record "Return Receipt Line"; ItemShptEntryNo: BigInteger; DocLineNo: Integer)
     var
         NewReturnRcptLine: Record "Return Receipt Line";
     begin
@@ -422,7 +423,7 @@ codeunit 5816 "Undo Return Receipt Line"
     /// <param name="TempGlobalItemEntryRelation">Temporary item entry relation.</param>
     /// <param name="IsHandled">Set to true to skip default processing.</param>
     [IntegrationEvent(false, false)]
-    local procedure OnAfterCopyItemJnlLineFromReturnRcpt(var ItemJournalLine: Record "Item Journal Line"; ReturnReceiptHeader: Record "Return Receipt Header"; ReturnReceiptLine: Record "Return Receipt Line"; var WhseUndoQty: Codeunit "Whse. Undo Quantity"; var ItemLedgEntryNo: Integer; var TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var NextLineNo: Integer; ReturnRcptHeader: Record "Return Receipt Header"; var TempGlobalItemLedgEntry: Record "Item Ledger Entry" temporary; var TempGlobalItemEntryRelation: Record "Item Entry Relation" temporary; var IsHandled: Boolean)
+    local procedure OnAfterCopyItemJnlLineFromReturnRcpt(var ItemJournalLine: Record "Item Journal Line"; ReturnReceiptHeader: Record "Return Receipt Header"; ReturnReceiptLine: Record "Return Receipt Line"; var WhseUndoQty: Codeunit "Whse. Undo Quantity"; var ItemLedgEntryNo: BigInteger; var TempWhseJnlLine: Record "Warehouse Journal Line" temporary; var NextLineNo: Integer; ReturnRcptHeader: Record "Return Receipt Header"; var TempGlobalItemLedgEntry: Record "Item Ledger Entry" temporary; var TempGlobalItemEntryRelation: Record "Item Entry Relation" temporary; var IsHandled: Boolean)
     begin
     end;
 
@@ -522,7 +523,7 @@ codeunit 5816 "Undo Return Receipt Line"
     /// <param name="ItemLedgEntryNo">The item ledger entry number.</param>
     /// <param name="IsHandled">Set to true to skip default item journal posting.</param>
     [IntegrationEvent(false, false)]
-    local procedure OnBeforePostItemJnlLine(var ReturnReceiptLine: Record "Return Receipt Line"; DocLineNo: Integer; var ItemLedgEntryNo: Integer; var IsHandled: Boolean)
+    local procedure OnBeforePostItemJnlLine(var ReturnReceiptLine: Record "Return Receipt Line"; DocLineNo: Integer; var ItemLedgEntryNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 

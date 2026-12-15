@@ -11,10 +11,12 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.AuditCodes;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.BOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Attribute;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
@@ -732,35 +734,41 @@ codeunit 139685 "Contract Test Library"
 
     procedure CreateServiceObjectForGLAccountWithServiceCommitments(var ServiceObject: Record "Subscription Header"; var GLAccount: Record "G/L Account";
                                                                   NoOfCustomerServCommLinesToCreate: Integer; NoOfVendorServCommLinesToCreate: Integer; BillingBasePeriodText: Text; BillingRhythmText: Text)
+    begin
+        CreateServiceObjectForGLAccountWithServiceCommitments(ServiceObject, GLAccount, NoOfCustomerServCommLinesToCreate, NoOfVendorServCommLinesToCreate, BillingBasePeriodText, BillingRhythmText, WorkDate(), 0);
+    end;
+
+    procedure CreateServiceObjectForGLAccountWithServiceCommitments(var ServiceObject: Record "Subscription Header"; var GLAccount: Record "G/L Account";
+                                                                  NoOfCustomerServCommLinesToCreate: Integer; NoOfVendorServCommLinesToCreate: Integer; BillingBasePeriodText: Text; BillingRhythmText: Text;
+                                                                  SubscriptionLineStartDate: Date; CalculationBaseAmount: Decimal)
     var
-        ServiceCommitment: Record "Subscription Line";
         i: Integer;
     begin
         CreateServiceObjectForGLAccount(ServiceObject, GLAccount);
-        for i := 1 to NoOfCustomerServCommLinesToCreate do begin
-            ServiceCommitment.Init();
-            ServiceCommitment."Subscription Header No." := ServiceObject."No.";
-            ServiceCommitment."Entry No." := 0;
-            ServiceCommitment.Description := ServiceObject.Description;
-            ServiceCommitment."Invoicing via" := ServiceCommitment."Invoicing via"::Contract;
-            ServiceCommitment.Partner := ServiceCommitment.Partner::Customer;
-            ServiceCommitment.Validate("Subscription Line Start Date", WorkDate());
-            Evaluate(ServiceCommitment."Billing Base Period", BillingBasePeriodText);
-            Evaluate(ServiceCommitment."Billing Rhythm", BillingRhythmText);
-            ServiceCommitment.Insert(false);
+        for i := 1 to NoOfCustomerServCommLinesToCreate do
+            InsertSubscriptionLineForServiceObject(ServiceObject, Enum::"Service Partner"::Customer, BillingBasePeriodText, BillingRhythmText, SubscriptionLineStartDate, CalculationBaseAmount);
+        for i := 1 to NoOfVendorServCommLinesToCreate do
+            InsertSubscriptionLineForServiceObject(ServiceObject, Enum::"Service Partner"::Vendor, BillingBasePeriodText, BillingRhythmText, SubscriptionLineStartDate, CalculationBaseAmount);
+    end;
+
+    local procedure InsertSubscriptionLineForServiceObject(ServiceObject: Record "Subscription Header"; ServicePartner: Enum "Service Partner"; BillingBasePeriodText: Text; BillingRhythmText: Text; SubscriptionLineStartDate: Date; CalculationBaseAmount: Decimal)
+    var
+        ServiceCommitment: Record "Subscription Line";
+    begin
+        ServiceCommitment.Init();
+        ServiceCommitment."Subscription Header No." := ServiceObject."No.";
+        ServiceCommitment."Entry No." := 0;
+        ServiceCommitment.Description := ServiceObject.Description;
+        ServiceCommitment."Invoicing via" := ServiceCommitment."Invoicing via"::Contract;
+        ServiceCommitment.Partner := ServicePartner;
+        ServiceCommitment.Validate("Subscription Line Start Date", SubscriptionLineStartDate);
+        Evaluate(ServiceCommitment."Billing Base Period", BillingBasePeriodText);
+        Evaluate(ServiceCommitment."Billing Rhythm", BillingRhythmText);
+        if CalculationBaseAmount <> 0 then begin
+            ServiceCommitment.Validate("Calculation Base %", 100);
+            ServiceCommitment.Validate("Calculation Base Amount", CalculationBaseAmount);
         end;
-        for i := 1 to NoOfVendorServCommLinesToCreate do begin
-            ServiceCommitment.Init();
-            ServiceCommitment."Subscription Header No." := ServiceObject."No.";
-            ServiceCommitment."Entry No." := 0;
-            ServiceCommitment.Description := ServiceObject.Description;
-            ServiceCommitment."Invoicing via" := ServiceCommitment."Invoicing via"::Contract;
-            ServiceCommitment.Partner := ServiceCommitment.Partner::Vendor;
-            ServiceCommitment.Validate("Subscription Line Start Date", WorkDate());
-            Evaluate(ServiceCommitment."Billing Base Period", BillingBasePeriodText);
-            Evaluate(ServiceCommitment."Billing Rhythm", BillingRhythmText);
-            ServiceCommitment.Insert(false);
-        end;
+        ServiceCommitment.Insert(false);
     end;
 
     procedure CreateServiceObjectForItem(var ServiceObject: Record "Subscription Header"; ItemNo: Code[20])
@@ -1177,6 +1185,21 @@ codeunit 139685 "Contract Test Library"
         VendSubContractDeferral.Insert(false);
     end;
 
+    procedure ResetPostingNoSeriesDateUsage()
+    var
+        NoSeriesLine: Record "No. Series Line";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        SalesReceivablesSetup.Get();
+        PurchasesPayablesSetup.Get();
+        NoSeriesLine.SetFilter(
+            "Series Code", '%1|%2|%3|%4',
+            SalesReceivablesSetup."Posted Invoice Nos.", SalesReceivablesSetup."Posted Credit Memo Nos.",
+            PurchasesPayablesSetup."Posted Invoice Nos.", PurchasesPayablesSetup."Posted Credit Memo Nos.");
+        NoSeriesLine.ModifyAll("Last Date Used", 0D);
+    end;
+
     procedure SetAutomaticDimensions(NewValue: Boolean)
     var
         ServiceContractSetup: Record "Subscription Contract Setup";
@@ -1214,6 +1237,24 @@ codeunit 139685 "Contract Test Library"
             end;
             GeneralPostingSetup.Modify(false);
         end;
+    end;
+
+    procedure SetReasonCode(var PurchaseHeader: Record "Purchase Header")
+    var
+        ReasonCode: Record "Reason Code";
+    begin
+        LibraryERM.CreateReasonCode(ReasonCode);
+        PurchaseHeader.Validate("Reason Code", ReasonCode.Code);
+        PurchaseHeader.Modify(false);
+    end;
+
+    procedure SetReasonCode(var SalesHeader: Record "Sales Header")
+    var
+        ReasonCode: Record "Reason Code";
+    begin
+        LibraryERM.CreateReasonCode(ReasonCode);
+        SalesHeader.Validate("Reason Code", ReasonCode.Code);
+        SalesHeader.Modify(false);
     end;
 
     procedure SetupSalesServiceCommitmentItemAndAssignToServiceCommitmentPackage(var NewItem: Record Item; ItemServiceCommitmentType: Enum "Item Service Commitment Type"; ServiceCommitmentPackageCode: Code[20])

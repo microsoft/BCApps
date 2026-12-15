@@ -12,6 +12,7 @@ using Microsoft.Finance.GeneralLedger.Budget;
 report 1135 "Copy G/L Budget to Cost Acctg."
 {
     Caption = 'Copy G/L Budget to Cost Acctg.';
+    ToolTip = 'Copy general ledger budget figures to the cost accounting budget. You can also enter budgets for the cost centers and cost objects in the general ledger.';
     ProcessingOnly = true;
 
     dataset
@@ -229,15 +230,15 @@ report 1135 "Copy G/L Budget to Cost Acctg."
         DateFormula: DateFormula;
         Window: Dialog;
         DateFormulaChange: Code[10];
-        NextEntryNo: Integer;
+        NextEntryNo: BigInteger;
         NoInserted: Integer;
         NoSkipped: Integer;
-        FirstGLBudgetEntryNo: Integer;
-        LastGLBudgetEntryNo: Integer;
-        FirstCostBudgetEntryNo: Integer;
-        LastCostBudgetEntryNo: Integer;
+        FirstGLBudgetEntryNo: BigInteger;
+        LastGLBudgetEntryNo: BigInteger;
+        FirstCostBudgetEntryNo: BigInteger;
+        LastCostBudgetEntryNo: BigInteger;
         TotalAmount: Decimal;
-        LastRegisterNo: Integer;
+        LastRegisterNo: BigInteger;
 
 #pragma warning disable AA0074
 #pragma warning disable AA0470

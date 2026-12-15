@@ -40,6 +40,7 @@ codeunit 139196 "CDS Connection Setup Test"
         CommercialClientCredentialsAuthorityUrlTxt: Label 'https://login.microsoftonline.com/organizations/oauth2/v2.0/token', Locked = true;
         CommercialGlobalDiscoveryScopeTxt: Label 'https://globaldisco.crm.dynamics.com/user_impersonation', Locked = true;
         CommercialGlobalDiscoveryApiUrlTxt: Label 'https://globaldisco.crm.dynamics.com/api/discovery/v2.0/Instances', Locked = true;
+        CommercialEnvironmentHostSuffixTxt: Label 'dynamics.com', Locked = true;
         SovereignOAuthAuthorityUrlTxt: Label 'https://login.microsoftonline.us/common/oauth2', Locked = true;
         SovereignGlobalDiscoveryApiUrlTxt: Label 'https://globaldisco.crm.microsoftdynamics.us/api/discovery/v2.0/Instances', Locked = true;
         IsInitialized: Boolean;
@@ -75,12 +76,16 @@ codeunit 139196 "CDS Connection Setup Test"
     procedure DataverseCloudOverrideReturnsPartnerEndpoints()
     var
         TempCDSConnectionSetup: Record "CDS Connection Setup" temporary;
+        EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
         DataverseCloud: Enum "Dataverse Cloud";
         Endpoints: Interface "Dataverse Cloud Endpoints";
     begin
         // [FEATURE] [Dataverse Cloud]
-        // [SCENARIO] A partner-supplied Dataverse Cloud implementation overrides the endpoints used to connect.
+        // [SCENARIO] On-premises, a partner-supplied Dataverse Cloud implementation overrides the endpoints used to connect.
         Initialize();
+
+        // [GIVEN] Business Central on-premises
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
 
         // [GIVEN] A Dataverse Connection Setup pointed at a partner (test) sovereign cloud
         TempCDSConnectionSetup.Init();
@@ -90,6 +95,39 @@ codeunit 139196 "CDS Connection Setup Test"
         Endpoints := TempCDSConnectionSetup.GetDataverseCloudEndpoints();
         Assert.AreEqual(SovereignOAuthAuthorityUrlTxt, Endpoints.GetOAuthAuthorityUrl(), 'Unexpected OAuth authority URL.');
         Assert.AreEqual(SovereignGlobalDiscoveryApiUrlTxt, Endpoints.GetGlobalDiscoveryApiUrl(), 'Unexpected Global Discovery API URL.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DataverseCloudOverrideIgnoredInSaaS()
+    var
+        TempCDSConnectionSetup: Record "CDS Connection Setup" temporary;
+        EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
+        DataverseCloud: Enum "Dataverse Cloud";
+        Endpoints: Interface "Dataverse Cloud Endpoints";
+    begin
+        // [FEATURE] [Dataverse Cloud]
+        // [SCENARIO] Business Central online ignores a partner-supplied Dataverse Cloud and uses the commercial endpoints.
+        Initialize();
+
+        // [GIVEN] Business Central online
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(true);
+
+        // [GIVEN] A Dataverse Connection Setup pointed at a partner (test) sovereign cloud
+        TempCDSConnectionSetup.Init();
+        TempCDSConnectionSetup."Dataverse Cloud" := DataverseCloud::TestSovereign;
+
+        // [WHEN] The endpoints are resolved
+        Endpoints := TempCDSConnectionSetup.GetDataverseCloudEndpoints();
+
+        // [THEN] The worldwide commercial endpoints and host suffix are used, not the partner implementation
+        Assert.AreEqual(CommercialOAuthAuthorityUrlTxt, Endpoints.GetOAuthAuthorityUrl(), 'Unexpected OAuth authority URL.');
+        Assert.AreEqual(CommercialClientCredentialsAuthorityUrlTxt, Endpoints.GetClientCredentialsTokenAuthorityUrl(), 'Unexpected client credentials authority URL.');
+        Assert.AreEqual(CommercialGlobalDiscoveryScopeTxt, Endpoints.GetGlobalDiscoveryScope(), 'Unexpected Global Discovery scope.');
+        Assert.AreEqual(CommercialGlobalDiscoveryApiUrlTxt, Endpoints.GetGlobalDiscoveryApiUrl(), 'Unexpected Global Discovery API URL.');
+        Assert.AreEqual(CommercialEnvironmentHostSuffixTxt, Endpoints.GetEnvironmentHostSuffix(), 'Unexpected environment host suffix.');
+
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
     end;
 
     [Test]
@@ -152,13 +190,13 @@ codeunit 139196 "CDS Connection Setup Test"
         CDSConnectionSetup.DeleteAll();
         // [GIVEN] CDS Connection Setup page is opened
         CDSConnectionSetupPage.OpenEdit();
-        // [GIVEN] Server Address is "TEST"
-        CDSConnectionSetupPage."Server Address".SetValue('TEST');
+        // [GIVEN] Server Address is a valid Dataverse URL
+        CDSConnectionSetupPage."Server Address".SetValue('https://test.dynamics.com');
 
         // [WHEN] Assisted Setup is invoked
         CDSConnectionSetupPage."Assisted Setup".Invoke();
 
-        // [THEN] CDS Connection Setup wizard is opened and Server Address = "TEST"
+        // [THEN] CDS Connection Setup wizard is opened with the same Server Address
         // Wizard page is opened in AssistedSetupModalHandler
         Assert.ExpectedMessage(CDSConnectionSetupPage."Server Address".Value(), LibraryVariableStorage.DequeueText());
     end;
@@ -176,13 +214,13 @@ codeunit 139196 "CDS Connection Setup Test"
         InitializeSetup(false);
         // [GIVEN] CDS Connection Setup page is opened
         CDSConnectionSetupPage.OpenEdit();
-        // [GIVEN] Server Address is "TEST"
-        CDSConnectionSetupPage."Server Address".SetValue('TEST');
+        // [GIVEN] Server Address is a valid Dataverse URL
+        CDSConnectionSetupPage."Server Address".SetValue('https://test.dynamics.com');
 
         // [WHEN] Assisted Setup is invoked
         CDSConnectionSetupPage."Assisted Setup".Invoke();
 
-        // [THEN] CDS Connection Setup wizard is opened and Server Address = "TEST"
+        // [THEN] CDS Connection Setup wizard is opened with the same Server Address
         // Wizard page is opened in AssistedSetupModalHandler
         Assert.ExpectedMessage(CDSConnectionSetupPage."Server Address".Value(), LibraryVariableStorage.DequeueText());
     end;
@@ -621,6 +659,7 @@ codeunit 139196 "CDS Connection Setup Test"
     procedure ServerAddressRequiredToEnableO365()
     var
         CDSConnectionSetup: Record "CDS Connection Setup";
+        Any: Codeunit "Any";
         DummyPassword: Text;
     begin
         // [FEATURE] [UT]
@@ -629,7 +668,7 @@ codeunit 139196 "CDS Connection Setup Test"
         CDSConnectionSetup.DeleteAll();
         CDSConnectionSetup.Init();
         CDSConnectionSetup."User Name" := 'tester@domain.net';
-        DummyPassword := 'T3sting!';
+        DummyPassword := Any.AlphanumericText(20);
         CDSConnectionSetup.SetPassword(DummyPassword);
         CDSConnectionSetup."Authentication Type" := CDSConnectionSetup."Authentication Type"::Office365;
         CDSConnectionSetup.Insert();
@@ -644,6 +683,7 @@ codeunit 139196 "CDS Connection Setup Test"
     procedure ServerAddressRequiredToEnable()
     var
         CDSConnectionSetup: Record "CDS Connection Setup";
+        Any: Codeunit "Any";
         DummyPassword: Text;
     begin
         // [FEATURE] [UT]
@@ -652,7 +692,7 @@ codeunit 139196 "CDS Connection Setup Test"
         CDSConnectionSetup.DeleteAll();
         CDSConnectionSetup.Init();
         CDSConnectionSetup."User Name" := 'tester@domain.net';
-        DummyPassword := 'T3sting!';
+        DummyPassword := Any.AlphanumericText(20);
         CDSConnectionSetup.SetPassword(DummyPassword);
         CDSConnectionSetup."Authentication Type" := CDSConnectionSetup."Authentication Type"::AD;
         CDSConnectionSetup.Insert();
@@ -1033,6 +1073,7 @@ codeunit 139196 "CDS Connection Setup Test"
     procedure ActionTestConnectionWhenIntegrationDisabled()
     var
         CDSConnectionSetup: Record "CDS Connection Setup";
+        Any: Codeunit "Any";
         CDSConnectionSetupPage: TestPage "CDS Connection Setup";
         DummyPassword: Text;
     begin
@@ -1042,7 +1083,7 @@ codeunit 139196 "CDS Connection Setup Test"
         // [GIVEN] Disabled CDS Connection
         InitializeSetup(false);
         CDSConnectionSetup.Get();
-        DummyPassword := 'test';
+        DummyPassword := Any.AlphanumericText(20);
         CDSConnectionSetup.SetPassword(DummyPassword);
         CDSConnectionSetup.Modify();
         // [GIVEN] Open CDS Connection Setup page
@@ -1373,12 +1414,13 @@ codeunit 139196 "CDS Connection Setup Test"
     local procedure InitializeSetup(HostName: Text; IsEnabled: Boolean)
     var
         CDSConnectionSetup: Record "CDS Connection Setup";
+        Any: Codeunit "Any";
         DummyPassword: Text;
     begin
         CDSConnectionSetup.DeleteAll();
         CDSConnectionSetup.Init();
         CDSConnectionSetup."Server Address" := CopyStr(HostName, 1, MaxStrLen(CDSConnectionSetup."Server Address"));
-        DummyPassword := 'T3sting!';
+        DummyPassword := Any.AlphanumericText(20);
         if IsEnabled then
             CDSConnectionSetup.SetPassword(DummyPassword);
         CDSConnectionSetup."Is Enabled" := IsEnabled;

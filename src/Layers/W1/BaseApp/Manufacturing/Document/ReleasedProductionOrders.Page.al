@@ -152,6 +152,7 @@ page 9326 "Released Production Orders"
             group("Pro&d. Order")
             {
                 Caption = 'Pro&d. Order';
+                Enabled = RecordActionsEnabled;
                 Image = "Order";
                 group("E&ntries")
                 {
@@ -247,6 +248,7 @@ page 9326 "Released Production Orders"
             group("F&unctions")
             {
                 Caption = 'F&unctions';
+                Enabled = RecordActionsEnabled;
                 Image = "Action";
                 action("Change &Status")
                 {
@@ -314,8 +316,9 @@ page 9326 "Released Production Orders"
             action(PrintLabel)
             {
                 ApplicationArea = Manufacturing;
-                Image = Print;
                 Caption = 'Print Label';
+                Enabled = RecordActionsEnabled;
+                Image = Print;
                 ToolTip = 'Print labels for the items on the order lines.';
 
                 trigger OnAction()
@@ -424,7 +427,6 @@ page 9326 "Released Production Orders"
                 Caption = 'Production Order Statistics';
                 Image = "Report";
                 RunObject = Report "Production Order Statistics";
-                ToolTip = 'View statistical information about the production order''s direct material and capacity costs and overhead as well as its capacity need in the time unit of measure.';
             }
         }
         area(Promoted)
@@ -483,6 +485,11 @@ page 9326 "Released Production Orders"
         }
     }
 
+    trigger OnAfterGetCurrRecord()
+    begin
+        RecordActionsEnabled := not Rec.IsEmpty();
+    end;
+
     trigger OnAfterGetRecord()
     begin
         Rec.CalcFields("Completely Picked");
@@ -490,6 +497,7 @@ page 9326 "Released Production Orders"
 
     var
         ManuPrintReport: Codeunit "Manu. Print Report";
+        RecordActionsEnabled: Boolean;
 
 }
 

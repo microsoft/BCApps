@@ -50,6 +50,10 @@ codeunit 4586 "SOA Dispatcher"
         TelemetryDimensions: Dictionary of [Text, Text];
         LastSync: DateTime;
     begin
+        // An agent that is deactivated or archived must not keep scheduled tasks alive.
+        if SOAImpl.RemoveScheduledTasksIfAgentNotActive(Setup) then
+            exit;
+
         if not SOASetupCU.CheckSOASetupStillValid(Setup) then
             exit;
 
@@ -63,7 +67,7 @@ codeunit 4586 "SOA Dispatcher"
         if not SOASetupCU.CheckSOASetupStillValid(Setup) then
             exit;
 
-        QuotaCanConsume := CopilotQuota.CanConsume();
+        QuotaCanConsume := CopilotQuota.CanAgentConsume(Setup."User Security ID");
         if QuotaCanConsume then begin
             // Retrieve emails
             LastSync := CurrentDateTime();

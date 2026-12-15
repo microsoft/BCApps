@@ -7,11 +7,12 @@
 namespace Microsoft.Agent.SalesOrderAgent;
 
 using System.Agents;
+using System.Agents.Internal;
 using System.AI;
 using System.Reflection;
 using System.Security.AccessControl;
 
-codeunit 4401 "SOA Metadata Provider" implements IAgentMetadata, IAgentFactory
+codeunit 4401 "SOA Metadata Provider" implements IAgentMetadata, IAgentFactory, IAgentManualTaskCreation, IAgentExperimental
 {
     Access = Internal;
     InherentEntitlements = X;
@@ -74,7 +75,39 @@ codeunit 4401 "SOA Metadata Provider" implements IAgentMetadata, IAgentFactory
         SOASetupCU.GetDefaultAccessControls(TempAccessControlBuffer);
     end;
 
+    procedure IsManualAgentTaskCreationEnabled(AgentUserId: Guid; ManualTaskType: Enum "Manual Agent Task Creation Type"): Boolean
+    begin
+        // Do not read the Agent table here, in any form. The platform calls this method while it builds an
+        // agent record, and every read of that virtual table, including a filtered IsEmpty, is served by
+        // building records, which calls this method again until the stack overflows. Filtering does not
+        // avoid it. The platform already hides task creation for an archived agent, and
+        // CreateManualAgentTask guards the operation itself.
+        exit(ManualTaskType = ManualTaskType::Default);
+    end;
+
+    procedure IsMultipleFileUploadAllowed(AgentUserId: Guid): Boolean
+    begin
+        exit(false);
+    end;
+
+    procedure CreateManualAgentTask(AgentUserId: Guid; Files: List of [FileUpload])
+    begin
+        SOASetupCU.CheckAgentNotArchived(AgentUserId);
+        SOACreateTaskImpl.OpenCreateTaskPage(AgentUserId);
+    end;
+
+    procedure IsOptInFeatureEnabled(AgentUserId: Guid; Feature: Enum "Agent Opt In Feature"): Boolean
+    var
+        AgentFeatureMgt: Codeunit "SOA Agent Feature Mgt.";
+    begin
+        if Feature <> Feature::BusinessIQ then
+            exit(false);
+
+        exit(AgentFeatureMgt.IsBusinessIQEnabled(AgentUserId));
+    end;
+
     var
         SOAAnnotation: Codeunit "SOA Annotation";
+        SOACreateTaskImpl: Codeunit "SOA Create Task Impl";
         SOASetupCU: Codeunit "SOA Setup";
 }

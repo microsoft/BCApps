@@ -2,6 +2,7 @@
 
 using Microsoft.EServices.EDocument;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.FixedAssets.Journal;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Requisition;
@@ -136,6 +137,9 @@ codeunit 1502 "Workflow Setup"
         ItemJournalBatchApprWorkflowDescTxt: Label 'Item Journal Batch Approval Workflow';
         InventoryCategoryTxt: Label 'INV', Locked = true;
         InventoryCategoryDescTxt: Label 'Inventory';
+        FAJournalBatchTypeCondnTxt: Label '<?xml version="1.0" encoding="utf-8" standalone="yes"?><ReportParameters><DataItems><DataItem name="FA Journal Batch">%1</DataItem></DataItems></ReportParameters>', Locked = true;
+        FAJournalBatchApprWorkflowCodeTxt: Label 'FAJBAPW', Locked = true;
+        FAJournalBatchApprWorkflowDescTxt: Label 'FA Journal Batch Approval Workflow';
 
     procedure InitWorkflow()
     var
@@ -202,6 +206,8 @@ codeunit 1502 "Workflow Setup"
 
         InsertRequisitionWkshBatchApprovalWorkflowTemplate();
 
+        InsertFAJournalBatchApprovalWorkflowTemplate();
+
         InsertJobQueueEntryApprovalWorkflowTemplate();
 
         InsertVendorBankAccountApprovalWorkflowTemplate();
@@ -261,16 +267,21 @@ codeunit 1502 "Workflow Setup"
     begin
         Workflow.SetRange(Template, true);
         Workflow.SetFilter(Code, '%1', GetWorkflowTemplateToken() + '*');
-        Workflow.DeleteAll();
-
-        WorkflowStep.SetFilter("Workflow Code", '%1', GetWorkflowTemplateToken() + '*');
-        if WorkflowStep.FindSet() then begin
+        if Workflow.FindSet() then
             repeat
-                WorkflowStepArgument.SetRange(ID, WorkflowStep.Argument);
-                WorkflowStepArgument.DeleteAll();
-            until WorkflowStep.Next() = 0;
-            WorkflowStep.DeleteAll();
-        end;
+                // Only delete the steps that belong to the template itself. Workflows created from a
+                // template keep the template token prefix in their code (e.g. MS-XYZ-01) but are not
+                // templates, so filtering steps by the token wildcard would also delete their steps.
+                WorkflowStep.SetRange("Workflow Code", Workflow.Code);
+                if WorkflowStep.FindSet() then begin
+                    repeat
+                        WorkflowStepArgument.SetRange(ID, WorkflowStep.Argument);
+                        WorkflowStepArgument.DeleteAll();
+                    until WorkflowStep.Next() = 0;
+                    WorkflowStep.DeleteAll();
+                end;
+            until Workflow.Next() = 0;
+        Workflow.DeleteAll();
 
         InitWorkflow();
     end;
@@ -302,6 +313,8 @@ codeunit 1502 "Workflow Setup"
         InsertTableRelation(Database::"Item Journal Batch", 0,
           Database::"Approval Entry", ApprovalEntry.FieldNo("Record ID to Approve"));
         InsertTableRelation(Database::"Requisition Wksh. Name", 0,
+          Database::"Approval Entry", ApprovalEntry.FieldNo("Record ID to Approve"));
+        InsertTableRelation(Database::"FA Journal Batch", 0,
           Database::"Approval Entry", ApprovalEntry.FieldNo("Record ID to Approve"));
 
         InsertTableRelation(
@@ -1353,6 +1366,32 @@ codeunit 1502 "Workflow Setup"
             WorkflowStepArgument, true);
     end;
 
+    local procedure InsertFAJournalBatchApprovalWorkflowTemplate()
+    var
+        Workflow: Record Workflow;
+    begin
+        InsertWorkflowTemplate(Workflow, FAJournalBatchApprWorkflowCodeTxt, FAJournalBatchApprWorkflowDescTxt, FinCategoryTxt);
+        InsertFAJournalBatchApprovalWorkflowDetails(Workflow);
+        MarkWorkflowAsTemplate(Workflow);
+    end;
+
+    local procedure InsertFAJournalBatchApprovalWorkflowDetails(var Workflow: Record Workflow)
+    var
+        WorkflowStepArgument: Record "Workflow Step Argument";
+    begin
+        InitWorkflowStepArgument(
+            WorkflowStepArgument, WorkflowStepArgument."Approver Type"::Approver,
+            WorkflowStepArgument."Approver Limit Type"::"Direct Approver",
+            0, '', BlankDateFormula, true);
+
+        InsertItemJnlBatchApprovalWorkflowSteps(Workflow, BuildFAJournalBatchTypeConditions(),
+            WorkflowEventHandling.RunWorkflowOnSendFAJournalBatchForApprovalCode(),
+            WorkflowResponseHandling.CreateApprovalRequestsCode(),
+            WorkflowResponseHandling.SendApprovalRequestForApprovalCode(),
+            WorkflowEventHandling.RunWorkflowOnCancelFAJournalBatchApprovalRequestCode(),
+            WorkflowStepArgument, true);
+    end;
+
     local procedure InsertJobQueueEntryApprovalWorkflowTemplate()
     var
         Workflow: Record Workflow;
@@ -1518,12 +1557,22 @@ codeunit 1502 "Workflow Setup"
         exit(RequisitionWkshBatchApprWorkflowCodeTxt);
     end;
 
+    procedure FAJournalBatchApprovalWorkflowCode(): Code[17]
+    begin
+        exit(FAJournalBatchApprWorkflowCodeTxt);
+    end;
+
     procedure SendToOCRWorkflowCode(): Code[17]
     begin
         exit(SendToOCRWorkflowCodeTxt);
     end;
 
     procedure InsertDocApprovalWorkflowSteps(Workflow: Record Workflow; DocSendForApprovalConditionString: Text; DocSendForApprovalEventCode: Code[128]; DocCanceledConditionString: Text; DocCanceledEventCode: Code[128]; WorkflowStepArgument: Record "Workflow Step Argument"; ShowConfirmationMessage: Boolean)
+    begin
+        InsertDocApprovalWorkflowSteps(Workflow, DocSendForApprovalConditionString, DocSendForApprovalEventCode, DocCanceledConditionString, DocCanceledEventCode, WorkflowStepArgument, ShowConfirmationMessage, WorkflowResponseHandling.OpenDocumentCode());
+    end;
+
+    procedure InsertDocApprovalWorkflowSteps(Workflow: Record Workflow; DocSendForApprovalConditionString: Text; DocSendForApprovalEventCode: Code[128]; DocCanceledConditionString: Text; DocCanceledEventCode: Code[128]; WorkflowStepArgument: Record "Workflow Step Argument"; ShowConfirmationMessage: Boolean; DocRejectedResponseCode: Code[128])
     var
         SentForApprovalEventID: Integer;
         SetStatusToPendingApprovalResponseID: Integer;
@@ -1580,7 +1629,7 @@ codeunit 1502 "Workflow Setup"
         RejectAllApprovalsResponseID := InsertResponseStep(Workflow, WorkflowResponseHandling.RejectAllApprovalRequestsCode(),
             OnRequestRejectedEventID);
         InsertNotificationArgument(RejectAllApprovalsResponseID, true, '', WorkflowStepArgument."Link Target Page", '');
-        InsertResponseStep(Workflow, WorkflowResponseHandling.OpenDocumentCode(), RejectAllApprovalsResponseID);
+        InsertResponseStep(Workflow, DocRejectedResponseCode, RejectAllApprovalsResponseID);
 
         OnRequestCanceledEventID := InsertEventStep(Workflow, DocCanceledEventCode,
             SendApprovalRequestResponseID);
@@ -1910,6 +1959,72 @@ codeunit 1502 "Workflow Setup"
     end;
 
     procedure InsertRequisitionWkshBatchApprovalWorkflowSteps(Workflow: Record Workflow; ConditionString: Text; RecSendForApprovalEventCode: Code[128]; RecCreateApprovalRequestsCode: Code[128]; RecSendApprovalRequestForApprovalCode: Code[128]; RecCanceledEventCode: Code[128]; WorkflowStepArgument: Record "Workflow Step Argument"; ShowConfirmationMessage: Boolean)
+    var
+        SentForApprovalEventID: Integer;
+        CreateApprovalRequestResponseID: Integer;
+        SendApprovalRequestResponseID: Integer;
+        OnAllRequestsApprovedEventID: Integer;
+        OnRequestApprovedEventID: Integer;
+        SendApprovalRequestResponseID2: Integer;
+        OnRequestRejectedEventID: Integer;
+        RejectAllApprovalsResponseID: Integer;
+        OnRequestCanceledEventID: Integer;
+        CancelAllApprovalsResponseID: Integer;
+        OnRequestDelegatedEventID: Integer;
+        SentApprovalRequestResponseID3: Integer;
+        ShowMessageResponseID: Integer;
+        RestrictUsageResponseID: Integer;
+    begin
+        SentForApprovalEventID := InsertEntryPointEventStep(Workflow, RecSendForApprovalEventCode);
+        InsertEventArgument(SentForApprovalEventID, ConditionString);
+
+        RestrictUsageResponseID := InsertResponseStep(Workflow, WorkflowResponseHandling.RestrictRecordUsageCode(),
+            SentForApprovalEventID);
+        CreateApprovalRequestResponseID := InsertResponseStep(Workflow, RecCreateApprovalRequestsCode,
+            RestrictUsageResponseID);
+        InsertApprovalArgument(CreateApprovalRequestResponseID,
+          WorkflowStepArgument."Approver Type", WorkflowStepArgument."Approver Limit Type",
+          WorkflowStepArgument."Workflow User Group Code", WorkflowStepArgument."Approver User ID",
+          WorkflowStepArgument."Due Date Formula", ShowConfirmationMessage);
+        SendApprovalRequestResponseID := InsertResponseStep(Workflow, RecSendApprovalRequestForApprovalCode,
+            CreateApprovalRequestResponseID);
+        InsertNotificationArgument(SendApprovalRequestResponseID, false, '', 0, '');
+
+        OnAllRequestsApprovedEventID := InsertEventStep(Workflow, WorkflowEventHandling.RunWorkflowOnApproveApprovalRequestCode(),
+            SendApprovalRequestResponseID);
+        InsertEventArgument(OnAllRequestsApprovedEventID, BuildNoPendingApprovalsConditions());
+        InsertResponseStep(Workflow, WorkflowResponseHandling.AllowRecordUsageCode(), OnAllRequestsApprovedEventID);
+
+        OnRequestApprovedEventID := InsertEventStep(Workflow, WorkflowEventHandling.RunWorkflowOnApproveApprovalRequestCode(),
+            SendApprovalRequestResponseID);
+        InsertEventArgument(OnRequestApprovedEventID, BuildPendingApprovalsConditions());
+        SendApprovalRequestResponseID2 := InsertResponseStep(Workflow, WorkflowResponseHandling.SendApprovalRequestForApprovalCode(),
+            OnRequestApprovedEventID);
+
+        SetNextStep(Workflow, SendApprovalRequestResponseID2, SendApprovalRequestResponseID);
+
+        OnRequestRejectedEventID := InsertEventStep(Workflow, WorkflowEventHandling.RunWorkflowOnRejectApprovalRequestCode(),
+            SendApprovalRequestResponseID);
+        RejectAllApprovalsResponseID := InsertResponseStep(Workflow, WorkflowResponseHandling.RejectAllApprovalRequestsCode(),
+            OnRequestRejectedEventID);
+        InsertNotificationArgument(RejectAllApprovalsResponseID, true, '', WorkflowStepArgument."Link Target Page", '');
+
+        OnRequestCanceledEventID := InsertEventStep(Workflow, RecCanceledEventCode, SendApprovalRequestResponseID);
+        CancelAllApprovalsResponseID := InsertResponseStep(Workflow, WorkflowResponseHandling.CancelAllApprovalRequestsCode(),
+            OnRequestCanceledEventID);
+        InsertNotificationArgument(CancelAllApprovalsResponseID, false, '', WorkflowStepArgument."Link Target Page", '');
+        ShowMessageResponseID := InsertResponseStep(Workflow, WorkflowResponseHandling.ShowMessageCode(), CancelAllApprovalsResponseID);
+        InsertMessageArgument(ShowMessageResponseID, ApprovalRequestCanceledMsg);
+
+        OnRequestDelegatedEventID := InsertEventStep(Workflow, WorkflowEventHandling.RunWorkflowOnDelegateApprovalRequestCode(),
+            SendApprovalRequestResponseID);
+        SentApprovalRequestResponseID3 := InsertResponseStep(Workflow, WorkflowResponseHandling.SendApprovalRequestForApprovalCode(),
+            OnRequestDelegatedEventID);
+
+        SetNextStep(Workflow, SentApprovalRequestResponseID3, SendApprovalRequestResponseID);
+    end;
+
+    procedure InsertFAJnlBatchApprovalWorkflowSteps(Workflow: Record Workflow; ConditionString: Text; RecSendForApprovalEventCode: Code[128]; RecCreateApprovalRequestsCode: Code[128]; RecSendApprovalRequestForApprovalCode: Code[128]; RecCanceledEventCode: Code[128]; WorkflowStepArgument: Record "Workflow Step Argument"; ShowConfirmationMessage: Boolean)
     var
         SentForApprovalEventID: Integer;
         CreateApprovalRequestResponseID: Integer;
@@ -2600,6 +2715,18 @@ codeunit 1502 "Workflow Setup"
         exit(StrSubstNo(RequisitionWkshTypeCondnTxt, Encode(RequisitionWkshName.GetView(false))));
     end;
 
+    local procedure BuildFAJournalBatchTypeConditions(): Text
+    var
+        FAJournalBatch: Record "FA Journal Batch";
+    begin
+        exit(BuildFAJournalBatchTypeConditionsFromRec(FAJournalBatch));
+    end;
+
+    procedure BuildFAJournalBatchTypeConditionsFromRec(var FAJournalBatch: Record "FA Journal Batch"): Text
+    begin
+        exit(StrSubstNo(FAJournalBatchTypeCondnTxt, Encode(FAJournalBatch.GetView(false))));
+    end;
+
     local procedure InsertJobQueueData()
     var
         JobQueueEntry: Record "Job Queue Entry";
@@ -2660,4 +2787,3 @@ codeunit 1502 "Workflow Setup"
     begin
     end;
 }
-

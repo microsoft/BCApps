@@ -12,6 +12,7 @@ report 5802 "Inventory Valuation - WIP"
 {
     ApplicationArea = Manufacturing;
     Caption = 'Production Order - WIP';
+    ToolTip = 'View inventory valuation for selected production orders in your WIP inventory. The report also shows information about the value of consumption, capacity usage and output in WIP. The printed report only shows invoiced amounts, that is, the cost of entries that have been posted as invoiced.';
     UsageCategory = ReportsAndAnalysis;
     DefaultRenderingLayout = Excel;
 
@@ -102,6 +103,12 @@ report 5802 "Inventory Valuation - WIP"
                 ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
                 ObsoleteTag = '28.0';
             }
+            column(ExpensedWIPCaption; ExpensedWIPCaptionLbl)
+            {
+                ObsoleteState = Pending;
+                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
+                ObsoleteTag = '28.0';
+            }
             column(ValueOfMatConsumpCaption; ValueOfMatConsumpCaptionLbl)
             {
                 ObsoleteState = Pending;
@@ -177,9 +184,14 @@ report 5802 "Inventory Valuation - WIP"
                 column(LastWIP; TotalLastWIP)
                 {
                 }
+                column(ExpensedWIP; TotalExpensedWIP)
+                {
+                    AutoFormatType = 1;
+                }
                 trigger OnAfterGetRecord()
                 var
                     IsHandled: Boolean;
+                    FinishedDate: Date;
                 begin
                     CountRecord := CountRecord + 1;
                     LastOutput := 0;
@@ -229,7 +241,9 @@ report 5802 "Inventory Valuation - WIP"
                                 ValueOfWIP := ValueOfExpOutput1 + ValueOfInvOutput1;
                             end;
 
-                            if ("Entry Type" = "Entry Type"::Revaluation) and ("Cost Amount (Actual)" <> 0) then
+                            if ("Entry Type" = "Entry Type"::Revaluation) and ("Cost Amount (Actual)" <> 0) and
+                                not IsWIPConsumptionRevaluation("Value Entry")
+                            then
                                 ValueOfWIP := 0;
                         end else
                             case "Item Ledger Entry Type" of
@@ -269,6 +283,13 @@ report 5802 "Inventory Valuation - WIP"
                         NcValueOfRevalCostPstd := ValueOfRevalCostPstd;
                         NcValueOfCostPstdToGL := NcValueOfCostPstdToGL + ValueOfCostPstdToGL;
                         ValueOfCostPstdToGL := 0;
+
+                        if ValueEntryIsForNoOutputFinishedLine("Value Entry") then begin
+                            OrderExpensedEndingWIP := OrderExpensedEndingWIP + ValueOfWIP + ValueOfMatConsump + ValueOfCap + ValueOfOutput;
+                            OrderExpensedOpeningWIP := OrderExpensedOpeningWIP + ValueOfWIP;
+                            OrderExpensedConsump := OrderExpensedConsump + ValueOfMatConsump;
+                            OrderExpensedCap := OrderExpensedCap + ValueOfCap;
+                        end;
 
                         if CountRecord = LengthRecord then begin
                             ValueEntryOnPostDataItem();
@@ -315,7 +336,29 @@ report 5802 "Inventory Valuation - WIP"
                     AtLastDateSum += AtLastDate;
                     ValueEntryCostPostedToGLSum += ValueOfCostPstdToGL;
 
-                    if (CountRecord <> LengthRecord) or (SkipZeroLines and ((TotalAtLastDate = 0) and (TotalValueOfCostPstdToGL = 0))) then
+                    if (CountRecord = LengthRecord) and OrderHasNoOutputFinishedLine("Production Order") then begin
+                        FinishedDate := "Production Order"."Finished Date";
+                        if (EndDate = 0D) or (FinishedDate <= EndDate) then begin
+                            if FinishedDate >= StartDate then begin
+                                TotalExpensedWIP := TotalExpensedWIP + OrderExpensedEndingWIP;
+                                ExpensedWIPSum := ExpensedWIPSum + OrderExpensedEndingWIP;
+
+                                ValueOfMatConsumptionSum := ValueOfMatConsumptionSum - OrderExpensedConsump;
+                                TotalValueOfMatConsump := TotalValueOfMatConsump - OrderExpensedConsump;
+
+                                ValueOfCapSum := ValueOfCapSum - OrderExpensedCap;
+                                TotalValueOfCap := TotalValueOfCap - OrderExpensedCap;
+                            end else begin
+                                LastWipSum := LastWipSum - OrderExpensedOpeningWIP;
+                                TotalLastWIP := TotalLastWIP - OrderExpensedOpeningWIP;
+                            end;
+
+                            AtLastDateSum := AtLastDateSum - OrderExpensedEndingWIP;
+                            TotalAtLastDate := TotalAtLastDate - OrderExpensedEndingWIP;
+                        end;
+                    end;
+
+                    if (CountRecord <> LengthRecord) or (SkipZeroLines and ((TotalAtLastDate = 0) and (TotalExpensedWIP = 0) and (TotalValueOfCostPstdToGL = 0))) then
                         CurrReport.Skip();
                 end;
 
@@ -334,6 +377,11 @@ report 5802 "Inventory Valuation - WIP"
                     TotalLastOutput := 0;
                     TotalAtLastDate := 0;
                     TotalLastWIP := 0;
+                    TotalExpensedWIP := 0;
+                    OrderExpensedEndingWIP := 0;
+                    OrderExpensedOpeningWIP := 0;
+                    OrderExpensedConsump := 0;
+                    OrderExpensedCap := 0;
 
                     SetRange("Order Type", "Order Type"::Production);
                     SetRange("Order No.", "Production Order"."No.");
@@ -375,6 +423,9 @@ report 5802 "Inventory Valuation - WIP"
             {
             }
             column(AtLastDateSum; AtLastDateSum)
+            {
+            }
+            column(ExpensedWIPSum; ExpensedWIPSum)
             {
             }
             column(ValueEntryCostPostedToGLSum; ValueEntryCostPostedToGLSum)
@@ -507,6 +558,7 @@ report 5802 "Inventory Valuation - WIP"
         OutputLbl = 'Output';
         AsOfEndDateLbl = 'As of End Date';
         CostPostedToGLLbl = 'Cost Posted to G/L';
+        ExpensedWIPLbl = 'Expensed WIP';
         // About the report labels
         AboutTheReportLbl = 'About the report', MaxLength = 31, Comment = 'Excel worksheet name.';
         EnvironmentLbl = 'Environment';
@@ -566,6 +618,11 @@ report 5802 "Inventory Valuation - WIP"
         TotalLastOutput: Decimal;
         TotalAtLastDate: Decimal;
         TotalLastWIP: Decimal;
+        TotalExpensedWIP: Decimal;
+        OrderExpensedEndingWIP: Decimal;
+        OrderExpensedOpeningWIP: Decimal;
+        OrderExpensedConsump: Decimal;
+        OrderExpensedCap: Decimal;
         SkipZeroLines: Boolean;
         ReportHasData: Boolean;
         StartDateHeading: Text;
@@ -576,6 +633,7 @@ report 5802 "Inventory Valuation - WIP"
         ValueOfCapCaptionLbl: Label 'Capacity ';
         ValueOfOutputCaptionLbl: Label 'Output ';
         ValueEntryCostPostedtoGLCaptionLbl: Label 'Cost Posted to G/L';
+        ExpensedWIPCaptionLbl: Label 'Expensed WIP';
         ValueOfMatConsumpCaptionLbl: Label 'Consumption ';
         ProductionOrderNoCaptionLbl: Label 'No.';
         ProdOrderStatusCaptionLbl: Label 'Status';
@@ -590,6 +648,7 @@ report 5802 "Inventory Valuation - WIP"
         ValueOfCapSum: Decimal;
         ValueOfOutputSum: Decimal;
         AtLastDateSum: Decimal;
+        ExpensedWIPSum: Decimal;
         ValueEntryCostPostedToGLSum: Decimal;
 
 
@@ -621,6 +680,14 @@ report 5802 "Inventory Valuation - WIP"
         exit(true);
     end;
 
+    local procedure IsWIPConsumptionRevaluation(ValueEntry: Record "Value Entry"): Boolean
+    begin
+        exit(
+            (ValueEntry."Entry Type" = ValueEntry."Entry Type"::Revaluation) and
+            (ValueEntry."Item Ledger Entry Type" = ValueEntry."Item Ledger Entry Type"::Consumption) and
+            (ValueEntry."Item Ledger Entry Quantity" <= 0));
+    end;
+
     local procedure FinishedProdOrderIsCompletelyInvoiced(): Boolean
     begin
         if "Production Order".Status <> "Production Order".Status::Finished then
@@ -630,6 +697,31 @@ report 5802 "Inventory Valuation - WIP"
             exit(false);
 
         exit(not ValueEntryExist("Production Order", StartDate, 99991231D));
+    end;
+
+    local procedure OrderHasNoOutputFinishedLine(var ProductionOrder: Record "Production Order"): Boolean
+    var
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        if ProductionOrder.Status <> ProductionOrder.Status::Finished then
+            exit(false);
+
+        ProdOrderLine.SetLoadFields("Finished Qty. (Base)");
+        ProdOrderLine.SetRange(Status, ProdOrderLine.Status::Finished);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.SetRange("Finished Qty. (Base)", 0);
+        exit(not ProdOrderLine.IsEmpty());
+    end;
+
+    local procedure ValueEntryIsForNoOutputFinishedLine(ValueEntry: Record "Value Entry"): Boolean
+    var
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        ProdOrderLine.SetLoadFields("Finished Qty. (Base)");
+        if not ProdOrderLine.Get(ProdOrderLine.Status::Finished, ValueEntry."Order No.", ValueEntry."Order Line No.") then
+            exit(false);
+
+        exit(ProdOrderLine."Finished Qty. (Base)" = 0);
     end;
 
     procedure InitializeRequest(NewStartDate: Date; NewEndDate: Date)

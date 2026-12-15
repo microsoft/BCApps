@@ -394,7 +394,6 @@ page 99000813 "Planned Production Order"
                 Caption = 'Subcontractor - Dispatch List';
                 Image = "Report";
                 RunObject = Report "Subcontractor - Dispatch List";
-                ToolTip = 'View the list of material to be sent to manufacturing subcontractors.';
             }
         }
         area(Promoted)
@@ -447,6 +446,11 @@ page 99000813 "Planned Production Order"
     begin
         if Rec."Variant Code" = '' then
             VariantCodeMandatory := Item.IsVariantMandatory(Rec."Source Type" = Rec."Source Type"::Item, Rec."Source No.");
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Rec.SetDefaultLocation();
     end;
 
     var

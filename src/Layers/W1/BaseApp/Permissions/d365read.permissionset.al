@@ -340,7 +340,11 @@ permissionset 1044 "D365 READ"
                   tabledata "Analysis View Filter" = R,
                   tabledata "API Data Upgrade" = R,
                   tabledata "API Entities Setup" = R,
+#if not CLEAN30
+#pragma warning disable AL0432
                   tabledata "API Extension Upload" = r,
+#pragma warning restore AL0432
+#endif
                   tabledata "Application Area Buffer" = R,
                   tabledata "Application Area Setup" = R,
                   tabledata "Applied Payment Entry" = R,
@@ -719,9 +723,7 @@ permissionset 1044 "D365 READ"
                   tabledata "Exchange Folder" = R,
                   tabledata "Exchange Object" = R,
                   tabledata "Exchange Service Setup" = R,
-#if not CLEAN28
                   tabledata "Exchange Sync" = R,
-#endif
                   tabledata "Exp. Invt. Order Tracking" = R,
                   tabledata "Experience Tier Buffer" = R,
                   tabledata "Experience Tier Setup" = R,
@@ -779,6 +781,7 @@ permissionset 1044 "D365 READ"
                   tabledata "G/L Entry - VAT Entry Link" = R,
                   tabledata "G/L Entry" = R,
                   tabledata "G/L Register" = R,
+                  tabledata "G/L Transaction" = R,
                   tabledata "Gen. Business Posting Group" = R,
                   tabledata "Gen. Jnl. Allocation" = R,
                   tabledata "Gen. Jnl. Dim. Filter" = R,
@@ -1335,6 +1338,9 @@ permissionset 1044 "D365 READ"
                   tabledata "Source Code" = R,
                   tabledata "Source Code Setup" = R,
                   tabledata "Special Equipment" = R,
+                  tabledata Microsoft.Finance.SpendRequest."Spend Request" = R,
+                  tabledata Microsoft.Finance.SpendRequest."Spend Request Detail" = R,
+                  tabledata Microsoft.Finance.SpendRequest."Spend Request To G/L Link" = R,
                   tabledata "Standard Address" = R,
                   tabledata "Standard Customer Sales Code" = R,
                   tabledata "Standard General Journal" = R,
