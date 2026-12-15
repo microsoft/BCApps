@@ -735,7 +735,7 @@ codeunit 7701 "ADCS Communication"
         DecreaseStack(DOMxmlin, PreviousCode);
         MiniformHeader2.Get(PreviousCode);
         MiniformHeader2.SaveXMLin(DOMxmlin);
-        CODEUNIT.Run(MiniformHeader2."Handling Codeunit", MiniformHeader2);
+        Codeunit.Run(MiniformHeader2."Handling Codeunit", MiniformHeader2);
     end;
 
     [Scope('OnPrem')]
