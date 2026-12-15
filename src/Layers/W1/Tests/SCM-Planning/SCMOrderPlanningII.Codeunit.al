@@ -1712,6 +1712,63 @@ codeunit 137087 "SCM Order Planning - II"
         VerifyPlanningHeaderAndDetail(RequisitionLine."Journal Batch Name", SalesHeader."No.", 100, 2147483647);
     end;
 
+    [Test]
+    procedure OrderPlanningReopensPersistedPlanAfterCalculationError()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        OrderPlanning: TestPage "Order Planning";
+        BatchName: Code[10];
+    begin
+        Initialize();
+        LibraryInventory.CreateItem(Item);
+        LibrarySales.CreateSalesDocumentWithItem(
+          SalesHeader, SalesLine, SalesHeader."Document Type"::Order, '', Item."No.", 1, '', WorkDate());
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        BatchName := RequisitionLine."Journal Batch Name";
+
+        OrderPlanning.OpenEdit();
+        OrderPlanning."Demand Order No.".AssertEquals(SalesHeader."No.");
+        HeaderLineNo := 2147480000;
+        BindSubscription(this);
+        asserterror OrderPlanning.CalculatePlan.Invoke();
+        Assert.ExpectedError(PlanningLineNoErr);
+        UnbindSubscription(this);
+        OrderPlanning.Close();
+
+        // The page clears its temporary buffer before calculating. Check storage and reopening separately.
+        VerifyPlanningHeaderAndDetail(BatchName, SalesHeader."No.", 10000, 20000);
+        OrderPlanning.OpenEdit();
+        OrderPlanning."Demand Order No.".AssertEquals(SalesHeader."No.");
+        OrderPlanning.Close();
+    end;
+
+    [Test]
+    procedure OrderPlanningChecksBatchNamesWithoutReadingAllLegacyLines()
+    var
+        RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+        BatchIndex: Integer;
+        LineIndex: Integer;
+        RowsBefore: BigInteger;
+        StatementsBefore: BigInteger;
+    begin
+        Initialize();
+        for BatchIndex := 0 to 100 do
+            for LineIndex := 1 to 10 do
+                InsertPlanningLine('', Format(BatchIndex, 0, 9), 'OTHER USER', 10000 * LineIndex, 0);
+
+        RowsBefore := SessionInformation.SqlRowsRead();
+        StatementsBefore := SessionInformation.SqlStatementsExecuted();
+        BatchName := RequisitionLine.GetJnlBatchNameForOrderPlanning();
+        Assert.IsTrue(SessionInformation.SqlRowsRead() - RowsBefore < 150, 'Do not read every line in occupied batches.');
+        Assert.IsTrue(SessionInformation.SqlStatementsExecuted() - StatementsBefore < 150, 'Avoid repeated scans per line.');
+        VerifyUnoccupiedPlanningBatch(BatchName);
+    end;
+
     local procedure VerifyFreePlanningBatch(LastBatch: Code[10]; OccupiedBatch: Code[10])
     var
         RequisitionLine: Record "Requisition Line";
