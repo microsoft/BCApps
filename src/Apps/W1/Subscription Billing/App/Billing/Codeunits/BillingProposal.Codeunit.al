@@ -617,6 +617,19 @@ codeunit 8062 "Billing Proposal"
         end;
     end;
 
+    internal procedure CalculateBillingToDateIncludingOpenUsageData(SubscriptionLine: Record "Subscription Line"): Date
+    var
+        BillingPeriodStart: Date;
+        BillingPeriodEnd: Date;
+    begin
+        if SubscriptionLine."Usage Based Billing" then begin
+            CalculateBillingPeriod(SubscriptionLine, 0D, 0D, BillingPeriodStart, BillingPeriodEnd);
+            if BillingPeriodEnd <> 0D then
+                exit(BillingPeriodEnd);
+        end;
+        exit(CalculateNextBillingToDateForServiceCommitment(SubscriptionLine, SubscriptionLine."Next Billing Date"));
+    end;
+
     procedure CalculateNextBillingToDateForServiceCommitment(ServiceCommitment: Record "Subscription Line"; BillingFromDate: Date) NextBillingToDate: Date
     var
         CustomerContract: Record "Customer Subscription Contract";
@@ -838,16 +851,6 @@ codeunit 8062 "Billing Proposal"
         DummyPurchaseLine: Record "Purchase Line";
     begin
         CreateBillingProposalForPurchaseLine(ServicePartner, TempServiceCommitment, BillingDate, BillingToDate, DummyPurchaseLine);
-    end;
-
-    internal procedure CreateBillingProposalForVendorContractLines(var TempServiceCommitment: Record "Subscription Line" temporary; BillingToDate: Date)
-    begin
-        // Usage based Subscription Lines are billed for every open usage data period, as when the vendor invoice is created from the usage data
-        TempServiceCommitment.SetRange("Usage Based Billing", true);
-        CreateBillingProposalForPurchaseHeader("Service Partner"::Vendor, TempServiceCommitment, BillingToDate, 0D);
-        TempServiceCommitment.SetRange("Usage Based Billing", false);
-        CreateBillingProposalForPurchaseHeader("Service Partner"::Vendor, TempServiceCommitment, BillingToDate, BillingToDate);
-        TempServiceCommitment.SetRange("Usage Based Billing");
     end;
 
     procedure CreateBillingProposalForPurchaseLine(ServicePartner: Enum "Service Partner"; var TempServiceCommitment: Record "Subscription Line" temporary; BillingDate: Date; BillingToDate: Date; var PurchaseLine: Record "Purchase Line")

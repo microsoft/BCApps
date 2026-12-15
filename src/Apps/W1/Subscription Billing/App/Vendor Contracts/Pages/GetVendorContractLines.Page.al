@@ -103,6 +103,7 @@ page 8095 "Get Vendor Contract Lines"
                         Rec.Selected := true;
                         Evaluate(Rec."Billing Base Period", '<' + Format(BillingToDate - Rec."Next Billing Date" + 1) + 'D>');
                         Rec."Billing Rhythm" := Rec."Billing Base Period";
+                        EnteredBillingToDates.Set(Rec."Entry No.", BillingToDate);
                     end;
                 }
                 field("Vendor Invoice Amount"; VendorInvoiceAmount)
@@ -198,6 +199,7 @@ page 8095 "Get Vendor Contract Lines"
     begin
         Rec.Reset();
         Rec.DeleteAll(false);
+        Clear(EnteredBillingToDates);
         LastContractNo := '';
 
         ServiceCommitment.SetRange(Partner, Enum::"Service Partner"::Vendor);
@@ -291,10 +293,45 @@ page 8095 "Get Vendor Contract Lines"
                 BillingProposal.CreateBillingProposalForPurchaseLine("Service Partner"::Vendor, Rec, BillingToDate, BillingToDate, PurchaseLine);
             RunningMode::"Create Purch. Line from Contract Line":
                 begin
-                    BillingProposal.CreateBillingProposalForVendorContractLines(Rec, BillingToDate);
+                    CreateBillingProposalForSelectedLines();
                     BillingProposal.CreatePurchaseLines(PurchaseHeader);
                 end;
         end;
+    end;
+
+    local procedure CreateBillingProposalForSelectedLines()
+    var
+        SelectedEntryNos: List of [Integer];
+        SelectedEntryNo: Integer;
+        LineBillingToDate: Date;
+    begin
+        if Rec.FindSet() then
+            repeat
+                SelectedEntryNos.Add(Rec."Entry No.");
+            until Rec.Next() = 0;
+
+        foreach SelectedEntryNo in SelectedEntryNos do begin
+            Rec.Get(SelectedEntryNo);
+            LineBillingToDate := GetBillingToDate();
+            Rec.SetRange("Entry No.", SelectedEntryNo);
+            // Without an entered Billing to Date, a usage based Subscription Line is billed for every open usage data period, as when the vendor invoice is created from the usage data
+            if Rec."Usage Based Billing" and not EnteredBillingToDates.ContainsKey(SelectedEntryNo) then
+                BillingProposal.CreateBillingProposalForPurchaseHeader("Service Partner"::Vendor, Rec, LineBillingToDate, 0D)
+            else
+                BillingProposal.CreateBillingProposalForPurchaseHeader("Service Partner"::Vendor, Rec, LineBillingToDate, LineBillingToDate);
+        end;
+        Rec.SetRange("Entry No.");
+    end;
+
+    local procedure GetBillingToDate(): Date
+    begin
+        if EnteredBillingToDates.ContainsKey(Rec."Entry No.") then
+            exit(EnteredBillingToDates.Get(Rec."Entry No."));
+        if (Rec."Next Billing Date" = 0D) or (Rec.Indent <> 1) then
+            exit(0D);
+        if RunningMode = RunningMode::"Create Purch. Line from Contract Line" then
+            exit(BillingProposal.CalculateBillingToDateIncludingOpenUsageData(Rec));
+        exit(BillingProposal.CalculateNextBillingToDateForServiceCommitment(Rec, Rec."Next Billing Date"));
     end;
 
     local procedure SetLineStyleExpr()
@@ -307,11 +344,10 @@ page 8095 "Get Vendor Contract Lines"
 
     local procedure SetDefaultValues()
     begin
+        if (not Rec.Selected) or (RunningMode = RunningMode::"Create Purch. Line from Contract Line") then
+            BillingToDate := GetBillingToDate();
         if Rec.Selected then
             exit;
-        BillingToDate := 0D;
-        if (Rec."Next Billing Date" <> 0D) and IsContractLine then
-            BillingToDate := BillingProposal.CalculateNextBillingToDateForServiceCommitment(Rec, Rec."Next Billing Date");
         if VendorInvoiceAmountEditable then
             VendorInvoiceAmount := Rec.Amount
     end;
@@ -330,6 +366,7 @@ page 8095 "Get Vendor Contract Lines"
     var
         SourceServiceCommitment: Record "Subscription Line";
     begin
+        if EnteredBillingToDates.Remove(Rec."Entry No.") then;
         SourceServiceCommitment.Get(Rec."Entry No.");
         Rec := SourceServiceCommitment;
         Rec.Indent := 1;
@@ -377,6 +414,7 @@ page 8095 "Get Vendor Contract Lines"
         VendorContract: Record "Vendor Subscription Contract";
         BillingProposal: Codeunit "Billing Proposal";
         NextEntryNo: Integer;
+        EnteredBillingToDates: Dictionary of [Integer, Date];
         BillingToDate: Date;
         VendorInvoiceAmount: Decimal;
         IsContractLine: Boolean;
