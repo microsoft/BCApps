@@ -5,7 +5,7 @@
 
 namespace System.AI.Troubleshooting;
 
-codeunit 7777 "Troubleshooting Formatter"
+codeunit 7790 "Troubleshooting Formatter"
 {
     Access = Internal;
     InherentEntitlements = X;
