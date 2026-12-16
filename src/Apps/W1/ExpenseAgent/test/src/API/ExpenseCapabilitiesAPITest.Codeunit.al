@@ -42,6 +42,9 @@ codeunit 148318 "Expense Capabilities API Test"
         Assert.IsTrue(
             ResponseContainsCapabilityState(ResponseText, ActivityLogCapabilityNameTok, true),
             'Response must contain an enabled activityLog capability row.');
+        Assert.IsTrue(
+            ResponseContainsCapabilityState(ResponseText, 'itemizationForPolicies', true),
+            'Response must contain an enabled itemizationForPolicies capability row.');
     end;
 
     [Test]
