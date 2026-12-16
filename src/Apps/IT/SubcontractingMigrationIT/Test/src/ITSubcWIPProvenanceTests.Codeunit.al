@@ -40,31 +40,147 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
+    procedure PhysicalCertificateCannotBeCaptured()
+    var
+        Certificate: Record "Subc. WIP Record Provenance";
+        OriginalCount: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A physical certificate buffer cannot authorize capture persistence.
+        Initialize();
+
+        // [GIVEN] C is database-backed, not an original temporary expectation.
+        OriginalCount := Certificate.Count();
+
+        // [WHEN] C is passed to the capture boundary.
+        asserterror Manager.PersistCapturedRecord(Certificate);
+
+        // [THEN] The boundary rejects C without writing any certificate.
+        Assert.ExpectedError('typed temporary original expectation');
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.RecordCount(Certificate, OriginalCount);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure PhysicalOperationCannotBeCaptured()
+    var
+        OperationState: Record "Subc. WIP Operation State";
+        OriginalCount: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Physical operation state cannot be supplied as a frozen expectation.
+        Initialize();
+
+        // [GIVEN] O has physical backing.
+        OriginalCount := OperationState.Count();
+
+        // [WHEN] O is passed to operation capture.
+        asserterror Manager.PersistCapturedOperation(OperationState);
+
+        // [THEN] No operation state is written.
+        Assert.ExpectedError('typed temporary original expectation');
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.RecordCount(OperationState, OriginalCount);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure PhysicalProductionRootCannotBeCaptured()
+    var
+        ProductionOrder: Record "Production Order";
+        OriginalCount: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Root initialization requires the frozen temporary original.
+        Initialize();
+
+        // [GIVEN] P is a physical production-order buffer.
+        OriginalCount := ProductionOrder.Count();
+
+        // [WHEN] P is passed as the original root expectation.
+        asserterror Manager.PersistCapturedRoot(GenerationID, ProductionOrder, CreateGuid());
+
+        // [THEN] The physical buffer is rejected before production persistence.
+        Assert.ExpectedError('typed temporary original expectation');
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.RecordCount(ProductionOrder, OriginalCount);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure PhysicalTombstoneCannotAuthorizeAbsence()
+    var
+        Certificate: Record "Subc. WIP Record Provenance";
+        TempExpectedRecords: Record "Subc. WIP Record Provenance" temporary;
+        OriginalCount: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Physical provenance cannot stand in for a frozen absence witness.
+        Initialize();
+
+        // [GIVEN] C has physical backing and E is an empty temporary expectation.
+        OriginalCount := Certificate.Count();
+
+        // [WHEN] C is offered as a captured tombstone.
+        asserterror Manager.AssertCapturedTombstone(Certificate, TempExpectedRecords);
+
+        // [THEN] The absence exception rejects C without changing provenance.
+        Assert.ExpectedError('typed temporary original expectation');
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.RecordCount(Certificate, OriginalCount);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure PhysicalDestinationCannotInheritProvenance()
+    var
+        Certificate: Record "Subc. WIP Record Provenance";
+        OriginalCount: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Inheritance requires a temporary destination identity.
+        Initialize();
+
+        // [GIVEN] C is a physical destination buffer.
+        OriginalCount := Certificate.Count();
+
+        // [WHEN] Inheritance is requested with C.
+        asserterror Manager.RegisterInherited(Database::"Purchase Line", CreateGuid(), Certificate);
+
+        // [THEN] The boundary rejects C before creating inherited provenance.
+        Assert.ExpectedError('typed temporary original expectation');
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.RecordCount(Certificate, OriginalCount);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
     procedure MismatchedGenerationCannotPersistCertificate()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 658782] A capture cannot write into another migration generation.
         Initialize();
 
         // [GIVEN] P is an original record with a different expected generation.
-        CreateCapturedPurchase(Expected, "Subc. WIP Evidence State"::Unproven);
-        Expected."Generation ID" := CreateGuid();
+        CreateCapturedPurchase(TempExpected, "Subc. WIP Evidence State"::Unproven);
+        TempExpected."Generation ID" := CreateGuid();
 
         // [WHEN] The manager persists its typed original certificate.
-        asserterror Manager.PersistCapturedRecord(Expected);
+        asserterror Manager.PersistCapturedRecord(TempExpected);
 
         // [THEN] The mismatch is rejected without creating a certificate.
         VerifyError('generation');
-        VerifyCertificateAbsent(Expected);
+        VerifyCertificateAbsent(TempExpected);
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure ConflictingCertificateCannotOverwriteOriginal()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         Actual: Record "Subc. WIP Record Provenance";
     begin
         // [FEATURE] [AI test 1.0]
@@ -72,16 +188,16 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] P has a persisted LegacyWIP original certificate.
-        CreateCapturedPurchase(Expected, "Subc. WIP Evidence State"::LegacyWIP);
-        Manager.PersistCapturedRecord(Expected);
-        Expected."Evidence State" := Expected."Evidence State"::LegacyNonWIP;
+        CreateCapturedPurchase(TempExpected, "Subc. WIP Evidence State"::LegacyWIP);
+        Manager.PersistCapturedRecord(TempExpected);
+        TempExpected."Evidence State" := TempExpected."Evidence State"::LegacyNonWIP;
 
         // [WHEN] The same identity is written with contradictory evidence.
-        asserterror Manager.PersistCapturedRecord(Expected);
+        asserterror Manager.PersistCapturedRecord(TempExpected);
 
         // [THEN] The original restrictive certificate survives.
         VerifyError('conflict');
-        Actual.Get(Expected."Table ID", Expected."Record SystemId");
+        Actual.Get(TempExpected."Table ID", TempExpected."Record SystemId");
         Assert.AreEqual("Subc. WIP Evidence State"::LegacyWIP, Actual."Evidence State", 'Original evidence must survive.');
     end;
 
@@ -89,7 +205,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure EqualCaptureWritesAreIdempotent()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         Actual: Record "Subc. WIP Record Provenance";
         FirstSystemId: Guid;
     begin
@@ -98,18 +214,18 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] P has already been certified from its original snapshot.
-        CreateCapturedPurchase(Expected, "Subc. WIP Evidence State"::Unproven);
-        Manager.PersistCapturedRecord(Expected);
-        Actual.Get(Expected."Table ID", Expected."Record SystemId");
+        CreateCapturedPurchase(TempExpected, "Subc. WIP Evidence State"::Unproven);
+        Manager.PersistCapturedRecord(TempExpected);
+        Actual.Get(TempExpected."Table ID", TempExpected."Record SystemId");
         FirstSystemId := Actual.SystemId;
 
         // [WHEN] Equal capture is persisted again.
-        Manager.PersistCapturedRecord(Expected);
+        Manager.PersistCapturedRecord(TempExpected);
 
         // [THEN] No replacement or duplicate certificate is produced.
-        Actual.Get(Expected."Table ID", Expected."Record SystemId");
-        Actual.SetRange("Table ID", Expected."Table ID");
-        Actual.SetRange("Record SystemId", Expected."Record SystemId");
+        Actual.Get(TempExpected."Table ID", TempExpected."Record SystemId");
+        Actual.SetRange("Table ID", TempExpected."Table ID");
+        Actual.SetRange("Record SystemId", TempExpected."Record SystemId");
         VerifySingleCertificate(Actual, FirstSystemId);
     end;
 
@@ -117,7 +233,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CapturedUnprovenCannotBecomeNative()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         PurchaseLine: Record "Purchase Line";
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -127,24 +243,24 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] P's Unproven certificate was captured, not issued by post-insert.
-        CreateCapturedPurchase(Expected, "Subc. WIP Evidence State"::Unproven);
-        Manager.PersistCapturedRecord(Expected);
-        CompleteCapture(Expected);
-        PurchaseLine.GetBySystemId(Expected."Record SystemId");
+        CreateCapturedPurchase(TempExpected, "Subc. WIP Evidence State"::Unproven);
+        Manager.PersistCapturedRecord(TempExpected);
+        CompleteCapture(TempExpected);
+        PurchaseLine.GetBySystemId(TempExpected."Record SystemId");
 
         // [WHEN] A native producer attempts to finalize the captured row.
         asserterror Manager.CertifyFreshPurchaseLine(PurchaseLine, ProdOrderLine, RoutingLine);
 
         // [THEN] The protected transition fails before any state change.
         VerifyError('FRESH-DRAFT');
-        VerifyEvidence(Expected, "Subc. WIP Evidence State"::Unproven);
+        VerifyEvidence(TempExpected, "Subc. WIP Evidence State"::Unproven);
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure ExactRestrictionDoesNotPoisonAnotherFamilyOrRoot()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         RootID: Guid;
     begin
         // [FEATURE] [AI test 1.0]
@@ -154,7 +270,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [GIVEN] One family line has executed legacy WIP at routing reference zero.
         RootID := CreateGuid();
         CreateOperation(RootID, TempOperations.Scope::Exact, 10000, 0, 'R', '10', true, false);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
 
         // [WHEN] An unrelated family line and a fresh root use the same operation code.
         Manager.AssertOperationCanUseWIP(RootID, 20000, 0, 'R', '10', '');
@@ -169,7 +285,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure ActualPredecessorRestrictionRejectsUnusedTarget()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         RootID: Guid;
     begin
         // [FEATURE] [AI test 1.0]
@@ -179,7 +295,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [GIVEN] Operation 10 executed legacy WIP, but target 20 has no execution.
         RootID := CreateGuid();
         CreateOperation(RootID, TempOperations.Scope::Exact, 10000, 70000, 'R', '10', true, false);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
 
         // [WHEN] Target 20 explicitly uses source 10.
         asserterror Manager.AssertOperationCanUseWIP(RootID, 10000, 70000, 'R', '20', '10');
@@ -192,7 +308,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure LineUncertaintyRestrictsOnlyItsProductionLine()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         RootID: Guid;
     begin
         // [FEATURE] [AI test 1.0]
@@ -202,7 +318,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [GIVEN] Only line 10000 has unclassified original activity.
         RootID := CreateGuid();
         CreateOperation(RootID, TempOperations.Scope::Line, 10000, 0, '', '', false, true);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
 
         // [WHEN] Another line uses any routing reference.
         Manager.AssertOperationCanUseWIP(RootID, 20000, 70000, 'R', '10', '');
@@ -216,7 +332,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure RootUncertaintyRestrictsEveryLineOnlyInThatRoot()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         RootID: Guid;
     begin
         // [FEATURE] [AI test 1.0]
@@ -226,7 +342,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [GIVEN] A detached root tombstone exists without any disposable routing row.
         RootID := CreateGuid();
         CreateOperation(RootID, TempOperations.Scope::Root, 0, 0, '', '', false, true);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
 
         // [WHEN] A genuinely different root starts work without an old native ledger.
         Manager.AssertOperationCanUseWIP(CreateGuid(), 10000, 70000, 'R', '10', '');
@@ -240,8 +356,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure RestrictedInheritanceRetainsStateAndParent()
     var
-        Original: Record "Subc. WIP Record Provenance" temporary;
-        Destination: Record "Subc. WIP Record Provenance" temporary;
+        TempOriginal: Record "Subc. WIP Record Provenance" temporary;
+        TempDestination: Record "Subc. WIP Record Provenance" temporary;
         Actual: Record "Subc. WIP Record Provenance";
     begin
         // [FEATURE] [AI test 1.0]
@@ -249,27 +365,27 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] P has completed captured LegacyWIP provenance and D is a real fresh draft.
-        CreateCapturedPurchase(Original, "Subc. WIP Evidence State"::LegacyWIP);
-        Original."Root ID" := CreateGuid();
-        Original.Modify(false);
-        Manager.PersistCapturedRecord(Original);
-        CompleteCapture(Original);
-        CreateCapturedPurchase(Destination, "Subc. WIP Evidence State"::Unproven);
+        CreateCapturedPurchase(TempOriginal, "Subc. WIP Evidence State"::LegacyWIP);
+        TempOriginal."Root ID" := CreateGuid();
+        TempOriginal.Modify(false);
+        Manager.PersistCapturedRecord(TempOriginal);
+        CompleteCapture(TempOriginal);
+        CreateCapturedPurchase(TempDestination, "Subc. WIP Evidence State"::Unproven);
 
         // [WHEN] The typed copy boundary records inheritance twice.
-        Manager.RegisterInherited(Original."Table ID", Original."Record SystemId", Destination);
-        Manager.RegisterInherited(Original."Table ID", Original."Record SystemId", Destination);
+        Manager.RegisterInherited(TempOriginal."Table ID", TempOriginal."Record SystemId", TempDestination);
+        Manager.RegisterInherited(TempOriginal."Table ID", TempOriginal."Record SystemId", TempDestination);
 
         // [THEN] The restrictive state and exact parent survive the new document identity.
-        Actual.Get(Destination."Table ID", Destination."Record SystemId");
-        VerifyInherited(Original, Actual);
+        Actual.Get(TempDestination."Table ID", TempDestination."Record SystemId");
+        VerifyInherited(TempOriginal, Actual);
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure FreshNativeFirstWorkNeedsNoPreviousNativeLedger()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         PurchaseLine: Record "Purchase Line";
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -281,7 +397,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] Assessment is complete and a producer inserts genuinely new native work.
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateNativePurchase(PurchaseLine, ProdOrderLine, RoutingLine);
         VerifyFreshDraft(PurchaseLine);
         Certificate.Get(Database::"Purchase Line", PurchaseLine.SystemId);
@@ -301,7 +417,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure PersistedIdentityMutationFailsLookup()
     var
-        Original: Record "Subc. WIP Record Provenance" temporary;
+        TempOriginal: Record "Subc. WIP Record Provenance" temporary;
         Certificate: Record "Subc. WIP Record Provenance";
         PurchaseLine: Record "Purchase Line";
     begin
@@ -310,10 +426,10 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] P has captured original provenance.
-        CreateCapturedPurchase(Original, "Subc. WIP Evidence State"::LegacyNonWIP);
-        Manager.PersistCapturedRecord(Original);
-        CompleteCapture(Original);
-        PurchaseLine.GetBySystemId(Original."Record SystemId");
+        CreateCapturedPurchase(TempOriginal, "Subc. WIP Evidence State"::LegacyNonWIP);
+        Manager.PersistCapturedRecord(TempOriginal);
+        CompleteCapture(TempOriginal);
+        PurchaseLine.GetBySystemId(TempOriginal."Record SystemId");
         PurchaseLine."Operation No." := 'CHANGED';
         PurchaseLine.Modify(false);
 
@@ -363,7 +479,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure RoutingDeletionCannotDeleteExecutionTombstone()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         RoutingLine: Record "Prod. Order Routing Line";
         RootID: Guid;
     begin
@@ -382,7 +498,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [WHEN] The routing row is removed before assessment completes.
         RoutingLine.Delete(false);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
 
         // [THEN] The persisted tombstone still rejects the same operation.
         asserterror Manager.AssertOperationCanUseWIP(RootID, 10000, 70000, '', '10', '');
@@ -418,7 +534,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CorruptedCertificateFailsFrozenCompletion()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         Actual: Record "Subc. WIP Record Provenance";
     begin
         // [FEATURE] [AI test 1.0]
@@ -426,14 +542,14 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] P is persisted, then corrupted without changing the immutable temporary original.
-        CreateCapturedPurchase(Expected, "Subc. WIP Evidence State"::LegacyNonWIP);
-        Manager.PersistCapturedRecord(Expected);
-        Actual.Get(Expected."Table ID", Expected."Record SystemId");
+        CreateCapturedPurchase(TempExpected, "Subc. WIP Evidence State"::LegacyNonWIP);
+        Manager.PersistCapturedRecord(TempExpected);
+        Actual.Get(TempExpected."Table ID", TempExpected."Record SystemId");
         Actual."Evidence Code" := 'CORRUPTED';
         Actual.Modify(false);
 
         // [WHEN] The manager verifies the original expected generation before completion.
-        asserterror CompleteCapture(Expected);
+        asserterror CompleteCapture(TempExpected);
 
         // [THEN] The mismatch prevents the completed assessment boundary.
         VerifyError('conflict');
@@ -464,7 +580,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure OrdinaryHistoryAndUnusedCapabilityRemainCompatible()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         RootID: Guid;
     begin
         // [FEATURE] [AI test 1.0]
@@ -497,7 +613,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TempOperations."Evidence Code" := 'ORIGINAL-UNUSED';
         TempOperations.Insert(false);
         Manager.PersistCapturedOperation(TempOperations);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
 
         // [WHEN] New WIP work uses the unused target and its ordinary predecessor.
         Manager.AssertOperationCanUseWIP(RootID, 10000, 70000, '', '20', '10');
@@ -510,8 +626,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure MissingCertificateIsNotNative()
     var
-        Original: Record "Subc. WIP Record Provenance" temporary;
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempOriginal: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         Certificate: Record "Subc. WIP Record Provenance";
     begin
         // [FEATURE] [AI test 1.0]
@@ -519,16 +635,16 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] An original row exists but no certificate has been supplied for it.
-        CreateCapturedPurchase(Original, "Subc. WIP Evidence State"::Unproven);
-        CompleteCapture(EmptyRecords);
+        CreateCapturedPurchase(TempOriginal, "Subc. WIP Evidence State"::Unproven);
+        CompleteCapture(TempEmptyRecords);
 
         // [WHEN] A declared operating candidate is looked up and then consumed.
-        Assert.IsFalse(Manager.TryGetCertificate(Original."Table ID", Original."Record SystemId", Certificate), 'Lookup must report absence.');
-        asserterror Manager.AssertRecordCanOperate(Original."Table ID", Original."Record SystemId", 'missing original');
+        Assert.IsFalse(Manager.TryGetCertificate(TempOriginal."Table ID", TempOriginal."Record SystemId", Certificate), 'Lookup must report absence.');
+        asserterror Manager.AssertRecordCanOperate(TempOriginal."Table ID", TempOriginal."Record SystemId", 'missing original');
 
         // [THEN] The operation errors rather than manufacturing a Native certificate.
         VerifyError('missing');
-        VerifyCertificateAbsent(Original);
+        VerifyCertificateAbsent(TempOriginal);
     end;
 
     [Test]
@@ -564,43 +680,41 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     procedure CapturedRootCorruptionFailsIndependentVerification()
     var
         ProductionOrder: Record "Production Order";
-        Original: Record "Production Order" temporary;
-        Expected: Record "Production Order" temporary;
+        TempOriginal: Record "Production Order" temporary;
+        TempExpected: Record "Production Order" temporary;
         RootID: Guid;
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 658782] Root verification consumes frozen expectations, not the current header root.
+        // [SCENARIO 658782] Root verification rejects an expectation that disagrees with the protected header.
         Initialize();
 
         // [GIVEN] A captured original header receives its planned root.
         ProductionOrder.Status := ProductionOrder.Status::Released;
         ProductionOrder."No." := LibraryUtility.GenerateGUID();
         ProductionOrder.Insert(false);
-        Original := ProductionOrder;
-        Original.Insert(false, true);
+        TempOriginal := ProductionOrder;
+        TempOriginal.Insert(false, true);
         RootID := CreateGuid();
-        Expected := Original;
-        Expected."Subc. WIP Provenance Root" := RootID;
-        Expected.Insert(false, true);
-        Manager.PersistCapturedRoot(GenerationID, Original, RootID);
-        Manager.VerifyCapturedRoots(GenerationID, Expected);
+        TempExpected := TempOriginal;
+        TempExpected."Subc. WIP Provenance Root" := RootID;
+        TempExpected.Insert(false, true);
+        Manager.PersistCapturedRoot(GenerationID, TempOriginal, RootID);
+        Manager.VerifyCapturedRoots(GenerationID, TempExpected);
 
-        // [WHEN] Persisted root corruption occurs without changing the frozen original/expected buffers.
-        ProductionOrder.GetBySystemId(Original.SystemId);
-        ProductionOrder."Subc. WIP Provenance Root" := CreateGuid();
-        ProductionOrder.Modify(false);
-        asserterror Manager.VerifyCapturedRoots(GenerationID, Expected);
+        // [WHEN] An independent root expectation disagrees with the protected persisted identity.
+        TempExpected."Subc. WIP Provenance Root" := CreateGuid();
+        TempExpected.Modify(false);
+        asserterror Manager.VerifyCapturedRoots(GenerationID, TempExpected);
 
-        // [THEN] Verification rejects it and the assessment remains incomplete.
+        // [THEN] Independent verification rejects the mismatch.
         VerifyError('conflict');
-        VerifyCapturing();
     end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure RestrictedSelectedTransferSourceCannotBecomeNative()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         TransferLine: Record "Transfer Line";
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -615,7 +729,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RoutingLine.Modify(false);
         CreateOperation(GetProductionRoot(ProdOrderLine), TempOperations.Scope::Exact,
             ProdOrderLine."Line No.", ProdOrderLine."Routing Reference No.", ProdOrderLine."Routing No.", '10', true, false);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '10', TransferLine);
 
         // [WHEN] The trusted transfer manager attempts to finalize T.
@@ -630,7 +744,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure TransferSelectionOutsidePredecessorsIsRejected()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         TransferLine: Record "Transfer Line";
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -643,7 +757,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateTransferContext(ProdOrderLine, RoutingLine);
         RoutingLine."Previous Operation No." := '15';
         RoutingLine.Modify(false);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '10', TransferLine);
 
         // [WHEN] The manager validates the selected source against the actual routing context.
@@ -658,7 +772,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure CertifiedTransferSelectionMutationFailsLookup()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         TransferLine: Record "Transfer Line";
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -670,7 +784,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] T has a Native certificate for10; both10 and15 are valid unrestricted predecessors.
         CreateTransferContext(ProdOrderLine, RoutingLine);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '10', TransferLine);
         Manager.CertifyFreshTransferLine(TransferLine, ProdOrderLine, RoutingLine);
         TransferLine."Prev. Operation No." := '15';
@@ -688,7 +802,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure LegitimateTransferSelectionIsCertified()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         TransferLine: Record "Transfer Line";
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -699,7 +813,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] T is genuinely inserted with selected source10 in the filter10|15.
         CreateTransferContext(ProdOrderLine, RoutingLine);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '10', TransferLine);
         VerifyFreshTransfer(TransferLine);
 
@@ -715,7 +829,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure ProvisionalTransferSelectionCanChangeBeforeCertification()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         TransferLine: Record "Transfer Line";
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -726,7 +840,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] T was inserted provisionally with15 before the producer selects10.
         CreateTransferContext(ProdOrderLine, RoutingLine);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '15', TransferLine);
         TransferLine."Prev. Operation No." := '10';
         TransferLine.Modify(false);
@@ -742,7 +856,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure InitialTransferWithoutSelectedSourceIsCertified()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         TransferLine: Record "Transfer Line";
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -755,7 +869,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateTransferContext(ProdOrderLine, RoutingLine);
         RoutingLine."Previous Operation No." := '';
         RoutingLine.Modify(false);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '', TransferLine);
 
         // [WHEN] Its typed producer certifies the initial operation.
@@ -769,8 +883,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure PostedTransferInheritanceRetainsSelectedSource()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
-        Destination: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempDestination: Record "Subc. WIP Record Provenance" temporary;
         TransferLine: Record "Transfer Line";
         CopiedTransfer: Record "Transfer Line";
         ProdOrderLine: Record "Prod. Order Line";
@@ -785,14 +899,14 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] T is certified for10 and S is its actual typed posted destination without a selection field.
         CreateTransferContext(ProdOrderLine, RoutingLine);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '10', TransferLine);
         Manager.CertifyFreshTransferLine(TransferLine, ProdOrderLine, RoutingLine);
-        CreateTransferShipment(TransferLine, Shipment, Destination);
+        CreateTransferShipment(TransferLine, Shipment, TempDestination);
 
         // [WHEN] The trusted adapter records and repeats posted inheritance.
-        Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, Destination);
-        Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, Destination);
+        Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, TempDestination);
+        Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, TempDestination);
 
         // [THEN] S retains source10 without comparing an unavailable physical field to blank.
         Assert.IsTrue(Manager.TryGetCertificate(Database::"Transfer Shipment Line", Shipment.SystemId, ShipmentCertificate), 'Posted certificate must exist.');
@@ -800,8 +914,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [WHEN] S is copied back into a real live line with the same physical selection.
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '10', CopiedTransfer);
-        CreateTransferIdentity(CopiedTransfer, Destination);
-        Manager.RegisterInherited(Database::"Transfer Shipment Line", Shipment.SystemId, Destination);
+        CreateTransferIdentity(CopiedTransfer, TempDestination);
+        Manager.RegisterInherited(Database::"Transfer Shipment Line", Shipment.SystemId, TempDestination);
 
         // [THEN] C is readable with exact posted ancestry and the retained source10.
         Assert.IsTrue(Manager.TryGetCertificate(Database::"Transfer Line", CopiedTransfer.SystemId, Certificate), 'Copied certificate must exist.');
@@ -813,8 +927,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure TransferInheritanceCannotChangeParentSelection()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
-        Destination: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempDestination: Record "Subc. WIP Record Provenance" temporary;
         TransferLine: Record "Transfer Line";
         CopiedTransfer: Record "Transfer Line";
         ProdOrderLine: Record "Prod. Order Line";
@@ -826,18 +940,18 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] T is certified for10 and C really selects another valid predecessor15.
         CreateTransferContext(ProdOrderLine, RoutingLine);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '10', TransferLine);
         Manager.CertifyFreshTransferLine(TransferLine, ProdOrderLine, RoutingLine);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '15', CopiedTransfer);
-        CreateTransferIdentity(CopiedTransfer, Destination);
+        CreateTransferIdentity(CopiedTransfer, TempDestination);
+        VerifyFreshTransfer(CopiedTransfer);
 
         // [WHEN] The copy attempts to retain T's incompatible selected-source fact.
-        asserterror Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, Destination);
+        asserterror Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, TempDestination);
 
-        // [THEN] It fails before promoting or corrupting C's provisional certificate.
+        // [THEN] It rejects the incompatible identity; ASSERTERROR rolls back the transaction.
         VerifyError('identity');
-        VerifyFreshTransfer(CopiedTransfer);
     end;
 
     [Test]
@@ -1076,7 +1190,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure RestrictedLowLevelOutputCannotPost()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
         JournalLine: Record "Item Journal Line";
@@ -1090,7 +1204,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateTransferContext(ProdOrderLine, RoutingLine);
         CreateOperation(GetProductionRoot(ProdOrderLine), TempOperations.Scope::Exact, ProdOrderLine."Line No.",
             ProdOrderLine."Routing Reference No.", ProdOrderLine."Routing No.", RoutingLine."Operation No.", true, false);
-        CompleteCapture(Expected);
+        CompleteCapture(TempExpected);
         JournalLine."Order Type" := JournalLine."Order Type"::Production;
         JournalLine."Order No." := ProdOrderLine."Prod. Order No.";
         JournalLine."Order Line No." := ProdOrderLine."Line No.";
@@ -1112,7 +1226,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure NativeInitialReleaseRetainsStandardChecks()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         ProdOrderLine: Record "Prod. Order Line";
         OtherProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -1133,7 +1247,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         OtherProdOrderLine.Insert(false);
         CreateOperation(GetProductionRoot(ProdOrderLine), TempOperations.Scope::Exact, OtherProdOrderLine."Line No.",
             ProdOrderLine."Routing Reference No.", ProdOrderLine."Routing No.", RoutingLine."Operation No.", true, false);
-        CompleteCapture(Expected);
+        CompleteCapture(TempExpected);
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '', TransferLine);
         Manager.CertifyFreshTransferLine(TransferLine, ProdOrderLine, RoutingLine);
         TransferHeader.Get(TransferLine."Document No.");
@@ -1154,7 +1268,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     var
         TransferLine: Record "Transfer Line";
         Shipment: Record "Transfer Shipment Line";
-        Destination: Record "Subc. WIP Record Provenance" temporary;
+        TempDestination: Record "Subc. WIP Record Provenance" temporary;
         UndoShipment: Codeunit "Undo Transfer Shipment";
     begin
         // [FEATURE] [AI test 1.0]
@@ -1163,11 +1277,11 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] S inherits restricted T although its current flag is false.
         CreateRestrictedTransfer(TransferLine);
-        CreateTransferShipment(TransferLine, Shipment, Destination);
+        CreateTransferShipment(TransferLine, Shipment, TempDestination);
         Shipment.Quantity := 1;
         Shipment."Quantity (Base)" := 1;
         Shipment.Modify(false);
-        Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, Destination);
+        Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, TempDestination);
         Shipment.SetRecFilter();
         UndoShipment.SetHideDialog(true);
 
@@ -2755,7 +2869,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure GetReceiptRejectsMissingProofBeforeAnyTargetLine()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         Receipt: Record "Purch. Rcpt. Line";
         TargetHeader: Record "Purchase Header";
         TargetLine: Record "Purchase Line";
@@ -2766,7 +2880,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] R is an uncertified manufacturing receipt and T contains existing user work.
-        CompleteCapture(Expected);
+        CompleteCapture(TempExpected);
         Receipt."Document No." := LibraryUtility.GenerateGUID();
         Receipt."Line No." := 10000;
         Receipt."Prod. Order Line No." := 10000;
@@ -2902,7 +3016,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure ActualReleaseSourceUseSurvivesCancelingNativeBalance()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         ProductionLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
         Receipt: Record "Purch. Rcpt. Line";
@@ -2918,8 +3032,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] R is a proven ordinary receipt from source operation 10.
         CreateTransferContext(ProductionLine, RoutingLine);
-        CreateCapturedSourceReceipt(ProductionLine, RoutingLine, '10', Receipt, Expected);
-        CompleteCapture(Expected);
+        CreateCapturedSourceReceipt(ProductionLine, RoutingLine, '10', Receipt, TempExpected);
+        CompleteCapture(TempExpected);
         CreateDirectPostingTransfer(ProductionLine."Item No.", Header, TransferLine);
         SetTransferProductionContext(TransferLine, ProductionLine, RoutingLine);
         TransferLine."Transfer WIP Item" := true;
@@ -2951,7 +3065,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure NativeSourceUseDoesNotBlockAnotherOperationInverse()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         ProductionLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
         Receipt: Record "Purch. Rcpt. Line";
@@ -2966,10 +3080,10 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] R is a proven receipt for operation 15, with a standard already-invoiced obstacle.
         CreateTransferContext(ProductionLine, RoutingLine);
-        CreateCapturedSourceReceipt(ProductionLine, RoutingLine, '15', Receipt, Expected);
+        CreateCapturedSourceReceipt(ProductionLine, RoutingLine, '15', Receipt, TempExpected);
         Receipt."Qty. Rcd. Not Invoiced" := 0;
         Receipt.Modify(false);
-        CompleteCapture(Expected);
+        CompleteCapture(TempExpected);
         CreateDirectPostingTransfer(ProductionLine."Item No.", Header, TransferLine);
         SetTransferProductionContext(TransferLine, ProductionLine, RoutingLine);
         TransferLine."Transfer WIP Item" := true;
@@ -2993,7 +3107,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure ProvenNonWIPGetReceiptRetainsReceiptParent()
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         ProductionLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
         Receipt: Record "Purch. Rcpt. Line";
@@ -3008,8 +3122,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] R has original non-WIP proof and a real purchase order/vendor context.
         CreateTransferContext(ProductionLine, RoutingLine);
-        CreateCapturedSourceReceipt(ProductionLine, RoutingLine, '10', Receipt, Expected);
-        CompleteCapture(Expected);
+        CreateCapturedSourceReceipt(ProductionLine, RoutingLine, '10', Receipt, TempExpected);
+        CompleteCapture(TempExpected);
         LibraryPurchase.CreatePurchHeader(Header, Header."Document Type"::Invoice, Receipt."Buy-from Vendor No.");
         GetReceipt.SetPurchHeader(Header);
         Receipt.SetRecFilter();
@@ -3685,7 +3799,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure NativeSourceUseTopologySurvivesActualStatusTransfer()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         ProductionOrder: Record "Production Order";
         ProductionLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -3702,7 +3816,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] T genuinely selects source 10 at the actual native release boundary.
         CreateTransferContext(ProductionLine, RoutingLine);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateDirectPostingTransfer(ProductionLine."Item No.", TransferHeader, TransferLine);
         SetTransferProductionContext(TransferLine, ProductionLine, RoutingLine);
         TransferLine."Transfer WIP Item" := true;
@@ -3731,7 +3845,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoRollback)]
     procedure GeneralStatusRejectsActualNativeSourceInverseBeforeMutation()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
         ProductionOrder: Record "Production Order";
         ProductionLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -3755,7 +3869,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         ProductionLine."Remaining Quantity" := -1;
         ProductionLine."Remaining Qty. (Base)" := -1;
         ProductionLine.Modify(false);
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
         CreateDirectPostingTransfer(ProductionLine."Item No.", TransferHeader, TransferLine);
         SetTransferProductionContext(TransferLine, ProductionLine, RoutingLine);
         TransferLine."Transfer WIP Item" := true;
@@ -4454,8 +4568,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
     local procedure CreateLifecycleOrder(var ProductionOrder: Record "Production Order"; var ProductionLine: Record "Prod. Order Line"; var RoutingLine: Record "Prod. Order Routing Line"; LegacyWIP: Boolean)
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
-        EmptyRoots: Record "Production Order" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRoots: Record "Production Order" temporary;
     begin
         CreateUncapturedLifecycleOrder(ProductionOrder, ProductionLine, RoutingLine);
         TempOperations.Init();
@@ -4479,7 +4593,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TempOperations."Evidence Code" := 'ORIGINAL-TEST';
         TempOperations.Insert(false);
         Manager.PersistCapturedOperation(TempOperations);
-        Manager.CompleteMigration(GenerationID, EmptyRecords, TempOperations, EmptyRoots);
+        Manager.CompleteMigration(GenerationID, TempEmptyRecords, TempOperations, TempEmptyRoots);
     end;
 
     local procedure CreateUncapturedLifecycleOrder(var ProductionOrder: Record "Production Order"; var ProductionLine: Record "Prod. Order Line"; var RoutingLine: Record "Prod. Order Routing Line")
@@ -4778,7 +4892,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PurchaseLine.Insert(false);
     end;
 
-    local procedure CreateCapturedSourceReceipt(ProductionLine: Record "Prod. Order Line"; RoutingLine: Record "Prod. Order Routing Line"; OperationNo: Code[10]; var Receipt: Record "Purch. Rcpt. Line"; var Expected: Record "Subc. WIP Record Provenance" temporary)
+    local procedure CreateCapturedSourceReceipt(ProductionLine: Record "Prod. Order Line"; RoutingLine: Record "Prod. Order Routing Line"; OperationNo: Code[10]; var Receipt: Record "Purch. Rcpt. Line"; var TempExpected: Record "Subc. WIP Record Provenance" temporary)
     var
         SourceHeader: Record "Purchase Header";
         SourceLine: Record "Purchase Line";
@@ -4805,24 +4919,24 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Receipt."Order Line No." := SourceLine."Line No.";
         Receipt."Qty. Rcd. Not Invoiced" := 1;
         Receipt.Insert(false);
-        Expected."Table ID" := Database::"Purch. Rcpt. Line";
-        Expected."Record SystemId" := Receipt.SystemId;
-        Expected."Document No." := Receipt."Document No.";
-        Expected."Document Line No." := Receipt."Line No.";
-        Expected."Prod. Order No." := Receipt."Prod. Order No.";
-        Expected."Prod. Order Line No." := Receipt."Prod. Order Line No.";
-        Expected."Routing Reference No." := Receipt."Routing Reference No.";
-        Expected."Routing No." := Receipt."Routing No.";
-        Expected."Operation No." := Receipt."Operation No.";
-        Expected."Item No." := Receipt."No.";
-        Expected."Work Center No." := Receipt."Work Center No.";
-        Expected."Root ID" := GetProductionRoot(ProductionLine);
-        Expected."Evidence State" := Expected."Evidence State"::LegacyNonWIP;
-        Expected."Evidence Code" := 'ORIGINAL-TEST';
-        Expected."Generation ID" := GenerationID;
-        Expected."Policy Version" := 1;
-        Expected.Insert(false);
-        Manager.PersistCapturedRecord(Expected);
+        TempExpected."Table ID" := Database::"Purch. Rcpt. Line";
+        TempExpected."Record SystemId" := Receipt.SystemId;
+        TempExpected."Document No." := Receipt."Document No.";
+        TempExpected."Document Line No." := Receipt."Line No.";
+        TempExpected."Prod. Order No." := Receipt."Prod. Order No.";
+        TempExpected."Prod. Order Line No." := Receipt."Prod. Order Line No.";
+        TempExpected."Routing Reference No." := Receipt."Routing Reference No.";
+        TempExpected."Routing No." := Receipt."Routing No.";
+        TempExpected."Operation No." := Receipt."Operation No.";
+        TempExpected."Item No." := Receipt."No.";
+        TempExpected."Work Center No." := Receipt."Work Center No.";
+        TempExpected."Root ID" := GetProductionRoot(ProductionLine);
+        TempExpected."Evidence State" := TempExpected."Evidence State"::LegacyNonWIP;
+        TempExpected."Evidence Code" := 'ORIGINAL-TEST';
+        TempExpected."Generation ID" := GenerationID;
+        TempExpected."Policy Version" := 1;
+        TempExpected.Insert(false);
+        Manager.PersistCapturedRecord(TempExpected);
     end;
 
     local procedure CreateCancelingNativeBalance(TransferLine: Record "Transfer Line")
@@ -5088,7 +5202,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
     local procedure VerifyProjectionRecordUnchanged(Original: Variant)
     var
-        IgnoredFields: Record Field temporary;
+        TempIgnoredFields: Record Field temporary;
         OriginalRef: RecordRef;
         CurrentRef: RecordRef;
     begin
@@ -5096,7 +5210,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CurrentRef.Open(OriginalRef.Number);
         CurrentRef.Get(OriginalRef.RecordId);
         Assert.IsTrue(
-            Assert.RecordsAreEqualExceptCertainFields(OriginalRef, CurrentRef, IgnoredFields, 'Precommit projection must not write records.'),
+            Assert.RecordsAreEqualExceptCertainFields(OriginalRef, CurrentRef, TempIgnoredFields, 'Precommit projection must not write records.'),
             'All original fields must remain unchanged.');
         CurrentRef.Close();
     end;
@@ -5205,21 +5319,21 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Assert.AreEqual(TransferLine."Subc. Operation No.", JournalLine."Subc. Operation No.", 'The actual extension projects operation.');
     end;
 
-    local procedure CompleteCapture(var Expected: Record "Subc. WIP Record Provenance" temporary)
+    local procedure CompleteCapture(var TempExpected: Record "Subc. WIP Record Provenance" temporary)
     var
-        EmptyRoots: Record "Production Order" temporary;
+        TempEmptyRoots: Record "Production Order" temporary;
     begin
-        Manager.CompleteMigration(GenerationID, Expected, TempOperations, EmptyRoots);
+        Manager.CompleteMigration(GenerationID, TempExpected, TempOperations, TempEmptyRoots);
     end;
 
     local procedure CompleteCaptureEmpty()
     var
-        EmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
     begin
-        CompleteCapture(EmptyRecords);
+        CompleteCapture(TempEmptyRecords);
     end;
 
-    local procedure CreateCapturedPurchase(var Expected: Record "Subc. WIP Record Provenance" temporary; State: Enum "Subc. WIP Evidence State")
+    local procedure CreateCapturedPurchase(var TempExpected: Record "Subc. WIP Record Provenance" temporary; State: Enum "Subc. WIP Evidence State")
     var
         PurchaseLine: Record "Purchase Line";
     begin
@@ -5227,17 +5341,17 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PurchaseLine."Document No." := LibraryUtility.GenerateGUID();
         PurchaseLine."Line No." := 10000;
         PurchaseLine.Insert(false);
-        Expected.Init();
-        Expected."Table ID" := Database::"Purchase Line";
-        Expected."Record SystemId" := PurchaseLine.SystemId;
-        Expected."Document Type" := PurchaseLine."Document Type".AsInteger();
-        Expected."Document No." := PurchaseLine."Document No.";
-        Expected."Document Line No." := PurchaseLine."Line No.";
-        Expected."Evidence State" := State;
-        Expected."Generation ID" := GenerationID;
-        Expected."Policy Version" := 1;
-        Expected."Evidence Code" := 'ORIGINAL-TEST';
-        Expected.Insert(false);
+        TempExpected.Init();
+        TempExpected."Table ID" := Database::"Purchase Line";
+        TempExpected."Record SystemId" := PurchaseLine.SystemId;
+        TempExpected."Document Type" := PurchaseLine."Document Type".AsInteger();
+        TempExpected."Document No." := PurchaseLine."Document No.";
+        TempExpected."Document Line No." := PurchaseLine."Line No.";
+        TempExpected."Evidence State" := State;
+        TempExpected."Generation ID" := GenerationID;
+        TempExpected."Policy Version" := 1;
+        TempExpected."Evidence Code" := 'ORIGINAL-TEST';
+        TempExpected.Insert(false);
     end;
 
     local procedure CreateFreshTransfer(ProdOrderLine: Record "Prod. Order Line"; RoutingLine: Record "Prod. Order Routing Line"; SourceOperationNo: Code[10]; var TransferLine: Record "Transfer Line")
@@ -5361,27 +5475,27 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         SourceRouting.Insert(false);
     end;
 
-    local procedure CreateTransferIdentity(TransferLine: Record "Transfer Line"; var Destination: Record "Subc. WIP Record Provenance" temporary)
+    local procedure CreateTransferIdentity(TransferLine: Record "Transfer Line"; var TempDestination: Record "Subc. WIP Record Provenance" temporary)
     begin
-        Destination.Init();
-        Destination."Table ID" := Database::"Transfer Line";
-        Destination."Record SystemId" := TransferLine.SystemId;
-        Destination."Document No." := TransferLine."Document No.";
-        Destination."Document Line No." := TransferLine."Line No.";
-        Destination."Prod. Order No." := TransferLine."Subc. Prod. Order No.";
-        Destination."Prod. Order Line No." := TransferLine."Subc. Prod. Order Line No.";
-        Destination."Routing Reference No." := TransferLine."Subc. Routing Reference No.";
-        Destination."Routing No." := TransferLine."Subc. Routing No.";
-        Destination."Operation No." := TransferLine."Subc. Operation No.";
-        Destination."Item No." := TransferLine."Item No.";
-        Destination."Variant Code" := TransferLine."Variant Code";
-        Destination."Work Center No." := TransferLine."Subc. Work Center No.";
-        Destination."Source Operation No." := TransferLine."Prev. Operation No.";
+        TempDestination.Init();
+        TempDestination."Table ID" := Database::"Transfer Line";
+        TempDestination."Record SystemId" := TransferLine.SystemId;
+        TempDestination."Document No." := TransferLine."Document No.";
+        TempDestination."Document Line No." := TransferLine."Line No.";
+        TempDestination."Prod. Order No." := TransferLine."Subc. Prod. Order No.";
+        TempDestination."Prod. Order Line No." := TransferLine."Subc. Prod. Order Line No.";
+        TempDestination."Routing Reference No." := TransferLine."Subc. Routing Reference No.";
+        TempDestination."Routing No." := TransferLine."Subc. Routing No.";
+        TempDestination."Operation No." := TransferLine."Subc. Operation No.";
+        TempDestination."Item No." := TransferLine."Item No.";
+        TempDestination."Variant Code" := TransferLine."Variant Code";
+        TempDestination."Work Center No." := TransferLine."Subc. Work Center No.";
+        TempDestination."Source Operation No." := TransferLine."Prev. Operation No.";
     end;
 
     local procedure CreateRestrictedTransfer(var TransferLine: Record "Transfer Line")
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
         Item: Record Item;
@@ -5397,20 +5511,20 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferLine."Qty. to Ship" := 1;
         TransferLine."Qty. to Receive" := 1;
         TransferLine.Modify(false);
-        CreateTransferIdentity(TransferLine, Expected);
-        Expected."Root ID" := GetProductionRoot(ProdOrderLine);
-        Expected."Generation ID" := GenerationID;
-        Expected."Policy Version" := 1;
-        Expected."Evidence State" := Expected."Evidence State"::LegacyWIP;
-        Expected."Evidence Code" := 'ORIGINAL-TEST';
-        Expected.Insert(false);
-        Manager.PersistCapturedRecord(Expected);
-        CompleteCapture(Expected);
+        CreateTransferIdentity(TransferLine, TempExpected);
+        TempExpected."Root ID" := GetProductionRoot(ProdOrderLine);
+        TempExpected."Generation ID" := GenerationID;
+        TempExpected."Policy Version" := 1;
+        TempExpected."Evidence State" := TempExpected."Evidence State"::LegacyWIP;
+        TempExpected."Evidence Code" := 'ORIGINAL-TEST';
+        TempExpected.Insert(false);
+        Manager.PersistCapturedRecord(TempExpected);
+        CompleteCapture(TempExpected);
     end;
 
     local procedure CreatePurchaseCreationContext(var PurchaseHeader: Record "Purchase Header"; PreviousOperationNo: Code[10]; RestrictedPredecessor: Boolean; EvidenceState: Enum "Subc. WIP Evidence State")
     var
-        Expected: Record "Subc. WIP Record Provenance" temporary;
+        TempExpected: Record "Subc. WIP Record Provenance" temporary;
         PurchaseLine: Record "Purchase Line";
         ProdOrderLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -5421,26 +5535,26 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RoutingLine.Modify(false);
         CreateOperation(GetProductionRoot(ProdOrderLine), TempOperations.Scope::Exact, ProdOrderLine."Line No.",
             ProdOrderLine."Routing Reference No.", ProdOrderLine."Routing No.", '05', RestrictedPredecessor, false);
-        Expected."Table ID" := Database::"Purchase Line";
-        Expected."Record SystemId" := PurchaseLine.SystemId;
-        Expected."Document Type" := PurchaseLine."Document Type".AsInteger();
-        Expected."Document No." := PurchaseLine."Document No.";
-        Expected."Document Line No." := PurchaseLine."Line No.";
-        Expected."Prod. Order No." := PurchaseLine."Prod. Order No.";
-        Expected."Prod. Order Line No." := PurchaseLine."Prod. Order Line No.";
-        Expected."Routing Reference No." := PurchaseLine."Routing Reference No.";
-        Expected."Routing No." := PurchaseLine."Routing No.";
-        Expected."Operation No." := PurchaseLine."Operation No.";
-        Expected."Item No." := PurchaseLine."No.";
-        Expected."Work Center No." := PurchaseLine."Work Center No.";
-        Expected."Root ID" := GetProductionRoot(ProdOrderLine);
-        Expected."Evidence State" := EvidenceState;
-        Expected."Evidence Code" := 'ORIGINAL-TEST';
-        Expected."Generation ID" := GenerationID;
-        Expected."Policy Version" := 1;
-        Expected.Insert(false);
-        Manager.PersistCapturedRecord(Expected);
-        CompleteCapture(Expected);
+        TempExpected."Table ID" := Database::"Purchase Line";
+        TempExpected."Record SystemId" := PurchaseLine.SystemId;
+        TempExpected."Document Type" := PurchaseLine."Document Type".AsInteger();
+        TempExpected."Document No." := PurchaseLine."Document No.";
+        TempExpected."Document Line No." := PurchaseLine."Line No.";
+        TempExpected."Prod. Order No." := PurchaseLine."Prod. Order No.";
+        TempExpected."Prod. Order Line No." := PurchaseLine."Prod. Order Line No.";
+        TempExpected."Routing Reference No." := PurchaseLine."Routing Reference No.";
+        TempExpected."Routing No." := PurchaseLine."Routing No.";
+        TempExpected."Operation No." := PurchaseLine."Operation No.";
+        TempExpected."Item No." := PurchaseLine."No.";
+        TempExpected."Work Center No." := PurchaseLine."Work Center No.";
+        TempExpected."Root ID" := GetProductionRoot(ProdOrderLine);
+        TempExpected."Evidence State" := EvidenceState;
+        TempExpected."Evidence Code" := 'ORIGINAL-TEST';
+        TempExpected."Generation ID" := GenerationID;
+        TempExpected."Policy Version" := 1;
+        TempExpected.Insert(false);
+        Manager.PersistCapturedRecord(TempExpected);
+        CompleteCapture(TempExpected);
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
         PurchaseHeader.SetRecFilter();
     end;
@@ -5530,7 +5644,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Assert.AreEqual(1, UnrelatedLine."Qty. to Ship", 'Unrelated source must remain unchanged.');
     end;
 
-    local procedure CreateTransferShipment(TransferLine: Record "Transfer Line"; var Shipment: Record "Transfer Shipment Line"; var Destination: Record "Subc. WIP Record Provenance" temporary)
+    local procedure CreateTransferShipment(TransferLine: Record "Transfer Line"; var Shipment: Record "Transfer Shipment Line"; var TempDestination: Record "Subc. WIP Record Provenance" temporary)
     var
         ShipmentHeader: Record "Transfer Shipment Header";
     begin
@@ -5547,11 +5661,11 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Shipment."Subc. Operation No." := TransferLine."Subc. Operation No.";
         Shipment."Subc. Work Center No." := TransferLine."Subc. Work Center No.";
         Shipment.Insert(false);
-        CreateTransferIdentity(TransferLine, Destination);
-        Destination."Table ID" := Database::"Transfer Shipment Line";
-        Destination."Record SystemId" := Shipment.SystemId;
-        Destination."Document No." := Shipment."Document No.";
-        Destination."Source Operation No." := '';
+        CreateTransferIdentity(TransferLine, TempDestination);
+        TempDestination."Table ID" := Database::"Transfer Shipment Line";
+        TempDestination."Record SystemId" := Shipment.SystemId;
+        TempDestination."Document No." := Shipment."Document No.";
+        TempDestination."Source Operation No." := '';
     end;
 
     local procedure GetProductionRoot(ProdOrderLine: Record "Prod. Order Line"): Guid

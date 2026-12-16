@@ -27,6 +27,7 @@ codeunit 149952 "IT Subc. WIP Capture"
                   tabledata "Purchase Line Archive" = r,
                   tabledata "Production Order" = r,
                   tabledata "Prod. Order Line" = r,
+                  tabledata "Prod. Order Component" = r,
                   tabledata "Prod. Order Routing Line" = r,
                   tabledata "Work Center" = r,
                   tabledata "Capacity Ledger Entry" = r,
@@ -43,7 +44,7 @@ codeunit 149952 "IT Subc. WIP Capture"
                   tabledata "Subc. WIP Provenance Setup" = r;
     ObsoleteState = Pending;
     ObsoleteReason = 'The legacy subcontracting feature is being deprecated.';
-    ObsoleteTag = '28.0';
+    ObsoleteTag = '30.0';
 
     internal procedure CaptureOriginals()
     var
@@ -54,6 +55,7 @@ codeunit 149952 "IT Subc. WIP Capture"
         ArchiveHeaders: Record "Purchase Header Archive";
         Production: Record "Production Order";
         ProductionLines: Record "Prod. Order Line";
+        ProductionComponents: Record "Prod. Order Component";
         Routings: Record "Prod. Order Routing Line";
         Capacity: Record "Capacity Ledger Entry";
         TransferReceipts: Record "Transfer Receipt Line";
@@ -78,43 +80,48 @@ codeunit 149952 "IT Subc. WIP Capture"
         end;
         if Receipts.FindSet() then
             repeat
-                OriginalReceipts := Receipts;
-                OriginalReceipts.Insert(false, true);
+                TempOriginalReceipts := Receipts;
+                TempOriginalReceipts.Insert(false, true);
             until Receipts.Next() = 0;
         if Headers.FindSet() then
             repeat
-                OriginalHeaders := Headers;
-                OriginalHeaders.Insert(false, true);
+                TempOriginalHeaders := Headers;
+                TempOriginalHeaders.Insert(false, true);
             until Headers.Next() = 0;
         if Lines.FindSet() then
             repeat
-                OriginalLines := Lines;
-                OriginalLines.Insert(false, true);
+                TempOriginalLines := Lines;
+                TempOriginalLines.Insert(false, true);
             until Lines.Next() = 0;
         if Archives.FindSet() then
             repeat
-                OriginalArchives := Archives;
-                OriginalArchives.Insert(false, true);
+                TempOriginalArchives := Archives;
+                TempOriginalArchives.Insert(false, true);
             until Archives.Next() = 0;
         if ArchiveHeaders.FindSet() then
             repeat
-                OriginalArchiveHeaders := ArchiveHeaders;
-                OriginalArchiveHeaders.Insert(false, true);
+                TempOriginalArchiveHeaders := ArchiveHeaders;
+                TempOriginalArchiveHeaders.Insert(false, true);
             until ArchiveHeaders.Next() = 0;
         if Production.FindSet() then
             repeat
-                OriginalProduction := Production;
-                OriginalProduction.Insert(false, true);
+                TempOriginalProduction := Production;
+                TempOriginalProduction.Insert(false, true);
             until Production.Next() = 0;
         if ProductionLines.FindSet() then
             repeat
-                OriginalProductionLines := ProductionLines;
-                OriginalProductionLines.Insert(false, true);
+                TempOriginalProductionLines := ProductionLines;
+                TempOriginalProductionLines.Insert(false, true);
             until ProductionLines.Next() = 0;
+        if ProductionComponents.FindSet() then
+            repeat
+                TempOriginalComponents := ProductionComponents;
+                TempOriginalComponents.Insert(false, true);
+            until ProductionComponents.Next() = 0;
         if WorkCenters.FindSet() then
             repeat
-                OriginalWorkCenters := WorkCenters;
-                OriginalWorkCenters.Insert(false, true);
+                TempOriginalWorkCenters := WorkCenters;
+                TempOriginalWorkCenters.Insert(false, true);
             until WorkCenters.Next() = 0;
         if Routings.FindSet() then
             repeat
@@ -122,64 +129,64 @@ codeunit 149952 "IT Subc. WIP Capture"
                 RoutingActivity.Add(Routings.SystemId,
                     (Routings."Posted Output Quantity" <> 0) or (Routings."Posted Scrap Quantity" <> 0) or
                     (Routings."Posted Run Time" <> 0) or (Routings."Posted Setup Time" <> 0));
-                OriginalRoutings := Routings;
-                OriginalRoutings.Insert(false, true);
+                TempOriginalRoutings := Routings;
+                TempOriginalRoutings.Insert(false, true);
             until Routings.Next() = 0;
         if Capacity.FindSet() then
             repeat
-                OriginalCapacity := Capacity;
-                OriginalCapacity.Insert(false, true);
+                TempOriginalCapacity := Capacity;
+                TempOriginalCapacity.Insert(false, true);
             until Capacity.Next() = 0;
         CapturePurchaseWitnesses();
         if TransferReceipts.FindSet() then
             repeat
-                OriginalTransferReceipts := TransferReceipts;
-                OriginalTransferReceipts.Insert(false, true);
+                TempOriginalTransferReceipts := TransferReceipts;
+                TempOriginalTransferReceipts.Insert(false, true);
             until TransferReceipts.Next() = 0;
         if Journals.FindSet() then
             repeat
-                OriginalJournals := Journals;
-                OriginalJournals.Insert(false, true);
+                TempOriginalJournals := Journals;
+                TempOriginalJournals.Insert(false, true);
             until Journals.Next() = 0;
         if Planning.FindSet() then
             repeat
-                OriginalPlanning := Planning;
-                OriginalPlanning.Insert(false, true);
+                TempOriginalPlanning := Planning;
+                TempOriginalPlanning.Insert(false, true);
             until Planning.Next() = 0;
         if Requisition.FindSet() then
             repeat
-                OriginalRequisition := Requisition;
-                OriginalRequisition.Insert(false, true);
+                TempOriginalRequisition := Requisition;
+                TempOriginalRequisition.Insert(false, true);
             until Requisition.Next() = 0;
         if Certificates.FindSet() then
             repeat
-                OriginalCertificates := Certificates;
-                OriginalCertificates.Insert(false, true);
+                TempOriginalCertificates := Certificates;
+                TempOriginalCertificates.Insert(false, true);
             until Certificates.Next() = 0;
         if Operations.FindSet() then
             repeat
-                OriginalOperations := Operations;
-                OriginalOperations.Insert(false, true);
+                TempOriginalOperations := Operations;
+                TempOriginalOperations.Insert(false, true);
                 if (Operations."Generation ID" <> GenerationID) or (Operations."Policy Version" <> 1) then
                     Error(CoverageErr);
-                ExpectedOperations := Operations;
-                ExpectedOperations.Insert(false, true);
+                TempExpectedOperations := Operations;
+                TempExpectedOperations.Insert(false, true);
             until Operations.Next() = 0;
         CaptureDocuments();
         CaptureReceipts();
         PlanCapabilityRoots();
         CaptureExecution();
         CaptureUnusedCapability();
-        OriginalCertificates.Reset();
-        if OriginalCertificates.FindSet() then
+        TempOriginalCertificates.Reset();
+        if TempOriginalCertificates.FindSet() then
             repeat
-                if not ExpectedRecords.Get(OriginalCertificates."Table ID", OriginalCertificates."Record SystemId") then begin
-                    if (OriginalCertificates."Generation ID" <> GenerationID) or (OriginalCertificates."Policy Version" <> 1) then
+                if not TempExpectedRecords.Get(TempOriginalCertificates."Table ID", TempOriginalCertificates."Record SystemId") then begin
+                    if (TempOriginalCertificates."Generation ID" <> GenerationID) or (TempOriginalCertificates."Policy Version" <> 1) then
                         Error(CoverageErr);
-                    ExpectedRecords := OriginalCertificates;
-                    ExpectedRecords.Insert(false, true);
+                    TempExpectedRecords := TempOriginalCertificates;
+                    TempExpectedRecords.Insert(false, true);
                 end;
-            until OriginalCertificates.Next() = 0;
+            until TempOriginalCertificates.Next() = 0;
         FreezeTombstones();
         FreezeProductionHeaders();
         Frozen := true;
@@ -187,33 +194,33 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure FreezeTombstones()
     var
-        Certificate: Record "Subc. WIP Record Provenance" temporary;
-        Source: Record "Purchase Line" temporary;
+        TempCertificate: Record "Subc. WIP Record Provenance" temporary;
+        TempSource: Record "Purchase Line" temporary;
     begin
-        Certificate.Copy(OriginalCertificates, true);
-        Source.Copy(OriginalLines, true);
-        Certificate.SetRange("Table ID", Database::"Purchase Line");
-        if Certificate.FindSet() then
+        TempCertificate.Copy(TempOriginalCertificates, true);
+        TempSource.Copy(TempOriginalLines, true);
+        TempCertificate.SetRange("Table ID", Database::"Purchase Line");
+        if TempCertificate.FindSet() then
             repeat
-                if not Source.GetBySystemId(Certificate."Record SystemId") then begin
-                    ExpectedTombstones := Certificate;
-                    ExpectedTombstones.Insert(false, true);
-                    Manager.AssertCapturedTombstone(ExpectedTombstones, ExpectedRecords);
+                if not TempSource.GetBySystemId(TempCertificate."Record SystemId") then begin
+                    TempExpectedTombstones := TempCertificate;
+                    TempExpectedTombstones.Insert(false, true);
+                    Manager.AssertCapturedTombstone(TempExpectedTombstones, TempExpectedRecords);
                 end;
-            until Certificate.Next() = 0;
+            until TempCertificate.Next() = 0;
     end;
 
     local procedure FreezeProductionHeaders()
     begin
         // Expand identity coverage only after all evidence/operation selection has finished.
         // ExpectedRoots also drives selection during capture; ordinary identities are not evidence.
-        OriginalProduction.Reset();
-        if OriginalProduction.FindSet() then
+        TempOriginalProduction.Reset();
+        if TempOriginalProduction.FindSet() then
             repeat
-                ExpectedProduction := OriginalProduction;
-                ExpectedProduction."Subc. WIP Provenance Root" := PlanRoot(OriginalProduction);
-                ExpectedProduction.Insert(false, true);
-            until OriginalProduction.Next() = 0;
+                TempExpectedProduction := TempOriginalProduction;
+                TempExpectedProduction."Subc. WIP Provenance Root" := PlanRoot(TempOriginalProduction);
+                TempExpectedProduction.Insert(false, true);
+            until TempOriginalProduction.Next() = 0;
     end;
 
     internal procedure LockSources()
@@ -233,6 +240,7 @@ codeunit 149952 "IT Subc. WIP Capture"
     var
         Production: Record "Production Order";
         ProductionLines: Record "Prod. Order Line";
+        ProductionComponents: Record "Prod. Order Component";
         Routings: Record "Prod. Order Routing Line";
         Headers: Record "Purchase Header";
         Lines: Record "Purchase Line";
@@ -253,6 +261,7 @@ codeunit 149952 "IT Subc. WIP Capture"
     begin
         Production.LockTable();
         ProductionLines.LockTable();
+        ProductionComponents.LockTable();
         Routings.LockTable();
         WorkCenter.LockTable();
         Headers.LockTable();
@@ -280,7 +289,7 @@ codeunit 149952 "IT Subc. WIP Capture"
             Error(LifecycleErr);
         if AlreadyComplete then
             // An unchanged retry verifies the same closed generation; it cannot start or extend capture.
-            Manager.VerifyMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, ExpectedTombstones)
+            Manager.VerifyMigration(GenerationID, TempExpectedRecords, TempExpectedOperations, TempExpectedRoots, TempExpectedTombstones)
         else begin
             Authorizing := true;
             Manager.BeginMigration(GenerationID);
@@ -297,126 +306,126 @@ codeunit 149952 "IT Subc. WIP Capture"
         RequireFrozen();
         if Started or TransientsPlanned then
             Error(LifecycleErr);
-        OriginalJournals.Reset();
-        if OriginalJournals.FindSet() then
+        TempOriginalJournals.Reset();
+        if TempOriginalJournals.FindSet() then
             repeat
-                Migration.PlanItemJournalLine(OriginalJournals, MappedJournals, MapOperation);
-                MappedJournals.Insert(false, true);
-            until OriginalJournals.Next() = 0;
-        OriginalPlanning.Reset();
-        if OriginalPlanning.FindSet() then
+                Migration.PlanItemJournalLine(TempOriginalJournals, TempMappedJournals, MapOperation);
+                TempMappedJournals.Insert(false, true);
+            until TempOriginalJournals.Next() = 0;
+        TempOriginalPlanning.Reset();
+        if TempOriginalPlanning.FindSet() then
             repeat
-                Migration.PlanPlanningRoutingLine(OriginalPlanning, MappedPlanning);
-                MappedPlanning.Insert(false, true);
-            until OriginalPlanning.Next() = 0;
-        OriginalRequisition.Reset();
-        if OriginalRequisition.FindSet() then
+                Migration.PlanPlanningRoutingLine(TempOriginalPlanning, TempMappedPlanning);
+                TempMappedPlanning.Insert(false, true);
+            until TempOriginalPlanning.Next() = 0;
+        TempOriginalRequisition.Reset();
+        if TempOriginalRequisition.FindSet() then
             repeat
-                Migration.PlanRequisitionLine(OriginalRequisition, MappedRequisition);
-                MappedRequisition.Insert(false, true);
-            until OriginalRequisition.Next() = 0;
+                Migration.PlanRequisitionLine(TempOriginalRequisition, TempMappedRequisition);
+                TempMappedRequisition.Insert(false, true);
+            until TempOriginalRequisition.Next() = 0;
         TransientsPlanned := true;
     end;
 
     internal procedure PlanTask2Mappings()
     var
-        Child: Record "Purchase Line Archive" temporary;
+        TempChild: Record "Purchase Line Archive" temporary;
     begin
         RequireFrozen();
         if Started or Task2Planned then
             Error(LifecycleErr);
         // Identity transitions are planned from typed originals, never from converted live records.
-        OriginalTransfers.Reset();
-        if OriginalTransfers.FindSet() then
+        TempOriginalTransfers.Reset();
+        if TempOriginalTransfers.FindSet() then
             repeat
-                if IsLegacyTransferLine(OriginalTransfers) then begin
-                    ExpectedRecords.Get(Database::"Transfer Line", OriginalTransfers.SystemId);
-                    SetTuple(ExpectedRecords, OriginalTransfers."Prod. Order No.", OriginalTransfers."Prod. Order Line No.",
-                        OriginalTransfers."Routing Reference No.", OriginalTransfers."Routing No.", OriginalTransfers."Operation No.",
-                        OriginalTransfers."Item No.", OriginalTransfers."Variant Code", OriginalTransfers."Work Center No.");
-                    ExpectedRecords."Source Operation No." := OriginalTransfers."Prev. Operation No.";
-                    if OriginalTransfers."Return Order" and OriginalTransfers."WIP Item" then
-                        ExpectedRecords."Source Operation No." := OriginalTransfers."Operation No.";
-                    ExpectedRecords.Modify(false);
+                if IsLegacyTransferLine(TempOriginalTransfers) then begin
+                    TempExpectedRecords.Get(Database::"Transfer Line", TempOriginalTransfers.SystemId);
+                    SetTuple(TempExpectedRecords, TempOriginalTransfers."Prod. Order No.", TempOriginalTransfers."Prod. Order Line No.",
+                        TempOriginalTransfers."Routing Reference No.", TempOriginalTransfers."Routing No.", TempOriginalTransfers."Operation No.",
+                        TempOriginalTransfers."Item No.", TempOriginalTransfers."Variant Code", TempOriginalTransfers."Work Center No.");
+                    TempExpectedRecords."Source Operation No." := TempOriginalTransfers."Prev. Operation No.";
+                    if TempOriginalTransfers."Return Order" and TempOriginalTransfers."WIP Item" then
+                        TempExpectedRecords."Source Operation No." := TempOriginalTransfers."Operation No.";
+                    TempExpectedRecords.Modify(false);
                 end;
-            until OriginalTransfers.Next() = 0;
-        OriginalShipments.Reset();
-        if OriginalShipments.FindSet() then
+            until TempOriginalTransfers.Next() = 0;
+        TempOriginalShipments.Reset();
+        if TempOriginalShipments.FindSet() then
             repeat
-                MappedShipments := OriginalShipments;
-                if IsLegacyShipment(OriginalShipments) then begin
-                    ExpectedRecords.Get(Database::"Transfer Shipment Line", OriginalShipments.SystemId);
-                    MappedShipments."Subc. Purch. Order No." := OriginalShipments."Subcontr. Purch. Order No.";
-                    MappedShipments."Subc. Purch. Order Line No." := OriginalShipments."Subcontr. Purch. Order Line";
-                    MappedShipments."Subc. Prod. Order No." := OriginalShipments."Prod. Order No.";
-                    MappedShipments."Subc. Prod. Order Line No." := OriginalShipments."Prod. Order Line No.";
-                    MappedShipments."Subc. Prod. Ord. Comp Line No." := OriginalShipments."Prod. Order Comp. Line No.";
-                    MappedShipments."Subc. Routing No." := OriginalShipments."Routing No.";
-                    MappedShipments."Subc. Routing Reference No." := OriginalShipments."Routing Reference No.";
-                    MappedShipments."Subc. Operation No." := OriginalShipments."Operation No.";
-                    MappedShipments."Subc. Work Center No." := OriginalShipments."Work Center No.";
-                    MappedShipments."Subc. Return Order" := OriginalShipments."Return Order";
-                    MappedShipments."Transfer WIP Item" := OriginalShipments."WIP Item";
-                    SetTuple(ExpectedRecords, OriginalShipments."Prod. Order No.", OriginalShipments."Prod. Order Line No.",
-                        OriginalShipments."Routing Reference No.", OriginalShipments."Routing No.", OriginalShipments."Operation No.",
-                        OriginalShipments."Item No.", OriginalShipments."Variant Code", OriginalShipments."Work Center No.");
-                    ExpectedRecords.Modify(false);
+                TempMappedShipments := TempOriginalShipments;
+                if IsLegacyShipment(TempOriginalShipments) then begin
+                    TempExpectedRecords.Get(Database::"Transfer Shipment Line", TempOriginalShipments.SystemId);
+                    TempMappedShipments."Subc. Purch. Order No." := TempOriginalShipments."Subcontr. Purch. Order No.";
+                    TempMappedShipments."Subc. Purch. Order Line No." := TempOriginalShipments."Subcontr. Purch. Order Line";
+                    TempMappedShipments."Subc. Prod. Order No." := TempOriginalShipments."Prod. Order No.";
+                    TempMappedShipments."Subc. Prod. Order Line No." := TempOriginalShipments."Prod. Order Line No.";
+                    TempMappedShipments."Subc. Prod. Ord. Comp Line No." := TempOriginalShipments."Prod. Order Comp. Line No.";
+                    TempMappedShipments."Subc. Routing No." := TempOriginalShipments."Routing No.";
+                    TempMappedShipments."Subc. Routing Reference No." := TempOriginalShipments."Routing Reference No.";
+                    TempMappedShipments."Subc. Operation No." := TempOriginalShipments."Operation No.";
+                    TempMappedShipments."Subc. Work Center No." := TempOriginalShipments."Work Center No.";
+                    TempMappedShipments."Subc. Return Order" := TempOriginalShipments."Return Order";
+                    TempMappedShipments."Transfer WIP Item" := TempOriginalShipments."WIP Item";
+                    SetTuple(TempExpectedRecords, TempOriginalShipments."Prod. Order No.", TempOriginalShipments."Prod. Order Line No.",
+                        TempOriginalShipments."Routing Reference No.", TempOriginalShipments."Routing No.", TempOriginalShipments."Operation No.",
+                        TempOriginalShipments."Item No.", TempOriginalShipments."Variant Code", TempOriginalShipments."Work Center No.");
+                    TempExpectedRecords.Modify(false);
                 end;
-                MappedShipments.Insert(false, true);
-            until OriginalShipments.Next() = 0;
-        OriginalTransferReceipts.Reset();
-        if OriginalTransferReceipts.FindSet() then
+                TempMappedShipments.Insert(false, true);
+            until TempOriginalShipments.Next() = 0;
+        TempOriginalTransferReceipts.Reset();
+        if TempOriginalTransferReceipts.FindSet() then
             repeat
-                MappedTransferReceipts := OriginalTransferReceipts;
-                if IsLegacyReceipt(OriginalTransferReceipts) then begin
-                    ExpectedRecords.Get(Database::"Transfer Receipt Line", OriginalTransferReceipts.SystemId);
-                    MappedTransferReceipts."Subc. Purch. Order No." := OriginalTransferReceipts."Subcontr. Purch. Order No.";
-                    MappedTransferReceipts."Subc. Purch. Order Line No." := OriginalTransferReceipts."Subcontr. Purch. Order Line";
-                    MappedTransferReceipts."Subc. Prod. Order No." := OriginalTransferReceipts."Prod. Order No.";
-                    MappedTransferReceipts."Subc. Prod. Order Line No." := OriginalTransferReceipts."Prod. Order Line No.";
-                    MappedTransferReceipts."Subc. Prod. Ord. Comp Line No." := OriginalTransferReceipts."Prod. Order Comp. Line No.";
-                    MappedTransferReceipts."Subc. Return Order" := OriginalTransferReceipts."Return Order";
+                TempMappedTransferReceipts := TempOriginalTransferReceipts;
+                if IsLegacyReceipt(TempOriginalTransferReceipts) then begin
+                    TempExpectedRecords.Get(Database::"Transfer Receipt Line", TempOriginalTransferReceipts.SystemId);
+                    TempMappedTransferReceipts."Subc. Purch. Order No." := TempOriginalTransferReceipts."Subcontr. Purch. Order No.";
+                    TempMappedTransferReceipts."Subc. Purch. Order Line No." := TempOriginalTransferReceipts."Subcontr. Purch. Order Line";
+                    TempMappedTransferReceipts."Subc. Prod. Order No." := TempOriginalTransferReceipts."Prod. Order No.";
+                    TempMappedTransferReceipts."Subc. Prod. Order Line No." := TempOriginalTransferReceipts."Prod. Order Line No.";
+                    TempMappedTransferReceipts."Subc. Prod. Ord. Comp Line No." := TempOriginalTransferReceipts."Prod. Order Comp. Line No.";
+                    TempMappedTransferReceipts."Subc. Return Order" := TempOriginalTransferReceipts."Return Order";
                     // The receipt has no original routing/work-center/operation/WIP source.
-                    ExpectedRecords."Prod. Order No." := OriginalTransferReceipts."Prod. Order No.";
-                    ExpectedRecords."Prod. Order Line No." := OriginalTransferReceipts."Prod. Order Line No.";
-                    ExpectedRecords.Modify(false);
+                    TempExpectedRecords."Prod. Order No." := TempOriginalTransferReceipts."Prod. Order No.";
+                    TempExpectedRecords."Prod. Order Line No." := TempOriginalTransferReceipts."Prod. Order Line No.";
+                    TempExpectedRecords.Modify(false);
                 end;
-                MappedTransferReceipts.Insert(false, true);
-            until OriginalTransferReceipts.Next() = 0;
-        OriginalArchives.Reset();
-        if OriginalArchives.FindSet() then
+                TempMappedTransferReceipts.Insert(false, true);
+            until TempOriginalTransferReceipts.Next() = 0;
+        TempOriginalArchives.Reset();
+        if TempOriginalArchives.FindSet() then
             repeat
-                MappedArchives := OriginalArchives;
-                if (OriginalArchives."Document Type" = OriginalArchives."Document Type"::Order) and
-                   (OriginalArchives."Prod. Order No." <> '') and (OriginalArchives."Operation No." <> '') and
-                   HasLegacyPurchaseEvidence(OriginalArchives)
+                TempMappedArchives := TempOriginalArchives;
+                if (TempOriginalArchives."Document Type" = TempOriginalArchives."Document Type"::Order) and
+                   (TempOriginalArchives."Prod. Order No." <> '') and (TempOriginalArchives."Operation No." <> '') and
+                   HasLegacyPurchaseEvidence(TempOriginalArchives)
                 then begin
-                    MappedArchives."Subc. Purchase Line Type" := AssertClassification(
-                        OriginalArchives."Prod. Order No.", OriginalArchives."Prod. Order Line No.",
-                        OriginalArchives."Routing Reference No.", OriginalArchives."Routing No.", OriginalArchives."Operation No.",
-                        Format(OriginalArchives.RecordId));
-                    MappedArchives."Transfer WIP Item" := OriginalArchives."WIP Item";
+                    TempMappedArchives."Subc. Purchase Line Type" := AssertClassification(
+                        TempOriginalArchives."Prod. Order No.", TempOriginalArchives."Prod. Order Line No.",
+                        TempOriginalArchives."Routing Reference No.", TempOriginalArchives."Routing No.", TempOriginalArchives."Operation No.",
+                        Format(TempOriginalArchives.RecordId));
+                    TempMappedArchives."Transfer WIP Item" := TempOriginalArchives."WIP Item";
                 end;
-                MappedArchives.Insert(false, true);
-            until OriginalArchives.Next() = 0;
-        Child.Copy(OriginalArchives, true);
-        OriginalArchiveHeaders.Reset();
-        if OriginalArchiveHeaders.FindSet() then
+                TempMappedArchives.Insert(false, true);
+            until TempOriginalArchives.Next() = 0;
+        TempChild.Copy(TempOriginalArchives, true);
+        TempOriginalArchiveHeaders.Reset();
+        if TempOriginalArchiveHeaders.FindSet() then
             repeat
-                MappedArchiveHeaders := OriginalArchiveHeaders;
-                Child.Reset();
-                Child.SetRange("Document Type", OriginalArchiveHeaders."Document Type");
-                Child.SetRange("Document No.", OriginalArchiveHeaders."No.");
-                Child.SetRange("Doc. No. Occurrence", OriginalArchiveHeaders."Doc. No. Occurrence");
-                Child.SetRange("Version No.", OriginalArchiveHeaders."Version No.");
-                Child.SetFilter("Prod. Order No.", '<>%1', '');
-                Child.SetFilter("Operation No.", '<>%1', '');
-                if (OriginalArchiveHeaders."Subcontracting Location Code" <> '') or
-                   ((OriginalArchiveHeaders."Document Type" = OriginalArchiveHeaders."Document Type"::Order) and HasLegacyArchiveChild(Child))
+                TempMappedArchiveHeaders := TempOriginalArchiveHeaders;
+                TempChild.Reset();
+                TempChild.SetRange("Document Type", TempOriginalArchiveHeaders."Document Type");
+                TempChild.SetRange("Document No.", TempOriginalArchiveHeaders."No.");
+                TempChild.SetRange("Doc. No. Occurrence", TempOriginalArchiveHeaders."Doc. No. Occurrence");
+                TempChild.SetRange("Version No.", TempOriginalArchiveHeaders."Version No.");
+                TempChild.SetFilter("Prod. Order No.", '<>%1', '');
+                TempChild.SetFilter("Operation No.", '<>%1', '');
+                if (TempOriginalArchiveHeaders."Subcontracting Location Code" <> '') or
+                   ((TempOriginalArchiveHeaders."Document Type" = TempOriginalArchiveHeaders."Document Type"::Order) and HasLegacyArchiveChild(TempChild))
                 then
-                    MappedArchiveHeaders."Subc. Location Code" := OriginalArchiveHeaders."Subcontracting Location Code";
-                MappedArchiveHeaders.Insert(false, true);
-            until OriginalArchiveHeaders.Next() = 0;
+                    TempMappedArchiveHeaders."Subc. Location Code" := TempOriginalArchiveHeaders."Subcontracting Location Code";
+                TempMappedArchiveHeaders.Insert(false, true);
+            until TempOriginalArchiveHeaders.Next() = 0;
         Task2Planned := true;
     end;
 
@@ -425,26 +434,26 @@ codeunit 149952 "IT Subc. WIP Capture"
     begin
         RequireStarted();
         if AlreadyComplete then begin
-            Manager.VerifyMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, ExpectedTombstones);
+            Manager.VerifyMigration(GenerationID, TempExpectedRecords, TempExpectedOperations, TempExpectedRoots, TempExpectedTombstones);
             exit;
         end;
-        ExpectedRoots.Reset();
-        if ExpectedRoots.FindSet() then
+        TempExpectedRoots.Reset();
+        if TempExpectedRoots.FindSet() then
             repeat
-                OriginalProduction.Get(ExpectedRoots.Status, ExpectedRoots."No.");
-                Manager.PersistCapturedRoot(GenerationID, OriginalProduction, ExpectedRoots."Subc. WIP Provenance Root");
-            until ExpectedRoots.Next() = 0;
-        ExpectedRecords.Reset();
-        if ExpectedRecords.FindSet() then
+                TempOriginalProduction.Get(TempExpectedRoots.Status, TempExpectedRoots."No.");
+                Manager.PersistCapturedRoot(GenerationID, TempOriginalProduction, TempExpectedRoots."Subc. WIP Provenance Root");
+            until TempExpectedRoots.Next() = 0;
+        TempExpectedRecords.Reset();
+        if TempExpectedRecords.FindSet() then
             repeat
-                if not ExpectedTombstones.Get(ExpectedRecords."Table ID", ExpectedRecords."Record SystemId") then
-                    Manager.PersistCapturedRecord(ExpectedRecords);
-            until ExpectedRecords.Next() = 0;
-        ExpectedOperations.Reset();
-        if ExpectedOperations.FindSet() then
+                if not TempExpectedTombstones.Get(TempExpectedRecords."Table ID", TempExpectedRecords."Record SystemId") then
+                    Manager.PersistCapturedRecord(TempExpectedRecords);
+            until TempExpectedRecords.Next() = 0;
+        TempExpectedOperations.Reset();
+        if TempExpectedOperations.FindSet() then
             repeat
-                Manager.PersistCapturedOperation(ExpectedOperations);
-            until ExpectedOperations.Next() = 0;
+                Manager.PersistCapturedOperation(TempExpectedOperations);
+            until TempExpectedOperations.Next() = 0;
     end;
 
     internal procedure Verify()
@@ -456,102 +465,102 @@ codeunit 149952 "IT Subc. WIP Capture"
         if Receipts.FindSet() then
             repeat
                 if IsReceiptCandidate(Receipts) then
-                    if not ExpectedRecords.Get(Database::"Purch. Rcpt. Line", Receipts.SystemId) then
+                    if not TempExpectedRecords.Get(Database::"Purch. Rcpt. Line", Receipts.SystemId) then
                         Error(CoverageErr);
             until Receipts.Next() = 0;
-        VerifyUnchanged(OriginalReceipts);
+        VerifyUnchanged(TempOriginalReceipts);
         if Task2Planned then begin
-            VerifyUnchanged(MappedArchives);
-            VerifyUnchanged(MappedArchiveHeaders);
+            VerifyUnchanged(TempMappedArchives);
+            VerifyUnchanged(TempMappedArchiveHeaders);
         end else begin
-            VerifyUnchanged(OriginalArchives);
-            VerifyUnchanged(OriginalArchiveHeaders);
+            VerifyUnchanged(TempOriginalArchives);
+            VerifyUnchanged(TempOriginalArchiveHeaders);
         end;
-        VerifyUnchanged(OriginalProductionLines);
-        VerifyUnchanged(OriginalWorkCenters);
+        VerifyUnchanged(TempOriginalProductionLines);
+        VerifyUnchanged(TempOriginalWorkCenters);
         if Task2Planned then begin
-            VerifyUnchanged(MappedShipments);
-            VerifyUnchanged(MappedTransferReceipts);
+            VerifyUnchanged(TempMappedShipments);
+            VerifyUnchanged(TempMappedTransferReceipts);
         end else begin
-            VerifyUnchanged(OriginalShipments);
-            VerifyUnchanged(OriginalTransferReceipts);
+            VerifyUnchanged(TempOriginalShipments);
+            VerifyUnchanged(TempOriginalTransferReceipts);
         end;
         if TransientsPlanned then begin
-            VerifyUnchanged(MappedJournals);
-            VerifyUnchanged(MappedPlanning);
-            VerifyUnchanged(MappedRequisition);
+            VerifyUnchanged(TempMappedJournals);
+            VerifyUnchanged(TempMappedPlanning);
+            VerifyUnchanged(TempMappedRequisition);
         end else begin
-            VerifyUnchanged(OriginalJournals);
-            VerifyUnchanged(OriginalPlanning);
-            VerifyUnchanged(OriginalRequisition);
+            VerifyUnchanged(TempOriginalJournals);
+            VerifyUnchanged(TempOriginalPlanning);
+            VerifyUnchanged(TempOriginalRequisition);
         end;
-        Manager.VerifyMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, ExpectedTombstones);
-        VerifyUnchanged(ExpectedProduction);
+        Manager.VerifyMigration(GenerationID, TempExpectedRecords, TempExpectedOperations, TempExpectedRoots, TempExpectedTombstones);
+        VerifyUnchanged(TempExpectedProduction);
     end;
 
     [CommitBehavior(CommitBehavior::Error)]
     internal procedure Complete()
     begin
         Verify();
-        Manager.CompleteMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, ExpectedTombstones);
+        Manager.CompleteMigration(GenerationID, TempExpectedRecords, TempExpectedOperations, TempExpectedRoots, TempExpectedTombstones);
         Started := false;
     end;
 
     local procedure CaptureDocuments()
     var
-        Certificate: Record "Subc. WIP Record Provenance" temporary;
+        TempCertificate: Record "Subc. WIP Record Provenance" temporary;
     begin
-        OriginalLines.Reset();
-        if OriginalLines.FindSet() then
+        TempOriginalLines.Reset();
+        if TempOriginalLines.FindSet() then
             repeat
-                if (OriginalLines."Document Type" = OriginalLines."Document Type"::Order) and
-                   (OriginalLines."Prod. Order No." <> '') and (OriginalLines."Operation No." <> '') and
-                   HasLegacyPurchaseEvidence(OriginalLines)
+                if (TempOriginalLines."Document Type" = TempOriginalLines."Document Type"::Order) and
+                   (TempOriginalLines."Prod. Order No." <> '') and (TempOriginalLines."Operation No." <> '') and
+                   HasLegacyPurchaseEvidence(TempOriginalLines)
                 then begin
-                    AssertClassification(OriginalLines."Prod. Order No.", OriginalLines."Prod. Order Line No.",
-                        OriginalLines."Routing Reference No.", OriginalLines."Routing No.", OriginalLines."Operation No.",
-                        Format(OriginalLines.RecordId));
-                    InitCertificate(Certificate, Database::"Purchase Line", OriginalLines.SystemId,
-                        OriginalLines."Document No.", OriginalLines."Line No.");
-                    Certificate."Document Type" := OriginalLines."Document Type".AsInteger();
-                    SetTuple(Certificate, OriginalLines."Prod. Order No.", OriginalLines."Prod. Order Line No.",
-                        OriginalLines."Routing Reference No.", OriginalLines."Routing No.", OriginalLines."Operation No.",
-                        OriginalLines."No.", OriginalLines."Variant Code", OriginalLines."Work Center No.");
-                    SetLegacyState(Certificate, OriginalLines."WIP Item", 'PURCHASE-ORIGINAL');
-                    Certificate."Root ID" := ResolveLivePurchaseRoot(OriginalLines, Certificate);
-                    FinishCertificate(Certificate, OriginalLines.SystemCreatedAt);
-                    if (OriginalLines."Quantity Received" <> 0) and
-                       not HasReceiptForPurchase(OriginalLines."Document No.", OriginalLines."Line No.")
+                    AssertClassification(TempOriginalLines."Prod. Order No.", TempOriginalLines."Prod. Order Line No.",
+                        TempOriginalLines."Routing Reference No.", TempOriginalLines."Routing No.", TempOriginalLines."Operation No.",
+                        Format(TempOriginalLines.RecordId));
+                    InitCertificate(TempCertificate, Database::"Purchase Line", TempOriginalLines.SystemId,
+                        TempOriginalLines."Document No.", TempOriginalLines."Line No.");
+                    TempCertificate."Document Type" := TempOriginalLines."Document Type".AsInteger();
+                    SetTuple(TempCertificate, TempOriginalLines."Prod. Order No.", TempOriginalLines."Prod. Order Line No.",
+                        TempOriginalLines."Routing Reference No.", TempOriginalLines."Routing No.", TempOriginalLines."Operation No.",
+                        TempOriginalLines."No.", TempOriginalLines."Variant Code", TempOriginalLines."Work Center No.");
+                    SetLegacyState(TempCertificate, TempOriginalLines."WIP Item", 'PURCHASE-ORIGINAL');
+                    TempCertificate."Root ID" := ResolveLivePurchaseRoot(TempOriginalLines, TempCertificate);
+                    FinishCertificate(TempCertificate, TempOriginalLines.SystemCreatedAt);
+                    if (TempOriginalLines."Quantity Received" <> 0) and
+                       not HasReceiptForPurchase(TempOriginalLines."Document No.", TempOriginalLines."Line No.")
                     then
-                        AddOperation(Certificate, true, false, true, 'PURCHASE-RECEIVED-NO-OUTPUT');
+                        AddOperation(TempCertificate, true, false, true, 'PURCHASE-RECEIVED-NO-OUTPUT');
                 end;
-            until OriginalLines.Next() = 0;
-        OriginalArchives.Reset();
-        if OriginalArchives.FindSet() then
+            until TempOriginalLines.Next() = 0;
+        TempOriginalArchives.Reset();
+        if TempOriginalArchives.FindSet() then
             repeat
-                if (OriginalArchives."Document Type" = OriginalArchives."Document Type"::Order) and
-                   (OriginalArchives."Prod. Order No." <> '') and (OriginalArchives."Operation No." <> '') and
-                   HasLegacyPurchaseEvidence(OriginalArchives)
+                if (TempOriginalArchives."Document Type" = TempOriginalArchives."Document Type"::Order) and
+                   (TempOriginalArchives."Prod. Order No." <> '') and (TempOriginalArchives."Operation No." <> '') and
+                   HasLegacyPurchaseEvidence(TempOriginalArchives)
                 then begin
-                    AssertClassification(OriginalArchives."Prod. Order No.", OriginalArchives."Prod. Order Line No.",
-                        OriginalArchives."Routing Reference No.", OriginalArchives."Routing No.", OriginalArchives."Operation No.",
-                        Format(OriginalArchives.RecordId));
-                    InitCertificate(Certificate, Database::"Purchase Line Archive", OriginalArchives.SystemId,
-                        OriginalArchives."Document No.", OriginalArchives."Line No.");
-                    Certificate."Document Type" := OriginalArchives."Document Type".AsInteger();
-                    Certificate."Doc. No. Occurrence" := OriginalArchives."Doc. No. Occurrence";
-                    Certificate."Version No." := OriginalArchives."Version No.";
-                    SetTuple(Certificate, OriginalArchives."Prod. Order No.", OriginalArchives."Prod. Order Line No.",
-                        OriginalArchives."Routing Reference No.", OriginalArchives."Routing No.", OriginalArchives."Operation No.",
-                        OriginalArchives."No.", OriginalArchives."Variant Code", OriginalArchives."Work Center No.");
-                    SetLegacyState(Certificate, OriginalArchives."WIP Item", 'ARCHIVE-ORIGINAL');
-                    FinishCertificate(Certificate, OriginalArchives.SystemCreatedAt);
-                    if (OriginalArchives."Quantity Received" <> 0) and
-                       not HasReceiptForPurchase(OriginalArchives."Document No.", OriginalArchives."Line No.")
+                    AssertClassification(TempOriginalArchives."Prod. Order No.", TempOriginalArchives."Prod. Order Line No.",
+                        TempOriginalArchives."Routing Reference No.", TempOriginalArchives."Routing No.", TempOriginalArchives."Operation No.",
+                        Format(TempOriginalArchives.RecordId));
+                    InitCertificate(TempCertificate, Database::"Purchase Line Archive", TempOriginalArchives.SystemId,
+                        TempOriginalArchives."Document No.", TempOriginalArchives."Line No.");
+                    TempCertificate."Document Type" := TempOriginalArchives."Document Type".AsInteger();
+                    TempCertificate."Doc. No. Occurrence" := TempOriginalArchives."Doc. No. Occurrence";
+                    TempCertificate."Version No." := TempOriginalArchives."Version No.";
+                    SetTuple(TempCertificate, TempOriginalArchives."Prod. Order No.", TempOriginalArchives."Prod. Order Line No.",
+                        TempOriginalArchives."Routing Reference No.", TempOriginalArchives."Routing No.", TempOriginalArchives."Operation No.",
+                        TempOriginalArchives."No.", TempOriginalArchives."Variant Code", TempOriginalArchives."Work Center No.");
+                    SetLegacyState(TempCertificate, TempOriginalArchives."WIP Item", 'ARCHIVE-ORIGINAL');
+                    FinishCertificate(TempCertificate, TempOriginalArchives.SystemCreatedAt);
+                    if (TempOriginalArchives."Quantity Received" <> 0) and
+                       not HasReceiptForPurchase(TempOriginalArchives."Document No.", TempOriginalArchives."Line No.")
                     then
-                        AddOperation(Certificate, true, false, true, 'ARCHIVE-RECEIVED-NO-OUTPUT');
+                        AddOperation(TempCertificate, true, false, true, 'ARCHIVE-RECEIVED-NO-OUTPUT');
                 end;
-            until OriginalArchives.Next() = 0;
+            until TempOriginalArchives.Next() = 0;
         CaptureTransfers();
     end;
 
@@ -565,13 +574,13 @@ codeunit 149952 "IT Subc. WIP Capture"
         CapturePurchaseWitnesses();
         if ProductionLine.FindSet() then
             repeat
-                OriginalProductionLines := ProductionLine;
-                OriginalProductionLines.Insert(false, true);
+                TempOriginalProductionLines := ProductionLine;
+                TempOriginalProductionLines.Insert(false, true);
             until ProductionLine.Next() = 0;
         if Routing.FindSet() then
             repeat
-                OriginalRoutings := Routing;
-                OriginalRoutings.Insert(false, true);
+                TempOriginalRoutings := Routing;
+                TempOriginalRoutings.Insert(false, true);
             until Routing.Next() = 0;
         Line.SetRange("Document Type", Line."Document Type"::Order);
         Line.SetFilter("Prod. Order No.", '<>%1', '');
@@ -601,159 +610,159 @@ codeunit 149952 "IT Subc. WIP Capture"
     begin
         if Inventory.FindSet() then
             repeat
-                OriginalInventory := Inventory;
-                OriginalInventory.Insert(false, true);
+                TempOriginalInventory := Inventory;
+                TempOriginalInventory.Insert(false, true);
             until Inventory.Next() = 0;
         if Transfers.FindSet() then
             repeat
-                OriginalTransfers := Transfers;
-                OriginalTransfers.Insert(false, true);
+                TempOriginalTransfers := Transfers;
+                TempOriginalTransfers.Insert(false, true);
             until Transfers.Next() = 0;
         if Shipments.FindSet() then
             repeat
-                OriginalShipments := Shipments;
-                OriginalShipments.Insert(false, true);
+                TempOriginalShipments := Shipments;
+                TempOriginalShipments.Insert(false, true);
             until Shipments.Next() = 0;
     end;
 
-    local procedure HasLegacyArchiveChild(var Child: Record "Purchase Line Archive" temporary): Boolean
+    local procedure HasLegacyArchiveChild(var TempChild: Record "Purchase Line Archive" temporary): Boolean
     begin
-        if Child.FindSet() then
+        if TempChild.FindSet() then
             repeat
-                if HasLegacyPurchaseEvidence(Child) then
+                if HasLegacyPurchaseEvidence(TempChild) then
                     exit(true);
-            until Child.Next() = 0;
+            until TempChild.Next() = 0;
         exit(false);
     end;
 
     local procedure HasReceiptForPurchase(DocumentNo: Code[20]; LineNo: Integer): Boolean
     var
-        Receipt: Record "Purch. Rcpt. Line" temporary;
-        Output: Record "Capacity Ledger Entry" temporary;
+        TempReceipt: Record "Purch. Rcpt. Line" temporary;
+        TempOutput: Record "Capacity Ledger Entry" temporary;
     begin
-        Receipt.Copy(OriginalReceipts, true);
-        Output.Copy(OriginalCapacity, true);
-        Receipt.SetRange("Order No.", DocumentNo);
-        Receipt.SetRange("Order Line No.", LineNo);
-        if Receipt.FindSet() then
+        TempReceipt.Copy(TempOriginalReceipts, true);
+        TempOutput.Copy(TempOriginalCapacity, true);
+        TempReceipt.SetRange("Order No.", DocumentNo);
+        TempReceipt.SetRange("Order Line No.", LineNo);
+        if TempReceipt.FindSet() then
             repeat
-                Output.Reset();
-                FilterOutput(Output, Receipt);
-                if not Output.IsEmpty() then
+                TempOutput.Reset();
+                FilterOutput(TempOutput, TempReceipt);
+                if not TempOutput.IsEmpty() then
                     exit(true);
-            until Receipt.Next() = 0;
+            until TempReceipt.Next() = 0;
         exit(false);
     end;
 
     local procedure ResolveLivePurchaseRoot(Source: Record "Purchase Line"; Certificate: Record "Subc. WIP Record Provenance"): Guid
     var
-        Receipt: Record "Purch. Rcpt. Line" temporary;
-        Header: Record "Purchase Header" temporary;
-        Output: Record "Capacity Ledger Entry" temporary;
+        TempReceipt: Record "Purch. Rcpt. Line" temporary;
+        TempHeader: Record "Purchase Header" temporary;
+        TempOutput: Record "Capacity Ledger Entry" temporary;
     begin
-        Receipt.Copy(OriginalReceipts, true);
-        Header.Copy(OriginalHeaders, true);
-        Output.Copy(OriginalCapacity, true);
-        if not Header.Get(Source."Document Type", Source."Document No.") then
+        TempReceipt.Copy(TempOriginalReceipts, true);
+        TempHeader.Copy(TempOriginalHeaders, true);
+        TempOutput.Copy(TempOriginalCapacity, true);
+        if not TempHeader.Get(Source."Document Type", Source."Document No.") then
             exit(ResolveRoot(Certificate, Source.SystemCreatedAt));
-        Receipt.SetRange("Order No.", Source."Document No.");
-        Receipt.SetRange("Order Line No.", Source."Line No.");
-        if Receipt.FindSet() then
+        TempReceipt.SetRange("Order No.", Source."Document No.");
+        TempReceipt.SetRange("Order Line No.", Source."Line No.");
+        if TempReceipt.FindSet() then
             repeat
-                if SourceMatchesReceipt(Source, Header, Receipt) and
-                   (Source.SystemCreatedAt <> 0DT) and (Header.SystemCreatedAt <> 0DT) and
-                   (Source.SystemCreatedAt <= Receipt.SystemCreatedAt) and (Header.SystemCreatedAt <= Receipt.SystemCreatedAt) and
-                   HasOriginalProduction(Certificate, Receipt.SystemCreatedAt)
+                if SourceMatchesReceipt(Source, TempHeader, TempReceipt) and
+                   (Source.SystemCreatedAt <> 0DT) and (TempHeader.SystemCreatedAt <> 0DT) and
+                   (Source.SystemCreatedAt <= TempReceipt.SystemCreatedAt) and (TempHeader.SystemCreatedAt <= TempReceipt.SystemCreatedAt) and
+                   HasOriginalProduction(Certificate, TempReceipt.SystemCreatedAt)
                 then begin
-                    Output.Reset();
-                    FilterOutput(Output, Receipt);
-                    if not Output.IsEmpty() then
-                        exit(ResolveRoot(Certificate, Receipt.SystemCreatedAt));
+                    TempOutput.Reset();
+                    FilterOutput(TempOutput, TempReceipt);
+                    if not TempOutput.IsEmpty() then
+                        exit(ResolveRoot(Certificate, TempReceipt.SystemCreatedAt));
                 end;
-            until Receipt.Next() = 0;
+            until TempReceipt.Next() = 0;
         exit(ResolveRoot(Certificate, Source.SystemCreatedAt));
     end;
 
     local procedure CaptureTransfers()
     var
-        Certificate: Record "Subc. WIP Record Provenance" temporary;
-        Witness: Record "Subc. WIP Record Provenance" temporary;
+        TempCertificate: Record "Subc. WIP Record Provenance" temporary;
+        TempWitness: Record "Subc. WIP Record Provenance" temporary;
         Executed: Boolean;
     begin
-        OriginalTransfers.Reset();
-        if OriginalTransfers.FindSet() then
+        TempOriginalTransfers.Reset();
+        if TempOriginalTransfers.FindSet() then
             repeat
-                if IsLegacyTransferLine(OriginalTransfers) then begin
-                    InitCertificate(Certificate, Database::"Transfer Line", OriginalTransfers.SystemId,
-                        OriginalTransfers."Document No.", OriginalTransfers."Line No.");
-                    SetTuple(Certificate, OriginalTransfers."Subc. Prod. Order No.", OriginalTransfers."Subc. Prod. Order Line No.",
-                        OriginalTransfers."Subc. Routing Reference No.", OriginalTransfers."Subc. Routing No.", OriginalTransfers."Subc. Operation No.",
-                        OriginalTransfers."Item No.", OriginalTransfers."Variant Code", OriginalTransfers."Subc. Work Center No.");
-                    Certificate."Source Operation No." := OriginalTransfers."Prev. Operation No.";
-                    if OriginalTransfers."Subc. Return Order" and OriginalTransfers."Transfer WIP Item" then
-                        Certificate."Source Operation No." := OriginalTransfers."Subc. Operation No.";
-                    SetLegacyState(Certificate, OriginalTransfers."WIP Item", 'TRANSFER-ORIGINAL');
-                    Witness := Certificate;
-                    SetTuple(Witness, OriginalTransfers."Prod. Order No.", OriginalTransfers."Prod. Order Line No.",
-                        OriginalTransfers."Routing Reference No.", OriginalTransfers."Routing No.", OriginalTransfers."Operation No.",
-                        OriginalTransfers."Item No.", OriginalTransfers."Variant Code", OriginalTransfers."Work Center No.");
-                    Witness."Root ID" := ResolveRoot(Witness, OriginalTransfers.SystemCreatedAt);
+                if IsLegacyTransferLine(TempOriginalTransfers) then begin
+                    InitCertificate(TempCertificate, Database::"Transfer Line", TempOriginalTransfers.SystemId,
+                        TempOriginalTransfers."Document No.", TempOriginalTransfers."Line No.");
+                    SetTuple(TempCertificate, TempOriginalTransfers."Subc. Prod. Order No.", TempOriginalTransfers."Subc. Prod. Order Line No.",
+                        TempOriginalTransfers."Subc. Routing Reference No.", TempOriginalTransfers."Subc. Routing No.", TempOriginalTransfers."Subc. Operation No.",
+                        TempOriginalTransfers."Item No.", TempOriginalTransfers."Variant Code", TempOriginalTransfers."Subc. Work Center No.");
+                    TempCertificate."Source Operation No." := TempOriginalTransfers."Prev. Operation No.";
+                    if TempOriginalTransfers."Subc. Return Order" and TempOriginalTransfers."Transfer WIP Item" then
+                        TempCertificate."Source Operation No." := TempOriginalTransfers."Subc. Operation No.";
+                    SetLegacyState(TempCertificate, TempOriginalTransfers."WIP Item", 'TRANSFER-ORIGINAL');
+                    TempWitness := TempCertificate;
+                    SetTuple(TempWitness, TempOriginalTransfers."Prod. Order No.", TempOriginalTransfers."Prod. Order Line No.",
+                        TempOriginalTransfers."Routing Reference No.", TempOriginalTransfers."Routing No.", TempOriginalTransfers."Operation No.",
+                        TempOriginalTransfers."Item No.", TempOriginalTransfers."Variant Code", TempOriginalTransfers."Work Center No.");
+                    TempWitness."Root ID" := ResolveRoot(TempWitness, TempOriginalTransfers.SystemCreatedAt);
                     // Physical ORIGINAL identity and original legacy lineage are different facts.
                     // Freeze the lineage now; later reference planning must not replace its root.
-                    Certificate."Root ID" := Witness."Root ID";
-                    AssertRetainedTransferRoot(Certificate, Witness, OriginalTransfers.SystemCreatedAt);
-                    FinishCertificate(Certificate, OriginalTransfers.SystemCreatedAt);
-                    Executed := (OriginalTransfers."Quantity Shipped" <> 0) or (OriginalTransfers."Quantity Received" <> 0);
-                    AddOperation(Witness, Executed, OriginalTransfers."WIP Item",
-                        OriginalTransfers."WIP Item" and not Executed, 'TRANSFER-ORIGINAL');
-                    if not HasOriginalProduction(Witness, OriginalTransfers.SystemCreatedAt) then
-                        CaptureUnlocatedWitness(Witness, OriginalTransfers.SystemCreatedAt, Executed, 'TRANSFER-IDENTITY-UNCERTAIN');
+                    TempCertificate."Root ID" := TempWitness."Root ID";
+                    AssertRetainedTransferRoot(TempCertificate, TempWitness, TempOriginalTransfers.SystemCreatedAt);
+                    FinishCertificate(TempCertificate, TempOriginalTransfers.SystemCreatedAt);
+                    Executed := (TempOriginalTransfers."Quantity Shipped" <> 0) or (TempOriginalTransfers."Quantity Received" <> 0);
+                    AddOperation(TempWitness, Executed, TempOriginalTransfers."WIP Item",
+                        TempOriginalTransfers."WIP Item" and not Executed, 'TRANSFER-ORIGINAL');
+                    if not HasOriginalProduction(TempWitness, TempOriginalTransfers.SystemCreatedAt) then
+                        CaptureUnlocatedWitness(TempWitness, TempOriginalTransfers.SystemCreatedAt, Executed, 'TRANSFER-IDENTITY-UNCERTAIN');
                 end;
-            until OriginalTransfers.Next() = 0;
-        OriginalShipments.Reset();
-        if OriginalShipments.FindSet() then
+            until TempOriginalTransfers.Next() = 0;
+        TempOriginalShipments.Reset();
+        if TempOriginalShipments.FindSet() then
             repeat
-                if IsLegacyShipment(OriginalShipments) then begin
-                    InitCertificate(Certificate, Database::"Transfer Shipment Line", OriginalShipments.SystemId,
-                        OriginalShipments."Document No.", OriginalShipments."Line No.");
-                    SetTuple(Certificate, OriginalShipments."Subc. Prod. Order No.", OriginalShipments."Subc. Prod. Order Line No.",
-                        OriginalShipments."Subc. Routing Reference No.", OriginalShipments."Subc. Routing No.", OriginalShipments."Subc. Operation No.",
-                        OriginalShipments."Item No.", OriginalShipments."Variant Code", OriginalShipments."Subc. Work Center No.");
-                    SetLegacyState(Certificate, OriginalShipments."WIP Item", 'SHIPMENT-ORIGINAL');
-                    Witness := Certificate;
-                    SetTuple(Witness, OriginalShipments."Prod. Order No.", OriginalShipments."Prod. Order Line No.",
-                        OriginalShipments."Routing Reference No.", OriginalShipments."Routing No.", OriginalShipments."Operation No.",
-                        OriginalShipments."Item No.", OriginalShipments."Variant Code", OriginalShipments."Work Center No.");
-                    Witness."Root ID" := ResolveRoot(Witness, OriginalShipments.SystemCreatedAt);
-                    Certificate."Root ID" := Witness."Root ID";
-                    AssertRetainedTransferRoot(Certificate, Witness, OriginalShipments.SystemCreatedAt);
-                    FinishCertificate(Certificate, OriginalShipments.SystemCreatedAt);
-                    AddOperation(Witness, OriginalShipments.Quantity <> 0, OriginalShipments."WIP Item",
+                if IsLegacyShipment(TempOriginalShipments) then begin
+                    InitCertificate(TempCertificate, Database::"Transfer Shipment Line", TempOriginalShipments.SystemId,
+                        TempOriginalShipments."Document No.", TempOriginalShipments."Line No.");
+                    SetTuple(TempCertificate, TempOriginalShipments."Subc. Prod. Order No.", TempOriginalShipments."Subc. Prod. Order Line No.",
+                        TempOriginalShipments."Subc. Routing Reference No.", TempOriginalShipments."Subc. Routing No.", TempOriginalShipments."Subc. Operation No.",
+                        TempOriginalShipments."Item No.", TempOriginalShipments."Variant Code", TempOriginalShipments."Subc. Work Center No.");
+                    SetLegacyState(TempCertificate, TempOriginalShipments."WIP Item", 'SHIPMENT-ORIGINAL');
+                    TempWitness := TempCertificate;
+                    SetTuple(TempWitness, TempOriginalShipments."Prod. Order No.", TempOriginalShipments."Prod. Order Line No.",
+                        TempOriginalShipments."Routing Reference No.", TempOriginalShipments."Routing No.", TempOriginalShipments."Operation No.",
+                        TempOriginalShipments."Item No.", TempOriginalShipments."Variant Code", TempOriginalShipments."Work Center No.");
+                    TempWitness."Root ID" := ResolveRoot(TempWitness, TempOriginalShipments.SystemCreatedAt);
+                    TempCertificate."Root ID" := TempWitness."Root ID";
+                    AssertRetainedTransferRoot(TempCertificate, TempWitness, TempOriginalShipments.SystemCreatedAt);
+                    FinishCertificate(TempCertificate, TempOriginalShipments.SystemCreatedAt);
+                    AddOperation(TempWitness, TempOriginalShipments.Quantity <> 0, TempOriginalShipments."WIP Item",
                         false, 'SHIPMENT-EXECUTION');
-                    if not HasOriginalProduction(Witness, OriginalShipments.SystemCreatedAt) then
-                        CaptureUnlocatedWitness(Witness, OriginalShipments.SystemCreatedAt,
-                            OriginalShipments.Quantity <> 0, 'SHIPMENT-IDENTITY-UNCERTAIN');
+                    if not HasOriginalProduction(TempWitness, TempOriginalShipments.SystemCreatedAt) then
+                        CaptureUnlocatedWitness(TempWitness, TempOriginalShipments.SystemCreatedAt,
+                            TempOriginalShipments.Quantity <> 0, 'SHIPMENT-IDENTITY-UNCERTAIN');
                 end;
-            until OriginalShipments.Next() = 0;
-        OriginalTransferReceipts.Reset();
-        if OriginalTransferReceipts.FindSet() then
+            until TempOriginalShipments.Next() = 0;
+        TempOriginalTransferReceipts.Reset();
+        if TempOriginalTransferReceipts.FindSet() then
             repeat
-                if IsLegacyReceipt(OriginalTransferReceipts) then begin
-                    InitCertificate(Certificate, Database::"Transfer Receipt Line", OriginalTransferReceipts.SystemId,
-                        OriginalTransferReceipts."Document No.", OriginalTransferReceipts."Line No.");
-                    SetTuple(Certificate, OriginalTransferReceipts."Subc. Prod. Order No.", OriginalTransferReceipts."Subc. Prod. Order Line No.",
-                        OriginalTransferReceipts."Subc. Routing Reference No.", OriginalTransferReceipts."Subc. Routing No.",
-                        OriginalTransferReceipts."Subc. Operation No.", OriginalTransferReceipts."Item No.",
-                        OriginalTransferReceipts."Variant Code", OriginalTransferReceipts."Subc. Work Center No.");
-                    Certificate."Evidence Code" := 'TRANSFER-RCPT-NO-OP';
-                    FinishCertificate(Certificate, OriginalTransferReceipts.SystemCreatedAt);
-                    Witness := Certificate;
-                    SetTuple(Witness, OriginalTransferReceipts."Prod. Order No.", OriginalTransferReceipts."Prod. Order Line No.",
-                        0, '', '', OriginalTransferReceipts."Item No.", OriginalTransferReceipts."Variant Code", '');
-                    CaptureUnlocatedWitness(Witness, OriginalTransferReceipts.SystemCreatedAt,
-                        OriginalTransferReceipts.Quantity <> 0, 'TRANSFER-RCPT-NO-OP');
+                if IsLegacyReceipt(TempOriginalTransferReceipts) then begin
+                    InitCertificate(TempCertificate, Database::"Transfer Receipt Line", TempOriginalTransferReceipts.SystemId,
+                        TempOriginalTransferReceipts."Document No.", TempOriginalTransferReceipts."Line No.");
+                    SetTuple(TempCertificate, TempOriginalTransferReceipts."Subc. Prod. Order No.", TempOriginalTransferReceipts."Subc. Prod. Order Line No.",
+                        TempOriginalTransferReceipts."Subc. Routing Reference No.", TempOriginalTransferReceipts."Subc. Routing No.",
+                        TempOriginalTransferReceipts."Subc. Operation No.", TempOriginalTransferReceipts."Item No.",
+                        TempOriginalTransferReceipts."Variant Code", TempOriginalTransferReceipts."Subc. Work Center No.");
+                    TempCertificate."Evidence Code" := 'TRANSFER-RCPT-NO-OP';
+                    FinishCertificate(TempCertificate, TempOriginalTransferReceipts.SystemCreatedAt);
+                    TempWitness := TempCertificate;
+                    SetTuple(TempWitness, TempOriginalTransferReceipts."Prod. Order No.", TempOriginalTransferReceipts."Prod. Order Line No.",
+                        0, '', '', TempOriginalTransferReceipts."Item No.", TempOriginalTransferReceipts."Variant Code", '');
+                    CaptureUnlocatedWitness(TempWitness, TempOriginalTransferReceipts.SystemCreatedAt,
+                        TempOriginalTransferReceipts.Quantity <> 0, 'TRANSFER-RCPT-NO-OP');
                 end;
-            until OriginalTransferReceipts.Next() = 0;
+            until TempOriginalTransferReceipts.Next() = 0;
     end;
 
     local procedure IsLegacyTransferLine(Line: Record "Transfer Line"): Boolean
@@ -767,14 +776,14 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure AssertRetainedTransferRoot(Certificate: Record "Subc. WIP Record Provenance"; Witness: Record "Subc. WIP Record Provenance"; CreatedAt: DateTime)
     var
-        Retained: Record "Subc. WIP Record Provenance" temporary;
+        TempRetained: Record "Subc. WIP Record Provenance" temporary;
     begin
         // A retained certificate cannot detach newly mapped references from a proven original root.
         if not HasOriginalProduction(Witness, CreatedAt) then
             exit;
-        Retained.Copy(OriginalCertificates, true);
-        if Retained.Get(Certificate."Table ID", Certificate."Record SystemId") then
-            if Retained."Root ID" <> Witness."Root ID" then
+        TempRetained.Copy(TempOriginalCertificates, true);
+        if TempRetained.Get(Certificate."Table ID", Certificate."Record SystemId") then
+            if TempRetained."Root ID" <> Witness."Root ID" then
                 Error(RetainedConflictErr, Certificate."Table ID", Certificate."Record SystemId");
     end;
 
@@ -796,48 +805,48 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure CaptureReceipts()
     var
-        Certificate: Record "Subc. WIP Record Provenance" temporary;
+        TempCertificate: Record "Subc. WIP Record Provenance" temporary;
     begin
-        OriginalReceipts.Reset();
-        if OriginalReceipts.FindSet() then
+        TempOriginalReceipts.Reset();
+        if TempOriginalReceipts.FindSet() then
             repeat
-                if IsReceiptCandidate(OriginalReceipts) then begin
-                    InitCertificate(Certificate, Database::"Purch. Rcpt. Line", OriginalReceipts.SystemId,
-                        OriginalReceipts."Document No.", OriginalReceipts."Line No.");
-                    SetTuple(Certificate, OriginalReceipts."Prod. Order No.", OriginalReceipts."Prod. Order Line No.",
-                        OriginalReceipts."Routing Reference No.", OriginalReceipts."Routing No.", OriginalReceipts."Operation No.",
-                        OriginalReceipts."No.", OriginalReceipts."Variant Code", OriginalReceipts."Work Center No.");
-                    Certificate."Root ID" := ResolveRoot(Certificate, OriginalReceipts.SystemCreatedAt);
-                    if not TryRetainOriginalReceipt(Certificate) then
-                        Certificate."Evidence Code" := ResolveReceipt(OriginalReceipts, Certificate);
-                    FinishCertificate(Certificate, OriginalReceipts.SystemCreatedAt);
-                    AddOperation(Certificate, OriginalReceipts.Quantity <> 0,
-                        Certificate."Evidence State" = Certificate."Evidence State"::LegacyWIP,
-                        Certificate."Evidence State" = Certificate."Evidence State"::Unproven, Certificate."Evidence Code");
-                    if Certificate."Evidence State" = Certificate."Evidence State"::Unproven then
-                        CaptureUnlocatedWitness(Certificate, OriginalReceipts.SystemCreatedAt,
-                            OriginalReceipts.Quantity <> 0, Certificate."Evidence Code");
+                if IsReceiptCandidate(TempOriginalReceipts) then begin
+                    InitCertificate(TempCertificate, Database::"Purch. Rcpt. Line", TempOriginalReceipts.SystemId,
+                        TempOriginalReceipts."Document No.", TempOriginalReceipts."Line No.");
+                    SetTuple(TempCertificate, TempOriginalReceipts."Prod. Order No.", TempOriginalReceipts."Prod. Order Line No.",
+                        TempOriginalReceipts."Routing Reference No.", TempOriginalReceipts."Routing No.", TempOriginalReceipts."Operation No.",
+                        TempOriginalReceipts."No.", TempOriginalReceipts."Variant Code", TempOriginalReceipts."Work Center No.");
+                    TempCertificate."Root ID" := ResolveRoot(TempCertificate, TempOriginalReceipts.SystemCreatedAt);
+                    if not TryRetainOriginalReceipt(TempCertificate) then
+                        TempCertificate."Evidence Code" := ResolveReceipt(TempOriginalReceipts, TempCertificate);
+                    FinishCertificate(TempCertificate, TempOriginalReceipts.SystemCreatedAt);
+                    AddOperation(TempCertificate, TempOriginalReceipts.Quantity <> 0,
+                        TempCertificate."Evidence State" = TempCertificate."Evidence State"::LegacyWIP,
+                        TempCertificate."Evidence State" = TempCertificate."Evidence State"::Unproven, TempCertificate."Evidence Code");
+                    if TempCertificate."Evidence State" = TempCertificate."Evidence State"::Unproven then
+                        CaptureUnlocatedWitness(TempCertificate, TempOriginalReceipts.SystemCreatedAt,
+                            TempOriginalReceipts.Quantity <> 0, TempCertificate."Evidence Code");
                 end;
-            until OriginalReceipts.Next() = 0;
+            until TempOriginalReceipts.Next() = 0;
     end;
 
-    local procedure TryRetainOriginalReceipt(var Certificate: Record "Subc. WIP Record Provenance" temporary): Boolean
+    local procedure TryRetainOriginalReceipt(var TempCertificate: Record "Subc. WIP Record Provenance" temporary): Boolean
     var
-        Retained: Record "Subc. WIP Record Provenance" temporary;
-        Root: Record "Production Order" temporary;
+        TempRetained: Record "Subc. WIP Record Provenance" temporary;
+        TempRoot: Record "Production Order" temporary;
     begin
-        Retained.Copy(OriginalCertificates, true);
-        Root.Copy(ExpectedRoots, true);
-        if not Retained.Get(Certificate."Table ID", Certificate."Record SystemId") then
+        TempRetained.Copy(TempOriginalCertificates, true);
+        TempRoot.Copy(TempExpectedRoots, true);
+        if not TempRetained.Get(TempCertificate."Table ID", TempCertificate."Record SystemId") then
             exit(false);
-        if (Retained."Policy Version" <> 1) or (Retained."Generation ID" <> GenerationID) or
-           not SameIdentity(Retained, Certificate) or RetainedReceiptContradicts(Retained)
+        if (TempRetained."Policy Version" <> 1) or (TempRetained."Generation ID" <> GenerationID) or
+           not SameIdentity(TempRetained, TempCertificate) or RetainedReceiptContradicts(TempRetained)
         then
-            Error(RetainedConflictErr, Certificate."Table ID", Certificate."Record SystemId");
-        Root.SetRange("Subc. WIP Provenance Root", Certificate."Root ID");
-        if not Root.IsEmpty() and (Retained."Root ID" <> Certificate."Root ID") then
-            Error(RetainedConflictErr, Certificate."Table ID", Certificate."Record SystemId");
-        Certificate := Retained;
+            Error(RetainedConflictErr, TempCertificate."Table ID", TempCertificate."Record SystemId");
+        TempRoot.SetRange("Subc. WIP Provenance Root", TempCertificate."Root ID");
+        if not TempRoot.IsEmpty() and (TempRetained."Root ID" <> TempCertificate."Root ID") then
+            Error(RetainedConflictErr, TempCertificate."Table ID", TempCertificate."Record SystemId");
+        TempCertificate := TempRetained;
         exit(true);
     end;
 
@@ -851,9 +860,9 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure ResolveReceipt(Receipt: Record "Purch. Rcpt. Line"; var Certificate: Record "Subc. WIP Record Provenance"): Code[30]
     var
-        Source: Record "Purchase Line" temporary;
-        Header: Record "Purchase Header" temporary;
-        Output: Record "Capacity Ledger Entry" temporary;
+        TempSource: Record "Purchase Line" temporary;
+        TempHeader: Record "Purchase Header" temporary;
+        TempOutput: Record "Capacity Ledger Entry" temporary;
     begin
         if (Receipt."Order No." = '') or (Receipt."Order Line No." = 0) or
            (Receipt."Prod. Order No." = '') or (Receipt."Prod. Order Line No." = 0) or
@@ -862,43 +871,43 @@ codeunit 149952 "IT Subc. WIP Capture"
             exit('RCPT-PARTIAL-IDENTITY');
         if Receipt.Correction then
             exit('RCPT-CORRECTION-HISTORY');
-        Source.Copy(OriginalLines, true);
-        Header.Copy(OriginalHeaders, true);
-        if not Source.Get(Source."Document Type"::Order, Receipt."Order No.", Receipt."Order Line No.") then
+        TempSource.Copy(TempOriginalLines, true);
+        TempHeader.Copy(TempOriginalHeaders, true);
+        if not TempSource.Get(TempSource."Document Type"::Order, Receipt."Order No.", Receipt."Order Line No.") then
             exit('RCPT-NO-LIVE-SOURCE');
-        if not Header.Get(Header."Document Type"::Order, Receipt."Order No.") then
+        if not TempHeader.Get(TempHeader."Document Type"::Order, Receipt."Order No.") then
             exit('RCPT-NO-LIVE-HEADER');
-        if (Receipt.SystemCreatedAt = 0DT) or (Source.SystemCreatedAt = 0DT) or (Header.SystemCreatedAt = 0DT) then
+        if (Receipt.SystemCreatedAt = 0DT) or (TempSource.SystemCreatedAt = 0DT) or (TempHeader.SystemCreatedAt = 0DT) then
             exit('RCPT-NO-CREATION-PROOF');
-        if (Source.SystemCreatedAt > Receipt.SystemCreatedAt) or (Header.SystemCreatedAt > Receipt.SystemCreatedAt) then
+        if (TempSource.SystemCreatedAt > Receipt.SystemCreatedAt) or (TempHeader.SystemCreatedAt > Receipt.SystemCreatedAt) then
             exit('RCPT-SOURCE-AFTER-RECEIPT');
-        if not SourceMatchesReceipt(Source, Header, Receipt) then
+        if not SourceMatchesReceipt(TempSource, TempHeader, Receipt) then
             exit('RCPT-SOURCE-TUPLE-CONFLICT');
         if not HasOriginalProduction(Certificate, Receipt.SystemCreatedAt) then
             exit('RCPT-PRODUCTION-INCARNATION');
         if not HasOriginalReceiptOperation(Certificate, Receipt) then
             exit('RCPT-OPERATION-VENDOR-CONFLICT');
-        if HasArchiveConflict(Source, Receipt) then
+        if HasArchiveConflict(TempSource, Receipt) then
             exit('RCPT-ARCHIVE-CONFLICT');
-        if HasWIPOwnershipConflict(Source) then
+        if HasWIPOwnershipConflict(TempSource) then
             exit('RCPT-LEGACY-FLAG-CONFLICT');
-        if not HasLegacyPurchaseEvidence(Source) then
+        if not HasLegacyPurchaseEvidence(TempSource) then
             exit('RCPT-NO-LEGACY-PROOF');
         if HasCompetingReceipt(Receipt) then
             exit('RCPT-OUTPUT-OWNERSHIP');
-        Output.Copy(OriginalCapacity, true);
-        FilterOutput(Output, Receipt);
-        if not Output.FindFirst() then
+        TempOutput.Copy(TempOriginalCapacity, true);
+        FilterOutput(TempOutput, Receipt);
+        if not TempOutput.FindFirst() then
             exit('RCPT-NO-MATCHING-OUTPUT');
-        if HasOutputConflict(Output, Receipt, Source."WIP Item") then
+        if HasOutputConflict(TempOutput, Receipt, TempSource."WIP Item") then
             exit('RCPT-OUTPUT-CONFLICT');
-        if not AllInventoryOutputPresent(Output, Receipt) then
+        if not AllInventoryOutputPresent(TempOutput, Receipt) then
             exit('RCPT-NO-INVENTORY-OUTPUT');
         Certificate."Witness Table ID" := Database::"Capacity Ledger Entry";
-        Certificate."Witness SystemId" := Output.SystemId;
+        Certificate."Witness SystemId" := TempOutput.SystemId;
         Certificate."Parent Table ID" := Database::"Purchase Line";
-        Certificate."Parent SystemId" := Source.SystemId;
-        if Source."WIP Item" then begin
+        Certificate."Parent SystemId" := TempSource.SystemId;
+        if TempSource."WIP Item" then begin
             Certificate."Evidence State" := Certificate."Evidence State"::LegacyWIP;
             exit('RCPT-LIVE-WIP');
         end;
@@ -909,83 +918,83 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure HasWIPOwnershipConflict(Source: Record "Purchase Line"): Boolean
     var
-        Shipment: Record "Transfer Shipment Line" temporary;
-        Transfer: Record "Transfer Line" temporary;
+        TempShipment: Record "Transfer Shipment Line" temporary;
+        TempTransfer: Record "Transfer Line" temporary;
     begin
         if Source."WIP Item" then
             exit(false);
-        Shipment.Copy(OriginalShipments, true);
-        Shipment.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
-        Shipment.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
-        Shipment.SetRange("WIP Item", true);
-        if not Shipment.IsEmpty() then
+        TempShipment.Copy(TempOriginalShipments, true);
+        TempShipment.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
+        TempShipment.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
+        TempShipment.SetRange("WIP Item", true);
+        if not TempShipment.IsEmpty() then
             exit(true);
-        Transfer.Copy(OriginalTransfers, true);
-        Transfer.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
-        Transfer.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
-        Transfer.SetRange("WIP Item", true);
-        exit(not Transfer.IsEmpty());
+        TempTransfer.Copy(TempOriginalTransfers, true);
+        TempTransfer.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
+        TempTransfer.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
+        TempTransfer.SetRange("WIP Item", true);
+        exit(not TempTransfer.IsEmpty());
     end;
 
     local procedure HasOriginalReceiptOperation(Certificate: Record "Subc. WIP Record Provenance"; Receipt: Record "Purch. Rcpt. Line"): Boolean
     var
-        Header: Record "Production Order" temporary;
-        Line: Record "Prod. Order Line" temporary;
-        Routing: Record "Prod. Order Routing Line" temporary;
-        WorkCenter: Record "Work Center" temporary;
+        TempHeader: Record "Production Order" temporary;
+        TempLine: Record "Prod. Order Line" temporary;
+        TempRouting: Record "Prod. Order Routing Line" temporary;
+        TempWorkCenter: Record "Work Center" temporary;
     begin
-        Header.Copy(OriginalProduction, true);
-        Line.Copy(OriginalProductionLines, true);
-        Routing.Copy(OriginalRoutings, true);
-        WorkCenter.Copy(OriginalWorkCenters, true);
-        Header.SetFilter(Status, '%1|%2', Header.Status::Released, Header.Status::Finished);
-        Header.SetRange("No.", Certificate."Prod. Order No.");
-        if Header.FindSet() then
+        TempHeader.Copy(TempOriginalProduction, true);
+        TempLine.Copy(TempOriginalProductionLines, true);
+        TempRouting.Copy(TempOriginalRoutings, true);
+        TempWorkCenter.Copy(TempOriginalWorkCenters, true);
+        TempHeader.SetFilter(Status, '%1|%2', TempHeader.Status::Released, TempHeader.Status::Finished);
+        TempHeader.SetRange("No.", Certificate."Prod. Order No.");
+        if TempHeader.FindSet() then
             repeat
-                if (Header.SystemCreatedAt <> 0DT) and (Header.SystemCreatedAt <= Receipt.SystemCreatedAt) then
-                    if Line.Get(Header.Status, Header."No.", Certificate."Prod. Order Line No.") then
-                        if (Line.SystemCreatedAt <> 0DT) and (Line.SystemCreatedAt <= Receipt.SystemCreatedAt) then
-                            if Routing.Get(Header.Status, Header."No.", Certificate."Routing Reference No.",
+                if (TempHeader.SystemCreatedAt <> 0DT) and (TempHeader.SystemCreatedAt <= Receipt.SystemCreatedAt) then
+                    if TempLine.Get(TempHeader.Status, TempHeader."No.", Certificate."Prod. Order Line No.") then
+                        if (TempLine.SystemCreatedAt <> 0DT) and (TempLine.SystemCreatedAt <= Receipt.SystemCreatedAt) then
+                            if TempRouting.Get(TempHeader.Status, TempHeader."No.", Certificate."Routing Reference No.",
                                 Certificate."Routing No.", Certificate."Operation No.")
                             then
-                                if (Routing.SystemCreatedAt <> 0DT) and (Routing.SystemCreatedAt <= Receipt.SystemCreatedAt) and
-                                   (Routing.Type = Routing.Type::"Work Center") and (Routing."No." = Certificate."Work Center No.")
+                                if (TempRouting.SystemCreatedAt <> 0DT) and (TempRouting.SystemCreatedAt <= Receipt.SystemCreatedAt) and
+                                   (TempRouting.Type = TempRouting.Type::"Work Center") and (TempRouting."No." = Certificate."Work Center No.")
                                 then
-                                    if WorkCenter.Get(Certificate."Work Center No.") then
-                                        exit((WorkCenter.SystemCreatedAt <> 0DT) and
-                                            (WorkCenter.SystemCreatedAt <= Receipt.SystemCreatedAt) and
-                                            (WorkCenter."Subcontractor No." = Receipt."Buy-from Vendor No."));
-            until Header.Next() = 0;
+                                    if TempWorkCenter.Get(Certificate."Work Center No.") then
+                                        exit((TempWorkCenter.SystemCreatedAt <> 0DT) and
+                                            (TempWorkCenter.SystemCreatedAt <= Receipt.SystemCreatedAt) and
+                                            (TempWorkCenter."Subcontractor No." = Receipt."Buy-from Vendor No."));
+            until TempHeader.Next() = 0;
         exit(false);
     end;
 
     local procedure HasInventoryOutput(Output: Record "Capacity Ledger Entry"; Receipt: Record "Purch. Rcpt. Line"): Boolean
     var
-        Inventory: Record "Item Ledger Entry" temporary;
+        TempInventory: Record "Item Ledger Entry" temporary;
     begin
         if not Output."Last Output Line" then
             exit(true);
         if Output."Item Register No." = 0 then
             exit(false);
-        Inventory.Copy(OriginalInventory, true);
-        Inventory.SetRange("Order Type", Inventory."Order Type"::Production);
-        Inventory.SetRange("Order No.", Receipt."Prod. Order No.");
-        Inventory.SetRange("Order Line No.", Receipt."Prod. Order Line No.");
-        Inventory.SetRange("Entry Type", Inventory."Entry Type"::Output);
-        Inventory.SetRange("Item Register No.", Output."Item Register No.");
-        Inventory.SetRange("Item No.", Receipt."No.");
-        Inventory.SetRange("Variant Code", Receipt."Variant Code");
-        Inventory.SetRange("Source Type", Inventory."Source Type"::Vendor);
-        Inventory.SetRange("Source No.", Receipt."Buy-from Vendor No.");
-        Inventory.SetRange("Document No.", Receipt."Document No.");
-        Inventory.SetRange("Posting Date", Receipt."Posting Date");
+        TempInventory.Copy(TempOriginalInventory, true);
+        TempInventory.SetRange("Order Type", TempInventory."Order Type"::Production);
+        TempInventory.SetRange("Order No.", Receipt."Prod. Order No.");
+        TempInventory.SetRange("Order Line No.", Receipt."Prod. Order Line No.");
+        TempInventory.SetRange("Entry Type", TempInventory."Entry Type"::Output);
+        TempInventory.SetRange("Item Register No.", Output."Item Register No.");
+        TempInventory.SetRange("Item No.", Receipt."No.");
+        TempInventory.SetRange("Variant Code", Receipt."Variant Code");
+        TempInventory.SetRange("Source Type", TempInventory."Source Type"::Vendor);
+        TempInventory.SetRange("Source No.", Receipt."Buy-from Vendor No.");
+        TempInventory.SetRange("Document No.", Receipt."Document No.");
+        TempInventory.SetRange("Posting Date", Receipt."Posting Date");
         if Receipt."Item Rcpt. Entry No." <> 0 then
-            Inventory.SetRange("Entry No.", Receipt."Item Rcpt. Entry No.");
+            TempInventory.SetRange("Entry No.", Receipt."Item Rcpt. Entry No.");
         if Receipt.Quantity > 0 then
-            Inventory.SetFilter(Quantity, '>0')
+            TempInventory.SetFilter(Quantity, '>0')
         else
-            Inventory.SetFilter(Quantity, '<0');
-        exit(not Inventory.IsEmpty());
+            TempInventory.SetFilter(Quantity, '<0');
+        exit(not TempInventory.IsEmpty());
     end;
 
     local procedure SourceMatchesReceipt(Source: Record "Purchase Line"; Header: Record "Purchase Header"; Receipt: Record "Purch. Rcpt. Line"): Boolean
@@ -1010,15 +1019,15 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure HasLegacyPurchaseEvidence(Source: Record "Purchase Line"): Boolean
     begin
-        exit(HasLegacyPurchaseEvidence(Source, OriginalInventory, OriginalShipments, OriginalTransfers));
+        exit(HasLegacyPurchaseEvidence(Source, TempOriginalInventory, TempOriginalShipments, TempOriginalTransfers));
     end;
 
     local procedure HasLegacyPurchaseEvidence(Source: Record "Purchase Line Archive"): Boolean
     begin
-        exit(HasLegacyPurchaseEvidence(Source, OriginalInventory, OriginalShipments, OriginalTransfers));
+        exit(HasLegacyPurchaseEvidence(Source, TempOriginalInventory, TempOriginalShipments, TempOriginalTransfers));
     end;
 
-    internal procedure HasLegacyPurchaseEvidence(Archive: Record "Purchase Line Archive"; var InventorySource: Record "Item Ledger Entry" temporary; var ShipmentSource: Record "Transfer Shipment Line" temporary; var TransferSource: Record "Transfer Line" temporary): Boolean
+    internal procedure HasLegacyPurchaseEvidence(Archive: Record "Purchase Line Archive"; var TempInventorySource: Record "Item Ledger Entry" temporary; var TempShipmentSource: Record "Transfer Shipment Line" temporary; var TempTransferSource: Record "Transfer Line" temporary): Boolean
     var
         Source: Record "Purchase Line";
     begin
@@ -1037,190 +1046,190 @@ codeunit 149952 "IT Subc. WIP Capture"
         Source."UoM for Pricelist" := Archive."UoM for Pricelist";
         Source."Base UM Qty/Pricelist UM Qty" := Archive."Base UM Qty/Pricelist UM Qty";
         Source."Pricelist UM Qty/Base UM Qty" := Archive."Pricelist UM Qty/Base UM Qty";
-        exit(HasLegacyPurchaseEvidence(Source, InventorySource, ShipmentSource, TransferSource));
+        exit(HasLegacyPurchaseEvidence(Source, TempInventorySource, TempShipmentSource, TempTransferSource));
     end;
 
-    internal procedure HasLegacyPurchaseEvidence(Source: Record "Purchase Line"; var InventorySource: Record "Item Ledger Entry" temporary; var ShipmentSource: Record "Transfer Shipment Line" temporary; var TransferSource: Record "Transfer Line" temporary): Boolean
+    internal procedure HasLegacyPurchaseEvidence(Source: Record "Purchase Line"; var TempInventorySource: Record "Item Ledger Entry" temporary; var TempShipmentSource: Record "Transfer Shipment Line" temporary; var TempTransferSource: Record "Transfer Line" temporary): Boolean
     var
-        Inventory: Record "Item Ledger Entry" temporary;
-        Shipment: Record "Transfer Shipment Line" temporary;
-        Transfer: Record "Transfer Line" temporary;
+        TempInventory: Record "Item Ledger Entry" temporary;
+        TempShipment: Record "Transfer Shipment Line" temporary;
+        TempTransfer: Record "Transfer Line" temporary;
     begin
         if Source."WIP Item" or (Source."Pricelist Cost" <> 0) or (Source."UoM for Pricelist" <> '') or
            ((Source."Base UM Qty/Pricelist UM Qty" <> 0) and (Source."Base UM Qty/Pricelist UM Qty" <> 1)) or
            ((Source."Pricelist UM Qty/Base UM Qty" <> 0) and (Source."Pricelist UM Qty/Base UM Qty" <> 1))
         then
             exit(true);
-        Inventory.Copy(InventorySource, true);
-        Inventory.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
-        Inventory.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
-        Inventory.SetRange("Prod. Order No.", Source."Prod. Order No.");
-        Inventory.SetRange("Prod. Order Line No.", Source."Prod. Order Line No.");
-        Inventory.SetRange("Item No.", Source."No.");
-        Inventory.SetRange("Variant Code", Source."Variant Code");
-        if not Inventory.IsEmpty() then
+        TempInventory.Copy(TempInventorySource, true);
+        TempInventory.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
+        TempInventory.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
+        TempInventory.SetRange("Prod. Order No.", Source."Prod. Order No.");
+        TempInventory.SetRange("Prod. Order Line No.", Source."Prod. Order Line No.");
+        TempInventory.SetRange("Item No.", Source."No.");
+        TempInventory.SetRange("Variant Code", Source."Variant Code");
+        if not TempInventory.IsEmpty() then
             exit(true);
-        Shipment.Copy(ShipmentSource, true);
-        Shipment.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
-        Shipment.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
-        Shipment.SetRange("Prod. Order No.", Source."Prod. Order No.");
-        Shipment.SetRange("Prod. Order Line No.", Source."Prod. Order Line No.");
-        Shipment.SetRange("Routing Reference No.", Source."Routing Reference No.");
-        Shipment.SetRange("Routing No.", Source."Routing No.");
-        Shipment.SetRange("Operation No.", Source."Operation No.");
-        Shipment.SetRange("Item No.", Source."No.");
-        Shipment.SetRange("Variant Code", Source."Variant Code");
-        Shipment.SetRange("Work Center No.", Source."Work Center No.");
-        if not Shipment.IsEmpty() then
+        TempShipment.Copy(TempShipmentSource, true);
+        TempShipment.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
+        TempShipment.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
+        TempShipment.SetRange("Prod. Order No.", Source."Prod. Order No.");
+        TempShipment.SetRange("Prod. Order Line No.", Source."Prod. Order Line No.");
+        TempShipment.SetRange("Routing Reference No.", Source."Routing Reference No.");
+        TempShipment.SetRange("Routing No.", Source."Routing No.");
+        TempShipment.SetRange("Operation No.", Source."Operation No.");
+        TempShipment.SetRange("Item No.", Source."No.");
+        TempShipment.SetRange("Variant Code", Source."Variant Code");
+        TempShipment.SetRange("Work Center No.", Source."Work Center No.");
+        if not TempShipment.IsEmpty() then
             exit(true);
-        Transfer.Copy(TransferSource, true);
-        Transfer.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
-        Transfer.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
-        Transfer.SetRange("Prod. Order No.", Source."Prod. Order No.");
-        Transfer.SetRange("Prod. Order Line No.", Source."Prod. Order Line No.");
-        Transfer.SetRange("Routing Reference No.", Source."Routing Reference No.");
-        Transfer.SetRange("Routing No.", Source."Routing No.");
-        Transfer.SetRange("Operation No.", Source."Operation No.");
-        Transfer.SetRange("Item No.", Source."No.");
-        Transfer.SetRange("Variant Code", Source."Variant Code");
-        Transfer.SetRange("Work Center No.", Source."Work Center No.");
-        exit(not Transfer.IsEmpty());
+        TempTransfer.Copy(TempTransferSource, true);
+        TempTransfer.SetRange("Subcontr. Purch. Order No.", Source."Document No.");
+        TempTransfer.SetRange("Subcontr. Purch. Order Line", Source."Line No.");
+        TempTransfer.SetRange("Prod. Order No.", Source."Prod. Order No.");
+        TempTransfer.SetRange("Prod. Order Line No.", Source."Prod. Order Line No.");
+        TempTransfer.SetRange("Routing Reference No.", Source."Routing Reference No.");
+        TempTransfer.SetRange("Routing No.", Source."Routing No.");
+        TempTransfer.SetRange("Operation No.", Source."Operation No.");
+        TempTransfer.SetRange("Item No.", Source."No.");
+        TempTransfer.SetRange("Variant Code", Source."Variant Code");
+        TempTransfer.SetRange("Work Center No.", Source."Work Center No.");
+        exit(not TempTransfer.IsEmpty());
     end;
 
     local procedure HasArchiveConflict(Source: Record "Purchase Line"; Receipt: Record "Purch. Rcpt. Line"): Boolean
     var
-        Archive: Record "Purchase Line Archive" temporary;
+        TempArchive: Record "Purchase Line Archive" temporary;
     begin
-        Archive.Copy(OriginalArchives, true);
-        Archive.SetRange("Document Type", Source."Document Type");
-        Archive.SetRange("Document No.", Source."Document No.");
-        Archive.SetRange("Line No.", Source."Line No.");
-        if Archive.FindSet() then
+        TempArchive.Copy(TempOriginalArchives, true);
+        TempArchive.SetRange("Document Type", Source."Document Type");
+        TempArchive.SetRange("Document No.", Source."Document No.");
+        TempArchive.SetRange("Line No.", Source."Line No.");
+        if TempArchive.FindSet() then
             repeat
-                if (Archive.SystemCreatedAt = 0DT) or (Archive."WIP Item" <> Source."WIP Item") or
-                   (Archive."No." <> Receipt."No.") or (Archive."Variant Code" <> Receipt."Variant Code") or
-                   (Archive."Buy-from Vendor No." <> Receipt."Buy-from Vendor No.") or
-                   (Archive."Prod. Order No." <> Receipt."Prod. Order No.") or
-                   (Archive."Prod. Order Line No." <> Receipt."Prod. Order Line No.") or
-                   (Archive."Routing Reference No." <> Receipt."Routing Reference No.") or
-                   (Archive."Routing No." <> Receipt."Routing No.") or (Archive."Operation No." <> Receipt."Operation No.") or
-                   (Archive."Work Center No." <> Receipt."Work Center No.")
+                if (TempArchive.SystemCreatedAt = 0DT) or (TempArchive."WIP Item" <> Source."WIP Item") or
+                   (TempArchive."No." <> Receipt."No.") or (TempArchive."Variant Code" <> Receipt."Variant Code") or
+                   (TempArchive."Buy-from Vendor No." <> Receipt."Buy-from Vendor No.") or
+                   (TempArchive."Prod. Order No." <> Receipt."Prod. Order No.") or
+                   (TempArchive."Prod. Order Line No." <> Receipt."Prod. Order Line No.") or
+                   (TempArchive."Routing Reference No." <> Receipt."Routing Reference No.") or
+                   (TempArchive."Routing No." <> Receipt."Routing No.") or (TempArchive."Operation No." <> Receipt."Operation No.") or
+                   (TempArchive."Work Center No." <> Receipt."Work Center No.")
                 then
                     exit(true);
-            until Archive.Next() = 0;
+            until TempArchive.Next() = 0;
         exit(false);
     end;
 
-    local procedure FilterOutput(var Output: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line")
+    local procedure FilterOutput(var TempOutput: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line")
     var
-        Inventory: Record "Item Ledger Entry" temporary;
+        TempInventory: Record "Item Ledger Entry" temporary;
     begin
-        FilterOutputTuple(Output, Receipt);
+        FilterOutputTuple(TempOutput, Receipt);
         if Receipt."Item Rcpt. Entry No." <> 0 then begin
-            Inventory.Copy(OriginalInventory, true);
-            if Inventory.Get(Receipt."Item Rcpt. Entry No.") then
-                Output.SetRange("Item Register No.", Inventory."Item Register No.")
+            TempInventory.Copy(TempOriginalInventory, true);
+            if TempInventory.Get(Receipt."Item Rcpt. Entry No.") then
+                TempOutput.SetRange("Item Register No.", TempInventory."Item Register No.")
             else
-                Output.SetRange("Entry No.", -1);
+                TempOutput.SetRange("Entry No.", -1);
         end;
     end;
 
-    local procedure FilterOutputTuple(var Output: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line")
+    local procedure FilterOutputTuple(var TempOutput: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line")
     begin
-        Output.SetRange("Order Type", Output."Order Type"::Production);
-        Output.SetRange("Order No.", Receipt."Prod. Order No.");
-        Output.SetRange("Order Line No.", Receipt."Prod. Order Line No.");
-        Output.SetRange("Routing Reference No.", Receipt."Routing Reference No.");
-        Output.SetRange("Routing No.", Receipt."Routing No.");
-        Output.SetRange("Operation No.", Receipt."Operation No.");
-        Output.SetRange("Work Center No.", Receipt."Work Center No.");
-        Output.SetRange("Document No.", Receipt."Document No.");
-        Output.SetRange("Posting Date", Receipt."Posting Date");
-        Output.SetRange("Item No.", Receipt."No.");
-        Output.SetRange("Variant Code", Receipt."Variant Code");
-        Output.SetRange(Subcontracting, true);
+        TempOutput.SetRange("Order Type", TempOutput."Order Type"::Production);
+        TempOutput.SetRange("Order No.", Receipt."Prod. Order No.");
+        TempOutput.SetRange("Order Line No.", Receipt."Prod. Order Line No.");
+        TempOutput.SetRange("Routing Reference No.", Receipt."Routing Reference No.");
+        TempOutput.SetRange("Routing No.", Receipt."Routing No.");
+        TempOutput.SetRange("Operation No.", Receipt."Operation No.");
+        TempOutput.SetRange("Work Center No.", Receipt."Work Center No.");
+        TempOutput.SetRange("Document No.", Receipt."Document No.");
+        TempOutput.SetRange("Posting Date", Receipt."Posting Date");
+        TempOutput.SetRange("Item No.", Receipt."No.");
+        TempOutput.SetRange("Variant Code", Receipt."Variant Code");
+        TempOutput.SetRange(Subcontracting, true);
         if Receipt.Quantity > 0 then
-            Output.SetFilter("Output Quantity", '>0')
+            TempOutput.SetFilter("Output Quantity", '>0')
         else
             if Receipt.Quantity < 0 then
-                Output.SetFilter("Output Quantity", '<0')
+                TempOutput.SetFilter("Output Quantity", '<0')
             else
-                Output.SetRange("Entry No.", -1);
+                TempOutput.SetRange("Entry No.", -1);
     end;
 
-    local procedure HasOutputConflict(var Output: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line"; SourceWIP: Boolean): Boolean
+    local procedure HasOutputConflict(var TempOutput: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line"; SourceWIP: Boolean): Boolean
     var
-        Candidate: Record "Capacity Ledger Entry" temporary;
+        TempCandidate: Record "Capacity Ledger Entry" temporary;
     begin
-        Candidate.Copy(OriginalCapacity, true);
-        Candidate.CopyFilters(Output);
-        if Candidate.FindSet() then
+        TempCandidate.Copy(TempOriginalCapacity, true);
+        TempCandidate.CopyFilters(TempOutput);
+        if TempCandidate.FindSet() then
             repeat
-                if ((Candidate."Subcontr. Purch. Order No." <> '') and
-                    (Candidate."Subcontr. Purch. Order No." <> Receipt."Order No.")) or
-                   ((Candidate."Subcontr. Purch. Order Line" <> 0) and
-                    (Candidate."Subcontr. Purch. Order Line" <> Receipt."Order Line No.")) or
-                   ((Candidate."Subcontractor No." <> '') and
-                    (Candidate."Subcontractor No." <> Receipt."Buy-from Vendor No.")) or
-                   (not SourceWIP and (Candidate."WIP Item Qty." <> 0))
+                if ((TempCandidate."Subcontr. Purch. Order No." <> '') and
+                    (TempCandidate."Subcontr. Purch. Order No." <> Receipt."Order No.")) or
+                   ((TempCandidate."Subcontr. Purch. Order Line" <> 0) and
+                    (TempCandidate."Subcontr. Purch. Order Line" <> Receipt."Order Line No.")) or
+                   ((TempCandidate."Subcontractor No." <> '') and
+                    (TempCandidate."Subcontractor No." <> Receipt."Buy-from Vendor No.")) or
+                   (not SourceWIP and (TempCandidate."WIP Item Qty." <> 0))
                 then
                     exit(true);
-            until Candidate.Next() = 0;
+            until TempCandidate.Next() = 0;
         exit(false);
     end;
 
-    local procedure AllInventoryOutputPresent(var Output: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line"): Boolean
+    local procedure AllInventoryOutputPresent(var TempOutput: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line"): Boolean
     var
-        Candidate: Record "Capacity Ledger Entry" temporary;
+        TempCandidate: Record "Capacity Ledger Entry" temporary;
     begin
-        Candidate.Copy(OriginalCapacity, true);
-        Candidate.CopyFilters(Output);
-        if Candidate.FindSet() then
+        TempCandidate.Copy(TempOriginalCapacity, true);
+        TempCandidate.CopyFilters(TempOutput);
+        if TempCandidate.FindSet() then
             repeat
-                if not HasInventoryOutput(Candidate, Receipt) then
+                if not HasInventoryOutput(TempCandidate, Receipt) then
                     exit(false);
-            until Candidate.Next() = 0;
+            until TempCandidate.Next() = 0;
         exit(true);
     end;
 
     local procedure HasCompetingReceipt(Receipt: Record "Purch. Rcpt. Line"): Boolean
     var
-        Candidate: Record "Purch. Rcpt. Line" temporary;
-        OwnInventory: Record "Item Ledger Entry" temporary;
-        OtherInventory: Record "Item Ledger Entry" temporary;
+        TempCandidate: Record "Purch. Rcpt. Line" temporary;
+        TempOwnInventory: Record "Item Ledger Entry" temporary;
+        TempOtherInventory: Record "Item Ledger Entry" temporary;
     begin
-        Candidate.Copy(OriginalReceipts, true);
-        Candidate.SetRange(Type, Candidate.Type::Item);
-        Candidate.SetRange("Document No.", Receipt."Document No.");
-        Candidate.SetRange("Posting Date", Receipt."Posting Date");
-        Candidate.SetRange("Prod. Order No.", Receipt."Prod. Order No.");
-        Candidate.SetRange("Prod. Order Line No.", Receipt."Prod. Order Line No.");
-        Candidate.SetRange("Routing Reference No.", Receipt."Routing Reference No.");
-        Candidate.SetRange("Routing No.", Receipt."Routing No.");
-        Candidate.SetRange("Operation No.", Receipt."Operation No.");
-        Candidate.SetRange("Work Center No.", Receipt."Work Center No.");
-        Candidate.SetRange("No.", Receipt."No.");
-        Candidate.SetRange("Variant Code", Receipt."Variant Code");
+        TempCandidate.Copy(TempOriginalReceipts, true);
+        TempCandidate.SetRange(Type, TempCandidate.Type::Item);
+        TempCandidate.SetRange("Document No.", Receipt."Document No.");
+        TempCandidate.SetRange("Posting Date", Receipt."Posting Date");
+        TempCandidate.SetRange("Prod. Order No.", Receipt."Prod. Order No.");
+        TempCandidate.SetRange("Prod. Order Line No.", Receipt."Prod. Order Line No.");
+        TempCandidate.SetRange("Routing Reference No.", Receipt."Routing Reference No.");
+        TempCandidate.SetRange("Routing No.", Receipt."Routing No.");
+        TempCandidate.SetRange("Operation No.", Receipt."Operation No.");
+        TempCandidate.SetRange("Work Center No.", Receipt."Work Center No.");
+        TempCandidate.SetRange("No.", Receipt."No.");
+        TempCandidate.SetRange("Variant Code", Receipt."Variant Code");
         if Receipt.Quantity > 0 then
-            Candidate.SetFilter(Quantity, '>0')
+            TempCandidate.SetFilter(Quantity, '>0')
         else
-            Candidate.SetFilter(Quantity, '<0');
-        OwnInventory.Copy(OriginalInventory, true);
-        OtherInventory.Copy(OriginalInventory, true);
-        if Candidate.FindSet() then
+            TempCandidate.SetFilter(Quantity, '<0');
+        TempOwnInventory.Copy(TempOriginalInventory, true);
+        TempOtherInventory.Copy(TempOriginalInventory, true);
+        if TempCandidate.FindSet() then
             repeat
-                if Candidate.SystemId <> Receipt.SystemId then begin
-                    if not OwnInventory.Get(Receipt."Item Rcpt. Entry No.") or
-                       not OtherInventory.Get(Candidate."Item Rcpt. Entry No.")
+                if TempCandidate.SystemId <> Receipt.SystemId then begin
+                    if not TempOwnInventory.Get(Receipt."Item Rcpt. Entry No.") or
+                       not TempOtherInventory.Get(TempCandidate."Item Rcpt. Entry No.")
                     then
                         exit(true);
-                    if not InventoryMatchesReceipt(OwnInventory, Receipt) or
-                       not InventoryMatchesReceipt(OtherInventory, Candidate) or
-                       (OwnInventory."Item Register No." = OtherInventory."Item Register No.")
+                    if not InventoryMatchesReceipt(TempOwnInventory, Receipt) or
+                       not InventoryMatchesReceipt(TempOtherInventory, TempCandidate) or
+                       (TempOwnInventory."Item Register No." = TempOtherInventory."Item Register No.")
                     then
                         exit(true);
                 end;
-            until Candidate.Next() = 0;
+            until TempCandidate.Next() = 0;
         exit(false);
     end;
 
@@ -1236,16 +1245,16 @@ codeunit 149952 "IT Subc. WIP Capture"
             (((Inventory.Quantity > 0) and (Receipt.Quantity > 0)) or ((Inventory.Quantity < 0) and (Receipt.Quantity < 0))));
     end;
 
-    local procedure InitCertificate(var Certificate: Record "Subc. WIP Record Provenance" temporary; TableID: Integer; RecordSystemId: Guid; DocumentNo: Code[20]; LineNo: Integer)
+    local procedure InitCertificate(var TempCertificate: Record "Subc. WIP Record Provenance" temporary; TableID: Integer; RecordSystemId: Guid; DocumentNo: Code[20]; LineNo: Integer)
     begin
-        Clear(Certificate);
-        Certificate."Table ID" := TableID;
-        Certificate."Record SystemId" := RecordSystemId;
-        Certificate."Generation ID" := GenerationID;
-        Certificate."Policy Version" := 1;
-        Certificate."Document No." := DocumentNo;
-        Certificate."Document Line No." := LineNo;
-        Certificate."Evidence State" := Certificate."Evidence State"::Unproven;
+        Clear(TempCertificate);
+        TempCertificate."Table ID" := TableID;
+        TempCertificate."Record SystemId" := RecordSystemId;
+        TempCertificate."Generation ID" := GenerationID;
+        TempCertificate."Policy Version" := 1;
+        TempCertificate."Document No." := DocumentNo;
+        TempCertificate."Document Line No." := LineNo;
+        TempCertificate."Evidence State" := TempCertificate."Evidence State"::Unproven;
     end;
 
     local procedure SetTuple(var Certificate: Record "Subc. WIP Record Provenance"; ProductionNo: Code[20]; LineNo: Integer; RoutingReference: Integer; RoutingNo: Code[20]; OperationNo: Code[10]; ItemNo: Code[20]; VariantCode: Code[10]; WorkCenterNo: Code[20])
@@ -1271,38 +1280,38 @@ codeunit 149952 "IT Subc. WIP Capture"
         Certificate."Witness SystemId" := Certificate."Record SystemId";
     end;
 
-    local procedure FinishCertificate(var Certificate: Record "Subc. WIP Record Provenance" temporary; CreatedAt: DateTime)
+    local procedure FinishCertificate(var TempCertificate: Record "Subc. WIP Record Provenance" temporary; CreatedAt: DateTime)
     var
-        Retained: Record "Subc. WIP Record Provenance" temporary;
+        TempRetained: Record "Subc. WIP Record Provenance" temporary;
     begin
-        if IsNullGuid(Certificate."Root ID") and (Certificate."Prod. Order No." <> '') then
-            Certificate."Root ID" := ResolveRoot(Certificate, CreatedAt);
-        Retained.Copy(OriginalCertificates, true);
-        if Retained.Get(Certificate."Table ID", Certificate."Record SystemId") then begin
-            if (Retained."Policy Version" <> 1) or (Retained."Generation ID" <> GenerationID) then
+        if IsNullGuid(TempCertificate."Root ID") and (TempCertificate."Prod. Order No." <> '') then
+            TempCertificate."Root ID" := ResolveRoot(TempCertificate, CreatedAt);
+        TempRetained.Copy(TempOriginalCertificates, true);
+        if TempRetained.Get(TempCertificate."Table ID", TempCertificate."Record SystemId") then begin
+            if (TempRetained."Policy Version" <> 1) or (TempRetained."Generation ID" <> GenerationID) then
                 Error(CoverageErr);
-            if SameIdentity(Retained, Certificate) and not RetainedReceiptContradicts(Retained) and
-               (Certificate."Evidence State" = Retained."Evidence State")
+            if SameIdentity(TempRetained, TempCertificate) and not RetainedReceiptContradicts(TempRetained) and
+               (TempCertificate."Evidence State" = TempRetained."Evidence State")
             then
-                Certificate := Retained
+                TempCertificate := TempRetained
             else
-                Error(RetainedConflictErr, Certificate."Table ID", Certificate."Record SystemId");
+                Error(RetainedConflictErr, TempCertificate."Table ID", TempCertificate."Record SystemId");
         end;
-        ExpectedRecords := Certificate;
-        ExpectedRecords.Insert(false);
+        TempExpectedRecords := TempCertificate;
+        TempExpectedRecords.Insert(false);
     end;
 
     local procedure RetainedReceiptContradicts(Retained: Record "Subc. WIP Record Provenance"): Boolean
     var
-        Receipt: Record "Purch. Rcpt. Line" temporary;
-        Capacity: Record "Capacity Ledger Entry" temporary;
-        Witness: Record "Capacity Ledger Entry" temporary;
-        Inventory: Record "Item Ledger Entry" temporary;
-        Archive: Record "Purchase Line Archive" temporary;
-        Source: Record "Purchase Line" temporary;
-        Header: Record "Purchase Header" temporary;
-        Parent: Record "Subc. WIP Record Provenance" temporary;
-        ExpectedParent: Record "Subc. WIP Record Provenance" temporary;
+        TempReceipt: Record "Purch. Rcpt. Line" temporary;
+        TempCapacity: Record "Capacity Ledger Entry" temporary;
+        TempWitness: Record "Capacity Ledger Entry" temporary;
+        TempInventory: Record "Item Ledger Entry" temporary;
+        TempArchive: Record "Purchase Line Archive" temporary;
+        TempSource: Record "Purchase Line" temporary;
+        TempHeader: Record "Purchase Header" temporary;
+        TempParent: Record "Subc. WIP Record Provenance" temporary;
+        TempExpectedParent: Record "Subc. WIP Record Provenance" temporary;
         LegacyWIP: Boolean;
     begin
         if (Retained."Table ID" <> Database::"Purch. Rcpt. Line") or
@@ -1310,77 +1319,77 @@ codeunit 149952 "IT Subc. WIP Capture"
                Retained."Evidence State"::LegacyWIP])
         then
             exit(false);
-        Receipt.Copy(OriginalReceipts, true);
-        Capacity.Copy(OriginalCapacity, true);
-        Witness.Copy(OriginalCapacity, true);
-        Inventory.Copy(OriginalInventory, true);
-        Archive.Copy(OriginalArchives, true);
-        Source.Copy(OriginalLines, true);
-        Header.Copy(OriginalHeaders, true);
-        Parent.Copy(OriginalCertificates, true);
+        TempReceipt.Copy(TempOriginalReceipts, true);
+        TempCapacity.Copy(TempOriginalCapacity, true);
+        TempWitness.Copy(TempOriginalCapacity, true);
+        TempInventory.Copy(TempOriginalInventory, true);
+        TempArchive.Copy(TempOriginalArchives, true);
+        TempSource.Copy(TempOriginalLines, true);
+        TempHeader.Copy(TempOriginalHeaders, true);
+        TempParent.Copy(TempOriginalCertificates, true);
         LegacyWIP := Retained."Evidence State" = Retained."Evidence State"::LegacyWIP;
-        if not Receipt.GetBySystemId(Retained."Record SystemId") then
+        if not TempReceipt.GetBySystemId(Retained."Record SystemId") then
             exit(true);
         // Only the certified incarnation is a surviving parent; same-key replacements are unrelated.
         if Retained."Parent Table ID" = Database::"Purchase Line" then begin
-            if Parent.Get(Retained."Parent Table ID", Retained."Parent SystemId") then begin
-                ExpectedParent := Parent;
-                Source."Document Type" := Source."Document Type"::Order;
-                ExpectedParent."Document Type" := Source."Document Type".AsInteger();
-                ExpectedParent."Document No." := Receipt."Order No.";
-                ExpectedParent."Document Line No." := Receipt."Order Line No.";
-                SetTuple(ExpectedParent, Receipt."Prod. Order No.", Receipt."Prod. Order Line No.",
-                    Receipt."Routing Reference No.", Receipt."Routing No.", Receipt."Operation No.",
-                    Receipt."No.", Receipt."Variant Code", Receipt."Work Center No.");
-                if not SameIdentity(Parent, ExpectedParent) or (Parent."Evidence State" <> Retained."Evidence State") or
-                   (Parent."Root ID" <> Retained."Root ID") or (Parent."Generation ID" <> Retained."Generation ID") or
-                   (Parent."Policy Version" <> Retained."Policy Version")
+            if TempParent.Get(Retained."Parent Table ID", Retained."Parent SystemId") then begin
+                TempExpectedParent := TempParent;
+                TempSource."Document Type" := TempSource."Document Type"::Order;
+                TempExpectedParent."Document Type" := TempSource."Document Type".AsInteger();
+                TempExpectedParent."Document No." := TempReceipt."Order No.";
+                TempExpectedParent."Document Line No." := TempReceipt."Order Line No.";
+                SetTuple(TempExpectedParent, TempReceipt."Prod. Order No.", TempReceipt."Prod. Order Line No.",
+                    TempReceipt."Routing Reference No.", TempReceipt."Routing No.", TempReceipt."Operation No.",
+                    TempReceipt."No.", TempReceipt."Variant Code", TempReceipt."Work Center No.");
+                if not SameIdentity(TempParent, TempExpectedParent) or (TempParent."Evidence State" <> Retained."Evidence State") or
+                   (TempParent."Root ID" <> Retained."Root ID") or (TempParent."Generation ID" <> Retained."Generation ID") or
+                   (TempParent."Policy Version" <> Retained."Policy Version")
                 then
                     exit(true);
             end;
-            if Source.GetBySystemId(Retained."Parent SystemId") then
-                if not PurchaseLineMatchesReceipt(Source, Receipt) or (Source."WIP Item" <> LegacyWIP) then
+            if TempSource.GetBySystemId(Retained."Parent SystemId") then
+                if not PurchaseLineMatchesReceipt(TempSource, TempReceipt) or (TempSource."WIP Item" <> LegacyWIP) then
                     exit(true);
         end;
-        if Header.Get(Header."Document Type"::Order, Receipt."Order No.") then
-            if (Header.SystemCreatedAt <> 0DT) and (Header.SystemCreatedAt <= Receipt.SystemCreatedAt) then
-                if Header."Buy-from Vendor No." <> Receipt."Buy-from Vendor No." then
+        if TempHeader.Get(TempHeader."Document Type"::Order, TempReceipt."Order No.") then
+            if (TempHeader.SystemCreatedAt <> 0DT) and (TempHeader.SystemCreatedAt <= TempReceipt.SystemCreatedAt) then
+                if TempHeader."Buy-from Vendor No." <> TempReceipt."Buy-from Vendor No." then
                     exit(true);
         if Retained."Witness Table ID" = Database::"Capacity Ledger Entry" then
-            if Witness.GetBySystemId(Retained."Witness SystemId") then begin
-                FilterOutputTuple(Capacity, Receipt);
-                Capacity.SetRange(SystemId, Witness.SystemId);
-                if Capacity.IsEmpty() or HasOutputConflict(Capacity, Receipt, LegacyWIP) then
+            if TempWitness.GetBySystemId(Retained."Witness SystemId") then begin
+                FilterOutputTuple(TempCapacity, TempReceipt);
+                TempCapacity.SetRange(SystemId, TempWitness.SystemId);
+                if TempCapacity.IsEmpty() or HasOutputConflict(TempCapacity, TempReceipt, LegacyWIP) then
                     exit(true);
-                if Inventory.Get(Receipt."Item Rcpt. Entry No.") then
-                    if not InventoryMatchesReceipt(Inventory, Receipt) or
-                       (Witness."Last Output Line" and (Witness."Item Register No." <> Inventory."Item Register No."))
+                if TempInventory.Get(TempReceipt."Item Rcpt. Entry No.") then
+                    if not InventoryMatchesReceipt(TempInventory, TempReceipt) or
+                       (TempWitness."Last Output Line" and (TempWitness."Item Register No." <> TempInventory."Item Register No."))
                     then
                         exit(true);
             end;
-        if Inventory.Get(Receipt."Item Rcpt. Entry No.") then
-            if not InventoryMatchesReceipt(Inventory, Receipt) then
+        if TempInventory.Get(TempReceipt."Item Rcpt. Entry No.") then
+            if not InventoryMatchesReceipt(TempInventory, TempReceipt) then
                 exit(true);
-        Capacity.Reset();
-        FilterOutput(Capacity, Receipt);
-        if HasOutputConflict(Capacity, Receipt, LegacyWIP) then
+        TempCapacity.Reset();
+        FilterOutput(TempCapacity, TempReceipt);
+        if HasOutputConflict(TempCapacity, TempReceipt, LegacyWIP) then
             exit(true);
-        Archive.SetRange("Document Type", Archive."Document Type"::Order);
-        Archive.SetRange("Document No.", Receipt."Order No.");
-        Archive.SetRange("Line No.", Receipt."Order Line No.");
-        if Archive.FindSet() then
+        TempArchive.SetRange("Document Type", TempArchive."Document Type"::Order);
+        TempArchive.SetRange("Document No.", TempReceipt."Order No.");
+        TempArchive.SetRange("Line No.", TempReceipt."Order Line No.");
+        if TempArchive.FindSet() then
             repeat
-                if (Archive.Type <> Archive.Type::Item) or (Archive."WIP Item" <> LegacyWIP) or
-                   (Archive."No." <> Receipt."No.") or (Archive."Variant Code" <> Receipt."Variant Code") or
-                   (Archive."Buy-from Vendor No." <> Receipt."Buy-from Vendor No.") or
-                   (Archive."Prod. Order No." <> Receipt."Prod. Order No.") or
-                   (Archive."Prod. Order Line No." <> Receipt."Prod. Order Line No.") or
-                   (Archive."Routing Reference No." <> Receipt."Routing Reference No.") or
-                   (Archive."Routing No." <> Receipt."Routing No.") or (Archive."Operation No." <> Receipt."Operation No.") or
-                   (Archive."Work Center No." <> Receipt."Work Center No.")
+                if (TempArchive.Type <> TempArchive.Type::Item) or (TempArchive."WIP Item" <> LegacyWIP) or
+                   (TempArchive."No." <> TempReceipt."No.") or (TempArchive."Variant Code" <> TempReceipt."Variant Code") or
+                   (TempArchive."Buy-from Vendor No." <> TempReceipt."Buy-from Vendor No.") or
+                   (TempArchive."Prod. Order No." <> TempReceipt."Prod. Order No.") or
+                   (TempArchive."Prod. Order Line No." <> TempReceipt."Prod. Order Line No.") or
+                   (TempArchive."Routing Reference No." <> TempReceipt."Routing Reference No.") or
+                   (TempArchive."Routing No." <> TempReceipt."Routing No.") or (TempArchive."Operation No." <> TempReceipt."Operation No.") or
+                   (TempArchive."Work Center No." <> TempReceipt."Work Center No.")
                 then
                     exit(true);
-            until Archive.Next() = 0;
+            until TempArchive.Next() = 0;
         exit(false);
     end;
 
@@ -1398,86 +1407,143 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure HasOriginalProduction(Certificate: Record "Subc. WIP Record Provenance"; CreatedAt: DateTime): Boolean
     var
-        Header: Record "Production Order" temporary;
-        Line: Record "Prod. Order Line" temporary;
+        TempHeader: Record "Production Order" temporary;
+        TempLine: Record "Prod. Order Line" temporary;
         Matches: Integer;
     begin
-        Header.Copy(OriginalProduction, true);
-        Line.Copy(OriginalProductionLines, true);
-        Header.SetFilter(Status, '%1|%2', Header.Status::Released, Header.Status::Finished);
-        Header.SetRange("No.", Certificate."Prod. Order No.");
-        if Header.FindSet() then
+        TempHeader.Copy(TempOriginalProduction, true);
+        TempLine.Copy(TempOriginalProductionLines, true);
+        TempHeader.SetFilter(Status, '%1|%2', TempHeader.Status::Released, TempHeader.Status::Finished);
+        TempHeader.SetRange("No.", Certificate."Prod. Order No.");
+        if TempHeader.FindSet() then
             repeat
-                if Line.Get(Header.Status, Header."No.", Certificate."Prod. Order Line No.") then
-                    if (CreatedAt <> 0DT) and (Header.SystemCreatedAt <> 0DT) and (Line.SystemCreatedAt <> 0DT) and
-                       (Header.SystemCreatedAt <= CreatedAt) and (Line.SystemCreatedAt <= CreatedAt) and
-                       (Line."Item No." = Certificate."Item No.") and (Line."Variant Code" = Certificate."Variant Code") and
-                       (Line."Routing Reference No." = Certificate."Routing Reference No.") and
-                       (Line."Routing No." = Certificate."Routing No.")
+                if TempLine.Get(TempHeader.Status, TempHeader."No.", Certificate."Prod. Order Line No.") then
+                    if (CreatedAt <> 0DT) and (TempHeader.SystemCreatedAt <> 0DT) and (TempLine.SystemCreatedAt <> 0DT) and
+                       (TempHeader.SystemCreatedAt <= CreatedAt) and (TempLine.SystemCreatedAt <= CreatedAt) and
+                       MatchesOriginalProductionItem(Certificate, TempLine, CreatedAt) and
+                       (TempLine."Routing Reference No." = Certificate."Routing Reference No.") and
+                       (TempLine."Routing No." = Certificate."Routing No.")
                     then
                         Matches += 1;
-            until Header.Next() = 0;
+            until TempHeader.Next() = 0;
         exit(Matches = 1);
     end;
 
     local procedure ResolveRoot(Certificate: Record "Subc. WIP Record Provenance"; CreatedAt: DateTime): Guid
     var
-        Header: Record "Production Order" temporary;
-        Line: Record "Prod. Order Line" temporary;
+        TempHeader: Record "Production Order" temporary;
+        TempLine: Record "Prod. Order Line" temporary;
     begin
         if not HasOriginalProduction(Certificate, CreatedAt) then
             exit(ResolveDetachedRoot(Certificate));
-        Header.Copy(OriginalProduction, true);
-        Line.Copy(OriginalProductionLines, true);
-        Header.SetFilter(Status, '%1|%2', Header.Status::Released, Header.Status::Finished);
-        Header.SetRange("No.", Certificate."Prod. Order No.");
-        Header.FindSet();
+        TempHeader.Copy(TempOriginalProduction, true);
+        TempLine.Copy(TempOriginalProductionLines, true);
+        TempHeader.SetFilter(Status, '%1|%2', TempHeader.Status::Released, TempHeader.Status::Finished);
+        TempHeader.SetRange("No.", Certificate."Prod. Order No.");
+        TempHeader.FindSet();
         repeat
-            if Line.Get(Header.Status, Header."No.", Certificate."Prod. Order Line No.") then
-                if (Header.SystemCreatedAt <> 0DT) and (Line.SystemCreatedAt <> 0DT) and
-                   (Header.SystemCreatedAt <= CreatedAt) and (Line.SystemCreatedAt <= CreatedAt) and
-                   (Line."Item No." = Certificate."Item No.") and (Line."Variant Code" = Certificate."Variant Code") and
-                   (Line."Routing Reference No." = Certificate."Routing Reference No.") and (Line."Routing No." = Certificate."Routing No.")
+            if TempLine.Get(TempHeader.Status, TempHeader."No.", Certificate."Prod. Order Line No.") then
+                if (TempHeader.SystemCreatedAt <> 0DT) and (TempLine.SystemCreatedAt <> 0DT) and
+                   (TempHeader.SystemCreatedAt <= CreatedAt) and (TempLine.SystemCreatedAt <= CreatedAt) and
+                   MatchesOriginalProductionItem(Certificate, TempLine, CreatedAt) and
+                   (TempLine."Routing Reference No." = Certificate."Routing Reference No.") and (TempLine."Routing No." = Certificate."Routing No.")
                 then
-                    exit(PlanRoot(Header));
-        until Header.Next() = 0;
+                    exit(PlanRoot(TempHeader));
+        until TempHeader.Next() = 0;
         Error(CoverageErr);
+    end;
+
+    local procedure MatchesOriginalProductionItem(Certificate: Record "Subc. WIP Record Provenance"; ProductionLine: Record "Prod. Order Line"; CreatedAt: DateTime): Boolean
+    var
+        TempTransfer: Record "Transfer Line" temporary;
+        TempShipment: Record "Transfer Shipment Line" temporary;
+        TempReceipt: Record "Transfer Receipt Line" temporary;
+        TempComponent: Record "Prod. Order Component" temporary;
+        TempRouting: Record "Prod. Order Routing Line" temporary;
+        ComponentLineNo: Integer;
+    begin
+        case Certificate."Table ID" of
+            Database::"Transfer Line":
+                begin
+                    TempTransfer.Copy(TempOriginalTransfers, true);
+                    if not TempTransfer.GetBySystemId(Certificate."Record SystemId") then
+                        exit(false);
+                    if not TempTransfer."WIP Item" then
+                        ComponentLineNo := TempTransfer."Prod. Order Comp. Line No.";
+                end;
+            Database::"Transfer Shipment Line":
+                begin
+                    TempShipment.Copy(TempOriginalShipments, true);
+                    if not TempShipment.GetBySystemId(Certificate."Record SystemId") then
+                        exit(false);
+                    if not TempShipment."WIP Item" then
+                        ComponentLineNo := TempShipment."Prod. Order Comp. Line No.";
+                end;
+            Database::"Transfer Receipt Line":
+                begin
+                    TempReceipt.Copy(TempOriginalTransferReceipts, true);
+                    if not TempReceipt.GetBySystemId(Certificate."Record SystemId") then
+                        exit(false);
+                    ComponentLineNo := TempReceipt."Prod. Order Comp. Line No.";
+                end;
+        end;
+        if ComponentLineNo = 0 then
+            exit((ProductionLine."Item No." = Certificate."Item No.") and
+                (ProductionLine."Variant Code" = Certificate."Variant Code"));
+
+        // A component transfer proves its exact original component, not the finished item or an item-only guess.
+        TempComponent.Copy(TempOriginalComponents, true);
+        if not TempComponent.Get(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Line No.", ComponentLineNo) then
+            exit(false);
+        if (TempComponent.SystemCreatedAt = 0DT) or (TempComponent.SystemCreatedAt > CreatedAt) or
+           (TempComponent."Item No." <> Certificate."Item No.") or
+           (TempComponent."Variant Code" <> Certificate."Variant Code")
+        then
+            exit(false);
+        if TempComponent."Routing Link Code" = '' then
+            exit(true);
+        TempRouting.Copy(TempOriginalRoutings, true);
+        if not TempRouting.Get(ProductionLine.Status, ProductionLine."Prod. Order No.", Certificate."Routing Reference No.",
+             Certificate."Routing No.", Certificate."Operation No.")
+        then
+            exit(false);
+        exit(TempComponent."Routing Link Code" = TempRouting."Routing Link Code");
     end;
 
     local procedure ResolveDetachedRoot(Witness: Record "Subc. WIP Record Provenance"): Guid
     var
-        State: Record "Subc. WIP Operation State" temporary;
-        Header: Record "Production Order" temporary;
+        TempState: Record "Subc. WIP Operation State" temporary;
+        TempHeader: Record "Production Order" temporary;
     begin
-        State.Copy(OriginalOperations, true);
-        Header.Copy(OriginalProduction, true);
-        State.SetRange("Witness Table ID", Witness."Table ID");
-        State.SetRange("Witness SystemId", Witness."Record SystemId");
-        State.SetRange("Prod. Order Line No.", Witness."Prod. Order Line No.");
+        TempState.Copy(TempOriginalOperations, true);
+        TempHeader.Copy(TempOriginalProduction, true);
+        TempState.SetRange("Witness Table ID", Witness."Table ID");
+        TempState.SetRange("Witness SystemId", Witness."Record SystemId");
+        TempState.SetRange("Prod. Order Line No.", Witness."Prod. Order Line No.");
         if Witness."Prod. Order Line No." = 0 then
-            State.SetRange(Scope, State.Scope::Root)
+            TempState.SetRange(Scope, TempState.Scope::Root)
         else
             if Witness."Operation No." = '' then
-                State.SetRange(Scope, State.Scope::Line)
+                TempState.SetRange(Scope, TempState.Scope::Line)
             else
-                State.SetRange(Scope, State.Scope::Exact);
+                TempState.SetRange(Scope, TempState.Scope::Exact);
         if (Witness."Prod. Order Line No." <> 0) and (Witness."Operation No." <> '') then begin
-            State.SetRange("Routing Reference No.", Witness."Routing Reference No.");
-            State.SetRange("Routing No.", Witness."Routing No.");
-            State.SetRange("Operation No.", Witness."Operation No.");
+            TempState.SetRange("Routing Reference No.", Witness."Routing Reference No.");
+            TempState.SetRange("Routing No.", Witness."Routing No.");
+            TempState.SetRange("Operation No.", Witness."Operation No.");
         end else begin
-            State.SetRange("Routing Reference No.", 0);
-            State.SetRange("Routing No.", '');
-            State.SetRange("Operation No.", '');
+            TempState.SetRange("Routing Reference No.", 0);
+            TempState.SetRange("Routing No.", '');
+            TempState.SetRange("Operation No.", '');
         end;
-        State.SetRange("Item No.", Witness."Item No.");
-        State.SetRange("Variant Code", Witness."Variant Code");
-        State.SetRange("Work Center No.", Witness."Work Center No.");
-        if State.Count() = 1 then begin
-            State.FindFirst();
-            Header.SetRange("Subc. WIP Provenance Root", State."Root ID");
-            if Header.IsEmpty() then
-                exit(State."Root ID");
+        TempState.SetRange("Item No.", Witness."Item No.");
+        TempState.SetRange("Variant Code", Witness."Variant Code");
+        TempState.SetRange("Work Center No.", Witness."Work Center No.");
+        if TempState.Count() = 1 then begin
+            TempState.FindFirst();
+            TempHeader.SetRange("Subc. WIP Provenance Root", TempState."Root ID");
+            if TempHeader.IsEmpty() then
+                exit(TempState."Root ID");
         end;
         // A retained detached witness can stay detached, never attach to a replacement header.
         exit(CreateGuid());
@@ -1485,37 +1551,37 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure PlanRoot(Header: Record "Production Order"): Guid
     begin
-        if ExpectedRoots.Get(Header.Status, Header."No.") then
-            exit(ExpectedRoots."Subc. WIP Provenance Root");
-        ExpectedRoots := Header;
-        if IsNullGuid(ExpectedRoots."Subc. WIP Provenance Root") then
-            ExpectedRoots."Subc. WIP Provenance Root" := CreateGuid();
-        ExpectedRoots.Insert(false, true);
-        exit(ExpectedRoots."Subc. WIP Provenance Root");
+        if TempExpectedRoots.Get(Header.Status, Header."No.") then
+            exit(TempExpectedRoots."Subc. WIP Provenance Root");
+        TempExpectedRoots := Header;
+        if IsNullGuid(TempExpectedRoots."Subc. WIP Provenance Root") then
+            TempExpectedRoots."Subc. WIP Provenance Root" := CreateGuid();
+        TempExpectedRoots.Insert(false, true);
+        exit(TempExpectedRoots."Subc. WIP Provenance Root");
     end;
 
     local procedure AssertClassification(ProductionNo: Code[20]; LineNo: Integer; RoutingReference: Integer; RoutingNo: Code[20]; OperationNo: Code[10]; OriginalKey: Text): Enum "Subc. Purchase Line Type"
     var
-        Routing: Record "Prod. Order Routing Line" temporary;
-        Line: Record "Prod. Order Line" temporary;
+        TempRouting: Record "Prod. Order Routing Line" temporary;
+        TempLine: Record "Prod. Order Line" temporary;
         Matches: Integer;
         NextOperationNo: Code[30];
     begin
-        Routing.Copy(OriginalRoutings, true);
-        Line.Copy(OriginalProductionLines, true);
-        Routing.SetFilter(Status, '%1|%2', Routing.Status::Released, Routing.Status::Finished);
-        Routing.SetRange("Prod. Order No.", ProductionNo);
-        Routing.SetRange("Routing Reference No.", RoutingReference);
-        Routing.SetRange("Routing No.", RoutingNo);
-        Routing.SetRange("Operation No.", OperationNo);
-        if Routing.FindSet() then
+        TempRouting.Copy(TempOriginalRoutings, true);
+        TempLine.Copy(TempOriginalProductionLines, true);
+        TempRouting.SetFilter(Status, '%1|%2', TempRouting.Status::Released, TempRouting.Status::Finished);
+        TempRouting.SetRange("Prod. Order No.", ProductionNo);
+        TempRouting.SetRange("Routing Reference No.", RoutingReference);
+        TempRouting.SetRange("Routing No.", RoutingNo);
+        TempRouting.SetRange("Operation No.", OperationNo);
+        if TempRouting.FindSet() then
             repeat
-                if Line.Get(Routing.Status, ProductionNo, LineNo) then
-                    if (Line."Routing Reference No." = RoutingReference) and (Line."Routing No." = RoutingNo) then begin
+                if TempLine.Get(TempRouting.Status, ProductionNo, LineNo) then
+                    if (TempLine."Routing Reference No." = RoutingReference) and (TempLine."Routing No." = RoutingNo) then begin
                         Matches += 1;
-                        NextOperationNo := Routing."Next Operation No.";
+                        NextOperationNo := TempRouting."Next Operation No.";
                     end;
-            until Routing.Next() = 0;
+            until TempRouting.Next() = 0;
         if Matches <> 1 then
             Error(ClassificationErr, OriginalKey);
         if NextOperationNo = '' then
@@ -1525,189 +1591,189 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure CaptureExecution()
     var
-        Witness: Record "Subc. WIP Record Provenance" temporary;
+        TempWitness: Record "Subc. WIP Record Provenance" temporary;
         ReceiptState: Enum "Subc. WIP Evidence State";
     begin
-        OriginalCapacity.Reset();
-        if OriginalCapacity.FindSet() then
+        TempOriginalCapacity.Reset();
+        if TempOriginalCapacity.FindSet() then
             repeat
-                if (OriginalCapacity."Order Type" = OriginalCapacity."Order Type"::Production) and
-                   (IsSelectedProduction(OriginalCapacity."Order No.") or (OriginalCapacity."WIP Item Qty." <> 0) or
-                    (OriginalCapacity."Subcontr. Purch. Order No." <> '') or (OriginalCapacity."Subcontr. Purch. Order Line" <> 0) or
-                    (OriginalCapacity."Subcontractor No." <> ''))
+                if (TempOriginalCapacity."Order Type" = TempOriginalCapacity."Order Type"::Production) and
+                   (IsSelectedProduction(TempOriginalCapacity."Order No.") or (TempOriginalCapacity."WIP Item Qty." <> 0) or
+                    (TempOriginalCapacity."Subcontr. Purch. Order No." <> '') or (TempOriginalCapacity."Subcontr. Purch. Order Line" <> 0) or
+                    (TempOriginalCapacity."Subcontractor No." <> ''))
                 then begin
-                    InitCertificate(Witness, Database::"Capacity Ledger Entry", OriginalCapacity.SystemId, OriginalCapacity."Document No.", 0);
-                    SetTuple(Witness, OriginalCapacity."Order No.", OriginalCapacity."Order Line No.",
-                        OriginalCapacity."Routing Reference No.", OriginalCapacity."Routing No.", OriginalCapacity."Operation No.",
-                        OriginalCapacity."Item No.", OriginalCapacity."Variant Code", OriginalCapacity."Work Center No.");
-                    Witness."Root ID" := ResolveRoot(Witness, OriginalCapacity.SystemCreatedAt);
-                    ReceiptState := CapacityReceiptState(OriginalCapacity);
-                    Witness."Evidence State" := ReceiptState;
-                    AddOperation(Witness, true, (OriginalCapacity."WIP Item Qty." <> 0) or
+                    InitCertificate(TempWitness, Database::"Capacity Ledger Entry", TempOriginalCapacity.SystemId, TempOriginalCapacity."Document No.", 0);
+                    SetTuple(TempWitness, TempOriginalCapacity."Order No.", TempOriginalCapacity."Order Line No.",
+                        TempOriginalCapacity."Routing Reference No.", TempOriginalCapacity."Routing No.", TempOriginalCapacity."Operation No.",
+                        TempOriginalCapacity."Item No.", TempOriginalCapacity."Variant Code", TempOriginalCapacity."Work Center No.");
+                    TempWitness."Root ID" := ResolveRoot(TempWitness, TempOriginalCapacity.SystemCreatedAt);
+                    ReceiptState := CapacityReceiptState(TempOriginalCapacity);
+                    TempWitness."Evidence State" := ReceiptState;
+                    AddOperation(TempWitness, true, (TempOriginalCapacity."WIP Item Qty." <> 0) or
                         (ReceiptState = ReceiptState::LegacyWIP),
-                        (OriginalCapacity."WIP Item Qty." = 0) and (ReceiptState = ReceiptState::Unproven), 'CAPACITY-EXECUTION');
-                    if not HasOriginalProduction(Witness, OriginalCapacity.SystemCreatedAt) then
-                        CaptureUnlocatedWitness(Witness, OriginalCapacity.SystemCreatedAt, true, 'CAPACITY-IDENTITY-UNCERTAIN');
+                        (TempOriginalCapacity."WIP Item Qty." = 0) and (ReceiptState = ReceiptState::Unproven), 'CAPACITY-EXECUTION');
+                    if not HasOriginalProduction(TempWitness, TempOriginalCapacity.SystemCreatedAt) then
+                        CaptureUnlocatedWitness(TempWitness, TempOriginalCapacity.SystemCreatedAt, true, 'CAPACITY-IDENTITY-UNCERTAIN');
                 end;
 
-            until OriginalCapacity.Next() = 0;
+            until TempOriginalCapacity.Next() = 0;
         CaptureInventoryAndPending();
         CapturePlanningPending();
-        OriginalProductionLines.Reset();
-        if OriginalProductionLines.FindSet() then
+        TempOriginalProductionLines.Reset();
+        if TempOriginalProductionLines.FindSet() then
             repeat
-                if ((OriginalProductionLines."Finished Quantity" <> 0) or (OriginalProductionLines."Finished Qty. (Base)" <> 0)) and
-                   HasPlannedRoot(OriginalProductionLines.Status, OriginalProductionLines."Prod. Order No.") and
-                   not LineHasClassifiedOutput(OriginalProductionLines)
+                if ((TempOriginalProductionLines."Finished Quantity" <> 0) or (TempOriginalProductionLines."Finished Qty. (Base)" <> 0)) and
+                   HasPlannedRoot(TempOriginalProductionLines.Status, TempOriginalProductionLines."Prod. Order No.") and
+                   not LineHasClassifiedOutput(TempOriginalProductionLines)
                 then begin
-                    InitCertificate(Witness, Database::"Prod. Order Line", OriginalProductionLines.SystemId, '', 0);
-                    SetTuple(Witness, OriginalProductionLines."Prod. Order No.", OriginalProductionLines."Line No.",
-                        OriginalProductionLines."Routing Reference No.", OriginalProductionLines."Routing No.", '',
-                        OriginalProductionLines."Item No.", OriginalProductionLines."Variant Code", '');
-                    OriginalProduction.Get(OriginalProductionLines.Status, OriginalProductionLines."Prod. Order No.");
-                    Witness."Root ID" := PlanRoot(OriginalProduction);
-                    AddOperation(Witness, true, false, true, 'FINISHED-LINE-UNCERTAIN');
+                    InitCertificate(TempWitness, Database::"Prod. Order Line", TempOriginalProductionLines.SystemId, '', 0);
+                    SetTuple(TempWitness, TempOriginalProductionLines."Prod. Order No.", TempOriginalProductionLines."Line No.",
+                        TempOriginalProductionLines."Routing Reference No.", TempOriginalProductionLines."Routing No.", '',
+                        TempOriginalProductionLines."Item No.", TempOriginalProductionLines."Variant Code", '');
+                    TempOriginalProduction.Get(TempOriginalProductionLines.Status, TempOriginalProductionLines."Prod. Order No.");
+                    TempWitness."Root ID" := PlanRoot(TempOriginalProduction);
+                    AddOperation(TempWitness, true, false, true, 'FINISHED-LINE-UNCERTAIN');
                 end;
-            until OriginalProductionLines.Next() = 0;
+            until TempOriginalProductionLines.Next() = 0;
     end;
 
     local procedure PlanCapabilityRoots()
     var
-        Line: Record "Prod. Order Line" temporary;
-        Header: Record "Production Order" temporary;
+        TempLine: Record "Prod. Order Line" temporary;
+        TempHeader: Record "Production Order" temporary;
         IgnoredRoot: Guid;
     begin
-        Line.Copy(OriginalProductionLines, true);
-        Header.Copy(OriginalProduction, true);
-        OriginalRoutings.Reset();
-        OriginalRoutings.SetRange("WIP Item", true);
-        if OriginalRoutings.FindSet() then
+        TempLine.Copy(TempOriginalProductionLines, true);
+        TempHeader.Copy(TempOriginalProduction, true);
+        TempOriginalRoutings.Reset();
+        TempOriginalRoutings.SetRange("WIP Item", true);
+        if TempOriginalRoutings.FindSet() then
             repeat
-                Line.SetRange(Status, OriginalRoutings.Status);
-                Line.SetRange("Prod. Order No.", OriginalRoutings."Prod. Order No.");
-                Line.SetRange("Routing Reference No.", OriginalRoutings."Routing Reference No.");
-                Line.SetRange("Routing No.", OriginalRoutings."Routing No.");
-                if Line.FindSet() then
+                TempLine.SetRange(Status, TempOriginalRoutings.Status);
+                TempLine.SetRange("Prod. Order No.", TempOriginalRoutings."Prod. Order No.");
+                TempLine.SetRange("Routing Reference No.", TempOriginalRoutings."Routing Reference No.");
+                TempLine.SetRange("Routing No.", TempOriginalRoutings."Routing No.");
+                if TempLine.FindSet() then
                     repeat
-                        if Header.Get(Line.Status, Line."Prod. Order No.") then
-                            IgnoredRoot := PlanRoot(Header);
-                    until Line.Next() = 0;
-            until OriginalRoutings.Next() = 0;
-        OriginalRoutings.Reset();
+                        if TempHeader.Get(TempLine.Status, TempLine."Prod. Order No.") then
+                            IgnoredRoot := PlanRoot(TempHeader);
+                    until TempLine.Next() = 0;
+            until TempOriginalRoutings.Next() = 0;
+        TempOriginalRoutings.Reset();
     end;
 
     local procedure IsSelectedProduction(ProductionNo: Code[20]): Boolean
     var
-        Header: Record "Production Order" temporary;
+        TempHeader: Record "Production Order" temporary;
     begin
-        Header.Copy(ExpectedRoots, true);
-        Header.SetRange("No.", ProductionNo);
-        exit(not Header.IsEmpty());
+        TempHeader.Copy(TempExpectedRoots, true);
+        TempHeader.SetRange("No.", ProductionNo);
+        exit(not TempHeader.IsEmpty());
     end;
 
     local procedure CapacityReceiptState(Capacity: Record "Capacity Ledger Entry"): Enum "Subc. WIP Evidence State"
     var
-        Receipt: Record "Purch. Rcpt. Line" temporary;
-        Output: Record "Capacity Ledger Entry" temporary;
-        Certificate: Record "Subc. WIP Record Provenance" temporary;
+        TempReceipt: Record "Purch. Rcpt. Line" temporary;
+        TempOutput: Record "Capacity Ledger Entry" temporary;
+        TempCertificate: Record "Subc. WIP Record Provenance" temporary;
     begin
-        Receipt.Copy(OriginalReceipts, true);
-        Output.Copy(OriginalCapacity, true);
-        Certificate.Copy(ExpectedRecords, true);
-        Receipt.SetRange("Document No.", Capacity."Document No.");
-        if Receipt.FindSet() then
+        TempReceipt.Copy(TempOriginalReceipts, true);
+        TempOutput.Copy(TempOriginalCapacity, true);
+        TempCertificate.Copy(TempExpectedRecords, true);
+        TempReceipt.SetRange("Document No.", Capacity."Document No.");
+        if TempReceipt.FindSet() then
             repeat
-                Output.Reset();
-                FilterOutput(Output, Receipt);
-                Output.SetRange("Entry No.", Capacity."Entry No.");
-                if not Output.IsEmpty() then
-                    if Certificate.Get(Database::"Purch. Rcpt. Line", Receipt.SystemId) then
-                        if Certificate."Evidence State" in [Certificate."Evidence State"::LegacyWIP,
-                            Certificate."Evidence State"::LegacyNonWIP, Certificate."Evidence State"::Native]
+                TempOutput.Reset();
+                FilterOutput(TempOutput, TempReceipt);
+                TempOutput.SetRange("Entry No.", Capacity."Entry No.");
+                if not TempOutput.IsEmpty() then
+                    if TempCertificate.Get(Database::"Purch. Rcpt. Line", TempReceipt.SystemId) then
+                        if TempCertificate."Evidence State" in [TempCertificate."Evidence State"::LegacyWIP,
+                            TempCertificate."Evidence State"::LegacyNonWIP, TempCertificate."Evidence State"::Native]
                         then
-                            exit(Certificate."Evidence State");
-            until Receipt.Next() = 0;
+                            exit(TempCertificate."Evidence State");
+            until TempReceipt.Next() = 0;
         exit("Subc. WIP Evidence State"::Unproven);
     end;
 
     local procedure InventoryHasCapacityProof(Inventory: Record "Item Ledger Entry"): Boolean
     var
-        Capacity: Record "Capacity Ledger Entry" temporary;
+        TempCapacity: Record "Capacity Ledger Entry" temporary;
     begin
-        Capacity.Copy(OriginalCapacity, true);
-        Capacity.SetRange("Order Type", Capacity."Order Type"::Production);
-        Capacity.SetRange("Order No.", Inventory."Order No.");
-        Capacity.SetRange("Order Line No.", Inventory."Order Line No.");
-        Capacity.SetRange("Item Register No.", Inventory."Item Register No.");
-        Capacity.SetRange("Document No.", Inventory."Document No.");
-        Capacity.SetRange("Posting Date", Inventory."Posting Date");
-        Capacity.SetRange("Item No.", Inventory."Item No.");
-        Capacity.SetRange("Variant Code", Inventory."Variant Code");
-        Capacity.SetRange("Last Output Line", true);
+        TempCapacity.Copy(TempOriginalCapacity, true);
+        TempCapacity.SetRange("Order Type", TempCapacity."Order Type"::Production);
+        TempCapacity.SetRange("Order No.", Inventory."Order No.");
+        TempCapacity.SetRange("Order Line No.", Inventory."Order Line No.");
+        TempCapacity.SetRange("Item Register No.", Inventory."Item Register No.");
+        TempCapacity.SetRange("Document No.", Inventory."Document No.");
+        TempCapacity.SetRange("Posting Date", Inventory."Posting Date");
+        TempCapacity.SetRange("Item No.", Inventory."Item No.");
+        TempCapacity.SetRange("Variant Code", Inventory."Variant Code");
+        TempCapacity.SetRange("Last Output Line", true);
         if Inventory.Quantity > 0 then
-            Capacity.SetFilter("Output Quantity", '>0')
+            TempCapacity.SetFilter("Output Quantity", '>0')
         else
-            Capacity.SetFilter("Output Quantity", '<0');
-        if Capacity.FindSet() then
+            TempCapacity.SetFilter("Output Quantity", '<0');
+        if TempCapacity.FindSet() then
             repeat
-                if (Capacity."WIP Item Qty." <> 0) or
-                   InventoryHasReceiptProof(Inventory, Capacity)
+                if (TempCapacity."WIP Item Qty." <> 0) or
+                   InventoryHasReceiptProof(Inventory, TempCapacity)
                 then
                     exit(true);
-            until Capacity.Next() = 0;
+            until TempCapacity.Next() = 0;
         exit(false);
     end;
 
     local procedure InventoryHasReceiptProof(Inventory: Record "Item Ledger Entry"; Capacity: Record "Capacity Ledger Entry"): Boolean
     var
-        Receipt: Record "Purch. Rcpt. Line" temporary;
-        Output: Record "Capacity Ledger Entry" temporary;
-        Certificate: Record "Subc. WIP Record Provenance" temporary;
+        TempReceipt: Record "Purch. Rcpt. Line" temporary;
+        TempOutput: Record "Capacity Ledger Entry" temporary;
+        TempCertificate: Record "Subc. WIP Record Provenance" temporary;
     begin
-        Receipt.Copy(OriginalReceipts, true);
-        Output.Copy(OriginalCapacity, true);
-        Certificate.Copy(ExpectedRecords, true);
-        Receipt.SetRange("Document No.", Inventory."Document No.");
-        if Receipt.FindSet() then
+        TempReceipt.Copy(TempOriginalReceipts, true);
+        TempOutput.Copy(TempOriginalCapacity, true);
+        TempCertificate.Copy(TempExpectedRecords, true);
+        TempReceipt.SetRange("Document No.", Inventory."Document No.");
+        if TempReceipt.FindSet() then
             repeat
-                if InventoryMatchesReceipt(Inventory, Receipt) and
-                   ((Receipt."Item Rcpt. Entry No." = 0) or (Receipt."Item Rcpt. Entry No." = Inventory."Entry No."))
+                if InventoryMatchesReceipt(Inventory, TempReceipt) and
+                   ((TempReceipt."Item Rcpt. Entry No." = 0) or (TempReceipt."Item Rcpt. Entry No." = Inventory."Entry No."))
                 then begin
-                    Output.Reset();
-                    FilterOutput(Output, Receipt);
-                    Output.SetRange("Entry No.", Capacity."Entry No.");
-                    if not Output.IsEmpty() then
-                        if Certificate.Get(Database::"Purch. Rcpt. Line", Receipt.SystemId) then
-                            if Certificate."Evidence State" in [Certificate."Evidence State"::LegacyWIP,
-                                Certificate."Evidence State"::LegacyNonWIP, Certificate."Evidence State"::Native]
+                    TempOutput.Reset();
+                    FilterOutput(TempOutput, TempReceipt);
+                    TempOutput.SetRange("Entry No.", Capacity."Entry No.");
+                    if not TempOutput.IsEmpty() then
+                        if TempCertificate.Get(Database::"Purch. Rcpt. Line", TempReceipt.SystemId) then
+                            if TempCertificate."Evidence State" in [TempCertificate."Evidence State"::LegacyWIP,
+                                TempCertificate."Evidence State"::LegacyNonWIP, TempCertificate."Evidence State"::Native]
                             then
                                 exit(true);
                 end;
-            until Receipt.Next() = 0;
+            until TempReceipt.Next() = 0;
         exit(false);
     end;
 
     local procedure LineHasClassifiedOutput(Line: Record "Prod. Order Line"): Boolean
     var
-        Inventory: Record "Item Ledger Entry" temporary;
+        TempInventory: Record "Item Ledger Entry" temporary;
         UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
         FinishedQuantity: Decimal;
         RoundingPrecision: Decimal;
     begin
-        Inventory.Copy(OriginalInventory, true);
-        Inventory.SetRange("Order Type", Inventory."Order Type"::Production);
-        Inventory.SetRange("Order No.", Line."Prod. Order No.");
-        Inventory.SetRange("Order Line No.", Line."Line No.");
-        Inventory.SetRange("Entry Type", Inventory."Entry Type"::Output);
-        Inventory.SetRange("Item No.", Line."Item No.");
-        Inventory.SetRange("Variant Code", Line."Variant Code");
-        if not Inventory.FindSet() then
+        TempInventory.Copy(TempOriginalInventory, true);
+        TempInventory.SetRange("Order Type", TempInventory."Order Type"::Production);
+        TempInventory.SetRange("Order No.", Line."Prod. Order No.");
+        TempInventory.SetRange("Order Line No.", Line."Line No.");
+        TempInventory.SetRange("Entry Type", TempInventory."Entry Type"::Output);
+        TempInventory.SetRange("Item No.", Line."Item No.");
+        TempInventory.SetRange("Variant Code", Line."Variant Code");
+        if not TempInventory.FindSet() then
             exit(false);
         repeat
-            if not InventoryHasCapacityProof(Inventory) then
+            if not InventoryHasCapacityProof(TempInventory) then
                 exit(false);
-            FinishedQuantity += Inventory.Quantity;
-        until Inventory.Next() = 0;
+            FinishedQuantity += TempInventory.Quantity;
+        until TempInventory.Next() = 0;
         RoundingPrecision := Line."Qty. Rounding Precision (Base)";
         if RoundingPrecision = 0 then
             RoundingPrecision := UnitOfMeasureManagement.QtyRndPrecision();
@@ -1716,244 +1782,244 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     local procedure CaptureInventoryAndPending()
     var
-        Witness: Record "Subc. WIP Record Provenance" temporary;
+        TempWitness: Record "Subc. WIP Record Provenance" temporary;
     begin
-        OriginalInventory.Reset();
-        if OriginalInventory.FindSet() then
+        TempOriginalInventory.Reset();
+        if TempOriginalInventory.FindSet() then
             repeat
-                if (OriginalInventory."Order Type" = OriginalInventory."Order Type"::Production) and
-                   (OriginalInventory."Entry Type" = OriginalInventory."Entry Type"::Output) and
-                   IsSelectedProduction(OriginalInventory."Order No.") and not InventoryHasCapacityProof(OriginalInventory)
+                if (TempOriginalInventory."Order Type" = TempOriginalInventory."Order Type"::Production) and
+                   (TempOriginalInventory."Entry Type" = TempOriginalInventory."Entry Type"::Output) and
+                   IsSelectedProduction(TempOriginalInventory."Order No.") and not InventoryHasCapacityProof(TempOriginalInventory)
                 then begin
-                    InitCertificate(Witness, Database::"Item Ledger Entry", OriginalInventory.SystemId, OriginalInventory."Document No.", 0);
-                    SetTuple(Witness, OriginalInventory."Order No.", OriginalInventory."Order Line No.", 0, '', '',
-                        OriginalInventory."Item No.", OriginalInventory."Variant Code", '');
-                    CaptureUnlocatedWitness(Witness, OriginalInventory.SystemCreatedAt, true, 'OUTPUT-LINE-UNCERTAIN');
+                    InitCertificate(TempWitness, Database::"Item Ledger Entry", TempOriginalInventory.SystemId, TempOriginalInventory."Document No.", 0);
+                    SetTuple(TempWitness, TempOriginalInventory."Order No.", TempOriginalInventory."Order Line No.", 0, '', '',
+                        TempOriginalInventory."Item No.", TempOriginalInventory."Variant Code", '');
+                    CaptureUnlocatedWitness(TempWitness, TempOriginalInventory.SystemCreatedAt, true, 'OUTPUT-LINE-UNCERTAIN');
                 end;
-            until OriginalInventory.Next() = 0;
-        OriginalJournals.Reset();
-        if OriginalJournals.FindSet() then
+            until TempOriginalInventory.Next() = 0;
+        TempOriginalJournals.Reset();
+        if TempOriginalJournals.FindSet() then
             repeat
-                if (OriginalJournals."Order Type" = OriginalJournals."Order Type"::Production) and
-                   IsSelectedProduction(OriginalJournals."Order No.")
+                if (TempOriginalJournals."Order Type" = TempOriginalJournals."Order Type"::Production) and
+                   IsSelectedProduction(TempOriginalJournals."Order No.")
                 then begin
-                    InitCertificate(Witness, Database::"Item Journal Line", OriginalJournals.SystemId, OriginalJournals."Document No.", 0);
-                    SetTuple(Witness, OriginalJournals."Order No.", OriginalJournals."Order Line No.",
-                        OriginalJournals."Routing Reference No.", OriginalJournals."Routing No.", OriginalJournals."Operation No.",
-                        OriginalJournals."Item No.", OriginalJournals."Variant Code", OriginalJournals."Work Center No.");
-                    CaptureUnlocatedWitness(Witness, OriginalJournals.SystemCreatedAt, false, 'JOURNAL-PENDING');
+                    InitCertificate(TempWitness, Database::"Item Journal Line", TempOriginalJournals.SystemId, TempOriginalJournals."Document No.", 0);
+                    SetTuple(TempWitness, TempOriginalJournals."Order No.", TempOriginalJournals."Order Line No.",
+                        TempOriginalJournals."Routing Reference No.", TempOriginalJournals."Routing No.", TempOriginalJournals."Operation No.",
+                        TempOriginalJournals."Item No.", TempOriginalJournals."Variant Code", TempOriginalJournals."Work Center No.");
+                    CaptureUnlocatedWitness(TempWitness, TempOriginalJournals.SystemCreatedAt, false, 'JOURNAL-PENDING');
                 end;
-            until OriginalJournals.Next() = 0;
+            until TempOriginalJournals.Next() = 0;
     end;
 
     local procedure CaptureUnlocatedWitness(Witness: Record "Subc. WIP Record Provenance"; CreatedAt: DateTime; Executed: Boolean; Reason: Code[30])
     var
-        Header: Record "Production Order" temporary;
-        Line: Record "Prod. Order Line" temporary;
+        TempHeader: Record "Production Order" temporary;
+        TempLine: Record "Prod. Order Line" temporary;
         OriginalLineNo: Integer;
         OriginalOperationNo: Code[10];
     begin
-        Header.Copy(OriginalProduction, true);
-        Line.Copy(OriginalProductionLines, true);
-        Header.SetRange("No.", Witness."Prod. Order No.");
+        TempHeader.Copy(TempOriginalProduction, true);
+        TempLine.Copy(TempOriginalProductionLines, true);
+        TempHeader.SetRange("No.", Witness."Prod. Order No.");
         OriginalLineNo := Witness."Prod. Order Line No.";
         OriginalOperationNo := Witness."Operation No.";
-        if Header.FindSet() then
+        if TempHeader.FindSet() then
             repeat
                 Witness."Prod. Order Line No." := OriginalLineNo;
                 Witness."Operation No." := OriginalOperationNo;
-                if (CreatedAt <> 0DT) and (Header.SystemCreatedAt <> 0DT) and (Header.SystemCreatedAt <= CreatedAt) then
-                    if Line.Get(Header.Status, Header."No.", Witness."Prod. Order Line No.") then begin
-                        if (Line.SystemCreatedAt <> 0DT) and (Line.SystemCreatedAt <= CreatedAt) and
-                           (Line."Item No." = Witness."Item No.") and (Line."Variant Code" = Witness."Variant Code")
+                if (CreatedAt <> 0DT) and (TempHeader.SystemCreatedAt <> 0DT) and (TempHeader.SystemCreatedAt <= CreatedAt) then
+                    if TempLine.Get(TempHeader.Status, TempHeader."No.", Witness."Prod. Order Line No.") then begin
+                        if (TempLine.SystemCreatedAt <> 0DT) and (TempLine.SystemCreatedAt <= CreatedAt) and
+                           MatchesOriginalProductionItem(Witness, TempLine, CreatedAt)
                         then begin
-                            Witness."Root ID" := PlanRoot(Header);
-                            if (Line."Routing Reference No." <> Witness."Routing Reference No.") or
-                               (Line."Routing No." <> Witness."Routing No.")
+                            Witness."Root ID" := PlanRoot(TempHeader);
+                            if (TempLine."Routing Reference No." <> Witness."Routing Reference No.") or
+                               (TempLine."Routing No." <> Witness."Routing No.")
                             then
                                 Witness."Operation No." := '';
                             AddOperation(Witness, Executed, false, true, Reason);
                         end else begin
-                            Witness."Root ID" := PlanRoot(Header);
+                            Witness."Root ID" := PlanRoot(TempHeader);
                             Witness."Prod. Order Line No." := 0;
                             AddOperation(Witness, Executed, false, true, Reason);
                         end;
                     end else begin
-                        Witness."Root ID" := PlanRoot(Header);
+                        Witness."Root ID" := PlanRoot(TempHeader);
                         Witness."Prod. Order Line No." := 0;
                         AddOperation(Witness, Executed, false, true, Reason);
                     end;
-            until Header.Next() = 0;
+            until TempHeader.Next() = 0;
     end;
 
     local procedure AddOperation(Witness: Record "Subc. WIP Record Provenance"; Executed: Boolean; LegacyWIP: Boolean; Unproven: Boolean; Reason: Code[30])
     var
-        State: Record "Subc. WIP Operation State" temporary;
+        TempState: Record "Subc. WIP Operation State" temporary;
     begin
         if IsNullGuid(Witness."Root ID") then
             exit;
-        State."Root ID" := Witness."Root ID";
-        State.Scope := State.Scope::Exact;
-        State."Prod. Order Line No." := Witness."Prod. Order Line No.";
-        State."Routing Reference No." := Witness."Routing Reference No.";
-        State."Routing No." := Witness."Routing No.";
-        State."Operation No." := Witness."Operation No.";
-        if State."Prod. Order Line No." = 0 then
-            State.Scope := State.Scope::Root
+        TempState."Root ID" := Witness."Root ID";
+        TempState.Scope := TempState.Scope::Exact;
+        TempState."Prod. Order Line No." := Witness."Prod. Order Line No.";
+        TempState."Routing Reference No." := Witness."Routing Reference No.";
+        TempState."Routing No." := Witness."Routing No.";
+        TempState."Operation No." := Witness."Operation No.";
+        if TempState."Prod. Order Line No." = 0 then
+            TempState.Scope := TempState.Scope::Root
         else
-            if State."Operation No." = '' then
-                State.Scope := State.Scope::Line;
-        if State.Scope <> State.Scope::Exact then begin
-            State."Routing Reference No." := 0;
-            State."Routing No." := '';
-            State."Operation No." := '';
+            if TempState."Operation No." = '' then
+                TempState.Scope := TempState.Scope::Line;
+        if TempState.Scope <> TempState.Scope::Exact then begin
+            TempState."Routing Reference No." := 0;
+            TempState."Routing No." := '';
+            TempState."Operation No." := '';
             Unproven := true;
         end;
-        if not ExpectedOperations.Get(State."Root ID", State.Scope, State."Prod. Order Line No.",
-             State."Routing Reference No.", State."Routing No.", State."Operation No.")
+        if not TempExpectedOperations.Get(TempState."Root ID", TempState.Scope, TempState."Prod. Order Line No.",
+             TempState."Routing Reference No.", TempState."Routing No.", TempState."Operation No.")
         then begin
-            ExpectedOperations := State;
-            ExpectedOperations."Generation ID" := GenerationID;
-            ExpectedOperations."Policy Version" := 1;
-            ExpectedOperations."Item No." := Witness."Item No.";
-            ExpectedOperations."Variant Code" := Witness."Variant Code";
-            ExpectedOperations."Work Center No." := Witness."Work Center No.";
-            ExpectedOperations.Insert(false);
+            TempExpectedOperations := TempState;
+            TempExpectedOperations."Generation ID" := GenerationID;
+            TempExpectedOperations."Policy Version" := 1;
+            TempExpectedOperations."Item No." := Witness."Item No.";
+            TempExpectedOperations."Variant Code" := Witness."Variant Code";
+            TempExpectedOperations."Work Center No." := Witness."Work Center No.";
+            TempExpectedOperations.Insert(false);
         end;
-        ExpectedOperations."Has Execution" := ExpectedOperations."Has Execution" or Executed;
-        ExpectedOperations."Has Legacy WIP" := ExpectedOperations."Has Legacy WIP" or (Executed and LegacyWIP);
-        ExpectedOperations."Has Legacy Non-WIP" := ExpectedOperations."Has Legacy Non-WIP" or
+        TempExpectedOperations."Has Execution" := TempExpectedOperations."Has Execution" or Executed;
+        TempExpectedOperations."Has Legacy WIP" := TempExpectedOperations."Has Legacy WIP" or (Executed and LegacyWIP);
+        TempExpectedOperations."Has Legacy Non-WIP" := TempExpectedOperations."Has Legacy Non-WIP" or
             (Executed and not LegacyWIP and not Unproven and (Witness."Evidence State" <> Witness."Evidence State"::Native));
-        ExpectedOperations."Has Unproven History" := ExpectedOperations."Has Unproven History" or Unproven;
-        ExpectedOperations."Evidence Code" := Reason;
-        ExpectedOperations."Witness Table ID" := Witness."Table ID";
-        ExpectedOperations."Witness SystemId" := Witness."Record SystemId";
-        ExpectedOperations.Modify(false);
+        TempExpectedOperations."Has Unproven History" := TempExpectedOperations."Has Unproven History" or Unproven;
+        TempExpectedOperations."Evidence Code" := Reason;
+        TempExpectedOperations."Witness Table ID" := Witness."Table ID";
+        TempExpectedOperations."Witness SystemId" := Witness."Record SystemId";
+        TempExpectedOperations.Modify(false);
     end;
 
     local procedure CaptureUnusedCapability()
     var
-        Line: Record "Prod. Order Line" temporary;
-        Header: Record "Production Order" temporary;
-        Witness: Record "Subc. WIP Record Provenance" temporary;
+        TempLine: Record "Prod. Order Line" temporary;
+        TempHeader: Record "Production Order" temporary;
+        TempWitness: Record "Subc. WIP Record Provenance" temporary;
         RootID: Guid;
         HasActivity: Boolean;
     begin
-        Line.Copy(OriginalProductionLines, true);
-        Header.Copy(OriginalProduction, true);
-        OriginalRoutings.Reset();
-        if OriginalRoutings.FindSet() then
+        TempLine.Copy(TempOriginalProductionLines, true);
+        TempHeader.Copy(TempOriginalProduction, true);
+        TempOriginalRoutings.Reset();
+        if TempOriginalRoutings.FindSet() then
             repeat
-                Line.Reset();
-                Line.SetRange(Status, OriginalRoutings.Status);
-                Line.SetRange("Prod. Order No.", OriginalRoutings."Prod. Order No.");
-                Line.SetRange("Routing Reference No.", OriginalRoutings."Routing Reference No.");
-                Line.SetRange("Routing No.", OriginalRoutings."Routing No.");
-                if Line.FindSet() then
+                TempLine.Reset();
+                TempLine.SetRange(Status, TempOriginalRoutings.Status);
+                TempLine.SetRange("Prod. Order No.", TempOriginalRoutings."Prod. Order No.");
+                TempLine.SetRange("Routing Reference No.", TempOriginalRoutings."Routing Reference No.");
+                TempLine.SetRange("Routing No.", TempOriginalRoutings."Routing No.");
+                if TempLine.FindSet() then
                     repeat
-                        if OriginalRoutings."WIP Item" or HasPlannedRoot(Line.Status, Line."Prod. Order No.") then begin
-                            Header.Get(Line.Status, Line."Prod. Order No.");
-                            RootID := PlanRoot(Header);
-                            if not ExpectedOperations.Get(RootID, ExpectedOperations.Scope::Exact, Line."Line No.",
-                                Line."Routing Reference No.", Line."Routing No.", OriginalRoutings."Operation No.")
+                        if TempOriginalRoutings."WIP Item" or HasPlannedRoot(TempLine.Status, TempLine."Prod. Order No.") then begin
+                            TempHeader.Get(TempLine.Status, TempLine."Prod. Order No.");
+                            RootID := PlanRoot(TempHeader);
+                            if not TempExpectedOperations.Get(RootID, TempExpectedOperations.Scope::Exact, TempLine."Line No.",
+                                TempLine."Routing Reference No.", TempLine."Routing No.", TempOriginalRoutings."Operation No.")
                             then begin
-                                InitCertificate(Witness, Database::"Prod. Order Routing Line", OriginalRoutings.SystemId, '', 0);
-                                SetTuple(Witness, Line."Prod. Order No.", Line."Line No.", Line."Routing Reference No.",
-                                    Line."Routing No.", OriginalRoutings."Operation No.", Line."Item No.", Line."Variant Code",
-                                    OriginalRoutings."No.");
-                                Witness."Root ID" := RootID;
-                                AddOperation(Witness, false, false, false, 'ORIGINAL-UNUSED');
-                                ExpectedOperations."Unused Capability at Capture" := OriginalRoutings."WIP Item" and
-                                    not HasBroaderUncertainty(RootID, Line."Line No.");
-                                if RoutingActivity.Get(OriginalRoutings.SystemId, HasActivity) then
-                                    if HasActivity and HasCurrentRoutingWitness(Header, Line, OriginalRoutings) then begin
-                                        ExpectedOperations."Unused Capability at Capture" := false;
-                                        ExpectedOperations."Has Execution" := true;
-                                        ExpectedOperations."Has Unproven History" := true;
-                                        ExpectedOperations."Evidence Code" := 'ROUTING-OUTPUT-UNCERTAIN';
+                                InitCertificate(TempWitness, Database::"Prod. Order Routing Line", TempOriginalRoutings.SystemId, '', 0);
+                                SetTuple(TempWitness, TempLine."Prod. Order No.", TempLine."Line No.", TempLine."Routing Reference No.",
+                                    TempLine."Routing No.", TempOriginalRoutings."Operation No.", TempLine."Item No.", TempLine."Variant Code",
+                                    TempOriginalRoutings."No.");
+                                TempWitness."Root ID" := RootID;
+                                AddOperation(TempWitness, false, false, false, 'ORIGINAL-UNUSED');
+                                TempExpectedOperations."Unused Capability at Capture" := TempOriginalRoutings."WIP Item" and
+                                    not HasBroaderUncertainty(RootID, TempLine."Line No.");
+                                if RoutingActivity.Get(TempOriginalRoutings.SystemId, HasActivity) then
+                                    if HasActivity and HasCurrentRoutingWitness(TempHeader, TempLine, TempOriginalRoutings) then begin
+                                        TempExpectedOperations."Unused Capability at Capture" := false;
+                                        TempExpectedOperations."Has Execution" := true;
+                                        TempExpectedOperations."Has Unproven History" := true;
+                                        TempExpectedOperations."Evidence Code" := 'ROUTING-OUTPUT-UNCERTAIN';
                                     end;
                             end;
 
-                            ExpectedOperations."Routing Link Code" := OriginalRoutings."Routing Link Code";
-                            ExpectedOperations."Previous Operation No." := OriginalRoutings."Previous Operation No.";
-                            ExpectedOperations."Next Operation No." := OriginalRoutings."Next Operation No.";
-                            ExpectedOperations.Modify(false);
+                            TempExpectedOperations."Routing Link Code" := TempOriginalRoutings."Routing Link Code";
+                            TempExpectedOperations."Previous Operation No." := TempOriginalRoutings."Previous Operation No.";
+                            TempExpectedOperations."Next Operation No." := TempOriginalRoutings."Next Operation No.";
+                            TempExpectedOperations.Modify(false);
                         end;
-                    until Line.Next() = 0;
-            until OriginalRoutings.Next() = 0;
+                    until TempLine.Next() = 0;
+            until TempOriginalRoutings.Next() = 0;
     end;
 
     local procedure HasCurrentRoutingWitness(Header: Record "Production Order"; Line: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"): Boolean
     var
-        Capacity: Record "Capacity Ledger Entry" temporary;
+        TempCapacity: Record "Capacity Ledger Entry" temporary;
     begin
-        Capacity.Copy(OriginalCapacity, true);
-        Capacity.SetRange("Order Type", Capacity."Order Type"::Production);
-        Capacity.SetRange("Order No.", Header."No.");
-        Capacity.SetRange("Order Line No.", Line."Line No.");
-        Capacity.SetRange("Routing Reference No.", Routing."Routing Reference No.");
-        Capacity.SetRange("Routing No.", Routing."Routing No.");
-        Capacity.SetRange("Operation No.", Routing."Operation No.");
-        Capacity.SetFilter(SystemCreatedAt, '>=%1', Header.SystemCreatedAt);
-        exit(not Capacity.IsEmpty());
+        TempCapacity.Copy(TempOriginalCapacity, true);
+        TempCapacity.SetRange("Order Type", TempCapacity."Order Type"::Production);
+        TempCapacity.SetRange("Order No.", Header."No.");
+        TempCapacity.SetRange("Order Line No.", Line."Line No.");
+        TempCapacity.SetRange("Routing Reference No.", Routing."Routing Reference No.");
+        TempCapacity.SetRange("Routing No.", Routing."Routing No.");
+        TempCapacity.SetRange("Operation No.", Routing."Operation No.");
+        TempCapacity.SetFilter(SystemCreatedAt, '>=%1', Header.SystemCreatedAt);
+        exit(not TempCapacity.IsEmpty());
     end;
 
     local procedure HasPlannedRoot(Status: Enum "Production Order Status"; ProductionNo: Code[20]): Boolean
     var
-        Header: Record "Production Order" temporary;
+        TempHeader: Record "Production Order" temporary;
     begin
-        Header.Copy(ExpectedRoots, true);
-        exit(Header.Get(Status, ProductionNo));
+        TempHeader.Copy(TempExpectedRoots, true);
+        exit(TempHeader.Get(Status, ProductionNo));
     end;
 
     local procedure HasBroaderUncertainty(RootID: Guid; LineNo: Integer): Boolean
     var
-        State: Record "Subc. WIP Operation State" temporary;
+        TempState: Record "Subc. WIP Operation State" temporary;
     begin
-        State.Copy(ExpectedOperations, true);
-        if State.Get(RootID, State.Scope::Root, 0, 0, '', '') then
+        TempState.Copy(TempExpectedOperations, true);
+        if TempState.Get(RootID, TempState.Scope::Root, 0, 0, '', '') then
             exit(true);
-        exit(State.Get(RootID, State.Scope::Line, LineNo, 0, '', ''));
+        exit(TempState.Get(RootID, TempState.Scope::Line, LineNo, 0, '', ''));
     end;
 
     local procedure CapturePlanningPending()
     var
-        Planning: Record "Planning Routing Line" temporary;
-        Line: Record "Prod. Order Line" temporary;
-        Header: Record "Production Order" temporary;
-        Witness: Record "Subc. WIP Record Provenance" temporary;
+        TempPlanning: Record "Planning Routing Line" temporary;
+        TempLine: Record "Prod. Order Line" temporary;
+        TempHeader: Record "Production Order" temporary;
+        TempWitness: Record "Subc. WIP Record Provenance" temporary;
     begin
-        Planning.Copy(OriginalPlanning, true);
-        Line.Copy(OriginalProductionLines, true);
-        Header.Copy(OriginalProduction, true);
-        OriginalRequisition.Reset();
-        OriginalRequisition.SetRange("Ref. Order Type", OriginalRequisition."Ref. Order Type"::"Prod. Order");
-        if OriginalRequisition.FindSet() then
+        TempPlanning.Copy(TempOriginalPlanning, true);
+        TempLine.Copy(TempOriginalProductionLines, true);
+        TempHeader.Copy(TempOriginalProduction, true);
+        TempOriginalRequisition.Reset();
+        TempOriginalRequisition.SetRange("Ref. Order Type", TempOriginalRequisition."Ref. Order Type"::"Prod. Order");
+        if TempOriginalRequisition.FindSet() then
             repeat
-                if HasPlannedRoot(OriginalRequisition."Ref. Order Status", OriginalRequisition."Ref. Order No.") then begin
-                    Header.Get(OriginalRequisition."Ref. Order Status", OriginalRequisition."Ref. Order No.");
-                    Planning.SetRange("Worksheet Template Name", OriginalRequisition."Worksheet Template Name");
-                    Planning.SetRange("Worksheet Batch Name", OriginalRequisition."Journal Batch Name");
-                    Planning.SetRange("Worksheet Line No.", OriginalRequisition."Line No.");
-                    if Planning.FindSet() then
+                if HasPlannedRoot(TempOriginalRequisition."Ref. Order Status", TempOriginalRequisition."Ref. Order No.") then begin
+                    TempHeader.Get(TempOriginalRequisition."Ref. Order Status", TempOriginalRequisition."Ref. Order No.");
+                    TempPlanning.SetRange("Worksheet Template Name", TempOriginalRequisition."Worksheet Template Name");
+                    TempPlanning.SetRange("Worksheet Batch Name", TempOriginalRequisition."Journal Batch Name");
+                    TempPlanning.SetRange("Worksheet Line No.", TempOriginalRequisition."Line No.");
+                    if TempPlanning.FindSet() then
                         repeat
-                            InitCertificate(Witness, Database::"Planning Routing Line", Planning.SystemId, '', 0);
-                            Witness."Root ID" := PlanRoot(Header);
-                            Witness."Prod. Order No." := Header."No.";
-                            if Line.Get(Header.Status, Header."No.", OriginalRequisition."Ref. Line No.") then begin
-                                SetTuple(Witness, Header."No.", Line."Line No.", Line."Routing Reference No.",
-                                    Line."Routing No.", Planning."Operation No.", Line."Item No.", Line."Variant Code", Planning."Work Center No.");
-                                if (Line."Routing Reference No." <> OriginalRequisition."Routing Reference No.") or
-                                   (Line."Item No." <> OriginalRequisition."No.") or
-                                   (Line."Variant Code" <> OriginalRequisition."Variant Code")
+                            InitCertificate(TempWitness, Database::"Planning Routing Line", TempPlanning.SystemId, '', 0);
+                            TempWitness."Root ID" := PlanRoot(TempHeader);
+                            TempWitness."Prod. Order No." := TempHeader."No.";
+                            if TempLine.Get(TempHeader.Status, TempHeader."No.", TempOriginalRequisition."Ref. Line No.") then begin
+                                SetTuple(TempWitness, TempHeader."No.", TempLine."Line No.", TempLine."Routing Reference No.",
+                                    TempLine."Routing No.", TempPlanning."Operation No.", TempLine."Item No.", TempLine."Variant Code", TempPlanning."Work Center No.");
+                                if (TempLine."Routing Reference No." <> TempOriginalRequisition."Routing Reference No.") or
+                                   (TempLine."Item No." <> TempOriginalRequisition."No.") or
+                                   (TempLine."Variant Code" <> TempOriginalRequisition."Variant Code")
                                 then
-                                    Witness."Operation No." := '';
+                                    TempWitness."Operation No." := '';
                             end;
-                            AddOperation(Witness, false, false, true, 'PLANNING-PENDING');
-                        until Planning.Next() = 0;
+                            AddOperation(TempWitness, false, false, true, 'PLANNING-PENDING');
+                        until TempPlanning.Next() = 0;
                 end;
-            until OriginalRequisition.Next() = 0;
-        OriginalRequisition.Reset();
+            until TempOriginalRequisition.Next() = 0;
+        TempOriginalRequisition.Reset();
     end;
 
     local procedure VerifyUnchanged(Original: Variant)
@@ -1986,6 +2052,7 @@ codeunit 149952 "IT Subc. WIP Capture"
                             VerificationError := ErrorInfo.Create(
                                 StrSubstNo(OriginalChangedErr, Expected.RecordId, ExpectedField.Name), false);
                             VerificationError.ErrorType := ErrorType::Internal;
+                            VerificationError.DataClassification := DataClassification::CustomerContent;
                             Error(VerificationError);
                         end;
                     end;
@@ -2020,42 +2087,43 @@ codeunit 149952 "IT Subc. WIP Capture"
     end;
 
     var
+        TempOriginalReceipts: Record "Purch. Rcpt. Line" temporary;
+        TempOriginalHeaders: Record "Purchase Header" temporary;
+        TempOriginalLines: Record "Purchase Line" temporary;
+        TempOriginalArchives: Record "Purchase Line Archive" temporary;
+        TempOriginalArchiveHeaders: Record "Purchase Header Archive" temporary;
+        TempOriginalProduction: Record "Production Order" temporary;
+        TempOriginalProductionLines: Record "Prod. Order Line" temporary;
+        TempOriginalComponents: Record "Prod. Order Component" temporary;
+        TempOriginalRoutings: Record "Prod. Order Routing Line" temporary;
+        TempOriginalWorkCenters: Record "Work Center" temporary;
+        TempOriginalCapacity: Record "Capacity Ledger Entry" temporary;
+        TempOriginalInventory: Record "Item Ledger Entry" temporary;
+        TempOriginalTransfers: Record "Transfer Line" temporary;
+        TempOriginalShipments: Record "Transfer Shipment Line" temporary;
+        TempOriginalTransferReceipts: Record "Transfer Receipt Line" temporary;
+        TempOriginalJournals: Record "Item Journal Line" temporary;
+        TempOriginalPlanning: Record "Planning Routing Line" temporary;
+        TempOriginalRequisition: Record "Requisition Line" temporary;
+        TempOriginalCertificates: Record "Subc. WIP Record Provenance" temporary;
+        TempOriginalOperations: Record "Subc. WIP Operation State" temporary;
+        TempMappedJournals: Record "Item Journal Line" temporary;
+        TempMappedPlanning: Record "Planning Routing Line" temporary;
+        TempMappedRequisition: Record "Requisition Line" temporary;
+        TempMappedShipments: Record "Transfer Shipment Line" temporary;
+        TempMappedTransferReceipts: Record "Transfer Receipt Line" temporary;
+        TempMappedArchives: Record "Purchase Line Archive" temporary;
+        TempMappedArchiveHeaders: Record "Purchase Header Archive" temporary;
+        TempExpectedRecords: Record "Subc. WIP Record Provenance" temporary;
+        TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary;
+        TempExpectedOperations: Record "Subc. WIP Operation State" temporary;
+        TempExpectedRoots: Record "Production Order" temporary;
+        TempExpectedProduction: Record "Production Order" temporary;
         Manager: Codeunit "Subc. WIP Provenance Mgt.";
-        OriginalReceipts: Record "Purch. Rcpt. Line" temporary;
-        OriginalHeaders: Record "Purchase Header" temporary;
-        OriginalLines: Record "Purchase Line" temporary;
-        OriginalArchives: Record "Purchase Line Archive" temporary;
-        OriginalArchiveHeaders: Record "Purchase Header Archive" temporary;
-        OriginalProduction: Record "Production Order" temporary;
-        OriginalProductionLines: Record "Prod. Order Line" temporary;
-        OriginalRoutings: Record "Prod. Order Routing Line" temporary;
-        OriginalWorkCenters: Record "Work Center" temporary;
-        OriginalCapacity: Record "Capacity Ledger Entry" temporary;
-        OriginalInventory: Record "Item Ledger Entry" temporary;
-        OriginalTransfers: Record "Transfer Line" temporary;
-        OriginalShipments: Record "Transfer Shipment Line" temporary;
-        OriginalTransferReceipts: Record "Transfer Receipt Line" temporary;
-        OriginalJournals: Record "Item Journal Line" temporary;
-        OriginalPlanning: Record "Planning Routing Line" temporary;
-        OriginalRequisition: Record "Requisition Line" temporary;
-        OriginalCertificates: Record "Subc. WIP Record Provenance" temporary;
-        OriginalOperations: Record "Subc. WIP Operation State" temporary;
         Task2Planned: Boolean;
         TransientsPlanned: Boolean;
-        MappedJournals: Record "Item Journal Line" temporary;
-        MappedPlanning: Record "Planning Routing Line" temporary;
-        MappedRequisition: Record "Requisition Line" temporary;
-        MappedShipments: Record "Transfer Shipment Line" temporary;
-        MappedTransferReceipts: Record "Transfer Receipt Line" temporary;
-        MappedArchives: Record "Purchase Line Archive" temporary;
-        MappedArchiveHeaders: Record "Purchase Header Archive" temporary;
-        ExpectedRecords: Record "Subc. WIP Record Provenance" temporary;
-        ExpectedTombstones: Record "Subc. WIP Record Provenance" temporary;
-        ExpectedOperations: Record "Subc. WIP Operation State" temporary;
-        ExpectedRoots: Record "Production Order" temporary;
-        ExpectedProduction: Record "Production Order" temporary;
         GenerationID: Guid;
-        CaptureCompany: Text[30];
+        CaptureCompany: Text;
         Frozen: Boolean;
         Started: Boolean;
         Authorizing: Boolean;

@@ -991,9 +991,9 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         ProductionOrder: Record "Production Order";
         ProductionLine: Record "Prod. Order Line";
         Routing: Record "Prod. Order Routing Line";
-        MakeSupplyOrders: Codeunit "Make Supply Orders (Yes/No)";
         TempUserTemplate: Record "Manufacturing User Template" temporary;
         ManufacturingSetup: Record "Manufacturing Setup";
+        MakeSupplyOrders: Codeunit "Make Supply Orders (Yes/No)";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 658782] Real native carry-out copies migrated unused planning capability to production.
@@ -1302,7 +1302,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] It identifies the exact worksheet row, retaining manual work and conflicting destinations.
-        Assert.ExpectedError(StrSubstNo('Resolve legacy subcontracting routing for requisition line %1/%2/%3',
+        Assert.ExpectedError(StrSubstNo(UnresolvedRequisitionTok,
             RequisitionLine."Worksheet Template Name", RequisitionLine."Journal Batch Name", RequisitionLine."Line No."));
         Assert.ExpectedErrorCode('Dialog');
         RequisitionLine.Get(RequisitionLine."Worksheet Template Name", RequisitionLine."Journal Batch Name", RequisitionLine."Line No.");
@@ -1497,14 +1497,14 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
 
     local procedure CreateJournal(var Journal: Record "Item Journal Line")
     var
-        Template: Record "Item Journal Template";
+        JournalTemplate: Record "Item Journal Template";
         Batch: Record "Item Journal Batch";
         Item: Record Item;
     begin
         LibraryInventory.CreateItem(Item);
-        LibraryInventory.CreateItemJournalTemplate(Template);
-        LibraryInventory.CreateItemJournalBatch(Batch, Template.Name);
-        LibraryInventory.CreateItemJournalLine(Journal, Template.Name, Batch.Name,
+        LibraryInventory.CreateItemJournalTemplate(JournalTemplate);
+        LibraryInventory.CreateItemJournalBatch(Batch, JournalTemplate.Name);
+        LibraryInventory.CreateItemJournalLine(Journal, JournalTemplate.Name, Batch.Name,
             Journal."Entry Type"::"Positive Adjmt.", Item."No.", 11);
     end;
 
@@ -1623,7 +1623,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
 
     local procedure VerifyJournalError(Journal: Record "Item Journal Line")
     begin
-        Assert.ExpectedError(StrSubstNo('Resolve legacy WIP item journal %1/%2/%3',
+        Assert.ExpectedError(StrSubstNo(UnresolvedJournalTok,
             Journal."Journal Template Name", Journal."Journal Batch Name", Journal."Line No."));
         Assert.ExpectedErrorCode('Dialog');
     end;
@@ -1799,7 +1799,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
     local procedure VerifyPlanningError()
     begin
         Assert.ExpectedError(StrSubstNo(
-            'Resolve legacy subcontracting semantics for planning component %1/%2/%3/%4',
+            UnresolvedPlanningTok,
             PlanningComponent."Worksheet Template Name", PlanningComponent."Worksheet Batch Name",
             PlanningComponent."Worksheet Line No.", PlanningComponent."Line No."));
         Assert.ExpectedErrorCode('Dialog');
@@ -1942,5 +1942,8 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         PassiveProductionOrderNo: Code[20];
         GuardedPlanningTemplate: Code[10];
         CorruptPlanningBin: Boolean;
+        UnresolvedRequisitionTok: Label 'Resolve legacy subcontracting routing for requisition line %1/%2/%3', Locked = true;
+        UnresolvedJournalTok: Label 'Resolve legacy WIP item journal %1/%2/%3', Locked = true;
+        UnresolvedPlanningTok: Label 'Resolve legacy subcontracting semantics for planning component %1/%2/%3/%4', Locked = true;
 }
 #endif

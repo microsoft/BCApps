@@ -54,7 +54,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     end;
 
     [CommitBehavior(CommitBehavior::Error)]
-    internal procedure PersistCapturedRecord(Expected: Record "Subc. WIP Record Provenance")
+    internal procedure PersistCapturedRecord(var Expected: Record "Subc. WIP Record Provenance")
     var
         Existing: Record "Subc. WIP Record Provenance";
     begin
@@ -73,7 +73,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     end;
 
     [CommitBehavior(CommitBehavior::Error)]
-    internal procedure PersistCapturedOperation(Expected: Record "Subc. WIP Operation State")
+    internal procedure PersistCapturedOperation(var Expected: Record "Subc. WIP Operation State")
     var
         Existing: Record "Subc. WIP Operation State";
     begin
@@ -94,7 +94,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     end;
 
     [CommitBehavior(CommitBehavior::Error)]
-    internal procedure PersistCapturedRoot(GenerationID: Guid; Original: Record "Production Order"; ExpectedRoot: Guid)
+    internal procedure PersistCapturedRoot(GenerationID: Guid; var Original: Record "Production Order"; ExpectedRoot: Guid)
     var
         Current: Record "Production Order";
     begin
@@ -121,13 +121,13 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     [CommitBehavior(CommitBehavior::Error)]
     internal procedure CompleteMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary)
     var
-        ExpectedTombstones: Record "Subc. WIP Record Provenance" temporary;
+        TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary;
     begin
-        CompleteMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, ExpectedTombstones);
+        CompleteMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, TempExpectedTombstones);
     end;
 
     [CommitBehavior(CommitBehavior::Error)]
-    internal procedure CompleteMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary; var ExpectedTombstones: Record "Subc. WIP Record Provenance" temporary)
+    internal procedure CompleteMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary; var TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary)
     var
         Setup: Record "Subc. WIP Provenance Setup";
     begin
@@ -138,7 +138,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
             Error(CaptureClosedErr);
         if Setup.State = Setup.State::Capturing then
             RequireCapture(GenerationID);
-        VerifyMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, ExpectedTombstones);
+        VerifyMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, TempExpectedTombstones);
         if Setup.State = Setup.State::Complete then
             exit;
         Setup.State := Setup.State::Complete;
@@ -150,16 +150,16 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
 
     internal procedure VerifyMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary)
     var
-        ExpectedTombstones: Record "Subc. WIP Record Provenance" temporary;
+        TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary;
     begin
-        VerifyMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, ExpectedTombstones);
+        VerifyMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, TempExpectedTombstones);
     end;
 
-    internal procedure VerifyMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary; var ExpectedTombstones: Record "Subc. WIP Record Provenance" temporary)
+    internal procedure VerifyMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary; var TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary)
     var
-        ExpectedRecord: Record "Subc. WIP Record Provenance" temporary;
-        ExpectedOperation: Record "Subc. WIP Operation State" temporary;
-        Tombstone: Record "Subc. WIP Record Provenance" temporary;
+        TempExpectedRecord: Record "Subc. WIP Record Provenance" temporary;
+        TempExpectedOperation: Record "Subc. WIP Operation State" temporary;
+        TempTombstone: Record "Subc. WIP Record Provenance" temporary;
         ActualRecord: Record "Subc. WIP Record Provenance";
         ActualOperation: Record "Subc. WIP Operation State";
         Setup: Record "Subc. WIP Provenance Setup";
@@ -167,106 +167,106 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         Setup.Get('');
         AssertGeneration(Setup."Generation ID", Setup."Policy Version", GenerationID);
         RequireTemporary(ExpectedRecords.IsTemporary() and ExpectedOperations.IsTemporary());
-        RequireTemporary(ExpectedTombstones.IsTemporary());
-        Tombstone.Copy(ExpectedTombstones, true);
-        Tombstone.Reset();
-        if Tombstone.FindSet() then
+        RequireTemporary(TempExpectedTombstones.IsTemporary());
+        TempTombstone.Copy(TempExpectedTombstones, true);
+        TempTombstone.Reset();
+        if TempTombstone.FindSet() then
             repeat
-                if not ExpectedRecords.Get(Tombstone."Table ID", Tombstone."Record SystemId") then
+                if not ExpectedRecords.Get(TempTombstone."Table ID", TempTombstone."Record SystemId") then
                     Error(CoverageErr);
-                AssertEqual(Tombstone, ExpectedRecords);
-                AssertGeneration(Tombstone."Generation ID", Tombstone."Policy Version", GenerationID);
-                AssertCapturedTombstone(Tombstone, ExpectedRecords);
-            until Tombstone.Next() = 0;
-        ExpectedRecord.Copy(ExpectedRecords, true);
-        ExpectedRecord.Reset();
+                AssertEqual(TempTombstone, ExpectedRecords);
+                AssertGeneration(TempTombstone."Generation ID", TempTombstone."Policy Version", GenerationID);
+                AssertCapturedTombstone(TempTombstone, ExpectedRecords);
+            until TempTombstone.Next() = 0;
+        TempExpectedRecord.Copy(ExpectedRecords, true);
+        TempExpectedRecord.Reset();
         ActualRecord.SetRange("Generation ID", GenerationID);
-        if ExpectedRecord.Count() <> ActualRecord.Count() then
+        if TempExpectedRecord.Count() <> ActualRecord.Count() then
             Error(CoverageErr);
-        if ExpectedRecord.FindSet() then
+        if TempExpectedRecord.FindSet() then
             repeat
-                AssertGeneration(ExpectedRecord."Generation ID", ExpectedRecord."Policy Version", GenerationID);
-                if not ActualRecord.Get(ExpectedRecord."Table ID", ExpectedRecord."Record SystemId") then
+                AssertGeneration(TempExpectedRecord."Generation ID", TempExpectedRecord."Policy Version", GenerationID);
+                if not ActualRecord.Get(TempExpectedRecord."Table ID", TempExpectedRecord."Record SystemId") then
                     Error(CoverageErr);
-                AssertEqual(ExpectedRecord, ActualRecord);
-                if not Tombstone.Get(ExpectedRecord."Table ID", ExpectedRecord."Record SystemId") then
+                AssertEqual(TempExpectedRecord, ActualRecord);
+                if not TempTombstone.Get(TempExpectedRecord."Table ID", TempExpectedRecord."Record SystemId") then
                     AssertRecordIdentity(ActualRecord);
-            until ExpectedRecord.Next() = 0;
-        ExpectedOperation.Copy(ExpectedOperations, true);
-        ExpectedOperation.Reset();
+            until TempExpectedRecord.Next() = 0;
+        TempExpectedOperation.Copy(ExpectedOperations, true);
+        TempExpectedOperation.Reset();
         ActualOperation.SetRange("Generation ID", GenerationID);
-        if ExpectedOperation.Count() <> ActualOperation.Count() then
+        if TempExpectedOperation.Count() <> ActualOperation.Count() then
             Error(CoverageErr);
-        if ExpectedOperation.FindSet() then
+        if TempExpectedOperation.FindSet() then
             repeat
-                AssertGeneration(ExpectedOperation."Generation ID", ExpectedOperation."Policy Version", GenerationID);
-                if not ActualOperation.Get(ExpectedOperation."Root ID", ExpectedOperation.Scope,
-                     ExpectedOperation."Prod. Order Line No.", ExpectedOperation."Routing Reference No.",
-                     ExpectedOperation."Routing No.", ExpectedOperation."Operation No.")
+                AssertGeneration(TempExpectedOperation."Generation ID", TempExpectedOperation."Policy Version", GenerationID);
+                if not ActualOperation.Get(TempExpectedOperation."Root ID", TempExpectedOperation.Scope,
+                     TempExpectedOperation."Prod. Order Line No.", TempExpectedOperation."Routing Reference No.",
+                     TempExpectedOperation."Routing No.", TempExpectedOperation."Operation No.")
                 then
                     Error(CoverageErr);
-                AssertEqual(ExpectedOperation, ActualOperation);
-            until ExpectedOperation.Next() = 0;
+                AssertEqual(TempExpectedOperation, ActualOperation);
+            until TempExpectedOperation.Next() = 0;
         VerifyCapturedRoots(GenerationID, ExpectedRoots);
     end;
 
-    internal procedure AssertCapturedTombstone(Tombstone: Record "Subc. WIP Record Provenance"; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary)
+    internal procedure AssertCapturedTombstone(var TempTombstone: Record "Subc. WIP Record Provenance"; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary)
     var
-        Child: Record "Subc. WIP Record Provenance" temporary;
+        TempChild: Record "Subc. WIP Record Provenance" temporary;
         Source: Record "Purchase Line";
         Receipt: Record "Purch. Rcpt. Line";
     begin
         // The sole absence exception is a frozen purchase-parent certificate anchored by a live certified receipt.
-        RequireTemporary(Tombstone.IsTemporary() and ExpectedRecords.IsTemporary());
-        AssertCertificateShape(Tombstone);
+        RequireTemporary(TempTombstone.IsTemporary() and ExpectedRecords.IsTemporary());
+        AssertCertificateShape(TempTombstone);
         Source."Document Type" := Source."Document Type"::Order;
-        if (Tombstone."Table ID" <> Database::"Purchase Line") or
-           (Tombstone."Document Type" <> Source."Document Type".AsInteger()) or
-           not (Tombstone."Evidence State" in [Tombstone."Evidence State"::Native, Tombstone."Evidence State"::LegacyWIP,
-               Tombstone."Evidence State"::LegacyNonWIP]) or
-           Source.GetBySystemId(Tombstone."Record SystemId")
+        if (TempTombstone."Table ID" <> Database::"Purchase Line") or
+           (TempTombstone."Document Type" <> Source."Document Type".AsInteger()) or
+           not (TempTombstone."Evidence State" in [TempTombstone."Evidence State"::Native, TempTombstone."Evidence State"::LegacyWIP,
+               TempTombstone."Evidence State"::LegacyNonWIP]) or
+           Source.GetBySystemId(TempTombstone."Record SystemId")
         then
             Error(CoverageErr);
-        Child.Copy(ExpectedRecords, true);
-        Child.Reset();
-        Child.SetRange("Table ID", Database::"Purch. Rcpt. Line");
-        Child.SetRange("Parent Table ID", Tombstone."Table ID");
-        Child.SetRange("Parent SystemId", Tombstone."Record SystemId");
-        Child.SetRange("Evidence State", Tombstone."Evidence State");
-        if Child.FindSet() then
+        TempChild.Copy(ExpectedRecords, true);
+        TempChild.Reset();
+        TempChild.SetRange("Table ID", Database::"Purch. Rcpt. Line");
+        TempChild.SetRange("Parent Table ID", TempTombstone."Table ID");
+        TempChild.SetRange("Parent SystemId", TempTombstone."Record SystemId");
+        TempChild.SetRange("Evidence State", TempTombstone."Evidence State");
+        if TempChild.FindSet() then
             repeat
-                if Receipt.GetBySystemId(Child."Record SystemId") then
+                if Receipt.GetBySystemId(TempChild."Record SystemId") then
                     if (Receipt.Type = Receipt.Type::Item) and
-                       (Receipt."Order No." = Tombstone."Document No.") and
-                       (Receipt."Order Line No." = Tombstone."Document Line No.") and
-                       (Child."Root ID" = Tombstone."Root ID")
+                       (Receipt."Order No." = TempTombstone."Document No.") and
+                       (Receipt."Order Line No." = TempTombstone."Document Line No.") and
+                       (TempChild."Root ID" = TempTombstone."Root ID")
                     then begin
-                        AssertManufacturingIdentity(Tombstone, Child);
-                        AssertRecordIdentity(Child);
+                        AssertManufacturingIdentity(TempTombstone, TempChild);
+                        AssertRecordIdentity(TempChild);
                         exit;
                     end;
-            until Child.Next() = 0;
+            until TempChild.Next() = 0;
         Error(CoverageErr);
     end;
 
     internal procedure VerifyCapturedRoots(GenerationID: Guid; var ExpectedRoots: Record "Production Order" temporary)
     var
-        Expected: Record "Production Order" temporary;
+        TempExpected: Record "Production Order" temporary;
         Actual: Record "Production Order";
         Setup: Record "Subc. WIP Provenance Setup";
     begin
         Setup.Get('');
         AssertGeneration(Setup."Generation ID", Setup."Policy Version", GenerationID);
         RequireTemporary(ExpectedRoots.IsTemporary());
-        Expected.Copy(ExpectedRoots, true);
-        Expected.Reset();
-        if Expected.FindSet() then
+        TempExpected.Copy(ExpectedRoots, true);
+        TempExpected.Reset();
+        if TempExpected.FindSet() then
             repeat
-                if IsNullGuid(Expected."Subc. WIP Provenance Root") then
+                if IsNullGuid(TempExpected."Subc. WIP Provenance Root") then
                     Error(RootErr);
-                GetProductionOrder(Expected, Actual);
-                AssertEqual(Expected, Actual);
-            until Expected.Next() = 0;
+                GetProductionOrder(TempExpected, Actual);
+                AssertEqual(TempExpected, Actual);
+            until TempExpected.Next() = 0;
     end;
 
     internal procedure IsAssessmentComplete(): Boolean
@@ -421,7 +421,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     var
         DerivedLine: Record "Transfer Line";
         ReservationEntry: Record "Reservation Entry";
-        DerivedSpecification: Record "Tracking Specification" temporary;
+        TempDerivedSpecification: Record "Tracking Specification" temporary;
         Setup: Record "Subc. WIP Provenance Setup";
         ItemTrackingMgt: Codeunit "Item Tracking Management";
         RemainingBase: Decimal;
@@ -445,16 +445,16 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         ReservationEntry.SetRange("Source Batch Name", '');
         ReservationEntry.SetRange("Source Prod. Order Line", TransferLine."Line No.");
         ReservationEntry.SetFilter("Qty. to Handle (Base)", '<>0');
-        HasTracking := ItemTrackingMgt.SumUpItemTracking(ReservationEntry, DerivedSpecification, true, false);
+        HasTracking := ItemTrackingMgt.SumUpItemTracking(ReservationEntry, TempDerivedSpecification, true, false);
         RemainingBase := TransferLine."Qty. to Receive (Base)";
         repeat
             AssertTransferCanOperate(DerivedLine, 'receive derived transfer source');
             DerivedBase := DerivedLine."Qty. to Receive (Base)";
             if HasTracking then begin
                 DerivedBase := 0;
-                DerivedSpecification.SetRange("Source Ref. No.", DerivedLine."Line No.");
-                if DerivedSpecification.FindFirst() then
-                    DerivedBase := DerivedSpecification."Qty. to Handle (Base)";
+                TempDerivedSpecification.SetRange("Source Ref. No.", DerivedLine."Line No.");
+                if TempDerivedSpecification.FindFirst() then
+                    DerivedBase := TempDerivedSpecification."Qty. to Handle (Base)";
             end;
             if DerivedBase <= RemainingBase then
                 RemainingBase -= DerivedBase
@@ -1202,7 +1202,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     end;
 
     [CommitBehavior(CommitBehavior::Error)]
-    internal procedure RegisterInherited(SourceTableID: Integer; SourceSystemId: Guid; DestinationIdentity: Record "Subc. WIP Record Provenance")
+    internal procedure RegisterInherited(SourceTableID: Integer; SourceSystemId: Guid; var DestinationIdentity: Record "Subc. WIP Record Provenance")
     var
         Source: Record "Subc. WIP Record Provenance";
         Candidate: Record "Subc. WIP Record Provenance";
@@ -1394,7 +1394,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     internal procedure CertifyPurchaseTransfer(PurchaseLine: Record "Purchase Line"; TransferLine: Record "Transfer Line")
     var
         Source: Record "Subc. WIP Record Provenance";
-        Candidate: Record "Subc. WIP Record Provenance" temporary;
+        TempCandidate: Record "Subc. WIP Record Provenance" temporary;
         Existing: Record "Subc. WIP Record Provenance";
         ProductionLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -1412,34 +1412,34 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
            (TransferLine."Subc. Purch. Order Line No." <> PurchaseLine."Line No.")
         then
             Error(ConsumerContextErr);
-        DescribeRecord(Database::"Transfer Line", TransferLine.SystemId, Candidate);
-        AssertManufacturingIdentity(Source, Candidate);
-        Candidate."Generation ID" := Source."Generation ID";
-        ProductionLine.Get(ProductionLine.Status::Released, Candidate."Prod. Order No.", Candidate."Prod. Order Line No.");
-        RoutingLine.Get(ProductionLine.Status, Candidate."Prod. Order No.", Candidate."Routing Reference No.",
-            Candidate."Routing No.", Candidate."Operation No.");
-        AssertNativeContext(Candidate, ProductionLine, RoutingLine, ProductionOrder);
+        DescribeRecord(Database::"Transfer Line", TransferLine.SystemId, TempCandidate);
+        AssertManufacturingIdentity(Source, TempCandidate);
+        TempCandidate."Generation ID" := Source."Generation ID";
+        ProductionLine.Get(ProductionLine.Status::Released, TempCandidate."Prod. Order No.", TempCandidate."Prod. Order Line No.");
+        RoutingLine.Get(ProductionLine.Status, TempCandidate."Prod. Order No.", TempCandidate."Routing Reference No.",
+            TempCandidate."Routing No.", TempCandidate."Operation No.");
+        AssertNativeContext(TempCandidate, ProductionLine, RoutingLine, ProductionOrder);
         if ProductionOrder."Subc. WIP Provenance Root" <> Source."Root ID" then
             Error(RootErr);
-        if Candidate."Source Operation No." = '' then
-            AssertCreationPredecessors(Candidate, ProductionLine, RoutingLine, ProductionOrder);
-        AssertTransferSource(Candidate, RoutingLine, ProductionOrder);
-        Candidate."Evidence State" := Source."Evidence State";
-        Candidate."Policy Version" := Source."Policy Version";
-        Candidate."Parent Table ID" := Source."Table ID";
-        Candidate."Parent SystemId" := Source."Record SystemId";
-        Candidate."Root ID" := Source."Root ID";
-        Candidate."Evidence Code" := 'PURCHASE-TRANSFER';
-        Candidate."Source Used by Native WIP" := TransferLine."Transfer WIP Item" and (Candidate."Source Operation No." <> '');
-        AssertCertificateShape(Candidate);
+        if TempCandidate."Source Operation No." = '' then
+            AssertCreationPredecessors(TempCandidate, ProductionLine, RoutingLine, ProductionOrder);
+        AssertTransferSource(TempCandidate, RoutingLine, ProductionOrder);
+        TempCandidate."Evidence State" := Source."Evidence State";
+        TempCandidate."Policy Version" := Source."Policy Version";
+        TempCandidate."Parent Table ID" := Source."Table ID";
+        TempCandidate."Parent SystemId" := Source."Record SystemId";
+        TempCandidate."Root ID" := Source."Root ID";
+        TempCandidate."Evidence Code" := 'PURCHASE-TRANSFER';
+        TempCandidate."Source Used by Native WIP" := TransferLine."Transfer WIP Item" and (TempCandidate."Source Operation No." <> '');
+        AssertCertificateShape(TempCandidate);
         Existing.LockTable();
-        if not Existing.Get(Candidate."Table ID", Candidate."Record SystemId") then
+        if not Existing.Get(TempCandidate."Table ID", TempCandidate."Record SystemId") then
             Error(FreshDraftErr);
         if IsFreshDraft(Existing) then
-            FinalizeFresh(Existing, Candidate)
+            FinalizeFresh(Existing, TempCandidate)
         else
-            AssertEqual(Candidate, Existing);
-        RememberTransferDependency(Candidate);
+            AssertEqual(TempCandidate, Existing);
+        RememberTransferDependency(TempCandidate);
     end;
 
     internal procedure CertifyRequisitionComponent(PurchaseLine: Record "Purchase Line"; RequisitionLine: Record "Requisition Line"; Component: Record "Prod. Order Component")
@@ -1656,7 +1656,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
 
     internal procedure RegisterPostedDescendant(SourceTableID: Integer; SourceSystemId: Guid; TargetTableID: Integer; TargetSystemId: Guid)
     var
-        Identity: Record "Subc. WIP Record Provenance" temporary;
+        TempIdentity: Record "Subc. WIP Record Provenance" temporary;
         Source: Record "Subc. WIP Record Provenance";
     begin
         if not IsAssessmentComplete() then
@@ -1664,8 +1664,8 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         DescribeRecord(SourceTableID, SourceSystemId, Source);
         if not IsConsumerCandidate(Source, false) then
             exit;
-        DescribeRecord(TargetTableID, TargetSystemId, Identity);
-        RegisterInherited(SourceTableID, SourceSystemId, Identity);
+        DescribeRecord(TargetTableID, TargetSystemId, TempIdentity);
+        RegisterInherited(SourceTableID, SourceSystemId, TempIdentity);
     end;
 
     internal procedure AssertCopySource(TableID: Integer; RecordSystemId: Guid)
@@ -2407,7 +2407,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
 
     var
         CaptureGenerationID: Guid;
-        CaptureCompany: Text[30];
+        CaptureCompany: Text;
         TransferSourceErr: Label 'The selected transfer source operation %3 does not match the routing context for record %1/%2.', Comment = '%1 = Table ID, %2 = Record SystemId, %3 = Source Operation No.';
         ConsumerContextErr: Label 'The exact production or source document identity for WIP processing could not be established.';
         NativeOperationDependencyErr: Label 'WIP root %1, line %2, operation %3 cannot be reversed because it has been used as a native WIP source.', Comment = '%1 = Root ID, %2 = Production line, %3 = Operation';

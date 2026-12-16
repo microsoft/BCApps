@@ -1009,7 +1009,7 @@ codeunit 5407 "Prod. Order Status Management"
     var
         ProductionLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
-        JournalLine: Record "Item Journal Line" temporary;
+        TempJournalLine: Record "Item Journal Line" temporary;
         ActualOutputQty: Decimal;
         ActualOutputQtyBase: Decimal;
         PutawayQty: Decimal;
@@ -1040,36 +1040,36 @@ codeunit 5407 "Prod. Order Status Management"
                         PutawayQty, OutputQty, OutputQtyBase);
                     repeat
                         IsLastOperation := RoutingLine."Next Operation No." = '';
-                        Clear(JournalLine);
-                        JournalLine."Entry Type" := JournalLine."Entry Type"::Output;
-                        JournalLine."Order Type" := JournalLine."Order Type"::Production;
-                        JournalLine."Order No." := ProductionLine."Prod. Order No.";
-                        JournalLine."Order Line No." := ProductionLine."Line No.";
-                        JournalLine."Item No." := ProductionLine."Item No.";
-                        JournalLine."Variant Code" := ProductionLine."Variant Code";
-                        JournalLine."Routing Reference No." := ProductionLine."Routing Reference No.";
-                        JournalLine."Routing No." := ProductionLine."Routing No.";
-                        JournalLine."Operation No." := RoutingLine."Operation No.";
-                        JournalLine.Type := RoutingLine.Type;
-                        JournalLine."No." := RoutingLine."No.";
-                        JournalLine."Work Center No." := RoutingLine."Work Center No.";
-                        JournalLine."Posting Date" := PostingDate;
-                        JournalLine."Qty. per Unit of Measure" := ProductionLine."Qty. per Unit of Measure";
-                        JournalLine."Unit of Measure Code" := ProductionLine."Unit of Measure Code";
-                        JournalLine."Location Code" := ProductionLine."Location Code";
-                        JournalLine."Bin Code" := ProductionLine."Bin Code";
+                        Clear(TempJournalLine);
+                        TempJournalLine."Entry Type" := TempJournalLine."Entry Type"::Output;
+                        TempJournalLine."Order Type" := TempJournalLine."Order Type"::Production;
+                        TempJournalLine."Order No." := ProductionLine."Prod. Order No.";
+                        TempJournalLine."Order Line No." := ProductionLine."Line No.";
+                        TempJournalLine."Item No." := ProductionLine."Item No.";
+                        TempJournalLine."Variant Code" := ProductionLine."Variant Code";
+                        TempJournalLine."Routing Reference No." := ProductionLine."Routing Reference No.";
+                        TempJournalLine."Routing No." := ProductionLine."Routing No.";
+                        TempJournalLine."Operation No." := RoutingLine."Operation No.";
+                        TempJournalLine.Type := RoutingLine.Type;
+                        TempJournalLine."No." := RoutingLine."No.";
+                        TempJournalLine."Work Center No." := RoutingLine."Work Center No.";
+                        TempJournalLine."Posting Date" := PostingDate;
+                        TempJournalLine."Qty. per Unit of Measure" := ProductionLine."Qty. per Unit of Measure";
+                        TempJournalLine."Unit of Measure Code" := ProductionLine."Unit of Measure Code";
+                        TempJournalLine."Location Code" := ProductionLine."Location Code";
+                        TempJournalLine."Bin Code" := ProductionLine."Bin Code";
                         if RoutingLine."Concurrent Capacities" = 0 then
                             RoutingLine."Concurrent Capacities" := 1;
-                        if not JournalLine.SubcontractingWorkCenterUsed() then begin
+                        if not TempJournalLine.SubcontractingWorkCenterUsed() then begin
                             GetFlushOutputValues(RoutingLine, OutputQtyBase,
                                 GetOutputQtyForProdOrderRoutingLine(ProductionLine, RoutingLine, IsLastOperation, OutputQty),
-                                PutawayQty, JournalLine."Setup Time", JournalLine."Run Time", JournalLine."Output Quantity");
-                            JournalLine."Output Quantity (Base)" := JournalLine."Output Quantity" * ProductionLine."Qty. per Unit of Measure";
+                                PutawayQty, TempJournalLine."Setup Time", TempJournalLine."Run Time", TempJournalLine."Output Quantity");
+                            TempJournalLine."Output Quantity (Base)" := TempJournalLine."Output Quantity" * ProductionLine."Qty. per Unit of Measure";
                         end;
                         if ProductionOrder.Reopened then
-                            JournalLine."Setup Time" := GetRemainingSetupTime(JournalLine."Setup Time", RoutingLine);
+                            TempJournalLine."Setup Time" := GetRemainingSetupTime(TempJournalLine."Setup Time", RoutingLine);
                         // Zero default work is not proof of safety: an actual callback can add output.
-                        OnCheckPlannedFlushOutput(ProductionOrder, ProductionLine, RoutingLine, JournalLine);
+                        OnCheckPlannedFlushOutput(ProductionOrder, ProductionLine, RoutingLine, TempJournalLine);
                         if (RoutingLine."Flushing Method" = RoutingLine."Flushing Method"::Backward) and
                            IsLastOperation
                         then begin

@@ -39,6 +39,152 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     ObsoleteTag = '28.0';
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure OriginalComponentTransferAllowsRealProductionOutput()
+    var
+        Production: Record "Production Order";
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        Component: Record "Prod. Order Component";
+        TransferLine: Record "Transfer Line";
+        Certificate: Record "Subc. WIP Record Provenance";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A genuine non-WIP component transfer does not poison finished-item output.
+        Initialize();
+
+        // [GIVEN] T carries a component different from the finished item of P.
+        CreateOriginalComponentTransfer(Production, ProductionLine, Routing, Component, TransferLine);
+
+        // [WHEN] Original component work is migrated.
+        Migration.RunMigration();
+
+        // [THEN] T retains P's root, no root-wide uncertainty is created, and real output posts.
+        Production.Get(Production.Status, Production."No.");
+        Certificate.Get(Database::"Transfer Line", TransferLine.SystemId);
+        Assert.AreEqual(Production."Subc. WIP Provenance Root", Certificate."Root ID", 'A component must retain its actual production root.');
+        VerifyNoComponentRootUncertainty(Production);
+        PostActualOrdinaryOutput(ProductionLine, 1);
+        VerifyActualOrdinaryOutput(Production, ProductionLine, Routing, 1, 1);
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure MissingOriginalComponentKeepsTransferUncertain()
+    var
+        Production: Record "Production Order";
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        Component: Record "Prod. Order Component";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A deleted original component is not inferred from a finished-item order.
+        Initialize();
+
+        // [GIVEN] T references a component that is no longer present.
+        CreateOriginalComponentTransfer(Production, ProductionLine, Routing, Component, TransferLine);
+        Component.Delete(false);
+
+        // [WHEN] The original history is migrated.
+        Migration.RunMigration();
+
+        // [THEN] Uncertainty survives and the production operation remains blocked.
+        VerifyComponentRootUncertainty(Production, ProductionLine, Routing);
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure MismatchedOriginalComponentKeepsTransferUncertain()
+    var
+        Production: Record "Production Order";
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        Component: Record "Prod. Order Component";
+        TransferLine: Record "Transfer Line";
+        OtherItem: Record Item;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A component key with a different item cannot prove a historical transfer.
+        Initialize();
+
+        // [GIVEN] T's referenced component now identifies a different item.
+        CreateOriginalComponentTransfer(Production, ProductionLine, Routing, Component, TransferLine);
+        LibraryInventory.CreateItem(OtherItem);
+        Component."Item No." := OtherItem."No.";
+        Component.Modify(false);
+
+        // [WHEN] The original history is migrated.
+        Migration.RunMigration();
+
+        // [THEN] A matching component number alone does not remove uncertainty.
+        VerifyComponentRootUncertainty(Production, ProductionLine, Routing);
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure MismatchedComponentVariantKeepsTransferUncertain()
+    var
+        Production: Record "Production Order";
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        Component: Record "Prod. Order Component";
+        TransferLine: Record "Transfer Line";
+        ItemVariant: Record "Item Variant";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A component with a different variant cannot prove a historical transfer.
+        Initialize();
+
+        // [GIVEN] T and C have different valid variants of the same item.
+        CreateOriginalComponentTransfer(Production, ProductionLine, Routing, Component, TransferLine);
+        LibraryInventory.CreateItemVariant(ItemVariant, Component."Item No.");
+        Component."Variant Code" := ItemVariant.Code;
+        Component.Modify(false);
+
+        // [WHEN] The original history is migrated.
+        Migration.RunMigration();
+
+        // [THEN] The item match cannot hide the variant mismatch.
+        VerifyComponentRootUncertainty(Production, ProductionLine, Routing);
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure AmbiguousOriginalComponentsAreNotGuessed()
+    var
+        Production: Record "Production Order";
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        Component: Record "Prod. Order Component";
+        OtherComponent: Record "Prod. Order Component";
+        TransferLine: Record "Transfer Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Repeated component items without an exact component key remain uncertain.
+        Initialize();
+
+        // [GIVEN] Two components match T's item but its original component number is absent.
+        CreateOriginalComponentTransfer(Production, ProductionLine, Routing, Component, TransferLine);
+        OtherComponent := Component;
+        OtherComponent."Line No." += 10000;
+        OtherComponent.Insert(false);
+        TransferLine."Prod. Order Comp. Line No." := 0;
+        TransferLine.Modify(false);
+
+        // [WHEN] The original history is migrated.
+        Migration.RunMigration();
+
+        // [THEN] Capture does not choose an arbitrary matching component.
+        VerifyComponentRootUncertainty(Production, ProductionLine, Routing);
+        RestorePremiumSetup();
+    end;
+
+    [Test]
     procedure HistoricalItemReferencesMapWithoutLiveDocuments()
     var
         Original: Record "Item Ledger Entry";
@@ -4618,6 +4764,95 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.AreEqual(0, ProductionLine."Finished Quantity", 'The original ordinary order must have no fabricated execution.');
     end;
 
+    local procedure CreateComponentTransferProduction(var Production: Record "Production Order"; var ProductionLine: Record "Prod. Order Line"; var Routing: Record "Prod. Order Routing Line")
+    var
+        Item: Record Item;
+        Location: Record Location;
+        WorkCenter: Record "Work Center";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+    begin
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LibraryManufacturing.CreateWorkCenter(WorkCenter);
+        WorkCenter.Validate("Flushing Method", WorkCenter."Flushing Method"::Manual);
+        WorkCenter.Modify(true);
+        LibraryManufacturing.CalculateWorkCenterCalendar(WorkCenter, CalcDate('<-1M>', WorkDate()), CalcDate('<1M>', WorkDate()));
+        LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
+        LibraryManufacturing.CreateRoutingLineSetup(RoutingLine, RoutingHeader, WorkCenter."No.", '10', 1, 1);
+        LibraryManufacturing.UpdateRoutingStatus(RoutingHeader, RoutingHeader.Status::Certified);
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Validate("Routing No.", RoutingHeader."No.");
+        Item.Modify(true);
+        LibraryManufacturing.CreateProductionOrder(Production, Production.Status::Released, Production."Source Type"::Item, Item."No.", 3);
+        Production.Validate("Location Code", Location.Code);
+        Production.Validate("Due Date", WorkDate());
+        Production.Modify(true);
+        LibraryManufacturing.RefreshProdOrder(Production, false, true, true, true, false);
+        ProductionLine.SetRange(Status, Production.Status);
+        ProductionLine.SetRange("Prod. Order No.", Production."No.");
+        Assert.RecordCount(ProductionLine, 1);
+        ProductionLine.FindFirst();
+        ProductionLine.Reset();
+        Routing.Get(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Routing Reference No.",
+            ProductionLine."Routing No.", RoutingLine."Operation No.");
+        Routing.Validate("Flushing Method", Routing."Flushing Method"::Manual);
+        Routing.Modify(true);
+    end;
+
+    local procedure CreateOriginalComponentTransfer(var Production: Record "Production Order"; var ProductionLine: Record "Prod. Order Line"; var Routing: Record "Prod. Order Routing Line"; var Component: Record "Prod. Order Component"; var TransferLine: Record "Transfer Line")
+    var
+        Item: Record Item;
+        FromLocation: Record Location;
+        ToLocation: Record Location;
+        InTransitLocation: Record Location;
+        TransferHeader: Record "Transfer Header";
+    begin
+        CreateComponentTransferProduction(Production, ProductionLine, Routing);
+        LibraryInventory.CreateItem(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(FromLocation);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(ToLocation);
+        LibraryWarehouse.CreateInTransitLocation(InTransitLocation);
+        LibraryManufacturing.CreateProductionOrderComponent(Component, ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Line No.");
+        Component.Validate("Item No.", Item."No.");
+        Component."Routing Link Code" := Routing."Routing Link Code";
+        Component.Modify(true);
+        LibraryWarehouse.CreateTransferHeader(TransferHeader, FromLocation.Code, ToLocation.Code, InTransitLocation.Code);
+        LibraryWarehouse.CreateTransferLine(TransferHeader, TransferLine, Item."No.", 1);
+        TransferLine."Prod. Order No." := ProductionLine."Prod. Order No.";
+        TransferLine."Prod. Order Line No." := ProductionLine."Line No.";
+        TransferLine."Prod. Order Comp. Line No." := Component."Line No.";
+        TransferLine."Routing Reference No." := ProductionLine."Routing Reference No.";
+        TransferLine."Routing No." := ProductionLine."Routing No.";
+        TransferLine."Operation No." := Routing."Operation No.";
+        TransferLine."Work Center No." := Routing."Work Center No.";
+        TransferLine.Modify(false);
+        Assert.AreNotEqual(ProductionLine."Item No.", TransferLine."Item No.", 'The regression requires a distinct component item.');
+    end;
+
+    local procedure VerifyNoComponentRootUncertainty(Production: Record "Production Order")
+    var
+        OperationState: Record "Subc. WIP Operation State";
+    begin
+        OperationState.SetRange("Root ID", Production."Subc. WIP Provenance Root");
+        OperationState.SetRange(Scope, OperationState.Scope::Root);
+        Assert.RecordIsEmpty(OperationState);
+    end;
+
+    local procedure VerifyComponentRootUncertainty(var Production: Record "Production Order"; ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line")
+    var
+        OperationState: Record "Subc. WIP Operation State";
+        Manager: Codeunit "Subc. WIP Provenance Mgt.";
+    begin
+        Production.Get(Production.Status, Production."No.");
+        OperationState.Get(Production."Subc. WIP Provenance Root", OperationState.Scope::Root, 0, 0, '', '');
+        Assert.IsTrue(OperationState."Has Unproven History", 'Incomplete component evidence must remain restrictive.');
+        asserterror Manager.AssertOperationCanUseWIP(Production."Subc. WIP Provenance Root", ProductionLine."Line No.",
+            ProductionLine."Routing Reference No.", ProductionLine."Routing No.", Routing."Operation No.", '');
+        Assert.ExpectedError('could not be established');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
     local procedure CreateIndependentLegacyVendor(var Vendor: Record Vendor)
     var
         Location: Record Location;
@@ -4695,33 +4930,33 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     local procedure CreateActualReceiptWorksheet(var Worksheet: Record "Requisition Line")
     var
-        Template: Record "Req. Wksh. Template";
+        WorksheetTemplate: Record "Req. Wksh. Template";
         Batch: Record "Requisition Wksh. Name";
     begin
-        Template.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(Template.Name));
-        Template.Validate(Type, Template.Type::"For. Labor");
-        Template.Insert(true);
-        LibraryPlanning.CreateRequisitionWkshName(Batch, Template.Name);
-        Worksheet."Worksheet Template Name" := Template.Name;
+        WorksheetTemplate.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(WorksheetTemplate.Name));
+        WorksheetTemplate.Validate(Type, WorksheetTemplate.Type::"For. Labor");
+        WorksheetTemplate.Insert(true);
+        LibraryPlanning.CreateRequisitionWkshName(Batch, WorksheetTemplate.Name);
+        Worksheet."Worksheet Template Name" := WorksheetTemplate.Name;
         Worksheet."Journal Batch Name" := Batch.Name;
     end;
 
     local procedure CreateActualNativeReceiptWorksheet(var Worksheet: Record "Requisition Line")
     var
-        Template: Record "Req. Wksh. Template";
+        WorksheetTemplate: Record "Req. Wksh. Template";
         Batch: Record "Requisition Wksh. Name";
         Setup: Record "Manufacturing Setup";
     begin
-        Template.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(Template.Name));
-        Template.Validate(Type, Template.Type::Subcontracting);
-        Template.Validate("Page ID", Page::"Subc. Subcontracting Worksheet");
-        Template.Insert(true);
-        LibraryPlanning.CreateRequisitionWkshName(Batch, Template.Name);
+        WorksheetTemplate.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(WorksheetTemplate.Name));
+        WorksheetTemplate.Validate(Type, WorksheetTemplate.Type::Subcontracting);
+        WorksheetTemplate.Validate("Page ID", Page::"Subc. Subcontracting Worksheet");
+        WorksheetTemplate.Insert(true);
+        LibraryPlanning.CreateRequisitionWkshName(Batch, WorksheetTemplate.Name);
         Clear(Worksheet);
-        Worksheet."Worksheet Template Name" := Template.Name;
+        Worksheet."Worksheet Template Name" := WorksheetTemplate.Name;
         Worksheet."Journal Batch Name" := Batch.Name;
         Setup.Get();
-        Setup.Validate("Subcontracting Template Name", Template.Name);
+        Setup.Validate("Subcontracting Template Name", WorksheetTemplate.Name);
         Setup.Validate("Subcontracting Batch Name", Batch.Name);
         Setup.Modify(true);
     end;
@@ -4911,11 +5146,11 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Capacity.SetRange("Document No.", Receipt."Document No.");
         Capacity.SetRange("Order No.", Receipt."Prod. Order No.");
         Capacity.SetRange("Order Line No.", Receipt."Prod. Order Line No.");
-        Capacity.SetRange("Operation No.", Receipt."Operation No.");
-        Capacity.SetRange("Item Register No.", Output."Item Register No.");
         Capacity.SetRange(Subcontracting, true);
         Assert.RecordCount(Capacity, 1);
         Capacity.FindFirst();
+        Assert.AreEqual(Receipt."Operation No.", Capacity."Operation No.", 'The unique receipt capacity must belong to its operation.');
+        Assert.AreEqual(Output."Item Register No.", Capacity."Item Register No.", 'The unique receipt capacity must belong to its output register.');
         Assert.IsTrue(Capacity."Last Output Line", 'A real last operation must post inventory as well as capacity.');
         Assert.AreEqual(3, Capacity."Output Quantity", 'Capacity and inventory output must agree.');
         Value.SetRange("Item Ledger Entry No.", Output."Entry No.");
@@ -5009,8 +5244,9 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Receipt.CalcSums(Quantity, "Quantity (Base)");
         Assert.AreEqual(0, Receipt.Quantity, 'Original plus real correction must net to zero.');
         Assert.AreEqual(0, Receipt."Quantity (Base)", 'Base receipt quantities must also reverse.');
-        Receipt.SetFilter(Quantity, '<0');
-        Receipt.FindFirst();
+        Receipt.FindSet();
+        while Receipt.Quantity >= 0 do
+            Assert.AreEqual(1, Receipt.Next(), 'A real negative receipt correction must exist.');
         Assert.AreEqual(-3, Receipt.Quantity, 'Exactly one real negative correction must exist.');
         Assert.AreEqual(OriginalReceipt."Prod. Order No.", Receipt."Prod. Order No.", 'Correction retains production navigation.');
         Assert.AreEqual(OriginalReceipt."Prod. Order Line No.", Receipt."Prod. Order Line No.", 'Correction retains the production line.');
@@ -5031,8 +5267,9 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Output.SetRange(Open, true);
         Assert.RecordIsEmpty(Output);
         Output.SetRange(Open);
-        Output.SetFilter(Quantity, '<0');
-        Output.FindFirst();
+        Output.FindSet();
+        while Output.Quantity >= 0 do
+            Assert.AreEqual(1, Output.Next(), 'A real negative inventory correction must exist.');
         Assert.AreEqual(-3, Output.Quantity, 'A real corrective inventory entry must exist.');
         ReversedOutput := Output;
         Application.SetRange("Inbound Item Entry No.", OriginalOutput."Entry No.");
@@ -5124,7 +5361,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Location: Record Location;
         Link: Record "Routing Link";
         Routing: Record "Prod. Order Routing Line";
-        Template: Record "Req. Wksh. Template";
+        WorksheetTemplate: Record "Req. Wksh. Template";
         Batch: Record "Requisition Wksh. Name";
     begin
         CreateCompletedWIPPurchase(Source, "Production Order Status"::Released, '');
@@ -5158,11 +5395,11 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Component."Component Supply Method" := "Component Supply Method"::"Vendor-Supplied";
         Component.Quantity := 13;
         Component.Insert(false);
-        Template.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(Template.Name));
-        Template.Type := Template.Type::Planning;
-        Template.Insert(false);
-        LibraryPlanning.CreateRequisitionWkshName(Batch, Template.Name);
-        LibraryPlanning.CreateRequisitionLine(Requisition, Template.Name, Batch.Name);
+        WorksheetTemplate.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(WorksheetTemplate.Name));
+        WorksheetTemplate.Type := WorksheetTemplate.Type::Planning;
+        WorksheetTemplate.Insert(false);
+        LibraryPlanning.CreateRequisitionWkshName(Batch, WorksheetTemplate.Name);
+        LibraryPlanning.CreateRequisitionLine(Requisition, WorksheetTemplate.Name, Batch.Name);
         Requisition.Type := Requisition.Type::Item;
         Requisition."No." := Source."No.";
         Requisition."Operation No." := Source."Operation No.";
@@ -5179,7 +5416,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Requisition."Direct Unit Cost" := 37;
         Requisition.Quantity := 13;
         Requisition.Modify(false);
-        Planning."Worksheet Template Name" := Template.Name;
+        Planning."Worksheet Template Name" := WorksheetTemplate.Name;
         Planning."Worksheet Batch Name" := Batch.Name;
         Planning."Worksheet Line No." := Requisition."Line No.";
         Planning."Line No." := Component."Line No.";
@@ -5192,7 +5429,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Planning."Component Supply Method" := "Component Supply Method"::"Vendor-Supplied";
         Planning.Quantity := 13;
         Planning.Insert(false);
-        PlanningRouting."Worksheet Template Name" := Template.Name;
+        PlanningRouting."Worksheet Template Name" := WorksheetTemplate.Name;
         PlanningRouting."Worksheet Batch Name" := Batch.Name;
         PlanningRouting."Worksheet Line No." := Requisition."Line No.";
         PlanningRouting."Operation No." := Source."Operation No.";
@@ -5221,14 +5458,14 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     local procedure CreatePublicJournal(var Journal: Record "Item Journal Line")
     var
-        Template: Record "Item Journal Template";
+        JournalTemplate: Record "Item Journal Template";
         Batch: Record "Item Journal Batch";
         Item: Record Item;
     begin
         LibraryInventory.CreateItem(Item);
-        LibraryInventory.CreateItemJournalTemplate(Template);
-        LibraryInventory.CreateItemJournalBatch(Batch, Template.Name);
-        LibraryInventory.CreateItemJournalLine(Journal, Template.Name, Batch.Name,
+        LibraryInventory.CreateItemJournalTemplate(JournalTemplate);
+        LibraryInventory.CreateItemJournalBatch(Batch, JournalTemplate.Name);
+        LibraryInventory.CreateItemJournalLine(Journal, JournalTemplate.Name, Batch.Name,
             Journal."Entry Type"::"Positive Adjmt.", Item."No.", 3);
     end;
 
@@ -5462,8 +5699,9 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.AreEqual('HISTORICAL-STOCK-PO', MigratedLine."Subc. Purch. Order No.", 'Live mapped purchase reference survives undo.');
         Assert.AreEqual(10000, MigratedLine."Subc. Purch. Order Line No.", 'Live mapped line survives undo.');
         Correction.SetRange("Document No.", MigratedShipment."Document No.");
-        Correction.SetRange(Quantity, -3);
-        Correction.FindFirst();
+        Correction.FindSet();
+        while Correction.Quantity <> -3 do
+            Assert.AreEqual(1, Correction.Next(), 'A real negative shipment correction must exist.');
         Assert.IsTrue(Correction."Correction Line", 'The real standard inverse creates a correction line.');
         Assert.AreEqual('HISTORICAL-STOCK-PO', Correction."Subc. Purch. Order No.", 'Correction history retains mapped purchase identity.');
         Assert.AreEqual(10000, Correction."Subc. Purch. Order Line No.", 'Correction history retains mapped purchase line.');
@@ -6540,10 +6778,10 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         TempPremiumApplicationAreaSetup: Record "Application Area Setup" temporary;
     begin
         OriginalApplicationAreas := ApplicationArea();
-        SaveApplicationAreaSetup(CompanyName(), '');
+        SaveApplicationAreaSetup(CopyStr(CompanyName(), 1, MaxStrLen(ApplicationAreaSetup."Company Name")), '');
         // The current user's override takes precedence over every profile without changing any profile.
-        SaveApplicationAreaSetup('', UserId());
-        TempTouchedExperienceTierSetup."Company Name" := CompanyName();
+        SaveApplicationAreaSetup('', CopyStr(UserId(), 1, MaxStrLen(ApplicationAreaSetup."User ID")));
+        TempTouchedExperienceTierSetup."Company Name" := CopyStr(CompanyName(), 1, MaxStrLen(TempTouchedExperienceTierSetup."Company Name"));
         TempTouchedExperienceTierSetup.Insert(false);
         ExperienceTierSetup.SetRange("Company Name", CompanyName());
         while ExperienceTierSetup.FindFirst() do begin
@@ -6558,7 +6796,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ApplicationAreaSetup := TempPremiumApplicationAreaSetup;
         ApplicationAreaSetup."Company Name" := '';
         ApplicationAreaSetup."Profile ID" := '';
-        ApplicationAreaSetup."User ID" := UserId();
+        ApplicationAreaSetup."User ID" := CopyStr(UserId(), 1, MaxStrLen(ApplicationAreaSetup."User ID"));
         ApplicationAreaSetup.Insert(false);
         ApplicationAreaMgmtFacade.SetupApplicationArea();
     end;
@@ -7062,9 +7300,6 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         RejectionLegacyPrice: Record "Subcontractor Prices";
         RejectionExistingPrice: Record "Subcontractor Price";
         RejectionNativePrice: Record "Subcontractor Price";
-        FaultReceiptSystemId: Guid;
-        FaultProductionNo: Code[20];
-        CaptureFault: Integer;
         ItemLedgerEntry: Record "Item Ledger Entry";
         CapacityLedgerEntry: Record "Capacity Ledger Entry";
         ValueEntry: Record "Value Entry";
@@ -7087,6 +7322,10 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryERM: Codeunit "Library - ERM";
         ApplicationAreaMgmtFacade: Codeunit "Application Area Mgmt. Facade";
+        DisablePrerequisiteSubscribers: Codeunit "IT Subc. History Migr. Tests";
+        FaultReceiptSystemId: Guid;
+        FaultProductionNo: Code[20];
+        CaptureFault: Integer;
         OriginalApplicationAreas: Text;
         ItemCount: Integer;
         CapacityCount: Integer;
@@ -7103,7 +7342,6 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ProtectedLedgerFaultEntryNo: BigInteger;
         ProtectedLedgerFault: Integer;
         ProtectedReservationSystemId: Guid;
-        DisablePrerequisiteSubscribers: Codeunit "IT Subc. History Migr. Tests";
         DisablePrerequisiteFault: Integer;
         ConfirmationCount: Integer;
         ReceiptFixtureTemplateName: Code[10];

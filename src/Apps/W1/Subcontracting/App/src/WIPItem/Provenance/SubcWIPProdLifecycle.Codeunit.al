@@ -14,15 +14,15 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
 
     internal procedure ExpectStatusTransfer(Source: Record "Production Order"; Destination: Record "Production Order")
     begin
-        StatusTransfers.Init();
-        StatusTransfers."Destination ID" := Destination.SystemId;
-        StatusTransfers."Source ID" := Source.SystemId;
-        StatusTransfers."Source Status" := Source.Status;
-        StatusTransfers."Source No." := Source."No.";
-        StatusTransfers."Destination Status" := Destination.Status;
-        StatusTransfers."Destination No." := Destination."No.";
-        StatusTransfers."Root ID" := Source."Subc. WIP Provenance Root";
-        StatusTransfers.Insert();
+        TempStatusTransfers.Init();
+        TempStatusTransfers."Destination ID" := Destination.SystemId;
+        TempStatusTransfers."Source ID" := Source.SystemId;
+        TempStatusTransfers."Source Status" := Source.Status;
+        TempStatusTransfers."Source No." := Source."No.";
+        TempStatusTransfers."Destination Status" := Destination.Status;
+        TempStatusTransfers."Destination No." := Destination."No.";
+        TempStatusTransfers."Root ID" := Source."Subc. WIP Provenance Root";
+        TempStatusTransfers.Insert();
     end;
 
     internal procedure ExpectRootInitialization(Original: Record "Production Order"; RootID: Guid)
@@ -35,41 +35,41 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
     local procedure BeforeHeaderInsert(var Rec: Record "Production Order"; RunTrigger: Boolean)
     var
         CurrentSource: Record "Production Order";
-        Expected: Record "Subc. WIP Status Transfer";
+        TempExpected: Record "Subc. WIP Status Transfer";
     begin
         if Rec.IsTemporary() then
             exit;
-        if StatusTransfers.Get(Rec.SystemId) then begin
-            if StatusTransfers.Consumed then
+        if TempStatusTransfers.Get(Rec.SystemId) then begin
+            if TempStatusTransfers.Consumed then
                 Error(RootErr);
-            Expected := StatusTransfers;
+            TempExpected := TempStatusTransfers;
             // Temporary session state survives rollback: a failed attempt must not leave permission.
-            StatusTransfers.Consumed := true;
-            StatusTransfers.Modify();
-            if (Expected."Destination Status" <> Rec.Status) or
-               (Expected."Destination No." <> Rec."No.") or
-               (Expected."Root ID" <> Rec."Subc. WIP Provenance Root")
+            TempStatusTransfers.Consumed := true;
+            TempStatusTransfers.Modify();
+            if (TempExpected."Destination Status" <> Rec.Status) or
+               (TempExpected."Destination No." <> Rec."No.") or
+               (TempExpected."Root ID" <> Rec."Subc. WIP Provenance Root")
             then
                 Error(RootErr);
-            if not CurrentSource.GetBySystemId(Expected."Source ID") then
+            if not CurrentSource.GetBySystemId(TempExpected."Source ID") then
                 Error(RootErr);
-            if (CurrentSource.Status <> Expected."Source Status") or
-               (CurrentSource."No." <> Expected."Source No.") or
+            if (CurrentSource.Status <> TempExpected."Source Status") or
+               (CurrentSource."No." <> TempExpected."Source No.") or
                (CurrentSource.Status = Rec.Status) or
-               IsNullGuid(Expected."Root ID") or
-               (CurrentSource."Subc. WIP Provenance Root" <> Expected."Root ID")
+               IsNullGuid(TempExpected."Root ID") or
+               (CurrentSource."Subc. WIP Provenance Root" <> TempExpected."Root ID")
             then
                 Error(RootErr);
             exit;
         end;
         if not Manager.IsAssessmentComplete() then
             exit;
-        StatusTransfers.Reset();
-        StatusTransfers.SetRange("Destination Status", Rec.Status);
-        StatusTransfers.SetRange("Destination No.", Rec."No.");
-        StatusTransfers.SetRange("Root ID", Rec."Subc. WIP Provenance Root");
-        StatusTransfers.SetRange(Consumed, false);
-        if not StatusTransfers.IsEmpty() then
+        TempStatusTransfers.Reset();
+        TempStatusTransfers.SetRange("Destination Status", Rec.Status);
+        TempStatusTransfers.SetRange("Destination No.", Rec."No.");
+        TempStatusTransfers.SetRange("Root ID", Rec."Subc. WIP Provenance Root");
+        TempStatusTransfers.SetRange(Consumed, false);
+        if not TempStatusTransfers.IsEmpty() then
             Error(RootErr);
         // A copied buffer or a reused deleted number is fresh work, never an adoption of its old root.
         Clear(Rec."Subc. WIP Provenance Root");
@@ -221,37 +221,37 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
     local procedure CheckStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
     var
         CurrentSource: Record "Production Order";
-        Expected: Record "Subc. WIP Status Transfer";
+        TempExpected: Record "Subc. WIP Status Transfer";
     begin
         if not Manager.IsAssessmentComplete() then
             exit;
         // This read-only producer boundary distinguishes a lost status relationship from a new copy,
         // even if another preparatory subscriber replaced every destination identity field.
-        if not StatusTransfers.Get(ToProductionOrder.SystemId) then
+        if not TempStatusTransfers.Get(ToProductionOrder.SystemId) then
             Error(RootErr);
-        Expected := StatusTransfers;
-        if Expected.Consumed or (Expected."Source ID" <> FromProductionOrder.SystemId) then
+        TempExpected := TempStatusTransfers;
+        if TempExpected.Consumed or (TempExpected."Source ID" <> FromProductionOrder.SystemId) then
             Error(RootErr);
         // A failed producer validation must not leave the same buffer authorized after rollback.
-        StatusTransfers.Consumed := true;
-        StatusTransfers.Modify();
-        if (Expected."Source Status" <> FromProductionOrder.Status) or
-           (Expected."Source No." <> FromProductionOrder."No.") or
-           (Expected."Destination Status" <> ToProductionOrder.Status) or
-           (Expected."Destination No." <> ToProductionOrder."No.") or
-           (Expected."Root ID" <> ToProductionOrder."Subc. WIP Provenance Root")
+        TempStatusTransfers.Consumed := true;
+        TempStatusTransfers.Modify();
+        if (TempExpected."Source Status" <> FromProductionOrder.Status) or
+           (TempExpected."Source No." <> FromProductionOrder."No.") or
+           (TempExpected."Destination Status" <> ToProductionOrder.Status) or
+           (TempExpected."Destination No." <> ToProductionOrder."No.") or
+           (TempExpected."Root ID" <> ToProductionOrder."Subc. WIP Provenance Root")
         then
             Error(RootErr);
-        CurrentSource.GetBySystemId(Expected."Source ID");
-        if (CurrentSource.Status <> Expected."Source Status") or
-           (CurrentSource."No." <> Expected."Source No.") or
-           (CurrentSource."Subc. WIP Provenance Root" <> Expected."Root ID")
+        CurrentSource.GetBySystemId(TempExpected."Source ID");
+        if (CurrentSource.Status <> TempExpected."Source Status") or
+           (CurrentSource."No." <> TempExpected."Source No.") or
+           (CurrentSource."Subc. WIP Provenance Root" <> TempExpected."Root ID")
         then
             Error(RootErr);
         Manager.AssertProductionHeaderIdentity(ToProductionOrder, CurrentSource);
-        StatusTransfers.Get(Expected."Destination ID");
-        StatusTransfers.Consumed := false;
-        StatusTransfers.Modify();
+        TempStatusTransfers.Get(TempExpected."Destination ID");
+        TempStatusTransfers.Consumed := false;
+        TempStatusTransfers.Modify();
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnBeforeProcessProdOrderForReopen, '', false, false)]
@@ -291,7 +291,7 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
     end;
 
     var
-        StatusTransfers: Record "Subc. WIP Status Transfer";
+        TempStatusTransfers: Record "Subc. WIP Status Transfer";
         InitializingHeader: Record "Production Order";
         Manager: Codeunit "Subc. WIP Provenance Mgt.";
         RootErr: Label 'The production WIP provenance root is missing or cannot be changed or adopted.';

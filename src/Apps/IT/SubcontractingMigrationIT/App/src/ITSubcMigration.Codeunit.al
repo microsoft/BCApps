@@ -202,8 +202,8 @@ codeunit 149951 "IT Subc. Migration"
     internal procedure CheckLegacyTransactionalData()
     var
         PlanningComponent: Record "Planning Component";
-        ComponentSupplyMethod: Enum "Component Supply Method";
         WIPCapture: Codeunit "IT Subc. WIP Capture";
+        ComponentSupplyMethod: Enum "Component Supply Method";
     begin
         WIPCapture.CheckClassification();
         CheckActiveTransferMetadata();
@@ -2159,22 +2159,22 @@ codeunit 149951 "IT Subc. Migration"
 
     local procedure IsLegacyPurchaseHeader(PurchaseHeader: Record "Purchase Header"): Boolean
     var
-        PurchaseLine: Record "Purchase Line" temporary;
+        TempPurchaseLine: Record "Purchase Line" temporary;
     begin
         if PurchaseHeader."Subcontracting Location Code" <> '' then
             exit(true);
         if PurchaseHeader."Document Type" <> PurchaseHeader."Document Type"::Order then
             exit(false);
-        PurchaseLine.Copy(TempOriginalPurchaseLine, true);
-        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
-        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
-        PurchaseLine.SetFilter("Prod. Order No.", '<>%1', '');
-        PurchaseLine.SetFilter("Operation No.", '<>%1', '');
-        if PurchaseLine.FindSet() then
+        TempPurchaseLine.Copy(TempOriginalPurchaseLine, true);
+        TempPurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        TempPurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        TempPurchaseLine.SetFilter("Prod. Order No.", '<>%1', '');
+        TempPurchaseLine.SetFilter("Operation No.", '<>%1', '');
+        if TempPurchaseLine.FindSet() then
             repeat
-                if HasLegacyPurchaseEvidence(PurchaseLine) then
+                if HasLegacyPurchaseEvidence(TempPurchaseLine) then
                     exit(true);
-            until PurchaseLine.Next() = 0;
+            until TempPurchaseLine.Next() = 0;
         exit(false);
     end;
 
@@ -2806,7 +2806,7 @@ codeunit 149951 "IT Subc. Migration"
 
     local procedure CaptureTransferHeader(Header: Record "Transfer Header")
     var
-        Line: Record "Transfer Line" temporary;
+        TempLine: Record "Transfer Line" temporary;
         HasChild: Boolean;
         Legacy: Boolean;
         PurchaseNo: Code[20];
@@ -2816,14 +2816,14 @@ codeunit 149951 "IT Subc. Migration"
         MixedLine: Boolean;
         MixedReturn: Boolean;
     begin
-        Line.Copy(TempOriginalTransferLine, true);
-        Line.SetRange("Document No.", Header."No.");
-        if Line.FindSet() then
+        TempLine.Copy(TempOriginalTransferLine, true);
+        TempLine.SetRange("Document No.", Header."No.");
+        if TempLine.FindSet() then
             repeat
-                Legacy := Legacy or IsLegacyTransferLine(Line);
-                MergeHeaderEvidence(Line."Subcontr. Purch. Order No.", Line."Subcontr. Purch. Order Line", Line."Return Order",
+                Legacy := Legacy or IsLegacyTransferLine(TempLine);
+                MergeHeaderEvidence(TempLine."Subcontr. Purch. Order No.", TempLine."Subcontr. Purch. Order Line", TempLine."Return Order",
                     HasChild, PurchaseNo, PurchaseLineNo, ReturnOrder, MixedPurchase, MixedLine, MixedReturn);
-            until Line.Next() = 0;
+            until TempLine.Next() = 0;
         if not Legacy then
             exit;
         AssertActiveTransferMetadata(Header, MixedReturn, ReturnOrder, MixedPurchase);
@@ -2886,7 +2886,7 @@ codeunit 149951 "IT Subc. Migration"
 
     local procedure CaptureShipmentHeader(Header: Record "Transfer Shipment Header")
     var
-        Line: Record "Transfer Shipment Line" temporary;
+        TempLine: Record "Transfer Shipment Line" temporary;
         HasChild: Boolean;
         Legacy: Boolean;
         PurchaseNo: Code[20];
@@ -2896,14 +2896,14 @@ codeunit 149951 "IT Subc. Migration"
         MixedLine: Boolean;
         MixedReturn: Boolean;
     begin
-        Line.Copy(TempOriginalShipment, true);
-        Line.SetRange("Document No.", Header."No.");
-        if Line.FindSet() then
+        TempLine.Copy(TempOriginalShipment, true);
+        TempLine.SetRange("Document No.", Header."No.");
+        if TempLine.FindSet() then
             repeat
-                Legacy := Legacy or IsLegacyShipment(Line);
-                MergeHeaderEvidence(Line."Subcontr. Purch. Order No.", Line."Subcontr. Purch. Order Line", Line."Return Order",
+                Legacy := Legacy or IsLegacyShipment(TempLine);
+                MergeHeaderEvidence(TempLine."Subcontr. Purch. Order No.", TempLine."Subcontr. Purch. Order Line", TempLine."Return Order",
                     HasChild, PurchaseNo, PurchaseLineNo, ReturnOrder, MixedPurchase, MixedLine, MixedReturn);
-            until Line.Next() = 0;
+            until TempLine.Next() = 0;
         if not Legacy then
             exit;
         TempExpectedShipmentHeader."Subc. Source Type" := "Transfer Source Type"::Subcontracting;
@@ -2928,7 +2928,7 @@ codeunit 149951 "IT Subc. Migration"
 
     local procedure CaptureReceiptHeader(Header: Record "Transfer Receipt Header")
     var
-        Line: Record "Transfer Receipt Line" temporary;
+        TempLine: Record "Transfer Receipt Line" temporary;
         HasChild: Boolean;
         Legacy: Boolean;
         PurchaseNo: Code[20];
@@ -2938,14 +2938,14 @@ codeunit 149951 "IT Subc. Migration"
         MixedLine: Boolean;
         MixedReturn: Boolean;
     begin
-        Line.Copy(TempOriginalReceipt, true);
-        Line.SetRange("Document No.", Header."No.");
-        if Line.FindSet() then
+        TempLine.Copy(TempOriginalReceipt, true);
+        TempLine.SetRange("Document No.", Header."No.");
+        if TempLine.FindSet() then
             repeat
-                Legacy := Legacy or IsLegacyReceipt(Line);
-                MergeHeaderEvidence(Line."Subcontr. Purch. Order No.", Line."Subcontr. Purch. Order Line", Line."Return Order",
+                Legacy := Legacy or IsLegacyReceipt(TempLine);
+                MergeHeaderEvidence(TempLine."Subcontr. Purch. Order No.", TempLine."Subcontr. Purch. Order Line", TempLine."Return Order",
                     HasChild, PurchaseNo, PurchaseLineNo, ReturnOrder, MixedPurchase, MixedLine, MixedReturn);
-            until Line.Next() = 0;
+            until TempLine.Next() = 0;
         if not Legacy then
             exit;
         TempExpectedReceiptHeader."Subc. Source Type" := "Transfer Source Type"::Subcontracting;
@@ -3023,7 +3023,7 @@ codeunit 149951 "IT Subc. Migration"
         Line: Record "Purchase Line Archive";
         Header: Record "Purchase Header Archive";
         ClassificationSource: Record "Purchase Line";
-        Child: Record "Purchase Line Archive" temporary;
+        TempChild: Record "Purchase Line Archive" temporary;
         LegacyHeader: Boolean;
     begin
         if Line.FindSet() then
@@ -3051,25 +3051,25 @@ codeunit 149951 "IT Subc. Migration"
                 end;
                 TempExpectedArchive.Insert(false, true);
             until Line.Next() = 0;
-        Child.Copy(TempOriginalArchive, true);
+        TempChild.Copy(TempOriginalArchive, true);
         if Header.FindSet() then
             repeat
                 TempOriginalArchiveHeader := Header;
                 TempOriginalArchiveHeader.Insert(false, true);
                 TempExpectedArchiveHeader := Header;
                 RegisterPreservedFields(Header);
-                Child.Reset();
-                Child.SetRange("Document Type", Header."Document Type");
-                Child.SetRange("Document No.", Header."No.");
-                Child.SetRange("Doc. No. Occurrence", Header."Doc. No. Occurrence");
-                Child.SetRange("Version No.", Header."Version No.");
-                Child.SetFilter("Prod. Order No.", '<>%1', '');
-                Child.SetFilter("Operation No.", '<>%1', '');
+                TempChild.Reset();
+                TempChild.SetRange("Document Type", Header."Document Type");
+                TempChild.SetRange("Document No.", Header."No.");
+                TempChild.SetRange("Doc. No. Occurrence", Header."Doc. No. Occurrence");
+                TempChild.SetRange("Version No.", Header."Version No.");
+                TempChild.SetFilter("Prod. Order No.", '<>%1', '');
+                TempChild.SetFilter("Operation No.", '<>%1', '');
                 LegacyHeader := Header."Subcontracting Location Code" <> '';
-                if (Header."Document Type" = Header."Document Type"::Order) and Child.FindSet() then
+                if (Header."Document Type" = Header."Document Type"::Order) and TempChild.FindSet() then
                     repeat
-                        LegacyHeader := LegacyHeader or HasLegacyPurchaseEvidence(Child);
-                    until Child.Next() = 0;
+                        LegacyHeader := LegacyHeader or HasLegacyPurchaseEvidence(TempChild);
+                    until TempChild.Next() = 0;
                 if LegacyHeader then begin
                     TempExpectedArchiveHeader."Subc. Location Code" := Header."Subcontracting Location Code";
                     MarkMapped(Header, Header.FieldNo("Subc. Location Code"));
@@ -3411,11 +3411,6 @@ codeunit 149951 "IT Subc. Migration"
         TempExpectedArchive: Record "Purchase Line Archive" temporary;
         TempOriginalArchiveHeader: Record "Purchase Header Archive" temporary;
         TempExpectedArchiveHeader: Record "Purchase Header Archive" temporary;
-        ActiveTransferErr: Label 'Resolve conflicting original subcontracting purchase/direction metadata for active transfer %1 before migration.', Comment = '%1 = original record identity';
-        HistoricalClassificationErr: Label 'Required historical purchase operation classification cannot be resolved uniquely for %1.', Comment = '%1 = full original purchase or archive record identity';
-        WIPCapturePhaseLbl: Label 'Assessing original WIP evidence';
-        WIPPersistencePhaseLbl: Label 'Persisting original WIP evidence';
-        WIPCaptureEntityLbl: Label 'WIP assessment';
         TempOriginalItemLedger: Record "Item Ledger Entry" temporary;
         TempExpectedItemLedger: Record "Item Ledger Entry" temporary;
         TempOriginalCapacityLedger: Record "Capacity Ledger Entry" temporary;
@@ -3449,6 +3444,11 @@ codeunit 149951 "IT Subc. Migration"
         TempExpectedPlanning: Record "Planning Component" temporary;
         TempOriginalPlanningRouting: Record "Planning Routing Line" temporary;
         TempExpectedPlanningRouting: Record "Planning Routing Line" temporary;
+        ActiveTransferErr: Label 'Resolve conflicting original subcontracting purchase/direction metadata for active transfer %1 before migration.', Comment = '%1 = original record identity';
+        HistoricalClassificationErr: Label 'Required historical purchase operation classification cannot be resolved uniquely for %1.', Comment = '%1 = full original purchase or archive record identity';
+        WIPCapturePhaseLbl: Label 'Assessing original WIP evidence';
+        WIPPersistencePhaseLbl: Label 'Persisting original WIP evidence';
+        WIPCaptureEntityLbl: Label 'WIP assessment';
         FieldDispositions: Dictionary of [Text, Text];
         PriceCustomFieldKeys: Dictionary of [Text, Boolean];
         TransientCounts: Dictionary of [Text, Integer];

@@ -28,8 +28,8 @@ codeunit 20541 "Subc. Transfer WIP Posting"
         SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
 #pragma warning restore AL0432
 #endif
-        WIPLedgEntryNo: Integer;
         ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
+        WIPLedgEntryNo: Integer;
 
     [EventSubscriber(ObjectType::Table, Database::"Transfer Header", OnUpdateTransLinesOnAfterUpdateFromDirectTransfer, '', false, false)]
     local procedure OnUpdateTransLinesOnAfterUpdateFromDirectTransfer(var TransferLine: Record "Transfer Line"; TempTransferLine: Record "Transfer Line")
