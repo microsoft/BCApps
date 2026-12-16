@@ -1966,7 +1966,7 @@ codeunit 137064 "SCM Warehouse Management"
     [Scope('OnPrem')]
     procedure InventoryPickAddsNewlyReceivedLotQuantity()
     begin
-        InventoryPickAddsNewlyReceivedTrackedQuantity(false);
+        InventoryPickAddsNewlyReceivedTrackedQuantity(false, false);
     end;
 
     [Test]
@@ -1974,7 +1974,79 @@ codeunit 137064 "SCM Warehouse Management"
     [Scope('OnPrem')]
     procedure InventoryPickAddsNewlyReceivedSerialQuantity()
     begin
-        InventoryPickAddsNewlyReceivedTrackedQuantity(true);
+        InventoryPickAddsNewlyReceivedTrackedQuantity(true, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('DummyMessageHandler')]
+    [Scope('OnPrem')]
+    procedure InventoryPickPartialLotReceiptUpdateFlow()
+    begin
+        // [SCENARIO 665164] Repeated pick updates add only received lots and preserve the original pick line.
+        // [GIVEN] Lot demand A=4 and B=6, with A=2 already on an inventory pick.
+        // [WHEN] Only B=6 is received and the existing pick is updated twice.
+        // [THEN] The pick contains A=2 and B=6, without adding unavailable lot A.
+        InventoryPickAddsNewlyReceivedTrackedQuantity(false, true);
+    end;
+
+    [Test]
+    [HandlerFunctions('DummyMessageHandler')]
+    [Scope('OnPrem')]
+    procedure InventoryPickPartialSerialReceiptUpdateFlow()
+    begin
+        // [SCENARIO 665164] Repeated pick updates skip missing serials and add only received serials.
+        // [GIVEN] Ten demanded serials, with the first two already on an inventory pick.
+        // [WHEN] Only the last six serials are received and the existing pick is updated twice.
+        // [THEN] The pick contains the eight stocked serials and no unavailable serials.
+        InventoryPickAddsNewlyReceivedTrackedQuantity(true, true);
+    end;
+
+    [Test]
+    [HandlerFunctions('DummyMessageHandler')]
+    [Scope('OnPrem')]
+    procedure InventoryPickSkipsUnrequestedLotUpdateFlow()
+    begin
+        // [SCENARIO 665164] Unavailable tracked demand does not become an untracked pick line.
+        // [GIVEN] Demand A=4 and B=6 with A=2 on a pick, and five units of unrelated lot C in stock.
+        // [WHEN] Only A=1 is received and the existing pick is updated twice.
+        // [THEN] The pick contains only A=3, with no B or untracked additions.
+        InventoryPickAddsNewlyReceivedTrackedQuantity(false, true, 5, 0, false, 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('DummyMessageHandler')]
+    [Scope('OnPrem')]
+    procedure InventoryPickKeepsUntrackedDemandUpdateFlow()
+    begin
+        // [SCENARIO 665164] Untracked demand remains eligible after an unavailable tracked remainder is skipped.
+        // [GIVEN] Demand A=4 and six untracked units with A=2 on a pick, and C=5 in stock.
+        // [WHEN] Only A=1 is received and the existing pick is updated twice.
+        // [THEN] The pick contains A=3 and five untracked units, without duplicating either quantity.
+        InventoryPickAddsNewlyReceivedTrackedQuantity(false, true, 5, 0, false, 6);
+    end;
+
+    [Test]
+    [HandlerFunctions('DummyMessageHandler')]
+    [Scope('OnPrem')]
+    procedure InventoryPickExcludesOtherReservationsUpdateFlow()
+    begin
+        // [SCENARIO 665164] Tracked stock reserved for another order is not added to the existing pick.
+        // [GIVEN] Demand A=4 and B=6 with A=2 on a pick, and another A=2 reserved for a different order.
+        // [WHEN] Only B=6 is received and the existing pick is updated twice.
+        // [THEN] The pick contains A=2 and B=6, leaving the other order's reservation untouched.
+        InventoryPickAddsNewlyReceivedTrackedQuantity(false, true, 0, 2, false, 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('DummyMessageHandler')]
+    [Scope('OnPrem')]
+    procedure InventoryPickUsesSourceReservationsUpdateFlow()
+    begin
+        // [SCENARIO 665164] The source order's own reservations remain available when updating its pick.
+        // [GIVEN] Demand A=4 and B=6 with A=2 on a pick.
+        // [WHEN] A=2 and B=6 are received, all stock is reserved to the source, and the pick is updated twice.
+        // [THEN] The pick contains A=4 and B=6 without deducting its reservations twice.
+        InventoryPickAddsNewlyReceivedTrackedQuantity(false, false, 0, 0, true, 0);
     end;
 
     local procedure UpdateInventoryPick(var WarehouseActivityHeader: Record "Warehouse Activity Header"; SalesHeader: Record "Sales Header")
@@ -2939,7 +3011,12 @@ codeunit 137064 "SCM Warehouse Management"
         Assert.AreEqual(SalesLine.Quantity, WarehouseShipmentLine.Quantity, QtyErr);
     end;
 
-    local procedure InventoryPickAddsNewlyReceivedTrackedQuantity(SerialTracking: Boolean)
+    local procedure InventoryPickAddsNewlyReceivedTrackedQuantity(SerialTracking: Boolean; PartialReceipt: Boolean)
+    begin
+        InventoryPickAddsNewlyReceivedTrackedQuantity(SerialTracking, PartialReceipt, 0, 0, false, 0);
+    end;
+
+    local procedure InventoryPickAddsNewlyReceivedTrackedQuantity(SerialTracking: Boolean; PartialReceipt: Boolean; UnrelatedLotQuantity: Decimal; ReservedLotQuantity: Decimal; ReserveSource: Boolean; UntrackedQuantity: Decimal)
     var
         Location: Record Location;
         Item: Record Item;
@@ -2949,6 +3026,8 @@ codeunit 137064 "SCM Warehouse Management"
         PurchaseLine: Record "Purchase Line";
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
+        OtherSalesHeader: Record "Sales Header";
+        OtherSalesLine: Record "Sales Line";
         WarehouseReceiptHeader: Record "Warehouse Receipt Header";
         WarehouseActivityHeader: Record "Warehouse Activity Header";
         WarehouseActivityLine: Record "Warehouse Activity Line";
@@ -2957,6 +3036,9 @@ codeunit 137064 "SCM Warehouse Management"
         LibraryItemTracking: Codeunit "Library - Item Tracking";
         TrackingQuantity: array[10] of Decimal;
         InitialQuantity: array[10] of Decimal;
+        ReceivedQuantity: array[10] of Decimal;
+        PurchaseQuantity: Decimal;
+        ExpectedUntrackedQuantity: Decimal;
         TrackingCount: Integer;
         ExpectedLineCount: Integer;
         TrackingIndex: Integer;
@@ -2987,7 +3069,7 @@ codeunit 137064 "SCM Warehouse Management"
             ItemTrackingSetup[1]."Lot No." := LibraryUtility.GenerateGUID();
             ItemTrackingSetup[2]."Lot No." := LibraryUtility.GenerateGUID();
             TrackingQuantity[1] := 4;
-            TrackingQuantity[2] := 6;
+            TrackingQuantity[2] := 6 - UntrackedQuantity;
             InitialQuantity[1] := 2;
         end;
         for TrackingIndex := 1 to TrackingCount do
@@ -3000,8 +3082,14 @@ codeunit 137064 "SCM Warehouse Management"
         CreateSalesHeader(SalesHeader, '', Location.Code, SalesHeader."Shipping Advice"::Partial);
         CreateSalesLine(SalesHeader, SalesLine, Item."No.", Location.Code, 10);
         for TrackingIndex := 1 to TrackingCount do
-            LibraryItemTracking.CreateSalesOrderItemTracking(
-                ReservationEntry, SalesLine, ItemTrackingSetup[TrackingIndex], TrackingQuantity[TrackingIndex]);
+            if TrackingQuantity[TrackingIndex] > 0 then
+                LibraryItemTracking.CreateSalesOrderItemTracking(
+                    ReservationEntry, SalesLine, ItemTrackingSetup[TrackingIndex], TrackingQuantity[TrackingIndex]);
+        if ReserveSource then begin
+            SalesLine.AutoReserve(false);
+            SalesLine.CalcFields("Reserved Quantity");
+            SalesLine.TestField("Reserved Quantity", 2);
+        end;
         LibrarySales.ReleaseSalesDocument(SalesHeader);
         LibraryWarehouse.CreateInvtPutPickSalesOrder(SalesHeader);
         FindWarehouseActivityHeader(WarehouseActivityHeader, Location.Code, WarehouseActivityHeader.Type::"Invt. Pick");
@@ -3024,39 +3112,98 @@ codeunit 137064 "SCM Warehouse Management"
         WarehouseActivityLine.TestField(Quantity, 2);
         WarehouseActivityLine.TestField("Qty. (Base)", 2);
 
-        // [GIVEN] Eight more tracked units are received, including the remainder of the first lot or new serials.
+        if UnrelatedLotQuantity > 0 then
+            LibraryItemTracking.PostPositiveAdjustmentWithItemTracking(
+                Item, Location.Code, '', UnrelatedLotQuantity, WorkDate(), '', LibraryUtility.GenerateGUID());
+        if ReservedLotQuantity > 0 then begin
+            LibraryItemTracking.PostPositiveAdjustmentWithItemTracking(
+                Item, Location.Code, '', ReservedLotQuantity, WorkDate(), '', ItemTrackingSetup[1]."Lot No.");
+            CreateSalesHeader(OtherSalesHeader, '', Location.Code, OtherSalesHeader."Shipping Advice"::Partial);
+            CreateSalesLine(OtherSalesHeader, OtherSalesLine, Item."No.", Location.Code, ReservedLotQuantity);
+            LibraryItemTracking.CreateSalesOrderItemTracking(
+                ReservationEntry, OtherSalesLine, ItemTrackingSetup[1], ReservedLotQuantity);
+            LibrarySales.AutoReserveSalesLine(OtherSalesLine);
+            OtherSalesLine.CalcFields("Reserved Quantity");
+            OtherSalesLine.TestField("Reserved Quantity", ReservedLotQuantity);
+        end;
+
+        // [GIVEN] Additional tracked units are received, leaving the first lot or two serials unavailable for a partial receipt.
+        for TrackingIndex := 1 to TrackingCount do begin
+            ReceivedQuantity[TrackingIndex] := TrackingQuantity[TrackingIndex] - InitialQuantity[TrackingIndex];
+            if PartialReceipt then
+                if (SerialTracking and (TrackingIndex in [3, 4])) or (not SerialTracking and (TrackingIndex = 1)) then
+                    ReceivedQuantity[TrackingIndex] := 0;
+            if UnrelatedLotQuantity > 0 then
+                if TrackingIndex = 1 then
+                    ReceivedQuantity[TrackingIndex] := 1
+                else
+                    ReceivedQuantity[TrackingIndex] := 0;
+            PurchaseQuantity += ReceivedQuantity[TrackingIndex];
+        end;
+        if PartialReceipt then
+            if SerialTracking then
+                ExpectedLineCount := 8
+            else
+                ExpectedLineCount := 2;
+        if UntrackedQuantity > 0 then begin
+            ExpectedLineCount += 1;
+            if UnrelatedLotQuantity < UntrackedQuantity then
+                ExpectedUntrackedQuantity := UnrelatedLotQuantity
+            else
+                ExpectedUntrackedQuantity := UntrackedQuantity;
+        end;
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, '');
-        CreatePurchaseLine(PurchaseHeader, PurchaseLine, Item."No.", Location.Code, 8);
+        CreatePurchaseLine(PurchaseHeader, PurchaseLine, Item."No.", Location.Code, PurchaseQuantity);
         for TrackingIndex := 1 to TrackingCount do
-            if TrackingQuantity[TrackingIndex] > InitialQuantity[TrackingIndex] then
+            if ReceivedQuantity[TrackingIndex] > 0 then
                 LibraryItemTracking.CreatePurchOrderItemTracking(
                     ReservationEntry, PurchaseLine, ItemTrackingSetup[TrackingIndex],
-                    TrackingQuantity[TrackingIndex] - InitialQuantity[TrackingIndex]);
+                    ReceivedQuantity[TrackingIndex]);
         LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
         LibraryWarehouse.CreateWhseReceiptFromPO(PurchaseHeader);
         FindWarehouseReceiptHeader(WarehouseReceiptHeader, Location.Code);
         LibraryWarehouse.PostWhseReceipt(WarehouseReceiptHeader);
 
+        if ReserveSource then begin
+            LibrarySales.AutoReserveSalesLine(SalesLine);
+            SalesLine.CalcFields("Reserved Quantity");
+            SalesLine.TestField("Reserved Quantity", SalesLine.Quantity);
+        end;
+
         // [WHEN] Get Source Document is run twice on the existing pick.
         for UpdateNo := 1 to 2 do begin
             UpdateInventoryPick(WarehouseActivityHeader, SalesHeader);
 
-            // [THEN] Each lot or serial has exactly its sales quantity, without duplicate lines on the second run.
+            // [THEN] Each lot or serial has only its received quantity, without duplicate lines on the second run.
             Assert.RecordCount(WarehouseActivityLine, ExpectedLineCount);
             for TrackingIndex := 1 to TrackingCount do begin
                 WarehouseActivityLine.SetTrackingFilterFromItemTrackingSetup(ItemTrackingSetup[TrackingIndex]);
                 if SerialTracking then
-                    Assert.RecordCount(WarehouseActivityLine, 1);
+                    if InitialQuantity[TrackingIndex] + ReceivedQuantity[TrackingIndex] > 0 then
+                        Assert.RecordCount(WarehouseActivityLine, 1)
+                    else
+                        Assert.RecordCount(WarehouseActivityLine, 0);
                 WarehouseActivityLine.CalcSums(Quantity, "Qty. (Base)");
-                WarehouseActivityLine.TestField(Quantity, TrackingQuantity[TrackingIndex]);
-                WarehouseActivityLine.TestField("Qty. (Base)", TrackingQuantity[TrackingIndex]);
+                WarehouseActivityLine.TestField(Quantity, InitialQuantity[TrackingIndex] + ReceivedQuantity[TrackingIndex]);
+                WarehouseActivityLine.TestField("Qty. (Base)", InitialQuantity[TrackingIndex] + ReceivedQuantity[TrackingIndex]);
             end;
             WarehouseActivityLine.SetRange("Lot No.");
             WarehouseActivityLine.SetRange("Serial No.");
             WarehouseActivityLine.SetRange("Package No.");
+            WarehouseActivityLine.SetRange("Lot No.", '');
+            WarehouseActivityLine.SetRange("Serial No.", '');
+            WarehouseActivityLine.CalcSums(Quantity, "Qty. (Base)");
+            WarehouseActivityLine.TestField(Quantity, ExpectedUntrackedQuantity);
+            WarehouseActivityLine.TestField("Qty. (Base)", ExpectedUntrackedQuantity);
+            WarehouseActivityLine.SetRange("Lot No.");
+            WarehouseActivityLine.SetRange("Serial No.");
             OriginalWarehouseActivityLine.Find();
             OriginalWarehouseActivityLine.TestField(Quantity, InitialQuantity[1]);
             OriginalWarehouseActivityLine.TestField("Qty. to Handle", 1);
+            if ReservedLotQuantity > 0 then begin
+                OtherSalesLine.CalcFields("Reserved Quantity");
+                OtherSalesLine.TestField("Reserved Quantity", ReservedLotQuantity);
+            end;
         end;
     end;
 
@@ -4026,4 +4173,3 @@ codeunit 137064 "SCM Warehouse Management"
         Reply := true;
     end;
 }
-

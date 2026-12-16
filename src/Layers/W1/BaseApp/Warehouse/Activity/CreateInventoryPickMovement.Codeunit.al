@@ -488,10 +488,10 @@ codeunit 7322 "Create Inventory Pick/Movement"
         exit(WarehouseActivityLine."Qty. Outstanding (Base)");
     end;
 
-    local procedure AdjustItemTrackingForExistingInvtPick(NewWarehouseActivityLine: Record "Warehouse Activity Line")
+    local procedure AdjustItemTrackingForExistingInvtPick(NewWarehouseActivityLine: Record "Warehouse Activity Line"): Boolean
     begin
         if CalcOutstandingQtyOnInvtPick(NewWarehouseActivityLine, false) = 0 then
-            exit;
+            exit(false);
 
         TempTrackingSpecification.Reset();
         if TempTrackingSpecification.FindSet() then
@@ -501,6 +501,7 @@ codeunit 7322 "Create Inventory Pick/Movement"
                     Minimum(0, TempTrackingSpecification."Qty. to Handle (Base)" + CalcOutstandingQtyOnInvtPick(NewWarehouseActivityLine, true));
                 TempTrackingSpecification.Modify();
             until TempTrackingSpecification.Next() = 0;
+        exit(true);
     end;
 
     local procedure CanPickSalesLine(var SalesLine: Record "Sales Line"): Boolean
@@ -801,11 +802,13 @@ codeunit 7322 "Create Inventory Pick/Movement"
         OriginalRemQtyToPickBase: Decimal;
         QtyRemToPickBase: Decimal;
         ITQtyToPickBase: Decimal;
+        ITQtyToHandleBase: Decimal;
         TotalITQtyToPickBase: Decimal;
         QtyToTrackBase: Decimal;
         EntriesExist: Boolean;
         ShouldInsertPickOrMoveDefaultBin: Boolean;
         CreateLineWithZeroBaseQty: Boolean;
+        UpdatingInvtPick: Boolean;
         IsHandled: Boolean;
     begin
         GetLocation(NewWarehouseActivityLine."Location Code");
@@ -875,7 +878,7 @@ codeunit 7322 "Create Inventory Pick/Movement"
                     ItemTrackingManagement.SumUpItemTrackingOnlyInventoryOrATO(TempReservationEntry, TempTrackingSpecification, true, true);
                 end;
 
-                AdjustItemTrackingForExistingInvtPick(NewWarehouseActivityLine);
+                UpdatingInvtPick := AdjustItemTrackingForExistingInvtPick(NewWarehouseActivityLine);
 
                 if PickOrMoveAccordingToFEFO(NewWarehouseActivityLine."Location Code", WhseItemTrackingSetup) or
                    PickStrictExpirationPosting(NewWarehouseActivityLine."Item No.", WhseItemTrackingSetup)
@@ -894,7 +897,11 @@ codeunit 7322 "Create Inventory Pick/Movement"
                             RemQtyToPickBase, OutstandingQtyBase, ReservationExists, IsHandled);
                         if not IsHandled then begin
                             ITQtyToPickBase := Minimum(RemQtyToPickBase, Abs(TempTrackingSpecification."Qty. to Handle (Base)"));
-                            TotalITQtyToPickBase += ITQtyToPickBase;
+                            ITQtyToHandleBase := ITQtyToPickBase;
+                            if UpdatingInvtPick then
+                                TotalITQtyToPickBase += Abs(TempTrackingSpecification."Qty. to Handle (Base)")
+                            else
+                                TotalITQtyToPickBase += ITQtyToPickBase;
                             if ITQtyToPickBase > 0 then begin
                                 NewWarehouseActivityLine.CopyTrackingFromSpec(TempTrackingSpecification);
                                 if NewWarehouseActivityLine.TrackingExists() then
@@ -954,14 +961,21 @@ codeunit 7322 "Create Inventory Pick/Movement"
                                     if ITQtyToPickBase > 0 then
                                         InsertShelfWhseActivLine(NewWarehouseActivityLine, ITQtyToPickBase, WhseItemTrackingSetup);
 
-                                RemQtyToPickBase :=
-                                  RemQtyToPickBase + ITQtyToPickBase +
-                                  TempTrackingSpecification."Qty. to Handle (Base)";
+                                if UpdatingInvtPick then begin
+                                    RemQtyToPickBase -= ITQtyToHandleBase - ITQtyToPickBase;
+                                    if ITQtyToPickBase > 0 then
+                                        CompleteShipment := false;
+                                end else
+                                    RemQtyToPickBase :=
+                                      RemQtyToPickBase + ITQtyToPickBase +
+                                      TempTrackingSpecification."Qty. to Handle (Base)";
                             end;
                         end;
                         NewWarehouseActivityLine.ClearTracking();
                     until (TempTrackingSpecification.Next() = 0) or (RemQtyToPickBase <= 0);
 
+                if UpdatingInvtPick then
+                    TotalITQtyToPickBase := Minimum(TotalITQtyToPickBase, OriginalRemQtyToPickBase);
                 RemQtyToPickBase := Minimum(RemQtyToPickBase, OriginalRemQtyToPickBase - TotalITQtyToPickBase);
             end;
 
@@ -1157,6 +1171,7 @@ codeunit 7322 "Create Inventory Pick/Movement"
     procedure InsertShelfWhseActivLine(NewWarehouseActivityLine: Record "Warehouse Activity Line"; var RemQtyToPickBase: Decimal; WhseItemTrackingSetup: Record "Item Tracking Setup")
     var
         QtyToPickBase: Decimal;
+        QtyAvailToPickBase: Decimal;
         RemQtyToPick: Decimal;
         IsHandled: Boolean;
     begin
@@ -1175,18 +1190,134 @@ codeunit 7322 "Create Inventory Pick/Movement"
                 exit;
 
             RemQtyToPickBase := Round(RemQtyToPickBase, 1, '<');
+        end;
+
+        QtyAvailToPickBase := RemQtyToPickBase;
+        if NewWarehouseActivityLine.TrackingExists() and (CalcOutstandingQtyOnInvtPick(NewWarehouseActivityLine, false) > 0) then
+            QtyAvailToPickBase := Minimum(QtyAvailToPickBase, CalcAvailableTrackingQtyOnShelf(NewWarehouseActivityLine));
+        if WhseItemTrackingSetup."Serial No. Required" then
+            QtyAvailToPickBase := Round(QtyAvailToPickBase, 1, '<');
+        if QtyAvailToPickBase <= 0 then
+            exit;
+
+        if WhseItemTrackingSetup."Serial No. Required" then begin
             QtyToPickBase := 1;
-            RemQtyToPick := NewWarehouseActivityLine.CalcQty(RemQtyToPickBase);
+            RemQtyToPick := NewWarehouseActivityLine.CalcQty(QtyAvailToPickBase);
             repeat
                 MakeLineWhenSNoReq(NewWarehouseActivityLine, '', QtyToPickBase, RemQtyToPickBase, RemQtyToPick);
-            until RemQtyToPickBase = 0;
+                QtyAvailToPickBase -= QtyToPickBase;
+            until QtyAvailToPickBase <= 0;
         end else begin
-            QtyToPickBase := RemQtyToPickBase;
+            QtyToPickBase := QtyAvailToPickBase;
             repeat
                 MakeWarehouseActivityLine(NewWarehouseActivityLine, '', QtyToPickBase, RemQtyToPickBase);
                 OnInsertShelfWhseActivLineOnAfterMakeWarehouseActivityLine(NewWarehouseActivityLine);
-            until RemQtyToPickBase = 0;
+                QtyAvailToPickBase -= QtyToPickBase;
+            until QtyAvailToPickBase <= 0;
         end;
+    end;
+
+    local procedure CalcAvailableTrackingQtyOnShelf(NewWarehouseActivityLine: Record "Warehouse Activity Line"): Decimal
+    var
+        Item: Record Item;
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+        TempReservationEntryBuffer: Record "Reservation Entry Buffer" temporary;
+        ItemTrackingSetup: Record "Item Tracking Setup";
+        WarehouseAvailabilityMgt: Codeunit "Warehouse Availability Mgt.";
+        AvailableQtyBase: Decimal;
+        ReservedQtyBase: Decimal;
+        QtyOnPickBase: Decimal;
+    begin
+        Item.Get(NewWarehouseActivityLine."Item No.");
+        Item.SetRange("Location Filter", NewWarehouseActivityLine."Location Code");
+        Item.SetRange("Variant Filter", NewWarehouseActivityLine."Variant Code");
+        ItemTrackingSetup.CopyTrackingFromWhseActivityLine(NewWarehouseActivityLine);
+        ItemTrackingSetup.SetTrackingFilterForItem(Item);
+        Item.CalcFields(Inventory, "Reserved Qty. on Inventory");
+        AvailableQtyBase :=
+            Item.Inventory - Abs(Item."Reserved Qty. on Inventory") -
+            WarehouseAvailabilityMgt.CalcQtyOnBlockedItemTracking(
+                NewWarehouseActivityLine."Location Code", NewWarehouseActivityLine."Item No.",
+                NewWarehouseActivityLine."Variant Code", ItemTrackingSetup);
+
+        WarehouseActivityLine.SetCurrentKey(
+            "Item No.", "Location Code", "Activity Type", "Bin Type Code",
+            "Unit of Measure Code", "Variant Code", "Breakbulk No.");
+        WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::"Invt. Pick");
+        WarehouseActivityLine.SetRange("Action Type", WarehouseActivityLine."Action Type"::" ");
+        WarehouseActivityLine.SetRange("Bin Type Code", '');
+        WarehouseActivityLine.SetRange("Breakbulk No.", 0);
+        WarehouseActivityLine.SetRange("Item No.", NewWarehouseActivityLine."Item No.");
+        WarehouseActivityLine.SetRange("Location Code", NewWarehouseActivityLine."Location Code");
+        WarehouseActivityLine.SetRange("Variant Code", NewWarehouseActivityLine."Variant Code");
+        WarehouseActivityLine.SetRange("Assemble to Order", false);
+        WarehouseActivityLine.SetTrackingFilterFromWhseActivityLine(NewWarehouseActivityLine);
+        if WarehouseActivityLine.FindSet() then
+            repeat
+                TempReservationEntryBuffer.Init();
+                TempReservationEntryBuffer."Source Type" := WarehouseActivityLine."Source Type";
+                TempReservationEntryBuffer."Source Subtype" := WarehouseActivityLine."Source Subtype";
+                TempReservationEntryBuffer."Source ID" := WarehouseActivityLine."Source No.";
+                TempReservationEntryBuffer."Source Batch Name" := '';
+                TempReservationEntryBuffer."Source Prod. Order Line" := WarehouseActivityLine."Source Subline No.";
+                TempReservationEntryBuffer."Source Ref. No." := WarehouseActivityLine."Source Line No.";
+                if WarehouseActivityLine."Source Type" in [Database::Job, Database::"Job Planning Line"] then
+                    TempReservationEntryBuffer."Source Prod. Order Line" := 0;
+                if TempReservationEntryBuffer.Find() then begin
+                    TempReservationEntryBuffer."Quantity (Base)" += WarehouseActivityLine."Qty. Outstanding (Base)";
+                    TempReservationEntryBuffer.Modify();
+                end else begin
+                    TempReservationEntryBuffer."Quantity (Base)" := WarehouseActivityLine."Qty. Outstanding (Base)";
+                    TempReservationEntryBuffer.Insert();
+                end;
+            until WarehouseActivityLine.Next() = 0;
+
+        // Reservations already represented on stock picks must not be deducted twice.
+        if TempReservationEntryBuffer.FindSet() then
+            repeat
+                ReservedQtyBase :=
+                    CalcReservedTrackingQtyOnShelf(NewWarehouseActivityLine, TempReservationEntryBuffer, ItemTrackingSetup);
+                AvailableQtyBase -=
+                    TempReservationEntryBuffer."Quantity (Base)" - Minimum(TempReservationEntryBuffer."Quantity (Base)", ReservedQtyBase);
+            until TempReservationEntryBuffer.Next() = 0;
+
+        // Credit only this source's reserved quantity that is not already on a stock pick.
+        TempReservationEntryBuffer.Init();
+        TempReservationEntryBuffer."Source Type" := NewWarehouseActivityLine."Source Type";
+        TempReservationEntryBuffer."Source Subtype" := NewWarehouseActivityLine."Source Subtype";
+        TempReservationEntryBuffer."Source ID" := NewWarehouseActivityLine."Source No.";
+        TempReservationEntryBuffer."Source Batch Name" := '';
+        TempReservationEntryBuffer."Source Prod. Order Line" := NewWarehouseActivityLine."Source Subline No.";
+        TempReservationEntryBuffer."Source Ref. No." := NewWarehouseActivityLine."Source Line No.";
+        if TempReservationEntryBuffer.Find() then
+            QtyOnPickBase := TempReservationEntryBuffer."Quantity (Base)";
+        ReservedQtyBase :=
+            CalcReservedTrackingQtyOnShelf(NewWarehouseActivityLine, TempReservationEntryBuffer, ItemTrackingSetup);
+        exit(AvailableQtyBase + ReservedQtyBase - Minimum(ReservedQtyBase, QtyOnPickBase));
+    end;
+
+    local procedure CalcReservedTrackingQtyOnShelf(NewWarehouseActivityLine: Record "Warehouse Activity Line"; Source: Record "Reservation Entry Buffer"; ItemTrackingSetup: Record "Item Tracking Setup"): Decimal
+    var
+        QtyReservedFromItemLedger: Query "Qty. Reserved From Item Ledger";
+    begin
+        QtyReservedFromItemLedger.SetSKUFilters(
+            NewWarehouseActivityLine."Item No.", NewWarehouseActivityLine."Variant Code", NewWarehouseActivityLine."Location Code");
+        QtyReservedFromItemLedger.SetRange(Source_Type, Source."Source Type");
+        QtyReservedFromItemLedger.SetRange(Source_Subtype, Source."Source Subtype");
+        QtyReservedFromItemLedger.SetRange(Source_ID, Source."Source ID");
+        QtyReservedFromItemLedger.SetRange(Source_Batch_Name, Source."Source Batch Name");
+        QtyReservedFromItemLedger.SetRange(Source_Prod__Order_Line, Source."Source Prod. Order Line");
+        QtyReservedFromItemLedger.SetRange(Source_Ref__No_, Source."Source Ref. No.");
+        if ItemTrackingSetup."Serial No." <> '' then
+            QtyReservedFromItemLedger.SetRange(From_Serial_No_, ItemTrackingSetup."Serial No.");
+        if ItemTrackingSetup."Lot No." <> '' then
+            QtyReservedFromItemLedger.SetRange(From_Lot_No_, ItemTrackingSetup."Lot No.");
+        if ItemTrackingSetup."Package No." <> '' then
+            QtyReservedFromItemLedger.SetRange(From_Package_No_, ItemTrackingSetup."Package No.");
+        QtyReservedFromItemLedger.Open();
+        if QtyReservedFromItemLedger.Read() then
+            exit(QtyReservedFromItemLedger.Quantity__Base_);
+        exit(0);
     end;
 
     procedure CalcInvtAvailability(WarehouseActivityLine: Record "Warehouse Activity Line"; WhseItemTrackingSetup: Record "Item Tracking Setup") Result: Decimal
