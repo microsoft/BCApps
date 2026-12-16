@@ -112,6 +112,46 @@ codeunit 90 "Purch.-Post"
     /// <param name="PurchaseHeader2">The purchase header of the document that is being posted.</param>
     internal procedure RunWithCheck(var PurchaseHeader2: Record "Purchase Header")
     var
+        Posted: Boolean;
+        SkipCommitAndUpdate: Boolean;
+    begin
+        if IsIntercompanyPosting(PurchaseHeader2) then
+            Posted := PostDocument(PurchaseHeader2, SkipCommitAndUpdate)
+        else
+            Posted := PostDocumentAtomically(PurchaseHeader2, SkipCommitAndUpdate);
+        if Posted then
+            CompletePosting(PurchaseHeader2, SkipCommitAndUpdate);
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure PostDocumentAtomically(var PurchaseHeader: Record "Purchase Header"; var SkipCommitAndUpdate: Boolean): Boolean
+    var
+        ScopeID: Guid;
+        Posted: Boolean;
+    begin
+        ScopeID := PostingTransactionMgt.BeginScope(Codeunit::"Purch.-Post");
+        Posted := PostDocument(PurchaseHeader, SkipCommitAndUpdate);
+        PostingTransactionMgt.CompleteScope(ScopeID);
+        exit(Posted);
+    end;
+
+    local procedure IsIntercompanyPosting(PurchaseHeader: Record "Purchase Header"): Boolean
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        if PurchaseHeader."Send IC Document" or
+           (PurchaseHeader."Buy-from IC Partner Code" <> '') or (PurchaseHeader."Pay-to IC Partner Code" <> '') or
+           (PurchaseHeader."IC Direction" = PurchaseHeader."IC Direction"::Incoming)
+        then
+            exit(true);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetFilter("IC Partner Code", '<>%1', '');
+        exit(not PurchaseLine.IsEmpty());
+    end;
+
+    local procedure PostDocument(var PurchaseHeader2: Record "Purchase Header"; var SkipCommitAndUpdate: Boolean): Boolean
+    var
         PurchHeader: Record "Purchase Header";
         TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary;
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
@@ -127,7 +167,7 @@ codeunit 90 "Purch.-Post"
         IsHandled := false;
         OnBeforePostPurchaseDoc(PurchaseHeader2, PreviewMode, SuppressCommit, HideProgressWindow, ItemJnlPostLine, IsHandled);
         if IsHandled then
-            exit;
+            exit(false);
 
         GetPurchaseHeader(PurchaseHeader2);
 
@@ -160,9 +200,12 @@ codeunit 90 "Purch.-Post"
 
         // Header
         CheckAndUpdate(PurchHeader);
+        TrackPostedDocuments();
 
+        PostingTransactionMgt.SetCurrentPhase(Codeunit::"Purch.-Post", 'Posting');
         ProcessPosting(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced);
 
+        PostingTransactionMgt.SetCurrentPhase(Codeunit::"Purch.-Post", 'Finalizing');
         UpdateLastPostingNos(PurchHeader);
 
         OnRunOnBeforeFinalizePosting(
@@ -170,8 +213,14 @@ codeunit 90 "Purch.-Post"
         FinalizePosting(PurchHeader, TempDropShptPostBuffer, EverythingInvoiced);
 
         PurchaseHeader2 := PurchHeader;
+        SkipCommitAndUpdate := false;
+        OnBeforeCommitAndUpdateAnalysisVeiw(InvtPickPutaway, SuppressCommit, PreviewMode, SkipCommitAndUpdate);
+        exit(true);
+    end;
 
-        CommitAndUpdateAnalysisVeiw();
+    local procedure CompletePosting(var PurchaseHeader2: Record "Purchase Header"; SkipCommitAndUpdate: Boolean)
+    begin
+        CommitAndUpdateAnalysisVeiw(SkipCommitAndUpdate);
 
         OnAfterPostPurchaseDoc(
           PurchaseHeader2, GenJnlPostLine, PurchRcptHeader."No.", ReturnShptHeader."No.", PurchInvHeader."No.", PurchCrMemoHeader."No.",
@@ -180,10 +229,21 @@ codeunit 90 "Purch.-Post"
         OnAfterPostPurchaseDocDropShipment(SalesShptHeader."No.", SuppressCommit, PreviewMode);
     end;
 
+    local procedure TrackPostedDocuments()
+    begin
+        if PurchRcptHeader."No." <> '' then
+            PostingTransactionMgt.TrackRecord(PurchRcptHeader, true);
+        if ReturnShptHeader."No." <> '' then
+            PostingTransactionMgt.TrackRecord(ReturnShptHeader, true);
+        if PurchInvHeader."No." <> '' then
+            PostingTransactionMgt.TrackRecord(PurchInvHeader, true);
+        if PurchCrMemoHeader."No." <> '' then
+            PostingTransactionMgt.TrackRecord(PurchCrMemoHeader, true);
+    end;
+
     /// <summary>
-    /// A wrapper procedure to delegate to either a procedure that allows commit or a procedure that ignores commit.
-    /// By default, commits are suppressed during the critical posting window to prevent duplicate-key races
-    /// on G/L Entry (table 17). Subscribers can opt out by setting IgnoreCommit to false via OnSetCommitBehavior.
+    /// Retains the legacy Ignore selector for intercompany posting and existing subscribers.
+    /// It cannot relax the enclosing Error scope used by atomic document posting.
     /// </summary>
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
     /// <param name="TempDropShptPostBuffer">Accumulates drop-shipment buffer records during posting.</param>
@@ -205,9 +265,7 @@ codeunit 90 "Purch.-Post"
     end;
 
     /// <summary>
-    /// A wrapper procedure to delegate to ProcessPostingLines in order to ignore commits.
-    /// While this procedure is on the call stack, the platform turns every Commit() into a no-op,
-    /// preventing intermittent duplicate-key errors on G/L Entry (table 17).
+    /// A legacy Ignore wrapper. It cannot relax an enclosing CommitBehavior::Error scope.
     /// </summary>
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
     /// <param name="TempDropShptPostBuffer">Accumulates drop-shipment buffer records during posting.</param>
@@ -515,6 +573,7 @@ codeunit 90 "Purch.-Post"
         InvPickExistsErr: Label 'One or more related inventory picks must be registered before you can post the shipment.';
         InvPutAwayExistsErr: Label 'One or more related inventory put-aways must be registered before you can post the receipt.';
         SuppressCommit: Boolean;
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
         OrderArchived: Boolean;
         CheckPurchHeaderMsg: Label 'Check purchase document fields.';
         CheckPurchLineMsg: Label 'Check purchase document line.';
@@ -584,18 +643,15 @@ codeunit 90 "Purch.-Post"
     /// <remarks>
     /// Data is not committed and analysis views not updated if either posting was called from warehouse document, posting is done as a preview or SuppressCommit was set.
     /// </remarks>
-    local procedure CommitAndUpdateAnalysisVeiw()
+    local procedure CommitAndUpdateAnalysisVeiw(IsHandled: Boolean)
     var
         UpdateAnalysisView: Codeunit "Update Analysis View";
         UpdateItemAnalysisView: Codeunit "Update Item Analysis View";
-        IsHandled: Boolean;
     begin
-        IsHandled := false;
-        OnBeforeCommitAndUpdateAnalysisVeiw(InvtPickPutaway, SuppressCommit, PreviewMode, IsHandled);
         if IsHandled then
             exit;
 
-        if not (InvtPickPutaway or SuppressCommit) and CommitAllowed then begin
+        if not (InvtPickPutaway or SuppressCommit or PostingTransactionMgt.IsActive()) and CommitAllowed then begin
             Commit();
             UpdateAnalysisView.UpdateAll(0, true);
             UpdateItemAnalysisView.UpdateAll(0, true);
@@ -726,7 +782,7 @@ codeunit 90 "Purch.-Post"
         IsHandled := false;
         OnCalcInvDiscountOnBeforeDoCommit(PurchHeader, IsHandled);
         if not IsHandled then
-            if not (PreviewMode or SuppressCommit) then
+            if not (PreviewMode or SuppressCommit or PostingTransactionMgt.IsActive()) then
                 Commit();
         OnAfterCalcInvDiscount(PurchHeader, TempPurchLineGlobal);
         exit;
@@ -804,7 +860,7 @@ codeunit 90 "Purch.-Post"
             PurchHeader.Modify();
             IsHandled := false;
             OnCheckAndUpdateOnBeforeOnBeforeDoCommit(PurchHeader, IsHandled);
-            if (not IsHandled) and (not SuppressCommit) and CommitAllowed then
+            if (not IsHandled) and not (SuppressCommit or PostingTransactionMgt.IsActive()) and CommitAllowed then
                 Commit();
         end;
 
@@ -2716,7 +2772,7 @@ codeunit 90 "Purch.-Post"
             PurchaseHeader.Modify();
             IsHandled := false;
             OnReleasePurchDocumentOnBeforeDoCommit(PurchaseHeader, IsHandled);
-            if (not IsHandled) and (not SuppressCommit) then
+            if (not IsHandled) and not (SuppressCommit or PostingTransactionMgt.IsActive()) then
                 Commit();
         end;
         IsHandled := false;
@@ -3339,6 +3395,7 @@ codeunit 90 "Purch.-Post"
         WarehouseRequest.DeleteRequest(DATABASE::"Purchase Line", PurchHeader."Document Type".AsInteger(), PurchHeader."No.");
 
         PurchHeader.Delete();
+        PostingTransactionMgt.TrackRecord(PurchHeader, false);
 
         PurchLineReserve.DeleteInvoiceSpecFromHeader(PurchHeader);
         ResetTempLines(TempPurchLine);
@@ -3448,7 +3505,7 @@ codeunit 90 "Purch.-Post"
         IsHandled := false;
         OnFinalizePostingOnBeforeCommit(PreviewMode, IsHandled);
         if not IsHandled then
-            if not (InvtPickPutaway or SuppressCommit or PreviewMode) and CommitAllowed then
+            if not (InvtPickPutaway or SuppressCommit or PreviewMode or PostingTransactionMgt.IsActive()) and CommitAllowed then
                 Commit();
 
         if GuiAllowed() and not HideProgressWindow then
@@ -4785,7 +4842,7 @@ codeunit 90 "Purch.-Post"
 
         InvoicePostingInterface.SetHideProgressWindow(HideProgressWindow);
         InvoicePostingInterface.SetPreviewMode(PreviewMode);
-        InvoicePostingInterface.SetSuppressCommit(SuppressCommit);
+        InvoicePostingInterface.SetSuppressCommit(SuppressCommit or PostingTransactionMgt.IsActive());
     end;
 
     local procedure GetInvoicePostingParameters()

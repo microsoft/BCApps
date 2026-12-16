@@ -169,6 +169,55 @@ codeunit 13 "Gen. Jnl.-Post Batch"
     local procedure "Code"(var GenJnlLine: Record "Gen. Journal Line")
     var
         TempMarkedGenJnlLine: Record "Gen. Journal Line" temporary;
+        TempGenJnlLine: Record "Gen. Journal Line" temporary;
+        TempGenJnlBatch: Record "Gen. Journal Batch" temporary;
+        ICLastDocNo: Code[20];
+        LastICTransactionNo: Integer;
+        ICProccessedLines: Integer;
+        IsRecurring: Boolean;
+        SkippedLine: Boolean;
+        HasLines: Boolean;
+    begin
+        // Intercompany auto-send can commit and is outside this prototype's atomic scope.
+        if GenJnlTemplate.Get(GenJnlLine."Journal Template Name") and (GenJnlTemplate.Type = GenJnlTemplate.Type::Intercompany) then
+            HasLines := PostBatch(
+                GenJnlLine, TempMarkedGenJnlLine, TempGenJnlLine, TempGenJnlBatch, IsRecurring,
+                SkippedLine, LastICTransactionNo, ICLastDocNo, ICProccessedLines)
+        else
+            HasLines := PostBatchAtomically(
+                GenJnlLine, TempMarkedGenJnlLine, TempGenJnlLine, TempGenJnlBatch, IsRecurring,
+                SkippedLine, LastICTransactionNo, ICLastDocNo, ICProccessedLines);
+
+        if IsRecurring then begin
+            CompletePosting(
+                TempMarkedGenJnlLine, TempGenJnlLine, TempGenJnlBatch,
+                HasLines, SkippedLine, LastICTransactionNo, ICLastDocNo, ICProccessedLines);
+            GenJnlLine.Copy(TempMarkedGenJnlLine);
+        end else
+            CompletePosting(
+                GenJnlLine, TempGenJnlLine, TempGenJnlBatch,
+                HasLines, SkippedLine, LastICTransactionNo, ICLastDocNo, ICProccessedLines);
+
+        OnAfterCode(GenJnlLine, PreviewMode);
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure PostBatchAtomically(var GenJnlLine: Record "Gen. Journal Line"; var TempMarkedGenJnlLine: Record "Gen. Journal Line" temporary; var TempGenJnlLine: Record "Gen. Journal Line" temporary; var TempGenJnlBatch: Record "Gen. Journal Batch" temporary; var IsRecurring: Boolean; var SkippedLine: Boolean; var LastICTransactionNo: Integer; var ICLastDocNo: Code[20]; var ICProccessedLines: Integer): Boolean
+    var
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
+        ScopeID: Guid;
+        HasLines: Boolean;
+    begin
+        ScopeID := PostingTransactionMgt.BeginScope(Codeunit::"Gen. Jnl.-Post Batch");
+        HasLines := PostBatch(
+            GenJnlLine, TempMarkedGenJnlLine, TempGenJnlLine, TempGenJnlBatch, IsRecurring,
+            SkippedLine, LastICTransactionNo, ICLastDocNo, ICProccessedLines);
+        PostingTransactionMgt.CompleteScope(ScopeID);
+        exit(HasLines);
+    end;
+
+    local procedure PostBatch(var GenJnlLine: Record "Gen. Journal Line"; var TempMarkedGenJnlLine: Record "Gen. Journal Line" temporary; var TempGenJnlLine: Record "Gen. Journal Line" temporary; var TempGenJnlBatch: Record "Gen. Journal Batch" temporary; var IsRecurring: Boolean; var SkippedLine: Boolean; var LastICTransactionNo: Integer; var ICLastDocNo: Code[20]; var ICProccessedLines: Integer): Boolean
+    var
         RaiseError: Boolean;
     begin
         OnBeforeCode(GenJnlLine, PreviewMode, SuppressCommit);
@@ -192,39 +241,33 @@ codeunit 13 "Gen. Jnl.-Post Batch"
             TempMarkedGenJnlLine.SetRange("Posting Date", 0D, WorkDate());
         end;
 
-        if GenJnlTemplate.Recurring then begin
-            ProcessLines(TempMarkedGenJnlLine);
-            GenJnlLine.Copy(TempMarkedGenJnlLine);
-        end else
-            ProcessLines(GenJnlLine);
-
-        OnAfterCode(GenJnlLine, PreviewMode);
+        IsRecurring := GenJnlTemplate.Recurring;
+        if IsRecurring then
+            exit(ProcessLines(
+                TempMarkedGenJnlLine, TempGenJnlLine, TempGenJnlBatch,
+                SkippedLine, LastICTransactionNo, ICLastDocNo, ICProccessedLines));
+        exit(ProcessLines(
+            GenJnlLine, TempGenJnlLine, TempGenJnlBatch,
+            SkippedLine, LastICTransactionNo, ICLastDocNo, ICProccessedLines));
     end;
 
-    local procedure ProcessLines(var GenJnlLine: Record "Gen. Journal Line")
+    local procedure ProcessLines(var GenJnlLine: Record "Gen. Journal Line"; var TempGenJnlLine: Record "Gen. Journal Line" temporary; var TempGenJnlBatch: Record "Gen. Journal Batch" temporary; var SkippedLine: Boolean; var LastICTransactionNo: Integer; var ICLastDocNo: Code[20]; var ICProccessedLines: Integer): Boolean
     var
-        TempGenJnlLine: Record "Gen. Journal Line" temporary;
-        TempGenJnlBatch: Record "Gen. Journal Batch" temporary;
         GenJnlLineVATInfoSource: Record "Gen. Journal Line";
         WHTGenJournalLine: Record "Gen. Journal Line";
-        UpdateAnalysisView: Codeunit "Update Analysis View";
         ICOutboxExport: Codeunit "IC Outbox Export";
         TypeHelper: Codeunit "Type Helper";
         ErrorContextElement: Codeunit "Error Context Element";
         ErrorMessageMgt: Codeunit "Error Message Management";
-        ICFeedback: Codeunit "IC Feedback";
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
         RecRef: RecordRef;
-        ICLastDocNo: Code[20];
         CurrentICPartner: Code[20];
         LastTaxLineNo: Integer;
         LastLineNo: Integer;
-        LastICTransactionNo: Integer;
         ICTransactionNo: Integer;
-        ICProccessedLines: Integer;
         ICLastDocType: Enum "Gen. Journal Document Type";
         ICLastDate: Date;
         VATInfoSourceLineIsInserted: Boolean;
-        SkippedLine: Boolean;
         PostingAfterWorkingDateConfirmed: Boolean;
         IsHandled: Boolean;
     begin
@@ -238,10 +281,7 @@ codeunit 13 "Gen. Jnl.-Post Batch"
             GenJnlLine."Line No." := 0;
             if PreviewMode then
                 GenJnlPostPreview.ThrowError();
-            if not SuppressCommit then
-                Commit();
-            DeleteDimBalBatch(GenJnlLine, false);
-            exit;
+            exit(false);
         end;
 
         if GuiAllowed() then begin
@@ -250,6 +290,7 @@ codeunit 13 "Gen. Jnl.-Post Batch"
         end;
 
         // Check lines
+        PostingTransactionMgt.SetCurrentPhase(Codeunit::"Gen. Jnl.-Post Batch", 'Checking');
         LineCount := 0;
         StartLineNo := GenJnlLine."Line No.";
         NoOfRecords := CountGenJournalLines(GenJnlLine);
@@ -275,6 +316,7 @@ codeunit 13 "Gen. Jnl.-Post Batch"
         FindNextGLRegisterNo();
 
         // Post lines
+        PostingTransactionMgt.SetCurrentPhase(Codeunit::"Gen. Jnl.-Post Batch", 'Posting');
         LineCount := 0;
         LastDocNo := '';
         LastPostedDocNo := '';
@@ -354,6 +396,7 @@ codeunit 13 "Gen. Jnl.-Post Batch"
         TempGenJnlBatch.Copy(GenJnlBatch);
 
         // Update/delete lines
+        PostingTransactionMgt.SetCurrentPhase(Codeunit::"Gen. Jnl.-Post Batch", 'Finalizing');
         if GLRegNo <> 0 then
             UpdateAndDeleteLines(GenJnlLine);
 
@@ -362,9 +405,22 @@ codeunit 13 "Gen. Jnl.-Post Batch"
         DeleteDimBalBatch(GenJnlLine, true);
 
         OnBeforeCommit(GLRegNo, GenJnlLine, GenJnlPostLine);
+        exit(true);
+    end;
 
-        if not SuppressCommit then
+    local procedure CompletePosting(var GenJnlLine: Record "Gen. Journal Line"; var TempGenJnlLine: Record "Gen. Journal Line" temporary; TempGenJnlBatch: Record "Gen. Journal Batch" temporary; HasLines: Boolean; SkippedLine: Boolean; LastICTransactionNo: Integer; ICLastDocNo: Code[20]; ICProccessedLines: Integer)
+    var
+        UpdateAnalysisView: Codeunit "Update Analysis View";
+        ICFeedback: Codeunit "IC Feedback";
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
+    begin
+        if not (SuppressCommit or PostingTransactionMgt.IsActive()) then
             Commit();
+
+        if not HasLines then begin
+            DeleteDimBalBatch(GenJnlLine, false);
+            exit;
+        end;
 
         OnProcessLinesOnBeforeClearPostingCodeunits(GenJnlLine, SuppressCommit);
         Clear(GenJnlCheckLine);
@@ -372,7 +428,7 @@ codeunit 13 "Gen. Jnl.-Post Batch"
         GenJnlLine.ClearMarks();
         UpdateAnalysisView.UpdateAll(0, true);
         TempGenJnlBatch.OnMoveGenJournalBatch(GLReg.RecordId);
-        if not SuppressCommit then
+        if not (SuppressCommit or PostingTransactionMgt.IsActive()) then
             Commit();
 
         if SkippedLine and GuiAllowed then
@@ -1533,6 +1589,7 @@ codeunit 13 "Gen. Jnl.-Post Batch"
     var
         TempGenJnlLine2: Record "Gen. Journal Line" temporary;
         RecordLinkManagement: Codeunit "Record Link Management";
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
         OldVATAmount: Decimal;
         OldVATPct: Decimal;
         IsHandled: Boolean;
@@ -1580,6 +1637,7 @@ codeunit 13 "Gen. Jnl.-Post Batch"
             GenJnlLine3.SetCurrentKey("Journal Template Name", "Journal Batch Name", "Line No.");
             OnUpdateAndDeleteLinesOnBeforeDeleteNonRecurringLines(GenJnlLine3);
             RecordLinkManagement.RemoveLinks(GenJnlLine3);
+            PostingTransactionMgt.TrackDeletedRecords(GenJnlLine3);
             GenJnlLine3.DeleteAll();
             GenJnlLine3.Reset();
             GenJnlLine3.SetRange("Journal Template Name", GenJnlLine."Journal Template Name");

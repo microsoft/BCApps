@@ -36,6 +36,8 @@
         Any: Codeunit Any;
         isInitialized: Boolean;
         SetIgnoreCommitToFalse: Boolean;
+        CommitTestPhase: Option AfterLines,BeforeDocument,AfterFinalization,BeforeOwnerCommit;
+        CommitProhibitedErr: Label 'Commit is prohibited in the current scope.', Locked = true;
         RaiseErrorAfterCommit: Boolean;
         CommitTestMarkerID: Guid;
         VATAmountErr: Label 'VAT Amount must be %1 in VAT Amount Line.', Comment = '%1 = Amount';
@@ -3340,78 +3342,81 @@
 
     [Test]
     [Scope('OnPrem')]
-    procedure PostPurchInvoiceCommitBySubscriberIsSuppressed()
-    var
-        PurchaseHeader: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        ActivityLog: Record "Activity Log";
-        PurchPost: Codeunit "Purch.-Post";
+    procedure PostPurchInvoiceCommitBySubscriberIsRejected()
     begin
-        // [FEATURE] [Purchase] [Posting] [CommitBehavior]
-        // [SCENARIO 637261] A Commit() called by a posting subscriber is suppressed during Purch.-Post.
-        Initialize();
-
-        // [GIVEN] Purchase invoice "PI" with a line.
-        CreatePurchaseInvoice(PurchaseHeader, PurchaseLine, CreateVendor(''));
-        PurchaseHeader.Validate("Vendor Invoice No.", PurchaseHeader."No.");
-        PurchaseHeader.Modify(true);
-        Commit();
-
-        // [GIVEN] Subscriber inserts a marker record, calls Commit(), and raises an error inside the posting scope.
-        CommitTestMarkerID := CreateGuid();
-        RaiseErrorAfterCommit := true;
-        BindSubscription(this);
-
-        // [WHEN] Post the purchase invoice (posting fails because subscriber raises an error).
-        PurchaseHeader.Receive := true;
-        PurchaseHeader.Invoice := true;
-        asserterror PurchPost.Run(PurchaseHeader);
-        UnbindSubscription(this);
-
-        // [THEN] The marker record does not exist because Commit() was suppressed and the error rolled back all changes.
-        ActivityLog.SetRange("Activity Message", Format(CommitTestMarkerID));
-        Assert.RecordIsEmpty(ActivityLog);
+        VerifyPurchaseCommitRejected(false, CommitTestPhase::AfterLines);
     end;
 
     [Test]
     [Scope('OnPrem')]
-    procedure PostPurchInvoiceCommitBehaviorOptOutRestoresCommit()
+    procedure PostPurchInvoiceLegacyOptOutCannotWeakenGuard()
+    begin
+        VerifyPurchaseCommitRejected(true, CommitTestPhase::AfterLines);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PostPurchInvoiceRejectsEarlySubscriberCommit()
+    begin
+        VerifyPurchaseCommitRejected(false, CommitTestPhase::BeforeDocument);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PostPurchInvoiceRejectsLateSubscriberCommit()
+    begin
+        VerifyPurchaseCommitRejected(false, CommitTestPhase::AfterFinalization);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PostPurchInvoiceProtectsBeforeOwnerCommit()
+    begin
+        VerifyPurchaseCommitRejected(false, CommitTestPhase::BeforeOwnerCommit);
+    end;
+
+    local procedure VerifyPurchaseCommitRejected(LegacyOptOut: Boolean; Phase: Option)
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
         ActivityLog: Record "Activity Log";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
         PurchPost: Codeunit "Purch.-Post";
+        ErrorCallStack: Text;
     begin
-        // [FEATURE] [Purchase] [Posting] [CommitBehavior]
-        // [SCENARIO 637261] Setting IgnoreCommit := false via OnSetCommitBehavior restores old commit behavior.
         Initialize();
-
-        // [GIVEN] Purchase invoice "PI" with a line.
         CreatePurchaseInvoice(PurchaseHeader, PurchaseLine, CreateVendor(''));
         PurchaseHeader.Validate("Vendor Invoice No.", PurchaseHeader."No.");
         PurchaseHeader.Modify(true);
         Commit();
 
-        // [GIVEN] Subscriber sets IgnoreCommit := false to opt out of commit suppression.
-        SetIgnoreCommitToFalse := true;
-
-        // [GIVEN] Subscriber inserts a marker record, calls Commit(), and raises an error inside the posting scope.
+        SetIgnoreCommitToFalse := LegacyOptOut;
+        CommitTestPhase := Phase;
         CommitTestMarkerID := CreateGuid();
         RaiseErrorAfterCommit := true;
         BindSubscription(this);
 
-        // [WHEN] Post the purchase invoice (posting fails because subscriber raises an error).
         PurchaseHeader.Receive := true;
         PurchaseHeader.Invoice := true;
         asserterror PurchPost.Run(PurchaseHeader);
+        ErrorCallStack := GetLastErrorCallStack();
+        Assert.ExpectedError(CommitProhibitedErr);
         UnbindSubscription(this);
 
-        // [THEN] The marker record exists because Commit() was not suppressed and persisted before the error.
+        Assert.IsTrue(StrPos(ErrorCallStack, 'AttemptUnexpectedCommit') > 0, 'Identify the committing subscriber.');
         ActivityLog.SetRange("Activity Message", Format(CommitTestMarkerID));
-        Assert.RecordIsNotEmpty(ActivityLog);
+        Assert.RecordIsEmpty(ActivityLog);
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchInvHeader.SetRange("Buy-from Vendor No.", PurchaseHeader."Buy-from Vendor No.");
+        Assert.RecordIsEmpty(PurchInvHeader);
+        VendorLedgerEntry.SetRange("Vendor No.", PurchaseHeader."Buy-from Vendor No.");
+        Assert.RecordIsEmpty(VendorLedgerEntry);
 
-        // Cleanup: Remove test marker.
-        ActivityLog.DeleteAll();
+        PurchaseHeader.Receive := true;
+        PurchaseHeader.Invoice := true;
+        PurchPost.Run(PurchaseHeader);
+        PurchInvHeader.FindFirst();
     end;
 
     [Test]
@@ -3527,6 +3532,7 @@
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Purchase Invoice");
         SetIgnoreCommitToFalse := false;
+        CommitTestPhase := CommitTestPhase::AfterLines;
         RaiseErrorAfterCommit := false;
         Clear(CommitTestMarkerID);
         if not ICSetup.Get() then begin
@@ -5150,6 +5156,33 @@
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnRunOnBeforeMakeInventoryAdjustment, '', false, false)]
     local procedure OnRunOnBeforeMakeInventoryAdjustmentHandler(var PurchaseHeader: Record "Purchase Header"; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var ItemJnlPostLine: Codeunit "Item Jnl.-Post Line"; PreviewMode: Boolean; PurchRcptHeader: Record "Purch. Rcpt. Header"; PurchInvHeader: Record "Purch. Inv. Header"; var IsHandled: Boolean)
+    begin
+        if CommitTestPhase = CommitTestPhase::AfterLines then
+            AttemptUnexpectedCommit();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnBeforePostPurchaseDoc, '', false, false)]
+    local procedure CommitBeforePurchaseDocument()
+    begin
+        if CommitTestPhase = CommitTestPhase::BeforeDocument then
+            AttemptUnexpectedCommit();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnAfterFinalizePosting, '', false, false)]
+    local procedure CommitAfterPurchaseFinalization()
+    begin
+        if CommitTestPhase = CommitTestPhase::AfterFinalization then
+            AttemptUnexpectedCommit();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", OnBeforeCommitAndUpdateAnalysisVeiw, '', false, false)]
+    local procedure CommitBeforePurchaseOwnerCommit()
+    begin
+        if CommitTestPhase = CommitTestPhase::BeforeOwnerCommit then
+            AttemptUnexpectedCommit();
+    end;
+
+    local procedure AttemptUnexpectedCommit()
     var
         ActivityLog: Record "Activity Log";
     begin
@@ -5166,7 +5199,6 @@
         ActivityLog.Status := ActivityLog.Status::Success;
         ActivityLog.Insert(true);
 
-        // Call Commit() - this should be suppressed by CommitBehavior::Ignore
         Commit();
 
         // Raise an error to abort the transaction
