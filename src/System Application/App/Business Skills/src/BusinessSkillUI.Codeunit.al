@@ -175,13 +175,17 @@ codeunit 4173 "Business Skill UI"
         exit(GetUserName(Skill.SystemCreatedBy));
     end;
 
-    /// <summary>Returns the publisher of the owning app, or the user who created a group.</summary>
+    /// <summary>Returns the publisher of the owning app, or the user who created a group. The General group is published by the
+    /// Business Skills module, so it shows the publisher of the module rather than the user who happened to create it.</summary>
     procedure GetGroupPublisher(SkillGroup: Record "Business Skill Group"): Text
     var
         SkillImpl: Codeunit "Business Skill Impl.";
+        GroupImpl: Codeunit "Business Skill Group Impl.";
     begin
         if not IsNullGuid(SkillGroup."Owning App ID") then
             exit(SkillImpl.GetAppPublisher(SkillGroup."Owning App ID"));
+        if GroupImpl.IsGeneralGroup(SkillGroup) then
+            exit(SkillImpl.GetAppPublisher(GroupImpl.GetModuleId()));
         exit(GetUserName(SkillGroup.SystemCreatedBy));
     end;
 

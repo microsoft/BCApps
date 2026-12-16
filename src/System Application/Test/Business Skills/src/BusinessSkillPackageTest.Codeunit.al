@@ -360,6 +360,8 @@ codeunit 130054 "Business Skill Package Test"
         ExportedText := ExtractZipText(DataCompression, 'appgroup/skills/app-skill/SKILL.md');
         DataCompression.CloseZipArchive();
         Assert.IsTrue(ExportedText.Contains('businesscentral.groups: "APPGROUP"'), 'The group membership must be exported.');
+        Assert.IsTrue(ExportedText.Contains('businesscentral.active: "'), 'The status must be exported under the businesscentral prefix.');
+        Assert.IsFalse(ExportedText.Contains(' active: "'), 'The status must not be exported as a bare active key.');
         Assert.IsTrue(ExportedText.Contains('businesscentral.appId: "'), 'The owning app must be exported.');
         Assert.IsTrue(ExportedText.Contains('businesscentral.skillCode: "APPSKILL"'), 'The skill code must be exported.');
         Assert.IsTrue(ExportedText.Contains('App body'), 'The content must be exported.');

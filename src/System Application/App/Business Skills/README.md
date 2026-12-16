@@ -94,10 +94,14 @@ A group has an integer `ID` (auto-increment primary key), a code, name, descript
 app; membership links a group ID to a numeric skill ID, and a skill can be in several groups.
 Memberships, administrators and extension data are keyed by the ID, so they survive a change
 of the code. Skills without membership belong to
-the virtual General group, which has no rows. The code `GENERAL` is reserved for it:
-creating a group, adding a skill to a group, and inserting or renaming a group row with that
-code fail. Importing a skill into GENERAL (a `general` folder or the code in its metadata) imports
-it without a group, so it stays in General.
+the General group. General is a stored group with the reserved code `GENERAL`, no owning app,
+and the default name General and description; it is created when it is missing
+(`Business Skill Group.GetGeneralGroupId`, also used by the pages). Its name, description and
+logo can be changed, but its code cannot, it cannot be deleted, and it has no member rows: a
+skill is in General when it belongs to no other group. Creating another group with the code,
+renaming a group to it, and adding a skill to General fail. `Exists('GENERAL')` is always true
+and `GetId('GENERAL')` returns the ID of General. Importing a skill into GENERAL (a `general`
+folder or the code in its metadata) imports it without a group, so it stays in General.
 
 The `Business Skill Group` codeunit provides `Create` (returns the new ID), `Update`, `Rename`,
 `Delete`, `Exists`, `GetId`, `AddSkill`, `RemoveSkill`, `HasSkill`, `GetGroups` (codes),
@@ -139,8 +143,8 @@ group activation and export. As a lookup, page 4166 shows only the groups the us
 Both lists are filled from temporary buffers (tables 4164 **Business Skill List Buffer** and
 4165 **Bus. Skill Group List Buffer**) because the platform skill table cannot declare field
 groups. Their tiles show Publisher, Name, status (for a group, with its skill count),
-Description and Logo. The publisher is the owning app's publisher, or the creating user's
-name for manual items. Logos are optional and set with the **Upload Logo** and **Remove Logo**
+Description and Logo. The publisher is the owning app's publisher, the publisher of this module
+for General, or the creating user's name for other manual items. Logos are optional and set with the **Upload Logo** and **Remove Logo**
 actions on the skill or group card (the logo is shown in the General tab), or through `Business Skill.SetLogo`/`RemoveLogo` and
 `Business Skill Group.SetLogo`/`RemoveLogo`. Only the owning app can change the logo of an
 app-owned item; manual items need edit (skill) or manage (group) access. Skill logos are
@@ -165,12 +169,12 @@ cannot read or change are skipped and counted. If some of the skills also belong
 groups, a confirmation explains that they change in all their groups. Extensions can add company/user scope controls to `Scopes` and configuration
 actions under `ScopeActions` (caption **Scopes**). The group card uses a temporary
 `Business Skill Group` record and writes through the group API. Its public `SetGroup(GroupId)`
-opens an existing group; 0 opens General without storing a group row. `GetGroupId()` returns
-the ID of the shown group (0 for General or a group that is not created yet). Native app
+opens an existing group; 0 opens General. `GetGroupId()` returns the ID of the shown group, or
+0 for a group that is not created yet. Native app
 ownership restricts definition edits, not the extension's scope controls.
 
 Table 4167 **Business Skill Group Admin** (tenant-wide) lists the administrators of a group
-(`Group ID`, 0 for General, and `User Security ID`). A group without administrators can be
+(`Group ID` and `User Security ID`). A group without administrators can be
 managed by every user with the permission to manage business skills. A group with
 administrators can be managed only by the listed users who also have that permission. The
 **Administration** part can be edited only by users who can manage the group; adding the first
@@ -179,7 +183,7 @@ administrator without including yourself asks for confirmation, because you lose
 The group card's skill part has the same actions as page 4160. Opening a skill
 uses the existing skill card. **New** assigns the new skill to the current group.
 **Add Existing Skill** shares an existing readable skill; **Remove from Group** only
-deletes that membership. These membership actions are unavailable in virtual General.
+deletes that membership. These membership actions are unavailable in General.
 Removing the last membership returns a skill to General without changing its status.
 
 Activation is global, never membership-local. A shared skill prompts before changing
@@ -187,8 +191,8 @@ status, explaining that all groups are affected and that **Remove from Group** i
 group-only alternative. Cancel leaves the selection unchanged. The same confirmation
 helper is used by the skill part and skill card; group activation on the group list and group
 card asks once for all skills of the selected groups. Already-matching statuses
-are skipped. Group status summarizes readable members: Active, Inactive, Partly active,
-or No skills, with counts.
+are skipped. Group status summarizes readable members, for example `Active - 6 skills`,
+`Active - 7 skills, Inactive - 1 skill`, `Inactive - 8 skills` or `No skills`.
 
 ### Access-policy hooks
 
@@ -198,7 +202,7 @@ Codeunit 4172 **Business Skill Access** exposes `CanReadGroup(GroupId: Integer)`
 `OnCan...` event with identical inputs plus `var Allowed: Boolean`, for example
 `OnCanReadGroup(GroupId: Integer; var Allowed: Boolean)`, `OnCanManageGroup(GroupId: Integer; var Allowed: Boolean)`
 and `OnCanChangeSkillState(SkillId: BigInteger; HasGroupContext: Boolean; GroupId: Integer; var Allowed: Boolean)`.
-Group ID 0 means General; skill ID 0 in `CanEditSkill` means a new, unsaved card.
+Skill ID 0 in `CanEditSkill` means a new, unsaved card.
 Subscribers restrict access with `Allowed := Allowed and <policy>`.
 Read defaults to allowed; management additionally requires native management permission and,
 when the group has administrators, that the user is one of them. Editing a skill requires that
@@ -285,7 +289,10 @@ skill, and an empty value means General. A code that matches the group code of a
 `plugin.json` in the same zip takes its name, description and manifest; otherwise the
 group is `{"code": <code>, "name": <code>, "description": "", "manifest": {}}`. Export
 writes the skill's group codes as `businesscentral.groups: "A,B"` under
-`metadata` (omitted for General only), so groups survive files being moved.
+`metadata` (omitted for General only), so groups survive files being moved. The status is
+written as `businesscentral.active: "true"` or `"false"`; the Agent Skills specification has no
+status field, so it uses the `businesscentral` prefix like the other module keys. Import does not
+read it: imported skills are always created inactive.
 
 Direct table writes, history-version deletion and reads do not raise these events.
 

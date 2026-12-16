@@ -245,7 +245,7 @@ codeunit 4168 "Business Skill Markdown"
     end;
 
     /// <summary>
-    /// Writes a SKILL.md file. Version, status and the comma-separated group codes are written as string values under the metadata key,
+    /// Writes a SKILL.md file. Version, status (businesscentral.active) and the comma-separated group codes are written as string values under the metadata key,
     /// and subscriber metadata as additional top-level front matter keys. Values are written in JSON notation, which is valid YAML.
     /// </summary>
     [NonDebuggable]
@@ -280,7 +280,7 @@ codeunit 4168 "Business Skill Markdown"
         Value.SetValue(Version);
         WriteLine(Output, '  ' + VersionKeyTok + ': ' + ValueText(Value));
         Value.SetValue(Format(Active, 0, 9));
-        WriteLine(Output, '  ' + ActiveKeyTok + ': ' + ValueText(Value));
+        WriteLine(Output, '  ' + FlatActiveKeyTok + ': ' + ValueText(Value));
         if GroupCodes <> '' then begin
             Value.SetValue(GroupCodes);
             WriteLine(Output, '  ' + FlatGroupsKeyTok + ': ' + ValueText(Value));
@@ -391,7 +391,7 @@ codeunit 4168 "Business Skill Markdown"
         DescriptionKeyTok: Label 'description', Locked = true;
         MetadataKeyTok: Label 'metadata', Locked = true;
         VersionKeyTok: Label 'version', Locked = true;
-        ActiveKeyTok: Label 'active', Locked = true;
+        FlatActiveKeyTok: Label 'businesscentral.active', Locked = true;
         BusinessCentralKeyTok: Label 'businesscentral', Locked = true;
         GroupsKeyTok: Label 'groups', Locked = true;
         FlatGroupsKeyTok: Label 'businesscentral.groups', Locked = true;

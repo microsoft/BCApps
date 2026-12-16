@@ -263,22 +263,23 @@ page 4166 "Business Skill Group List"
 
     local procedure GetStatusText(NoOfGroupSkills: Integer; NoOfActiveSkills: Integer): Text
     var
-        CountText: Text;
+        NoOfInactiveSkills: Integer;
     begin
         if NoOfGroupSkills = 0 then
             exit(NoSkillsLbl);
-        if NoOfGroupSkills = 1 then
-            CountText := OneSkillLbl
-        else
-            CountText := StrSubstNo(SkillCountLbl, NoOfGroupSkills);
-        case NoOfActiveSkills of
-            NoOfGroupSkills:
-                exit(StrSubstNo(ActiveLbl, CountText));
-            0:
-                exit(StrSubstNo(InactiveLbl, CountText));
-            else
-                exit(StrSubstNo(PartlyActiveLbl, NoOfActiveSkills, CountText));
-        end;
+        NoOfInactiveSkills := NoOfGroupSkills - NoOfActiveSkills;
+        if NoOfInactiveSkills = 0 then
+            exit(StrSubstNo(ActiveLbl, GetSkillCountText(NoOfActiveSkills)));
+        if NoOfActiveSkills = 0 then
+            exit(StrSubstNo(InactiveLbl, GetSkillCountText(NoOfInactiveSkills)));
+        exit(StrSubstNo(PartlyActiveLbl, GetSkillCountText(NoOfActiveSkills), GetSkillCountText(NoOfInactiveSkills)));
+    end;
+
+    local procedure GetSkillCountText(NoOfSkills: Integer): Text
+    begin
+        if NoOfSkills = 1 then
+            exit(OneSkillLbl);
+        exit(StrSubstNo(SkillCountLbl, NoOfSkills));
     end;
 
     local procedure SetGroupSkillsActive(Active: Boolean)
@@ -330,8 +331,8 @@ page 4166 "Business Skill Group List"
         NoSkillsLbl: Label 'No skills';
         OneSkillLbl: Label '1 skill';
         SkillCountLbl: Label '%1 skills', Comment = '%1 = number of skills';
-        ActiveLbl: Label 'Active (%1)', Comment = '%1 = number of skills';
-        InactiveLbl: Label 'Inactive (%1)', Comment = '%1 = number of skills';
-        PartlyActiveLbl: Label 'Partly active (%1 of %2 active)', Comment = '%1 = active count, %2 = number of skills';
+        ActiveLbl: Label 'Active - %1', Comment = '%1 = number of active skills, for example 6 skills';
+        InactiveLbl: Label 'Inactive - %1', Comment = '%1 = number of inactive skills, for example 8 skills';
+        PartlyActiveLbl: Label 'Active - %1, Inactive - %2', Comment = '%1 = number of active skills, %2 = number of inactive skills, for example 7 skills and 1 skill';
 
 }

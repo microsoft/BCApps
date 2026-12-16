@@ -314,7 +314,7 @@ codeunit 130052 "Business Skill UI Test"
         SkillList.Close();
         GroupList.OpenView();
         Assert.IsTrue(GoToGroup(GroupList, 'TILES'), 'The group must be shown.');
-        GroupList.GroupStatus.AssertEquals('Inactive (1 skill)');
+        GroupList.GroupStatus.AssertEquals('Inactive - 1 skill');
         GroupList.Close();
 
         // [WHEN] The group logo is removed and the skill is deleted.
@@ -550,7 +550,9 @@ codeunit 130052 "Business Skill UI Test"
     [Test]
     procedure GroupListOpensGeneralAndSkillListHasSkillActions()
     var
+        SkillGroup: Record "Business Skill Group";
         GroupImpl: Codeunit "Business Skill Group Impl.";
+        SkillUI: Codeunit "Business Skill UI";
         GroupList: TestPage "Business Skill Group List";
         AllSkills: TestPage "Business Skills";
         GroupCard: TestPage "Business Skill Group Card";
@@ -567,6 +569,8 @@ codeunit 130052 "Business Skill UI Test"
         // [THEN] General is created and listed with its skills, and the group actions are shown.
         Assert.IsTrue(GroupList.GoToKey(GroupImpl.GetGeneralGroupId()), 'General must be listed.');
         GroupList.Name.AssertEquals('General');
+        SkillGroup.Get(GroupImpl.GetGeneralGroupId());
+        Assert.AreEqual('Microsoft', SkillUI.GetGroupPublisher(SkillGroup), 'General must be published by the module, not by the user who created it.');
         GroupList.NoOfSkills.AssertEquals(1);
         Assert.IsTrue(GroupList.ViewAllSkills.Visible(), 'View All Skills must be visible on the group list.');
         Assert.IsTrue(GroupList.NewGroup.Visible(), 'New Group must be visible on the group list.');
@@ -621,11 +625,11 @@ codeunit 130052 "Business Skill UI Test"
 
         // [THEN] Each group shows its status and number of skills, and the actions follow the status.
         Assert.IsTrue(GoToGroup(GroupList, 'MIXED'), 'The mixed group must be shown.');
-        GroupList.GroupStatus.AssertEquals('Partly active (1 of 2 skills active)');
+        GroupList.GroupStatus.AssertEquals('Active - 1 skill, Inactive - 1 skill');
         Assert.IsTrue(GroupList.Activate.Visible(), 'Activate must be visible for a partly active group.');
         Assert.IsTrue(GroupList.Deactivate.Visible(), 'Deactivate must be visible for a partly active group.');
         Assert.IsTrue(GoToGroup(GroupList, 'ACTIVE'), 'The active group must be shown.');
-        GroupList.GroupStatus.AssertEquals('Active (1 skill)');
+        GroupList.GroupStatus.AssertEquals('Active - 1 skill');
         Assert.IsFalse(GroupList.Activate.Visible(), 'Activate must be hidden for an active group.');
         Assert.IsTrue(GoToGroup(GroupList, 'EMPTY'), 'The empty group must be shown.');
         GroupList.GroupStatus.AssertEquals('No skills');
@@ -674,7 +678,7 @@ codeunit 130052 "Business Skill UI Test"
         Skill.Get(UngroupedSkillId);
         Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Group deactivation must not change skills outside the group.');
         Assert.IsTrue(GoToGroup(GroupList, 'FIN'), 'The group must be shown.');
-        GroupList.GroupStatus.AssertEquals('Inactive (2 skills)');
+        GroupList.GroupStatus.AssertEquals('Inactive - 2 skills');
 
         // [WHEN] The group is activated again.
         GroupList.Activate.Invoke();
