@@ -3700,7 +3700,7 @@ codeunit 148004 "Test Verifactu Export"
     var
         CompanyInformation: Record "Company Information";
         VerifactuSetup: Record "Verifactu Setup";
-        BarcodeEncodeSettings2D: Record "Barcode Encode Settings 2D";
+        TempBarcodeEncodeSettings2D: Record "Barcode Encode Settings 2D";
         QRCodeEncoder: Codeunit "Dynamics 2D QR-Code Encoder";
         ExpectedQRCode: Codeunit "Temp Blob";
         Base64Convert: Codeunit "Base64 Convert";
@@ -3713,8 +3713,8 @@ codeunit 148004 "Test Verifactu Export"
             StrSubstNo(
                 QRCodeInputLbl, CopyStr(CompanyInformation."VAT Registration No.", 1, 13), CopyStr(DocumentNo, 1, 13),
                 Format(PostingDate, 0, '<Day,2>-<Month,2>-<Year4>'), Format(ExpectedAmount, 0, 9));
-        BarcodeEncodeSettings2D.Init();
-        ExpectedQRCode := QRCodeEncoder.EncodeImage(ExpectedQRCodeInput, BarcodeEncodeSettings2D);
+        TempBarcodeEncodeSettings2D.Init();
+        ExpectedQRCode := QRCodeEncoder.EncodeImage(ExpectedQRCodeInput, TempBarcodeEncodeSettings2D);
         ExpectedQRCode.CreateInStream(ExpectedQRCodeInStream);
         Assert.AreEqual(
             Base64Convert.ToBase64(ExpectedQRCodeInStream), Base64Convert.ToBase64(QRCodeInStream),
