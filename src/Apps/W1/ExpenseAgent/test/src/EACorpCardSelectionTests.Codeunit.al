@@ -33,6 +33,65 @@ codeunit 148364 EACorpCardSelectionTests
         CardDigitLimitErr: Label 'must not contain more than %1 digits', Comment = '%1 = maximum number of card identification digits';
 
     [Test]
+    procedure NonEvaluationDefaultsDoNotCreateDemoCards()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        DataExchDef: Record "Data Exch. Def";
+        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
+    begin
+        // [SCENARIO] Normal setup remains available without generating demo cards in a non-evaluation company.
+        Initialize();
+        InitializeDefaultBankAccount();
+        CorpCard.DeleteAll();
+        CorpCardTestLib.SetEvaluationCompany(false);
+
+        CreateCorpCardSetup.CreateDefaults();
+
+        Assert.IsTrue(CorpCard.IsEmpty(), 'Default setup must not create demo card links in a non-evaluation company.');
+        CorpCardProvider.SetFilter(Code, '%1|%2', 'CORPCARDCSV', 'CORPCARDXML');
+        Assert.AreEqual(2, CorpCardProvider.Count(), 'Both standard providers must remain available.');
+        CorpCardProvider.FindSet();
+        repeat
+            CorpCardProvider.TestField("Corp Card ID No. Series");
+            DataExchDef.Get(CorpCardProvider."Data Exch Def Code");
+        until CorpCardProvider.Next() = 0;
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure NonEvaluationCompanyRejectsDirectSampleCreation()
+    var
+        CorpCardStatement: Record "EA Corp Card Statement";
+        SecondCorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        GLEntry: Record "G/L Entry";
+        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
+        GLEntryCount: Integer;
+    begin
+        // [SCENARIO] Direct calls fail before sample imports, posting, or company-wide policy changes.
+        Initialize();
+        CorpCardTestLib.SetEvaluationCompany(false);
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Require Corporate Card" := false;
+        ExpenseAgentSetup.Modify(true);
+        GLEntryCount := GLEntry.Count();
+        Commit();
+
+        asserterror CreateCorpCardSetup.CreateSampleScenario('CORPCARDCSV');
+        Assert.ExpectedError('Corporate card samples can only be created in an evaluation company.');
+        asserterror CreateCorpCardSetup.ImportSampleStatements('CORPCARDXML', CorpCardStatement, SecondCorpCardStatement);
+        Assert.ExpectedError('Corporate card samples can only be created in an evaluation company.');
+
+        Assert.IsTrue(CorpCardStatement.IsEmpty(), 'Rejected sample creation must not import statements.');
+        Assert.IsTrue(CorpCardTrans.IsEmpty(), 'Rejected sample creation must not import transactions.');
+        Assert.AreEqual(GLEntryCount, GLEntry.Count(), 'Rejected sample creation must not post ledger entries.');
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Require Corporate Card", false);
+    end;
+
+    [Test]
     procedure DefaultProviderSetupUsesNeutralShortNames()
     var
         CsvProvider: Record "EA Corp Card Provider";
@@ -3062,6 +3121,7 @@ codeunit 148364 EACorpCardSelectionTests
 
     local procedure Initialize()
     begin
+        CorpCardTestLib.SetEvaluationCompany(true);
         CorpCardTestLib.InitializeCorpCardData();
     end;
 
