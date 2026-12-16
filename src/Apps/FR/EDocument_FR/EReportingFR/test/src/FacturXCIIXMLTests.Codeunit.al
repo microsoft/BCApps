@@ -1870,6 +1870,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXPdfHasEmbeddedInvoice()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
         EDocDataStorage: Record "E-Doc. Data Storage";
         EDocumentFacturXHandler: Codeunit "E-Document Factur-X Handler";
         TempBlob: Codeunit "Temp Blob";
@@ -1881,7 +1882,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [GIVEN] A Factur-X PDF of a posted sales invoice, received as a PDF file
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
         ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
-        InsertReceivedFile(EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
 
         // [WHEN] The received file is checked for an embedded invoice
         // [THEN] The embedded Cross Industry Invoice is found
@@ -1891,6 +1892,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     [Test]
     procedure PdfWithoutAttachmentHasNoEmbeddedInvoice()
     var
+        EDocument: Record "E-Document";
         EDocDataStorage: Record "E-Doc. Data Storage";
         EDocumentFacturXHandler: Codeunit "E-Document Factur-X Handler";
         TempBlob: Codeunit "Temp Blob";
@@ -1901,7 +1903,7 @@ codeunit 148148 "Factur-X CII XML Tests"
 
         // [GIVEN] A PDF without attachments, received as a PDF file
         CreatePdfWithoutAttachment(TempBlob);
-        InsertReceivedFile(EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
 
         // [WHEN] The received file is checked for an embedded invoice
         // [THEN] No embedded invoice is found
@@ -1911,6 +1913,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     [Test]
     procedure CIIXmlFileHasNoEmbeddedInvoice()
     var
+        EDocument: Record "E-Document";
         EDocDataStorage: Record "E-Doc. Data Storage";
         EDocumentFacturXHandler: Codeunit "E-Document Factur-X Handler";
         TempBlob: Codeunit "Temp Blob";
@@ -1923,7 +1926,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [GIVEN] A Factur-X CII XML file, received as an XML file
         TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
         XmlOutStream.WriteText(NavApp.GetResourceAsText(FacturXInvoiceResourceTok));
-        InsertReceivedFile(EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::XML);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::XML);
 
         // [WHEN] The received file is checked for an embedded invoice
         // [THEN] No embedded invoice is found
@@ -1934,6 +1937,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure PdfWithEmbeddedNonCIIInvoiceHasNoEmbeddedInvoice()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
         EDocDataStorage: Record "E-Doc. Data Storage";
         EDocumentFacturXHandler: Codeunit "E-Document Factur-X Handler";
         UBLRootFacturXCIIXMLTests: Codeunit "Factur-X CII XML Tests";
@@ -1951,7 +1955,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
         UnbindSubscription(UBLRootFacturXCIIXMLTests);
         Assert.IsTrue(PDFDocument.GetDocumentAttachmentStream(TempBlob.CreateInStream(), AttachmentTempBlob), 'The PDF must embed an invoice attachment.');
-        InsertReceivedFile(EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
 
         // [WHEN] The received file is checked for an embedded invoice
         // [THEN] No embedded Factur-X invoice is found
@@ -1962,10 +1966,8 @@ codeunit 148148 "Factur-X CII XML Tests"
     procedure FacturXPdfIsStructuredFromItsEmbeddedInvoice()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
-        ImportV2EDocumentService: Record "E-Document Service";
         EDocument: Record "E-Document";
-        TempEDocImportParameters: Record "E-Doc. Import Parameters";
-        EDocImport: Codeunit "E-Doc. Import";
+        EDocDataStorage: Record "E-Doc. Data Storage";
         TempBlob: Codeunit "Temp Blob";
     begin
         // [FEATURE] [Import from PDF]
@@ -1975,12 +1977,10 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [GIVEN] A Factur-X PDF of a posted sales invoice, received as an e-document of a service with import process Version 2.0
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
         ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
-        ImportV2EDocumentService.Get(LibraryEDocument.CreateService("E-Document Format"::Mock, "Service Integration"::"No Integration", "E-Document Import Process"::"Version 2.0"));
-        EDocImport.CreateFromType(EDocument, ImportV2EDocumentService, Enum::"E-Doc. File Format"::PDF, 'Invoice.pdf', TempBlob.CreateInStream());
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
 
         // [WHEN] The received data is structured
-        TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
-        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParameters);
+        RunStructureReceivedDataStep(EDocument);
 
         // [THEN] Factur-X structures the e-document and reads it into a draft
         EDocument.Get(EDocument."Entry No");
@@ -2004,7 +2004,7 @@ codeunit 148148 "Factur-X CII XML Tests"
 
         // [GIVEN] A PDF without attachments, received as a PDF file
         CreatePdfWithoutAttachment(TempBlob);
-        InsertReceivedFile(EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
 
         // [WHEN] The structure implementation is determined
         // [THEN] Factur-X is not chosen and the preferred implementation is kept
@@ -2029,13 +2029,51 @@ codeunit 148148 "Factur-X CII XML Tests"
         // [GIVEN] A Factur-X PDF received as a file whose file format is XML
         SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
         ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
-        InsertReceivedFile(EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::XML);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::XML);
 
         // [WHEN] The structure implementation is determined
         // [THEN] The preferred implementation of the file format is kept
         Assert.AreEqual(
             "Structure Received E-Doc."::"Already Structured", EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::"Already Structured"),
             'Factur-X must only be chosen for files received as PDF.');
+    end;
+
+    [Test]
+    procedure OrdinaryPdfThatReplacesFacturXPdfKeepsPreferredStructureImplementation()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+        OrdinaryPdfTempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] An ordinary PDF that replaces a Factur-X PDF is not structured as Factur-X
+        Initialize();
+
+        // [GIVEN] An e-document whose received Factur-X PDF was structured from its embedded invoice
+        SalesInvoiceHeader.Get(CreateAndPostSalesInvoice());
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+        CreatePdfWithoutAttachment(OrdinaryPdfTempBlob);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+        RunStructureReceivedDataStep(EDocument);
+        EDocument.Get(EDocument."Entry No");
+        EDocument.TestField("Structure Data Impl.", "Structure Received E-Doc."::"Factur-X FR");
+
+        // [WHEN] A PDF without an embedded invoice replaces the source document
+        EDocImport.UploadDocument(EDocument, EDocument.GetEDocumentService(), 'Scan.pdf', OrdinaryPdfTempBlob.CreateInStream());
+
+        // [THEN] Neither the structure implementation nor the draft implementation of the Factur-X PDF is kept
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The structure implementation of the replaced PDF must not be kept.');
+        Assert.AreEqual("E-Doc. Read into Draft"::Unspecified, EDocument."Read into Draft Impl.", 'The draft implementation of the replaced PDF must not be kept.');
+
+        // [THEN] The preferred implementation structures the new PDF
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'The PDF that replaced the Factur-X PDF must keep the preferred structure implementation.');
     end;
     #endregion
 
@@ -2049,6 +2087,7 @@ codeunit 148148 "Factur-X CII XML Tests"
         SalesInvoiceHeader.SetRange("No.", CreateAndPostSalesInvoice());
         SalesInvoiceRecordRef.GetTable(SalesInvoiceHeader);
         TempBlob.CreateOutStream(PdfOutStream);
+        SetCompanyPaymentInformation();
         Report.SaveAs(Report::"Standard Sales - Invoice", '', ReportFormat::Pdf, PdfOutStream, SalesInvoiceRecordRef);
     end;
 
@@ -2059,6 +2098,7 @@ codeunit 148148 "Factur-X CII XML Tests"
     begin
         TempRecordExportBuffer.RecordID := SalesInvoiceHeader.RecordId;
         TempRecordExportBuffer.Insert();
+        SetCompanyPaymentInformation();
         ExportFacturXDocument.ExportDocument(TempRecordExportBuffer);
         TempBlob.FromRecord(TempRecordExportBuffer, TempRecordExportBuffer.FieldNo("File Content"));
     end;
@@ -2069,18 +2109,43 @@ codeunit 148148 "Factur-X CII XML Tests"
         RootElement := XmlElement.Create('Invoice', UBLInvoiceNamespaceTok);
     end;
 
-    local procedure InsertReceivedFile(var EDocDataStorage: Record "E-Doc. Data Storage"; TempBlob: Codeunit "Temp Blob"; FileFormat: Enum "E-Doc. File Format")
-    var
-        DataStorageRecordRef: RecordRef;
+    local procedure SetCompanyPaymentInformation()
     begin
-        EDocDataStorage.Init();
-        EDocDataStorage."File Format" := FileFormat;
-        EDocDataStorage."Data Storage Size" := TempBlob.Length();
-        EDocDataStorage.Insert();
-        DataStorageRecordRef.GetTable(EDocDataStorage);
-        TempBlob.ToRecordRef(DataStorageRecordRef, EDocDataStorage.FieldNo("Data Storage"));
-        DataStorageRecordRef.Modify();
-        EDocDataStorage.Get(EDocDataStorage."Entry No.");
+        // Printing a sales invoice asks for the payment information of the company if none is set up
+        CompanyInformation.Get();
+        CompanyInformation.IBAN := 'FR7630006000011234567890189';
+        CompanyInformation.Modify();
+    end;
+
+    local procedure CreateReceivedEDocument(var EDocument: Record "E-Document"; var EDocDataStorage: Record "E-Doc. Data Storage"; TempBlob: Codeunit "Temp Blob"; FileFormat: Enum "E-Doc. File Format")
+    var
+        ImportV2EDocumentService: Record "E-Document Service";
+        EDocLogRecord: Record "E-Document Log";
+        EDocumentLog: Codeunit "E-Document Log";
+        EDocumentProcessing: Codeunit "E-Document Processing";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        // The test runner restricts the permissions, and users cannot insert e-documents directly
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        ImportV2EDocumentService.Get(LibraryEDocument.CreateService("E-Document Format"::Mock, "Service Integration"::"No Integration", "E-Document Import Process"::"Version 2.0"));
+        LibraryEDocument.CreateInboundEDocument(EDocument, ImportV2EDocumentService);
+        EDocumentLog.SetBlob('Invoice.pdf', FileFormat, TempBlob);
+        EDocumentLog.SetFields(EDocument, ImportV2EDocumentService);
+        EDocLogRecord := EDocumentLog.InsertLog(Enum::"E-Document Service Status"::Imported, Enum::"Import E-Doc. Proc. Status"::Unprocessed);
+        EDocument."Unstructured Data Entry No." := EDocLogRecord."E-Doc. Data Storage Entry No.";
+        EDocument."File Name" := 'Invoice.pdf';
+        EDocument.Modify();
+        EDocumentProcessing.ModifyEDocumentProcessingStatus(EDocument, "Import E-Doc. Proc. Status"::Unprocessed);
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+    end;
+
+    local procedure RunStructureReceivedDataStep(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParameters: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParameters);
     end;
 
     [Test]

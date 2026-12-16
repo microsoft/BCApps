@@ -211,6 +211,8 @@ codeunit 6140 "E-Doc. Import"
         OutStr: OutStream;
         EDocumentServiceStatus: Enum "E-Document Service Status";
     begin
+        ClearImplementationsChosenForSourceDocument(EDocument);
+
         EDocument.Direction := EDocument.Direction::Incoming;
         EDocument."Document Type" := Enum::"E-Document Type"::None;
         EDocument.Service := EDocumentService.Code;
@@ -220,8 +222,6 @@ codeunit 6140 "E-Doc. Import"
         CopyStream(OutStr, InStr);
 
         EDocument."File Name" := CopyStr(FileName, 1, 256);
-        EDocument."Structure Data Impl." := "Structure Received E-Doc."::Unspecified;
-        EDocument."Read into Draft Impl." := "E-Doc. Read into Draft"::Unspecified;
 
         if EDocument."Entry No" = 0 then begin
             EDocument.Insert(true);
@@ -236,6 +236,50 @@ codeunit 6140 "E-Doc. Import"
         EDocLog := EDocumentLog.InsertLog(EDocumentServiceStatus);
         EDocument."Unstructured Data Entry No." := EDocLog."E-Doc. Data Storage Entry No.";
         EDocument.Modify();
+    end;
+
+    /// <summary>
+    /// Clears the implementations that were chosen automatically for the current source document, so that they are chosen again for the document that replaces it.
+    /// Implementations that were set explicitly are kept.
+    /// </summary>
+    local procedure ClearImplementationsChosenForSourceDocument(var EDocument: Record "E-Document")
+    var
+        IStructureReceivedEDocument: Interface IStructureReceivedEDocument;
+        IStructuredDataType: Interface IStructuredDataType;
+    begin
+        if not IsStructureDataImplChosenForSourceDocument(EDocument) then
+            exit;
+
+        // The structure implementation can also decide how the document is read into a draft
+        IStructureReceivedEDocument := EDocument."Structure Data Impl.";
+        if IStructureReceivedEDocument is IStructuredDataType then begin
+            IStructuredDataType := IStructureReceivedEDocument as IStructuredDataType;
+            if EDocument."Read into Draft Impl." = IStructuredDataType.GetReadIntoDraftImpl() then
+                EDocument."Read into Draft Impl." := "E-Doc. Read into Draft"::Unspecified;
+        end;
+
+        EDocument."Structure Data Impl." := "Structure Received E-Doc."::Unspecified;
+    end;
+
+    local procedure IsStructureDataImplChosenForSourceDocument(EDocument: Record "E-Document"): Boolean
+    var
+        EDocumentDataStorage: Record "E-Doc. Data Storage";
+        IFileFormat: Interface IEDocFileFormat;
+        PreferredStructureDataImpl: Enum "Structure Received E-Doc.";
+    begin
+        if EDocument."Structure Data Impl." = "Structure Received E-Doc."::Unspecified then
+            exit(false);
+        if not EDocumentDataStorage.Get(EDocument."Unstructured Data Entry No.") then
+            exit(false);
+
+        // Earlier versions stored uploaded files without their file format
+        if EDocumentDataStorage."File Format" = EDocumentDataStorage."File Format"::Unspecified then
+            EDocumentDataStorage."File Format" := GetFileFormatFromFileName(EDocument."File Name");
+        IFileFormat := EDocumentDataStorage."File Format";
+        PreferredStructureDataImpl := IFileFormat.PreferredStructureDataImplementation();
+        if EDocument."Structure Data Impl." = PreferredStructureDataImpl then
+            exit(true);
+        exit(EDocument."Structure Data Impl." = GetStructureDataImplementation(EDocument, EDocumentDataStorage, PreferredStructureDataImpl));
     end;
 
     internal procedure GetFileFormatFromFileName(FileName: Text): Enum "E-Doc. File Format"
@@ -967,7 +1011,8 @@ codeunit 6140 "E-Doc. Import"
     end;
 
     /// <summary>
-    /// Raised when Import Process Version 2.0 structures a received file for which no structure implementation was set.
+    /// Raised when Import Process Version 2.0 structures a received file for which no structure implementation was set,
+    /// and when the source document is replaced, to find out whether its structure implementation was chosen by a subscriber.
     /// Subscribers can inspect the received file and choose the implementation, for example to read an invoice embedded in a PDF.
     /// </summary>
     /// <param name="EDocument">The e-document being structured.</param>

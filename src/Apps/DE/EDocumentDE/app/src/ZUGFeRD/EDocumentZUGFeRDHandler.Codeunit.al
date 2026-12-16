@@ -410,10 +410,26 @@ codeunit 11041 "E-Document ZUGFeRD Handler" implements IStructuredFormatReader, 
 
         Line.Quantity := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity'));
         Line."Unit of Measure" := CopyStr(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity/@unitCode'), 1, MaxStrLen(Line."Unit of Measure"));
-        Line."Unit Price" := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:ChargeAmount'));
+        Line."Unit Price" := GetNetUnitPrice(LineXml, XmlNamespaces);
         Line."Sub Total" := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount'));
         Line."VAT Rate" := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:RateApplicablePercent'));
         EDocumentXMLHelper.SetCurrencyIfForeign(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount/@currencyID'), Line."Currency Code");
+    end;
+
+    local procedure GetNetUnitPrice(LineXml: XmlDocument; XmlNamespaces: XmlNamespaceManager): Decimal
+    var
+        NetPricePath: Text;
+        BasisQuantity: Decimal;
+    begin
+        NetPricePath := LinePathTok + '/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice';
+
+        // BT-149 is the number of units that the net price applies to, one if it is not stated
+        BasisQuantity := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, NetPricePath + '/ram:BasisQuantity'));
+        if BasisQuantity = 0 then
+            BasisQuantity := 1;
+
+        // Not rounded, because the line amount is calculated from this price
+        exit(ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, NetPricePath + '/ram:ChargeAmount')) / BasisQuantity);
     end;
 
     #endregion Lines

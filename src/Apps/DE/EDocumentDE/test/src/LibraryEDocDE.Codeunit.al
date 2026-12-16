@@ -48,7 +48,7 @@ codeunit 13925 "Library - E-Doc DE"
         EmbeddedZUGFeRDXml: Text;
         AddedPdfAttachmentName: Text;
         AddedPdfAttachmentContent: Text;
-        PdfPassword: Text;
+        PdfPassword: SecretText;
         RAMNamespaceTxt: Label 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100', Locked = true;
         CACNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2', Locked = true;
         CBCNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2', Locked = true;
@@ -136,7 +136,7 @@ codeunit 13925 "Library - E-Doc DE"
     /// Bind this codeunit with BindSubscription before printing and unbind afterwards.
     /// </summary>
     /// <param name="NewPdfPassword">The password needed to open the PDF.</param>
-    procedure SetPdfPassword(NewPdfPassword: Text)
+    procedure SetPdfPassword(NewPdfPassword: SecretText)
     begin
         PdfPassword := NewPdfPassword;
     end;
@@ -148,7 +148,7 @@ codeunit 13925 "Library - E-Doc DE"
         TempBlob: Codeunit "Temp Blob";
         AttachmentOutStream: OutStream;
     begin
-        if (AddedPdfAttachmentName = '') and (PdfPassword = '') then
+        if (AddedPdfAttachmentName = '') and PdfPassword.IsEmpty() then
             exit;
 
         PDFDocument.Initialize();
@@ -157,7 +157,7 @@ codeunit 13925 "Library - E-Doc DE"
             AttachmentOutStream.WriteText(AddedPdfAttachmentContent);
             PDFDocument.AddAttachment(AddedPdfAttachmentName, Enum::"PDF Attach. Data Relationship"::Supplement, 'text/xml', TempBlob.CreateInStream(), AddedPdfAttachmentName, false);
         end;
-        if PdfPassword <> '' then
+        if not PdfPassword.IsEmpty() then
             PDFDocument.ProtectDocument(PdfPassword, PdfPassword);
         RenderingPayload := PDFDocument.ToJson(RenderingPayload);
     end;
