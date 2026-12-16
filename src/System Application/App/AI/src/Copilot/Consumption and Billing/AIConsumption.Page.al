@@ -128,14 +128,6 @@ page 7776 "AI Consumption"
                     Caption = 'Agent task ID';
                     ToolTip = 'Specifies the ID of the agent task that consumed the credits.';
                     BlankZero = true;
-
-                    trigger OnDrillDown()
-                    begin
-                        if Rec."Agent Task Id" = 0 then
-                            exit;
-
-                        OnDrillDownAgentTask(Rec."Agent Task Id");
-                    end;
                 }
                 field(SessionId; Rec."Session Id")
                 {
@@ -239,20 +231,6 @@ page 7776 "AI Consumption"
                 end;
             }
         }
-        area(Navigation)
-        {
-            action(AgentConsumption)
-            {
-                Caption = 'Agent consumption';
-                ToolTip = 'View the AI consumption of the agents you have access to in the current company, per agent and agent task.';
-                Image = Log;
-
-                trigger OnAction()
-                begin
-                    OnOpenAgentConsumption();
-                end;
-            }
-        }
         area(Promoted)
         {
             group(Category_Process)
@@ -264,9 +242,6 @@ page 7776 "AI Consumption"
                 {
                 }
                 actionref(CurrentMonth_Promoted; CurrentMonth)
-                {
-                }
-                actionref(AgentConsumption_Promoted; AgentConsumption)
                 {
                 }
             }
@@ -400,22 +375,6 @@ page 7776 "AI Consumption"
         NotActiveNotification.Message := NotActiveMsg;
         NotActiveNotification.Scope := NotificationScope::LocalScope;
         NotActiveNotification.Send();
-    end;
-
-    /// <summary>
-    /// Raised when the user drills down on an agent task. The Agent module opens the task.
-    /// </summary>
-    [InternalEvent(false)]
-    local procedure OnDrillDownAgentTask(AgentTaskId: BigInteger)
-    begin
-    end;
-
-    /// <summary>
-    /// Raised when the user opens the agent consumption overview. The Agent module opens the page.
-    /// </summary>
-    [InternalEvent(false)]
-    local procedure OnOpenAgentConsumption()
-    begin
     end;
 
     var

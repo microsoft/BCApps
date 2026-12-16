@@ -6,7 +6,6 @@
 namespace System.Agents;
 
 using System.Agents.Troubleshooting;
-using System.AI;
 
 /// <summary>
 /// Shows retained consumption summaries per agent or per agent task when the new AI consumption model is active for the tenant.
@@ -270,17 +269,6 @@ page 4302 "Agent AI Consumption"
                 end;
             }
         }
-        area(Navigation)
-        {
-            action(AllAIConsumption)
-            {
-                ApplicationArea = All;
-                Caption = 'Show all AI consumption';
-                ToolTip = 'View the AI consumption for the whole environment, including MCP and all agents. Requires permission to view AI consumption for the environment.';
-                Image = Log;
-                RunObject = page "AI Consumption";
-            }
-        }
         area(Promoted)
         {
             group(Category_Process)
@@ -292,9 +280,6 @@ page 4302 "Agent AI Consumption"
                 {
                 }
                 actionref(CurrentMonth_Promoted; CurrentMonth)
-                {
-                }
-                actionref(AllAIConsumption_Promoted; AllAIConsumption)
                 {
                 }
             }

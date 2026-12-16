@@ -6,7 +6,6 @@ namespace System.AI;
 
 using System.Agents;
 using System.Environment;
-using System.Environment.Consumption;
 using System.Privacy;
 
 /// <summary>
@@ -301,25 +300,10 @@ page 7775 "Copilot AI Capabilities"
                 end;
             }
         }
-        area(Navigation)
-        {
-            action(AIConsumption)
-            {
-                ApplicationArea = All;
-                Caption = 'AI consumption';
-                ToolTip = 'View the AI credits consumed in your environment by agents, MCP clients and other AI features.';
-                Image = Log;
-                Visible = AIConsumptionVisible;
-                RunObject = page "AI Consumption";
-            }
-        }
 
         area(Promoted)
         {
             actionref(PromotedServiceHealth; "Check service health")
-            {
-            }
-            actionref(PromotedAIConsumption; AIConsumption)
             {
             }
         }
@@ -355,7 +339,6 @@ page 7775 "Copilot AI Capabilities"
         CopilotCapabilityImpl.UpdateGuidedExperience(AllowDataMovement);
 
         HasEarlyPreview := HasEarlyPreviewCapabilities();
-        AIConsumptionVisible := IsAIConsumptionVisible();
 
         WithinEUDBArea := WithinEUDB;
         WithinAOAIServicesInRegionArea := WithinGeo and (not WithinEUDB);
@@ -413,17 +396,6 @@ page 7775 "Copilot AI Capabilities"
         exit(not CopilotSettings.IsEmpty());
     end;
 
-    local procedure IsAIConsumptionVisible(): Boolean
-    var
-        AIConsumptionSummary: Record "AI Consumption Summary";
-        CopilotQuota: Codeunit "Copilot Quota";
-    begin
-        if not AIConsumptionSummary.ReadPermission() then
-            exit(false);
-
-        exit(CopilotQuota.IsV2ConsumptionActive());
-    end;
-
     local procedure UpdateAllowDataMovement()
     var
         CopilotTelemetry: Codeunit "Copilot Telemetry";
@@ -473,7 +445,6 @@ page 7775 "Copilot AI Capabilities"
         AllowDataMovement: Boolean;
         AllowDataMovementEditable: Boolean;
         HasEarlyPreview: Boolean;
-        AIConsumptionVisible: Boolean;
         CopilotGovernDataLbl: Label 'How do I govern my Copilot data?';
         FAQForDataSecurityAndPrivacyLbl: Label 'FAQ for data security and privacy';
         DataProcessByAOAILbl: Label 'What data is processed by Azure OpenAI Service?';
