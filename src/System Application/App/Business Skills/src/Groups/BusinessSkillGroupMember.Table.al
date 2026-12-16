@@ -22,11 +22,11 @@ table 4163 "Business Skill Group Member"
 
     fields
     {
-        field(1; "Group Code"; Code[20])
+        field(3; "Group ID"; Integer)
         {
-            Caption = 'Group Code';
+            Caption = 'Group ID';
             ToolTip = 'Specifies the skill group.';
-            TableRelation = "Business Skill Group"."Code";
+            TableRelation = "Business Skill Group".ID;
         }
         field(2; "Skill ID"; BigInteger)
         {
@@ -37,7 +37,7 @@ table 4163 "Business Skill Group Member"
 
     keys
     {
-        key(PK; "Group Code", "Skill ID")
+        key(PK; "Group ID", "Skill ID")
         {
             Clustered = true;
         }

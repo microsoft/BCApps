@@ -146,6 +146,33 @@ codeunit 4160 "Business Skill"
     end;
 
     /// <summary>
+    /// Returns whether a user or an agent can use business skills. Extensions that limit skills per user handle OnIsUsingSkills;
+    /// otherwise, true is returned.
+    /// </summary>
+    /// <param name="UserSecurityId">The security ID of the user or the agent. Empty when the user or agent is not created yet.</param>
+    /// <returns>True if the user or the agent can use business skills, false otherwise.</returns>
+    procedure IsUsingSkills(UserSecurityId: Guid): Boolean
+    var
+        IsUsing: Boolean;
+        Handled: Boolean;
+    begin
+        IsUsing := true;
+        OnIsUsingSkills(UserSecurityId, IsUsing, Handled);
+        exit(IsUsing);
+    end;
+
+    /// <summary>
+    /// Raised to determine whether a user or an agent can use business skills. Set IsUsing and Handled.
+    /// </summary>
+    /// <param name="UserSecurityId">The security ID of the user or the agent.</param>
+    /// <param name="IsUsing">Whether the user or the agent can use business skills. True by default.</param>
+    /// <param name="Handled">Whether a subscriber determined the value.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnIsUsingSkills(UserSecurityId: Guid; var IsUsing: Boolean; var Handled: Boolean)
+    begin
+    end;
+
+    /// <summary>
     /// Updates manual content only if the expected identity and revision still match, without committing.
     /// Changed content automatically advances the version and appends history. Identical content does not write.
     /// </summary>

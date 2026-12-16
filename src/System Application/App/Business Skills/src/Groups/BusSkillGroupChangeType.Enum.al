@@ -28,7 +28,7 @@ enum 4163 "Bus. Skill Group Change Type"
         Caption = 'Update';
     }
     /// <summary>
-    /// A group is deleted together with its skill assignments. The skills themselves are not deleted.
+    /// A group is deleted together with its skill assignments and administrators. The skills themselves are not deleted.
     /// </summary>
     value(2; Delete)
     {
@@ -49,7 +49,8 @@ enum 4163 "Bus. Skill Group Change Type"
         Caption = 'Remove Skill';
     }
     /// <summary>
-    /// The code of a group changes. The skill assignments follow the new code.
+    /// The code of a group changes, possibly together with its name and description. The group keeps its ID, so the skill
+    /// assignments and administrators are kept.
     /// </summary>
     value(5; Rename)
     {

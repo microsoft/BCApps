@@ -18,6 +18,7 @@ page 4166 "Business Skill Group List"
     Caption = 'Business Skill Groups';
     SourceTable = "Bus. Skill Group List Buffer";
     SourceTableTemporary = true;
+    SourceTableView = sorting("Code");
     Editable = false;
     InsertAllowed = false;
     ModifyAllowed = false;
@@ -39,7 +40,7 @@ page 4166 "Business Skill Group List"
                 {
                     trigger OnDrillDown()
                     begin
-                        OpenGroup(Rec.Code);
+                        OpenGroup(Rec.ID);
                     end;
                 }
                 field(Publisher; Rec.Publisher)
@@ -50,7 +51,7 @@ page 4166 "Business Skill Group List"
                 {
                     trigger OnDrillDown()
                     begin
-                        OpenGroup(Rec.Code);
+                        OpenGroup(Rec.ID);
                     end;
                 }
                 field(Description; Rec.Description) { }
@@ -61,7 +62,7 @@ page 4166 "Business Skill Group List"
 
                     trigger OnDrillDown()
                     begin
-                        OpenGroup(Rec.Code);
+                        OpenGroup(Rec.ID);
                     end;
                 }
             }
@@ -87,7 +88,7 @@ page 4166 "Business Skill Group List"
 
                 trigger OnAction()
                 begin
-                    OpenGroup('');
+                    OpenGroup(0);
                 end;
             }
         }
@@ -112,7 +113,7 @@ page 4166 "Business Skill Group List"
 
                 trigger OnAction()
                 begin
-                    OpenGroup(Rec.Code);
+                    OpenGroup(Rec.ID);
                 end;
             }
             action(Activate)
@@ -153,7 +154,7 @@ page 4166 "Business Skill Group List"
                     Skill: Record "Business Skill";
                     Port: Codeunit "Business Skill Port";
                 begin
-                    GetSelectedGroupSkills(Skill, false, false);
+                    GetSelectedGroupSkills(Skill);
                     Port.ExportSkillsInteractive(Skill);
                 end;
             }
@@ -188,29 +189,29 @@ page 4166 "Business Skill Group List"
 
     trigger OnAfterGetCurrRecord()
     begin
-        HasGroup := Rec.Code <> '';
-        CanManage := HasGroup and SkillAccess.CanManageGroup(Rec.Code);
+        HasGroup := Rec.ID <> 0;
+        CanManage := HasGroup and SkillAccess.CanManageGroup(Rec.ID);
         CanActivate := Rec."No. of Active Skills" < Rec."No. of Skills";
         CanDeactivate := Rec."No. of Active Skills" > 0;
     end;
 
     trigger OnDeleteRecord(): Boolean
     begin
-        GroupImpl.DeleteGroup(Rec.Code, GroupImpl.GetModuleId());
+        GroupImpl.DeleteGroup(Rec.ID, GroupImpl.GetModuleId());
         exit(true);
     end;
 
-    /// <summary>Returns the code of the selected group, for example when the page is used as a lookup.</summary>
-    procedure GetSelectedGroupCode(): Code[20]
+    /// <summary>Returns the ID of the selected group, for example when the page is used as a lookup.</summary>
+    procedure GetSelectedGroupId(): Integer
     begin
-        exit(Rec.Code);
+        exit(Rec.ID);
     end;
 
-    local procedure OpenGroup(GroupCode: Code[20])
+    local procedure OpenGroup(GroupId: Integer)
     var
         GroupCard: Page "Business Skill Group Card";
     begin
-        GroupCard.SetGroup(GroupCode);
+        GroupCard.SetGroup(GroupId);
         GroupCard.Run();
     end;
 
@@ -225,21 +226,22 @@ page 4166 "Business Skill Group List"
         TempAllGroups.DeleteAll();
         if SkillGroup.FindSet() then
             repeat
-                if SkillAccess.CanReadGroup(SkillGroup.Code) and (not ManageableOnly or SkillAccess.CanManageGroup(SkillGroup.Code)) then begin
+                if SkillAccess.CanReadGroup(SkillGroup.ID) and (not ManageableOnly or SkillAccess.CanManageGroup(SkillGroup.ID)) then begin
                     TempAllGroups.Init();
+                    TempAllGroups.ID := SkillGroup.ID;
                     TempAllGroups.Code := SkillGroup.Code;
                     TempAllGroups.Publisher := CopyStr(SkillUI.GetGroupPublisher(SkillGroup), 1, MaxStrLen(TempAllGroups.Publisher));
                     TempAllGroups.Name := SkillGroup.Name;
                     TempAllGroups.Description := SkillGroup.Description;
                     TempAllGroups.Logo := SkillGroup.Logo;
-                    CountSkills(SkillGroup.Code, TempAllGroups."No. of Skills", TempAllGroups."No. of Active Skills");
+                    CountSkills(SkillGroup.ID, TempAllGroups."No. of Skills", TempAllGroups."No. of Active Skills");
                     TempAllGroups."Status Text" := CopyStr(GetStatusText(TempAllGroups."No. of Skills", TempAllGroups."No. of Active Skills"), 1, MaxStrLen(TempAllGroups."Status Text"));
                     TempAllGroups.Insert();
                 end;
             until SkillGroup.Next() = 0;
     end;
 
-    local procedure CountSkills(GroupCode: Code[20]; var NoOfGroupSkills: Integer; var NoOfActiveSkills: Integer)
+    local procedure CountSkills(GroupId: Integer; var NoOfGroupSkills: Integer; var NoOfActiveSkills: Integer)
     var
         Skill: Record "Business Skill";
         SkillIds: List of [BigInteger];
@@ -247,7 +249,7 @@ page 4166 "Business Skill Group List"
     begin
         NoOfGroupSkills := 0;
         NoOfActiveSkills := 0;
-        GroupImpl.GetSkills(GroupCode, SkillIds);
+        GroupImpl.GetSkills(GroupId, SkillIds);
         foreach SkillId in SkillIds do
             if Skill.Get(SkillId) and SkillAccess.CanReadSkill(SkillId) then begin
                 NoOfGroupSkills += 1;
@@ -255,6 +257,7 @@ page 4166 "Business Skill Group List"
                     NoOfActiveSkills += 1;
             end;
     end;
+
     local procedure GetStatusText(NoOfGroupSkills: Integer; NoOfActiveSkills: Integer): Text
     var
         CountText: Text;
@@ -277,15 +280,21 @@ page 4166 "Business Skill Group List"
 
     local procedure SetGroupSkillsActive(Active: Boolean)
     var
-        Skill: Record "Business Skill";
+        TempSelectedGroup: Record "Bus. Skill Group List Buffer" temporary;
         SkillUI: Codeunit "Business Skill UI";
+        GroupIds: List of [Integer];
     begin
-        GetSelectedGroupSkills(Skill, true, Active);
-        SkillUI.SetSkillsActive(Skill, Active, false, '');
+        TempSelectedGroup.Copy(Rec, true);
+        CurrPage.SetSelectionFilter(TempSelectedGroup);
+        if TempSelectedGroup.FindSet() then
+            repeat
+                GroupIds.Add(TempSelectedGroup.ID);
+            until TempSelectedGroup.Next() = 0;
+        SkillUI.SetGroupsActive(GroupIds, Active);
         CurrPage.Update(false);
     end;
 
-    local procedure GetSelectedGroupSkills(var Skill: Record "Business Skill"; CheckStateAccess: Boolean; Active: Boolean)
+    local procedure GetSelectedGroupSkills(var Skill: Record "Business Skill")
     var
         TempSelectedGroup: Record "Bus. Skill Group List Buffer" temporary;
         SkillIds: List of [BigInteger];
@@ -295,15 +304,11 @@ page 4166 "Business Skill Group List"
         CurrPage.SetSelectionFilter(TempSelectedGroup);
         if TempSelectedGroup.FindSet() then
             repeat
-                SkillAccess.VerifyReadGroup(TempSelectedGroup.Code);
-                GroupImpl.GetSkills(TempSelectedGroup.Code, SkillIds);
+                SkillAccess.VerifyReadGroup(TempSelectedGroup.ID);
+                GroupImpl.GetSkills(TempSelectedGroup.ID, SkillIds);
                 foreach SkillId in SkillIds do
-                    if Skill.Get(SkillId) and SkillAccess.CanReadSkill(SkillId) then begin
-                        if CheckStateAccess and ((Skill.Status = Skill.Status::Active) <> Active) then
-                            if not SkillAccess.CanChangeSkillState(SkillId, true, TempSelectedGroup.Code) then
-                                Error(StateChangeDeniedErr);
+                    if Skill.Get(SkillId) and SkillAccess.CanReadSkill(SkillId) then
                         Skill.Mark(true);
-                    end;
             until TempSelectedGroup.Next() = 0;
         Skill.MarkedOnly(true);
     end;
@@ -317,7 +322,6 @@ page 4166 "Business Skill Group List"
         CanManage: Boolean;
         CanActivate: Boolean;
         CanDeactivate: Boolean;
-        StateChangeDeniedErr: Label 'You do not have permission to change the status of a skill in the selected groups.';
         NoSkillsLbl: Label 'No skills';
         OneSkillLbl: Label '1 skill';
         SkillCountLbl: Label '%1 skills', Comment = '%1 = number of skills';

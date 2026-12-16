@@ -16,7 +16,8 @@ codeunit 4165 "Business Skill Test Impl."
     Permissions = tabledata "Business Skill" = rimd,
                   tabledata "Bus Skill Content Version" = rimd,
                   tabledata "Business Skill Group" = rimd,
-                  tabledata "Business Skill Group Member" = rimd;
+                  tabledata "Business Skill Group Member" = rimd,
+                  tabledata "Business Skill Group Admin" = rimd;
 
     /// <summary>
     /// Deletes all skill history and skills, regardless of status or owner. Use only in an isolated test environment.
@@ -27,11 +28,13 @@ codeunit 4165 "Business Skill Test Impl."
         BusinessSkill: Record "Business Skill";
         SkillGroupMember: Record "Business Skill Group Member";
         SkillGroup: Record "Business Skill Group";
+        SkillGroupAdmin: Record "Business Skill Group Admin";
     begin
         BusSkillContentVersion.DeleteAll(false);
         BusinessSkill.DeleteAll(false);
         SkillGroupMember.DeleteAll(false);
         SkillGroup.DeleteAll(false);
+        SkillGroupAdmin.DeleteAll(false);
     end;
 
     /// <summary>

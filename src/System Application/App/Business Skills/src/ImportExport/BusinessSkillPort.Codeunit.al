@@ -60,13 +60,28 @@ codeunit 4167 "Business Skill Port"
         GroupToken: JsonToken;
     begin
         foreach GroupToken in GetExportGroups(Skill) do
-            if not TempSkillGroup.Get(GetGroupText(GroupToken.AsObject(), 'code')) then
-                if SkillGroup.Get(GetGroupText(GroupToken.AsObject(), 'code')) then begin
+            if SkillGroup.Get(GetGroupId(GroupToken.AsObject())) then begin
+                TempSkillGroup.Reset();
+                TempSkillGroup.SetRange("Code", SkillGroup.Code);
+                if TempSkillGroup.IsEmpty() then begin
+                    TempSkillGroup.Init();
+                    TempSkillGroup.ID := SkillGroup.ID;
                     TempSkillGroup.Code := SkillGroup.Code;
                     TempSkillGroup.Name := SkillGroup.Name;
                     TempSkillGroup.Description := SkillGroup.Description;
                     TempSkillGroup.Insert();
                 end;
+                TempSkillGroup.Reset();
+            end;
+    end;
+
+    local procedure GetGroupId(Group: JsonObject): Integer
+    var
+        Token: JsonToken;
+    begin
+        if Group.Get('id', Token) and Token.IsValue() then
+            exit(Token.AsValue().AsInteger());
+        exit(0);
     end;
 
     local procedure RunExport(var TempSkill: Record "Business Skill" temporary; var TempSkillGroup: Record "Business Skill Group" temporary; var TempBlob: Codeunit "Temp Blob")
@@ -253,19 +268,24 @@ codeunit 4167 "Business Skill Port"
         SkillGroup: Record "Business Skill Group";
         BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
         SkillAccess: Codeunit "Business Skill Access";
+        GroupIds: List of [Integer];
         GroupCodes: List of [Code[20]];
-        GroupCode: Code[20];
         Group: JsonObject;
     begin
-        BusinessSkillGroupImpl.GetGroups(Skill.ID, GroupCodes);
-        foreach GroupCode in GroupCodes do
-            if SkillAccess.CanReadGroup(GroupCode) and SkillGroup.Get(GroupCode) then begin
-                Clear(Group);
-                Group.Add('code', SkillGroup.Code);
-                Group.Add('name', SkillGroup.Name);
-                Group.Add('description', SkillGroup.Description);
-                Groups.Add(Group);
-            end;
+        BusinessSkillGroupImpl.GetGroups(Skill.ID, GroupIds);
+        SkillGroup.SetCurrentKey("Code", "Owning App ID");
+        if SkillGroup.FindSet() then
+            repeat
+                if GroupIds.Contains(SkillGroup.ID) and not GroupCodes.Contains(SkillGroup.Code) and SkillAccess.CanReadGroup(SkillGroup.ID) then begin
+                    GroupCodes.Add(SkillGroup.Code);
+                    Clear(Group);
+                    Group.Add('id', SkillGroup.ID);
+                    Group.Add('code', SkillGroup.Code);
+                    Group.Add('name', SkillGroup.Name);
+                    Group.Add('description', SkillGroup.Description);
+                    Groups.Add(Group);
+                end;
+            until SkillGroup.Next() = 0;
     end;
 
     local procedure AddManifest(var DataCompression: Codeunit "Data Compression"; Group: JsonObject; GroupFolder: Text)
@@ -293,7 +313,7 @@ codeunit 4167 "Business Skill Port"
         if Metadata.Get('businesscentral', Token) and Token.IsObject() then
             BusinessCentral := Token.AsObject();
         SetJsonText(BusinessCentral, 'groupCode', GetGroupText(Group, 'code'));
-        if AddGroupLogo(DataCompression, CopyStr(GetGroupText(Group, 'code'), 1, 20), GroupFolder, LogoFileName) then
+        if AddGroupLogo(DataCompression, GetGroupId(Group), GroupFolder, LogoFileName) then
             SetJsonText(BusinessCentral, 'logo', LogoFileName)
         else
             if BusinessCentral.Contains('logo') then
@@ -310,14 +330,14 @@ codeunit 4167 "Business Skill Port"
     /// <summary>
     /// Adds the logo of a group to its folder as logo.&lt;extension&gt; and returns the file name, relative to the group folder.
     /// </summary>
-    local procedure AddGroupLogo(var DataCompression: Codeunit "Data Compression"; GroupCode: Code[20]; GroupFolder: Text; var LogoFileName: Text): Boolean
+    local procedure AddGroupLogo(var DataCompression: Codeunit "Data Compression"; GroupId: Integer; GroupFolder: Text; var LogoFileName: Text): Boolean
     var
         LogoImpl: Codeunit "Business Skill Logo Impl.";
         TempBlob: Codeunit "Temp Blob";
         InStr: InStream;
         FileExtension: Text;
     begin
-        if not LogoImpl.ExportGroupLogo(GroupCode, TempBlob, FileExtension) then
+        if not LogoImpl.ExportGroupLogo(GroupId, TempBlob, FileExtension) then
             exit(false);
         LogoFileName := LogoFileNameTok + FileExtension;
         TempBlob.CreateInStream(InStr);
@@ -476,12 +496,13 @@ codeunit 4167 "Business Skill Port"
         GroupImpl: Codeunit "Business Skill Group Impl.";
         LogoImpl: Codeunit "Business Skill Logo Impl.";
         GroupCode: Code[20];
+        GroupId: Integer;
     begin
         GroupCode := GroupImpl.ToGroupCode(SourceGroup.Code);
         if (GroupCode = '') or GroupImpl.IsReservedCode(GroupCode) then
             exit;
-        GroupImpl.EnsureGroup(GroupCode, SourceGroup.Name, SourceGroup.Description, GroupImpl.GetModuleId());
-        LogoImpl.ImportGroupLogo(GroupCode, LogoBase64, GroupImpl.GetModuleId());
+        GroupId := GroupImpl.EnsureGroup(GroupCode, SourceGroup.Name, SourceGroup.Description, GroupImpl.GetModuleId());
+        LogoImpl.ImportGroupLogo(GroupId, LogoBase64, GroupImpl.GetModuleId());
         if ImportedGroupCodes.ContainsKey(UpperCase(SourceGroup.Code)) then
             ImportedGroupCodes.Set(UpperCase(SourceGroup.Code), GroupCode)
         else
@@ -506,6 +527,7 @@ codeunit 4167 "Business Skill Port"
         Group: JsonObject;
         SourceCode: Text;
         GroupCode: Code[20];
+        GroupId: Integer;
         SkillId: BigInteger;
     begin
         ValidateSkillReference(SourceSkill.ID);
@@ -518,9 +540,9 @@ codeunit 4167 "Business Skill Port"
                 if not ImportedGroupCodes.Get(UpperCase(SourceCode.Trim()), GroupCode) then
                     GroupCode := GroupImpl.ToGroupCode(SourceCode.Trim());
                 if (GroupCode <> '') and not GroupImpl.IsReservedCode(GroupCode) then begin
-                    GroupImpl.EnsureGroup(GroupCode, GroupCode, '', GroupImpl.GetModuleId());
-                    GroupImpl.AddSkill(GroupCode, SkillId, GroupImpl.GetModuleId());
-                    SkillGroup.Get(GroupCode);
+                    GroupId := GroupImpl.EnsureGroup(GroupCode, GroupCode, '', GroupImpl.GetModuleId());
+                    GroupImpl.AddSkill(GroupId, SkillId, GroupImpl.GetModuleId());
+                    SkillGroup.Get(GroupId);
                     Clear(Group);
                     Group.Add('code', SkillGroup.Code);
                     Group.Add('name', SkillGroup.Name);

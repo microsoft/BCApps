@@ -18,20 +18,20 @@ enum 4164 "Business Skill Export Format"
     /// </summary>
     value(0; "Standard Folders")
     {
-        Caption = 'Standard folders (<name>/SKILL.md)';
+        Caption = 'Standard folders';
     }
     /// <summary>
     /// A zip file in the plugin layout with a Markdown file per skill.
     /// </summary>
     value(1; "Flat Files")
     {
-        Caption = 'Flat files (<name>.md)';
+        Caption = 'Flat files';
     }
     /// <summary>
     /// One XML file with the skills, their groups and the logos of both.
     /// </summary>
     value(2; Xml)
     {
-        Caption = 'XML (skills with groups and logos)';
+        Caption = 'XML';
     }
 }

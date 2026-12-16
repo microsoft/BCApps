@@ -35,7 +35,7 @@ page 4167 "Business Skill List Part"
 
                     trigger OnDrillDown()
                     begin
-                        SkillUI.OpenSkill(Rec.ID, HasGroupContext, GroupCode);
+                        SkillUI.OpenSkill(Rec.ID, HasGroupContext, GroupId);
                     end;
                 }
                 field(Description; Rec.Description)
@@ -75,7 +75,7 @@ page 4167 "Business Skill List Part"
                 var
                     SkillCard: Page "Business Skill Card";
                 begin
-                    SkillCard.SetNewSkillGroup(GroupCode);
+                    SkillCard.SetNewSkillGroup(GroupId);
                     SkillCard.Run();
                 end;
             }
@@ -89,7 +89,7 @@ page 4167 "Business Skill List Part"
 
                 trigger OnAction()
                 begin
-                    SkillUI.OpenSkill(Rec.ID, HasGroupContext, GroupCode);
+                    SkillUI.OpenSkill(Rec.ID, HasGroupContext, GroupId);
                 end;
             }
             action(Activate)
@@ -127,7 +127,7 @@ page 4167 "Business Skill List Part"
 
                 trigger OnAction()
                 begin
-                    SkillUI.CopyAndOpenSkill(Rec.ID, HasGroupContext, GroupCode);
+                    SkillUI.CopyAndOpenSkill(Rec.ID, HasGroupContext, GroupId);
                 end;
             }
             action(AddExistingSkill)
@@ -150,7 +150,7 @@ page 4167 "Business Skill List Part"
                     if SelectedSkill.FindSet() then
                         repeat
                             SkillAccess.VerifyReadSkill(SelectedSkill.ID);
-                            GroupImpl.AddSkill(GroupCode, SelectedSkill.ID, GroupImpl.GetModuleId());
+                            GroupImpl.AddSkill(GroupId, SelectedSkill.ID, GroupImpl.GetModuleId());
                         until SelectedSkill.Next() = 0;
                     CurrPage.Update(false);
                 end;
@@ -170,7 +170,7 @@ page 4167 "Business Skill List Part"
                     GetSelectedSkills(SelectedSkill);
                     if SelectedSkill.FindSet() then
                         repeat
-                            GroupImpl.RemoveSkill(GroupCode, SelectedSkill.ID, GroupImpl.GetModuleId());
+                            GroupImpl.RemoveSkill(GroupId, SelectedSkill.ID, GroupImpl.GetModuleId());
                         until SelectedSkill.Next() = 0;
                     CurrPage.Update(false);
                 end;
@@ -265,14 +265,14 @@ page 4167 "Business Skill List Part"
         UpdateActionState();
     end;
 
-    /// <summary>Limits the part to the given group. Blank means virtual General.</summary>
-    procedure SetGroup(NewGroupCode: Code[20])
+    /// <summary>Limits the part to the given group. The ID 0 means virtual General.</summary>
+    procedure SetGroup(NewGroupId: Integer)
     begin
-        if HasGroupContext and (GroupCode = NewGroupCode) then
+        if HasGroupContext and (GroupId = NewGroupId) then
             exit;
         HasGroupContext := true;
-        GroupCode := NewGroupCode;
-        NamedGroup := GroupCode <> '';
+        GroupId := NewGroupId;
+        NamedGroup := GroupId <> 0;
         LoadSkills();
         UpdateActionState();
         CurrPage.Update(false);
@@ -294,7 +294,7 @@ page 4167 "Business Skill List Part"
 
     local procedure LoadSkills()
     begin
-        SkillUI.MarkReadableSkills(Rec, HasGroupContext, GroupCode);
+        SkillUI.MarkReadableSkills(Rec, HasGroupContext, GroupId);
     end;
 
     local procedure UpdateActionState()
@@ -304,9 +304,9 @@ page 4167 "Business Skill List Part"
         HasSkill := (Rec.ID <> 0) and Rec.Mark();
         CanManage := AgentUtilities.CanCurrentUserManageBusinessSkills();
         if HasGroupContext then
-            CanManage := CanManage and SkillAccess.CanManageGroup(GroupCode);
+            CanManage := CanManage and SkillAccess.CanManageGroup(GroupId);
         CanEdit := HasSkill and SkillAccess.CanEditSkill(Rec.ID);
-        CanChangeState := HasSkill and SkillAccess.CanChangeSkillState(Rec.ID, HasGroupContext, GroupCode);
+        CanChangeState := HasSkill and SkillAccess.CanChangeSkillState(Rec.ID, HasGroupContext, GroupId);
         CanActivate := HasSkill and (Rec.Status = Rec.Status::Inactive);
         CanDeactivate := HasSkill and (Rec.Status = Rec.Status::Active);
     end;
@@ -316,7 +316,7 @@ page 4167 "Business Skill List Part"
         SelectedSkill: Record "Business Skill";
     begin
         GetSelectedSkills(SelectedSkill);
-        SkillUI.SetSkillsActive(SelectedSkill, Active, HasGroupContext, GroupCode);
+        SkillUI.SetSkillsActive(SelectedSkill, Active, HasGroupContext, GroupId);
         CurrPage.Update(false);
     end;
 
@@ -326,7 +326,7 @@ page 4167 "Business Skill List Part"
         SkillUI: Codeunit "Business Skill UI";
         HasGroupContext: Boolean;
         NamedGroup: Boolean;
-        GroupCode: Code[20];
+        GroupId: Integer;
         GroupNames: Text;
         HasSkill: Boolean;
         CanManage: Boolean;

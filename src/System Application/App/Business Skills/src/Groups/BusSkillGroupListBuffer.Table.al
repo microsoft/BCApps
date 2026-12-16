@@ -6,7 +6,7 @@
 namespace System.AI.BusinessSkills;
 
 /// <summary>
-/// Holds the readable skill groups shown on the Business Skill Group List page, including the values shown on the tile.
+/// Holds the readable skill groups shown on the Business Skill Group List and Business Skill Group Selection pages, including the values shown on the tile.
 /// </summary>
 table 4165 "Bus. Skill Group List Buffer"
 {
@@ -18,6 +18,11 @@ table 4165 "Bus. Skill Group List Buffer"
 
     fields
     {
+        field(9; ID; Integer)
+        {
+            Caption = 'ID';
+            ToolTip = 'Specifies the ID of the skill group.';
+        }
         field(1; "Code"; Code[20])
         {
             Caption = 'Code';
@@ -58,13 +63,21 @@ table 4165 "Bus. Skill Group List Buffer"
             Caption = 'No. of Active Skills';
             ToolTip = 'Specifies the number of readable active skills in the group.';
         }
+        field(10; Selected; Boolean)
+        {
+            Caption = 'Selected';
+            ToolTip = 'Specifies whether the skill belongs to the group.';
+        }
     }
 
     keys
     {
-        key(PK; "Code")
+        key(PK; ID)
         {
             Clustered = true;
+        }
+        key(GroupCode; "Code")
+        {
         }
     }
 

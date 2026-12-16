@@ -91,6 +91,7 @@ codeunit 4169 "Business Skill Import Runner"
         GroupToken: JsonToken;
         Group: JsonObject;
         GroupCode: Code[20];
+        GroupId: Integer;
         ModuleId: Guid;
     begin
         ModuleId := BusinessSkillGroupImpl.GetModuleId();
@@ -98,9 +99,9 @@ codeunit 4169 "Business Skill Import Runner"
             Group := GroupToken.AsObject().Clone().AsObject();
             GroupCode := BusinessSkillGroupImpl.ToGroupCode(GetText(Group, 'code'));
             if (GroupCode <> '') and not BusinessSkillGroupImpl.IsReservedCode(GroupCode) then begin
-                BusinessSkillGroupImpl.EnsureGroup(GroupCode, CopyStr(GetText(Group, 'name'), 1, 100), CopyStr(GetText(Group, 'description'), 1, 2048), ModuleId);
-                LogoImpl.ImportGroupLogo(GroupCode, GetText(Group, 'logo'), ModuleId);
-                BusinessSkillGroupImpl.AddSkill(GroupCode, ImportedSkillId, ModuleId);
+                GroupId := BusinessSkillGroupImpl.EnsureGroup(GroupCode, CopyStr(GetText(Group, 'name'), 1, 100), CopyStr(GetText(Group, 'description'), 1, 2048), ModuleId);
+                LogoImpl.ImportGroupLogo(GroupId, GetText(Group, 'logo'), ModuleId);
+                BusinessSkillGroupImpl.AddSkill(GroupId, ImportedSkillId, ModuleId);
                 Group.Replace('code', GroupCode);
                 if Group.Contains('logo') then
                     Group.Remove('logo');

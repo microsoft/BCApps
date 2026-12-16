@@ -51,7 +51,7 @@ page 4160 "Business Skills"
 
                     trigger OnDrillDown()
                     begin
-                        SkillUI.OpenSkill(Rec.ID, false, '');
+                        SkillUI.OpenSkill(Rec.ID, false, 0);
                     end;
                 }
                 field(Description; Rec.Description)
@@ -101,7 +101,7 @@ page 4160 "Business Skills"
 
                 trigger OnAction()
                 begin
-                    SkillUI.OpenSkill(Rec.ID, false, '');
+                    SkillUI.OpenSkill(Rec.ID, false, 0);
                 end;
             }
             action(NewSkill)
@@ -146,23 +146,7 @@ page 4160 "Business Skills"
 
                 trigger OnAction()
                 begin
-                    SkillUI.CopyAndOpenSkill(Rec.ID, false, '');
-                    CurrPage.Update(false);
-                end;
-            }
-            action(AddToGroup)
-            {
-                Caption = 'Add to Group';
-                ToolTip = 'Add the selected skills to a group.';
-                Image = Add;
-                Enabled = HasSkill and CanManage;
-
-                trigger OnAction()
-                var
-                    SelectedSkill: Record "Business Skill";
-                begin
-                    GetSelectedSkills(SelectedSkill);
-                    SkillUI.AddSkillsToGroup(SelectedSkill);
+                    SkillUI.CopyAndOpenSkill(Rec.ID, false, 0);
                     CurrPage.Update(false);
                 end;
             }
@@ -221,7 +205,6 @@ page 4160 "Business Skills"
                 actionref(ImportRef; Import) { }
             }
             actionref(CopyRef; CopyToEdit) { }
-            actionref(AddToGroupRef; AddToGroup) { }
         }
     }
 
@@ -230,13 +213,13 @@ page 4160 "Business Skills"
         AgentUtilities: Codeunit "Agent Utilities";
     begin
         CanManage := AgentUtilities.CanCurrentUserManageBusinessSkills();
-        SkillUI.LoadSkillBuffer(Rec, false, '');
+        SkillUI.LoadSkillBuffer(Rec, false, 0);
     end;
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
         // Reload on every find, so skills created, imported or copied while the page is open are shown.
-        SkillUI.LoadSkillBuffer(Rec, false, '');
+        SkillUI.LoadSkillBuffer(Rec, false, 0);
         exit(Rec.Find(Which));
     end;
 
@@ -267,7 +250,7 @@ page 4160 "Business Skills"
         SelectedSkill: Record "Business Skill";
     begin
         GetSelectedSkills(SelectedSkill);
-        SkillUI.SetSkillsActive(SelectedSkill, Active, false, '');
+        SkillUI.SetSkillsActive(SelectedSkill, Active, false, 0);
         CurrPage.Update(false);
     end;
 

@@ -104,13 +104,26 @@ codeunit 4162 "Business Skill Builder Impl."
             GroupCodes.Add(GroupCode);
     end;
 
+    procedure AddToGroupId(GroupId: Integer)
+    begin
+        VerifyReady();
+        if not GroupIds.Contains(GroupId) then
+            GroupIds.Add(GroupId);
+    end;
+
+    /// <summary>
+    /// Adds the skill to the groups. Group codes are resolved as seen by the calling app, see "Business Skill Group Impl.".ResolveGroupId.
+    /// </summary>
     local procedure ApplyGroups(SkillId: BigInteger)
     var
         BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
         GroupCode: Code[20];
+        GroupId: Integer;
     begin
         foreach GroupCode in GroupCodes do
-            BusinessSkillGroupImpl.AddSkill(GroupCode, SkillId, CallingAppId);
+            BusinessSkillGroupImpl.AddSkill(BusinessSkillGroupImpl.GetGroupIdByCode(GroupCode, CallingAppId), SkillId, CallingAppId);
+        foreach GroupId in GroupIds do
+            BusinessSkillGroupImpl.AddSkill(GroupId, SkillId, CallingAppId);
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
@@ -256,6 +269,7 @@ codeunit 4162 "Business Skill Builder Impl."
         BusinessSkillContentHistory: Codeunit "Business Skill Content History";
         CallingAppId: Guid;
         GroupCodes: List of [Code[20]];
+        GroupIds: List of [Integer];
         CreateChangeType: Enum "Business Skill Change Type";
         Initialized: Boolean;
         Created: Boolean;

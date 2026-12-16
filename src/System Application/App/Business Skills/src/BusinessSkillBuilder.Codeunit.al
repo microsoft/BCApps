@@ -105,10 +105,17 @@ codeunit 4161 "Business Skill Builder"
     /// Adds the skill to an existing skill group when it is created or updated. Can be called several times for several groups.
     /// Existing assignments to other groups are kept.
     /// </summary>
-    /// <param name="GroupCode">The code of an existing group, see codeunit "Business Skill Group".</param>
+    /// <param name="GroupCode">The code of an existing group, see codeunit "Business Skill Group". The code is resolved as seen by the
+    /// calling app: its own group, then the group without an owning app, then the only group with the code.</param>
     procedure AddToGroup(GroupCode: Code[20]): Codeunit "Business Skill Builder"
     begin
         BuilderImpl.AddToGroup(GroupCode);
+        exit(this);
+    end;
+
+    internal procedure AddToGroupId(GroupId: Integer): Codeunit "Business Skill Builder"
+    begin
+        BuilderImpl.AddToGroupId(GroupId);
         exit(this);
     end;
 

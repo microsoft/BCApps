@@ -207,16 +207,16 @@ codeunit 4163 "Business Skill Impl."
         Builder: Codeunit "Business Skill Builder";
         SkillContent: SecretText;
         CopyId: BigInteger;
-        GroupCodes: List of [Code[20]];
-        GroupCode: Code[20];
+        GroupIds: List of [Integer];
+        GroupId: Integer;
     begin
         SourceSkill.Get(SkillId);
         RaiseOnBeforeChangeSkill(SourceSkill, "Business Skill Change Type"::Copy);
         SkillContent := BusinessSkillContentHistory.GetLatestContent(SourceSkill);
         Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetDescription(SourceSkill.Description);
-        BusinessSkillGroupImpl.GetGroups(SkillId, GroupCodes);
-        foreach GroupCode in GroupCodes do
-            Builder.AddToGroup(GroupCode);
+        BusinessSkillGroupImpl.GetGroups(SkillId, GroupIds);
+        foreach GroupId in GroupIds do
+            Builder.AddToGroupId(GroupId);
         CopyId := Builder.Create();
         exit(CopyId);
     end;

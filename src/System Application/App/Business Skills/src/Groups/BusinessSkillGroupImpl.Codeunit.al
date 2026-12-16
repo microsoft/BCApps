@@ -13,124 +13,163 @@ codeunit 4171 "Business Skill Group Impl."
     InherentEntitlements = X;
     InherentPermissions = X;
 
+    /// <summary>
+    /// Creates a group and returns its ID. Groups created by the module itself have no owning app; groups created by an app are
+    /// owned by that app. The code must be unique among the groups with the same owning app.
+    /// </summary>
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure CreateGroup(GroupCode: Code[20]; Name: Text[100]; Description: Text[2048]; CallerAppId: Guid)
+    procedure CreateGroup(GroupCode: Code[20]; Name: Text[100]; Description: Text[2048]; CallerAppId: Guid): Integer
     var
         SkillGroup: Record "Business Skill Group";
     begin
-        if GroupCode = '' then
-            Error(GroupCodeRequiredErr);
-        VerifyNotReserved(GroupCode);
-        VerifyValidCode(GroupCode);
-        if SkillGroup.Get(GroupCode) then
-            Error(GroupExistsErr, GroupCode);
-        if IsModule(CallerAppId) then
-            VerifyCanManage()
-        else
+        VerifyCode(GroupCode);
+        if not IsModule(CallerAppId) then
             SkillGroup."Owning App ID" := CallerAppId;
+        VerifyUniqueCode(GroupCode, SkillGroup."Owning App ID", 0);
+        if IsModule(CallerAppId) then
+            VerifyCanManage();
         SkillGroup.Code := GroupCode;
         SkillGroup.Name := Name;
         SkillGroup.Description := Description;
         BusinessSkillGroup.OnBeforeChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Create, CallerAppId);
         SkillGroup.Insert(true);
         BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Create, CallerAppId);
-    end;
-
-    [CommitBehavior(CommitBehavior::Ignore)]
-    procedure UpdateGroup(GroupCode: Code[20]; Name: Text[100]; Description: Text[2048]; CallerAppId: Guid)
-    var
-        SkillGroup: Record "Business Skill Group";
-    begin
-        GetGroup(GroupCode, SkillGroup);
-        if (SkillGroup.Name = Name) and (SkillGroup.Description = Description) then
-            exit;
-        VerifyCanChangeGroup(SkillGroup, CallerAppId);
-        SkillGroup.Name := Name;
-        SkillGroup.Description := Description;
-        BusinessSkillGroup.OnBeforeChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Update, CallerAppId);
-        SkillGroup.Modify(true);
-        BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Update, CallerAppId);
+        exit(SkillGroup.ID);
     end;
 
     /// <summary>
-    /// Changes the code of a group. The skill assignments follow the new code through the table relation of the member table.
+    /// Changes the code, name and description of a group. A changed code is reported as Rename, otherwise the change is reported as
+    /// Update. Does nothing when nothing changes. The skill assignments and administrators are keyed by the ID and are kept.
     /// </summary>
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure RenameGroup(GroupCode: Code[20]; NewGroupCode: Code[20]; CallerAppId: Guid)
+    procedure UpdateGroup(GroupId: Integer; NewGroupCode: Code[20]; Name: Text[100]; Description: Text[2048]; CallerAppId: Guid)
     var
         SkillGroup: Record "Business Skill Group";
-        ExistingGroup: Record "Business Skill Group";
+        ChangeType: Enum "Bus. Skill Group Change Type";
     begin
-        if GroupCode = NewGroupCode then
+        GetGroup(GroupId, SkillGroup);
+        if (SkillGroup.Code = NewGroupCode) and (SkillGroup.Name = Name) and (SkillGroup.Description = Description) then
             exit;
-        if NewGroupCode = '' then
-            Error(GroupCodeRequiredErr);
-        GetGroup(GroupCode, SkillGroup);
-        VerifyNotReserved(NewGroupCode);
-        VerifyValidCode(NewGroupCode);
-        if ExistingGroup.Get(NewGroupCode) then
-            Error(GroupExistsErr, NewGroupCode);
+        ChangeType := ChangeType::Update;
+        if SkillGroup.Code <> NewGroupCode then begin
+            VerifyCode(NewGroupCode);
+            VerifyUniqueCode(NewGroupCode, SkillGroup."Owning App ID", SkillGroup.ID);
+            ChangeType := ChangeType::Rename;
+        end;
         VerifyCanChangeGroup(SkillGroup, CallerAppId);
-        BusinessSkillGroup.OnBeforeChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Rename, CallerAppId);
-        SkillGroup.Rename(NewGroupCode);
-        BusinessSkillGroup.OnAfterRenameSkillGroup(SkillGroup, GroupCode, CallerAppId);
-        BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Rename, CallerAppId);
+        SkillGroup.Code := NewGroupCode;
+        SkillGroup.Name := Name;
+        SkillGroup.Description := Description;
+        BusinessSkillGroup.OnBeforeChangeSkillGroup(SkillGroup, 0, ChangeType, CallerAppId);
+        SkillGroup.Modify(true);
+        BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, 0, ChangeType, CallerAppId);
     end;
 
+    /// <summary>
+    /// Deletes a group with its skill assignments and administrators. The skills are not deleted.
+    /// </summary>
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure DeleteGroup(GroupCode: Code[20]; CallerAppId: Guid)
+    procedure DeleteGroup(GroupId: Integer; CallerAppId: Guid)
     var
         SkillGroup: Record "Business Skill Group";
         Member: Record "Business Skill Group Member";
+        GroupAdmin: Record "Business Skill Group Admin";
     begin
-        GetGroup(GroupCode, SkillGroup);
+        GetGroup(GroupId, SkillGroup);
         VerifyCanChangeGroup(SkillGroup, CallerAppId);
         BusinessSkillGroup.OnBeforeChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Delete, CallerAppId);
-        Member.SetRange("Group Code", SkillGroup.Code);
+        Member.SetRange("Group ID", SkillGroup.ID);
         Member.DeleteAll();
+        GroupAdmin.SetRange("Group ID", SkillGroup.ID);
+        GroupAdmin.DeleteAll();
         SkillGroup.Delete(true);
         BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Delete, CallerAppId);
     end;
 
-    procedure GroupExists(GroupCode: Code[20]): Boolean
+    procedure GroupExists(GroupId: Integer): Boolean
     var
         SkillGroup: Record "Business Skill Group";
     begin
-        if GroupCode = '' then
+        if GroupId = 0 then
             exit(false);
-        exit(SkillGroup.Get(GroupCode));
+        exit(SkillGroup.Get(GroupId));
+    end;
+
+    /// <summary>
+    /// Returns the ID of the group with the code as seen by the caller, or 0 when no group matches. The group owned by the caller is
+    /// preferred (for the module itself, the groups without an owning app), then the group without an owning app, and finally the
+    /// only group with the code if there is exactly one.
+    /// </summary>
+    procedure ResolveGroupId(GroupCode: Code[20]; CallerAppId: Guid): Integer
+    var
+        SkillGroup: Record "Business Skill Group";
+        OwnerAppId: Guid;
+        NoOwnerAppId: Guid;
+    begin
+        if GroupCode = '' then
+            exit(0);
+        Clear(NoOwnerAppId);
+        OwnerAppId := CallerAppId;
+        if IsModule(CallerAppId) then
+            OwnerAppId := NoOwnerAppId;
+        SkillGroup.SetCurrentKey("Code", "Owning App ID");
+        SkillGroup.SetRange("Code", GroupCode);
+        SkillGroup.SetRange("Owning App ID", OwnerAppId);
+        if SkillGroup.FindFirst() then
+            exit(SkillGroup.ID);
+        if not IsNullGuid(OwnerAppId) then begin
+            SkillGroup.SetRange("Owning App ID", NoOwnerAppId);
+            if SkillGroup.FindFirst() then
+                exit(SkillGroup.ID);
+        end;
+        SkillGroup.SetRange("Owning App ID");
+        if SkillGroup.Count() <> 1 then
+            exit(0);
+        SkillGroup.FindFirst();
+        exit(SkillGroup.ID);
+    end;
+
+    /// <summary>
+    /// Returns the ID of the group with the code as seen by the caller, see ResolveGroupId. Fails when the code is reserved or no
+    /// group matches.
+    /// </summary>
+    procedure GetGroupIdByCode(GroupCode: Code[20]; CallerAppId: Guid) GroupId: Integer
+    begin
+        VerifyNotReserved(GroupCode);
+        GroupId := ResolveGroupId(GroupCode, CallerAppId);
+        if GroupId = 0 then
+            Error(GroupNotFoundErr, GroupCode);
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure AddSkill(GroupCode: Code[20]; SkillId: BigInteger; CallerAppId: Guid)
+    procedure AddSkill(GroupId: Integer; SkillId: BigInteger; CallerAppId: Guid)
     var
         SkillGroup: Record "Business Skill Group";
         Skill: Record "Business Skill";
         Member: Record "Business Skill Group Member";
     begin
-        VerifyNotReserved(GroupCode);
-        GetGroup(GroupCode, SkillGroup);
+        GetGroup(GroupId, SkillGroup);
         Skill.Get(SkillId);
-        if Member.Get(SkillGroup.Code, SkillId) then
+        if Member.Get(SkillGroup.ID, SkillId) then
             exit;
         VerifyCanChangeMembers(SkillGroup, Skill, CallerAppId);
         BusinessSkillGroup.OnBeforeChangeSkillGroup(SkillGroup, SkillId, "Bus. Skill Group Change Type"::"Add Skill", CallerAppId);
-        Member."Group Code" := SkillGroup.Code;
+        Member."Group ID" := SkillGroup.ID;
         Member."Skill ID" := SkillId;
         Member.Insert(true);
         BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, SkillId, "Bus. Skill Group Change Type"::"Add Skill", CallerAppId);
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure RemoveSkill(GroupCode: Code[20]; SkillId: BigInteger; CallerAppId: Guid)
+    procedure RemoveSkill(GroupId: Integer; SkillId: BigInteger; CallerAppId: Guid)
     var
         SkillGroup: Record "Business Skill Group";
         Skill: Record "Business Skill";
         Member: Record "Business Skill Group Member";
     begin
-        if not Member.Get(GroupCode, SkillId) then
+        if not Member.Get(GroupId, SkillId) then
             exit;
-        GetGroup(GroupCode, SkillGroup);
+        GetGroup(GroupId, SkillGroup);
         if not Skill.Get(SkillId) then
             Skill.ID := SkillId;
         VerifyCanChangeMembers(SkillGroup, Skill, CallerAppId);
@@ -139,32 +178,56 @@ codeunit 4171 "Business Skill Group Impl."
         BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, SkillId, "Bus. Skill Group Change Type"::"Remove Skill", CallerAppId);
     end;
 
-    procedure HasSkill(GroupCode: Code[20]; SkillId: BigInteger): Boolean
+    procedure HasSkill(GroupId: Integer; SkillId: BigInteger): Boolean
     var
         Member: Record "Business Skill Group Member";
     begin
-        exit(Member.Get(GroupCode, SkillId));
+        exit(Member.Get(GroupId, SkillId));
     end;
 
-    procedure GetGroups(SkillId: BigInteger; var GroupCodes: List of [Code[20]])
+    /// <summary>
+    /// Gets the IDs of the groups a skill belongs to. An empty list means that the skill belongs to General.
+    /// </summary>
+    procedure GetGroups(SkillId: BigInteger; var GroupIds: List of [Integer])
     var
         Member: Record "Business Skill Group Member";
     begin
-        Clear(GroupCodes);
+        Clear(GroupIds);
         Member.SetCurrentKey("Skill ID");
         Member.SetRange("Skill ID", SkillId);
         if Member.FindSet() then
             repeat
-                GroupCodes.Add(Member."Group Code");
+                GroupIds.Add(Member."Group ID");
             until Member.Next() = 0;
     end;
 
-    procedure GetSkills(GroupCode: Code[20]; var SkillIds: List of [BigInteger])
+    /// <summary>
+    /// Gets the codes of the groups a skill belongs to, in code order. A code is returned once, even when the skill is in several
+    /// groups with that code.
+    /// </summary>
+    procedure GetGroupCodes(SkillId: BigInteger; var GroupCodes: List of [Code[20]])
+    var
+        SkillGroup: Record "Business Skill Group";
+        GroupIds: List of [Integer];
+    begin
+        Clear(GroupCodes);
+        GetGroups(SkillId, GroupIds);
+        if GroupIds.Count() = 0 then
+            exit;
+        SkillGroup.SetCurrentKey("Code", "Owning App ID");
+        if SkillGroup.FindSet() then
+            repeat
+                if GroupIds.Contains(SkillGroup.ID) and not GroupCodes.Contains(SkillGroup.Code) then
+                    GroupCodes.Add(SkillGroup.Code);
+            until SkillGroup.Next() = 0;
+    end;
+
+    procedure GetSkills(GroupId: Integer; var SkillIds: List of [BigInteger])
     var
         Member: Record "Business Skill Group Member";
     begin
         Clear(SkillIds);
-        Member.SetRange("Group Code", GroupCode);
+        Member.SetRange("Group ID", GroupId);
         if Member.FindSet() then
             repeat
                 SkillIds.Add(Member."Skill ID");
@@ -178,24 +241,45 @@ codeunit 4171 "Business Skill Group Impl."
     var
         SkillGroup: Record "Business Skill Group";
         SkillAccess: Codeunit "Business Skill Access";
-        GroupCodes: List of [Code[20]];
-        GroupCode: Code[20];
+        GroupIds: List of [Integer];
+        GroupId: Integer;
         LineBreak: Text[2];
     begin
-        GetGroups(SkillId, GroupCodes);
-        if GroupCodes.Count() = 0 then
+        GetGroups(SkillId, GroupIds);
+        if GroupIds.Count() = 0 then
             exit(GeneralGroupNameLbl);
         LineBreak[1] := 13;
         LineBreak[2] := 10;
-        foreach GroupCode in GroupCodes do
-            if SkillAccess.CanReadGroup(GroupCode) and SkillGroup.Get(GroupCode) then begin
+        foreach GroupId in GroupIds do
+            if SkillAccess.CanReadGroup(GroupId) and SkillGroup.Get(GroupId) then begin
                 if Names <> '' then
                     Names += LineBreak;
-                if SkillGroup.Name <> '' then
-                    Names += SkillGroup.Name
-                else
-                    Names += SkillGroup.Code;
+                Names += GetGroupCaption(SkillGroup);
             end;
+    end;
+
+    /// <summary>
+    /// Returns the name of the group, or its code when the group has no name.
+    /// </summary>
+    procedure GetGroupCaption(SkillGroup: Record "Business Skill Group"): Text
+    begin
+        if SkillGroup.Name <> '' then
+            exit(SkillGroup.Name);
+        exit(SkillGroup.Code);
+    end;
+
+    /// <summary>
+    /// Returns the caption of a group, or General for the ID 0.
+    /// </summary>
+    procedure GetGroupCaption(GroupId: Integer): Text
+    var
+        SkillGroup: Record "Business Skill Group";
+    begin
+        if GroupId = 0 then
+            exit(GeneralGroupNameLbl);
+        if SkillGroup.Get(GroupId) then
+            exit(GetGroupCaption(SkillGroup));
+        exit('');
     end;
 
     /// <summary>
@@ -211,15 +295,19 @@ codeunit 4171 "Business Skill Group Impl."
     end;
 
     /// <summary>
-    /// Creates the group if it does not exist yet, for groups found in imported files.
+    /// Returns the ID of the group for a code found in imported files, see ResolveGroupId, and creates the group if no group
+    /// matches. A group created by the module itself has no owning app.
     /// </summary>
-    procedure EnsureGroup(GroupCode: Code[20]; Name: Text[100]; Description: Text[2048]; CallerAppId: Guid)
+    procedure EnsureGroup(GroupCode: Code[20]; Name: Text[100]; Description: Text[2048]; CallerAppId: Guid): Integer
+    var
+        GroupId: Integer;
     begin
-        if GroupExists(GroupCode) then
-            exit;
+        GroupId := ResolveGroupId(GroupCode, CallerAppId);
+        if GroupId <> 0 then
+            exit(GroupId);
         if Name = '' then
             Name := GroupCode;
-        CreateGroup(GroupCode, Name, Description, CallerAppId);
+        exit(CreateGroup(GroupCode, Name, Description, CallerAppId));
     end;
 
     /// <summary>
@@ -227,12 +315,12 @@ codeunit 4171 "Business Skill Group Impl."
     /// </summary>
     procedure CopyGroups(SourceSkillId: BigInteger; TargetSkillId: BigInteger; CallerAppId: Guid)
     var
-        GroupCodes: List of [Code[20]];
-        GroupCode: Code[20];
+        GroupIds: List of [Integer];
+        GroupId: Integer;
     begin
-        GetGroups(SourceSkillId, GroupCodes);
-        foreach GroupCode in GroupCodes do
-            AddSkill(GroupCode, TargetSkillId, CallerAppId);
+        GetGroups(SourceSkillId, GroupIds);
+        foreach GroupId in GroupIds do
+            AddSkill(GroupId, TargetSkillId, CallerAppId);
     end;
 
     /// <summary>
@@ -249,7 +337,8 @@ codeunit 4171 "Business Skill Group Impl."
 
     /// <summary>
     /// Returns whether the caller may change or delete the group: a group of an installed app can be changed only by that app;
-    /// other groups need the permission to manage business skills.
+    /// other groups need the permission to manage business skills and, when the group has administrators, the current user must be
+    /// one of them.
     /// </summary>
     procedure CanChangeGroup(SkillGroup: Record "Business Skill Group"; CallerAppId: Guid; var ChangeError: Text): Boolean
     var
@@ -264,10 +353,36 @@ codeunit 4171 "Business Skill Group Impl."
                 ChangeError := StrSubstNo(GroupOwnedByAppErr, SkillGroup.Code, OwningModule.Name);
                 exit(false);
             end;
-        if AgentUtilities.CanCurrentUserManageBusinessSkills() then
+        if not AgentUtilities.CanCurrentUserManageBusinessSkills() then begin
+            ChangeError := ManageNotAllowedErr;
+            exit(false);
+        end;
+        if not IsAllowedByAdmins(SkillGroup.ID) then begin
+            ChangeError := StrSubstNo(NotGroupAdminErr, SkillGroup.Code);
+            exit(false);
+        end;
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Returns whether the administrators of a group allow the current user to manage it: true when the group has no administrators
+    /// or the current user is one of them. The ID 0 is the General group.
+    /// </summary>
+    procedure IsAllowedByAdmins(GroupId: Integer): Boolean
+    var
+        GroupAdmin: Record "Business Skill Group Admin";
+    begin
+        if not HasAdmins(GroupId) then
             exit(true);
-        ChangeError := ManageNotAllowedErr;
-        exit(false);
+        exit(GroupAdmin.Get(GroupId, UserSecurityId()));
+    end;
+
+    procedure HasAdmins(GroupId: Integer): Boolean
+    var
+        GroupAdmin: Record "Business Skill Group Admin";
+    begin
+        GroupAdmin.SetRange("Group ID", GroupId);
+        exit(not GroupAdmin.IsEmpty());
     end;
 
     procedure IsAppOwned(SkillGroup: Record "Business Skill Group"): Boolean
@@ -296,40 +411,40 @@ codeunit 4171 "Business Skill Group Impl."
     /// Returns whether the caller may change the logo of a group. Only the owning app can change the logo of an app-owned group;
     /// other groups need the permission to manage them. The logo is presentation only, so it does not raise the group change events.
     /// </summary>
-    procedure CanChangeGroupLogo(GroupCode: Code[20]; CallerAppId: Guid): Boolean
+    procedure CanChangeGroupLogo(GroupId: Integer; CallerAppId: Guid): Boolean
     var
         SkillGroup: Record "Business Skill Group";
         SkillAccess: Codeunit "Business Skill Access";
     begin
-        if not SkillGroup.Get(GroupCode) then
+        if (GroupId = 0) or not SkillGroup.Get(GroupId) then
             exit(false);
         if not IsModule(CallerAppId) and IsAppOwned(SkillGroup) then
             exit(SkillGroup."Owning App ID" = CallerAppId);
-        exit(SkillAccess.CanReadGroup(GroupCode) and SkillAccess.CanManageGroup(GroupCode));
+        exit(SkillAccess.CanReadGroup(GroupId) and SkillAccess.CanManageGroup(GroupId));
     end;
 
-    procedure VerifyCanChangeGroupLogo(GroupCode: Code[20]; CallerAppId: Guid)
+    procedure VerifyCanChangeGroupLogo(GroupId: Integer; CallerAppId: Guid)
     begin
-        if not CanChangeGroupLogo(GroupCode, CallerAppId) then
+        if not CanChangeGroupLogo(GroupId, CallerAppId) then
             Error(ChangeGroupLogoDeniedErr);
     end;
 
-    procedure SetGroupLogo(GroupCode: Code[20]; LogoInStream: InStream; FileName: Text; CallerAppId: Guid)
+    procedure SetGroupLogo(GroupId: Integer; LogoInStream: InStream; FileName: Text; CallerAppId: Guid)
     var
         SkillGroup: Record "Business Skill Group";
     begin
-        VerifyCanChangeGroupLogo(GroupCode, CallerAppId);
-        SkillGroup.Get(GroupCode);
+        VerifyCanChangeGroupLogo(GroupId, CallerAppId);
+        SkillGroup.Get(GroupId);
         SkillGroup.Logo.ImportStream(LogoInStream, FileName);
         SkillGroup.Modify();
     end;
 
-    procedure RemoveGroupLogo(GroupCode: Code[20]; CallerAppId: Guid)
+    procedure RemoveGroupLogo(GroupId: Integer; CallerAppId: Guid)
     var
         SkillGroup: Record "Business Skill Group";
     begin
-        VerifyCanChangeGroupLogo(GroupCode, CallerAppId);
-        SkillGroup.Get(GroupCode);
+        VerifyCanChangeGroupLogo(GroupId, CallerAppId);
+        SkillGroup.Get(GroupId);
         Clear(SkillGroup.Logo);
         SkillGroup.Modify();
     end;
@@ -343,7 +458,8 @@ codeunit 4171 "Business Skill Group Impl."
     end;
 
     /// <summary>
-    /// An app can always add its own skills to groups and its own groups; other changes need the permission to manage business skills.
+    /// An app can always add its own skills to groups and its own groups; other changes need the permission to manage business skills
+    /// and, when the group has administrators, the current user must be one of them.
     /// </summary>
     local procedure VerifyCanChangeMembers(SkillGroup: Record "Business Skill Group"; Skill: Record "Business Skill"; CallerAppId: Guid)
     begin
@@ -354,6 +470,8 @@ codeunit 4171 "Business Skill Group Impl."
                 exit;
         end;
         VerifyCanManage();
+        if not IsAllowedByAdmins(SkillGroup.ID) then
+            Error(NotGroupAdminErr, SkillGroup.Code);
     end;
 
     local procedure VerifyCanManage()
@@ -362,6 +480,33 @@ codeunit 4171 "Business Skill Group Impl."
     begin
         if not AgentUtilities.CanCurrentUserManageBusinessSkills() then
             Error(ManageNotAllowedErr);
+    end;
+
+    /// <summary>
+    /// Fails when the code is blank, reserved for the General group or contains characters other than letters, digits, hyphens and
+    /// underscores.
+    /// </summary>
+    procedure VerifyCode(GroupCode: Code[20])
+    begin
+        if GroupCode = '' then
+            Error(GroupCodeRequiredErr);
+        VerifyNotReserved(GroupCode);
+        VerifyValidCode(GroupCode);
+    end;
+
+    /// <summary>
+    /// Fails when another group with the same owning app has the code.
+    /// </summary>
+    local procedure VerifyUniqueCode(GroupCode: Code[20]; OwningAppId: Guid; ExceptGroupId: Integer)
+    var
+        SkillGroup: Record "Business Skill Group";
+    begin
+        SkillGroup.SetCurrentKey("Code", "Owning App ID");
+        SkillGroup.SetRange("Code", GroupCode);
+        SkillGroup.SetRange("Owning App ID", OwningAppId);
+        SkillGroup.SetFilter(ID, '<>%1', ExceptGroupId);
+        if not SkillGroup.IsEmpty() then
+            Error(GroupExistsErr, GroupCode);
     end;
 
     /// <summary>
@@ -438,10 +583,10 @@ codeunit 4171 "Business Skill Group Impl."
         exit(CopyStr(CopyStr(Result.ToText(), 1, 20).TrimEnd('-'), 1, 20));
     end;
 
-    local procedure GetGroup(GroupCode: Code[20]; var SkillGroup: Record "Business Skill Group")
+    local procedure GetGroup(GroupId: Integer; var SkillGroup: Record "Business Skill Group")
     begin
-        if not SkillGroup.Get(GroupCode) then
-            Error(GroupNotFoundErr, GroupCode);
+        if (GroupId = 0) or not SkillGroup.Get(GroupId) then
+            Error(GroupIdNotFoundErr, GroupId);
     end;
 
     var
@@ -453,7 +598,9 @@ codeunit 4171 "Business Skill Group Impl."
         InvalidGroupCodeErr: Label 'The code %1 is not valid. Use only letters, digits, hyphens and underscores.', Comment = '%1 = group code';
         GroupExistsErr: Label 'The skill group %1 already exists.', Comment = '%1 = group code';
         GroupNotFoundErr: Label 'The skill group %1 does not exist.', Comment = '%1 = group code';
+        GroupIdNotFoundErr: Label 'The skill group with ID %1 does not exist.', Comment = '%1 = group ID';
         GroupOwnedByAppErr: Label 'The skill group %1 belongs to the %2 app and can be changed only by that app.', Comment = '%1 = group code, %2 = app name';
         ManageNotAllowedErr: Label 'You do not have permission to manage business skills.';
+        NotGroupAdminErr: Label 'You are not an administrator of the skill group %1. Only its administrators can manage it.', Comment = '%1 = group code';
         ChangeGroupLogoDeniedErr: Label 'You do not have permission to change the logo of this business skill group.';
 }

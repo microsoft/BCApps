@@ -9,7 +9,9 @@ namespace System.AI.BusinessSkills;
 /// A named group of business skills. Skills that belong to no group are shown in the General group, which is not stored.
 /// </summary>
 /// <remarks>
-/// Write through codeunit "Business Skill Group", which checks ownership and raises the change events.
+/// A group is identified by its ID, which never changes. The code is unique per owning app: groups created from the Business
+/// Skills pages or by importing files have no owning app and are unique among themselves, and the groups of an app are unique
+/// among that app's groups. Write through codeunit "Business Skill Group", which checks ownership and raises the change events.
 /// </remarks>
 table 4162 "Business Skill Group"
 {
@@ -22,6 +24,17 @@ table 4162 "Business Skill Group"
 
     fields
     {
+        /// <summary>
+        /// The ID of the group, assigned when the group is created. It does not change when the code of the group changes.
+        /// </summary>
+        field(7; ID; Integer)
+        {
+            Caption = 'ID';
+            ToolTip = 'Specifies the ID of the skill group.';
+            DataClassification = SystemMetadata;
+            AutoIncrement = true;
+            Editable = false;
+        }
         field(1; "Code"; Code[20])
         {
             Caption = 'Code';
@@ -54,7 +67,7 @@ table 4162 "Business Skill Group"
             Caption = 'No. of Skills';
             ToolTip = 'Specifies the number of skills in the group.';
             FieldClass = FlowField;
-            CalcFormula = count("Business Skill Group Member" where("Group Code" = field("Code")));
+            CalcFormula = count("Business Skill Group Member" where("Group ID" = field(ID)));
             Editable = false;
         }
         field(6; Logo; Media)
@@ -66,9 +79,13 @@ table 4162 "Business Skill Group"
 
     keys
     {
-        key(PK; "Code")
+        key(PK; ID)
         {
             Clustered = true;
+        }
+        key(CodeApp; "Code", "Owning App ID")
+        {
+            Unique = true;
         }
     }
 
@@ -79,7 +96,7 @@ table 4162 "Business Skill Group"
         BusinessSkillGroupImpl.VerifyNotReserved(Rec.Code);
     end;
 
-    trigger OnRename()
+    trigger OnModify()
     var
         BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
     begin

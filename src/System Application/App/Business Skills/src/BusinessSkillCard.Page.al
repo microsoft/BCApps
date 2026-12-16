@@ -90,10 +90,29 @@ page 4161 "Business Skill Card"
                 field(Groups; GroupNames)
                 {
                     Caption = 'Groups';
-                    ToolTip = 'Specifies the groups that the skill belongs to. A skill that belongs to no group is in General.';
-                    Editable = false;
+                    ToolTip = 'Specifies the groups that the skill belongs to. A skill that belongs to no group is in General. Choose the assist button to select the groups.';
+                    Editable = CanEditGroups;
                     MultiLine = true;
                     Visible = HasSavedSkill;
+
+                    trigger OnValidate()
+                    begin
+                        Error(EditGroupsWithAssistEditErr);
+                    end;
+
+                    trigger OnAssistEdit()
+                    var
+                        SkillUI: Codeunit "Business Skill UI";
+                    begin
+                        if not CanEditGroups then
+                            exit;
+                        CurrPage.SaveRecord();
+                        if SkillUI.EditSkillGroups(Rec.ID) then begin
+                            LoadLogoAndGroups();
+                            UpdateEditorState();
+                            CurrPage.Update(false);
+                        end;
+                    end;
                 }
                 field(Logo; SkillLogo.Logo)
                 {
@@ -245,11 +264,13 @@ page 4161 "Business Skill Card"
         CanEditVersion: Boolean;
         CanExport: Boolean;
         CanChangeState: Boolean;
+        CanEditGroups: Boolean;
         HasGroupContext: Boolean;
         NewSkillGroupSet: Boolean;
-        GroupCode: Code[20];
+        GroupId: Integer;
         ActivateOnCloseQst: Label 'This skill is inactive. Do you want to activate it before closing?';
         RemoveLogoQst: Label 'Do you want to remove the logo?';
+        EditGroupsWithAssistEditErr: Label 'Choose the assist button to select the groups of the skill.';
 
     trigger OnOpenPage()
     begin
@@ -286,8 +307,8 @@ page 4161 "Business Skill Card"
             .SetActive(Rec.Status = Rec.Status::Active);
         if Rec.Version <> '' then
             Builder.SetContentVersion(Rec.Version);
-        if NewSkillGroupSet and (GroupCode <> '') then
-            Builder.AddToGroup(GroupCode);
+        if NewSkillGroupSet and (GroupId <> 0) then
+            Builder.AddToGroupId(GroupId);
         Rec.Get(Builder.Create());
         Rec.SetRange(ID);
         UpdateEditorState();
@@ -367,22 +388,23 @@ page 4161 "Business Skill Card"
         else
             CanMaintainSkill := BusinessSkillImpl.SkillExists(Rec.ID);
         CanMaintainSkill := CanMaintainSkill and AgentUtilities.CanCurrentUserManageBusinessSkills() and SkillAccess.CanEditSkill(Rec.ID);
-        CanChangeState := HasSavedSkill and SkillAccess.CanChangeSkillState(Rec.ID, HasGroupContext, GroupCode);
+        CanChangeState := HasSavedSkill and SkillAccess.CanChangeSkillState(Rec.ID, HasGroupContext, GroupId);
+        CanEditGroups := HasSavedSkill and CanMaintainSkill;
         CanEditContent := CanMaintainSkill and BusinessSkillImpl.CanEditContent(Rec);
         CanEditVersion := CanEditContent;
         CanExport := HasSavedSkill;
     end;
 
-    /// <summary>Preserves the current group for global activation authorization, not for content editing.</summary>
-    procedure SetGroupContext(NewGroupCode: Code[20])
+    /// <summary>Preserves the current group for global activation authorization, not for content editing. The ID 0 means General.</summary>
+    procedure SetGroupContext(NewGroupId: Integer)
     begin
         HasGroupContext := true;
-        GroupCode := NewGroupCode;
+        GroupId := NewGroupId;
     end;
 
-    internal procedure SetNewSkillGroup(NewGroupCode: Code[20])
+    internal procedure SetNewSkillGroup(NewGroupId: Integer)
     begin
-        SetGroupContext(NewGroupCode);
+        SetGroupContext(NewGroupId);
         NewSkillGroupSet := true;
     end;
 
@@ -392,6 +414,6 @@ page 4161 "Business Skill Card"
         SkillUI: Codeunit "Business Skill UI";
     begin
         Skill.SetRange(ID, Rec.ID);
-        SkillUI.SetSkillsActive(Skill, Active, HasGroupContext, GroupCode);
+        SkillUI.SetSkillsActive(Skill, Active, HasGroupContext, GroupId);
     end;
 }

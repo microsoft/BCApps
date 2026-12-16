@@ -306,7 +306,7 @@ codeunit 130052 "Business Skill UI Test"
 
         // [THEN] The logos are stored and the tiles show the status and the skill count.
         Assert.IsTrue(SkillLogo.Get(SkillId) and SkillLogo.Logo.HasValue(), 'The skill logo must be stored.');
-        SkillGroupRec.Get('TILES');
+        SkillGroupRec.Get(SkillGroup.GetId('TILES'));
         Assert.IsTrue(SkillGroupRec.Logo.HasValue(), 'The group logo must be stored.');
         SkillList.OpenView();
         Assert.IsTrue(SkillList.GoToKey(SkillId), 'The skill must be shown.');
@@ -322,7 +322,7 @@ codeunit 130052 "Business Skill UI Test"
         BusinessSkill.Delete(SkillId);
 
         // [THEN] Both logos are gone.
-        SkillGroupRec.Get('TILES');
+        SkillGroupRec.Get(SkillGroup.GetId('TILES'));
         Assert.IsFalse(SkillGroupRec.Logo.HasValue(), 'The group logo must be removed.');
         Assert.IsFalse(SkillLogo.Get(SkillId), 'The skill logo must be deleted with the skill.');
     end;
@@ -339,15 +339,16 @@ codeunit 130052 "Business Skill UI Test"
         Groups: TestPage "Business Skill Group List";
         GroupCard: TestPage "Business Skill Group Card";
         SkillId: BigInteger;
+        GroupId: Integer;
     begin
         // [SCENARIO] The code of a group is editable and follows the plugin naming standard.
         // [GIVEN] A group with a skill.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Renamed member', SecretStrSubstNo('Body'));
-        SkillGroup.Create('FIN', 'Finance', '');
+        GroupId := SkillGroup.Create('FIN', 'Finance', '');
         SkillGroup.AddSkill('FIN', SkillId);
         // A group owned by an app can be renamed only by that app, so the group is made manual for the card.
-        SkillGroupRec.Get('FIN');
+        SkillGroupRec.Get(GroupId);
         Clear(SkillGroupRec."Owning App ID");
         SkillGroupRec.Modify();
         Commit();
@@ -373,10 +374,11 @@ codeunit 130052 "Business Skill UI Test"
         Groups.Close();
 
         // [THEN] The group is renamed and keeps its skill.
-        Assert.IsFalse(SkillGroupRec.Get('FIN'), 'The old code must be gone.');
-        Assert.IsTrue(SkillGroupRec.Get('FINANCE-EU'), 'The group must have the new code.');
+        Assert.AreEqual(0, GetGroupId('FIN'), 'The old code must be gone.');
+        Assert.IsTrue(SkillGroupRec.Get(GroupId), 'A renamed group must keep its ID.');
+        Assert.AreEqual('FINANCE-EU', SkillGroupRec.Code, 'The group must have the new code.');
         Assert.AreEqual('Finance', SkillGroupRec.Name, 'The name must be kept.');
-        Assert.IsTrue(Member.Get('FINANCE-EU', SkillId), 'The skill must stay in the renamed group.');
+        Assert.IsTrue(Member.Get(GroupId, SkillId), 'The skill must stay in the renamed group.');
     end;
 
     /// <summary>
@@ -388,21 +390,23 @@ codeunit 130052 "Business Skill UI Test"
         Member: Record "Business Skill Group Member";
         SkillGroup: Codeunit "Business Skill Group";
         SkillId: BigInteger;
+        GroupId: Integer;
     begin
         // [SCENARIO] Group codes follow the plugin naming standard and renames keep the members.
         // [GIVEN] A group with a skill.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Renamed member', SecretStrSubstNo('Body'));
-        SkillGroup.Create('FINANCE-EU', 'Finance', '');
+        GroupId := SkillGroup.Create('FINANCE-EU', 'Finance', '');
         SkillGroup.AddSkill('FINANCE-EU', SkillId);
 
         // [WHEN] The group is renamed through the API.
         SkillGroup.Rename('FINANCE-EU', 'FIN');
 
         // [THEN] The skill follows; hyphens and underscores are allowed, and other characters are rejected.
-        Assert.IsTrue(Member.Get('FIN', SkillId), 'The skill must follow an API rename.');
+        Assert.AreEqual(GroupId, SkillGroup.GetId('FIN'), 'A renamed group must keep its ID.');
+        Assert.IsTrue(Member.Get(GroupId, SkillId), 'The skill must follow an API rename.');
         SkillGroup.Rename('FIN', 'FIN_EU');
-        Assert.IsTrue(Member.Get('FIN_EU', SkillId), 'An underscore must be allowed.');
+        Assert.AreEqual(GroupId, SkillGroup.GetId('FIN_EU'), 'An underscore must be allowed.');
         asserterror SkillGroup.Rename('FIN_EU', 'FIN EU');
         Assert.ExpectedError('is not valid');
         asserterror SkillGroup.Create('SALES.EU', 'Sales', '');
@@ -429,7 +433,6 @@ codeunit 130052 "Business Skill UI Test"
         SkillCard.OpenView();
         SkillCard.GoToRecord(Skill);
         SkillCard.Groups.AssertEquals('General');
-        Assert.IsFalse(SkillCard.Groups.Editable(), 'The groups are read-only on the card.');
         SkillCard.Close();
 
         SkillGroup.Create('FIN', 'Finance', '');
@@ -444,35 +447,6 @@ codeunit 130052 "Business Skill UI Test"
         Assert.IsTrue(GroupNames.Contains('Finance'), 'The first group must be listed: ' + GroupNames);
         Assert.IsTrue(GroupNames.Contains('Sales'), 'The second group must be listed: ' + GroupNames);
         Assert.IsFalse(GroupNames.Contains('General'), 'General must not be listed for a grouped skill.');
-    end;
-
-    /// <summary>
-    /// Add to Group on the skill list picks the group from the group list and adds all selected skills.
-    /// </summary>
-    [Test]
-    [HandlerFunctions('PickGroup')]
-    procedure AddToGroupPicksGroupFromGroupList()
-    var
-        SkillGroup: Codeunit "Business Skill Group";
-        SkillList: TestPage "Business Skills";
-        SkillId: BigInteger;
-    begin
-        // [SCENARIO] The group lookup returns the picked group.
-        // [GIVEN] A skill without a group and a group.
-        Initialize();
-        SkillId := LibraryBusinessSkill.CreateSkill('Skill to group', SecretStrSubstNo('Body'));
-        SkillGroup.Create('PICKED', 'Picked', '');
-        Commit();
-
-        // [WHEN] The skill is added to the group from the skill list.
-        SkillList.OpenView();
-        Assert.IsTrue(SkillList.GoToKey(SkillId), 'The skill must be shown.');
-        GroupToPick := 'PICKED';
-        SkillList.AddToGroup.Invoke();
-
-        // [THEN] The skill belongs to the picked group.
-        Assert.IsTrue(SkillGroup.HasSkill('PICKED', SkillId), 'The skill must be added to the picked group.');
-        SkillList.Close();
     end;
 
     /// <summary>
@@ -607,7 +581,6 @@ codeunit 130052 "Business Skill UI Test"
         // [THEN] The skill list has the skill actions and leads back to the groups.
         Assert.IsTrue(AllSkills.Activate.Visible(), 'Activate must be visible on the skill list.');
         Assert.IsTrue(AllSkills.CopyToEdit.Visible(), 'Copy must be visible on the skill list.');
-        Assert.IsTrue(AllSkills.AddToGroup.Visible(), 'Add to Group must be visible on the skill list.');
         Assert.IsTrue(AllSkills.SkillGroups.Visible(), 'Skill Groups must be visible on the skill list.');
         AllSkills.Close();
         GroupList.Close();
@@ -660,6 +633,7 @@ codeunit 130052 "Business Skill UI Test"
     /// Activating or deactivating a group changes every skill in it and no skill outside it.
     /// </summary>
     [Test]
+    [HandlerFunctions('ConfirmGroupState')]
     procedure GroupListActivationChangesAllSkillsInGroup()
     var
         Skill: Record "Business Skill";
@@ -683,7 +657,9 @@ codeunit 130052 "Business Skill UI Test"
 
         // [WHEN] The group is deactivated.
         Assert.IsTrue(GoToGroup(GroupList, 'FIN'), 'The group must be shown.');
+        ConfirmGroupStateReply := true;
         GroupList.Deactivate.Invoke();
+        Assert.IsTrue(LastGroupStateQuestion.Contains('deactivate all 2 skills in the group Finance'), 'Unexpected question: ' + LastGroupStateQuestion);
 
         // [THEN] All skills in the group are inactive, and the skill without a group is unchanged.
         Skill.Get(FirstSkillId);
@@ -1266,6 +1242,156 @@ codeunit 130052 "Business Skill UI Test"
         UnbindSubscription(Policy);
     end;
 
+    [Test]
+    procedure GroupCardCreatesGroupWhenCodeIsEntered()
+    var
+        SkillGroupRec: Record "Business Skill Group";
+        GroupCard: TestPage "Business Skill Group Card";
+    begin
+        // [SCENARIO] A new group is created as soon as its code is entered, so its skills, administrators and actions are available
+        // without closing the card.
+        Initialize();
+
+        // [GIVEN] A new group card.
+        GroupCard.OpenNew();
+        Assert.IsFalse(GroupCard.ExportGroup.Visible(), 'A group that is not created yet must not offer export.');
+
+        // [WHEN] The code is entered.
+        GroupCard."Code".SetValue('NEW-GROUP');
+
+        // [THEN] The group is stored and the group actions and parts are available.
+        SkillGroupRec.SetRange("Code", 'NEW-GROUP');
+        Assert.IsTrue(SkillGroupRec.FindFirst(), 'The group must be created as soon as the code is entered.');
+        Assert.IsTrue(GroupCard.ExportGroup.Visible(), 'Export must be visible without reopening the card.');
+        Assert.IsTrue(GroupCard.UploadLogo.Visible(), 'Upload Logo must be visible without reopening the card.');
+        Assert.IsTrue(GroupCard.Activate.Visible(), 'Activate must be visible without reopening the card.');
+        Assert.IsTrue(GroupCard.Skills.NewSkill.Visible(), 'The skills of the new group must be available.');
+        Assert.IsFalse(GroupCard.Skills.First(), 'A new group has no skills.');
+
+        // [WHEN] The name and description are entered and the card is closed.
+        GroupCard.Name.SetValue('New group');
+        GroupCard.Description.SetValue('New description');
+        GroupCard.Close();
+
+        // [THEN] The name and description are saved on the same group.
+        SkillGroupRec.Get(SkillGroupRec.ID);
+        Assert.AreEqual('New group', SkillGroupRec.Name, 'The name must be saved.');
+        Assert.AreEqual('New description', SkillGroupRec.Description, 'The description must be saved.');
+        Assert.AreEqual(1, SkillGroupRec.Count(), 'The card must create one group.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmGroupState')]
+    procedure GroupCardActivationConfirmsSharedSkills()
+    var
+        Skill: Record "Business Skill";
+        Group: Codeunit "Business Skill Group";
+        Groups: TestPage "Business Skill Group List";
+        GroupCard: TestPage "Business Skill Group Card";
+        OwnSkillId: BigInteger;
+        SharedSkillId: BigInteger;
+        OtherSkillId: BigInteger;
+    begin
+        // [SCENARIO] Group activation changes all skills of the group and warns about skills that also belong to other groups.
+        // [GIVEN] A group with a skill of its own and a skill shared with another group, and a skill only in the other group.
+        Initialize();
+        OwnSkillId := LibraryBusinessSkill.CreateSkill('Own skill', SecretStrSubstNo('Instructions'));
+        SharedSkillId := LibraryBusinessSkill.CreateSkill('Shared skill', SecretStrSubstNo('Instructions'));
+        OtherSkillId := LibraryBusinessSkill.CreateSkill('Other skill', SecretStrSubstNo('Instructions'));
+        Group.Create('ONE', 'One', '');
+        Group.Create('TWO', 'Two', '');
+        Group.AddSkill('ONE', OwnSkillId);
+        Group.AddSkill('ONE', SharedSkillId);
+        Group.AddSkill('TWO', SharedSkillId);
+        Group.AddSkill('TWO', OtherSkillId);
+        Commit();
+        Groups.OpenView();
+        GoToGroup(Groups, 'ONE');
+        GroupCard.Trap();
+        Groups.OpenGroupCard.Invoke();
+
+        // [WHEN] Deactivation is cancelled.
+        ConfirmGroupStateReply := false;
+        GroupCard.Deactivate.Invoke();
+
+        // [THEN] The warning names the shared skills and nothing changes.
+        Assert.IsTrue(LastGroupStateQuestion.Contains('1 of the skills in this group also belong to other groups'), 'Unexpected question: ' + LastGroupStateQuestion);
+        Skill.Get(OwnSkillId);
+        Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Cancel must leave the skills of the group active.');
+
+        // [WHEN] Deactivation is confirmed.
+        ConfirmGroupStateReply := true;
+        GroupCard.Deactivate.Invoke();
+
+        // [THEN] All skills of the group are inactive, and skills only in other groups are unchanged.
+        Skill.Get(OwnSkillId);
+        Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'Group deactivation must deactivate the skills of the group.');
+        Skill.Get(SharedSkillId);
+        Assert.AreEqual(Skill.Status::Inactive, Skill.Status, 'Group deactivation must deactivate the shared skills.');
+        Skill.Get(OtherSkillId);
+        Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Group deactivation must not change skills outside the group.');
+
+        // [WHEN] The group is activated again.
+        GroupCard.Activate.Invoke();
+        GroupCard.Close();
+        Groups.Close();
+
+        // [THEN] All skills of the group are active.
+        Skill.Get(OwnSkillId);
+        Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Group activation must activate the skills of the group.');
+        Skill.Get(SharedSkillId);
+        Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Group activation must activate the shared skills.');
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectSkillGroups')]
+    procedure SkillCardAssistEditChangesGroups()
+    var
+        Skill: Record "Business Skill";
+        SkillGroup: Codeunit "Business Skill Group";
+        SkillCard: TestPage "Business Skill Card";
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] The assist edit of the Groups field on the skill card selects the groups of the skill.
+        // [GIVEN] A skill in one group and another group.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Grouped skill', SecretStrSubstNo('Body'));
+        SkillGroup.Create('FIN', 'Finance', '');
+        SkillGroup.Create('SALES', 'Sales', '');
+        SkillGroup.AddSkill('FIN', SkillId);
+        Commit();
+        Skill.Get(SkillId);
+
+        // [WHEN] The skill is moved from the first group to the second group with the assist edit.
+        SkillCard.OpenEdit();
+        SkillCard.GoToRecord(Skill);
+        SkillCard.Groups.AssistEdit();
+
+        // [THEN] The memberships are changed and the card shows the new group.
+        SkillCard.Groups.AssertEquals('Sales');
+        SkillCard.Close();
+        Assert.IsFalse(SkillGroup.HasSkill('FIN', SkillId), 'The deselected group must be removed.');
+        Assert.IsTrue(SkillGroup.HasSkill('SALES', SkillId), 'The selected group must be added.');
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmGroupState(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LastGroupStateQuestion := Question;
+        Reply := ConfirmGroupStateReply;
+    end;
+
+    [ModalPageHandler]
+    procedure SelectSkillGroups(var GroupSelection: TestPage "Business Skill Group Selection")
+    begin
+        Assert.IsTrue(GroupSelection.GoToKey(GetGroupId('FIN')), 'The current group must be listed.');
+        GroupSelection.Selected.AssertEquals(true);
+        GroupSelection.Selected.SetValue(false);
+        Assert.IsTrue(GroupSelection.GoToKey(GetGroupId('SALES')), 'The other group must be listed.');
+        GroupSelection.Selected.AssertEquals(false);
+        GroupSelection.Selected.SetValue(true);
+        GroupSelection.OK().Invoke();
+    end;
     [ConfirmHandler]
     procedure ConfirmSharedSkillState(Question: Text[1024]; var Reply: Boolean)
     begin
@@ -1283,13 +1409,6 @@ codeunit 130052 "Business Skill UI Test"
         SkillList.OK().Invoke();
     end;
 
-    [ModalPageHandler]
-    procedure PickGroup(var GroupList: TestPage "Business Skill Group List")
-    begin
-        Assert.IsTrue(GoToGroup(GroupList, GroupToPick), 'The manageable group must be selectable.');
-        GroupList.OK().Invoke();
-    end;
-
     procedure SetReadOnlySkill(SkillId: BigInteger)
     begin
         ReadOnlySkillId := SkillId;
@@ -1301,15 +1420,17 @@ codeunit 130052 "Business Skill UI Test"
     end;
 
     procedure SetStateGroup(GroupCode: Code[20])
+    var
+        SkillGroup: Codeunit "Business Skill Group";
     begin
-        StateGroupCode := GroupCode;
+        StateGroupId := SkillGroup.GetId(GroupCode);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill Access", 'OnCanChangeSkillState', '', false, false)]
-    local procedure RestrictSkillState(SkillId: BigInteger; HasGroupContext: Boolean; GroupCode: Code[20]; var Allowed: Boolean)
+    local procedure RestrictSkillState(SkillId: BigInteger; HasGroupContext: Boolean; GroupId: Integer; var Allowed: Boolean)
     begin
-        if (SkillId = ReadOnlySkillId) and HasGroupContext and (StateGroupCode <> '') then
-            Allowed := Allowed and (GroupCode = StateGroupCode);
+        if (SkillId = ReadOnlySkillId) and HasGroupContext and (StateGroupId <> 0) then
+            Allowed := Allowed and (GroupId = StateGroupId);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill Access", 'OnCanEditSkill', '', false, false)]
@@ -1325,10 +1446,13 @@ codeunit 130052 "Business Skill UI Test"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Business Skill Access", 'OnCanReadGroup', '', false, false)]
-    local procedure RestrictGroupReading(GroupCode: Code[20]; var Allowed: Boolean)
+    local procedure RestrictGroupReading(GroupId: Integer; var Allowed: Boolean)
+    var
+        SkillGroup: Record "Business Skill Group";
     begin
         if HiddenSkillId <> 0 then
-            Allowed := Allowed and (GroupCode <> 'HIDDEN');
+            if SkillGroup.Get(GroupId) then
+                Allowed := Allowed and (SkillGroup.Code <> 'HIDDEN');
     end;
 
     local procedure Initialize()
@@ -1340,7 +1464,17 @@ codeunit 130052 "Business Skill UI Test"
 
     local procedure GoToGroup(var GroupList: TestPage "Business Skill Group List"; GroupCode: Code[20]): Boolean
     begin
-        exit(GroupList.GoToKey(GroupCode));
+        exit(GroupList.GoToKey(GetGroupId(GroupCode)));
+    end;
+
+    local procedure GetGroupId(GroupCode: Code[20]): Integer
+    var
+        SkillGroup: Record "Business Skill Group";
+    begin
+        SkillGroup.SetRange("Code", GroupCode);
+        if SkillGroup.FindFirst() then
+            exit(SkillGroup.ID);
+        exit(0);
     end;
 
     local procedure AssertContentEquals(Expected: SecretText; Actual: SecretText; Message: Text)
@@ -1381,10 +1515,11 @@ codeunit 130052 "Business Skill UI Test"
         BusinessSkillImpl: Codeunit "Business Skill Impl.";
         LogoTempBlob: Codeunit "Temp Blob";
         ConfirmSharedState: Boolean;
+        ConfirmGroupStateReply: Boolean;
+        LastGroupStateQuestion: Text;
         ExistingSkillToPick: BigInteger;
-        GroupToPick: Code[20];
         ReadOnlySkillId: BigInteger;
         HiddenSkillId: BigInteger;
-        StateGroupCode: Code[20];
+        StateGroupId: Integer;
         LogoPngTok: Label 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', Locked = true;
 }

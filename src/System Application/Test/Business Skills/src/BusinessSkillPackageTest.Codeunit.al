@@ -56,6 +56,24 @@ codeunit 130054 "Business Skill Package Test"
     end;
 
     [Test]
+    procedure ExportDialogDescribesSelectedFormat()
+    var
+        ExportDialog: TestPage "Business Skill Export Dialog";
+        StandardText: Text;
+        ExportFormat: Enum "Business Skill Export Format";
+    begin
+        // [SCENARIO] The export dialog explains the selected format and updates the explanation when the format changes.
+        ExportDialog.OpenEdit();
+        StandardText := ExportDialog.FormatDescription.Value();
+        Assert.IsTrue(StandardText.Contains('SKILL.md'), 'The default format explains the folders with SKILL.md files.');
+
+        ExportDialog.Format.SetValue(ExportFormat::Xml);
+        Assert.IsTrue(ExportDialog.FormatDescription.Value().Contains('XML'), 'Selecting XML explains the XML file.');
+        Assert.AreNotEqual(StandardText, ExportDialog.FormatDescription.Value(), 'The explanation changes with the format.');
+        ExportDialog.Close();
+    end;
+
+    [Test]
     procedure InvalidMarkdownIsReportedAsFailed()
     var
         TempImportBuffer: Record "Business Skill Import Buffer" temporary;
@@ -454,7 +472,7 @@ codeunit 130054 "Business Skill Package Test"
         Assert.AreEqual(1, Port.ImportFromXml(ExportedXml), 'One skill must be imported.');
 
         // [THEN] The group, its logo, the membership and the skill logo are restored.
-        Assert.IsTrue(SkillGroupRec.Get('FIN'), 'The group must be created.');
+        Assert.IsTrue(SkillGroupRec.Get(SkillGroup.GetId('FIN')), 'The group must be created.');
         Assert.AreEqual('Finance', SkillGroupRec.Name, 'The group name must round trip.');
         Assert.AreEqual('Finance skills', SkillGroupRec.Description, 'The group description must round trip.');
         Assert.IsTrue(SkillGroupRec.Logo.HasValue(), 'The group logo must round trip.');
@@ -517,7 +535,7 @@ codeunit 130054 "Business Skill Package Test"
         Assert.IsTrue(TempImportBuffer.IsEmpty(), 'The logos must not be listed as files to import.');
         TempImportBuffer.Reset();
         Assert.AreEqual(1, PackageImport.ImportPlan(TempImportBuffer), 'One skill must be imported.');
-        Assert.IsTrue(SkillGroupRec.Get('FIN'), 'The group must be created.');
+        Assert.IsTrue(SkillGroupRec.Get(SkillGroup.GetId('FIN')), 'The group must be created.');
         Assert.IsTrue(SkillGroupRec.Logo.HasValue(), 'The group logo must be imported.');
         TempImportBuffer.SetRange("Is Skill File", true);
         TempImportBuffer.FindFirst();

@@ -98,16 +98,16 @@ codeunit 4174 "Business Skill Logo Impl."
     end;
 
     /// <summary>Lets the user pick an image file and sets it as the logo of a group.</summary>
-    procedure UploadGroupLogo(GroupCode: Code[20])
+    procedure UploadGroupLogo(GroupId: Integer)
     var
         GroupImpl: Codeunit "Business Skill Group Impl.";
         LogoInStream: InStream;
         FileName: Text;
     begin
-        GroupImpl.VerifyCanChangeGroupLogo(GroupCode, GroupImpl.GetModuleId());
+        GroupImpl.VerifyCanChangeGroupLogo(GroupId, GroupImpl.GetModuleId());
         if not UploadIntoStream(SelectLogoLbl, '', ImageFilterTxt, FileName, LogoInStream) then
             exit;
-        GroupImpl.SetGroupLogo(GroupCode, LogoInStream, FileName, GroupImpl.GetModuleId());
+        GroupImpl.SetGroupLogo(GroupId, LogoInStream, FileName, GroupImpl.GetModuleId());
     end;
 
     /// <summary>Returns the logo of a skill as base64 text, or an empty text when the skill has no logo.</summary>
@@ -127,12 +127,12 @@ codeunit 4174 "Business Skill Logo Impl."
     end;
 
     /// <summary>Returns the logo of a group as base64 text, or an empty text when the group has no logo.</summary>
-    procedure GetGroupLogoBase64(GroupCode: Code[20]): Text
+    procedure GetGroupLogoBase64(GroupId: Integer): Text
     var
         TempBlob: Codeunit "Temp Blob";
         FileExtension: Text;
     begin
-        if not ExportGroupLogo(GroupCode, TempBlob, FileExtension) then
+        if not ExportGroupLogo(GroupId, TempBlob, FileExtension) then
             exit('');
         exit(ToBase64(TempBlob));
     end;
@@ -154,12 +154,12 @@ codeunit 4174 "Business Skill Logo Impl."
     end;
 
     /// <summary>Writes the logo of a group to a blob and returns the file extension that matches the image format.</summary>
-    procedure ExportGroupLogo(GroupCode: Code[20]; var TempBlob: Codeunit "Temp Blob"; var FileExtension: Text): Boolean
+    procedure ExportGroupLogo(GroupId: Integer; var TempBlob: Codeunit "Temp Blob"; var FileExtension: Text): Boolean
     var
         SkillGroup: Record "Business Skill Group";
         Output: OutStream;
     begin
-        if not SkillGroup.Get(GroupCode) then
+        if (GroupId = 0) or not SkillGroup.Get(GroupId) then
             exit(false);
         if not SkillGroup.Logo.HasValue() then
             exit(false);
@@ -190,7 +190,7 @@ codeunit 4174 "Business Skill Logo Impl."
     /// Sets an imported logo on a group that has no logo yet. Does nothing when the logo is empty, the group already has a logo or the
     /// caller may not change it.
     /// </summary>
-    procedure ImportGroupLogo(GroupCode: Code[20]; LogoBase64: Text; CallerAppId: Guid)
+    procedure ImportGroupLogo(GroupId: Integer; LogoBase64: Text; CallerAppId: Guid)
     var
         SkillGroup: Record "Business Skill Group";
         GroupImpl: Codeunit "Business Skill Group Impl.";
@@ -199,15 +199,15 @@ codeunit 4174 "Business Skill Logo Impl."
     begin
         if LogoBase64 = '' then
             exit;
-        if not SkillGroup.Get(GroupCode) then
+        if (GroupId = 0) or not SkillGroup.Get(GroupId) then
             exit;
         if SkillGroup.Logo.HasValue() then
             exit;
-        if not GroupImpl.CanChangeGroupLogo(GroupCode, CallerAppId) then
+        if not GroupImpl.CanChangeGroupLogo(GroupId, CallerAppId) then
             exit;
         FromBase64(LogoBase64, TempBlob);
         TempBlob.CreateInStream(LogoInStream);
-        GroupImpl.SetGroupLogo(GroupCode, LogoInStream, LogoFileNameTok + GetImageExtension(TempBlob), CallerAppId);
+        GroupImpl.SetGroupLogo(GroupId, LogoInStream, LogoFileNameTok + GetImageExtension(TempBlob), CallerAppId);
     end;
 
     procedure ToBase64(var TempBlob: Codeunit "Temp Blob"): Text

@@ -86,7 +86,7 @@ codeunit 4598 "SOA Instructions"
             exit;
         end;
         NavApp.GetCurrentModuleInfo(CurrentModuleInfo);
-        SkillGroup.Get(SkillGroupCodeTok);
+        SkillGroup.Get(BusinessSkillGroup.GetId(SkillGroupCodeTok));
         if SkillGroup."Owning App ID" = CurrentModuleInfo.Id then
             BusinessSkillGroup.Update(SkillGroupCodeTok, SkillGroupNameTok, SkillGroupDescriptionTxt);
     end;

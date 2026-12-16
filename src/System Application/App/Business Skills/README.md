@@ -90,22 +90,31 @@ Native storage fields and the NST contract are unchanged.
 ## Skill groups
 
 `Business Skill Group` (table) and `Business Skill Group Member` are tenant-wide tables.
-A group has a code, name, description and owning app; membership links a group code to a
-numeric skill ID, and a skill can be in several groups. Skills without membership belong to
+A group has an integer `ID` (auto-increment primary key), a code, name, description and owning
+app; membership links a group ID to a numeric skill ID, and a skill can be in several groups.
+Memberships, administrators and extension data are keyed by the ID, so they survive a change
+of the code. Skills without membership belong to
 the virtual General group, which has no rows. The code `GENERAL` is reserved for it:
 creating a group, adding a skill to a group, and inserting or renaming a group row with that
 code fail. Importing a skill into GENERAL (a `general` folder or the code in its metadata) imports
 it without a group, so it stays in General.
 
-The `Business Skill Group` codeunit provides `Create`, `Update`, `Rename`, `Delete`, `Exists`,
-`AddSkill`, `RemoveSkill`, `HasSkill`, `GetGroups` and `GetSkills`.
+The `Business Skill Group` codeunit provides `Create` (returns the new ID), `Update`, `Rename`,
+`Delete`, `Exists`, `GetId`, `AddSkill`, `RemoveSkill`, `HasSkill`, `GetGroups` (codes),
+`GetGroupIds` and `GetSkills`. Its procedures take the group code.
+
+A code is unique per owning app: the groups created on the pages or by import (no owning app)
+have unique codes among themselves, and the groups created by an app have unique codes among
+that app's groups, so two apps can use the same code. A code is resolved for the calling app
+in this order: the group owned by the caller (for the pages and import, the group without an
+owning app), then the group without an owning app, then the only group with the code if there
+is exactly one. `GetId` returns 0 when no group resolves.
 
 Group codes use `A-Z`, `0-9`, hyphens and underscores, at most 20 characters (for example
 `SALES-ORDER-AGENT` or `FIN_EU`). Creating or renaming a group with another code fails; import
 converts other characters in folder and metadata names to hyphens. The group folder of an export is
-the code in lower case. `Rename`
-keeps the memberships and raises `OnAfterRenameSkillGroup(SkillGroup, OldGroupCode, CallerAppId)`
-so extensions can move their own data keyed by the code.
+the code in lower case. `Rename` keeps the ID and therefore the memberships and administrators,
+and raises the group change events with the change type `Rename`.
 
 - A group created by an app belongs to that app. While the app is installed, only that
   app can update or delete the group. Groups created on the pages or by import have no owner
@@ -113,13 +122,16 @@ so extensions can move their own data keyed by the code.
 - An app can add its own skills to any group and change the skills of its own groups. Other
   membership changes need the permission to manage business skills.
 - Adding a skill twice or removing a skill that is not in the group does nothing.
-- Deleting a group removes its membership. Deleting a skill through the module removes its
+- Deleting a group removes its membership and administrators. Deleting a skill through the module removes its
   membership, and copying a skill adds the copy to the groups of its source.
 
 Page 4160 **Business Skills** lists the readable skills with their status and the names of
 their readable groups (General for skills without a group), and opens page 4161
 **Business Skill Card** to create and edit skills. The card shows the skill's groups in a
-read-only multi-line **Groups** field. Its **Skill Groups** action opens
+multi-line **Groups** field. Its assist edit opens page 4170 **Business Skill Group Selection**,
+which lists the readable groups with a **Selected** column ticked for the current groups; on OK
+the differences are added and removed (only for groups the user can manage), on Cancel nothing
+changes. The assist edit is available to users who can edit the skill. The list's **Skill Groups** action opens
 page 4166 **Business Skill Group List**, which lists the readable groups with a status
 summary and offers **View All Skills** (back to page 4160), **General**, **New Group**,
 group activation and export. As a lookup, page 4166 shows only the groups the user can manage.
@@ -137,17 +149,32 @@ stored per tenant in table 4166 **Business Skill Logo** and deleted with the ski
 `Business Skill.OpenSkillAccess(UserSecurityId)` opens the skill access configuration for a
 user or agent. It raises `OnOpenSkillAccess(UserSecurityId; var Handled)` so an extension
 that stores per-user skill selections can show its own page; unhandled, it opens page 4160.
+`Business Skill.IsUsingSkills(UserSecurityId)` returns whether a user or agent uses business
+skills. It raises `OnIsUsingSkills(UserSecurityId; var IsUsing; var Handled)` so the same
+extension can report its per-user selection; unhandled, it returns true. The common agent
+setup part (page 4310 **Agent Setup Part**) uses both procedures for its business skills link.
 
 Opening a group opens page 4164 **Business Skill Group Card** in this order:
 `General` (code, name, description and logo, all editable on the card), `Skills`
-(page 4167 **Business Skill List Part**), then `Scopes`. Changing the code of an existing
-group renames it. Extensions can add company/user scope controls to `Scopes` and configuration
+(page 4167 **Business Skill List Part**), `Administration` (page 4169 **Business Skill Group
+Admins**), then `Scopes`. A new group is created as soon as its code is entered, so its skills,
+administrators and actions are available without closing the card. Changing the code of an
+existing group renames it. **Activate** and **Deactivate** change all skills of the group (for
+General, all skills without a group) through the normal skill status path; skills the user
+cannot read or change are skipped and counted. If some of the skills also belong to other
+groups, a confirmation explains that they change in all their groups. Extensions can add company/user scope controls to `Scopes` and configuration
 actions under `ScopeActions` (caption **Scopes**). The group card uses a temporary
-`Business Skill Group` record and writes through the group API. Its public `SetGroup(Code)`
-opens an existing group; blank opens General without storing a group row. After a rename
-the temporary record keeps its original key, so extensions must read the code through
-`GetGroupCode()` instead of `Rec.Code`. Native app
+`Business Skill Group` record and writes through the group API. Its public `SetGroup(GroupId)`
+opens an existing group; 0 opens General without storing a group row. `GetGroupId()` returns
+the ID of the shown group (0 for General or a group that is not created yet). Native app
 ownership restricts definition edits, not the extension's scope controls.
+
+Table 4167 **Business Skill Group Admin** (tenant-wide) lists the administrators of a group
+(`Group ID`, 0 for General, and `User Security ID`). A group without administrators can be
+managed by every user with the permission to manage business skills. A group with
+administrators can be managed only by the listed users who also have that permission. The
+**Administration** part can be edited only by users who can manage the group; adding the first
+administrator without including yourself asks for confirmation, because you lose access.
 
 The group card's skill part has the same actions as page 4160. Opening a skill
 uses the existing skill card. **New** assigns the new skill to the current group.
@@ -158,19 +185,26 @@ Removing the last membership returns a skill to General without changing its sta
 Activation is global, never membership-local. A shared skill prompts before changing
 status, explaining that all groups are affected and that **Remove from Group** is the
 group-only alternative. Cancel leaves the selection unchanged. The same confirmation
-helper is used by the group list, skill part and skill card. Already-matching statuses
+helper is used by the skill part and skill card; group activation on the group list and group
+card asks once for all skills of the selected groups. Already-matching statuses
 are skipped. Group status summarizes readable members: Active, Inactive, Partly active,
 or No skills, with counts.
 
 ### Access-policy hooks
 
-Codeunit 4172 **Business Skill Access** exposes `CanReadGroup(GroupCode)`,
-`CanReadSkill(SkillId)`, `CanManageGroup(GroupCode)`, `CanEditSkill(SkillId)` and
-`CanChangeSkillState(SkillId, HasGroupContext, GroupCode)`. Each has a synchronous
-`OnCan...` event with identical inputs plus `var Allowed: Boolean`. Blank group code
-means General; skill ID 0 in `CanEditSkill` means a new, unsaved card.
+Codeunit 4172 **Business Skill Access** exposes `CanReadGroup(GroupId: Integer)`,
+`CanReadSkill(SkillId: BigInteger)`, `CanManageGroup(GroupId: Integer)`, `CanEditSkill(SkillId: BigInteger)` and
+`CanChangeSkillState(SkillId: BigInteger; HasGroupContext: Boolean; GroupId: Integer)`. Each has a synchronous
+`OnCan...` event with identical inputs plus `var Allowed: Boolean`, for example
+`OnCanReadGroup(GroupId: Integer; var Allowed: Boolean)`, `OnCanManageGroup(GroupId: Integer; var Allowed: Boolean)`
+and `OnCanChangeSkillState(SkillId: BigInteger; HasGroupContext: Boolean; GroupId: Integer; var Allowed: Boolean)`.
+Group ID 0 means General; skill ID 0 in `CanEditSkill` means a new, unsaved card.
 Subscribers restrict access with `Allowed := Allowed and <policy>`.
-Read defaults to allowed; management additionally requires native management permission.
+Read defaults to allowed; management additionally requires native management permission and,
+when the group has administrators, that the user is one of them. Editing a skill requires that
+the user can manage every group of the skill (General when it has none). Changing the status
+from a group requires that the user can manage that group; without a group context, the
+administrators of every group of the skill must allow the user.
 Content locks and installed-app ownership cannot be overridden by these queries.
 
 Lists filter unreadable rows; the skill card, current-content facade, buffered facade,
@@ -180,7 +214,7 @@ without requiring user-facing read scope. Raw table access and privileged friend
 implementation calls are not a security boundary.
 
 The skill card preserves group context for state authorization. Content editing is queried
-separately, allowing a subscriber to require management of **every** containing group,
+separately and requires management of **every** containing group,
 while global activation from a group requires management of that group and actual
 membership. The all-skills view has no group context. Existing `OnBeforeChangeSkill`
 and `OnBeforeChangeSkillGroup` events remain the transactional write-veto points for
@@ -208,7 +242,8 @@ caller's transaction.
 | `OnBeforeChangeSkillGroup(SkillGroup: Record "Business Skill Group"; SkillId: BigInteger; ChangeType: Enum "Bus. Skill Group Change Type"; CallerAppId: Guid)` | After module validation, before the write |
 | `OnAfterChangeSkillGroup(SkillGroup: Record "Business Skill Group"; SkillId: BigInteger; ChangeType: Enum "Bus. Skill Group Change Type"; CallerAppId: Guid)` | After the write, in the same transaction |
 
-Group change types are `Create`, `Update`, `Delete`, `Add Skill` and `Remove Skill`.
+Group change types are `Create`, `Update`, `Rename`, `Delete`, `Add Skill` and `Remove Skill`.
+A changed code is reported as `Rename`; the ID of the group does not change.
 `SkillId` is 0 for changes to the group itself. For `Create` and `Update` the record carries
 the new values. Copying a skill raises `Add Skill` for the copy. Membership removed because a
 group or skill is deleted raises no membership events.

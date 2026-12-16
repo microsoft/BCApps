@@ -45,7 +45,7 @@ xmlport 4160 "Business Skill Export"
                             LogoText: Text;
                         begin
                             Clear(GroupLogo);
-                            LogoText := LogoImpl.GetGroupLogoBase64(SkillGroup.Code);
+                            LogoText := LogoImpl.GetGroupLogoBase64(SkillGroup.ID);
                             if LogoText = '' then begin
                                 currXMLport.Skip();
                                 exit;
@@ -153,7 +153,7 @@ xmlport 4160 "Business Skill Export"
         AllGroupCodes: List of [Code[20]];
         SkillGroupCode: Code[20];
     begin
-        GroupImpl.GetGroups(SkillId, AllGroupCodes);
+        GroupImpl.GetGroupCodes(SkillId, AllGroupCodes);
         foreach SkillGroupCode in AllGroupCodes do
             if ExportedGroupCodes.Contains(SkillGroupCode) then begin
                 if Codes <> '' then

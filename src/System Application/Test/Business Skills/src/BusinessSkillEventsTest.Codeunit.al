@@ -404,7 +404,7 @@ codeunit 130053 "Business Skill Events Test"
         Assert.AreEqual('OPS', GetJsonText(Group, 'code'), 'The second metadata group code must be passed.');
         Assert.AreEqual('OPS', GetJsonText(Group, 'name'), 'A group without plugin.json uses its code as name.');
         Assert.AreEqual(0, GetJsonObject(Group, 'manifest').Keys().Count(), 'A group without plugin.json has an empty manifest.');
-        SkillGroupRec.Get('FIN');
+        SkillGroupRec.Get(SkillGroup.GetId('FIN'));
         Assert.AreEqual('Finance', SkillGroupRec.Name, 'Import must create the group from the plugin.json with the same code.');
         Assert.IsTrue(SkillGroup.HasSkill('FIN', Recorder.GetImportedSkillId()), 'Import must assign the skill to the metadata group.');
         Assert.IsTrue(SkillGroup.HasSkill('OPS', Recorder.GetImportedSkillId()), 'Import must create missing groups and assign the skill.');
@@ -504,15 +504,18 @@ codeunit 130053 "Business Skill Events Test"
         SkillGroupRec: Record "Business Skill Group";
         SkillGroup: Codeunit "Business Skill Group";
         GroupCodes: List of [Code[20]];
+        GroupIds: List of [Integer];
         SkillIds: List of [BigInteger];
         SkillId: BigInteger;
+        GroupId: Integer;
     begin
         // [SCENARIO] An app creates a group, assigns a skill once even when asked twice, and deleting the group removes the assignment.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Grouped', SecretStrSubstNo('Body'));
-        SkillGroup.Create('FIN', 'Finance', 'Finance skills');
+        GroupId := SkillGroup.Create('FIN', 'Finance', 'Finance skills');
         Assert.IsTrue(SkillGroup.Exists('FIN'), 'The group must exist.');
-        SkillGroupRec.Get('FIN');
+        Assert.AreEqual(GroupId, SkillGroup.GetId('FIN'), 'The code must resolve to the created group.');
+        SkillGroupRec.Get(GroupId);
         Assert.AreEqual(CurrentAppId(), SkillGroupRec."Owning App ID", 'A group created by an app must belong to that app.');
 
         SkillGroup.AddSkill('FIN', SkillId);
@@ -522,6 +525,8 @@ codeunit 130053 "Business Skill Events Test"
         Assert.AreEqual(1, SkillIds.Count(), 'A skill must be assigned once.');
         SkillGroup.GetGroups(SkillId, GroupCodes);
         Assert.IsTrue(GroupCodes.Contains('FIN'), 'The group of the skill must be returned.');
+        SkillGroup.GetGroupIds(SkillId, GroupIds);
+        Assert.IsTrue(GroupIds.Contains(GroupId), 'The group ID of the skill must be returned.');
 
         SkillGroup.RemoveSkill('FIN', SkillId);
         Assert.IsFalse(SkillGroup.HasSkill('FIN', SkillId), 'The skill must be removed from the group.');
@@ -533,6 +538,85 @@ codeunit 130053 "Business Skill Events Test"
         Assert.AreEqual(0, GroupCodes.Count(), 'Deleting a group must remove its assignments.');
     end;
 
+    [Test]
+    procedure GroupCodesAreUniquePerOwningApp()
+    var
+        SkillGroup: Codeunit "Business Skill Group";
+        GroupImpl: Codeunit "Business Skill Group Impl.";
+        AppGroupId: Integer;
+        ModuleGroupId: Integer;
+    begin
+        // [SCENARIO] A group code is unique per owning app, and a code resolves to the group of the caller first.
+        Initialize();
+        AppGroupId := SkillGroup.Create('FIN', 'Finance', '');
+        Assert.AreEqual(AppGroupId, GroupImpl.ResolveGroupId('FIN', GroupImpl.GetModuleId()), 'The only group with the code must resolve for any caller.');
+
+        ModuleGroupId := GroupImpl.CreateGroup('FIN', 'Finance (module)', '', GroupImpl.GetModuleId());
+        Assert.AreNotEqual(AppGroupId, ModuleGroupId, 'A group without an owning app may reuse the code of an app group.');
+        Assert.AreEqual(AppGroupId, SkillGroup.GetId('FIN'), 'The group of the calling app must be preferred.');
+        Assert.AreEqual(ModuleGroupId, GroupImpl.ResolveGroupId('FIN', GroupImpl.GetModuleId()), 'The module must resolve the group without an owning app.');
+
+        asserterror SkillGroup.Create('FIN', 'Finance again', '');
+        Assert.ExpectedError('The skill group FIN already exists.');
+    end;
+
+    [Test]
+    procedure GroupCodesAreUniqueWithoutOwningApp()
+    var
+        GroupImpl: Codeunit "Business Skill Group Impl.";
+    begin
+        // [SCENARIO] A group code is unique among the groups without an owning app.
+        Initialize();
+        GroupImpl.CreateGroup('FIN', 'Finance', '', GroupImpl.GetModuleId());
+
+        asserterror GroupImpl.CreateGroup('FIN', 'Duplicate', '', GroupImpl.GetModuleId());
+        Assert.ExpectedError('The skill group FIN already exists.');
+    end;
+
+    [Test]
+    procedure GroupAdministratorsRestrictManagement()
+    var
+        GroupAdmin: Record "Business Skill Group Admin";
+        SkillAccess: Codeunit "Business Skill Access";
+        GroupImpl: Codeunit "Business Skill Group Impl.";
+        SkillId: BigInteger;
+        GroupId: Integer;
+    begin
+        // [SCENARIO] A group without administrators can be managed by everyone who can manage skills; a group with administrators can
+        // be managed only by them, and a skill can be edited only by users who can manage all its groups.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Administered', SecretStrSubstNo('Body'));
+        GroupId := GroupImpl.CreateGroup('ADM', 'Administered', '', GroupImpl.GetModuleId());
+        GroupImpl.AddSkill(GroupId, SkillId, GroupImpl.GetModuleId());
+        Assert.IsTrue(SkillAccess.CanManageGroup(GroupId), 'A group without administrators must be manageable.');
+        Assert.IsTrue(SkillAccess.CanEditSkill(SkillId), 'A skill in a group without administrators must be editable.');
+
+        // [WHEN] Another user becomes the administrator of the group.
+        GroupAdmin."Group ID" := GroupId;
+        GroupAdmin."User Security ID" := CreateGuid();
+        GroupAdmin.Insert();
+        Commit();
+
+        // [THEN] The current user can no longer manage the group or edit its skills, and General is not affected.
+        Assert.IsFalse(SkillAccess.CanManageGroup(GroupId), 'Only the administrators may manage a group that has administrators.');
+        Assert.IsFalse(SkillAccess.CanEditSkill(SkillId), 'A skill can be edited only by users who can manage all its groups.');
+        Assert.IsFalse(SkillAccess.CanChangeSkillState(SkillId, true, GroupId), 'The status cannot be changed from a group the user cannot manage.');
+        Assert.IsFalse(SkillAccess.CanChangeSkillState(SkillId, false, 0), 'The status cannot be changed when an administered group does not allow it.');
+        Assert.IsTrue(SkillAccess.CanManageGroup(0), 'The administrators of a group must not restrict General.');
+        asserterror GroupImpl.UpdateGroup(GroupId, 'ADM', 'Renamed', '', GroupImpl.GetModuleId());
+        Assert.ExpectedError('You are not an administrator of the skill group ADM');
+
+        // [WHEN] The current user becomes an administrator as well.
+        GroupAdmin."User Security ID" := UserSecurityId();
+        GroupAdmin.Insert();
+
+        // [THEN] The current user can manage the group and edit its skills, and deleting the group deletes its administrators.
+        Assert.IsTrue(SkillAccess.CanManageGroup(GroupId), 'An administrator must be able to manage the group.');
+        Assert.IsTrue(SkillAccess.CanEditSkill(SkillId), 'An administrator of all groups of a skill must be able to edit it.');
+        GroupImpl.DeleteGroup(GroupId, GroupImpl.GetModuleId());
+        GroupAdmin.SetRange("Group ID", GroupId);
+        Assert.IsTrue(GroupAdmin.IsEmpty(), 'Deleting a group must delete its administrators.');
+    end;
     [Test]
     procedure GroupChangesRaiseEventsAndCanBeRejected()
     var
@@ -681,11 +765,13 @@ codeunit 130053 "Business Skill Events Test"
     local procedure AfterCreateSkill(SkillId: BigInteger; CallerAppId: Guid)
     var
         Member: Record "Business Skill Group Member";
+        SkillGroup: Record "Business Skill Group";
     begin
         Clear(CreatedGroupCode);
         Member.SetRange("Skill ID", SkillId);
         if Member.FindFirst() then
-            CreatedGroupCode := Member."Group Code";
+            if SkillGroup.Get(Member."Group ID") then
+                CreatedGroupCode := SkillGroup.Code;
         CreatedCallerAppId := CallerAppId;
         if RejectAfterCreate then
             Error(RejectedErr);
