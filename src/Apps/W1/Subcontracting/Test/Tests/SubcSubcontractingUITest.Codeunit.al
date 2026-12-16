@@ -1265,6 +1265,56 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
+    procedure ManufacturingManualSetupGroupsProductionAndSubcontracting()
+    var
+        LibraryApplicationArea: Codeunit "Library - Application Area";
+        ManualSetup: TestPage "Manual Setup";
+    begin
+        // [SCENARIO 574064] Production report selection and subcontracting appear only under Manufacturing.
+        Initialize();
+        LibraryApplicationArea.EnablePremiumSetup();
+
+        ManualSetup.OpenView();
+        AssertManualSetupCategory(ManualSetup, Page::"Report Selection - Prod. Order", "Manual Setup Category"::Manufacturing);
+        AssertManualSetupCategory(ManualSetup, Page::"Manufacturing Setup", "Manual Setup Category"::Manufacturing);
+        ManualSetup.Close();
+    end;
+
+    [Test]
+    procedure MovingManualSetupPreservesOtherAppsAndRemovesOldGrouping()
+    var
+        GuidedExperience: Codeunit "Guided Experience";
+        ManualSetup: TestPage "Manual Setup";
+    begin
+        // [SCENARIO 574064] Moving an existing setup also moves its original version, but not another app's setup.
+        Initialize();
+        GuidedExperience.InsertManualSetup('Test', 'Original', '', 0, ObjectType::Page, Page::"My Manual Setup", "Manual Setup Category"::General, '');
+        GuidedExperience.InsertManualSetup('Test', 'Updated', '', 0, ObjectType::Page, Page::"My Manual Setup", "Manual Setup Category"::General, '');
+        ManualSetup.OpenView();
+        AssertManualSetupCategory(ManualSetup, Page::"My Manual Setup", "Manual Setup Category"::General);
+        AssertManualSetupCategory(ManualSetup, Page::"Manufacturing Setup", "Manual Setup Category"::Manufacturing);
+        ManualSetup.Close();
+
+        GuidedExperience.ChangeManualSetupCategory(Page::"My Manual Setup", "Manual Setup Category"::General, "Manual Setup Category"::Manufacturing);
+        GuidedExperience.ChangeManualSetupCategory(Page::"Manufacturing Setup", "Manual Setup Category"::Manufacturing, "Manual Setup Category"::General);
+
+        ManualSetup.OpenView();
+        AssertManualSetupCategory(ManualSetup, Page::"My Manual Setup", "Manual Setup Category"::Manufacturing);
+        AssertManualSetupCategory(ManualSetup, Page::"Manufacturing Setup", "Manual Setup Category"::Manufacturing);
+        ManualSetup.Close();
+    end;
+
+    local procedure AssertManualSetupCategory(var ManualSetup: TestPage "Manual Setup"; PageId: Integer; Category: Enum "Manual Setup Category")
+    begin
+        ManualSetup.Filter.SetFilter("Object ID to Run", Format(PageId, 0, 9));
+        ManualSetup.Filter.SetFilter("Manual Setup Category", Format(Category));
+        Assert.IsTrue(ManualSetup.First(), StrSubstNo('Page %1 should be listed under %2.', PageId, Category));
+        ManualSetup.Filter.SetFilter("Manual Setup Category", '');
+        Assert.IsTrue(ManualSetup.First(), 'The setup entry should be visible.');
+        Assert.IsFalse(ManualSetup.Next(), StrSubstNo('Page %1 should only be listed once.', PageId));
+    end;
+
+    [Test]
     procedure SubcontractingAssistedSetupIsRegistered()
     var
         AssistedSetupTestLibrary: Codeunit "Assisted Setup Test Library";
