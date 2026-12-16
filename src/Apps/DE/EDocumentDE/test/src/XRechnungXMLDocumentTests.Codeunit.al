@@ -9,6 +9,7 @@ using Microsoft.Bank.DirectDebit;
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
+using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Clause;
@@ -44,7 +45,9 @@ codeunit 13918 "XRechnung XML Document Tests"
     TestType = Uncategorized;
     Permissions = tabledata "Sales Cr.Memo Header" = m,
                   tabledata "Sales Invoice Header" = im,
+                  tabledata "Sales Shipment Line" = i,
                   tabledata "Service Invoice Header" = im,
+                  tabledata "Service Invoice Line" = m,
                   tabledata "Service Cr.Memo Header" = m;
 
     trigger OnRun();
@@ -419,6 +422,97 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     #region SalesInvoice
+    [Test]
+    procedure ExportSalesInvoiceWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        Initialize();
+
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(''));
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        Path := InvoiceLineTok + '/cbc:InvoicedQuantity';
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        Initialize();
+
+        SalesHeader.Get("Sales Document Type"::"Credit Memo", CreateSalesDocumentWithLine("Sales Document Type"::"Credit Memo", "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", '');
+        SalesLine.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        Path := CrMemoLineTok + '/cbc:CreditedQuantity';
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithUnmappedUnitOfMeasureRaisesError()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := '';
+        UnitOfMeasure.Modify(true);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
+
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        Assert.ExpectedTestFieldError(UnitOfMeasure.FieldCaption("International Standard Code"), '');
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithMissingUnitOfMeasureRaisesError()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
+        UnitOfMeasure.Delete(true);
+
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        Assert.ExpectedErrorCode('DB:RecordNotFound');
+    end;
+
+    [Test]
+    procedure UnitOfMeasureKeepsInternationalCode()
+    var
+        UnitOfMeasure: Record "Unit of Measure";
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := UnitCodeHourTok;
+        UnitOfMeasure.Modify(true);
+
+        Assert.AreEqual(UnitCodeHourTok, ExportXRechnungDocument.GetUoMCode(UnitOfMeasure.Code), StrSubstNo(IncorrectValueErr, UnitOfMeasure.FieldCaption("International Standard Code")));
+    end;
+
     [Test]
     procedure ExportSalesInvoiceWithAlternativeVATCountry()
     var
@@ -1604,6 +1698,53 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(
             FormatDate(WorkDate()), GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate'),
             StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate'));
+    end;
+
+    [Test]
+    procedure ExportInvoiceFromShipmentsWithDifferentShipmentDatesExportsLineInvoicePeriodPerShipment()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        FirstShipmentDate: Date;
+        SecondShipmentDate: Date;
+        Path: Text;
+    begin
+        // [SCENARIO 661589] An invoice consolidating two partial shipments of one order line exports each shipment's date as the line invoice period (BG-26)
+        Initialize();
+
+        // [GIVEN] Sales order line shipped partially on date D1 and the rest on date D2 after changing its "Shipment Date"
+        // [GIVEN] Posted sales invoice created with Get Shipment Lines from both shipments
+        FirstShipmentDate := WorkDate();
+        SecondShipmentDate := CalcDate('<+5D>', WorkDate());
+        SalesInvoiceHeader.Get(CreateAndPostInvoiceFromTwoShipmentsWithDifferentShipmentDates(FirstShipmentDate, SecondShipmentDate));
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The first invoice line has invoice period D1 and the second invoice line has invoice period D2
+        Path := InvoiceLineTok + '/cac:InvoicePeriod/cbc:StartDate';
+        Assert.AreEqual(FormatDate(FirstShipmentDate), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Assert.AreEqual(FormatDate(SecondShipmentDate), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportServiceInvoiceWithShipmentKeysOfSalesShipmentDoesNotExportSalesShipmentDate()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 661589] Service invoice lines are not looked up as sales shipment lines, even when their shipment keys match one
+        Initialize();
+
+        // [GIVEN] Posted service invoice whose line has "Shipment No." and "Shipment Line No." of an existing sales shipment line with a "Shipment Date"
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        LinkServiceInvoiceLineToSalesShipmentLineKeys(ServiceInvoiceHeader."No.");
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] No invoice line period is exported from the unrelated sales shipment
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceLineTok + '/cac:InvoicePeriod');
     end;
 
     #endregion
@@ -4786,6 +4927,91 @@ codeunit 13918 "XRechnung XML Document Tests"
 
     #endregion
 
+    #region ServiceSetup
+    [Test]
+    procedure SelectingXRechnungFormatSetsXRechnungDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing XRechnung as the document format of a service also chooses XRechnung as its draft format
+        Initialize();
+
+        // [GIVEN] A new e-document service without a draft format
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+
+        // [WHEN] XRechnung is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The draft format is XRechnung, so import process Version 2.0 can read the received documents into a draft
+        Assert.AreEqual("E-Doc. Read into Draft"::XRechnung, NewEDocumentService."Read into Draft Impl.", 'Choosing XRechnung as the document format must choose XRechnung as the draft format.');
+    end;
+
+    [Test]
+    procedure SelectingXRechnungFormatKeepsChosenDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing XRechnung as the document format keeps a draft format that was already chosen
+        Initialize();
+
+        // [GIVEN] A new e-document service whose draft format is PEPPOL
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        NewEDocumentService.Modify();
+
+        // [WHEN] XRechnung is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The chosen draft format is kept
+        Assert.AreEqual("E-Doc. Read into Draft"::PEPPOL, NewEDocumentService."Read into Draft Impl.", 'Choosing XRechnung as the document format must keep the chosen draft format.');
+    end;
+
+    [Test]
+    procedure SwitchingFromZUGFeRDToXRechnungSetsXRechnungDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Switching the document format from ZUGFeRD to XRechnung also switches the draft format to XRechnung
+        Initialize();
+
+        // [GIVEN] A service whose document format is ZUGFeRD, with the draft format that ZUGFeRD chose
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+
+        // [WHEN] The document format is switched to XRechnung
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The draft format follows the new document format
+        Assert.AreEqual("E-Doc. Read into Draft"::XRechnung, NewEDocumentService."Read into Draft Impl.", 'Switching the document format must replace the draft format of the previous document format.');
+    end;
+
+    [Test]
+    procedure SwitchingDocumentFormatKeepsHandPickedDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Switching the document format keeps a draft format the user picked by hand
+        Initialize();
+
+        // [GIVEN] A ZUGFeRD service whose draft format was changed by hand to PEPPOL
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+        NewEDocumentService.Validate("Read into Draft Impl.", "E-Doc. Read into Draft"::PEPPOL);
+
+        // [WHEN] The document format is switched to XRechnung
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The hand-picked draft format is kept
+        Assert.AreEqual("E-Doc. Read into Draft"::PEPPOL, NewEDocumentService."Read into Draft Impl.", 'Switching the document format must keep a hand-picked draft format.');
+    end;
+
+    #endregion
+
+    local procedure CreateServiceWithoutDraftFormat(var NewEDocumentService: Record "E-Document Service")
+    begin
+        NewEDocumentService.Get(LibraryEdocument.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::"No Integration"));
+    end;
+
     #region BuyerElectronicAddress
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatWithoutSellToEMail()
@@ -5640,6 +5866,52 @@ codeunit 13918 "XRechnung XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
+    local procedure CreateAndPostInvoiceFromTwoShipmentsWithDifferentShipmentDates(FirstShipmentDate: Date; SecondShipmentDate: Date): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        InvoiceSalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesShipmentLine: Record "Sales Shipment Line";
+        SalesGetShipment: Codeunit "Sales-Get Shipment";
+    begin
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Order);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        LibrarySales.FindFirstSalesLine(SalesLine, SalesHeader);
+        SalesLine.Validate("Shipment Date", FirstShipmentDate);
+        SalesLine.Validate("Qty. to Ship", Round(SalesLine.Quantity / 2, 1));
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        LibrarySales.ReopenSalesDocument(SalesHeader);
+        SalesLine.Find();
+        SalesLine.Validate("Shipment Date", SecondShipmentDate);
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        CreateSalesHeader(InvoiceSalesHeader, "Sales Document Type"::Invoice, SalesHeader."Sell-to Customer No.");
+        SalesShipmentLine.SetRange("Order No.", SalesHeader."No.");
+        SalesGetShipment.SetSalesHeader(InvoiceSalesHeader);
+        SalesGetShipment.CreateInvLines(SalesShipmentLine);
+        exit(LibrarySales.PostSalesDocument(InvoiceSalesHeader, false, true));
+    end;
+
+    local procedure LinkServiceInvoiceLineToSalesShipmentLineKeys(ServiceInvoiceNo: Code[20])
+    var
+        ServiceInvoiceLine: Record "Service Invoice Line";
+        SalesShipmentLine: Record "Sales Shipment Line";
+    begin
+        SalesShipmentLine.Init();
+        SalesShipmentLine."Document No." := LibraryUtility.GenerateGUID();
+        SalesShipmentLine."Line No." := 10000;
+        SalesShipmentLine."Shipment Date" := CalcDate('<-1D>', WorkDate());
+        SalesShipmentLine.Insert(false);
+
+        ServiceInvoiceLine.SetRange("Document No.", ServiceInvoiceNo);
+        ServiceInvoiceLine.ModifyAll("Shipment No.", SalesShipmentLine."Document No.", false);
+        ServiceInvoiceLine.ModifyAll("Shipment Line No.", SalesShipmentLine."Line No.", false);
+    end;
+
     local procedure CreateAndPostSalesDocumentWithTwoLinesLineDiscount(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5759,6 +6031,20 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20]
     begin
         exit(CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount, ''));
+    end;
+
+    local procedure PostGLSalesInvoiceWithUnitOfMeasure(UoMCode: Code[10]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", UoMCode);
+        SalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean; RespCenterCode: Code[20]): Code[20]
