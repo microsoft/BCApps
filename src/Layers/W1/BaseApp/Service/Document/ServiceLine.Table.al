@@ -5095,7 +5095,7 @@ table 5902 "Service Line"
                         VATAmountLine.Modify();
                     end;
                 end;
-                TotalVATAmount += ServiceLine."Amount Including VAT" - ServiceLine.Amount + ServiceLine."VAT Difference";
+                TotalVATAmount += ServiceLine."Amount Including VAT" - ServiceLine.Amount;
                 OnCalcVATAmountLinesOnAfterCalcLineTotals(VATAmountLine, ServHeader, ServiceLine, Currency, QtyType, TotalVATAmount);
             until ServiceLine.Next() = 0;
         VATAmountLine.Reset();
@@ -5118,6 +5118,7 @@ table 5902 "Service Line"
                 VATAmountLine."Calculated VAT Amount" := VATAmountLine."Calculated VAT Amount" + TotalVATAmount;
                 VATAmountLine.Modify();
             end;
+        VATAmountLine.Reset();
 
         OnAfterCalcVATAmountLines(ServHeader, ServiceLine, VATAmountLine, QtyType);
     end;
@@ -5452,6 +5453,7 @@ table 5902 "Service Line"
 
     local procedure CheckApplFromItemLedgEntry(var ItemLedgEntry: Record "Item Ledger Entry")
     var
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
         QtyBase: Decimal;
         ShippedQtyNotReturned: Decimal;
     begin
@@ -5471,7 +5473,8 @@ table 5902 "Service Line"
         ItemLedgEntry.TestField(Positive, false);
         ItemLedgEntry.TestField("Item No.", "No.");
         ItemLedgEntry.TestField("Variant Code", "Variant Code");
-        ItemLedgEntry.CheckTrackingDoesNotExist(RecordId, FieldCaption("Appl.-from Item Entry"));
+        if not ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods("No.", ItemLedgEntry."Entry No.") then
+            ItemLedgEntry.CheckTrackingDoesNotExist(RecordId, FieldCaption("Appl.-from Item Entry"));
 
         if "Document Type" in ["Document Type"::"Credit Memo"] then
             QtyBase := "Quantity (Base)"
