@@ -29,10 +29,26 @@ codeunit 7776 "Copilot Capability Upgrade"
                 UpgradeTag.SetUpgradeTag(GetRegisterAnalyzeListCopilotGACapabilityUpgradeTag());
             end;
         end;
+
+        if not UpgradeTag.HasUpgradeTag(GetInitializeCopilotChatSettingsUpgradeTag()) then begin
+            CopilotCapabilityInstall.InitializeCopilotChatSettings();
+            UpgradeTag.SetUpgradeTag(GetInitializeCopilotChatSettingsUpgradeTag());
+        end;
     end;
 
     procedure GetRegisterAnalyzeListCopilotGACapabilityUpgradeTag(): Text[250]
     begin
         exit('MS-571288-RegisterAnalyzeListCopilotGACapability-20250908');
+    end;
+
+    internal procedure GetInitializeCopilotChatSettingsUpgradeTag(): Code[250]
+    begin
+        exit('MS-CopilotChatSettings-InitializeDefaults-20261210');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", OnGetPerDatabaseUpgradeTags, '', false, false)]
+    local procedure OnGetPerDatabaseUpgradeTags(var PerDatabaseUpgradeTags: List of [Code[250]])
+    begin
+        PerDatabaseUpgradeTags.Add(GetInitializeCopilotChatSettingsUpgradeTag());
     end;
 }

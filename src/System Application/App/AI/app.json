@@ -106,6 +106,12 @@
       "name": "Navigation Bar Subscribers",
       "publisher": "Microsoft",
       "version": "30.0.0.0"
+    },
+    {
+      "id": "7f850a76-a58c-4ade-a14f-7d7acff97115",
+      "name": "User Selection",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
     }
   ],
   "screenshots": [],
@@ -126,6 +132,10 @@
     {
       "from": 7754,
       "to": 7789
+    },
+    {
+      "from": 7790,
+      "to": 7799
     }
   ],
   "target": "OnPrem",
