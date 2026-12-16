@@ -15,7 +15,6 @@ using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
-using Microsoft.Foundation.Reporting;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -54,6 +53,7 @@ codeunit 13916 "Export XRechnung Document"
         StartEventNameTok: Label 'E-document XRechnung export started', Locked = true;
         EndEventNameTok: Label 'E-document XRechnung export completed', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
+        EMailSchemeIDTok: Label 'EM', Locked = true;
         SEPASchemeIDTok: Label 'SEPA', Locked = true;
         XmlNamespaceCBC: Text;
         XmlNamespaceCAC: Text;
@@ -1286,6 +1286,21 @@ codeunit 13916 "Export XRechnung Document"
         RootElement.Add(PriceElement);
     end;
 
+    local procedure GetLineShipmentDate(SalesInvoiceLine: Record "Sales Invoice Line"): Date
+    var
+        SalesShipmentLine: Record "Sales Shipment Line";
+    begin
+        // Lines added with Get Shipment Lines inherit the order line's current Shipment Date, so take it from the posted shipment line.
+        // Service invoice lines keep their service shipment keys when converted, so they must not be looked up as sales shipments.
+        if SourceDocumentRecordRef.Number() = Database::"Service Invoice Header" then
+            exit(SalesInvoiceLine."Shipment Date");
+        if (SalesInvoiceLine."Shipment No." <> '') and (SalesInvoiceLine."Shipment Line No." <> 0) then
+            if SalesShipmentLine.Get(SalesInvoiceLine."Shipment No.", SalesInvoiceLine."Shipment Line No.") then
+                if SalesShipmentLine."Shipment Date" <> 0D then
+                    exit(SalesShipmentLine."Shipment Date");
+        exit(SalesInvoiceLine."Shipment Date");
+    end;
+
     local procedure InsertInvoicePeriod(var RootElement: XmlElement; StartDate: Date; EndDate: Date);
     var
         InvoicePeriodElement: XmlElement;
@@ -1516,8 +1531,6 @@ codeunit 13916 "Export XRechnung Document"
     var
         BillToAddress: Record "Standard Address";
         Customer: Record Customer;
-        TempBodyReportSelections: Record "Report Selections" temporary;
-        ReportSelections: Record "Report Selections";
         VATRegNo: Text[20];
         CustomerGLN: Code[13];
         CustomerRegistrationNo: Text[50];
@@ -1526,6 +1539,9 @@ codeunit 13916 "Export XRechnung Document"
         ContactName: Text[100];
         ContactEMail: Text[250];
         AccountingCustomerParty: XmlElement;
+        OriginalContactEMail: Text[250];
+        BuyerEndpointID: Text;
+        BuyerEndpointSchemeID: Text;
     begin
         BillToAddress.Address := SalesInvoiceHeader."Bill-to Address";
         BillToAddress."Address 2" := SalesInvoiceHeader."Bill-to Address 2";
@@ -1542,13 +1558,14 @@ codeunit 13916 "Export XRechnung Document"
         PartyName := SalesInvoiceHeader."Bill-to Name";
         CustomerName := SalesInvoiceHeader."Sell-to Customer Name";
         ContactName := SalesInvoiceHeader."Sell-to Contact";
-        ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Invoice", SalesInvoiceHeader."Bill-to Customer No.", TempBodyReportSelections);
-        ContactEMail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Invoice".AsInteger(), SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Customer No.", TempBodyReportSelections);
+        EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(SalesInvoiceHeader), EDocumentService, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
+        OriginalContactEMail := ContactEMail;
 
         OnInsertAccountingCustomerPartyOnBeforeCreateSalesInvoiceElement(SalesInvoiceHeader, VATRegNo, CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
+        SyncBuyerEMailEndpoint(OriginalContactEMail, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
 
         AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
-        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesInvoiceHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
+        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesInvoiceHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
@@ -1556,8 +1573,6 @@ codeunit 13916 "Export XRechnung Document"
     var
         BillToAddress: Record "Standard Address";
         Customer: Record Customer;
-        TempBodyReportSelections: Record "Report Selections" temporary;
-        ReportSelections: Record "Report Selections";
         VATRegNo: Text[20];
         CustomerGLN: Code[13];
         CustomerRegistrationNo: Text[50];
@@ -1566,6 +1581,9 @@ codeunit 13916 "Export XRechnung Document"
         ContactName: Text[100];
         ContactEMail: Text[250];
         AccountingCustomerParty: XmlElement;
+        OriginalContactEMail: Text[250];
+        BuyerEndpointID: Text;
+        BuyerEndpointSchemeID: Text;
     begin
         BillToAddress.Address := SalesCrMemoHeader."Bill-to Address";
         BillToAddress."Address 2" := SalesCrMemoHeader."Bill-to Address 2";
@@ -1582,17 +1600,41 @@ codeunit 13916 "Export XRechnung Document"
         PartyName := SalesCrMemoHeader."Bill-to Name";
         CustomerName := SalesCrMemoHeader."Sell-to Customer Name";
         ContactName := SalesCrMemoHeader."Sell-to Contact";
-        ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Cr.Memo", SalesCrMemoHeader."Bill-to Customer No.", TempBodyReportSelections);
-        ContactEMail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Cr.Memo".AsInteger(), SalesCrMemoHeader, SalesCrMemoHeader."Bill-to Customer No.", TempBodyReportSelections);
+        EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(SalesCrMemoHeader), EDocumentService, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
+        OriginalContactEMail := ContactEMail;
 
         OnInsertAccountingCustomerPartyOnBeforeCreateSalesCrMemoElement(SalesCrMemoHeader, VATRegNo, CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
+        SyncBuyerEMailEndpoint(OriginalContactEMail, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
 
         AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
-        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesCrMemoHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
+        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesCrMemoHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
-    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; VATCountryCode: Code[10]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]);
+    /// <summary>
+    /// Returns the document the buyer e-mail and buyer electronic address are resolved for: the source document
+    /// of the export (for example the posted service invoice), so the report selection usage and the subscribers of
+    /// OnAfterGetBuyerElectronicAddress see the same document as in the check. Falls back to the given header.
+    /// </summary>
+    local procedure GetBuyerSourceDocument(DocumentHeader: Variant): Variant
+    begin
+        if SourceDocumentRecordRef.Number() <> 0 then
+            exit(SourceDocumentRecordRef);
+        exit(DocumentHeader);
+    end;
+
+    /// <summary>
+    /// Keeps an e-mail buyer electronic address (BT-49, scheme EM) in step with the contact e-mail (BT-58) when a subscriber
+    /// of OnInsertAccountingCustomerPartyOnBefore...Element changes the e-mail, as the endpoint followed the contact e-mail before.
+    /// A cleared e-mail keeps the resolved address, because XRechnung requires BT-49.
+    /// </summary>
+    local procedure SyncBuyerEMailEndpoint(OriginalContactEMail: Text[250]; ContactEMail: Text[250]; var BuyerEndpointID: Text; BuyerEndpointSchemeID: Text)
+    begin
+        if (BuyerEndpointSchemeID = EMailSchemeIDTok) and (ContactEMail <> '') and (ContactEMail <> OriginalContactEMail) then
+            BuyerEndpointID := ContactEMail;
+    end;
+
+    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; VATCountryCode: Code[10]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]; BuyerEndpointID: Text; BuyerEndpointSchemeID: Text);
     var
         Customer: Record Customer;
         PartyElement: XmlElement;
@@ -1605,7 +1647,8 @@ codeunit 13916 "Export XRechnung Document"
         if ContactName = '' then
             ContactName := CustomerName;
         PartyElement := XmlElement.Create('Party', XmlNamespaceCAC);
-        PartyElement.Add(XmlElement.Create('EndpointID', XmlNamespaceCBC, XmlAttribute.Create('schemeID', 'EM'), ContactEMail));
+        if BuyerEndpointID <> '' then
+            PartyElement.Add(XmlElement.Create('EndpointID', XmlNamespaceCBC, XmlAttribute.Create('schemeID', BuyerEndpointSchemeID), BuyerEndpointID));
         if CustomerGLN <> '' then
             InsertPartyIdentification(PartyElement, CustomerGLN, GLNSchemeIDTok)
         else
@@ -1919,6 +1962,7 @@ codeunit 13916 "Export XRechnung Document"
     local procedure InsertInvoiceLine(var InvoiceElement: XmlElement; var SalesInvLine: Record "Sales Invoice Line"; Currency: Record Currency; CurrencyCode: Code[10]; PricesIncVAT: Boolean)
     var
         InvoiceLineElement: XmlElement;
+        LineShipmentDate: Date;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1931,8 +1975,9 @@ codeunit 13916 "Export XRechnung Document"
             InvoiceLineElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, Format(SalesInvLine."Line No.")));
             InsertInvoicedQuantity(InvoiceLineElement, SalesInvLine);
             InvoiceLineElement.Add(XmlElement.Create('LineExtensionAmount', XmlNamespaceCBC, XmlAttribute.Create('currencyID', CurrencyCode), FormatDecimal(SalesInvLine.Amount + SalesInvLine."Inv. Discount Amount" + GetLineLevelItemChargeAmount(SalesInvLine), AlwaysIncludeTwoDecimalPlacesForAmountFields)));
-            if SalesInvLine."Shipment Date" <> 0D then
-                InsertInvoicePeriod(InvoiceLineElement, SalesInvLine."Shipment Date", SalesInvLine."Shipment Date");
+            LineShipmentDate := GetLineShipmentDate(SalesInvLine);
+            if LineShipmentDate <> 0D then
+                InsertInvoicePeriod(InvoiceLineElement, LineShipmentDate, LineShipmentDate);
             InsertOrderLineReference(InvoiceLineElement, SalesInvLine."Line No.");
             if SalesInvLine."Line Discount Amount" > 0 then
                 InsertAllowanceCharge(

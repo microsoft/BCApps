@@ -19,9 +19,11 @@ All Shopify API communication goes through GraphQL. The `ShpfyCommunicationMgt.C
 
 *Updated: 2026-03-24 -- GraphQL resource file refactoring*
 
-Authentication uses Shopify **expiring offline access tokens**. On install the connector requests an expiring token (`expiring=1`) and stores it -- with its `Token Expires At` and 90-day `Refresh Token Expires At` -- on `Shpfy Registered Store New`, keyed by store URL (access and refresh tokens live in IsolatedStorage as `SecretText`). `ShpfyAuthenticationMgt.EnsureValidAccessToken`, called from `ShpfyCommunicationMgt` before every request, transparently refreshes a near-expiry token and performs the one-time (irreversible) migration of legacy non-expiring tokens via token exchange.
+Authentication uses Shopify **expiring offline access tokens**. On install the connector requests an expiring token (`expiring=1`) and stores it -- with its `Token Expires At` and 90-day `Refresh Token Expires At` -- on `Shpfy Store Authentication`, keyed by store URL (access and refresh tokens live in IsolatedStorage as `SecretText`). That table is `DataPerCompany = false`: Shopify keeps only one active token per app and store, so all companies connected to a store share it. A company may use it only after its own Request Access, recorded as an app-private marker in company-scoped IsolatedStorage. `ShpfyAuthenticationMgt.EnsureValidAccessToken`, called from `ShpfyCommunicationMgt` before every request, transparently refreshes a near-expiry token and performs the one-time (irreversible) migration of legacy non-expiring tokens via token exchange.
 
 *Updated: 2026-07-11 -- Expiring offline access token support (slice 637954)*
+
+*Updated: 2026-12-07 -- Token shared by all companies connected to a store (work item 661521)*
 
 Mapping strategies are interface-driven throughout. Customer mapping (`ICustomerMapping`) selects between by-email/phone, by-bill-to, or default-customer strategies. Company mapping (`ICompanyMapping`) can match by email/phone or tax ID. Stock calculation uses `IStockAvailable` and `IStockCalculation` interfaces. Product status on creation, removal actions for blocked items, county resolution, and customer name formatting are all interface-backed enums. The Shop record's enum fields (e.g., `"Customer Mapping Type"`, `"Stock Calculation"`, `"Status for Created Products"`) select which implementation to use at runtime. Newly created Shopify products can now start as Active, Draft, or Unlisted through the same `ICreateProductStatusValue` path.
 

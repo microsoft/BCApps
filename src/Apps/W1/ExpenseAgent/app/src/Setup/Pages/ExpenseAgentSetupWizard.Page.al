@@ -627,21 +627,6 @@ page 6991 "Expense Agent Setup Wizard"
                         end;
                     }
                 }
-                group(AntiCorruptionSection)
-                {
-                    Caption = 'Display anti-corruption attestation';
-                    InstructionalText = 'Require users to confirm an anti-corruption attestation before submitting expenses.';
-                    field("Enable Anti-Corp. Statement"; Rec."Enable Anti-Corp. Statement")
-                    {
-                        ShowCaption = false;
-                        ToolTip = 'Specifies whether users must confirm an anti-corruption attestation before submitting expenses.';
-
-                        trigger OnValidate()
-                        begin
-                            ConfigUpdated();
-                        end;
-                    }
-                }
                 group(ExpenseReportingRulesSection)
                 {
                     Caption = 'Expense reporting';
@@ -661,6 +646,15 @@ page 6991 "Expense Agent Setup Wizard"
                     {
                         Caption = 'Require merchant name';
                         ToolTip = 'Specifies whether a merchant name is mandatory for expenses.';
+
+                        trigger OnValidate()
+                        begin
+                            ConfigUpdated();
+                        end;
+                    }
+                    field("Enable Anti-Corp. Statement"; Rec."Enable Anti-Corp. Statement")
+                    {
+                        ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
 
                         trigger OnValidate()
                         begin

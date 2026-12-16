@@ -576,8 +576,6 @@ codeunit 13917 "Export ZUGFeRD Document"
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
-        TempBodyReportSelections: Record "Report Selections" temporary;
-        ReportSelections: Record "Report Selections";
         DataTypeManagement: Codeunit "Data Type Management";
         HeaderRecordRef: RecordRef;
         HeaderTradeAgreementElement, SellerTradePartyElement, BuyerTradePartyElement, SpecifiedTaxRegistrationElement, IDElement : XmlElement;
@@ -599,6 +597,9 @@ codeunit 13917 "Export ZUGFeRD Document"
         YourReference: Text[35];
         Contact: Text[100];
         CustomerEmail: Text[250];
+        BuyerEndpointID: Text;
+        BuyerEndpointSchemeID: Text;
+        HasBuyerEndpoint: Boolean;
         PhoneNumber: Text[30];
         OrderNo: Code[20];
         ExternalDocumentNo: Code[35];
@@ -630,8 +631,6 @@ codeunit 13917 "Export ZUGFeRD Document"
                     VATRegistrationNo := SalesInvoiceHeader."VAT Registration No.";
                     YourReference := SalesInvoiceHeader."Your Reference";
                     Contact := SalesInvoiceHeader."Sell-to Contact";
-                    ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Invoice", CustomerNo, TempBodyReportSelections);
-                    CustomerEmail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Invoice".AsInteger(), RecordVariant, CustomerNo, TempBodyReportSelections);
                     PhoneNumber := SalesInvoiceHeader."Sell-to Phone No.";
                     OrderNo := SalesInvoiceHeader."Order No.";
                     ExternalDocumentNo := SalesInvoiceHeader."External Document No.";
@@ -653,8 +652,6 @@ codeunit 13917 "Export ZUGFeRD Document"
                     VATRegistrationNo := SalesCrMemoHeader."VAT Registration No.";
                     YourReference := SalesCrMemoHeader."Your Reference";
                     Contact := SalesCrMemoHeader."Sell-to Contact";
-                    ReportSelections.FindEmailBodyUsageForCust("Report Selection Usage"::"S.Cr.Memo", CustomerNo, TempBodyReportSelections);
-                    CustomerEmail := ReportSelections.GetEmailAddressExt("Report Selection Usage"::"S.Cr.Memo".AsInteger(), RecordVariant, CustomerNo, TempBodyReportSelections);
                     PhoneNumber := SalesCrMemoHeader."Sell-to Phone No.";
                     OrderNo := SalesCrMemoHeader."Return Order No.";
                     ExternalDocumentNo := SalesCrMemoHeader."External Document No.";
@@ -742,6 +739,9 @@ codeunit 13917 "Export ZUGFeRD Document"
             BuyerTradePartyElement.Add(BuyerLegalOrganizationElement);
         end;
 
+        // Buyer e-mail (BT-58) and buyer electronic address (BT-49), resolved once for the source document
+        HasBuyerEndpoint := EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(RecordVariant), EDocumentService, CustomerEmail, BuyerEndpointID, BuyerEndpointSchemeID);
+
         // Buyer Contact
         InsertBuyerContact(BuyerTradePartyElement, Contact, PhoneNumber, CustomerEmail);
 
@@ -755,10 +755,10 @@ codeunit 13917 "Export ZUGFeRD Document"
         PostalTradeAddressElement.Add(XmlElement.Create('CountryID', XmlNamespaceRAM, GetCountryISOCode(GetCountryRegionCode(BillToCountryCode))));
         BuyerTradePartyElement.Add(PostalTradeAddressElement);
 
-        // Buyer E-Mail
-        if CustomerEmail <> '' then
+        // Buyer electronic address (BT-49)
+        if HasBuyerEndpoint then
             BuyerTradePartyElement.Add(XmlElement.Create('URIUniversalCommunication', XmlNamespaceRAM,
-                XmlElement.Create('URIID', XmlNamespaceRAM, XmlAttribute.Create('schemeID', 'EM'), CustomerEmail)));
+                XmlElement.Create('URIID', XmlNamespaceRAM, XmlAttribute.Create('schemeID', BuyerEndpointSchemeID), BuyerEndpointID)));
 
         if VATRegistrationNo <> '' then begin
             BuyerIDAttr := XmlAttribute.Create('schemeID', 'VA');
@@ -1171,6 +1171,21 @@ codeunit 13917 "Export ZUGFeRD Document"
         InsertBillingSpecifiedPeriod(RootElement, StartDate, EndDate);
     end;
 
+    local procedure GetLineShipmentDate(SalesInvoiceLine: Record "Sales Invoice Line"): Date
+    var
+        SalesShipmentLine: Record "Sales Shipment Line";
+    begin
+        // Lines added with Get Shipment Lines inherit the order line's current Shipment Date, so take it from the posted shipment line.
+        // Service invoice lines keep their service shipment keys when converted, so they must not be looked up as sales shipments.
+        if SourceDocumentRecordRef.Number() = Database::"Service Invoice Header" then
+            exit(SalesInvoiceLine."Shipment Date");
+        if (SalesInvoiceLine."Shipment No." <> '') and (SalesInvoiceLine."Shipment Line No." <> 0) then
+            if SalesShipmentLine.Get(SalesInvoiceLine."Shipment No.", SalesInvoiceLine."Shipment Line No.") then
+                if SalesShipmentLine."Shipment Date" <> 0D then
+                    exit(SalesShipmentLine."Shipment Date");
+        exit(SalesInvoiceLine."Shipment Date");
+    end;
+
     local procedure InsertBillingSpecifiedPeriod(var RootElement: XmlElement; StartDate: Date; EndDate: Date);
     var
         BillingSpecifiedPeriodElement: XmlElement;
@@ -1231,6 +1246,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SpecifiedLineTradeSettlementElement: XmlElement;
         ApplicableTradeTaxElement: XmlElement;
         SpecifiedTradeSettlementLineMonetarySummationElement: XmlElement;
+        LineShipmentDate: Date;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1276,7 +1292,8 @@ codeunit 13917 "Export ZUGFeRD Document"
             ApplicableTradeTaxElement.Add(XmlElement.Create('RateApplicablePercent', XmlNamespaceRAM, FormatFiveDecimal(SalesInvoiceLine."VAT %")));
             SpecifiedLineTradeSettlementElement.Add(ApplicableTradeTaxElement);
 
-            InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, SalesInvoiceLine, SalesInvoiceLine."Shipment Date");
+            LineShipmentDate := GetLineShipmentDate(SalesInvoiceLine);
+            InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, SalesInvoiceLine, LineShipmentDate);
 
             if SalesInvoiceLine."Line Discount Amount" <> 0 then
                 InsertAllowanceCharge(SpecifiedLineTradeSettlementElement, 'Line Discount', GetTaxCategoryID(SalesInvoiceLine."Tax Category", SalesInvoiceLine."VAT Bus. Posting Group",
@@ -1667,6 +1684,18 @@ codeunit 13917 "Export ZUGFeRD Document"
             TotalAmounts.Add(VATPercent, NewAmount)
         else
             TotalAmounts.Set(VATPercent, TotalAmounts.Get(VATPercent) + NewAmount);
+    end;
+
+    /// <summary>
+    /// Returns the document the buyer e-mail and buyer electronic address are resolved for: the source document
+    /// of the export (for example the posted service invoice), so the report selection usage and the subscribers of
+    /// OnAfterGetBuyerElectronicAddress see the same document as in the check. Falls back to the given header.
+    /// </summary>
+    local procedure GetBuyerSourceDocument(DocumentHeader: Variant): Variant
+    begin
+        if SourceDocumentRecordRef.Number() <> 0 then
+            exit(SourceDocumentRecordRef);
+        exit(DocumentHeader);
     end;
 
     local procedure GetBuyerReference(RecordVariant: Variant): Text
