@@ -484,6 +484,9 @@ report 407 "Purchase - Credit Memo"
                         column(No_PurchCrMemoLineCaption; FieldCaption("No."))
                         {
                         }
+                        column(PurchaseLineNoCaption; PurchaseLineNoCaptionLbl)
+                        {
+                        }
                         column(Quantity_PurchCrMemoLineCaption; FieldCaption(Quantity))
                         {
                         }
@@ -1009,6 +1012,7 @@ report 407 "Purchase - Credit Memo"
         LineDimensionsCaptionLbl: Label 'Line Dimensions';
         VATAmountSpecCaptionLbl: Label 'VAT Amount Specification';
         LineAmtCaptionLbl: Label 'Line Amount';
+        PurchaseLineNoCaptionLbl: Label 'Item No.';
         InvDiscBaseAmtCaptionLbl: Label 'Invoice Discount Base Amount';
         InvDiscAmtCaptionLbl: Label 'Invoice Discount Amount';
         ShiptoAddressCaptionLbl: Label 'Ship-to Address';
