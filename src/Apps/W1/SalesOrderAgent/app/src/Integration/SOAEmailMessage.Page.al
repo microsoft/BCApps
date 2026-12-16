@@ -408,7 +408,7 @@ page 4404 "SOA Email Message"
             BlockedStatusVisible := GlobalCustomer.Blocked <> GlobalCustomer.Blocked::" ";
         end;
 
-        if CustomerVisible and (not ContactOverrideActive) then
+        if CustomerVisible and (not ContactOverrideActive) and (ContactCount = 1) then
             if GlobalContact.Name = GlobalCustomer.Name then
                 ContactVisible := false;
 
