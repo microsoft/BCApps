@@ -575,7 +575,7 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
     local procedure MoveAmounts(var PurchaseLine: Record "Purchase Line"; var AllocationPurchaseLine: Record "Purchase Line"; var AllocationLine: Record "Allocation Line"; var AllocationAccount: Record "Allocation Account")
     var
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
-        AmountRoundingPrecision: Decimal;
+        UnitAmountRoundingPrecision: Decimal;
     begin
         PurchaseLine."Unit Cost" := AllocationPurchaseLine."Unit Cost";
 
@@ -585,8 +585,8 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
                 PurchaseLine."Line Amount" := GetAmount(PurchaseLine, AllocationLine.Amount);
                 PurchaseLine.Amount := PurchaseLine."Line Amount";
             end else begin
-                AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
-                PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, AmountRoundingPrecision));
+                UnitAmountRoundingPrecision := AllocationAccountMgt.GetCurrencyUnitAmountPrecision(PurchaseLine."Currency Code");
+                PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, UnitAmountRoundingPrecision));
                 PurchaseLine."Line Amount" := AllocationLine.Amount;
                 PurchaseLine.Amount := AllocationLine.Amount;
                 PurchaseLine."Line Discount Amount" := 0;
