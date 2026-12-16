@@ -221,7 +221,7 @@ table 149034 "AIT Log Entry"
     /// Stores the scores, metrics, tags and other values the eval reported, as JSON.
     /// </summary>
     /// <param name="Evaluation">The evaluation JSON.</param>
-    procedure SetEvaluation(Evaluation: JsonObject)
+    internal procedure SetEvaluation(Evaluation: JsonObject)
     var
         OutStream: OutStream;
     begin
@@ -234,7 +234,7 @@ table 149034 "AIT Log Entry"
     /// Gets the scores, metrics, tags and other values the eval reported: a JSON object with the groups scores, coreScore, metrics, tags and any custom groups.
     /// </summary>
     /// <returns>The evaluation, or an empty JSON object if the eval reported nothing.</returns>
-    procedure GetEvaluation() Evaluation: JsonObject
+    internal procedure GetEvaluation() Evaluation: JsonObject
     var
         InStream: InStream;
     begin
