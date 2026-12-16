@@ -188,6 +188,16 @@ report 406 "Purchase - Invoice"
                     column(YourRef_PurchInvHeader; "Purch. Inv. Header"."Your Reference")
                     {
                     }
+                    column(VendorInvoiceNo_PurchInvHeader; "Purch. Inv. Header"."Vendor Invoice No.")
+                    {
+                    }
+                    column(ExternalDocumentNoCaption; ExternalDocumentNoCaptionLbl)
+                    {
+                    }
+                    column(CurrencyCode_PurchInvHeader; "Purch. Inv. Header"."Currency Code")
+                    {
+                        IncludeCaption = true;
+                    }
                     column(OrderNoText; OrderNoText)
                     {
                     }
@@ -903,6 +913,14 @@ report 406 "Purchase - Invoice"
             Caption = 'Purchase Invoice (RDLC)';
             Summary = 'The Purchase Invoice (RDLC) is the most detailed layout and provides most flexible layout options.';
         }
+        layout(WordBody)
+        {
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Purchases/History/PurchaseInvoiceBody.docx';
+            Caption = 'Body-only: Purchase Invoice Word';
+            Summary = 'Lists the vendor, ship-to and company addresses, invoice details, purchase lines with direct unit cost, discount and line amount, totals, and a VAT amount specification.';
+        }
     }
 
     labels
@@ -1034,6 +1052,7 @@ report 406 "Purchase - Invoice"
         PayToContactPhoneNoLbl: Label 'Pay-to Contact Phone No.';
         PayToContactMobilePhoneNoLbl: Label 'Pay-to Contact Mobile Phone No.';
         PayToContactEmailLbl: Label 'Pay-to Contact E-Mail';
+        ExternalDocumentNoCaptionLbl: Label 'External Document No.';
 
     protected var
         CompanyInfo: Record "Company Information";
