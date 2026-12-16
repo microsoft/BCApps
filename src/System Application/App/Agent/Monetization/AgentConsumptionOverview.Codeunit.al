@@ -5,6 +5,7 @@
 
 namespace System.Agents;
 
+using System.Agents.Troubleshooting;
 using System.AI;
 using System.Environment.Consumption;
 
@@ -113,5 +114,28 @@ codeunit 4333 "Agent Consumption Overview"
     begin
         AgentAIConsumption.SetTableView(AgentTaskConsumption);
         AgentAIConsumption.Run();
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"AI Consumption", 'OnDrillDownAgentTask', '', false, false)]
+    local procedure OpenAgentTaskOnDrillDownAgentTask(AgentTaskId: BigInteger)
+    var
+        AgentTaskLogEntry: Record "Agent Task Log Entry";
+    begin
+        AgentTaskLogEntry.SetRange("Task ID", AgentTaskId);
+        Page.Run(Page::"Agent Task Log Entry List", AgentTaskLogEntry);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"AI Consumption", 'OnOpenAgentConsumption', '', false, false)]
+    local procedure OpenAgentConsumptionOnOpenAgentConsumption()
+    var
+        AgentTaskConsumption: Record "Agent Task Consumption";
+        CopilotQuota: Codeunit "Copilot Quota";
+    begin
+        if CopilotQuota.IsV2ConsumptionActive() then begin
+            RunAgentAIConsumption(AgentTaskConsumption);
+            exit;
+        end;
+
+        Page.Run(Page::"Agent Consumption Overview", AgentTaskConsumption);
     end;
 }
