@@ -116,6 +116,38 @@ codeunit 136305 "Job Journal"
     end;
 
     [Test]
+    procedure SplitPlanningLinesStartAboveZeroAfterNegativeLastLine()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobPlanningLine: Record "Job Planning Line";
+        JobUsageLink: Record "Job Usage Link";
+        JobJnlPostLine: Codeunit "Job Jnl.-Post Line";
+        EntryNo: BigInteger;
+    begin
+        // [SCENARIO 646955] A negative last line must not cause a split to create line zero.
+        Initialize();
+
+        // [GIVEN] The highest line is -5000 and the subscriber selects a 2500 increment.
+        CreateJournalLineWithLastPlanningLine(JobJournalLine, -5000, true);
+        LibraryVariableStorage.Enqueue(2500);
+        BindSubscription(this);
+
+        // [WHEN] Posting splits the usage into budget and billable lines.
+        EntryNo := JobJnlPostLine.RunWithCheck(JobJournalLine);
+        UnbindSubscription(this);
+
+        // [THEN] The original line remains and both new lines have positive numbers.
+        LibraryVariableStorage.AssertEmpty();
+        JobPlanningLine.Get(JobJournalLine."Job No.", JobJournalLine."Job Task No.", -5000);
+        JobPlanningLine.Get(JobJournalLine."Job No.", JobJournalLine."Job Task No.", 2500);
+        JobPlanningLine.TestField("Line Type", JobPlanningLine."Line Type"::Budget);
+        JobUsageLink.Get(JobPlanningLine."Job No.", JobPlanningLine."Job Task No.", JobPlanningLine."Line No.", EntryNo);
+        JobPlanningLine.Get(JobJournalLine."Job No.", JobJournalLine."Job Task No.", 5000);
+        JobPlanningLine.TestField("Line Type", JobPlanningLine."Line Type"::Billable);
+        JobPlanningLine.TestField(Quantity, JobJournalLine.Quantity);
+    end;
+
+    [Test]
     procedure SplitPlanningLinesRequireSpaceForBothLines()
     var
         JobJournalLine: Record "Job Journal Line";

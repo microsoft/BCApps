@@ -50,7 +50,7 @@ codeunit 1001 "Job Post-Line"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         PlanningLineIncrementErr: Label 'The project planning line number increment must be between 1 and 10000.';
-        PlanningLineSpaceErr: Label 'There is not enough space to add planning lines for project %1, task %2. Use a different project task or contact your administrator to reduce the line number increment.', Comment = '%1 = project number, %2 = project task number';
+        PlanningLineSpaceErr: Label 'There is not enough space to add planning lines for project %1, task %2. Use a different project task or ask your partner to reduce the line number increment through an extension.', Comment = '%1 = project number, %2 = project task number';
 
     procedure InsertPlLineFromLedgEntry(var JobLedgEntry: Record "Job Ledger Entry")
     var
@@ -82,6 +82,9 @@ codeunit 1001 "Job Post-Line"
             OnAfterSetJobPlanningLineNoIncrement(JobLedgEntry, JobPlanningLine."Line No.", LineNoIncrement);
             if (LineNoIncrement < 1) or (LineNoIncrement > 10000) then
                 Error(PlanningLineIncrementErr);
+            // AutoSplitKey can leave only negative lines. Zero means no split in Job Link Usage.
+            if JobPlanningLine."Line No." < 0 then
+                JobPlanningLine."Line No." := 0;
             JobPlanningLine."Line No." := GetNextPlanningLineNo(JobPlanningLine, LineNoIncrement);
             JobPlanningLine.Init();
             JobPlanningLine.Reset();
