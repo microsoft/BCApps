@@ -12,6 +12,7 @@ codeunit 5904 "Service Cr. Memo-Printed"
     trigger OnRun()
     begin
         OnBeforeRun(Rec, SuppressCommit);
+        Rec.ReadIsolation(IsolationLevel::UpdLock);
         Rec.Find();
         Rec."No. Printed" := Rec."No. Printed" + 1;
         OnBeforeModify(Rec);

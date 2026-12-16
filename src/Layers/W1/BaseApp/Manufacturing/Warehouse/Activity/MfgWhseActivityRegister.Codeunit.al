@@ -153,6 +153,7 @@ codeunit 99000765 "Mfg. Whse. Activity Register"
     var
         ProdOrderComponent: Record "Prod. Order Component";
     begin
+        ProdOrderComponent.ReadIsolation(IsolationLevel::UpdLock);
         ProdOrderComponent.Get(WhseActivityLine."Source Subtype", WhseActivityLine."Source No.", WhseActivityLine."Source Line No.", WhseActivityLine."Source Subline No.");
         ProdOrderComponent."Qty. Picked (Base)" :=
           ProdOrderComponent."Qty. Picked (Base)" + WhseActivityLine."Qty. to Handle (Base)";
@@ -174,6 +175,7 @@ codeunit 99000765 "Mfg. Whse. Activity Register"
         ProdOrderLine: Record "Prod. Order Line";
         xProdOrderLine: Record "Prod. Order Line";
     begin
+        ProdOrderLine.ReadIsolation(IsolationLevel::UpdLock);
         ProdOrderLine.Get(WarehouseActivityLine."Source Subtype", WarehouseActivityLine."Source No.", WarehouseActivityLine."Source Line No.");
         xProdOrderLine := ProdOrderLine;
 
