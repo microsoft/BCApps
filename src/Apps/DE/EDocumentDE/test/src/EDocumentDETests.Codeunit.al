@@ -649,6 +649,8 @@ codeunit 13926 "E-Document DE Tests"
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
         ServiceHeader.Validate("Bill-to City", PostCode.City);
         ServiceHeader.Validate("Payment Terms Code", LibraryERM.FindPaymentTermsCode());
+        // XRechnung requires the buyer reference (BT-10, BR-DE-15).
+        ServiceHeader.Validate("Your Reference", CopyStr(LibraryUtility.GenerateRandomText(20), 1, MaxStrLen(ServiceHeader."Your Reference")));
         ServiceHeader.Validate("Payment Method Code", PaymentMethodCode);
         ServiceHeader.Modify(true);
     end;
@@ -708,6 +710,8 @@ codeunit 13926 "E-Document DE Tests"
         SalesHeader.Validate("Ship-to Address", LibraryUtility.GenerateGUID());
         SalesHeader.Validate("Ship-to City", PostCode.City);
         SalesHeader.Validate("Payment Terms Code", LibraryERM.FindPaymentTermsCode());
+        // XRechnung requires the buyer reference (BT-10, BR-DE-15).
+        SalesHeader.Validate("Your Reference", CopyStr(LibraryUtility.GenerateRandomText(20), 1, MaxStrLen(SalesHeader."Your Reference")));
         SalesHeader.Modify(true);
     end;
 
