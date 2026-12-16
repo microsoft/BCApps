@@ -259,14 +259,21 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
     var
         CurrPurchLine: Record "Purchase Line";
         SubcProdDefSubscriber: Codeunit "Subc. Prod. Def. Subscriber";
-        ProdDefMgr: Codeunit "Production Definition Manager";
     begin
         CurrPurchLine := Rec;
         SubcProdDefSubscriber.SetSubcontractingPurchaseLine(CurrPurchLine);
         BindSubscription(SubcProdDefSubscriber);
         Commit();
-        ProdDefMgr.RunForSource(CurrPurchLine, "Prod. Definition Mode"::CreateProductionOrder);
+        RunProductionDefinitionWizard(CurrPurchLine);
         UnbindSubscription(SubcProdDefSubscriber);
+    end;
+
+    [CommitBehavior(CommitBehavior::Ignore)]
+    local procedure RunProductionDefinitionWizard(PurchaseLine: Record "Purchase Line")
+    var
+        ProdDefMgr: Codeunit "Production Definition Manager";
+    begin
+        ProdDefMgr.RunForSource(PurchaseLine, "Prod. Definition Mode"::CreateProductionOrder);
     end;
 
     local procedure SetSubcontractingLineType()

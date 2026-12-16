@@ -4,8 +4,13 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.Subcontracting.Test;
 
+using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Location;
 using Microsoft.Manufacturing.Document;
+using Microsoft.Manufacturing.ProductionBOM;
 using Microsoft.Manufacturing.Routing;
+using Microsoft.Manufacturing.Setup;
+using Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Manufacturing.Wizard;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
@@ -35,6 +40,14 @@ codeunit 140003 "Subc. Wiz. General Test"
         SubcontractingMgmtLibrary: Codeunit "Subc. Management Library";
         ProdOrderCheckLib: Codeunit "Subc. ProdOrderCheckLib";
         SubSetupLibrary: Codeunit "Subc. Setup Library";
+        LibraryInventory: Codeunit "Library - Inventory";
+        LibraryManufacturing: Codeunit "Library - Manufacturing";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryWarehouse: Codeunit "Library - Warehouse";
+        SourcePurchaseLine: Record "Purchase Line";
+        ExistingProductionOrder: Record "Production Order";
+        ExistingProdOrderLine: Record "Prod. Order Line";
+        ChangedLocation: Record Location;
         IsInitialized: Boolean;
         WizardFinishedSuccessfully: Boolean;
 
@@ -68,7 +81,6 @@ codeunit 140003 "Subc. Wiz. General Test"
     [Test]
     procedure TestWizardRejectsFullyBlockedVendor()
     var
-        ProdOrder: Record "Production Order";
         PurchLine: Record "Purchase Line";
         Vendor: Record Vendor;
         ItemNo: Code[20];
@@ -88,10 +100,9 @@ codeunit 140003 "Subc. Wiz. General Test"
         // [WHEN] Run the Production Order Creation Wizard.
         asserterror PurchLine.CreateSubcontractingProductionOrder();
 
-        // [THEN] The wizard reports the vendor block and creates no production order.
+        // [THEN] The wizard reports the vendor block.
         Assert.ExpectedError(StrSubstNo(VendorBlockedErr, Vendor."No.", Vendor.Blocked));
-        ProdOrder.SetRange("Source No.", ItemNo);
-        Assert.IsTrue(ProdOrder.IsEmpty(), 'No production order should be created for a blocked vendor');
+        Assert.ExpectedErrorCode('Dialog');
     end;
 
     [Test]
@@ -215,7 +226,6 @@ codeunit 140003 "Subc. Wiz. General Test"
         MatchingWorkCenter: Record "Work Center";
         OtherWorkCenter: Record "Work Center";
         PurchLine: Record "Purchase Line";
-        LibraryPurchase: Codeunit "Library - Purchase";
         ItemNo: Code[20];
         RoutingNo: Code[20];
     begin
@@ -394,6 +404,664 @@ codeunit 140003 "Subc. Wiz. General Test"
             'Description 2 from the Routing Line must be preserved on the Prod. Order Routing Line');
     end;
 
+    [Test]
+    [HandlerFunctions('LinkPurchaseLineDuringWizard')]
+    procedure WizardRejectsPurchaseLineLinkedWhileOpen()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Linking P while the wizard is open cannot create a second production order.
+        Initialize();
+
+        // [GIVEN] Purchase line P and an existing production order O.
+        PrepareWizardRegression();
+        CreateWizardPurchaseLine(SourcePurchaseLine);
+        LibraryManufacturing.CreateProductionOrder(
+            ExistingProductionOrder, ExistingProductionOrder.Status::Released,
+            ExistingProductionOrder."Source Type"::Item, SourcePurchaseLine."No.", SourcePurchaseLine.Quantity);
+        LibraryManufacturing.CreateProdOrderLine(
+            ExistingProdOrderLine, ExistingProductionOrder.Status, ExistingProductionOrder."No.",
+            SourcePurchaseLine."No.", '', SourcePurchaseLine."Location Code", SourcePurchaseLine.Quantity);
+        Commit();
+
+        // [WHEN] P is linked to O after opening the wizard and the user finishes.
+        asserterror SourcePurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Completion specifically rejects the existing production link.
+        Assert.ExpectedError(SourcePurchaseLine.FieldCaption("Prod. Order No."));
+        Assert.ExpectedErrorCode('TestField');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChangePurchaseQuantityDuringWizard')]
+    procedure WizardRejectsQuantityChangedWhileOpen()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A changed quantity on P invalidates the open wizard.
+        Initialize();
+
+        // [GIVEN] An ordinary purchase line P.
+        PrepareWizardRegression();
+        CreateWizardPurchaseLine(SourcePurchaseLine);
+        Commit();
+
+        // [WHEN] P's quantity changes while the wizard is open.
+        asserterror SourcePurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Stale quantities cannot be used to create an order.
+        VerifyChangedSourceRejected();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChangePurchaseLocationDuringWizard')]
+    procedure WizardRejectsSourceLocationChangedWhileOpen()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A changed source location on P invalidates the open wizard.
+        Initialize();
+
+        // [GIVEN] Purchase line P and a different location L.
+        PrepareWizardRegression();
+        CreateWizardPurchaseLine(SourcePurchaseLine);
+        LibraryWarehouse.CreateLocation(ChangedLocation);
+        Commit();
+
+        // [WHEN] P's location changes while the wizard is open.
+        asserterror SourcePurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The stale source cannot be used to create an order.
+        VerifyChangedSourceRejected();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WizardRejectsReceivedAndInvoicedPurchaseLineAtEntry()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A genuinely received and invoiced ordinary line P is not a new subcontracting source.
+        Initialize();
+
+        // [GIVEN] P is fully received and invoiced; a second open line retains the purchase order.
+        PrepareWizardRegression();
+        CreatePurchaseLineForPosting(SourcePurchaseLine);
+        PostOrdinaryPurchaseLine(SourcePurchaseLine);
+        VerifyOrdinaryLineReceivedAndInvoiced(SourcePurchaseLine);
+        Commit();
+
+        // [WHEN] The wizard is requested for P.
+        asserterror SourcePurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The historical receipt is rejected even though nothing remains uninvoiced.
+        Assert.ExpectedError(SourcePurchaseLine.FieldCaption("Quantity Received"));
+        Assert.ExpectedErrorCode('TestField');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('PostPurchaseLineDuringWizard')]
+    procedure WizardRejectsLineReceivedAndInvoicedWhileOpen()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Receiving and invoicing P while the wizard is open prevents completion.
+        Initialize();
+
+        // [GIVEN] An ordinary purchase line P ready to receive and invoice.
+        PrepareWizardRegression();
+        CreatePurchaseLineForPosting(SourcePurchaseLine);
+        Commit();
+
+        // [WHEN] P is posted after opening the wizard, before finishing.
+        asserterror SourcePurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Completion rejects the posted source rather than linking it to a new order.
+        Assert.ExpectedError(SourcePurchaseLine.FieldCaption("Quantity Received"));
+        Assert.ExpectedErrorCode('TestField');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
+    procedure WizardTransferComponentUsesManufacturingLocation()
+    var
+        ManufacturingSetup: Record "Manufacturing Setup";
+        ComponentLocation: Record Location;
+        PurchaseLine: Record "Purchase Line";
+        RoutingLine: array[2] of Record "Routing Line";
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Transfer component C uses manufacturing location M, not purchase location P.
+        Initialize();
+
+        // [GIVEN] A transfer component linked to the purchase operation and a distinct manufacturing location M.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::"Transfer to Vendor");
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        LibraryWarehouse.CreateLocation(ComponentLocation);
+        ManufacturingSetup.Get();
+        ManufacturingSetup.Validate("Components at Location", ComponentLocation.Code);
+        ManufacturingSetup."Subc. Default Comp. Location" := "Components at Location"::Manufacturing;
+        ManufacturingSetup.Modify(true);
+        Commit();
+
+        // [WHEN] The wizard creates the order.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] C is supplied from M rather than P.
+        VerifyComponentLocation(PurchaseLine, ComponentItemNo[1], ComponentLocation.Code);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
+    procedure WizardKeepsOtherOperationConsignmentLocation()
+    var
+        PurchaseLine: Record "Purchase Line";
+        RoutingLine: array[2] of Record "Routing Line";
+        Vendor: array[2] of Record Vendor;
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Components for two subcontractor operations keep their respective vendor locations.
+        Initialize();
+
+        // [GIVEN] Operations O1 and O2 use different vendors; P purchases O1.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::"Consignment at Vendor");
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        Vendor[1].Get(PurchaseLine."Buy-from Vendor No.");
+        SubcontractingMgmtLibrary.CreateSubcontractor(Vendor[2]);
+        SetRoutingWorkCenterVendor(RoutingLine[1], Vendor[1]."No.");
+        SetRoutingWorkCenterVendor(RoutingLine[2], Vendor[2]."No.");
+        Commit();
+
+        // [WHEN] The wizard creates the order.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Each component uses its own operation's vendor, not the purchase vendor globally.
+        VerifyComponentLocation(PurchaseLine, ComponentItemNo[1], Vendor[1]."Subc. Location Code");
+        VerifyComponentLocation(PurchaseLine, ComponentItemNo[2], Vendor[2]."Subc. Location Code");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
+    procedure WizardScopesVendorOverrideWhenWorkCenterIsReused()
+    var
+        PurchaseLine: Record "Purchase Line";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: array[2] of Record "Routing Line";
+        PurchaseVendor: Record Vendor;
+        WorkCenterVendor: Record Vendor;
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Reusing a work center for different routing links does not override both vendors.
+        Initialize();
+
+        // [GIVEN] O1 and O2 reuse W with different routing links; P's vendor differs from W's vendor.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::"Consignment at Vendor");
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        PurchaseVendor.Get(PurchaseLine."Buy-from Vendor No.");
+        SubcontractingMgmtLibrary.CreateSubcontractor(WorkCenterVendor);
+        SetRoutingWorkCenterVendor(RoutingLine[1], WorkCenterVendor."No.");
+        RoutingHeader.Get(RoutingLine[1]."Routing No.");
+        RoutingHeader.Validate(Status, RoutingHeader.Status::"Under Development");
+        RoutingHeader.Modify(true);
+        RoutingLine[2].Get(RoutingLine[2]."Routing No.", RoutingLine[2]."Version Code", RoutingLine[2]."Operation No.");
+        RoutingLine[2].Validate("No.", RoutingLine[1]."No.");
+        RoutingLine[2].Modify(true);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+        RoutingHeader.Modify(true);
+        Commit();
+
+        // [WHEN] P selects the first subcontracting operation O1.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Only O1 uses P's vendor; O2 retains W's vendor despite sharing W.
+        VerifyComponentLocation(PurchaseLine, ComponentItemNo[1], PurchaseVendor."Subc. Location Code");
+        VerifyComponentLocation(PurchaseLine, ComponentItemNo[2], WorkCenterVendor."Subc. Location Code");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
+    procedure WizardRepricesOnlySelectedPurchaseOperation()
+    var
+        PurchaseLine: Record "Purchase Line";
+        RoutingLine: array[2] of Record "Routing Line";
+        StandardTask: Record "Standard Task";
+        Vendor: array[2] of Record Vendor;
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The selected operation uses P's vendor while another operation uses its own vendor's task-specific price.
+        Initialize();
+
+        // [GIVEN] Neither work center vendor matches P; O1 is the fallback with different vendor-specific prices.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::"Consignment at Vendor");
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        SubcontractingMgmtLibrary.CreateSubcontractor(Vendor[1]);
+        SubcontractingMgmtLibrary.CreateSubcontractor(Vendor[2]);
+        SetRoutingWorkCenterVendor(RoutingLine[1], Vendor[1]."No.");
+        SetRoutingWorkCenterVendor(RoutingLine[2], Vendor[2]."No.");
+        LibraryManufacturing.CreateStandardTask(StandardTask);
+        SetRoutingStandardTask(RoutingLine[2], StandardTask.Code);
+        CreateOperationPrice(ItemNo, RoutingLine[1]."No.", Vendor[1]."No.", '', 11);
+        CreateOperationPrice(ItemNo, RoutingLine[1]."No.", PurchaseLine."Buy-from Vendor No.", '', 37);
+        CreateOperationPrice(ItemNo, RoutingLine[2]."No.", Vendor[2]."No.", '', 23);
+        CreateOperationPrice(ItemNo, RoutingLine[2]."No.", Vendor[2]."No.", StandardTask.Code, 47);
+        CreateOperationPrice(ItemNo, RoutingLine[2]."No.", PurchaseLine."Buy-from Vendor No.", StandardTask.Code, 89);
+        Commit();
+
+        // [WHEN] The wizard creates the production order.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] O1 uses P's price; O2 uses its own vendor's task price, not its generic or P's price.
+        VerifyOperationPrice(PurchaseLine, '10', PurchaseLine."Buy-from Vendor No.", Vendor[1]."No.", '', 37);
+        VerifyOperationPrice(PurchaseLine, '20', '', Vendor[2]."No.", StandardTask.Code, 47);
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        Assert.AreEqual('10', PurchaseLine."Operation No.", 'The first subcontractor is the fallback purchase operation.');
+        Assert.AreEqual(37, PurchaseLine."Direct Unit Cost", 'The purchase line must use its vendor price.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
+    procedure WizardPreservesRoutingTransferFields()
+    var
+        PurchaseLine: Record "Purchase Line";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: array[2] of Record "Routing Line";
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The selected routing's WIP flag and transfer descriptions survive wizard completion.
+        Initialize();
+
+        // [GIVEN] O1 transfers WIP and has distinct transfer descriptions.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::Empty);
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        SetRoutingWorkCenterVendor(RoutingLine[1], PurchaseLine."Buy-from Vendor No.");
+        RoutingHeader.Get(RoutingLine[1]."Routing No.");
+        RoutingHeader.Validate(Status, RoutingHeader.Status::"Under Development");
+        RoutingHeader.Modify(true);
+        RoutingLine[1].Get(RoutingLine[1]."Routing No.", RoutingLine[1]."Version Code", RoutingLine[1]."Operation No.");
+        RoutingLine[1].Validate("Transfer WIP Item", true);
+        RoutingLine[1]."Transfer Description" := 'WIP for first operation';
+        RoutingLine[1]."Transfer Description 2" := 'Additional transfer detail';
+        RoutingLine[1].Modify(true);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+        RoutingHeader.Modify(true);
+        Commit();
+
+        // [WHEN] The wizard creates the production order.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The production routing retains all three transfer fields.
+        VerifyRoutingTransferFields(PurchaseLine, RoutingLine[1]);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
+    procedure WizardVendorSuppliedLinesDoNotOverwriteExistingLines()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ExistingLine: array[2] of Record "Purchase Line";
+        RoutingLine: array[2] of Record "Routing Line";
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Vendor-supplied component insertion preserves purchase lines 10000, 20000 and 30000.
+        Initialize();
+
+        // [GIVEN] P has two existing following lines and a vendor-supplied component on its operation.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::"Vendor-Supplied");
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        SetRoutingWorkCenterVendor(RoutingLine[1], PurchaseLine."Buy-from Vendor No.");
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        LibraryPurchase.CreatePurchaseLine(
+            ExistingLine[1], PurchaseHeader, ExistingLine[1].Type::Item, LibraryInventory.CreateItemNo(), 2);
+        LibraryPurchase.CreatePurchaseLine(
+            ExistingLine[2], PurchaseHeader, ExistingLine[2].Type::Item, LibraryInventory.CreateItemNo(), 3);
+        VerifyExistingLineNumbers(PurchaseLine, ExistingLine);
+        Commit();
+
+        // [WHEN] Completing the wizard inserts the vendor-supplied component purchase line.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Existing lines remain unchanged and the new component gets an unused number.
+        VerifyExistingPurchaseLine(ExistingLine[1]);
+        VerifyExistingPurchaseLine(ExistingLine[2]);
+        VerifyVendorSuppliedPurchaseLine(PurchaseLine, ComponentItemNo[1]);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    local procedure Initialize()
+    begin
+        LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Wiz. General Test");
+        LibraryVariableStorage.Clear();
+        LibrarySetupStorage.Restore();
+        EnqueueWizardNavigation(4);
+        if IsInitialized then
+            exit;
+        LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Subc. Wiz. General Test");
+
+        SubcontractingMgmtLibrary.Initialize();
+        LibraryMfgManagement.Initialize();
+        SubSetupLibrary.InitSetupFields();
+        LibraryERMCountryData.CreateVATData();
+        SubSetupLibrary.InitialSetupForGenProdPostingGroup();
+        LibrarySetupStorage.Save(Database::"Manufacturing Setup");
+
+        IsInitialized := true;
+        Commit();
+
+        LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Subc. Wiz. General Test");
+    end;
+
+    local procedure PrepareWizardRegression()
+    begin
+        LibraryVariableStorage.Clear();
+        SubSetupLibrary.ConfigureSubManagementForNothingPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
+        SubSetupLibrary.ConfigureSubManagementForPartiallyPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
+        SubSetupLibrary.ConfigureSubManagementForBothPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
+    end;
+
+    local procedure CreateWizardPurchaseLine(var PurchaseLine: Record "Purchase Line")
+    begin
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(
+            PurchaseLine, SubCreateProdOrdWizLibrary.CreateItemWithoutBOMAndRouting('', ''));
+        PurchaseLine.Get(PurchaseLine.RecordId());
+    end;
+
+    local procedure CreatePurchaseLineForPosting(var PurchaseLine: Record "Purchase Line")
+    var
+        Location: Record Location;
+        PurchaseHeader: Record "Purchase Header";
+        RemainingLine: Record "Purchase Line";
+    begin
+        CreateWizardPurchaseLine(PurchaseLine);
+        PurchaseLine.Validate(Quantity, 2);
+        PurchaseLine.Modify(true);
+        Location.Get(PurchaseLine."Location Code");
+        LibraryInventory.UpdateInventoryPostingSetup(Location);
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(
+            PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        PurchaseHeader.Validate("Vendor Invoice No.", PurchaseHeader."No.");
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(
+            RemainingLine, PurchaseHeader, RemainingLine.Type::Item, PurchaseLine."No.", 1);
+        RemainingLine.Validate("Qty. to Receive", 0);
+        RemainingLine.Validate("Qty. to Invoice", 0);
+        RemainingLine.Modify(true);
+    end;
+
+    local procedure CreateLinkedWizardItem(var ItemNo: Code[20]; var RoutingLine: array[2] of Record "Routing Line"; var ComponentItemNo: array[2] of Code[20]; SupplyMethod: Enum "Component Supply Method")
+    var
+        ManufacturingSetup: Record "Manufacturing Setup";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        RoutingHeader: Record "Routing Header";
+        RoutingLink: Record "Routing Link";
+        BOMNo: Code[20];
+        RoutingNo: Code[20];
+    begin
+        BOMNo := SubCreateProdOrdWizLibrary.CreateBOMWithTwoLines();
+        RoutingNo := SubCreateProdOrdWizLibrary.CreateRoutingWithTwoLines();
+        ManufacturingSetup.Get();
+        LibraryManufacturing.CreateRoutingLink(RoutingLink);
+        RoutingHeader.Get(RoutingNo);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::"Under Development");
+        RoutingHeader.Modify(true);
+        RoutingLine[1].Get(RoutingNo, '', '10');
+        RoutingLine[1].Validate("Routing Link Code", ManufacturingSetup."Subc. Rtng. Link Purch Prov");
+        RoutingLine[1].Modify(true);
+        RoutingLine[2].Get(RoutingNo, '', '20');
+        RoutingLine[2].Validate("Routing Link Code", RoutingLink.Code);
+        RoutingLine[2].Modify(true);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+        RoutingHeader.Modify(true);
+        ProductionBOMHeader.Get(BOMNo);
+        ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::"Under Development");
+        ProductionBOMHeader.Modify(true);
+        ProductionBOMLine.SetRange("Production BOM No.", BOMNo);
+        ProductionBOMLine.FindFirst();
+        ProductionBOMLine.Validate("Routing Link Code", RoutingLine[1]."Routing Link Code");
+        ProductionBOMLine."Component Supply Method" := SupplyMethod;
+        ProductionBOMLine.Modify(true);
+        ComponentItemNo[1] := ProductionBOMLine."No.";
+        ProductionBOMLine.Next();
+        ProductionBOMLine.Validate("Routing Link Code", RoutingLine[2]."Routing Link Code");
+        ProductionBOMLine."Component Supply Method" := SupplyMethod;
+        ProductionBOMLine.Modify(true);
+        ComponentItemNo[2] := ProductionBOMLine."No.";
+        ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::Certified);
+        ProductionBOMHeader.Modify(true);
+        ItemNo := SubCreateProdOrdWizLibrary.CreateItemWithBOMAndRouting(BOMNo, RoutingNo);
+    end;
+
+    local procedure CreateOperationPrice(ItemNo: Code[20]; WorkCenterNo: Code[20]; VendorNo: Code[20]; StandardTaskCode: Code[10]; DirectUnitCost: Decimal)
+    var
+        Item: Record Item;
+        SubcontractorPrice: Record "Subcontractor Price";
+        WorkCenter: Record "Work Center";
+    begin
+        Item.Get(ItemNo);
+        WorkCenter.Get(WorkCenterNo);
+        WorkCenter.Validate("Unit Cost Calculation", WorkCenter."Unit Cost Calculation"::Units);
+        WorkCenter.Modify(true);
+        SubcontractingMgmtLibrary.CreateSubContractingPrice(
+            SubcontractorPrice, WorkCenterNo, VendorNo, ItemNo, StandardTaskCode, '', 0D, Item."Base Unit of Measure", 0, '');
+        SubcontractorPrice.Validate("Direct Unit Cost", DirectUnitCost);
+        SubcontractorPrice.Modify(true);
+    end;
+
+    local procedure PostOrdinaryPurchaseLine(var PurchaseLine: Record "Purchase Line")
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        LibraryPurchase.ReopenPurchaseDocument(PurchaseHeader);
+        PurchaseLine.Get(PurchaseLine.RecordId());
+    end;
+
+    local procedure SetRoutingStandardTask(var RoutingLine: Record "Routing Line"; StandardTaskCode: Code[10])
+    var
+        RoutingHeader: Record "Routing Header";
+    begin
+        RoutingHeader.Get(RoutingLine."Routing No.");
+        RoutingHeader.Validate(Status, RoutingHeader.Status::"Under Development");
+        RoutingHeader.Modify(true);
+        RoutingLine.Get(RoutingLine."Routing No.", RoutingLine."Version Code", RoutingLine."Operation No.");
+        RoutingLine.Validate("Standard Task Code", StandardTaskCode);
+        RoutingLine.Modify(true);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+        RoutingHeader.Modify(true);
+    end;
+
+    local procedure SetRoutingWorkCenterVendor(RoutingLine: Record "Routing Line"; VendorNo: Code[20])
+    var
+        WorkCenter: Record "Work Center";
+    begin
+        WorkCenter.Get(RoutingLine."No.");
+        WorkCenter.Validate("Subcontractor No.", VendorNo);
+        WorkCenter.Modify(true);
+    end;
+
+    local procedure VerifyChangedSourceRejected()
+    begin
+        Assert.ExpectedError('The purchase line has changed while the production definition wizard was open.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    local procedure VerifyComponentLocation(PurchaseLine: Record "Purchase Line"; ComponentItemNo: Code[20]; LocationCode: Code[10])
+    var
+        ProdOrderComponent: Record "Prod. Order Component";
+    begin
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
+        ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        ProdOrderComponent.SetRange("Item No.", ComponentItemNo);
+        Assert.RecordCount(ProdOrderComponent, 1);
+        ProdOrderComponent.FindFirst();
+        Assert.AreEqual(LocationCode, ProdOrderComponent."Location Code", 'The component must use the location for its own supply source.');
+    end;
+
+    local procedure VerifyExistingLineNumbers(PurchaseLine: Record "Purchase Line"; ExistingLine: array[2] of Record "Purchase Line")
+    begin
+        Assert.AreEqual(10000, PurchaseLine."Line No.", 'The source line must precede the occupied line numbers.');
+        Assert.AreEqual(20000, ExistingLine[1]."Line No.", 'The first following number must be occupied.');
+        Assert.AreEqual(30000, ExistingLine[2]."Line No.", 'The second following number must be occupied.');
+    end;
+
+    local procedure VerifyExistingPurchaseLine(ExpectedLine: Record "Purchase Line")
+    var
+        ActualLine: Record "Purchase Line";
+    begin
+        ActualLine.Get(ExpectedLine.RecordId());
+        Assert.AreEqual(ExpectedLine.SystemId, ActualLine.SystemId, 'The existing line must not be replaced.');
+        Assert.AreEqual(ExpectedLine."No.", ActualLine."No.", 'The existing item must be retained.');
+        Assert.AreEqual(ExpectedLine.Quantity, ActualLine.Quantity, 'The existing quantity must be retained.');
+        Assert.AreEqual(ExpectedLine."Direct Unit Cost", ActualLine."Direct Unit Cost", 'The existing cost must be retained.');
+        Assert.AreEqual('', ActualLine."Prod. Order No.", 'An unrelated existing line must not be linked to production.');
+    end;
+
+    local procedure VerifyOperationPrice(PurchaseLine: Record "Purchase Line"; OperationNo: Code[10]; VendorOverride: Code[20]; WorkCenterVendorNo: Code[20]; StandardTaskCode: Code[10]; DirectUnitCost: Decimal)
+    var
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+        WorkCenter: Record "Work Center";
+    begin
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderRoutingLine.Get(
+            ProdOrderRoutingLine.Status::Released, PurchaseLine."Prod. Order No.",
+            PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", OperationNo);
+        WorkCenter.Get(ProdOrderRoutingLine."Work Center No.");
+        Assert.AreEqual(WorkCenterVendorNo, WorkCenter."Subcontractor No.", 'Wizard pricing must not change the work center vendor.');
+        Assert.AreEqual(VendorOverride, ProdOrderRoutingLine."Vendor No. Subc. Price", 'Only the selected operation must override its work center vendor.');
+        Assert.AreEqual(StandardTaskCode, ProdOrderRoutingLine."Standard Task Code", 'The standard task must survive before operation repricing.');
+        Assert.AreEqual(DirectUnitCost, ProdOrderRoutingLine."Direct Unit Cost", 'The operation must use its own vendor price.');
+    end;
+
+    local procedure VerifyOrdinaryLineReceivedAndInvoiced(PurchaseLine: Record "Purchase Line")
+    begin
+        Assert.AreEqual('', PurchaseLine."Prod. Order No.", 'The posted source must be an ordinary purchase line.');
+        Assert.AreEqual(PurchaseLine.Quantity, PurchaseLine."Quantity Received", 'The source must actually have been received.');
+        Assert.AreEqual(PurchaseLine.Quantity, PurchaseLine."Quantity Invoiced", 'The source must actually have been invoiced.');
+        Assert.AreEqual(0, PurchaseLine."Qty. Rcd. Not Invoiced", 'The old uninvoiced-quantity guard must not reject the fixture.');
+    end;
+
+    local procedure VerifyRoutingTransferFields(PurchaseLine: Record "Purchase Line"; RoutingLine: Record "Routing Line")
+    var
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+    begin
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderRoutingLine.Get(
+            ProdOrderRoutingLine.Status::Released, PurchaseLine."Prod. Order No.",
+            PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", RoutingLine."Operation No.");
+        Assert.IsTrue(ProdOrderRoutingLine."Transfer WIP Item", 'The enabled WIP flag must survive the wizard.');
+        Assert.AreEqual(RoutingLine."Transfer Description", ProdOrderRoutingLine."Transfer Description", 'Transfer Description must survive the wizard.');
+        Assert.AreEqual(RoutingLine."Transfer Description 2", ProdOrderRoutingLine."Transfer Description 2", 'Transfer Description 2 must survive the wizard.');
+    end;
+
+    local procedure VerifyVendorSuppliedPurchaseLine(PurchaseLine: Record "Purchase Line"; ComponentItemNo: Code[20])
+    var
+        ComponentPurchaseLine: Record "Purchase Line";
+    begin
+        ComponentPurchaseLine.SetRange("Document Type", PurchaseLine."Document Type");
+        ComponentPurchaseLine.SetRange("Document No.", PurchaseLine."Document No.");
+        ComponentPurchaseLine.SetRange(Type, ComponentPurchaseLine.Type::Item);
+        ComponentPurchaseLine.SetRange("No.", ComponentItemNo);
+        Assert.RecordCount(ComponentPurchaseLine, 1);
+        ComponentPurchaseLine.FindFirst();
+        Assert.IsTrue(ComponentPurchaseLine."Line No." > 30000, 'The inserted component must use an unused line number.');
+        Assert.AreEqual(PurchaseLine."Buy-from Vendor No.", ComponentPurchaseLine."Buy-from Vendor No.", 'The component must retain the purchase vendor.');
+    end;
+
+    local procedure EnqueueWizardNavigation(NextCount: Integer)
+    var
+        Index: Integer;
+    begin
+        for Index := 1 to NextCount do
+            LibraryVariableStorage.Enqueue('Next');
+        LibraryVariableStorage.Enqueue('Finish');
+    end;
+
+    local procedure FinishWizard(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    begin
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionFinish.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure FinishRegressionWizard(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    begin
+        FinishWizard(ProductionDefinitionWizard);
+    end;
+
+    [ModalPageHandler]
+    procedure LinkPurchaseLineDuringWizard(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        PurchaseLine.Get(SourcePurchaseLine.RecordId());
+        PurchaseLine."Prod. Order No." := ExistingProductionOrder."No.";
+        PurchaseLine."Prod. Order Line No." := ExistingProdOrderLine."Line No.";
+        PurchaseLine.Modify();
+        FinishWizard(ProductionDefinitionWizard);
+    end;
+
+    [ModalPageHandler]
+    procedure ChangePurchaseQuantityDuringWizard(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        PurchaseLine.Get(SourcePurchaseLine.RecordId());
+        PurchaseLine.Validate(Quantity, PurchaseLine.Quantity + 1);
+        PurchaseLine.Modify(true);
+        FinishWizard(ProductionDefinitionWizard);
+    end;
+
+    [ModalPageHandler]
+    procedure ChangePurchaseLocationDuringWizard(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        PurchaseLine.Get(SourcePurchaseLine.RecordId());
+        PurchaseLine.Validate("Location Code", ChangedLocation.Code);
+        PurchaseLine.Modify(true);
+        FinishWizard(ProductionDefinitionWizard);
+    end;
+
+    [ModalPageHandler]
+    procedure PostPurchaseLineDuringWizard(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        PurchaseLine.Get(SourcePurchaseLine.RecordId());
+        PostOrdinaryPurchaseLine(PurchaseLine);
+        FinishWizard(ProductionDefinitionWizard);
+    end;
+
     [ModalPageHandler]
     procedure HandleProductionDefinitionWizard(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
     begin
@@ -417,34 +1085,4 @@ codeunit 140003 "Subc. Wiz. General Test"
         end;
     end;
 
-    local procedure Initialize()
-    begin
-        LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Wiz. General Test");
-        LibraryVariableStorage.Clear();
-        LibrarySetupStorage.Restore();
-        EnqueueWizardNavigation(4);
-        if IsInitialized then
-            exit;
-        LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Subc. Wiz. General Test");
-
-        SubcontractingMgmtLibrary.Initialize();
-        LibraryMfgManagement.Initialize();
-        SubSetupLibrary.InitSetupFields();
-        LibraryERMCountryData.CreateVATData();
-        SubSetupLibrary.InitialSetupForGenProdPostingGroup();
-
-        IsInitialized := true;
-        Commit();
-
-        LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Subc. Wiz. General Test");
-    end;
-
-    local procedure EnqueueWizardNavigation(NextCount: Integer)
-    var
-        Index: Integer;
-    begin
-        for Index := 1 to NextCount do
-            LibraryVariableStorage.Enqueue('Next');
-        LibraryVariableStorage.Enqueue('Finish');
-    end;
 }

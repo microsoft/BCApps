@@ -4564,7 +4564,7 @@ codeunit 139989 "Subc. Subcontracting Test"
     [Test]
     procedure AssignItemChargeToUndoneSubcontractingReceiptIsBlocked()
     var
-        PurchRcptLine: Record "Purch. Rcpt. Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line" temporary;
         ItemChargeAssignmentPurch: Record "Item Charge Assignment (Purch)";
         ItemChargeAssgntPurch: Codeunit "Item Charge Assgnt. (Purch.)";
         LibraryUtility: Codeunit "Library - Utility";
@@ -4588,6 +4588,7 @@ codeunit 139989 "Subc. Subcontracting Test"
 
         // [THEN] It is blocked
         Assert.ExpectedError('has been undone');
+        Assert.ExpectedErrorCode('Dialog');
     end;
 
     [Test]
@@ -4639,7 +4640,7 @@ codeunit 139989 "Subc. Subcontracting Test"
         Assert.AreEqual(0, ValueEntry."Invoiced Quantity", 'Invoiced Quantity must be zero on value entry.');
     end;
 
-    local procedure MockSubcontractingPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line"; Undone: Boolean)
+    local procedure MockSubcontractingPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line" temporary; Undone: Boolean)
     var
         Item: Record Item;
         LibraryUtility: Codeunit "Library - Utility";

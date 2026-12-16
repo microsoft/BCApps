@@ -202,6 +202,17 @@ codeunit 20505 "Subcontracting Management"
         exit(false);
     end;
 
+    internal procedure GetSubcontractor(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; var Vendor: Record Vendor): Boolean
+    var
+        HasSubcontractor: Boolean;
+        IsHandled: Boolean;
+    begin
+        OnBeforeGetRoutingLineSubcontractor(ProdOrderRoutingLine, Vendor, HasSubcontractor, IsHandled);
+        if IsHandled then
+            exit(HasSubcontractor);
+        exit(GetSubcontractor(ProdOrderRoutingLine."No.", Vendor));
+    end;
+
     internal procedure CheckSubcontractingWorkCenter(WorkCenterNo: Code[20])
     var
         WorkCenter: Record "Work Center";
@@ -372,7 +383,7 @@ codeunit 20505 "Subcontracting Management"
                 Error(PurchOrderExistErr, ProdOrderComponent."Item No.", PurchOrderNo, ProdOrderComponent.FieldCaption("Component Supply Method"));
 
             if ProdOrderRoutingLine.Type = "Capacity Type"::"Work Center" then begin
-                if not GetSubcontractor(ProdOrderRoutingLine."No.", Vendor) then
+                if not GetSubcontractor(ProdOrderRoutingLine, Vendor) then
                     Clear(Vendor);
 
                 VendorSubcontractingLocationCode := Vendor."Subc. Location Code";
@@ -409,7 +420,7 @@ codeunit 20505 "Subcontracting Management"
         ProdOrderComponent.SetRange("Routing Link Code", ProdOrderRoutingLine."Routing Link Code");
         if ProdOrderComponent.FindSet() then begin
             if ProdOrderRoutingLine.Type = "Capacity Type"::"Work Center" then
-                Subcontracting := GetSubcontractor(ProdOrderRoutingLine."No.", Vendor);
+                Subcontracting := GetSubcontractor(ProdOrderRoutingLine, Vendor);
 
             if Subcontracting then begin
                 VendorSubcontractingLocationCode := Vendor."Subc. Location Code";
@@ -512,6 +523,11 @@ codeunit 20505 "Subcontracting Management"
 
     [IntegrationEvent(false, false)]
     local procedure OnDelLocationLinkedComponentsOnBeforeUpdateComponentLocations(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; var ProdOrderComponent: Record "Prod. Order Component"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnBeforeGetRoutingLineSubcontractor(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; var Vendor: Record Vendor; var HasSubcontractor: Boolean; var IsHandled: Boolean)
     begin
     end;
 

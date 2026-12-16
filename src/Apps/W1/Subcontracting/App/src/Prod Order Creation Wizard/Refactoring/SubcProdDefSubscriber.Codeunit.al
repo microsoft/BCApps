@@ -23,7 +23,11 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     var
         SubcontractingPurchaseLine: Record "Purchase Line";
         ManufacturingSetup: Record "Manufacturing Setup";
+        TempWizardRoutingLine: Record "Prod. Order Routing Line" temporary;
+        PurchaseProvisionRoutingLine: Record "Prod. Order Routing Line";
+        CreatedProdOrderNo: Code[20];
         ManufacturingSetupRead: Boolean;
+        PurchaseLineChangedErr: Label 'The purchase line has changed while the production definition wizard was open. Close the wizard and start again.';
 
     /// <summary>
     /// Sets the purchase line for subcontracting context. Must be called before BindSubscription.
@@ -95,7 +99,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     var
         PurchaseLine: Record "Purchase Line";
     begin
-        PurchaseLine.Get(SubcontractingPurchaseLine.RecordId());
+        LockAndValidatePurchaseLine(PurchaseLine);
         UpdatePurchaseLineWithProdOrder(PurchaseLine, ProdOrder);
         HandleSubcontractingAfterUpdate(PurchaseLine);
     end;
@@ -122,16 +126,20 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         TempProdOrderComponent."Subc. Orig. Bin Code" := TempProdOrderComponent."Bin Code";
 
         GetManufacturingSetup();
-        if TempProdOrderComponent."Routing Link Code" = ManufacturingSetup."Subc. Rtng. Link Purch Prov" then
-            case TempProdOrderComponent."Component Supply Method" of
-                "Component Supply Method"::"Consignment at Vendor", "Component Supply Method"::"Vendor-Supplied":
-                    begin
-                        TempProdOrderComponent."Subc. Original Location Code" := SubcontractingManagement.GetComponentsLocationCode(SubcontractingPurchaseLine);
-                        if Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No.") then
-                            if Vendor."Subc. Location Code" <> '' then
-                                TempProdOrderComponent.Validate("Location Code", Vendor."Subc. Location Code");
-                    end;
-            end;
+        if (TempProdOrderComponent."Routing Link Code" = ManufacturingSetup."Subc. Rtng. Link Purch Prov") and
+           (TempProdOrderComponent."Component Supply Method" in
+            ["Component Supply Method"::"Consignment at Vendor", "Component Supply Method"::"Vendor-Supplied", "Component Supply Method"::"Transfer to Vendor"])
+        then begin
+            TempProdOrderComponent."Subc. Original Location Code" := SubcontractingManagement.GetComponentsLocationCode(SubcontractingPurchaseLine);
+            SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(
+                TempProdOrderComponent, TempProdOrderComponent."Subc. Original Location Code");
+            TempProdOrderComponent."Subc. Orig. Bin Code" := TempProdOrderComponent."Bin Code";
+        end;
+
+        if TempProdOrderComponent."Component Supply Method" in ["Component Supply Method"::"Consignment at Vendor", "Component Supply Method"::"Vendor-Supplied"] then
+            if GetTemporaryComponentVendor(TempProdOrderComponent, Vendor) then
+                if Vendor."Subc. Location Code" <> '' then
+                    SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(TempProdOrderComponent, Vendor."Subc. Location Code");
 
         ProductionBOMHeader.SetLoadFields(SystemId);
         if not ProductionBOMHeader.Get(ProductionBOMLine."Production BOM No.") then
@@ -143,8 +151,14 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Definition Temp Data", 'OnAfterCreateTemporaryProdOrderRoutingLineFromRouting', '', false, false)]
     local procedure OnAfterCreateTemporaryProdOrderRoutingLineFromRouting(var TempProdOrderRoutingLine: Record "Prod. Order Routing Line" temporary; RoutingLine: Record "Routing Line")
     begin
-        TempProdOrderRoutingLine."Vendor No. Subc. Price" := SubcontractingPurchaseLine."Buy-from Vendor No.";
+        TempProdOrderRoutingLine."Standard Task Code" := RoutingLine."Standard Task Code";
+        TempProdOrderRoutingLine."Transfer WIP Item" := RoutingLine."Transfer WIP Item";
+        TempProdOrderRoutingLine."Transfer Description" := RoutingLine."Transfer Description";
+        TempProdOrderRoutingLine."Transfer Description 2" := RoutingLine."Transfer Description 2";
         TempProdOrderRoutingLine.Modify();
+        TempWizardRoutingLine.Copy(TempProdOrderRoutingLine, true);
+        UpdatePurchaseVendorOnTemporaryRoutingLines();
+        TempProdOrderRoutingLine.Get(TempProdOrderRoutingLine.RecordId());
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Direct Creator", 'OnBeforeInsertProdOrderComponentFromTemp', '', false, false)]
@@ -157,21 +171,26 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Direct Creator", 'OnBeforeModifyProdOrderRoutingLineFromTemp', '', false, false)]
     local procedure OnBeforeModifyProdOrderRoutingLineFromTemp(var ProdOrderRoutingLine: Record "Prod. Order Routing Line"; TempProdOrderRoutingLine: Record "Prod. Order Routing Line" temporary)
+    var
+        SubcPriceManagement: Codeunit "Subc. Price Management";
     begin
         ProdOrderRoutingLine."Vendor No. Subc. Price" := TempProdOrderRoutingLine."Vendor No. Subc. Price";
+        ProdOrderRoutingLine."Standard Task Code" := TempProdOrderRoutingLine."Standard Task Code";
+        ProdOrderRoutingLine."Transfer WIP Item" := TempProdOrderRoutingLine."Transfer WIP Item";
+        ProdOrderRoutingLine."Transfer Description" := TempProdOrderRoutingLine."Transfer Description";
+        ProdOrderRoutingLine."Transfer Description 2" := TempProdOrderRoutingLine."Transfer Description 2";
+        SubcPriceManagement.GetSubcPriceList(ProdOrderRoutingLine);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Temp Prod. Order Comp. List", 'OnValidateOnAfterSubcontractingTypeChangedToNonTransfer', '', false, false)]
     local procedure OnValidateOnAfterSubcontractingTypeChangedToNonTransfer(var ProdOrderComponent: Record "Prod. Order Component")
     var
         Vendor: Record Vendor;
+        SubcontractingManagement: Codeunit "Subcontracting Management";
     begin
-        if SubcontractingPurchaseLine."Buy-from Vendor No." = '' then
-            exit;
-        Vendor.SetLoadFields("Subc. Location Code");
-        if Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No.") then
+        if GetTemporaryComponentVendor(ProdOrderComponent, Vendor) then
             if Vendor."Subc. Location Code" <> '' then
-                ProdOrderComponent.Validate("Location Code", Vendor."Subc. Location Code");
+                SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(ProdOrderComponent, Vendor."Subc. Location Code");
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Definition Temp Data", 'OnBeforeInsertDefaultRoutingOperation', '', false, false)]
@@ -189,10 +208,20 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         TempRoutingLine."Routing Link Code" := ManufacturingSetup."Subc. Rtng. Link Purch Prov";
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subcontracting Management", 'OnBeforeGetSubcontractor', '', false, false)]
-    local procedure OnBeforeGetSubcontractor(WorkCenterNo: Code[20]; var Vendor: Record Vendor; var HasSubcontractor: Boolean; var IsHandled: Boolean)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subcontracting Management", 'OnBeforeGetRoutingLineSubcontractor', '', false, false)]
+    local procedure OnBeforeGetRoutingLineSubcontractor(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; var Vendor: Record Vendor; var HasSubcontractor: Boolean; var IsHandled: Boolean)
     begin
-        GetSubcontractorForPurchaseProvision(Vendor, HasSubcontractor, IsHandled);
+        if (CreatedProdOrderNo = '') or (ProdOrderRoutingLine."Prod. Order No." <> CreatedProdOrderNo) then
+            exit;
+        if (ProdOrderRoutingLine."Routing No." <> PurchaseProvisionRoutingLine."Routing No.") or
+           (ProdOrderRoutingLine."Routing Reference No." <> PurchaseProvisionRoutingLine."Routing Reference No.") or
+           (ProdOrderRoutingLine."Operation No." <> PurchaseProvisionRoutingLine."Operation No.")
+        then
+            exit;
+
+        Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No.");
+        IsHandled := true;
+        HasSubcontractor := true;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subc. Calc. Prod. Order Ext.", 'OnAfterTransferSubcontractingFieldsBOMComponent', '', false, false)]
@@ -203,7 +232,12 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Direct Creator", OnConfigureProductionOrderFromTempOnBeforeModify, '', false, false)]
     local procedure OnConfigureProductionOrderFromTempOnBeforeModifySetCreatedFromPurch(var ProdOrder: Record "Production Order"; TempProdOrder: Record "Production Order" temporary)
+    var
+        PurchaseLine: Record "Purchase Line";
     begin
+        LockAndValidatePurchaseLine(PurchaseLine);
+        CreatedProdOrderNo := ProdOrder."No.";
+        UpdatePurchaseVendorOnTemporaryRoutingLines();
         ProdOrder."Created from Purch. Order" := true;
     end;
 
@@ -236,13 +270,49 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         Rec."Routing Link Code" := ManufacturingSetup."Subc. Rtng. Link Purch Prov";
     end;
 
-    local procedure GetSubcontractorForPurchaseProvision(var Vendor: Record Vendor; var HasSubcontractor: Boolean; var IsHandled: Boolean)
+    local procedure UpdatePurchaseVendorOnTemporaryRoutingLines()
     begin
-        if SubcontractingPurchaseLine."Buy-from Vendor No." = '' then
-            exit;
-        Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No.");
-        IsHandled := true;
-        HasSubcontractor := true;
+        Clear(PurchaseProvisionRoutingLine);
+        TempWizardRoutingLine.Reset();
+        TempWizardRoutingLine.ModifyAll("Vendor No. Subc. Price", '');
+        TempWizardRoutingLine.SetRange(Type, "Capacity Type Routing"::"Work Center");
+        if FindRoutingLineForVendor(TempWizardRoutingLine, SubcontractingPurchaseLine."Buy-from Vendor No.") then begin
+            TempWizardRoutingLine."Vendor No. Subc. Price" := SubcontractingPurchaseLine."Buy-from Vendor No.";
+            TempWizardRoutingLine.Modify();
+            PurchaseProvisionRoutingLine := TempWizardRoutingLine;
+        end;
+        TempWizardRoutingLine.Reset();
+    end;
+
+    local procedure GetTemporaryComponentVendor(ProdOrderComponent: Record "Prod. Order Component"; var Vendor: Record Vendor): Boolean
+    var
+        TempRoutingLine: Record "Prod. Order Routing Line" temporary;
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+    begin
+        if ProdOrderComponent."Routing Link Code" = '' then
+            exit(false);
+        TempRoutingLine.Copy(TempWizardRoutingLine, true);
+        TempRoutingLine.SetRange(Type, "Capacity Type Routing"::"Work Center");
+        TempRoutingLine.SetRange("Routing Link Code", ProdOrderComponent."Routing Link Code");
+        if not TempRoutingLine.FindFirst() then
+            exit(false);
+        if TempRoutingLine."Vendor No. Subc. Price" <> '' then
+            exit(Vendor.Get(TempRoutingLine."Vendor No. Subc. Price"));
+        exit(SubcontractingManagement.GetSubcontractor(TempRoutingLine."No.", Vendor));
+    end;
+
+    local procedure LockAndValidatePurchaseLine(var PurchaseLine: Record "Purchase Line")
+    var
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        PurchaseHeader.LockTable();
+        PurchaseHeader.Get(SubcontractingPurchaseLine."Document Type", SubcontractingPurchaseLine."Document No.");
+        PurchaseHeader.TestField(Status, "Purchase Document Status"::Open);
+        PurchaseLine.LockTable();
+        PurchaseLine.Get(SubcontractingPurchaseLine.RecordId());
+        ValidatePurchLineForWizard(PurchaseLine);
+        if PurchaseLine.SystemRowVersion <> SubcontractingPurchaseLine.SystemRowVersion then
+            Error(PurchaseLineChangedErr);
     end;
 
     local procedure TransferSubcontractingFieldsBOMComponentForPurchaseProvision(var ProdOrderComponent: Record "Prod. Order Component")
@@ -257,7 +327,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
             exit;
 
         ComponentsLocationCode := SubcontractingManagement.GetComponentsLocationCode(SubcontractingPurchaseLine);
-        ProdOrderComponent.Validate("Location Code", ComponentsLocationCode);
+        SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(ProdOrderComponent, ComponentsLocationCode);
         ProdOrderComponent."Subc. Original Location Code" := '';
     end;
 
@@ -265,10 +335,15 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     var
         Vendor: Record Vendor;
     begin
+        PurchaseLine.TestField("Document Type", "Purchase Document Type"::Order);
         PurchaseLine.TestField(Type, "Purchase Line Type"::Item);
         PurchaseLine.TestField("Prod. Order No.", '');
         PurchaseLine.TestField("Prod. Order Line No.", 0);
         PurchaseLine.TestField("Qty. Assigned", 0);
+        PurchaseLine.TestField("Quantity Received", 0);
+        PurchaseLine.TestField("Qty. Received (Base)", 0);
+        PurchaseLine.TestField("Quantity Invoiced", 0);
+        PurchaseLine.TestField("Qty. Invoiced (Base)", 0);
         PurchaseLine.TestField("Qty. Rcd. Not Invoiced", 0);
         PurchaseLine.TestField(Quantity);
         PurchaseLine.TestField("Location Code");
@@ -319,10 +394,6 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     end;
 
     local procedure FindRoutingLineForPurchaseVendor(var ProdOrderRtngLine: Record "Prod. Order Routing Line"; var ProdOrderLine: Record "Prod. Order Line"; VendorNo: Code[20]): Boolean
-    var
-        FallbackRoutingLine: Record "Prod. Order Routing Line";
-        WorkCenter: Record "Work Center";
-        FoundSubcontractor: Boolean;
     begin
         ProdOrderRtngLine.SetLoadFields("Work Center No.", "Operation No.", Description, "Routing No.", "Routing Reference No.", "Ending Date");
         ProdOrderRtngLine.SetRange(Status, ProdOrderLine.Status);
@@ -330,6 +401,15 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         ProdOrderRtngLine.SetRange("Routing No.", ProdOrderLine."Routing No.");
         ProdOrderRtngLine.SetRange("Routing Reference No.", ProdOrderLine."Line No.");
         ProdOrderRtngLine.SetRange(Type, "Capacity Type Routing"::"Work Center");
+        exit(FindRoutingLineForVendor(ProdOrderRtngLine, VendorNo));
+    end;
+
+    local procedure FindRoutingLineForVendor(var ProdOrderRtngLine: Record "Prod. Order Routing Line"; VendorNo: Code[20]): Boolean
+    var
+        FallbackRoutingLine: Record "Prod. Order Routing Line";
+        WorkCenter: Record "Work Center";
+        FoundSubcontractor: Boolean;
+    begin
         if not ProdOrderRtngLine.FindSet() then
             exit(false);
 
@@ -366,6 +446,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
 
     local procedure HandleSubcontractingAfterUpdate(var PurchLine: Record "Purchase Line")
     var
+        LastPurchaseLine: Record "Purchase Line";
         RequisitionLine: Record "Requisition Line";
         SubcPurchaseOrderCreator: Codeunit "Subc. Purchase Order Creator";
         NextLineNo: Integer;
@@ -376,10 +457,15 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         RequisitionLine."Operation No." := PurchLine."Operation No.";
         RequisitionLine."Routing No." := PurchLine."Routing No.";
         RequisitionLine."Routing Reference No." := PurchLine."Routing Reference No.";
+        RequisitionLine."Vendor No." := PurchLine."Buy-from Vendor No.";
 
         SubcPurchaseOrderCreator.InsertProdDescriptionOnAfterInsertPurchOrderLine(PurchLine, RequisitionLine);
 
-        NextLineNo := PurchLine."Line No." + 10000;
+        LastPurchaseLine.SetRange("Document Type", PurchLine."Document Type");
+        LastPurchaseLine.SetRange("Document No.", PurchLine."Document No.");
+        LastPurchaseLine.SetLoadFields("Line No.");
+        LastPurchaseLine.FindLast();
+        NextLineNo := LastPurchaseLine."Line No.";
         SubcPurchaseOrderCreator.TransferSubcontractingProdOrderComp(PurchLine, RequisitionLine, NextLineNo);
     end;
 

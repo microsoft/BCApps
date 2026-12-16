@@ -5,6 +5,7 @@
 namespace Microsoft.Manufacturing.Subcontracting.Test;
 
 using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Location;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Setup;
@@ -12,6 +13,8 @@ using Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Manufacturing.Wizard;
 using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Vendor;
+using Microsoft.Warehouse.Structure;
 using System.TestLibraries.Utilities;
 
 // [FEATURE] Subcontracting Management - Production Order Creation Wizard Change Tests
@@ -37,12 +40,15 @@ codeunit 140007 "Subc. Wiz. Change Test"
         ProdOrderCheckLib: Codeunit "Subc. ProdOrderCheckLib";
         SubSetupLibrary: Codeunit "Subc. Setup Library";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
+        LibraryInventory: Codeunit "Library - Inventory";
+        LibraryWarehouse: Codeunit "Library - Warehouse";
         IsInitialized: Boolean;
         WizardFinishedSuccessfully: Boolean;
         WizardWasOpened: Boolean;
         NewComponentNo, NewWorkCenterNo : Code[20];
         ModifiedQuantity: Decimal;
         ModifiedRunTime: Decimal;
+        FinalComponentSupplyMethod: Enum "Component Supply Method";
 
     [Test]
     [HandlerFunctions('HandleProductionDefinitionWizardModifyComponents')]
@@ -521,6 +527,256 @@ codeunit 140007 "Subc. Wiz. Change Test"
         ProdOrderCheckLib.VerifyProdOrderRoutingLinesMatchTempRecords(ProdOrder, TempProdOrderRoutingLine);
     end;
 
+    [Test]
+    [HandlerFunctions('ChangeSupplyMethodPreservingManualFlushing')]
+    procedure WizardManualFlushingSurvivesConsignmentToEmpty()
+    var
+        PurchaseLine: Record "Purchase Line";
+        ExpectedBinCode: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Selecting Manual flushing then Consignment and Empty retains Manual and the shop-floor bin.
+        Initialize();
+
+        // [GIVEN] Component C defaults to Pick + Backward, with distinct purchase and vendor bins.
+        CreateWizardFlushingFixture(PurchaseLine, ExpectedBinCode);
+        FinalComponentSupplyMethod := "Component Supply Method"::Empty;
+        Commit();
+
+        // [WHEN] Manual is selected before switching C through Consignment to Empty.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Both transitions retain Manual and the final component uses the purchase shop-floor bin.
+        VerifyManualFlushingAndBin(PurchaseLine, ExpectedBinCode, FinalComponentSupplyMethod);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChangeSupplyMethodPreservingManualFlushing')]
+    procedure WizardManualFlushingSurvivesConsignmentToTransfer()
+    var
+        PurchaseLine: Record "Purchase Line";
+        ExpectedBinCode: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Selecting Manual flushing then Consignment and Transfer retains Manual and the shop-floor bin.
+        Initialize();
+
+        // [GIVEN] Component C defaults to Pick + Backward, with distinct purchase and vendor bins.
+        CreateWizardFlushingFixture(PurchaseLine, ExpectedBinCode);
+        FinalComponentSupplyMethod := "Component Supply Method"::"Transfer to Vendor";
+        Commit();
+
+        // [WHEN] Manual is selected before switching C through Consignment to Transfer.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Both transitions retain Manual and the final component uses the purchase shop-floor bin.
+        VerifyManualFlushingAndBin(PurchaseLine, ExpectedBinCode, FinalComponentSupplyMethod);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('RestoreConsignmentComponentToConfiguredLocation')]
+    procedure WizardConsignmentRestoresConfiguredLocationAndBin()
+    var
+        ComponentLocation: Record Location;
+        PurchaseLine: Record "Purchase Line";
+        ExpectedBinCode: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Clearing Consignment restores the configured component location and its bin, not the purchase bin.
+        Initialize();
+
+        // [GIVEN] Purchase, component and vendor locations have distinct nonblank consumption bins.
+        CreateConfiguredLocationRestorationFixture(PurchaseLine, ComponentLocation, ExpectedBinCode);
+        Commit();
+
+        // [WHEN] The component moves from Consignment to Empty in the wizard.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Both restored values and the saved original pair belong to the configured component location.
+        VerifyConfiguredComponentLocationAndBin(PurchaseLine, ComponentLocation.Code, ExpectedBinCode);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    local procedure Initialize()
+    begin
+        LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Wiz. Change Test");
+        LibraryVariableStorage.Clear();
+        LibrarySetupStorage.Restore();
+
+        if IsInitialized then
+            exit;
+        LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Subc. Wiz. Change Test");
+
+        SubcontractingMgmtLibrary.Initialize();
+        LibraryMfgManagement.Initialize();
+        SubSetupLibrary.InitSetupFields();
+        LibraryERMCountryData.CreateVATData();
+        SubSetupLibrary.InitialSetupForGenProdPostingGroup();
+        LibrarySetupStorage.Save(Database::"Manufacturing Setup");
+
+        IsInitialized := true;
+        Commit();
+
+        LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Subc. Wiz. Change Test");
+    end;
+
+    local procedure CreateConfiguredLocationRestorationFixture(var PurchaseLine: Record "Purchase Line"; var ComponentLocation: Record Location; var ExpectedBinCode: Code[20])
+    var
+        ComponentItem: Record Item;
+        Location: Record Location;
+        ManufacturingSetup: Record "Manufacturing Setup";
+        Vendor: Record Vendor;
+        PurchaseBinCode: Code[20];
+        VendorBinCode: Code[20];
+    begin
+        SubSetupLibrary.ConfigureSubManagementForNothingPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(
+            PurchaseLine, SubCreateProdOrdWizLibrary.CreateItemWithoutBOMAndRouting('', ''));
+        LibraryInventory.CreateItem(ComponentItem);
+        ComponentItem.Validate("Flushing Method", ComponentItem."Flushing Method"::Manual);
+        ComponentItem.Modify(true);
+        Location.Get(PurchaseLine."Location Code");
+        CreateConsumptionBins(Location, PurchaseBinCode);
+        Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+        Location.Get(Vendor."Subc. Location Code");
+        CreateConsumptionBins(Location, VendorBinCode);
+        LibraryWarehouse.CreateLocation(ComponentLocation);
+        CreateConsumptionBins(ComponentLocation, ExpectedBinCode);
+        ManufacturingSetup.Get();
+        ManufacturingSetup.Validate("Def. Wiz. Comp Item No.", ComponentItem."No.");
+        ManufacturingSetup."Def. Wiz. Flushing Method" := ManufacturingSetup."Def. Wiz. Flushing Method"::Manual;
+        ManufacturingSetup."Subc. Default Comp. Location" := "Components at Location"::Manufacturing;
+        ManufacturingSetup.Validate("Components at Location", ComponentLocation.Code);
+        ManufacturingSetup.Modify(true);
+    end;
+
+    local procedure CreateWizardFlushingFixture(var PurchaseLine: Record "Purchase Line"; var ExpectedBinCode: Code[20])
+    var
+        ComponentItem: Record Item;
+        Location: Record Location;
+        ManufacturingSetup: Record "Manufacturing Setup";
+        StockkeepingUnit: Record "Stockkeeping Unit";
+        Vendor: Record Vendor;
+        VendorBinCode: Code[20];
+    begin
+        SubSetupLibrary.ConfigureSubManagementForNothingPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(
+            PurchaseLine, SubCreateProdOrdWizLibrary.CreateItemWithoutBOMAndRouting('', ''));
+        LibraryInventory.CreateItem(ComponentItem);
+        ComponentItem.Validate("Flushing Method", ComponentItem."Flushing Method"::"Pick + Backward");
+        ComponentItem.Modify(true);
+        ManufacturingSetup.Get();
+        ManufacturingSetup.Validate("Def. Wiz. Comp Item No.", ComponentItem."No.");
+        ManufacturingSetup.Modify(true);
+        Location.Get(PurchaseLine."Location Code");
+        CreateConsumptionBins(Location, ExpectedBinCode);
+        Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+        Location.Get(Vendor."Subc. Location Code");
+        CreateConsumptionBins(Location, VendorBinCode);
+        SubCreateProdOrdWizLibrary.CreateStockkeepingUnit(StockkeepingUnit, ComponentItem."No.", PurchaseLine."Location Code");
+        StockkeepingUnit.Validate("Flushing Method", StockkeepingUnit."Flushing Method"::"Pick + Backward");
+        StockkeepingUnit.Modify(true);
+        SubCreateProdOrdWizLibrary.CreateStockkeepingUnit(StockkeepingUnit, ComponentItem."No.", Vendor."Subc. Location Code");
+        StockkeepingUnit.Validate("Flushing Method", StockkeepingUnit."Flushing Method"::"Pick + Backward");
+        StockkeepingUnit.Modify(true);
+    end;
+
+    local procedure CreateConsumptionBins(var Location: Record Location; var ShopFloorBinCode: Code[20])
+    var
+        Bin: Record Bin;
+    begin
+        Location.Validate("Bin Mandatory", true);
+        Location.Modify(true);
+        LibraryWarehouse.CreateBin(Bin, Location.Code, '', '', '');
+        ShopFloorBinCode := Bin.Code;
+        Location.Validate("Open Shop Floor Bin Code", Bin.Code);
+        LibraryWarehouse.CreateBin(Bin, Location.Code, '', '', '');
+        Location.Validate("To-Production Bin Code", Bin.Code);
+        Location.Modify(true);
+    end;
+
+    local procedure VerifyConfiguredComponentLocationAndBin(PurchaseLine: Record "Purchase Line"; ExpectedLocationCode: Code[10]; ExpectedBinCode: Code[20])
+    var
+        Location: Record Location;
+        ProdOrderComponent: Record "Prod. Order Component";
+        Vendor: Record Vendor;
+    begin
+        Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+        Location.Get(Vendor."Subc. Location Code");
+        Assert.AreEqual(Vendor."Subc. Location Code", LibraryVariableStorage.DequeueText(), 'The component must initially be at the vendor location.');
+        Assert.AreEqual(Format("Component Supply Method"::"Consignment at Vendor"), LibraryVariableStorage.DequeueText(), 'The component must initially use Consignment.');
+        Assert.AreEqual(Location."Open Shop Floor Bin Code", LibraryVariableStorage.DequeueText(), 'Consignment must use the vendor shop-floor bin.');
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
+        ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        Assert.RecordCount(ProdOrderComponent, 1);
+        ProdOrderComponent.FindFirst();
+        Assert.AreEqual("Component Supply Method"::Empty, ProdOrderComponent."Component Supply Method", 'The component supply method must be cleared.');
+        Assert.AreEqual(ExpectedLocationCode, ProdOrderComponent."Location Code", 'The component must return to the configured location.');
+        Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Bin Code", 'The restored bin must belong to the configured location.');
+        Assert.AreEqual(ExpectedLocationCode, ProdOrderComponent."Subc. Original Location Code", 'The original location must be the configured location.');
+        Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Subc. Orig. Bin Code", 'The original bin must come from the configured location, not the purchase location.');
+    end;
+
+    local procedure VerifyManualFlushingAndBin(PurchaseLine: Record "Purchase Line"; ExpectedBinCode: Code[20]; ExpectedSupplyMethod: Enum "Component Supply Method")
+    var
+        Location: Record Location;
+        ProdOrderComponent: Record "Prod. Order Component";
+        Vendor: Record Vendor;
+    begin
+        Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+        Location.Get(Vendor."Subc. Location Code");
+        Assert.AreEqual(Format("Flushing Method"::Manual), LibraryVariableStorage.DequeueText(), 'Switching to consignment must retain Manual flushing.');
+        Assert.AreEqual(Vendor."Subc. Location Code", LibraryVariableStorage.DequeueText(), 'Consignment must actually move the component to the vendor location.');
+        Assert.AreEqual(Location."Open Shop Floor Bin Code", LibraryVariableStorage.DequeueText(), 'Manual consignment must use the vendor shop-floor bin.');
+        Assert.AreEqual(Format("Flushing Method"::Manual), LibraryVariableStorage.DequeueText(), 'Switching away from consignment must retain Manual flushing.');
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
+        ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        Assert.RecordCount(ProdOrderComponent, 1);
+        ProdOrderComponent.FindFirst();
+        Assert.AreEqual(ExpectedSupplyMethod, ProdOrderComponent."Component Supply Method", 'The selected supply method must survive completion.');
+        Assert.AreEqual("Flushing Method"::Manual, ProdOrderComponent."Flushing Method", 'Completion must retain Manual flushing.');
+        Assert.AreEqual(PurchaseLine."Location Code", ProdOrderComponent."Location Code", 'The component must return to the purchase location.');
+        Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Bin Code", 'Manual consumption must use the restored shop-floor bin.');
+    end;
+
+    [ModalPageHandler]
+    procedure RestoreConsignmentComponentToConfiguredLocation(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    begin
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ComponentsPart.First();
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcComponentSupplyMethod.Value);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcTestBinCode.Value);
+        ProductionDefinitionWizard.ComponentsPart.SubcComponentSupplyMethod.SetValue("Component Supply Method"::Empty);
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionFinish.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ChangeSupplyMethodPreservingManualFlushing(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    begin
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ComponentsPart.First();
+        ProductionDefinitionWizard.ComponentsPart.SubcComponentSupplyMethod.SetValue("Component Supply Method"::Empty);
+        ProductionDefinitionWizard.ComponentsPart."Flushing Method".SetValue("Flushing Method"::Manual);
+        ProductionDefinitionWizard.ComponentsPart.SubcComponentSupplyMethod.SetValue("Component Supply Method"::"Consignment at Vendor");
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Flushing Method".Value);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcTestBinCode.Value);
+        ProductionDefinitionWizard.ComponentsPart.SubcComponentSupplyMethod.SetValue(FinalComponentSupplyMethod);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Flushing Method".Value);
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionFinish.Invoke();
+    end;
+
     [ModalPageHandler]
     procedure HandleProductionDefinitionWizardModifyComponents(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
     var
@@ -815,28 +1071,6 @@ codeunit 140007 "Subc. Wiz. Change Test"
         WizardFinishedSuccessfully := true;
     end;
 
-    local procedure Initialize()
-    begin
-        LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Wiz. Change Test");
-        LibraryVariableStorage.Clear();
-        LibrarySetupStorage.Restore();
-
-        if IsInitialized then
-            exit;
-        LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Subc. Wiz. Change Test");
-
-        SubcontractingMgmtLibrary.Initialize();
-        LibraryMfgManagement.Initialize();
-        SubSetupLibrary.InitSetupFields();
-        LibraryERMCountryData.CreateVATData();
-        SubSetupLibrary.InitialSetupForGenProdPostingGroup();
-
-        IsInitialized := true;
-        Commit();
-
-        LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Subc. Wiz. Change Test");
-    end;
-
     local procedure VerifyExpectedInteraction(ExpectedInteraction: Text)
     begin
         Assert.AreEqual(ExpectedInteraction, LibraryVariableStorage.DequeueText(), 'Unexpected wizard interaction');
@@ -1013,7 +1247,6 @@ codeunit 140007 "Subc. Wiz. Change Test"
     local procedure CreateTestItem(): Code[20]
     var
         Item: Record Item;
-        LibraryInventory: Codeunit "Library - Inventory";
     begin
         LibraryInventory.CreateItem(Item);
         exit(Item."No.");

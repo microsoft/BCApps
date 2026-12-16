@@ -8,6 +8,20 @@ using Microsoft.Manufacturing.Wizard;
 
 pageextension 139985 "Subc. TST WizComp" extends "Temp Prod. Order Comp. List"
 {
+    layout
+    {
+        addafter("Location Code")
+        {
+            field(SubcTestBinCode; Rec."Bin Code")
+            {
+                ApplicationArea = All;
+                Caption = 'Bin Code';
+                Editable = false;
+                ToolTip = 'Specifies the bin selected for the temporary component.';
+            }
+        }
+    }
+
     actions
     {
         addlast(Processing)

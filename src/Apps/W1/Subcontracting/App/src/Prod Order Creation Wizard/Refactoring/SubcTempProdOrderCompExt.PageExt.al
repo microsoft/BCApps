@@ -21,6 +21,8 @@ pageextension 20564 SubcTempProdOrderCompExt extends "Temp Prod. Order Comp. Lis
                 ToolTip = 'Specifies the subcontracting type for this production order component.';
 
                 trigger OnValidate()
+                var
+                    SubcontractingManagement: Codeunit "Subcontracting Management";
                 begin
                     if Rec."Component Supply Method" = Rec."Component Supply Method"::"Vendor-Supplied" then
                         Rec.FieldError("Component Supply Method");
@@ -31,7 +33,7 @@ pageextension 20564 SubcTempProdOrderCompExt extends "Temp Prod. Order Comp. Lis
                     end;
 
                     if Rec."Component Supply Method" in [Rec."Component Supply Method"::"Transfer to Vendor", Rec."Component Supply Method"::Empty] then
-                        Rec.Validate("Location Code", Rec."Subc. Original Location Code")
+                        SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(Rec, Rec."Subc. Original Location Code")
                     else
                         OnValidateOnAfterSubcontractingTypeChangedToNonTransfer(Rec);
                 end;
