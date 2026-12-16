@@ -509,18 +509,6 @@ codeunit 11038 "E-Document DE Helper"
     /// <param name="EDocumentService">The E-Document Service record. Must have "Buyer Reference Mandatory" set to true for the check to run.</param>
     /// <param name="SourceDocumentHeader">A RecordRef pointing to a supported document header.</param>
     internal procedure CheckBuyerReferenceMandatory(EDocumentService: Record "E-Document Service"; SourceDocumentHeader: RecordRef)
-    begin
-        if not EDocumentService."Buyer Reference Mandatory" then
-            exit;
-        CheckBuyerReferenceMandatory(SourceDocumentHeader);
-    end;
-
-    /// <summary>
-    /// Checks whether a Buyer Reference (BT-10) can be resolved for the given document and raises an error if not,
-    /// regardless of the E-Document Service setting. XRechnung always requires the Buyer Reference (BR-DE-15).
-    /// </summary>
-    /// <param name="SourceDocumentHeader">A RecordRef pointing to a supported document header.</param>
-    internal procedure CheckBuyerReferenceMandatory(SourceDocumentHeader: RecordRef)
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
         BuyerReferenceFieldRef: FieldRef;
@@ -533,6 +521,8 @@ codeunit 11038 "E-Document DE Helper"
         BuyerReferenceValue: Text;
         MissingBuyerReferenceErr: Label 'Buyer Reference is mandatory for document %1.', Comment = '%1 = Document No.';
     begin
+        if not EDocumentService."Buyer Reference Mandatory" then
+            exit;
         if not IsSupportedDocumentType(SourceDocumentHeader) then
             exit;
         BuyerReferenceFieldRef := SourceDocumentHeader.Field(SalesInvoiceHeader.FieldNo("Buyer Reference"));

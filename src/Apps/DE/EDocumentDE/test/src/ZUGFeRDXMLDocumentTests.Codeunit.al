@@ -5061,11 +5061,11 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
-    procedure CheckSalesInvoiceInZUGFeRDFormatBuyerReferenceAlwaysMandatory()
+    procedure CheckSalesInvoiceInZUGFeRDFormatBuyerReferenceMandatoryOff()
     var
         SalesHeader: Record "Sales Header";
     begin
-        // [SCENARIO] The ZUGFeRD XML follows the XRechnung guideline, so the buyer reference (BT-10, BR-DE-15) is required even when "Buyer Reference Mandatory" is off.
+        // [SCENARIO] The ZUGFeRD check accepts a document without buyer reference (BT-10) when "Buyer Reference Mandatory" is off.
         Initialize();
 
         // [GIVEN] "Buyer Reference Mandatory" is off on the E-Document Service
@@ -5080,10 +5080,9 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader.Modify(false);
 
         // [WHEN] Check the document
-        asserterror CheckSalesHeader(SalesHeader);
+        CheckSalesHeader(SalesHeader);
 
-        // [THEN] The error states that the buyer reference is mandatory
-        Assert.ExpectedError('Buyer Reference is mandatory');
+        // [THEN] No error is raised
     end;
 
     [Test]

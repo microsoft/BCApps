@@ -4774,11 +4774,11 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
-    procedure CheckSalesInvoiceInXRechnungFormatBuyerReferenceAlwaysMandatory()
+    procedure CheckSalesInvoiceInXRechnungFormatBuyerReferenceMandatoryOff()
     var
         SalesHeader: Record "Sales Header";
     begin
-        // [SCENARIO] XRechnung requires the buyer reference (BT-10, BR-DE-15) even when "Buyer Reference Mandatory" is off.
+        // [SCENARIO] The XRechnung check accepts a document without buyer reference (BT-10) when "Buyer Reference Mandatory" is off.
         Initialize();
 
         // [GIVEN] "Buyer Reference Mandatory" is off on the E-Document Service
@@ -4793,10 +4793,9 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesHeader.Modify(false);
 
         // [WHEN] Check the document
-        asserterror CheckSalesHeader(SalesHeader);
+        CheckSalesHeader(SalesHeader);
 
-        // [THEN] The error states that the buyer reference is mandatory
-        Assert.ExpectedError('Buyer Reference is mandatory');
+        // [THEN] No error is raised
     end;
 
     [Test]

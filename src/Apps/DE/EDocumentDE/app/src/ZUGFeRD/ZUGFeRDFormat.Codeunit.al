@@ -38,9 +38,9 @@ codeunit 13920 "ZUGFeRD Format" implements "E-Document"
         CheckCompanyInfoMandatory(CompanyInformation);
         EDocumentDEHelper.CheckSellerContactMandatory(SourceDocumentHeader);
         CheckBankAccountIBANMandatory(SourceDocumentHeader, CompanyInformation);
+        EDocumentDEHelper.CheckBuyerReferenceMandatory(EDocumentService, SourceDocumentHeader);
         // The ZUGFeRD XML declares the XRechnung guideline (xrechnung_3.0) and is embedded as xrechnung.xml,
-        // so recipients validate it against the XRechnung rules: BT-10 (BR-DE-15) and BT-49 (PEPPOL-EN16931-R010) are required.
-        EDocumentDEHelper.CheckBuyerReferenceMandatory(SourceDocumentHeader);
+        // so recipients validate it against the XRechnung rules: BT-49 (PEPPOL-EN16931-R010) is required. It replaces the Sell-to E-Mail check.
         EDocumentDEHelper.CheckBuyerElectronicAddressMandatory(EDocumentService, SourceDocumentHeader);
         DEPaymentMeansHelper.CheckPaymentDataAvailable(SourceDocumentHeader);
         SkipCustomerVATRegNoCheck := EDocumentDEHelper.HasRoutingNo(SourceDocumentHeader);
