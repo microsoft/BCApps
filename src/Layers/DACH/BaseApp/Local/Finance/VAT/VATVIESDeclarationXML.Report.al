@@ -122,6 +122,8 @@ report 11108 "VAT - VIES Declaration XML"
                     tempVATEntry.Insert();
                     NoOfRecs := NoOfRecs + 1;
                 end;
+
+                AddToXMLBuffer("VAT Entry", VATRegNo);
             end;
 
             trigger OnPreDataItem()
@@ -217,26 +219,18 @@ report 11108 "VAT - VIES Declaration XML"
                 VATRegNo: Text[20];
                 Counter: Integer;
             begin
-                if AmountsInReportCurrency then
-                    Sum := tempVATEntry."Additional-Currency Base"
-                else
-                    Sum := tempVATEntry.Base;
-                VATRegNo := tempVATEntry."VAT Registration No.";
-                ColNo := GetColumnNo(tempVATEntry);
-                TotalSum[ColNo] += Sum;
-
-                if tempVATEntry.Next() <> 0 then begin
-                    if tempVATEntry."VAT Registration No." <> VATRegNo then begin
-                        for Counter := 1 to 3 do
-                            if TotalSum[Counter] <> 0 then
-                                WriteXMLData(VATRegNo, TotalSum[Counter], Counter);
-                        Clear(TotalSum);
-                        VATRegNo := tempVATEntry."VAT Registration No.";
+                VATRegNo := XMLVATRegNos.Get(Number);
+                for Counter := 1 to 3 do begin
+                    SetXMLBufferFilters(VATRegNo, Counter = 3, Counter = 2);
+                    if TempXMLVATEntry.FindFirst() then begin
+                        if AmountsInReportCurrency then
+                            Sum := TempXMLVATEntry."Additional-Currency Base"
+                        else
+                            Sum := TempXMLVATEntry.Base;
+                        if Sum <> 0 then
+                            WriteXMLData(VATRegNo, Sum, Counter);
                     end;
-                end else
-                    for Counter := 1 to 3 do
-                        if TotalSum[Counter] <> 0 then
-                            WriteXMLData(VATRegNo, TotalSum[Counter], Counter);
+                end;
             end;
 
             trigger OnPostDataItem()
@@ -247,12 +241,14 @@ report 11108 "VAT - VIES Declaration XML"
 
             trigger OnPreDataItem()
             begin
-                if not tempVATEntry.Find('-') then
+                if XMLVATRegNos.Count() = 0 then
                     CurrReport.Break();
                 WriteXMLHeader();
-                SetRange(Number, 1, tempVATEntry.Count);
+                SetRange(Number, 1, XMLVATRegNos.Count());
                 WriteXMLGeneral();
-                Clear(TotalSum);
+                // A recall has no ZM entries, so it must not depend on any non-zero total.
+                if Reportingtype = Reportingtype::"Recall of an earlier report" then
+                    WriteXMLRecall();
             end;
         }
     }
@@ -335,6 +331,9 @@ report 11108 "VAT - VIES Declaration XML"
                 FileManagement.CopyServerFile(ServerFileName, FileName, true);
 
         tempVATEntry.DeleteAll();
+        TempXMLVATEntry.Reset();
+        TempXMLVATEntry.DeleteAll();
+        Clear(XMLVATRegNos);
     end;
 
     trigger OnPreReport()
@@ -383,6 +382,7 @@ report 11108 "VAT - VIES Declaration XML"
         CompanyInfo: Record "Company Information";
         VATReportSetup: Record "VAT Report Setup";
         tempVATEntry: Record "VAT Entry" temporary;
+        TempXMLVATEntry: Record "VAT Entry" temporary;
         NoSeries: Record "No. Series";
         FileManagement: Codeunit "File Management";
         XMLFile: File;
@@ -416,6 +416,7 @@ report 11108 "VAT - VIES Declaration XML"
         IntegerCaptionLbl: Label 'Integer';
         TotalSumCaptionLbl: Label 'Total';
         ColNo: Integer;
+        XMLVATRegNos: List of [Text[20]];
 
     [Scope('OnPrem')]
     procedure WriteXMLHeader()
@@ -476,12 +477,18 @@ report 11108 "VAT - VIES Declaration XML"
             end;
             XMLFile.Write('</ZM>');
         end else
-            if (Reportingtype = Reportingtype::"Recall of an earlier report") and not GesamtrueckDone then begin
-                XMLFile.Write('<GESAMTRUECKZIEHUNG>');
-                XMLFile.Write('<GESAMTRUECK>J</GESAMTRUECK>');
-                XMLFile.Write('</GESAMTRUECKZIEHUNG>');
-                GesamtrueckDone := true;
-            end;
+            if Reportingtype = Reportingtype::"Recall of an earlier report" then
+                WriteXMLRecall();
+    end;
+
+    local procedure WriteXMLRecall()
+    begin
+        if GesamtrueckDone then
+            exit;
+        XMLFile.Write('<GESAMTRUECKZIEHUNG>');
+        XMLFile.Write('<GESAMTRUECK>J</GESAMTRUECK>');
+        XMLFile.Write('</GESAMTRUECKZIEHUNG>');
+        GesamtrueckDone := true;
     end;
 
     [Scope('OnPrem')]
@@ -500,6 +507,35 @@ report 11108 "VAT - VIES Declaration XML"
         if VATEntry."EU 3-Party Trade" then
             exit(2);
         exit(1);
+    end;
+
+    local procedure AddToXMLBuffer(VATEntry: Record "VAT Entry"; VATRegistrationNo: Text[20])
+    var
+        IsEU3PartyTrade: Boolean;
+    begin
+        // The XML must contain one ZM entry per UID and type, regardless of the country the UID was posted with.
+        IsEU3PartyTrade := VATEntry."EU 3-Party Trade" and not VATEntry."EU Service";
+        SetXMLBufferFilters(VATRegistrationNo, VATEntry."EU Service", IsEU3PartyTrade);
+        if TempXMLVATEntry.FindFirst() then begin
+            TempXMLVATEntry.Base += VATEntry.Base;
+            TempXMLVATEntry."Additional-Currency Base" += VATEntry."Additional-Currency Base";
+            TempXMLVATEntry.Modify();
+        end else begin
+            TempXMLVATEntry := VATEntry;
+            TempXMLVATEntry."VAT Registration No." := VATRegistrationNo;
+            TempXMLVATEntry."EU 3-Party Trade" := IsEU3PartyTrade;
+            TempXMLVATEntry.Insert();
+        end;
+
+        if not XMLVATRegNos.Contains(VATRegistrationNo) then
+            XMLVATRegNos.Add(VATRegistrationNo);
+    end;
+
+    local procedure SetXMLBufferFilters(VATRegistrationNo: Text[20]; EUService: Boolean; EU3PartyTrade: Boolean)
+    begin
+        TempXMLVATEntry.SetRange("VAT Registration No.", VATRegistrationNo);
+        TempXMLVATEntry.SetRange("EU Service", EUService);
+        TempXMLVATEntry.SetRange("EU 3-Party Trade", EU3PartyTrade);
     end;
 
     local procedure GetCompanyName(): Text
