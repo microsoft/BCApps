@@ -95,6 +95,7 @@ codeunit 1294 "OCR Service Mgt."
         RemoteServerReturnedErrorErr: Label 'The remote server returned an error: (%1) %2.', Comment = '%1 = HTTP status code, for example 404; %2 = HTTP reason phrase, for example Not Found';
         ServiceUrlTxt: Label '\\Service URL: %1.', Comment = '%1 = The URL of the service, for example https://www.contoso.com/';
         NoCookieErr: Label 'The web request has no cookies.';
+        NonSecureServiceUrlErr: Label 'The OCR service URL must use HTTPS.';
         SendRequestFailedErr: Label 'The request to the OCR service could not be sent. %1', Comment = '%1 = The error message returned by the platform';
         RsoVersionHeaderNameTok: Label 'x-rs-version', Locked = true;
         RsoVersionTok: Label '2011-10-14', Locked = true;
@@ -200,8 +201,7 @@ codeunit 1294 "OCR Service Mgt."
             '<AuthenticationType>SetCookie</AuthenticationType></AuthenticationCredentials>',
             OCRServiceSetup."User Name", OCRServiceSetup.GetPasswordAsSecretText(OCRServiceSetup."Password Key")));
 
-        // Called without using the return value so that the original error propagates.
-        TrySendRsoRequest(HttpRequestMessage, HttpResponseMessage, RequestSent);
+        SendRsoRequestOrError(HttpRequestMessage, HttpResponseMessage, RequestSent);
 
         CopyResponseContent(HttpResponseMessage, true, InStr);
         InStr.ReadText(ResponseString);
@@ -291,8 +291,7 @@ codeunit 1294 "OCR Service Mgt."
         GetOcrServiceSetup(true);
 
         InitializeRsoRequest(StrSubstNo(ServicePathUrlTxt, OCRServiceSetup."Service URL", PathQuery), MethodGetTok, ApplicationXmlTok, true, HttpRequestMessage);
-        // Called without using the return value so that the original error propagates.
-        TrySendRsoRequest(HttpRequestMessage, HttpResponseMessage, RequestSent);
+        SendRsoRequestOrError(HttpRequestMessage, HttpResponseMessage, RequestSent);
         CopyResponseContent(HttpResponseMessage, true, ResponseStr);
         HttpResponseMessage.Content.GetHeaders(ContentHeaders);
         if ContentHeaders.GetValues(ContentTypeHeaderNameTok, ContentTypeValues) then
@@ -370,10 +369,15 @@ codeunit 1294 "OCR Service Mgt."
     local procedure InitializeRsoRequest(RequestUrl: Text; Method: Text; ReturnType: Text; AddAuthCookie: Boolean; var HttpRequestMessage: HttpRequestMessage)
     var
         EnvironmentInformation: Codeunit "Environment Information";
+        Uri: Codeunit Uri;
         HttpRequestHeaders: HttpHeaders;
     begin
         if not EnvironmentInformation.IsSaaS() then
             OnInitializeRsoRequestOnBeforeSetRequestUri(RequestUrl);
+        // The OCR credentials, authorization key and session cookie must never be sent over an unencrypted connection.
+        Uri.Init(RequestUrl);
+        if not Uri.IsSecureHttpUrl() then
+            Error(NonSecureServiceUrlErr);
         HttpRequestMessage.SetRequestUri(RequestUrl);
         HttpRequestMessage.Method(Method);
         if AddAuthCookie then
@@ -415,8 +419,11 @@ codeunit 1294 "OCR Service Mgt."
         HttpContentHeaders: HttpHeaders;
     begin
         HttpContent.GetHeaders(HttpContentHeaders);
-        if HttpContentHeaders.Contains(ContentTypeHeaderNameTok) then
-            HttpContentHeaders.Remove(ContentTypeHeaderNameTok);
+        if HttpContentHeaders.ContainsSecret(ContentTypeHeaderNameTok) then
+            HttpContentHeaders.Remove(ContentTypeHeaderNameTok)
+        else
+            if HttpContentHeaders.Contains(ContentTypeHeaderNameTok) then
+                HttpContentHeaders.Remove(ContentTypeHeaderNameTok);
         HttpContentHeaders.Add(ContentTypeHeaderNameTok, ContentType);
         HttpRequestMessage.Content(HttpContent);
     end;
@@ -432,12 +439,17 @@ codeunit 1294 "OCR Service Mgt."
 
         CustomDimensions.Add('Category', TelemetryCategoryTok);
         CustomDimensions.Add('ErrorCode', GetLastErrorCode());
-        Session.LogMessage('0000VWB', SendRequestFailedTelemetryTxt, Verbosity::Warning, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
+        Session.LogMessage('0000VWB', SendRequestFailedTelemetryTxt, Verbosity::Error, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
         exit(false);
     end;
 
     [TryFunction]
     local procedure TrySendRsoRequest(var HttpRequestMessage: HttpRequestMessage; var HttpResponseMessage: HttpResponseMessage; var RequestSent: Boolean)
+    begin
+        SendRsoRequestOrError(HttpRequestMessage, HttpResponseMessage, RequestSent);
+    end;
+
+    local procedure SendRsoRequestOrError(var HttpRequestMessage: HttpRequestMessage; var HttpResponseMessage: HttpResponseMessage; var RequestSent: Boolean)
     begin
         RequestSent := SendRsoRequest(HttpRequestMessage, HttpResponseMessage);
         if not RequestSent then
@@ -493,15 +505,12 @@ codeunit 1294 "OCR Service Mgt."
     local procedure CopyResponseContent(var HttpResponseMessage: HttpResponseMessage; HasContent: Boolean; var ResponseStr: InStream)
     var
         TempBlob: Codeunit "Temp Blob";
-        ContentInStream: InStream;
-        ResponseOutStream: OutStream;
     begin
-        if HasContent then begin
-            HttpResponseMessage.Content.ReadAs(ContentInStream);
-            TempBlob.CreateOutStream(ResponseOutStream);
-            CopyStream(ResponseOutStream, ContentInStream);
-        end;
-        TempBlob.CreateInStream(ResponseStr);
+        // The returned stream must not be backed by a local Temp Blob: it is released when this procedure exits.
+        if HasContent then
+            HttpResponseMessage.Content.ReadAs(ResponseStr)
+        else
+            TempBlob.CreateInStream(ResponseStr);
     end;
 
     [NonDebuggable]
@@ -511,7 +520,7 @@ codeunit 1294 "OCR Service Mgt."
     begin
         HttpRequestMessage.GetHeaders(HttpRequestHeaders);
         HttpRequestHeaders.Add(RsoVersionHeaderNameTok, RsoVersionTok);
-        HttpRequestHeaders.Add(RsoKeyHeaderNameTok, OCRServiceSetup.GetPasswordAsSecretText(OCRServiceSetup."Authorization Key"));
+        HttpRequestHeaders.TryAddWithoutValidation(RsoKeyHeaderNameTok, OCRServiceSetup.GetPasswordAsSecretText(OCRServiceSetup."Authorization Key"));
         HttpRequestHeaders.Add(RsoCultureHeaderNameTok, RsoCultureTok);
         HttpRequestHeaders.Add(RsoUICultureHeaderNameTok, RsoCultureTok);
     end;

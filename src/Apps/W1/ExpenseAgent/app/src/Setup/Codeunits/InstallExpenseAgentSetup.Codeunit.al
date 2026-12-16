@@ -53,12 +53,14 @@ codeunit 6992 "Install Expense Agent Setup"
         EnvironmentInformation: Codeunit "Environment Information";
         LearnMoreUrlTxt: Label 'https://go.microsoft.com/fwlink/?linkid=2351709', Locked = true;
     begin
-        if EnvironmentInformation.IsSaaSInfrastructure() then
-            if not CopilotCapability.IsCapabilityRegistered(Enum::"Copilot Capability"::"Expense Agent") then
-                CopilotCapability.RegisterCapability(Enum::"Copilot Capability"::"Expense Agent",
-                Enum::"Copilot Availability"::Preview,
-                Enum::"Copilot Billing Type"::"Microsoft Billed",
-                LearnMoreUrlTxt);
+        if not EnvironmentInformation.IsSaaSInfrastructure() then
+            exit;
+
+        // An existing registration, including one made while the agent was in preview, is updated to generally available.
+        if CopilotCapability.IsCapabilityRegistered(Enum::"Copilot Capability"::"Expense Agent") then
+            CopilotCapability.ModifyCapability(Enum::"Copilot Capability"::"Expense Agent", Enum::"Copilot Availability"::"Generally Available", Enum::"Copilot Billing Type"::"Microsoft Billed", LearnMoreUrlTxt)
+        else
+            CopilotCapability.RegisterCapability(Enum::"Copilot Capability"::"Expense Agent", Enum::"Copilot Availability"::"Generally Available", Enum::"Copilot Billing Type"::"Microsoft Billed", LearnMoreUrlTxt);
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"Copy Company", 'OnAfterCreatedNewCompanyByCopyCompany', '', false, false)]
@@ -75,8 +77,9 @@ codeunit 6992 "Install Expense Agent Setup"
     /// be re-provisioned there. The Expense Agent Setup row itself is preserved (general expense
     /// configuration such as number series, posting groups, rules and rates is still meaningful
     /// in the copied company); only the agent linkage is reset by clearing "Enable Agent" and
-    /// "User Security ID". Access Control rows are kept so existing administrators can still
-    /// configure the agent in the new company. Pass an empty TargetCompanyName to operate on the
+    /// "User Security ID". Expense Agent Access Control rows are deleted as well, because they
+    /// describe who manages the source company's agent; activation in the target company adds the
+    /// activating user as the owner again. Pass an empty TargetCompanyName to operate on the
     /// current company.
     /// </summary>
     internal procedure ClearPerCompanyAgentState(TargetCompanyName: Text)
@@ -110,8 +113,8 @@ codeunit 6992 "Install Expense Agent Setup"
             if ExpenseAgentSetup.Modify() then;
         end;
 
-        ExpenseAgentAccessControl.SetRange("Can Work on Behalf", true);
-        ExpenseAgentAccessControl.ModifyAll("Can Work on Behalf", false);
+        // Deleting without triggers is intended: the owner check on the table forbids removing the last owner.
+        ExpenseAgentAccessControl.DeleteAll();
 
         ExpenseAgentStatus.DeleteAll();
 
