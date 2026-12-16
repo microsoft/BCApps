@@ -510,10 +510,10 @@ codeunit 5522 "Order Planning Mgt."
         ReqLine2.SetRange("Variant Code", ReqLine."Variant Code");
         ReqLine2.SetRange("Replenishment System", ReqLine2."Replenishment System"::Transfer);
         ReqLine2.SetRange("Supply From", LocationCode);
-        ReqLine2.SetFilter("Line No.", '<>%1', ReqLine."Line No.");
-        if ReqLine2.Find('-') then
+        if ReqLine2.FindSet() then
             repeat
-                OrderQtyBase += ReqLine2."Quantity (Base)";
+                if (ReqLine2."Journal Batch Name" <> ReqLine."Journal Batch Name") or (ReqLine2."Line No." <> ReqLine."Line No.") then
+                    OrderQtyBase += ReqLine2."Quantity (Base)";
             until ReqLine2.Next() = 0;
     end;
 

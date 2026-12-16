@@ -1823,6 +1823,56 @@ codeunit 137088 "SCM Order Planning - III"
     end;
 
     [Test]
+    procedure OrderPlanningDeductsRetainedTransferAfterRollover()
+    var
+        Item: Record Item;
+        SupplyLocation: Record Location;
+        SalesHeader: Record "Sales Header";
+        RequisitionLine: Record "Requisition Line";
+        RetainedLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        AvailableQty: Decimal;
+    begin
+        // [SCENARIO 659694] Rollover can reuse a line number from a retained transfer.
+        Initialize();
+
+        // [GIVEN] Five of the ten units at the supply location are promised on the old batch's line 20000.
+        LibraryInventory.CreateItem(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(SupplyLocation);
+        LibraryInventory.PostPositiveAdjustment(Item, SupplyLocation.Code, '', '', 10, WorkDate(), 1);
+        CreateSalesOrder(SalesHeader, Item."No.", LocationBlue.Code, 3, 0);
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        RequisitionLine.DeleteAll();
+        RetainedLine."Journal Batch Name" := LibraryUtility.GenerateGUID();
+        RetainedLine."Line No." := 20000;
+        RetainedLine."User ID" := CopyStr(UserId(), 1, MaxStrLen(RetainedLine."User ID"));
+        RetainedLine.Type := RetainedLine.Type::Item;
+        RetainedLine."No." := Item."No.";
+        RetainedLine."Replenishment System" := RetainedLine."Replenishment System"::Transfer;
+        RetainedLine."Supply From" := SupplyLocation.Code;
+        RetainedLine."Quantity (Base)" := 5;
+        RetainedLine.Insert();
+
+        // [GIVEN] The retained batch cannot fit another header and detail.
+        InsertOrderPlanningLine(RetainedLine."Journal Batch Name", 2147463648, 0, RetainedLine."User ID");
+        RequisitionLine.SetFilter("Line No.", '>%1', 2147463648);
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField("Line No.", RetainedLine."Line No.");
+        Assert.AreNotEqual(RetainedLine."Journal Batch Name", RequisitionLine."Journal Batch Name", RequisitionLine.FieldCaption("Journal Batch Name"));
+        RequisitionLine."Replenishment System" := RequisitionLine."Replenishment System"::Transfer;
+        RequisitionLine."Supply From" := SupplyLocation.Code;
+        RequisitionLine.Modify();
+
+        // [WHEN] Availability is calculated for the new batch's transfer.
+        AvailableQty := OrderPlanningMgt.AvailQtyOnOtherLocations(RequisitionLine);
+
+        // [THEN] Deduct the retained promise, but not the current line's three units.
+        Assert.AreEqual(5, AvailableQty, QuantityError);
+    end;
+
+    [Test]
     procedure OrderPlanningKeepsBatchWhenDemandFitsExactly()
     var
         RequisitionLine: Record "Requisition Line";
