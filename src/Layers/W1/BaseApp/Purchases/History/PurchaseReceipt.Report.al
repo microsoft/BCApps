@@ -336,6 +336,9 @@ report 408 "Purchase - Receipt"
                         column(No_PurchRcptLineCaption; FieldCaption("No."))
                         {
                         }
+                        column(PurchaseLineNoCaption; PurchaseLineNoCaptionLbl)
+                        {
+                        }
                         dataitem(DimensionLoop2; "Integer")
                         {
                             DataItemTableView = sorting(Number) where(Number = filter(1 ..));
@@ -663,6 +666,7 @@ report 408 "Purchase - Receipt"
         ShipToAddressCaptionLbl: Label 'Ship-to Address';
         PostedByCaptionLbl: Label 'Posted By';
         ShipmentMethodDescCaptionLbl: Label 'Shipment Method';
+        PurchaseLineNoCaptionLbl: Label 'Item No.';
 
     protected var
         CompanyInfo: Record "Company Information";
