@@ -34,9 +34,9 @@ pageextension 18716 "Posted Purch. Inv Statistics" extends "Purchase Invoice Sta
         TDSStatsManagement: Codeunit "TDS Stats Management";
     begin
         TDSAmount := TDSStatsManagement.GetTDSStatsAmount();
-        OnAfterGetTDSAmount(Rec, TDSAmount);
         Calculated := true;
         TDSStatsManagement.ClearSessionVariable();
+        OnAfterGetTDSAmount(Rec, TDSAmount);
     end;
 
     local procedure FormatLine()
