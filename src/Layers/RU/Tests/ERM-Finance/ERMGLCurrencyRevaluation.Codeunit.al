@@ -17,6 +17,7 @@
         LibraryERM: Codeunit "Library - ERM";
         LibrarySales: Codeunit "Library - Sales";
         LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryUtility: Codeunit "Library - Utility";
         PostingDateErr: Label 'Please enter posting date.';
         isInitialised: Boolean;
         LinesExistErr: Label 'There are already entries in the G/L journal %1. Please post or delete them before you proceed.', Comment = '%1 - batch name';
@@ -750,6 +751,96 @@
         VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount, WorkDate() + 20, 137);
     end;
 
+    [Test]
+    procedure SourceCurrenciesFactBoxBalanceAtDateWithUnionDateFilterEndingOnClosingDate()
+    var
+        GLAccount: Record "G/L Account";
+        ChartOfAccounts: TestPage "Chart of Accounts";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 663235] Source Currencies FactBox on Chart of Accounts includes the closing date entry when a Date Filter with several ranges ends on a closing date
+        Initialize();
+
+        // [GIVEN] G/L Account "A" with source currency "C" and entries in "C" of 100 on D1, 30 on D2, 7 on D3, 5 on closing date CD3 and 1000 on D4
+        CreateAccountWithSourceCurrencyEntries(GLAccount);
+        MockSourceCurrencyGLEntry(GLAccount, ClosingDate(WorkDate() + 20), 50, 5);
+
+        // [WHEN] Open Chart of Accounts on "A" with Date Filter "D1|CD3"
+        ChartOfAccounts.OpenView();
+        ChartOfAccounts.Filter.SetFilter("Date Filter", StrSubstNo('%1|%2', WorkDate(), ClosingDate(WorkDate() + 20)));
+        ChartOfAccounts.GoToRecord(GLAccount);
+
+        // [THEN] Source Currencies FactBox shows "Source Curr. Balance at Date" = 142 and "Balance at Date" = LCY balance through CD3, including the closing date entry
+        VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount, ClosingDate(WorkDate() + 20), 142);
+    end;
+
+    [Test]
+    procedure SourceCurrenciesFactBoxBalanceAtDateWithClosingDateFilter()
+    var
+        GLAccount: Record "G/L Account";
+        ChartOfAccounts: TestPage "Chart of Accounts";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 663235] Source Currencies FactBox on Chart of Accounts shows the balance through a closing date used as the Date Filter
+        Initialize();
+
+        // [GIVEN] G/L Account "A" with source currency "C" and entries in "C" of 100 on D1, 30 on D2, 7 on D3, 5 on closing date CD3 and 1000 on D4
+        CreateAccountWithSourceCurrencyEntries(GLAccount);
+        MockSourceCurrencyGLEntry(GLAccount, ClosingDate(WorkDate() + 20), 50, 5);
+
+        // [WHEN] Open Chart of Accounts on "A" with Date Filter "CD3"
+        ChartOfAccounts.OpenView();
+        ChartOfAccounts.Filter.SetFilter("Date Filter", Format(ClosingDate(WorkDate() + 20)));
+        ChartOfAccounts.GoToRecord(GLAccount);
+
+        // [THEN] Source Currencies FactBox shows "Source Curr. Balance at Date" = 142 and "Balance at Date" = LCY balance through CD3
+        VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount, ClosingDate(WorkDate() + 20), 142);
+    end;
+
+    [Test]
+    procedure SourceCurrenciesFactBoxBalanceAtDateWithOpenEndedDateFilter()
+    var
+        GLAccount: Record "G/L Account";
+        ChartOfAccounts: TestPage "Chart of Accounts";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 663235] Source Currencies FactBox on Chart of Accounts shows the full balance for a Date Filter without an end date
+        Initialize();
+
+        // [GIVEN] G/L Account "A" with source currency "C" and entries in "C" of 100 on D1, 30 on D2, 7 on D3 and 1000 on D4
+        CreateAccountWithSourceCurrencyEntries(GLAccount);
+
+        // [WHEN] Open Chart of Accounts on "A" with Date Filter "D2.."
+        ChartOfAccounts.OpenView();
+        ChartOfAccounts.Filter.SetFilter("Date Filter", StrSubstNo('%1..', WorkDate() + 10));
+        ChartOfAccounts.GoToRecord(GLAccount);
+
+        // [THEN] Source Currencies FactBox shows "Source Curr. Balance at Date" = 1137 and "Balance at Date" = LCY balance of all entries
+        VerifySourceCurrenciesFactBoxBalances(ChartOfAccounts, GLAccount, ClosingDate(DMY2Date(31, 12, 9999)), 1137);
+    end;
+
+    [Test]
+    procedure SourceCurrenciesFactBoxOnGLAccountCardBalanceAtDateWithUnionDateFilter()
+    var
+        GLAccount: Record "G/L Account";
+        GLAccountCard: TestPage "G/L Account Card";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 663235] Source Currencies FactBox on G/L Account Card shows the balance through the last date of a Date Filter with several ranges
+        Initialize();
+
+        // [GIVEN] G/L Account "A" with source currency "C" and entries in "C" of 100 on D1, 30 on D2, 7 on D3 and 1000 on D4
+        CreateAccountWithSourceCurrencyEntries(GLAccount);
+
+        // [WHEN] Open G/L Account Card on "A" with Date Filter "D1|D3"
+        GLAccountCard.OpenView();
+        GLAccountCard.Filter.SetFilter("Date Filter", StrSubstNo('%1|%2', WorkDate(), WorkDate() + 20));
+        GLAccountCard.GoToRecord(GLAccount);
+
+        // [THEN] Source Currencies FactBox shows "Source Curr. Balance at Date" = 137 and "Balance at Date" = LCY balance through D3, including the entry on D2 between the filtered dates
+        VerifySourceCurrenciesFactBoxBalances(GLAccountCard, GLAccount, WorkDate() + 20, 137);
+    end;
+
     local procedure AddDifferentExchangeRate(var CurrencyExchangeRate: Record "Currency Exchange Rate"; GLAccount: Record "G/L Account"; GainsLossesFactor: Integer)
     begin
         CurrencyExchangeRate.SetRange("Currency Code", GLAccount."Source Currency Code");
@@ -894,6 +985,20 @@
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
+    local procedure MockSourceCurrencyGLEntry(GLAccount: Record "G/L Account"; PostingDate: Date; LCYAmount: Decimal; SourceCurrencyAmount: Decimal)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.Init();
+        GLEntry."Entry No." := LibraryUtility.GetNewRecNo(GLEntry, GLEntry.FieldNo("Entry No."));
+        GLEntry."G/L Account No." := GLAccount."No.";
+        GLEntry."Posting Date" := PostingDate;
+        GLEntry.Amount := LCYAmount;
+        GLEntry."Source Currency Code" := GLAccount."Source Currency Code";
+        GLEntry."Source Currency Amount" := SourceCurrencyAmount;
+        GLEntry.Insert();
+    end;
+
     local procedure CreateFCYJournal(var GenJournalLine: Record "Gen. Journal Line"; GLAccountNo: Code[20]; PostingDate: Date; BalAccType: Enum "Gen. Journal Account Type"; BalAccNo: Code[20]; CurrCode: Code[10])
     var
         GenJournalTemplate: Record "Gen. Journal Template";
@@ -1008,12 +1113,7 @@
     end;
 
     local procedure VerifySourceCurrenciesFactBoxBalances(var ChartOfAccounts: TestPage "Chart of Accounts"; GLAccount: Record "G/L Account"; BalanceDate: Date; ExpectedSourceCurrBalance: Decimal)
-    var
-        GLEntry: Record "G/L Entry";
     begin
-        GLEntry.SetRange("G/L Account No.", GLAccount."No.");
-        GLEntry.SetRange("Posting Date", 0D, BalanceDate);
-        GLEntry.CalcSums(Amount);
         ChartOfAccounts.Control1905532108.First();
         Assert.AreEqual(
             GLAccount."Source Currency Code", ChartOfAccounts.Control1905532108."Currency Code".Value(),
@@ -1022,9 +1122,34 @@
             ExpectedSourceCurrBalance, ChartOfAccounts.Control1905532108."Source Curr. Balance at Date".AsDecimal(),
             'Wrong Source Curr. Balance at Date in the Source Currencies FactBox.');
         Assert.AreEqual(
-            GLEntry.Amount, ChartOfAccounts.Control1905532108."Balance at Date".AsDecimal(),
+            GetLCYBalanceAtDate(GLAccount."No.", BalanceDate), ChartOfAccounts.Control1905532108."Balance at Date".AsDecimal(),
             'Wrong Balance at Date in the Source Currencies FactBox.');
         Assert.IsFalse(ChartOfAccounts.Control1905532108.Next(), 'Source Currencies FactBox shows currencies of other G/L accounts.');
+    end;
+
+    local procedure VerifySourceCurrenciesFactBoxBalances(var GLAccountCard: TestPage "G/L Account Card"; GLAccount: Record "G/L Account"; BalanceDate: Date; ExpectedSourceCurrBalance: Decimal)
+    begin
+        GLAccountCard.Control1905532108.First();
+        Assert.AreEqual(
+            GLAccount."Source Currency Code", GLAccountCard.Control1905532108."Currency Code".Value(),
+            'Wrong currency in the Source Currencies FactBox.');
+        Assert.AreEqual(
+            ExpectedSourceCurrBalance, GLAccountCard.Control1905532108."Source Curr. Balance at Date".AsDecimal(),
+            'Wrong Source Curr. Balance at Date in the Source Currencies FactBox.');
+        Assert.AreEqual(
+            GetLCYBalanceAtDate(GLAccount."No.", BalanceDate), GLAccountCard.Control1905532108."Balance at Date".AsDecimal(),
+            'Wrong Balance at Date in the Source Currencies FactBox.');
+        Assert.IsFalse(GLAccountCard.Control1905532108.Next(), 'Source Currencies FactBox shows currencies of other G/L accounts.');
+    end;
+
+    local procedure GetLCYBalanceAtDate(GLAccountNo: Code[20]; BalanceDate: Date): Decimal
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetRange("G/L Account No.", GLAccountNo);
+        GLEntry.SetRange("Posting Date", 0D, BalanceDate);
+        GLEntry.CalcSums(Amount);
+        exit(GLEntry.Amount);
     end;
 
     local procedure CreateGeneralJournalTemplateWithBatch(var GenJournalTemplate: Record "Gen. Journal Template"; var GenJournalBatch: Record "Gen. Journal Batch"; TemplateName: Code[10])
