@@ -6284,6 +6284,23 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(SalesHeader."No.");
     end;
 
+    /// <summary>
+    /// Validates the XML against the full CII schema and, for the profile EXTENDED, also against the stricter EXTENDED schema.
+    /// The profile is read from the XML (BT-24), because a subscriber can override the profile of the service.
+    /// </summary>
+    local procedure ValidateZUGFeRDXML(var XmlInStream: InStream)
+    var
+        TempProfileXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        DEXMLDocumentValidator.ValidateZUGFeRDXML(XmlInStream);
+        XmlInStream.ResetPosition();
+        TempProfileXMLBuffer.LoadFromStream(XmlInStream);
+        if not NodeValueExists(TempProfileXMLBuffer, GuidelineIDTok, ExtendedGuidelineIDTok) then
+            exit;
+        XmlInStream.ResetPosition();
+        DEXMLDocumentValidator.ValidateZUGFeRDExtendedXML(XmlInStream);
+    end;
+
     local procedure ExportInvoice(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesInvoiceLine: Record "Sales Invoice Line";
@@ -6303,7 +6320,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempBlob.CreateInStream(PdfInStream);
         PDFDocument.GetDocumentAttachmentStream(PdfInStream, TempBlob2);
         TempBlob2.CreateInStream(PdfAttachmentStream);
-        DEXMLDocumentValidator.ValidateZUGFeRDXML(PdfAttachmentStream);
+        ValidateZUGFeRDXML(PdfAttachmentStream);
         PdfAttachmentStream.ResetPosition();
         TempXMLBuffer.LoadFromStream(PdfAttachmentStream);
     end;
@@ -6367,7 +6384,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
         ExportZUGFeRDDocument.CreateXML(SalesCrMemoHeader, XmlOutStream);
         TempBlob.CreateInStream(XmlInStream);
-        DEXMLDocumentValidator.ValidateZUGFeRDXML(XmlInStream);
+        ValidateZUGFeRDXML(XmlInStream);
         XmlInStream.ResetPosition();
         TempXMLBuffer.Reset();
         TempXMLBuffer.DeleteAll();
@@ -6383,7 +6400,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
         ExportZUGFeRDDocument.CreateXML(ServiceCrMemoHeader, XmlOutStream);
         TempBlob.CreateInStream(XmlInStream);
-        DEXMLDocumentValidator.ValidateZUGFeRDXML(XmlInStream);
+        ValidateZUGFeRDXML(XmlInStream);
         XmlInStream.ResetPosition();
         TempXMLBuffer.Reset();
         TempXMLBuffer.DeleteAll();
@@ -6409,7 +6426,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempBlob.CreateInStream(PdfInStream);
         PDFDocument.GetDocumentAttachmentStream(PdfInStream, TempBlob2);
         TempBlob2.CreateInStream(PdfAttachmentStream);
-        DEXMLDocumentValidator.ValidateZUGFeRDXML(PdfAttachmentStream);
+        ValidateZUGFeRDXML(PdfAttachmentStream);
         PdfAttachmentStream.ResetPosition();
         TempXMLBuffer.LoadFromStream(PdfAttachmentStream);
     end;
@@ -6433,7 +6450,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempBlob.CreateInStream(PdfInStream);
         PDFDocument.GetDocumentAttachmentStream(PdfInStream, TempBlob2);
         TempBlob2.CreateInStream(PdfAttachmentStream);
-        DEXMLDocumentValidator.ValidateZUGFeRDXML(PdfAttachmentStream);
+        ValidateZUGFeRDXML(PdfAttachmentStream);
         PdfAttachmentStream.ResetPosition();
         TempXMLBuffer.LoadFromStream(PdfAttachmentStream);
     end;
@@ -6457,7 +6474,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempBlob.CreateInStream(PdfInStream);
         PDFDocument.GetDocumentAttachmentStream(PdfInStream, TempBlob2);
         TempBlob2.CreateInStream(PdfAttachmentStream);
-        DEXMLDocumentValidator.ValidateZUGFeRDXML(PdfAttachmentStream);
+        ValidateZUGFeRDXML(PdfAttachmentStream);
         PdfAttachmentStream.ResetPosition();
         TempXMLBuffer.LoadFromStream(PdfAttachmentStream);
     end;
@@ -7591,6 +7608,47 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         RenderingPayload.WriteTo(RenderingPayloadText);
         Assert.IsTrue(RenderingPayloadText.Contains('factur-x.xml'), 'The EXTENDED profile must embed factur-x.xml');
         Assert.IsFalse(RenderingPayloadText.Contains('xrechnung.xml'), 'The EXTENDED profile must not embed xrechnung.xml');
+    end;
+
+    [Test]
+    procedure ExtendedSchemaRejectsElementOutsideTheProfile()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        LocalExportZUGFeRDDocument: Codeunit "Export ZUGFeRD Document";
+        TempBlob: Codeunit "Temp Blob";
+        XmlInStream: InStream;
+        XmlOutStream: OutStream;
+        XmlText: Text;
+        IssueDateTimeEndTok: Label '</ram:IssueDateTime>', Locked = true;
+        OutsideProfileElementTok: Label '<ram:ControlRequirementIndicator><udt:Indicator>true</udt:Indicator></ram:ControlRequirementIndicator>', Locked = true;
+    begin
+        // [SCENARIO] The EXTENDED schema rejects an element that the full CII schema allows but the profile EXTENDED does not know
+        Initialize();
+
+        // [GIVEN] The XML of a posted sales invoice with the EXTENDED profile
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SetZUGFeRDProfile("ZUGFeRD Profile"::Extended);
+        LocalExportZUGFeRDDocument.SetEDocumentService(EDocumentService);
+        TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
+        LocalExportZUGFeRDDocument.CreateXML(SalesInvoiceHeader, XmlOutStream);
+        TempBlob.CreateInStream(XmlInStream, TextEncoding::UTF8);
+        XmlInStream.Read(XmlText);
+
+        // [GIVEN] A control requirement indicator in the document header, which only the full CII schema knows
+        Assert.IsTrue(XmlText.Contains(IssueDateTimeEndTok), StrSubstNo(IncorrectValueErr, IssueDateTimeEndTok));
+        XmlText := XmlText.Replace(IssueDateTimeEndTok, IssueDateTimeEndTok + OutsideProfileElementTok);
+        Clear(TempBlob);
+        TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
+        XmlOutStream.WriteText(XmlText);
+        TempBlob.CreateInStream(XmlInStream, TextEncoding::UTF8);
+
+        // [WHEN] The XML is validated against both schemas
+        DEXMLDocumentValidator.ValidateZUGFeRDXML(XmlInStream);
+        XmlInStream.ResetPosition();
+        asserterror DEXMLDocumentValidator.ValidateZUGFeRDExtendedXML(XmlInStream);
+
+        // [THEN] Only the EXTENDED schema reports the element
+        Assert.ExpectedError('ControlRequirementIndicator');
     end;
 
     [Test]

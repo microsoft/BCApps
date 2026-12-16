@@ -19,21 +19,20 @@ codeunit 11044 "DE XML Document Validator"
     /// <param name="XmlStream">The generated CII XML. For a ZUGFeRD PDF this is the embedded XML attachment,
     /// not the PDF itself. The stream is read to its end, so reset its position before reading it again.</param>
     procedure ValidateZUGFeRDXML(var XmlStream: InStream)
-    var
-        XmlValidation: Codeunit "Xml Validation";
-        Files: List of [Text];
-        FilePath: Text;
-        Namespace: Text;
-        XSDDocument: XmlDocument;
     begin
-        XmlValidation.TrySetValidatedDocument(XmlStream);
+        ValidateCIIXML(XmlStream, 'ZUGFeRD/CII/*.xsd');
+    end;
 
-        Files := NavApp.ListResources('ZUGFeRD/CII/*.xsd');
-        foreach FilePath in Files do begin
-            ReadXSDFromResourcePath(FilePath, XSDDocument, Namespace);
-            XmlValidation.TryAddValidationSchema(XSDDocument, Namespace);
-        end;
-        XmlValidation.TryValidateAgainstSchema();
+    /// <summary>
+    /// Validates a ZUGFeRD document of the profile EXTENDED against the Factur-X 1.09.2 / ZUGFeRD 2.5.2 EXTENDED schemas
+    /// bundled with this app. They are stricter than the full CII schemas: an element that CII knows but the profile does not
+    /// is a violation. Raises an error describing the first schema violation found.
+    /// </summary>
+    /// <param name="XmlStream">The generated CII XML with the profile EXTENDED. For a ZUGFeRD PDF this is the embedded XML
+    /// attachment, not the PDF itself. The stream is read to its end, so reset its position before reading it again.</param>
+    procedure ValidateZUGFeRDExtendedXML(var XmlStream: InStream)
+    begin
+        ValidateCIIXML(XmlStream, 'ZUGFeRD/EXTENDED/*.xsd');
     end;
 
     /// <summary>
@@ -84,6 +83,21 @@ codeunit 11044 "DE XML Document Validator"
 
         Files := NavApp.ListResources('XRechnung/UBL/Common/*.xsd');
         foreach FilePath in Files do begin
+            ReadXSDFromResourcePath(FilePath, XSDDocument, Namespace);
+            XmlValidation.TryAddValidationSchema(XSDDocument, Namespace);
+        end;
+        XmlValidation.TryValidateAgainstSchema();
+    end;
+
+    local procedure ValidateCIIXML(var XmlStream: InStream; SchemaResourceFilter: Text)
+    var
+        XmlValidation: Codeunit "Xml Validation";
+        FilePath: Text;
+        Namespace: Text;
+        XSDDocument: XmlDocument;
+    begin
+        XmlValidation.TrySetValidatedDocument(XmlStream);
+        foreach FilePath in NavApp.ListResources(SchemaResourceFilter) do begin
             ReadXSDFromResourcePath(FilePath, XSDDocument, Namespace);
             XmlValidation.TryAddValidationSchema(XSDDocument, Namespace);
         end;
