@@ -443,26 +443,25 @@ codeunit 137935 "Item Tracking Code Changes UI"
 
     [Test]
     [HandlerFunctions('MessageHandler')]
-    procedure ItemWithHistoryCannotSelectExpirationEnabledTrackingCode()
+    procedure ItemWithHistoryCanSelectExpirationEnabledTrackingCode()
     var
         Item: Record Item;
         NewItemTrackingCode: Record "Item Tracking Code";
-        ErrorMessages: TestPage "Error Messages";
     begin
-        // [SCENARIO 435436] With posting history an expiration-enabled destination code is blocked.
+        // [SCENARIO 435436] With posting history an expiration-enabled destination code is allowed.
         Initialize();
 
         // [GIVEN] Eligible historical item "I" and an expiration-enabled tracking code "N".
         CreateEligibleItemWithHistory(Item);
         LibraryItemTracking.CreateItemTrackingCodeWithExpirationDate(NewItemTrackingCode, false, true);
-        Commit();
 
         // [WHEN] Tracking code "N" is assigned to item "I".
-        TrapTrackingChangeErrors(Item, NewItemTrackingCode.Code, ErrorMessages);
+        Item.Validate("Item Tracking Code", NewItemTrackingCode.Code);
+        Item.Modify(true);
 
-        // [THEN] The "Use Expiration Dates" error is collected and the tracking code is unchanged.
-        Assert.ExpectedMessage(NewItemTrackingCode.FieldCaption("Use Expiration Dates"), ErrorMessages.Description.Value);
-        VerifyItemTrackingCode(Item."No.", '');
+        // [THEN] Item "I" uses tracking code "N" and the change is logged.
+        VerifyItemTrackingCode(Item."No.", NewItemTrackingCode.Code);
+        VerifyChangeLog(Item."No.", '', NewItemTrackingCode.Code);
     end;
 
     [Test]

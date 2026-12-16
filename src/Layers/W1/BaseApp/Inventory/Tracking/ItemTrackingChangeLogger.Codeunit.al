@@ -14,7 +14,7 @@ using System.Security.User;
 codeunit 7050 "Item Tracking Change Logger"
 {
     Access = Internal;
-    Permissions = tabledata "Item Tracking Code Change Log" = i;
+    Permissions = tabledata "Item Tracking Code Change Log" = I;
 
     internal procedure TestPermission(ItemNo: Code[20])
     var

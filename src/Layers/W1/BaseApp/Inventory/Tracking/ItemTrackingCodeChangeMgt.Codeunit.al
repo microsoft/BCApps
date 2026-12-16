@@ -77,7 +77,6 @@ codeunit 7047 "Item Tracking Code Change Mgt."
     begin
         TestNoExpirationCalculation(Item);
         TestNoExpirationDates(PreviousItemTrackingCode);
-        TestNoExpirationDates(ItemTrackingCode);
         TestCostIsAdjustedAndPostedToGL(Item);
         TestNoOpenItemLedgerEntries(Item);
         TestNoReservationEntriesOrTrackingSpecifications(Item);
