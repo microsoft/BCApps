@@ -58,6 +58,7 @@ codeunit 148004 "Test Verifactu Export"
         SistemaInformaticoIDOtroChildXPathLbl: Label '//*[local-name()="SistemaInformatico"]/*[local-name()="IDOtro"]/*[local-name()="%1"]', Locked = true, Comment = '%1 = IDOtro child node name';
         XMLNodeNotFoundLbl: Label 'XML should contain node %1', Locked = true, Comment = '%1 = XPath';
         XMLNodeUnexpectedValueLbl: Label 'Unexpected value of node %1', Locked = true, Comment = '%1 = XPath';
+        NoLinesToExportErr: Label 'Document %1 does not contain any lines to export to VeriFactu.', Comment = '%1 = Document No.';
 
     #region SalesInvoice
     [Test]
@@ -2324,7 +2325,7 @@ codeunit 148004 "Test Verifactu Export"
         asserterror ExportInvoice(SalesInvoiceHeader, XMLText);
 
         // [THEN] The error identifies the document and no registration is created.
-        Assert.ExpectedError(StrSubstNo('Document %1 does not contain any lines to export to VeriFactu.', SalesInvoiceHeader."No."));
+        Assert.ExpectedError(StrSubstNo(NoLinesToExportErr, SalesInvoiceHeader."No."));
         VerifactuDocument.SetRange("Source Document No.", SalesInvoiceHeader."No.");
         Assert.IsTrue(VerifactuDocument.IsEmpty(), 'A document without reportable lines must not be registered');
     end;
