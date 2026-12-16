@@ -30,10 +30,11 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
     procedure SystemStopPrecedesSecondaryValidationFailure()
     var
         TempAgentTask: Record "Agent Task" temporary;
+        AgentTaskRuntimeMock: Codeunit "Agent Task Runtime Mock";
     begin
         // [SCENARIO] Finalization reports a system stop and retains the downstream assertion in the recorded answer.
         // [GIVEN] A system-stopped task with a missing-skill validation failure.
-        Initialize(TempAgentTask);
+        Initialize(TempAgentTask, AgentTaskRuntimeMock);
 
         // [WHEN] The failed turn is finalized.
         Assert.IsFalse(LibraryAgent.FinalizeTurn(TempAgentTask, false, 'Required skill was not loaded.'), 'A failed system-stopped turn must not advance.');
@@ -47,10 +48,11 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
     procedure SystemStopSkipsInterventionValidation()
     var
         TempAgentTask: Record "Agent Task" temporary;
+        AgentTaskRuntimeMock: Codeunit "Agent Task Runtime Mock";
     begin
         // [SCENARIO] An unmet intervention expectation does not hide the system stop.
         // [GIVEN] A stopped task whose test expected an Assistance request.
-        Initialize(TempAgentTask);
+        Initialize(TempAgentTask, AgentTaskRuntimeMock);
         TestInput.GetTestInput().Initialize('{"expected_data":{"intervention_request":{"type":"Assistance"}}}');
 
         // [WHEN] The failed turn is finalized.
@@ -65,10 +67,11 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
     procedure SystemStopWithoutValidationFailure()
     var
         TempAgentTask: Record "Agent Task" temporary;
+        AgentTaskRuntimeMock: Codeunit "Agent Task Runtime Mock";
     begin
         // [SCENARIO] A failed system stop is reported without a caller assertion or diagnostic log entries.
         // [GIVEN] An in-memory stopped task with no log entries.
-        Initialize(TempAgentTask);
+        Initialize(TempAgentTask, AgentTaskRuntimeMock);
 
         // [WHEN] The turn is finalized without a validation error message.
         Assert.IsFalse(LibraryAgent.FinalizeTurn(TempAgentTask, false, ''), 'A failed system-stopped turn must not advance.');
@@ -81,10 +84,11 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
     procedure OtherTaskStatesPreserveValidationFailures()
     var
         TempAgentTask: Record "Agent Task" temporary;
+        AgentTaskRuntimeMock: Codeunit "Agent Task Runtime Mock";
     begin
         // [SCENARIO] Failed completed, paused, and user-stopped turns retain their existing finalization result.
         // [GIVEN] A completed task with an incorrect business outcome.
-        Initialize(TempAgentTask);
+        Initialize(TempAgentTask, AgentTaskRuntimeMock);
         TempAgentTask.Status := TempAgentTask.Status::Completed;
 
         // [WHEN] The completed turn fails validation.
@@ -112,10 +116,11 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
     procedure CallerDeclaredSuccessIsUnchanged()
     var
         TempAgentTask: Record "Agent Task" temporary;
+        AgentTaskRuntimeMock: Codeunit "Agent Task Runtime Mock";
     begin
         // [SCENARIO] Finalization preserves an explicitly successful result even when the task was stopped.
         // [GIVEN] A system-stopped task that the caller has validated as successful.
-        Initialize(TempAgentTask);
+        Initialize(TempAgentTask, AgentTaskRuntimeMock);
 
         // [WHEN] The successful single turn is finalized.
         Assert.IsFalse(LibraryAgent.FinalizeTurn(TempAgentTask, true, ''), 'A single-turn test has no next turn.');
@@ -128,10 +133,11 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
     procedure WriterPreservesCallerProvidedResult()
     var
         TempAgentTask: Record "Agent Task" temporary;
+        AgentTaskRuntimeMock: Codeunit "Agent Task Runtime Mock";
     begin
         // [SCENARIO] The output writer serializes its arguments without taking over finalization.
         // [GIVEN] A stopped task and a caller-provided failure reason.
-        Initialize(TempAgentTask);
+        Initialize(TempAgentTask, AgentTaskRuntimeMock);
 
         // [WHEN] The caller writes the turn directly.
         LibraryAgent.WriteTurnToOutput(TempAgentTask, false, 'Caller diagnostic.');
@@ -140,8 +146,9 @@ codeunit 149061 "Agent Turn Diagnostics Tests"
         AssertTurnOutput(TempAgentTask, false, 'Caller diagnostic.');
     end;
 
-    local procedure Initialize(var TempAgentTask: Record "Agent Task" temporary)
+    local procedure Initialize(var TempAgentTask: Record "Agent Task" temporary; var AgentTaskRuntimeMock: Codeunit "Agent Task Runtime Mock")
     begin
+        BindSubscription(AgentTaskRuntimeMock);
         Clear(TempAgentTask);
         // A negative ID cannot refer to a persisted task; no agent or business records are created.
         TempAgentTask.ID := -1;
