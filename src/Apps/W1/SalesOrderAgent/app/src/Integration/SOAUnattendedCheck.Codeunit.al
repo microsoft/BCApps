@@ -44,10 +44,12 @@ codeunit 4583 "SOA Unattended Check"
 
         // Only interactive (user and device) sessions update the login information of the company.
         NoRecentUserLogin := not UserLoginTimeTracker.AnyUserLoggedInSinceDate(DT2Date(InactivityPeriodStart));
-        if not NoRecentUserLogin then
-            // "Activated At" is refreshed every time the setup is saved, unlike SystemModifiedAt which changes on each sync.
-            if (Setup."Activated At" >= InactivityPeriodStart) or ItemAvailabilityCheckedSince(Setup, InactivityPeriodStart) then
+        if not NoRecentUserLogin then begin
+            if Setup."Activated At" >= InactivityPeriodStart then
                 exit;
+            if ItemAvailabilityCheckedSince(Setup, InactivityPeriodStart) then
+                exit;
+        end;
 
         Agent.Deactivate(Setup."User Security ID");
         Setup.Get(Setup.ID);

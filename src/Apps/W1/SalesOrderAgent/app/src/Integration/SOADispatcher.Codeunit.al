@@ -146,8 +146,18 @@ codeunit 4586 "SOA Dispatcher"
         TelemetryDimensions: Dictionary of [Text, Text];
     begin
         // The outcome only changes over days, so skip the queries on most runs.
-        if (Setup."Last Unattended Check At" <> 0DT) and (CurrentDateTime() - Setup."Last Unattended Check At" < 24 * 60 * 60 * 1000) then
+        // Nested because AL evaluates both operands of "and", and a new agent has no check time yet.
+        if Setup."Last Unattended Check At" <> 0DT then
+            if CurrentDateTime() - Setup."Last Unattended Check At" < 24 * 60 * 60 * 1000 then
+                exit;
+
+        // Recorded before the check, so that a persistent error is retried and logged only once per interval.
+        // The commit also closes any open write transaction, which Codeunit.Run with a return value does not allow.
+        if not Setup.Get(Setup.ID) then
             exit;
+        Setup."Last Unattended Check At" := CurrentDateTime();
+        Setup.Modify();
+        Commit();
 
         // Isolated, so that a failure, for example missing permissions to deactivate the agent, does not stop the agent from processing emails.
         if not Codeunit.Run(Codeunit::"SOA Unattended Check", Setup) then begin
@@ -155,12 +165,8 @@ codeunit 4586 "SOA Dispatcher"
             FeatureTelemetry.LogError('0000V9B', SOASetupCU.GetFeatureName(), 'Deactivate unattended agent', TelemetryUnattendedCheckFailedLbl, GetLastErrorCallStack(), TelemetryDimensions);
         end;
 
-        // Recorded also on failure, so that a persistent error is retried and logged only once per interval.
-        if not Setup.Get(Setup.ID) then
-            exit;
-        Setup."Last Unattended Check At" := CurrentDateTime();
-        Setup.Modify();
-        Commit();
+        // The check can change the setup, or fail after changing it in memory, so continue with the stored version.
+        if Setup.Get(Setup.ID) then;
     end;
 
     local procedure UpdateLastSync(var Setup: Record "SOA Setup"; DT: DateTime)
