@@ -40,6 +40,7 @@ codeunit 20505 "Subcontracting Management"
         HasManufacturingSetup: Boolean;
         WIPSelectionChangedErr: Label 'The selected operation %1 of production order %2 has changed. Reopen the order and try again.', Comment = '%1 = operation number, %2 = production order number';
         WIPSelectionMustBeTemporaryErr: Label 'The WIP selection buffers must be temporary.';
+        SuggestionItemChangedErr: Label 'The production item or variant for operation %1 of production order %2 has changed. Recalculate the subcontracting worksheet and try again.', Comment = '%1 = operation number, %2 = production order number';
         WIPSourceEvidenceErr: Label 'Cannot verify WIP availability for operation %1 of production order %2 at location %3, document %4. Retain the source documents and reconcile the WIP evidence before creating another transfer.', Comment = '%1 = source operation, %2 = production order, %3 = source location, %4 = evidence document';
 
     internal procedure CheckNewSubcontractingPurchase(RequisitionLine: Record "Requisition Line")
@@ -59,6 +60,7 @@ codeunit 20505 "Subcontracting Management"
             exit;
         ProductionLine.ReadIsolation := IsolationLevel::UpdLock;
         ProductionLine.Get(ProductionLine.Status::Released, RequisitionLine."Prod. Order No.", RequisitionLine."Prod. Order Line No.");
+        CheckSubcontractingSuggestionIdentity(RequisitionLine, ProductionLine);
         ProductionLine.TestField("Routing No.", RequisitionLine."Routing No.");
         ProductionLine.TestField("Routing Reference No.", RequisitionLine."Routing Reference No.");
         Routing.ReadIsolation := IsolationLevel::UpdLock;
@@ -69,6 +71,14 @@ codeunit 20505 "Subcontracting Management"
         WorkCenter.ReadIsolation := IsolationLevel::UpdLock;
         WorkCenter.Get(Routing."No.");
         WorkCenter.TestField("Subcontractor No.");
+    end;
+
+    internal procedure CheckSubcontractingSuggestionIdentity(RequisitionLine: Record "Requisition Line"; ProductionLine: Record "Prod. Order Line")
+    begin
+        if (RequisitionLine."No." <> ProductionLine."Item No.") or
+           (RequisitionLine."Variant Code" <> ProductionLine."Variant Code")
+        then
+            Error(SuggestionItemChangedErr, RequisitionLine."Operation No.", RequisitionLine."Prod. Order No.");
     end;
 
     internal procedure ProtectOperationChange(var Routing: Record "Prod. Order Routing Line")

@@ -1043,6 +1043,268 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure SplitVendorReturnUsesPostedPurchaseOwnership()
+    var
+        OldPurchase, Purchase: Record "Purchase Header";
+        OldLine, PurchaseLine: Record "Purchase Line";
+        OldForward, Forward, ReturnHeader: Record "Transfer Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] B returns its native eight without collecting A's four for the same operation.
+        Initialize();
+
+        // [GIVEN] Recalculation creates A4 and B8, both received at their own subcontract locations.
+        CreateVendorRoutingFixture(1, 12);
+        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
+        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
+        LibraryWarehouse.PostTransferOrder(OldForward, true, true);
+        LibraryWarehouse.PostTransferOrder(Forward, true, true);
+
+        // [WHEN] The real purchase action returns B's stock and the return is posted.
+        CreateVendorRoutingReturn(Purchase);
+        VerifyVendorRoutingOwnedReturn(Purchase, PurchaseLine, 8, ReturnHeader);
+        LibraryWarehouse.PostTransferOrder(ReturnHeader, true, true);
+
+        // [THEN] B is empty, while A's four remain available to A's own return action.
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 0);
+        VerifyVendorRoutingWIP(VRRouting[1], OldPurchase."Subc. Location Code", false, 4);
+        CreateVendorRoutingReturn(OldPurchase);
+        VerifyVendorRoutingOwnedReturn(OldPurchase, OldLine, 4, ReturnHeader);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure SplitVendorDirectReturnUsesPostedPurchaseOwnership()
+    var
+        OldPurchase, Purchase: Record "Purchase Header";
+        OldLine, PurchaseLine: Record "Purchase Line";
+        OldForward, Forward, ReturnHeader: Record "Transfer Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] Direct posted transfers retain each vendor's separate WIP ownership.
+        Initialize();
+
+        // [GIVEN] A4 and B8 reach distinct subcontract locations through native direct posting.
+        CreateVendorRoutingFixture(1, 12);
+        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
+        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
+        PostVendorRoutingDirect(OldForward, false);
+        PostVendorRoutingDirect(Forward, false);
+
+        // [WHEN] B's native return is created and posted directly.
+        CreateVendorRoutingReturn(Purchase);
+        VerifyVendorRoutingOwnedReturn(Purchase, PurchaseLine, 8, ReturnHeader);
+        PostVendorRoutingOwnedReturnDirect(ReturnHeader);
+
+        // [THEN] Only B's eight were returned; A can still return its four.
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 0);
+        VerifyVendorRoutingWIP(VRRouting[1], OldPurchase."Subc. Location Code", false, 4);
+        CreateVendorRoutingReturn(OldPurchase);
+        VerifyVendorRoutingOwnedReturn(OldPurchase, OldLine, 4, ReturnHeader);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure MissingPostedReceiptOwnershipRefusesReturn()
+    var
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Forward: Record "Transfer Header";
+        Receipt: Record "Transfer Receipt Line";
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] A receipt without purchase ownership cannot authorize any WIP return.
+        Initialize();
+
+        // [GIVEN] Native WIP was received, but its posted receipt no longer identifies its purchase.
+        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingPurchase(VRRouting[1], Purchase, PurchaseLine);
+        CreateVendorRoutingForward(Purchase);
+        FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
+        LibraryWarehouse.PostTransferOrder(Forward, true, true);
+        Receipt.SetRange("Transfer Order No.", Forward."No.");
+        Receipt.SetRange("Transfer WIP Item", true);
+        Receipt.FindFirst();
+        Receipt."Subc. Purch. Order No." := '';
+        Receipt.Modify();
+        BeforeState := VendorRoutingArtifactState();
+        Commit();
+
+        // [WHEN] The actual purchase action tries to create a return.
+        asserterror CreateVendorRoutingReturn(Purchase);
+
+        // [THEN] The contextual evidence error precedes every return artifact.
+        VerifyVendorRoutingOwnershipRefusal(BeforeState, Receipt."Document No.");
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure MissingPostedDirectOwnershipRefusesReturn()
+    var
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Forward: Record "Transfer Header";
+        DirectLine: Record "Direct Trans. Line";
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] Direct WIP without posted purchase ownership must fail closed.
+        Initialize();
+
+        // [GIVEN] A native direct posting exists, but its purchase attribution has been lost.
+        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingPurchase(VRRouting[1], Purchase, PurchaseLine);
+        CreateVendorRoutingForward(Purchase);
+        FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
+        PostVendorRoutingDirect(Forward, false);
+        DirectLine.SetRange("Subcontr. Purch. Order No.", Purchase."No.");
+        DirectLine.SetRange("Transfer WIP Item", true);
+        DirectLine.FindFirst();
+        DirectLine."Subcontr. Purch. Order No." := '';
+        DirectLine.Modify();
+        BeforeState := VendorRoutingArtifactState();
+        Commit();
+
+        // [WHEN] The actual purchase action tries to create a return.
+        asserterror CreateVendorRoutingReturn(Purchase);
+
+        // [THEN] No return header, line, component write or ledger entry is created.
+        VerifyVendorRoutingOwnershipRefusal(BeforeState, DirectLine."Document No.");
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure AmbiguousSplitVendorSpendRefusesReturn()
+    var
+        OldPurchase, Purchase, Successor: Record "Purchase Header";
+        OldLine, PurchaseLine, SuccessorLine: Record "Purchase Line";
+        OldForward, Forward, SuccessorForward: Record "Transfer Header";
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] A successor spend from mixed purchase stock cannot be assigned arbitrarily.
+        Initialize();
+
+        // [GIVEN] A4 and B8 share one location and a successor has spent two from that mixed pool.
+        CreateVendorRoutingFixture(1, 12);
+        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
+        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
+        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
+        LibraryWarehouse.PostTransferOrder(OldForward, true, true);
+        LibraryWarehouse.PostTransferOrder(Forward, true, true);
+        CreateVendorRoutingPurchase(VRRouting[4], Successor, SuccessorLine);
+        CreateVendorRoutingForward(Successor);
+        FindVendorRoutingTransfer(Successor, Purchase."Subc. Location Code", false, SuccessorForward);
+        SetVendorRoutingWIPShipment(SuccessorForward, 2, 2);
+        LibraryWarehouse.PostTransferOrder(SuccessorForward, true, true);
+        BeforeState := VendorRoutingArtifactState();
+        Commit();
+
+        // [WHEN] B tries to return stock whose remaining purchase ownership is ambiguous.
+        asserterror CreateVendorRoutingReturn(Purchase);
+
+        // [THEN] Planning stops before creating any return artifacts.
+        VerifyVendorRoutingOwnershipRefusal(BeforeState, '');
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    procedure StaleWorksheetVariantRefusesVendorConfirmation()
+    var
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] A saved suggestion for a different variant cannot update the live operation.
+        Initialize();
+
+        // [GIVEN] The production variant changes after native worksheet calculation.
+        PrepareVendorRoutingStaleVariant();
+        BeforeState := VendorRoutingStaleState();
+        Commit();
+
+        // [WHEN] A vendor replacement is attempted without a confirmation handler.
+        asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
+
+        // [THEN] Recalculation is required before any confirmation or operation write.
+        VerifyVendorRoutingStaleRefusal(BeforeState);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    procedure StaleWorksheetItemRefusesVendorConfirmation()
+    var
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] A saved suggestion for a different item cannot update the live operation.
+        Initialize();
+
+        // [GIVEN] The production item changes while the routing keys remain the same.
+        PrepareVendorRoutingStaleItem();
+        BeforeState := VendorRoutingStaleState();
+        Commit();
+
+        // [WHEN] A vendor replacement is attempted without a confirmation handler.
+        asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
+
+        // [THEN] Recalculation is required without changing the saved suggestion.
+        VerifyVendorRoutingStaleRefusal(BeforeState);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    procedure StaleWorksheetVariantRefusesPurchaseCarryout()
+    var
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] Headless carryout cannot purchase a saved, stale production variant.
+        Initialize();
+
+        // [GIVEN] The production variant no longer matches the saved native suggestion.
+        PrepareVendorRoutingStaleVariant();
+        BeforeState := VendorRoutingStaleState();
+        VRReq.SetRecFilter();
+        Commit();
+
+        // [WHEN] The saved suggestion is carried out through the native purchase path.
+        asserterror SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
+
+        // [THEN] The recalculate error precedes any purchase or transfer artifact.
+        VerifyVendorRoutingStaleRefusal(BeforeState);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    procedure StaleWorksheetItemRefusesPurchaseCarryout()
+    var
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] Headless carryout cannot purchase a saved, stale production item.
+        Initialize();
+
+        // [GIVEN] The production item no longer matches the saved native suggestion.
+        PrepareVendorRoutingStaleItem();
+        BeforeState := VendorRoutingStaleState();
+        VRReq.SetRecFilter();
+        Commit();
+
+        // [WHEN] The saved suggestion is carried out through the native purchase path.
+        asserterror SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
+
+        // [THEN] Recalculation is required and all persisted business state is unchanged.
+        VerifyVendorRoutingStaleRefusal(BeforeState);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler')]
     procedure RecalculatedDemandKeepsConfirmedVendor()
     var
@@ -4389,10 +4651,15 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     local procedure PrepareVendorRoutingResidualPurchase(var Header: Record "Purchase Header"; var Line: Record "Purchase Line")
+    begin
+        CreateVendorRoutingFixture(0, 12);
+        PrepareVendorRoutingResidualPurchaseFromFixture(Header, Line);
+    end;
+
+    local procedure PrepareVendorRoutingResidualPurchaseFromFixture(var Header: Record "Purchase Header"; var Line: Record "Purchase Line")
     var
         ManufacturingSetup: Record "Manufacturing Setup";
     begin
-        CreateVendorRoutingFixture(0, 12);
         ManufacturingSetup.Get();
         Assert.AreNotEqual(ManufacturingSetup."Subcontracting Batch Name", VRBatch.Name, 'The saved suggestion must be retained in a different batch from direct routing creation.');
         Assert.AreEqual(VRReq."Action Message"::New, VRReq."Action Message", 'The retained suggestion must initially be New.');
@@ -4404,6 +4671,117 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         ReloadVendorRoutingSuggestion();
         Assert.AreEqual(VRReq."Action Message"::New, VRReq."Action Message", 'Creating the old-vendor order must preserve the saved New suggestion.');
         Assert.AreEqual(0, Line."Quantity Received", 'The old-vendor order must remain unreceived.');
+    end;
+
+    local procedure PrepareVendorRoutingSplitPurchases(var OldPurchase: Record "Purchase Header"; var OldLine: Record "Purchase Line"; var Purchase: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")
+    begin
+        PrepareVendorRoutingResidualPurchaseFromFixture(OldPurchase, OldLine);
+        ChangeWorksheetVendor(VRVendor[2]."No.", true, true);
+        CalculateVendorRoutingSuggestions('');
+        FindVendorRoutingSuggestion();
+        VerifyVendorRoutingResidualSuggestion();
+        VRReq.SetRecFilter();
+        SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
+        VerifyVendorRoutingResidualPurchase(OldPurchase, OldLine);
+        FindVendorRoutingPurchase(VRRouting[1], Purchase, PurchaseLine);
+        PurchaseLine.SetRange("Buy-from Vendor No.", VRVendor[2]."No.");
+        PurchaseLine.FindFirst();
+        Purchase.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+    end;
+
+    local procedure PrepareVendorRoutingSplitTransfers(OldPurchase: Record "Purchase Header"; Purchase: Record "Purchase Header"; var OldForward: Record "Transfer Header"; var Forward: Record "Transfer Header")
+    begin
+        CreateVendorRoutingForward(OldPurchase);
+        FindVendorRoutingTransfer(OldPurchase, VRMain.Code, false, OldForward);
+        CreateVendorRoutingForward(Purchase);
+        FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
+    end;
+
+    local procedure PostVendorRoutingOwnedReturnDirect(var Header: Record "Transfer Header")
+    var
+        DirectPost: Codeunit "TransferOrder-Post Transfer";
+    begin
+        Header.Validate("Direct Transfer", true);
+        Header.Validate("Direct Transfer Posting", Header."Direct Transfer Posting"::"Direct Transfer");
+        Header.Modify(true);
+        DirectPost.SetHideValidationDialog(true);
+        DirectPost.Run(Header);
+    end;
+
+    local procedure PrepareVendorRoutingStaleVariant()
+    var
+        ProductionLine: Record "Prod. Order Line";
+        Variant: Record "Item Variant";
+    begin
+        CreateVendorRoutingFixture(0, 12);
+        LibraryInventory.CreateItemVariant(Variant, VRItem."No.");
+        ProductionLine.Get(VRProdOrder.Status, VRReq."Prod. Order No.", VRReq."Prod. Order Line No.");
+        ProductionLine.Validate("Variant Code", Variant.Code);
+        ProductionLine.Modify(true);
+        Assert.AreEqual(VRReq."Routing No.", ProductionLine."Routing No.", 'The stale variant must not be hidden by a routing mismatch.');
+        Assert.AreEqual(VRReq."Routing Reference No.", ProductionLine."Routing Reference No.", 'The stale variant must retain its routing reference.');
+        Assert.AreNotEqual(VRReq."Variant Code", ProductionLine."Variant Code", 'The persisted variant must differ from the saved suggestion.');
+    end;
+
+    local procedure PrepareVendorRoutingStaleItem()
+    var
+        ProductionLine: Record "Prod. Order Line";
+        ReplacementItem: Record Item;
+    begin
+        CreateVendorRoutingFixture(0, 12);
+        LibraryInventory.CreateItem(ReplacementItem);
+        ReplacementItem.Validate("Replenishment System", ReplacementItem."Replenishment System"::"Prod. Order");
+        ReplacementItem.Validate("Routing No.", VRItem."Routing No.");
+        ReplacementItem.Validate("Production BOM No.", VRItem."Production BOM No.");
+        ReplacementItem.Modify(true);
+        ProductionLine.Get(VRProdOrder.Status, VRReq."Prod. Order No.", VRReq."Prod. Order Line No.");
+        ProductionLine.Validate("Item No.", ReplacementItem."No.");
+        ProductionLine.Modify(true);
+        Assert.AreEqual(VRReq."Routing No.", ProductionLine."Routing No.", 'The stale item must not be hidden by a routing mismatch.');
+        Assert.AreEqual(VRReq."Routing Reference No.", ProductionLine."Routing Reference No.", 'The stale item must retain its routing reference.');
+        Assert.AreNotEqual(VRReq."No.", ProductionLine."Item No.", 'The persisted item must differ from the saved suggestion.');
+    end;
+
+    local procedure VendorRoutingStaleState(): Text
+    begin
+        exit(VendorRoutingBusinessState() + VendorRoutingRowVersions() + VendorRoutingPurchaseState() + VendorRoutingArtifactState());
+    end;
+
+    local procedure VerifyVendorRoutingStaleRefusal(BeforeState: Text)
+    begin
+        Assert.ExpectedErrorCode('TestValidation');
+        Assert.ExpectedError('Recalculate the subcontracting worksheet');
+        Assert.ExpectedError(VRProdOrder."No.");
+        Assert.AreEqual(0, VRVendorQuestionCount, 'A stale suggestion must be rejected before the vendor question.');
+        Assert.AreEqual(BeforeState, VendorRoutingStaleState(), 'A stale suggestion must not write production, purchasing, components or transfers.');
+        VerifyWorksheetVendor(VRVendor[1]."No.", VRMain.Code);
+        VerifyEffectiveVendor(VRRouting[1], VRVendor[1]."No.");
+    end;
+
+    local procedure VerifyVendorRoutingOwnershipRefusal(BeforeState: Text; DocumentNo: Code[20])
+    begin
+        Assert.ExpectedErrorCode('TestValidation');
+        Assert.ExpectedError('Cannot verify WIP availability');
+        Assert.ExpectedError(VRProdOrder."No.");
+        Assert.ExpectedError(DocumentNo);
+        Assert.AreEqual(BeforeState, VendorRoutingArtifactState(), 'Unclear ownership must not create returns, rewrite components or post stock.');
+    end;
+
+    local procedure VerifyVendorRoutingOwnedReturn(Purchase: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; ExpectedQuantity: Decimal; var Header: Record "Transfer Header")
+    var
+        Line: Record "Transfer Line";
+    begin
+        Line.SetRange("Subc. Purch. Order No.", Purchase."No.");
+        Line.SetRange("Subc. Purch. Order Line No.", PurchaseLine."Line No.");
+        Line.SetRange("Transfer WIP Item", true);
+        Line.SetRange("Subc. Return Order", true);
+        Line.SetRange("Derived From Line No.", 0);
+        Assert.AreEqual(1, Line.Count(), 'The purchase must have exactly one WIP return original, not another vendor''s source.');
+        Line.FindFirst();
+        Assert.AreEqual(Purchase."Subc. Location Code", Line."Transfer-from Code", 'The pickup must be at the selected purchase''s actual posted source.');
+        Assert.AreEqual(ExpectedQuantity, Line.Quantity, 'The return must contain only this purchase''s unspent WIP.');
+        Header.Get(Line."Document No.");
+        Assert.AreEqual(Purchase."Buy-from Vendor No.", Header."Source ID", 'The pickup document must show the owner vendor.');
     end;
 
     local procedure VerifyVendorRoutingResidualPurchase(OldHeader: Record "Purchase Header"; OldLine: Record "Purchase Line")

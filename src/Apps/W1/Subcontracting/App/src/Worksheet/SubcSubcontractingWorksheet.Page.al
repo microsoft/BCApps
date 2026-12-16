@@ -574,6 +574,8 @@ page 20504 "Subc. Subcontracting Worksheet"
     end;
 
     local procedure GetLinkedOperation(var Routing: Record "Prod. Order Routing Line"; var ProductionLine: Record "Prod. Order Line"): Boolean
+    var
+        SubcontractingManagement: Codeunit "Subcontracting Management";
     begin
         if (Rec."Ref. Order Type" = Rec."Ref. Order Type"::"Prod. Order") and
            ((Rec."Ref. Order Status" <> Rec."Ref. Order Status"::Released) or
@@ -582,6 +584,7 @@ page 20504 "Subc. Subcontracting Worksheet"
             exit(false);
         if not ProductionLine.Get(ProductionLine.Status::Released, Rec."Prod. Order No.", Rec."Prod. Order Line No.") then
             exit(false);
+        SubcontractingManagement.CheckSubcontractingSuggestionIdentity(Rec, ProductionLine);
         if (ProductionLine."Routing No." <> Rec."Routing No.") or
            (ProductionLine."Routing Reference No." <> Rec."Routing Reference No.")
         then

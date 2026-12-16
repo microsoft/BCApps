@@ -423,7 +423,7 @@ report 20502 "Subc. Create SubCReturnOrder"
         SubcontractingManagement: Codeunit "Subcontracting Management";
         Locations: List of [Code[10]];
         LocationCode: Code[10];
-        Available, ActualBase, DocumentQuantity : Decimal;
+        Available, ActualBase, DocumentQuantity, OwnedQuantity : Decimal;
         Planned: Boolean;
     begin
         if not ProductionLine.Get(ProductionLine.Status::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.") then
@@ -453,6 +453,7 @@ report 20502 "Subc. Create SubCReturnOrder"
                     LocationEntry.CalcSums("Quantity (Base)");
                     Available := LocationEntry."Quantity (Base)";
                     if Available > 0 then begin
+                        OwnedQuantity := GetWIPReturnOwnedQuantity(ProductionLine, Routing, PurchaseLine, LocationCode);
                         Available -= SubcontractingManagement.CheckWIPSourceEvidence(ProductionLine, Routing, Routing."Operation No.", LocationCode);
                         // Return spends current-operation stock and includes every forward writer, including the same order.
                         Available -= SubcontractingManagement.GetWIPSourceCommitment(ProductionLine, Routing, Routing."Operation No.", LocationCode, PurchaseLine, false);
@@ -468,6 +469,8 @@ report 20502 "Subc. Create SubCReturnOrder"
                         TempPlannedLine.SetRange("Transfer-from Code", LocationCode);
                         TempPlannedLine.CalcSums("Quantity (Base)");
                         Available -= TempPlannedLine."Quantity (Base)";
+                        if Available > OwnedQuantity then
+                            Available := OwnedQuantity;
                         if Available > 0 then begin
                             DocumentQuantity := SubcontractingManagement.RoundWIPPlanQuantity(ProductionLine, ProductionLine."Unit of Measure Code", Available, Available, Routing."Operation No.", LocationCode, ActualBase);
                             if DocumentQuantity > 0 then begin
@@ -499,6 +502,151 @@ report 20502 "Subc. Create SubCReturnOrder"
                 end;
             until Entry.Next() = 0;
         exit(Planned);
+    end;
+
+    local procedure GetWIPReturnOwnedQuantity(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; PurchaseLine: Record "Purchase Line"; LocationCode: Code[10]): Decimal
+    var
+        Entry: Record "Subcontractor WIP Ledger Entry";
+        OwnerLine: Record "Purchase Line";
+        ForwardLine: Record "Transfer Line";
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+        Balances: Dictionary of [Text, Decimal];
+        OwnerKey: Text;
+        Balance, OwnedQuantity: Decimal;
+        OwnerCount: Integer;
+        IsForwardSpend: Boolean;
+    begin
+        SubcontractingManagement.FilterWIPSourceIdentity(Entry, ProductionLine, Routing);
+        Entry.SetCurrentKey("Entry No.");
+        Entry.SetRange("In Transit", false);
+        Entry.SetRange("Location Code", LocationCode);
+        Entry.SetFilter("Quantity (Base)", '<>0');
+        if Entry.FindSet() then
+            repeat
+                if not GetWIPPostedOwner(Entry, ProductionLine, OwnerLine, IsForwardSpend) then
+                    Error(WIPSourceEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", LocationCode, Entry."Document No.");
+                if IsForwardSpend then
+                    ApplyWIPForwardSpend(Entry, Balances)
+                else begin
+                    OwnerKey := Format(OwnerLine.RecordId);
+                    if not Balances.Get(OwnerKey, Balance) then
+                        Balance := 0;
+                    Balance += Entry."Quantity (Base)";
+                    if Balance < 0 then
+                        Error(WIPSourceEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", LocationCode, Entry."Document No.");
+                    Balances.Set(OwnerKey, Balance);
+                end;
+            until Entry.Next() = 0;
+        foreach OwnerKey in Balances.Keys() do
+            if Balances.Get(OwnerKey) > 0 then
+                OwnerCount += 1;
+        if OwnerCount > 1 then begin
+            // An unposted successor transfer does not identify which purchase's stock it reserves.
+            SubcontractingManagement.FilterWIPTransferSourceIdentity(ForwardLine, ProductionLine, Routing);
+            ForwardLine.SetRange("Transfer-from Code", LocationCode);
+            ForwardLine.SetRange("Derived From Line No.", 0);
+            ForwardLine.SetRange("Subc. Return Order", false);
+            ForwardLine.SetRange("Prev. Operation No.", Routing."Operation No.");
+            ForwardLine.SetFilter("Outstanding Quantity", '>0');
+            if not ForwardLine.IsEmpty() then
+                Error(WIPSourceEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", LocationCode, PurchaseLine."Document No.");
+        end;
+        if Balances.Get(Format(PurchaseLine.RecordId), OwnedQuantity) then
+            exit(OwnedQuantity);
+        exit(0);
+    end;
+
+    local procedure ApplyWIPForwardSpend(Entry: Record "Subcontractor WIP Ledger Entry"; var Balances: Dictionary of [Text, Decimal])
+    var
+        OwnerKey, OnlyOwner: Text;
+        Total: Decimal;
+        OwnerCount: Integer;
+    begin
+        foreach OwnerKey in Balances.Keys() do
+            if Balances.Get(OwnerKey) > 0 then begin
+                Total += Balances.Get(OwnerKey);
+                OnlyOwner := OwnerKey;
+                OwnerCount += 1;
+            end;
+        if Total < -Entry."Quantity (Base)" then
+            Error(WIPSourceEvidenceErr, Entry."Operation No.", Entry."Prod. Order No.", Entry."Location Code", Entry."Document No.");
+        if Total = -Entry."Quantity (Base)" then begin
+            Clear(Balances);
+            exit;
+        end;
+        if OwnerCount <> 1 then
+            Error(WIPSourceEvidenceErr, Entry."Operation No.", Entry."Prod. Order No.", Entry."Location Code", Entry."Document No.");
+        Balances.Set(OnlyOwner, Total + Entry."Quantity (Base)");
+    end;
+
+    local procedure GetWIPPostedOwner(Entry: Record "Subcontractor WIP Ledger Entry"; ProductionLine: Record "Prod. Order Line"; var OwnerLine: Record "Purchase Line"; var IsForwardSpend: Boolean): Boolean
+    var
+        Receipt: Record "Transfer Receipt Line";
+        Shipment: Record "Transfer Shipment Line";
+        DirectLine: Record "Direct Trans. Line";
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+        ValidIdentity: Boolean;
+    begin
+        Clear(OwnerLine);
+        OwnerLine."Document Type" := OwnerLine."Document Type"::Order;
+        IsForwardSpend := false;
+        if Entry."Document Type" <> Entry."Document Type"::"Transfer Order" then
+            exit(false);
+        Receipt.ReadIsolation := IsolationLevel::ReadCommitted;
+        Shipment.ReadIsolation := IsolationLevel::ReadCommitted;
+        DirectLine.ReadIsolation := IsolationLevel::ReadCommitted;
+        if Entry."Quantity (Base)" > 0 then
+            if Receipt.Get(Entry."Document No.", Entry."Document Line No.") then begin
+                OwnerLine."Document No." := Receipt."Subc. Purch. Order No.";
+                OwnerLine."Line No." := Receipt."Subc. Purch. Order Line No.";
+                ValidIdentity := Receipt."Transfer WIP Item" and not Receipt."Subc. Return Order" and
+                    (Receipt."Subc. Prod. Order No." = Entry."Prod. Order No.") and
+                    (Receipt."Subc. Prod. Order Line No." = Entry."Prod. Order Line No.") and
+                    (Receipt."Subc. Routing No." = Entry."Routing No.") and
+                    (Receipt."Subc. Routing Reference No." = Entry."Routing Reference No.") and
+                    (Receipt."Subc. Operation No." = Entry."Operation No.") and
+                    (Receipt."Item No." = Entry."Item No.") and (Receipt."Variant Code" = Entry."Variant Code") and
+                    (Receipt."Transfer-to Code" = Entry."Location Code");
+                if not ValidIdentity or (OwnerLine."Document No." = '') or (OwnerLine."Line No." = 0) then
+                    exit(false);
+                exit(SubcontractingManagement.WIPQuantityBase(ProductionLine, Receipt."Unit of Measure Code", Receipt.Quantity) = Entry."Quantity (Base)");
+            end;
+        if Entry."Quantity (Base)" < 0 then
+            if Shipment.Get(Entry."Document No.", Entry."Document Line No.") then begin
+                OwnerLine."Document No." := Shipment."Subc. Purch. Order No.";
+                OwnerLine."Line No." := Shipment."Subc. Purch. Order Line No.";
+                IsForwardSpend := not Shipment."Subc. Return Order";
+                ValidIdentity := Shipment."Transfer WIP Item" and
+                    (Shipment."Subc. Prod. Order No." = Entry."Prod. Order No.") and
+                    (Shipment."Subc. Prod. Order Line No." = Entry."Prod. Order Line No.") and
+                    (Shipment."Subc. Routing No." = Entry."Routing No.") and
+                    (Shipment."Subc. Routing Reference No." = Entry."Routing Reference No.") and
+                    (IsForwardSpend or (Shipment."Subc. Operation No." = Entry."Operation No.")) and
+                    (Shipment."Item No." = Entry."Item No.") and (Shipment."Variant Code" = Entry."Variant Code") and
+                    (Shipment."Transfer-from Code" = Entry."Location Code");
+                if not ValidIdentity or (OwnerLine."Document No." = '') or (OwnerLine."Line No." = 0) then
+                    exit(false);
+                exit(SubcontractingManagement.WIPQuantityBase(ProductionLine, Shipment."Unit of Measure Code", Shipment.Quantity) = -Entry."Quantity (Base)");
+            end;
+        if not DirectLine.Get(Entry."Document No.", Entry."Document Line No.") then
+            exit(false);
+        OwnerLine."Document No." := DirectLine."Subcontr. Purch. Order No.";
+        OwnerLine."Line No." := DirectLine."Subcontr. PO Line No.";
+        IsForwardSpend := (Entry."Quantity (Base)" < 0) and not DirectLine."Return Order";
+        ValidIdentity := DirectLine."Transfer WIP Item" and
+            (DirectLine."Prod. Order No." = Entry."Prod. Order No.") and
+            (DirectLine."Prod. Order Line No." = Entry."Prod. Order Line No.") and
+            (DirectLine."Routing No." = Entry."Routing No.") and
+            (DirectLine."Routing Reference No." = Entry."Routing Reference No.") and
+            (IsForwardSpend or (DirectLine."Operation No." = Entry."Operation No.")) and
+            (DirectLine."Item No." = Entry."Item No.") and (DirectLine."Variant Code" = Entry."Variant Code");
+        if Entry."Quantity (Base)" > 0 then
+            ValidIdentity := ValidIdentity and not DirectLine."Return Order" and (DirectLine."Transfer-to Code" = Entry."Location Code")
+        else
+            ValidIdentity := ValidIdentity and (DirectLine."Transfer-from Code" = Entry."Location Code");
+        if not ValidIdentity or (OwnerLine."Document No." = '') or (OwnerLine."Line No." = 0) then
+            exit(false);
+        exit(SubcontractingManagement.WIPQuantityBase(ProductionLine, DirectLine."Unit of Measure Code", DirectLine.Quantity) = Abs(Entry."Quantity (Base)"));
     end;
 
     local procedure InsertWIPReturnTransferLine(PurchaseLine: Record "Purchase Line"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; WIPQty: Decimal; PlannedBase: Decimal)

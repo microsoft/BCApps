@@ -49,6 +49,7 @@ codeunit 20513 "Subc. Req.Line Extension"
         ProductionLine: Record "Prod. Order Line";
         Routing: Record "Prod. Order Routing Line";
         WorkCenter: Record "Work Center";
+        SubcontractingManagement: Codeunit "Subcontracting Management";
     begin
 #if not CLEAN28
 #pragma warning disable AL0432
@@ -65,6 +66,7 @@ codeunit 20513 "Subc. Req.Line Extension"
             exit;
         if not ProductionLine.Get(ProductionLine.Status::Released, ReqLine2."Prod. Order No.", ReqLine2."Prod. Order Line No.") then
             exit;
+        SubcontractingManagement.CheckSubcontractingSuggestionIdentity(ReqLine2, ProductionLine);
         if (ProductionLine."Routing No." <> ReqLine2."Routing No.") or
            (ProductionLine."Routing Reference No." <> ReqLine2."Routing Reference No.")
         then
