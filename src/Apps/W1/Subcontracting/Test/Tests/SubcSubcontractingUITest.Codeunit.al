@@ -1185,6 +1185,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         OldPurchase, Purchase, Successor: Record "Purchase Header";
         OldLine, PurchaseLine, SuccessorLine: Record "Purchase Line";
         OldForward, Forward, SuccessorForward: Record "Transfer Header";
+        Shipment: Record "Transfer Shipment Line";
         BeforeState: Text;
     begin
         // [FEATURE] [AI test 1.0]
@@ -1203,6 +1204,9 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         FindVendorRoutingTransfer(Successor, Purchase."Subc. Location Code", false, SuccessorForward);
         SetVendorRoutingWIPShipment(SuccessorForward, 2, 2);
         LibraryWarehouse.PostTransferOrder(SuccessorForward, true, true);
+        Shipment.SetRange("Transfer Order No.", SuccessorForward."No.");
+        Shipment.SetRange("Transfer WIP Item", true);
+        Shipment.FindFirst();
         BeforeState := VendorRoutingArtifactState();
         Commit();
 
@@ -1210,7 +1214,42 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         asserterror CreateVendorRoutingReturn(Purchase);
 
         // [THEN] Planning stops before creating any return artifacts.
-        VerifyVendorRoutingOwnershipRefusal(BeforeState, '');
+        VerifyVendorRoutingOwnershipRefusal(BeforeState, Shipment."Document No.");
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure AmbiguousSplitVendorCommitmentRefusesReturn()
+    var
+        OldPurchase, Purchase, Successor: Record "Purchase Header";
+        OldLine, PurchaseLine, SuccessorLine: Record "Purchase Line";
+        OldForward, Forward, SuccessorForward: Record "Transfer Header";
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] An unposted successor claim against mixed purchase stock has no unambiguous owner.
+        Initialize();
+
+        // [GIVEN] A4 and B8 share one location and a successor reserves two from that mixed pool.
+        CreateVendorRoutingFixture(1, 12);
+        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
+        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
+        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
+        LibraryWarehouse.PostTransferOrder(OldForward, true, true);
+        LibraryWarehouse.PostTransferOrder(Forward, true, true);
+        CreateVendorRoutingPurchase(VRRouting[4], Successor, SuccessorLine);
+        CreateVendorRoutingForward(Successor);
+        FindVendorRoutingTransfer(Successor, Purchase."Subc. Location Code", false, SuccessorForward);
+        SetVendorRoutingWIPShipment(SuccessorForward, 2, 2);
+        BeforeState := VendorRoutingArtifactState();
+        Commit();
+
+        // [WHEN] B tries to return stock while the mixed-source commitment is still open.
+        asserterror CreateVendorRoutingReturn(Purchase);
+
+        // [THEN] Planning stops before any return is inserted.
+        VerifyVendorRoutingOwnershipRefusal(BeforeState, Purchase."No.");
         FinishVendorRoutingFixture();
     end;
 
@@ -1232,7 +1271,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
 
         // [THEN] Recalculation is required before any confirmation or operation write.
-        VerifyVendorRoutingStaleRefusal(BeforeState);
+        VerifyVendorRoutingStaleRefusal(BeforeState, 'TestValidation');
         FinishVendorRoutingFixture();
     end;
 
@@ -1254,7 +1293,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         asserterror SetVendorRoutingWorksheetControl(VRVendor[2]."No.");
 
         // [THEN] Recalculation is required without changing the saved suggestion.
-        VerifyVendorRoutingStaleRefusal(BeforeState);
+        VerifyVendorRoutingStaleRefusal(BeforeState, 'TestValidation');
         FinishVendorRoutingFixture();
     end;
 
@@ -1277,7 +1316,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         asserterror SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
 
         // [THEN] The recalculate error precedes any purchase or transfer artifact.
-        VerifyVendorRoutingStaleRefusal(BeforeState);
+        VerifyVendorRoutingStaleRefusal(BeforeState, 'Dialog');
         FinishVendorRoutingFixture();
     end;
 
@@ -1300,7 +1339,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         asserterror SubcontractingMgmtLibrary.CarryOutSubcontractingAction(VRReq);
 
         // [THEN] Recalculation is required and all persisted business state is unchanged.
-        VerifyVendorRoutingStaleRefusal(BeforeState);
+        VerifyVendorRoutingStaleRefusal(BeforeState, 'Dialog');
         FinishVendorRoutingFixture();
     end;
 
@@ -4737,9 +4776,14 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         ProductionLine.Get(VRProdOrder.Status, VRReq."Prod. Order No.", VRReq."Prod. Order Line No.");
         ProductionLine.Validate("Item No.", ReplacementItem."No.");
         ProductionLine.Modify(true);
+        LibraryManufacturing.RefreshProdOrder(VRProdOrder, false, false, true, true, false);
+        ProductionLine.Get(VRProdOrder.Status, VRReq."Prod. Order No.", VRReq."Prod. Order Line No.");
         Assert.AreEqual(VRReq."Routing No.", ProductionLine."Routing No.", 'The stale item must not be hidden by a routing mismatch.');
         Assert.AreEqual(VRReq."Routing Reference No.", ProductionLine."Routing Reference No.", 'The stale item must retain its routing reference.');
         Assert.AreNotEqual(VRReq."No.", ProductionLine."Item No.", 'The persisted item must differ from the saved suggestion.');
+        VRRouting[1].Get(VRProdOrder.Status, VRReq."Prod. Order No.", VRReq."Routing Reference No.", VRReq."Routing No.", VRReq."Operation No.");
+        VRRouting[4] := VRRouting[1];
+        Assert.AreEqual(VRReq."Work Center No.", VRRouting[1]."Work Center No.", 'The live operation must still match the saved work center.');
     end;
 
     local procedure VendorRoutingStaleState(): Text
@@ -4767,9 +4811,9 @@ codeunit 139990 "Subc. Subcontracting UI Test"
                 Receipt.Count(), DirectLine.Count(), WIP.Count(), ItemEntry.Count()));
     end;
 
-    local procedure VerifyVendorRoutingStaleRefusal(BeforeState: Text)
+    local procedure VerifyVendorRoutingStaleRefusal(BeforeState: Text; ExpectedErrorCode: Text)
     begin
-        Assert.ExpectedErrorCode('TestValidation');
+        Assert.ExpectedErrorCode(ExpectedErrorCode);
         Assert.ExpectedError('Recalculate the subcontracting worksheet');
         Assert.ExpectedError(VRProdOrder."No.");
         Assert.AreEqual(0, VRVendorQuestionCount, 'A stale suggestion must be rejected before the vendor question.');
@@ -4780,7 +4824,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
     local procedure VerifyVendorRoutingOwnershipRefusal(BeforeState: Text; DocumentNo: Code[20])
     begin
-        Assert.ExpectedErrorCode('TestValidation');
+        Assert.ExpectedErrorCode('TestWrapped:Dialog');
         Assert.ExpectedError('Cannot verify WIP availability');
         Assert.ExpectedError(VRProdOrder."No.");
         Assert.ExpectedError(DocumentNo);
