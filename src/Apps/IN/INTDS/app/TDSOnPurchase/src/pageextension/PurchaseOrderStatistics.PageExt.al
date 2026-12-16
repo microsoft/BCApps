@@ -60,11 +60,11 @@ pageextension 18719 "Purchase Order Statistics" extends "Purchase Order Statisti
         TDSStatistics: Codeunit "TDS Statistics";
     begin
         TDSAmount := TDSStatsManagement.GetTDSStatsAmount();
-        OnAfterGetTDSAmount(Rec, TDSAmount);
         TDSStatistics.GetPartialPurchaseInvStatisticsAmount(Rec, PartialInvTDSAmount);
         TDSStatistics.GetPartialPurchaseRcptStatisticsAmount(Rec, PartialRcptTDSAmount);
         Calculated := true;
         TDSStatsManagement.ClearSessionVariable();
+        OnAfterGetTDSAmount(Rec, TDSAmount);
     end;
 
     local procedure FormatLine()
