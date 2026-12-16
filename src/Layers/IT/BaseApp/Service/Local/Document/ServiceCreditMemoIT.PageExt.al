@@ -4,7 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.Document;
 
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+using System.Environment.Configuration;
+#endif
 
 pageextension 12444 "Service Credit Memo IT" extends "Service Credit Memo"
 {
@@ -71,11 +74,18 @@ pageextension 12444 "Service Credit Memo IT" extends "Service Credit Memo"
         }
         addafter("Applies-to Doc. No.")
         {
+#if not CLEAN30
             field("Applies-to Occurrence No."; Rec."Applies-to Occurrence No.")
             {
+                Visible = LegacyPaymentInstallmentsEnabled;
                 ApplicationArea = Service;
+                Caption = 'Applies-to Occurrence No.';
                 ToolTip = 'Specifies the occurrence that applies to the transaction.';
+                ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
             }
+#endif
         }
         addafter("Applies-to ID")
         {
@@ -130,10 +140,12 @@ pageextension 12444 "Service Credit Memo IT" extends "Service Credit Memo"
     }
     actions
     {
+#if not CLEAN30
         addbefore("Calculate Invoice Discount")
         {
             action("Pa&yments")
             {
+                Visible = LegacyPaymentInstallmentsEnabled;
                 ApplicationArea = Service;
                 Caption = 'Pa&yments';
                 Image = Payment;
@@ -142,8 +154,12 @@ pageextension 12444 "Service Credit Memo IT" extends "Service Credit Memo"
                                 Type = field("Document Type"),
                                 Code = field("No.");
                 ToolTip = 'View the related payments.';
+                ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
             }
         }
+#endif
         addafter("Post &Batch")
         {
             action(GenerateSplitVATLines)
@@ -168,6 +184,13 @@ pageextension 12444 "Service Credit Memo IT" extends "Service Credit Memo"
         }
     }
 
+#if not CLEAN30
+    trigger OnOpenPage()
+    begin
+        LegacyPaymentInstallmentsEnabled := not FeatureKeyManagement.IsPaymentInstallmentsEnabled();
+    end;
+#endif
+
     local procedure OperationOccurredDateOnAfterValidate()
     begin
         CurrPage.Update();
@@ -178,4 +201,9 @@ pageextension 12444 "Service Credit Memo IT" extends "Service Credit Memo"
         CurrPage.Update();
     end;
 
+#if not CLEAN30
+    var
+        FeatureKeyManagement: Codeunit "Feature Key Management";
+        LegacyPaymentInstallmentsEnabled: Boolean;
+#endif
 }

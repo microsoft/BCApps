@@ -33,20 +33,38 @@ codeunit 131303 "Library - Pmt Disc Setup"
 
     procedure GetPaymentTermsDiscountPct(PaymentTermsCode: Code[10]): Decimal
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         PaymentLines.SetRange(Code, PaymentTermsCode);
         PaymentLines.FindFirst();
         exit(PaymentLines."Discount %");
+#else
+        PaymentTerms.Get(PaymentTermsCode);
+        exit(PaymentTerms."Discount %");
+#endif
     end;
 
     procedure GetPaymentTermsDiscountDate(PaymentTermsCode: Code[10]): Date
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         PaymentLines.SetRange(Code, PaymentTermsCode);
         PaymentLines.FindFirst();
         exit(CalcDate(PaymentLines."Discount Date Calculation", WorkDate()));
+#else
+        PaymentTerms.Get(PaymentTermsCode);
+        exit(CalcDate(PaymentTerms."Discount Date Calculation", WorkDate()));
+#endif
     end;
 
     procedure SetAdjustForPaymentDisc(AdjustForPaymentDisc: Boolean)

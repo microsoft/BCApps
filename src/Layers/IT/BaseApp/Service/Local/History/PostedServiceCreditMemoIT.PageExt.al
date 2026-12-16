@@ -4,7 +4,10 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.History;
 
+#if not CLEAN30
 using Microsoft.Foundation.PaymentTerms;
+using System.Environment.Configuration;
+#endif
 
 pageextension 12454 "Posted Service Credit Memo IT" extends "Posted Service Credit Memo"
 {
@@ -99,13 +102,18 @@ pageextension 12454 "Posted Service Credit Memo IT" extends "Posted Service Cred
     }
     actions
     {
+#if not CLEAN30
         addafter("Service Document Lo&g")
         {
             separator(Action1130001)
             {
+                ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
             }
             action("Pa&yments")
             {
+                Visible = LegacyPaymentInstallmentsEnabled;
                 ApplicationArea = Service;
                 Caption = 'Pa&yments';
                 Image = Payment;
@@ -114,8 +122,12 @@ pageextension 12454 "Posted Service Credit Memo IT" extends "Posted Service Cred
                                 Type = const("Credit Memo"),
                                 Code = field("No.");
                 ToolTip = 'View the related payments.';
+                ObsoleteReason = 'Replaced by global Payment Installments feature.';
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
             }
         }
+#endif
         addafter(ActivityLog)
         {
             action("Update Document")
@@ -142,4 +154,14 @@ pageextension 12454 "Posted Service Credit Memo IT" extends "Posted Service Cred
             }
         }
     }
+#if not CLEAN30
+    trigger OnOpenPage()
+    begin
+        LegacyPaymentInstallmentsEnabled := not FeatureKeyManagement.IsPaymentInstallmentsEnabled();
+    end;
+
+    var
+        FeatureKeyManagement: Codeunit "Feature Key Management";
+        LegacyPaymentInstallmentsEnabled: Boolean;
+#endif
 }

@@ -121,15 +121,19 @@ codeunit 144050 "ERM Auto Payment"
         NoBankAccountCap: Label 'No_BankAccount';
         VendorBillListErr: Label 'Meanwhile Remaining Amount has been modified for Document No. %1 Document Occurrence 1. New amount is %2. Please recreate the bill list.';
         IncorrectPrepmtPaymentTermsCodeErr: Label 'Incorrect value of Prepmt. Payment Terms Code.';
+#if not CLEAN30
         PrepmtPaymtTermCodeValidationErr: Label 'The field Prepmt. Payment Terms Code of table Vendor contains a value';
         OnlyOnePayLineAllowedErr: Label 'Only one payment line is allowed for payment terms';
+#endif
         GLEntryErr: Label 'The lines of G/L Entry is not correct after Reverse.';
         GLBookEntryErr: Label 'The lines of G/L Book Entry is not correct after Reverse.';
         IncorrectBankRcptTempNoErr: Label 'Incorrect Bank Receipt Temp. No.';
         DimensionCodeMissingErr: Label 'Select a Dimension Value Code for the Dimension Code %1 for Customer %2.', Comment = '%1 = Dimension Code, %2 = Customer no.';
         ContactNoSeriesErr: Label 'No. Series should be assigned from selected Series from Assist Edit.';
         AnalysisViewErr: Label 'Last Entry No. must be %1 in %2.', Comment = '%1= Field Value ,%2= Table Name.';
+#if not CLEAN30
         DocumentOccurrenceErr: Label 'The %1 field value is not equal to the expected value %2 in the %3 table.';
+#endif
         CustomerLedgerEntryErr: Label '%1 must be %2 in %3.', Comment = '%1=Field Caption,%2=Field Value,%3=Table Caption';
 
     [Test]
@@ -831,6 +835,7 @@ codeunit 144050 "ERM Auto Payment"
           IncorrectPrepmtPaymentTermsCodeErr);
     end;
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure VendorPrepPaymentTermCode()
@@ -850,7 +855,9 @@ codeunit 144050 "ERM Auto Payment"
         // Verify.
         Assert.ExpectedError(PrepmtPaymtTermCodeValidationErr);
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure AddPaymentLineToPrepPaymentTerm_Vendor()
@@ -870,7 +877,9 @@ codeunit 144050 "ERM Auto Payment"
         // Verify.
         Assert.ExpectedError(OnlyOnePayLineAllowedErr);
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure DeletePaymentLineFromPrepPaymentTerm_Vendor()
@@ -889,7 +898,9 @@ codeunit 144050 "ERM Auto Payment"
         // Verify.
         Assert.ExpectedError(OnlyOnePayLineAllowedErr);
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure AddPaymentLineToPrepPaymentTerm_PurchHeader()
@@ -909,7 +920,9 @@ codeunit 144050 "ERM Auto Payment"
         // Verify.
         Assert.ExpectedError(OnlyOnePayLineAllowedErr);
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [Scope('OnPrem')]
     procedure DeletePaymentLineFromPrepPaymentTerm_PurchHeader()
@@ -928,6 +941,7 @@ codeunit 144050 "ERM Auto Payment"
         // Verify.
         Assert.ExpectedError(OnlyOnePayLineAllowedErr);
     end;
+#endif
 
     [Test]
     [HandlerFunctions('ApplyVendorEntriesModalPageHandler,ConfirmHandler,MessageHandler')]
@@ -1177,6 +1191,7 @@ codeunit 144050 "ERM Auto Payment"
           VendorNo, DocumentDate, IssuedVendorBillHeader."Vendor Bill List No.", IssuedVendorBillHeader."Posting Date");
     end;
 
+#if not CLEAN30
     [Test]
     [HandlerFunctions('MessageHandler,ConfirmHandler')]
     [Scope('OnPrem')]
@@ -1223,7 +1238,9 @@ codeunit 144050 "ERM Auto Payment"
         FindAppliedCustLedgerEntry(DetailedCustLedgEntry, RecallEntryNo);
         DetailedCustLedgEntry.TestField("Cust. Ledger Entry No.", PaymentEntryNo);
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [HandlerFunctions('MessageHandler,ConfirmHandler')]
     [Scope('OnPrem')]
@@ -1287,6 +1304,7 @@ codeunit 144050 "ERM Auto Payment"
         FindAppliedCustLedgerEntry(DetailedCustLedgEntry, RecallEntryNo);
         DetailedCustLedgEntry.TestField("Cust. Ledger Entry No.", PaymentEntryNo);
     end;
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -1552,6 +1570,7 @@ codeunit 144050 "ERM Auto Payment"
                 AnalysisView.TableCaption()));
     end;
 
+#if not CLEAN30
     [Test]
     [HandlerFunctions('ManualVendorPaymentLinePageHandlerForInvoice,ConfirmHandler,MessageHandler')]
     [Scope('OnPrem')]
@@ -1601,6 +1620,7 @@ codeunit 144050 "ERM Auto Payment"
         // [THEN] Verify Document Occurrence for Vendor Ledger Entry
         VerifyDocumentOccurrenceVendorLedgerEntry(VendorNo, VendorBillHeader."Vendor Bill List No.");
     end;
+#endif
 
     [Test]
     procedure TheBankReceiptAndAllowIssueUpdatedPaymentMethodCodeInCustomerLedgerEntries()
@@ -1885,19 +1905,44 @@ codeunit 144050 "ERM Auto Payment"
     local procedure CreatePaymentTermsCode(): Code[10]
     var
         PaymentTerms: Record "Payment Terms";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
     begin
+#if not CLEAN30
         LibraryERM.CreatePaymentTermsIT(PaymentTerms);
         LibraryERM.CreatePaymentLinesDiscount(PaymentLines, PaymentTerms.Code);
+#else
+        LibraryERM.CreatePaymentTermsDiscount(PaymentTerms, false);
+#endif
         exit(PaymentTerms.Code);
     end;
 
     local procedure CreatePaymentTermsWithMultiplePaymentLines(): Code[10]
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+        PaymentTermInstallment: Record "Payment Term Installment";
+        Index: Integer;
+#endif
     begin
+#if not CLEAN30
         LibraryERM.CreatePaymentLinesDiscount(PaymentLines, CreatePaymentTermsCode());
         exit(PaymentLines.Code);
+#else
+        PaymentTerms.Get(CreatePaymentTermsCode());
+        for Index := 1 to 2 do begin
+            LibraryERM.CreatePaymentTermInstallment(PaymentTermInstallment, PaymentTerms.Code);
+            PaymentTermInstallment.Validate("Payment %", 50);
+            Evaluate(PaymentTermInstallment."Due Date Calculation", '<' + Format(Index) + 'M>');
+            PaymentTermInstallment."Discount Date Calculation" := PaymentTerms."Discount Date Calculation";
+            PaymentTermInstallment.Validate("Discount %", PaymentTerms."Discount %");
+            PaymentTermInstallment.Modify(true);
+        end;
+        exit(PaymentTerms.Code);
+#endif
     end;
 
     local procedure CreateCashReceiptsJournalBatch(var GenJournalBatch: Record "Gen. Journal Batch"; CurrencyCode: Code[10])
@@ -2072,6 +2117,7 @@ codeunit 144050 "ERM Auto Payment"
         exit(ContributionBracket.Code);
     end;
 
+#if not CLEAN30
     local procedure CreateCustomerWithPaymentMethod(var Customer: Record Customer; AllowIssue: Boolean)
     var
         Bill: Record Bill;
@@ -2083,6 +2129,7 @@ codeunit 144050 "ERM Auto Payment"
         Bill.Validate("Allow Issue", AllowIssue);
         Bill.Modify(true);
     end;
+#endif
 
     local procedure CreateBillPostingGroup(var BillPostingGroup: Record "Bill Posting Group"; PaymentMethod: Code[10]): Code[20]
     var
@@ -2225,6 +2272,7 @@ codeunit 144050 "ERM Auto Payment"
         VATEntry.SetRange("Document No.", DocumentNo);
     end;
 
+#if not CLEAN30
     local procedure FindAppliedCustLedgerEntry(var DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; EntryNo: Integer)
     begin
         DetailedCustLedgEntry.SetRange("Applied Cust. Ledger Entry No.", EntryNo);
@@ -2244,6 +2292,7 @@ codeunit 144050 "ERM Auto Payment"
         CustLedgerEntry.FindFirst();
         exit(CustLedgerEntry."Entry No.");
     end;
+#endif
 
     local procedure GetIssuedCustomerBillHeaderNo(CustomerNo: Code[20]): Code[20]
     var
@@ -2371,6 +2420,7 @@ codeunit 144050 "ERM Auto Payment"
         CustomerBillCard.OK().Invoke();
     end;
 
+#if not CLEAN30
     local procedure RecallLastInvoice(DocumentNo: Code[20])
     var
         IssuedCustomerBillLine: Record "Issued Customer Bill Line";
@@ -2382,6 +2432,7 @@ codeunit 144050 "ERM Auto Payment"
         IssuedCustomerBillLine.Modify(true);
         RecallCustomerBill.RecallIssuedBill(IssuedCustomerBillLine);
     end;
+#endif
 
     local procedure RunSuggestCustomerBill(CustomerBillHeader: Record "Customer Bill Header"; CustomerNo: Text)
     var
@@ -2535,6 +2586,7 @@ codeunit 144050 "ERM Auto Payment"
         Contributions.TestField(Year, Date2DMY(PostingDate, 3));
     end;
 
+#if not CLEAN30
     local procedure SetPrepmtPmtTermsCodeOnVendor() PrepmtPaymentTermsCode: Code[10]
     var
         Vendor: Record Vendor;
@@ -2545,7 +2597,9 @@ codeunit 144050 "ERM Auto Payment"
         Vendor.Validate("Prepmt. Payment Terms Code", PrepmtPaymentTermsCode);
         Vendor.Modify(true);
     end;
+#endif
 
+#if not CLEAN30
     local procedure SetPrepmtPmtTermsCodeOnInvoice() PrepmtPaymentTermsCode: Code[10]
     var
         Vendor: Record Vendor;
@@ -2558,7 +2612,9 @@ codeunit 144050 "ERM Auto Payment"
         PurchaseHeader.Validate("Prepmt. Payment Terms Code", PrepmtPaymentTermsCode);
         PurchaseHeader.Modify(true);
     end;
+#endif
 
+#if not CLEAN30
     local procedure DeletePaymentLine(PaymentTermsCode: Code[10])
     var
         PaymentLines: Record "Payment Lines";
@@ -2567,6 +2623,7 @@ codeunit 144050 "ERM Auto Payment"
         PaymentLines.FindFirst();
         PaymentLines.Delete(true);
     end;
+#endif
 
     local procedure CreateAndPostPurchaseInvoiceWithGL(Vendor: Record Vendor; DirectUnitCost: Decimal): Code[20]
     var
@@ -2718,6 +2775,7 @@ codeunit 144050 "ERM Auto Payment"
         exit(Dimension.Code);
     end;
 
+#if not CLEAN30
     local procedure CreateVendor(PaymentMethodCode: Code[20]): Code[20]
     var
         Vendor: Record Vendor;
@@ -2727,7 +2785,9 @@ codeunit 144050 "ERM Auto Payment"
         Vendor.Modify(true);
         exit(Vendor."No.");
     end;
+#endif
 
+#if not CLEAN30
     local procedure VerifyDocumentOccurrenceVendorLedgerEntry(VendorNo: Code[20]; DocumentNo: Code[20])
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
@@ -2745,6 +2805,7 @@ codeunit 144050 "ERM Auto Payment"
               StrSubstNo(DocumentOccurrenceErr, VendorLedgerEntry.FieldCaption("Document Occurrence"), Iteration, VendorLedgerEntry.TableCaption()));
         until VendorLedgerEntry.Next() = 0;
     end;
+#endif
 
     [ModalPageHandler]
     [Scope('OnPrem')]

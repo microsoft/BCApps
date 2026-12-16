@@ -998,10 +998,19 @@ codeunit 134005 "ERM Payment Tolerance Customer"
 
     local procedure GetDueDate(): Date
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         LibraryERM.GetPaymentLines(PaymentLines, GetPaymentTerms());
         exit(CalcDate(PaymentLines."Discount Date Calculation", WorkDate()));
+#else
+        PaymentTerms.Get(GetPaymentTerms());
+        exit(CalcDate(PaymentTerms."Discount Date Calculation", WorkDate()));
+#endif
     end;
 
     local procedure GetDiscountAmount(Amount: Decimal): Decimal
@@ -1011,10 +1020,19 @@ codeunit 134005 "ERM Payment Tolerance Customer"
 
     local procedure GetDiscountPercent(): Decimal
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         LibraryERM.GetPaymentLines(PaymentLines, GetPaymentTerms());
         exit(PaymentLines."Discount %");
+#else
+        PaymentTerms.Get(GetPaymentTerms());
+        exit(PaymentTerms."Discount %");
+#endif
     end;
 
     local procedure GetPaymentTolerancePercent(): Decimal

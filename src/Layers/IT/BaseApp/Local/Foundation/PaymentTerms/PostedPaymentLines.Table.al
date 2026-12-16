@@ -2,12 +2,21 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
+#if not CLEANSCHEMA33
 namespace Microsoft.Foundation.PaymentTerms;
 
 table 12171 "Posted Payment Lines"
 {
     Caption = 'Posted Payment Lines';
     DataClassification = CustomerContent;
+#if not CLEAN30
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+#else
+    ObsoleteState = Removed;
+    ObsoleteTag = '33.0';
+#endif
+    ObsoleteReason = 'Replaced by global Payment Installments feature.';
 
     fields
     {
@@ -83,4 +92,5 @@ table 12171 "Posted Payment Lines"
     {
     }
 }
+#endif
 

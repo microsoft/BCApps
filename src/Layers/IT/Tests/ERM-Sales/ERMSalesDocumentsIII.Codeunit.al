@@ -5782,8 +5782,10 @@ codeunit 134387 "ERM Sales Documents III"
         CustomerBankAccount: Record "Customer Bank Account";
         SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
         PaymentMethod: Record "Payment Method";
+#if not CLEAN30
         PaymentTerms: Record "Payment Terms";
         PaymentLines: Record "Payment Lines";
+#endif
         SalesInvoice: TestPage "Sales Invoice";
     begin
         // [SCENARIO 464910] Direct Debit Mandate ID must be set even if Due Date is unkknown on Sales Invoice
@@ -5808,8 +5810,10 @@ codeunit 134387 "ERM Sales Documents III"
         Customer.Modify();
 
         // [GIVEN] Payment Line Terms
+#if not CLEAN30
         PaymentTerms.Get(Customer."Payment Terms Code");
         LibraryERM.CreatePaymentLines(PaymentLines, PaymentLines."Sales/Purchase"::" ", PaymentLines.Type::"Payment Terms", PaymentTerms.Code, '', 0);
+#endif
 
         // [GIVEN] Sales Invoice with unknown Due Date 
         SalesInvoice.OpenNew();

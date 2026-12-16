@@ -1630,18 +1630,36 @@ codeunit 136602 "ERM RS Create Journal Lines"
 
     local procedure GetDiscountDate(PaymentTermsCode: Code[10]; DocumentDate: Date): Date
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         LibraryERM.GetPaymentLines(PaymentLines, PaymentTermsCode);
         exit(CalcDate(PaymentLines."Discount Date Calculation", DocumentDate));
+#else
+        PaymentTerms.Get(PaymentTermsCode);
+        exit(CalcDate(PaymentTerms."Discount Date Calculation", DocumentDate));
+#endif
     end;
 
     local procedure GetDueDate(PaymentTermsCode: Code[10]; DocumentDate: Date): Date
     var
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#else
+        PaymentTerms: Record "Payment Terms";
+#endif
     begin
+#if not CLEAN30
         LibraryERM.GetPaymentLines(PaymentLines, PaymentTermsCode);
         exit(CalcDate(PaymentLines."Due Date Calculation", DocumentDate));
+#else
+        PaymentTerms.Get(PaymentTermsCode);
+        exit(CalcDate(PaymentTerms."Due Date Calculation", DocumentDate));
+#endif
     end;
 
     [Normal]
@@ -1806,27 +1824,39 @@ codeunit 136602 "ERM RS Create Journal Lines"
     local procedure VerifyDiscountDateInLine(GenJournalBatch: Record "Gen. Journal Batch"; PaymentTermsCode: Code[10])
     var
         GenJournalLine: Record "Gen. Journal Line";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
     begin
         FindGeneralJournalLine(GenJournalLine, GenJournalBatch);
+#if not CLEAN30
         PaymentLines.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
         PaymentLines.SetRange(Code, GenJournalLine."Journal Batch Name");
         PaymentLines.SetRange("Journal Line No.", GenJournalLine."Line No.");
         PaymentLines.FindFirst();
         PaymentLines.TestField("Pmt. Discount Date", GetDiscountDate(PaymentTermsCode, GenJournalLine."Posting Date"));
+#else
+        GenJournalLine.TestField("Pmt. Discount Date", GetDiscountDate(PaymentTermsCode, GenJournalLine."Posting Date"));
+#endif
     end;
 
     local procedure VerifyDueDateInLine(GenJournalBatch: Record "Gen. Journal Batch"; PaymentTermsCode: Code[10])
     var
         GenJournalLine: Record "Gen. Journal Line";
+#if not CLEAN30
         PaymentLines: Record "Payment Lines";
+#endif
     begin
         FindGeneralJournalLine(GenJournalLine, GenJournalBatch);
+#if not CLEAN30
         PaymentLines.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
         PaymentLines.SetRange(Code, GenJournalLine."Journal Batch Name");
         PaymentLines.SetRange("Journal Line No.", GenJournalLine."Line No.");
         PaymentLines.FindFirst();
         PaymentLines.TestField("Due Date", GetDueDate(PaymentTermsCode, GenJournalLine."Posting Date"));
+#else
+        GenJournalLine.TestField("Due Date", GetDueDate(PaymentTermsCode, GenJournalLine."Posting Date"));
+#endif
     end;
 
     local procedure VerifyDatesInLine(GenJournalBatch: Record "Gen. Journal Batch"; PostingDate: Date)

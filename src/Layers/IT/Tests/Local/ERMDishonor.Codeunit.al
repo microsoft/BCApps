@@ -55,13 +55,17 @@ codeunit 144133 "ERM Dishonor"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibrarySales: Codeunit "Library - Sales";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+#if not CLEAN30
         LibraryUtility: Codeunit "Library - Utility";
+#endif
         LibraryRandom: Codeunit "Library - Random";
         AmountErr: Label '%1 must be %2 in %3.', Comment = '%1 = Field Caption,%2 = Field Value,%3 = Table Caption';
         BankReceiptsRiskPeriodErr: Label 'Bank Receipts Risk Period must have a value';
         EndingDateErr: Label 'Specify the Ending Date';
+#if not CLEAN30
         WrongValueInCustLedgerEntryErr: Label 'Wrong value in Cust. Ledger Entry.';
         WrongValueInDtldCustLedgerEntryErr: Label 'Wrong value in Detailed Cust. Ledger Entry.';
+#endif
 
     [Test]
     [HandlerFunctions('MessageHandler,ApplyCustomerEntriesModalPageHandler')]
@@ -468,6 +472,7 @@ codeunit 144133 "ERM Dishonor"
         VerifyAmountOnVendorLedgerEntry(DocumentNo3, TempPurchaseLine.Amount);
     end;
 
+#if not CLEAN30
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
@@ -493,7 +498,9 @@ codeunit 144133 "ERM Dishonor"
         // [THEN] Bank Receipt data is cleared in Invoice
         VerifyCustLedgerEntriesAfterApplying(CustLedgerEntry, ApplyingCustLedgEntry);
     end;
+#endif
 
+#if not CLEAN30
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
@@ -521,6 +528,7 @@ codeunit 144133 "ERM Dishonor"
         // [THEN] Bank Receipt data is cleared in Payment
         VerifyCustLedgerEntriesAfterUnApplying(OldCustLedgerEntry, AppliedCustLedgEntry."Entry No.");
     end;
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -792,8 +800,12 @@ codeunit 144133 "ERM Dishonor"
     var
         PaymentTerms: Record "Payment Terms";
     begin
+#if not CLEAN30
         PaymentTerms.SetFilter("Payment Nos.", '>%1', 1);  // Payment Term Code with multiple Payments is required.
         PaymentTerms.FindFirst();
+#else
+        LibraryERM.FindPaymentTermsWithMultipleInstallments(PaymentTerms);
+#endif
         exit(PaymentTerms.Code);
     end;
 
@@ -937,6 +949,7 @@ codeunit 144133 "ERM Dishonor"
         SalesReceivablesSetup.Modify(true);
     end;
 
+#if not CLEAN30
     local procedure MockCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry")
     var
         RecRef: RecordRef;
@@ -952,7 +965,9 @@ codeunit 144133 "ERM Dishonor"
         CustLedgerEntry.Open := true;
         CustLedgerEntry.Insert();
     end;
+#endif
 
+#if not CLEAN30
     local procedure MockDtldCustLedgEntry(var DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry"; CustLedgerEntryNo: Integer; BankReceiptIssued: Boolean)
     begin
         DtldCustLedgEntry.Init();
@@ -961,7 +976,9 @@ codeunit 144133 "ERM Dishonor"
         DtldCustLedgEntry."Bank Receipt Issued" := BankReceiptIssued;
         DtldCustLedgEntry.Insert();
     end;
+#endif
 
+#if not CLEAN30
     local procedure MockCustLedgerEntryAndDtldCustLedgEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; BankReceiptIssued: Boolean)
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
@@ -969,7 +986,9 @@ codeunit 144133 "ERM Dishonor"
         MockCustLedgerEntry(CustLedgerEntry);
         MockDtldCustLedgEntry(DtldCustLedgEntry, CustLedgerEntry."Entry No.", BankReceiptIssued);
     end;
+#endif
 
+#if not CLEAN30
     local procedure SetupForApplyingCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; var ApplyingCustLedgerEntry: Record "Cust. Ledger Entry")
     begin
         SetupBlankBankReceiptValueCustLedgerEntry(CustLedgerEntry);
@@ -979,7 +998,9 @@ codeunit 144133 "ERM Dishonor"
         ApplyingCustLedgerEntry."Allow Issue" := true;
         ApplyingCustLedgerEntry.Modify();
     end;
+#endif
 
+#if not CLEAN30
     local procedure SetupForUnApplyingCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; var AppliedCustLedgerEntry: Record "Cust. Ledger Entry")
     begin
         SetupBlankBankReceiptValueCustLedgerEntry(AppliedCustLedgerEntry);
@@ -989,7 +1010,9 @@ codeunit 144133 "ERM Dishonor"
         SetupCloseDocumentCustLedgerEntry(CustLedgerEntry, AppliedCustLedgerEntry);
         CustLedgerEntry.Modify();
     end;
+#endif
 
+#if not CLEAN30
     local procedure SetupBlankBankReceiptValueCustLedgerEntry(var CustLedgEntry: Record "Cust. Ledger Entry")
     begin
         CustLedgEntry."Bank Receipt Issued" := false;
@@ -997,7 +1020,9 @@ codeunit 144133 "ERM Dishonor"
         CustLedgEntry."Bank Receipts List No." := '';
         CustLedgEntry."Customer Bill No." := '';
     end;
+#endif
 
+#if not CLEAN30
     local procedure SetupCloseDocumentCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; ApplyCustLedgerEntry: Record "Cust. Ledger Entry")
     begin
         CustLedgerEntry."Document Type to Close" := ApplyCustLedgerEntry."Document Type";
@@ -1005,7 +1030,9 @@ codeunit 144133 "ERM Dishonor"
         CustLedgerEntry."Document Occurrence to Close" := ApplyCustLedgerEntry."Document Occurrence";
         CustLedgerEntry."Customer No." := ApplyCustLedgerEntry."Customer No.";
     end;
+#endif
 
+#if not CLEAN30
     local procedure SetupRandomBankReceiptValueCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry")
     begin
         CustLedgerEntry."Bank Receipt Issued" := true;
@@ -1016,6 +1043,8 @@ codeunit 144133 "ERM Dishonor"
         CustLedgerEntry."Customer Bill No." :=
           LibraryUtility.GenerateRandomCode(CustLedgerEntry.FieldNo("Customer Bill No."), DATABASE::"Cust. Ledger Entry");
     end;
+
+#endif
 
     local procedure VerifyAmountOnCustomerLedgerEntry(DocumentNo: Code[20]; Amount: Decimal)
     var
@@ -1063,6 +1092,7 @@ codeunit 144133 "ERM Dishonor"
         CustLedgerEntry.TestField("Document No. to Close", DocumentNoToClose);
     end;
 
+#if not CLEAN30
     local procedure VerifyCustLedgerEntriesAfterApplying(var CustLedgerEntry: Record "Cust. Ledger Entry"; var AppliedCustLedgerEntry: Record "Cust. Ledger Entry")
     begin
         VerifyFillingOfFieldsCustLedgEntry(CustLedgerEntry, AppliedCustLedgerEntry);
@@ -1110,6 +1140,8 @@ codeunit 144133 "ERM Dishonor"
         Assert.AreEqual('', CustLedgerEntry."Bank Receipts List No.", WrongValueInCustLedgerEntryErr);
         Assert.AreEqual('', CustLedgerEntry."Customer Bill No.", WrongValueInCustLedgerEntryErr);
     end;
+
+#endif
 
     local procedure CreateAndPostCashReceiptJournalForCustomer(AccountNo: Code[20]; AppliesToDocNo: Code[20]; Amount: Decimal; DocumentType: Enum "Gen. Journal Document Type"; AppliesToDocType: Enum "Gen. Journal Document Type") DocumentNo: Code[20]
     var
