@@ -1122,6 +1122,8 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard.Init();
         CorpCard."Provider Code" := 'CORPCARDCSV';
         CorpCard.Validate("Masked Card No.", CardSuffix);
+        Commit();
+
         asserterror CorpCard.Validate("Masked Card No.", CopyStr(CopyStr(CardSuffix, 1, StrLen(CardSuffix) - 1), 1, MaxStrLen(CorpCard."Masked Card No.")));
         Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
 

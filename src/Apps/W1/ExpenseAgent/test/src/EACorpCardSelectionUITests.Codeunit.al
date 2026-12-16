@@ -49,6 +49,10 @@ codeunit 148365 EACorpCardSelectionUITests
         Assert.IsTrue(ExpenseAgentSetupPage."Corp Card Auto Create Draft".Visible(), 'Switching back to Manual Link must show the draft fallback setting.');
         ExpenseAgentSetupPage."Corp Card Auto Create Draft".AssertEquals(true);
         ExpenseAgentSetupPage.Close();
+
+        ExpenseAgentSetupPage.OpenEdit();
+        Assert.IsTrue(ExpenseAgentSetupPage."Corp Card Auto Create Draft".Visible(), 'Opening setup in Manual Link mode must show the draft fallback setting.');
+        ExpenseAgentSetupPage.Close();
     end;
 
     [Test]
@@ -426,6 +430,8 @@ codeunit 148365 EACorpCardSelectionUITests
     begin
         Initialize();
         LibraryHumanResource.CreateEmployee(Employee);
+        Commit();
+
         EmployeeCard.OpenView();
         EmployeeCard.GoToRecord(Employee);
 
@@ -678,9 +684,12 @@ codeunit 148365 EACorpCardSelectionUITests
         Initialize();
 
         // [GIVEN] A provider has assigned a number to a new card.
+        SetDefaultCardProvider('');
         SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
         CorporateCard.OpenNew();
         CorporateCard."Provider Code".SetValue('CORPCARDCSV');
+        CorporateCard."Card Id".AssertEquals('AUTO0001');
+        CorporateCard."No. Series".AssertEquals(SeriesCode);
 
         // [WHEN] The number-series lookup is cancelled.
         CorporateCard."Card Id".AssistEdit();

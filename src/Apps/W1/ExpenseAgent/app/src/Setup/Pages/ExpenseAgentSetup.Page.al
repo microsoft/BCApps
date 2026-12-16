@@ -257,12 +257,13 @@ page 6996 "Expense Agent Setup"
                 {
                     trigger OnValidate()
                     begin
+                        CorpCardAutoCreateDraftVisible := Rec."Corp Card Create Mode" = Rec."Corp Card Create Mode"::ManualLink;
                         CurrPage.Update(false);
                     end;
                 }
                 field("Corp Card Auto Create Draft"; Rec."Corp Card Auto Create Draft")
                 {
-                    Visible = Rec."Corp Card Create Mode" = Rec."Corp Card Create Mode"::ManualLink;
+                    Visible = CorpCardAutoCreateDraftVisible;
                 }
                 field("Corp Card Date Match Window"; Rec."Corp Card Date Match Window")
                 {
@@ -669,7 +670,13 @@ page 6996 "Expense Agent Setup"
         end;
     end;
 
+    trigger OnAfterGetCurrRecord()
+    begin
+        CorpCardAutoCreateDraftVisible := Rec."Corp Card Create Mode" = Rec."Corp Card Create Mode"::ManualLink;
+    end;
+
     var
+        CorpCardAutoCreateDraftVisible: Boolean;
         SampleCreationVisible: Boolean;
         NotAuthorizedToViewSetupErr: Label 'You do not have permission to view the Expense Agent setup. Contact your administrator to be granted agent management rights.';
 #if not CLEAN29
