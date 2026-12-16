@@ -1346,7 +1346,7 @@
         CostTypeBalanceBudgetPage.GotoRecord(CostType);
 
         // Verify:
-        asserterror CostTypeBalanceBudgetPage.BudgetPct.AssertEquals(Round(NetChange / BudgetAmount * 100)); // NAVCZ
+        CostTypeBalanceBudgetPage.BudgetPct.AssertEquals(Round(NetChange / BudgetAmount * 100));
 
         // Clean-up:
         CostType.Delete();

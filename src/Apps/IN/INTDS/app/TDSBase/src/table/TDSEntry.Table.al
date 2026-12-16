@@ -544,6 +544,7 @@ table 18689 "TDS Entry"
                 VendorLedgerEntry."TDS Section Code" := Rec.Section;
             if IsMultiSectionTransaction() then
                 VendorLedgerEntry."TDS Section Code" := '';
+            OnInsertOnBeforeModifyVendorLedgerEntry(Rec, VendorLedgerEntry);
             VendorLedgerEntry.Modify();
         end;
 
@@ -561,6 +562,7 @@ table 18689 "TDS Entry"
             "Remaining TDS Amount" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."Remaining TDS Amount", Rec."Currency Factor", Rec."Posting Date");
             "Total TDS Including SHE CESS" := TDSEntityManagement.ConvertTDSAmountToLCY(Rec."Currency Code", Rec."Total TDS Including SHE CESS", Rec."Currency Factor", Rec."Posting Date");
         end;
+        OnInsertOnAfterConvertAmountsToLCY(Rec);
 
         if Rec."Document Type" = Rec."Document Type"::Invoice then begin
             DetailedVendorLedgEntry.SetRange("Vendor Ledger Entry No.", VendorLedgerEntry."Entry No.");
@@ -568,6 +570,16 @@ table 18689 "TDS Entry"
             Rec."TDS Line Amount" := Abs(DetailedVendorLedgEntry."Amount (LCY)") + Rec."Total TDS Including SHE CESS";
             "TDS Line Amount" := "TDS Base Amount";
         end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertOnBeforeModifyVendorLedgerEntry(TDSEntry: Record "TDS Entry"; var VendorLedgerEntry: Record "Vendor Ledger Entry")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertOnAfterConvertAmountsToLCY(var TDSEntry: Record "TDS Entry")
+    begin
     end;
 
     local procedure IsMultiSectionTransaction(): Boolean
