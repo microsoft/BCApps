@@ -886,16 +886,14 @@ function Invoke-DemoDataGeneration
         [PSCredential]$Credential,
         [string]$Tenant = "default"
     )
-    # RU-only: the RU CD Tracking app (codeunit 14109) requires an Inventory Setup record when it
-    # installs, and creating a company re-runs OnInstallAppPerCompany. Mirror the Legacy flow: install
-    # the base apps first (so Company-Initialize has the SUPER permission set from the System/Base
-    # Application), create the test company, run Company-Initialize to create Inventory Setup, and only
-    # then install the remaining apps (incl. CD Tracking). Other countries keep the original
-    # install-then-create order.
+    # RU CD Tracking requires Inventory Setup before installation. Empty-database UnitTests also
+    # need a company before remaining apps install so their OnInstallAppPerCompany triggers run.
+    # Install base apps first for SUPER permissions, then create and initialize the company.
+    # Other non-RU paths keep the original install-then-create order.
     $isRUProject = Test-IsRUProject
 
     if ($TestType -eq "UnitTest") {
-        if ($isRUProject) {
+        if ($isRUProject -or (Test-EmptyDatabaseExperiment)) {
             Install-BaseAppsForDemoTool -ContainerName $ContainerName -CountryCode (Get-CountryCodeFromSettings)
             New-TestCompany -ContainerName $ContainerName -CompanyName (Get-TestCompanyName)
             Initialize-TestCompany -ContainerName $ContainerName -CompanyName (Get-TestCompanyName)

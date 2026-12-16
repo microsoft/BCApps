@@ -335,18 +335,22 @@ Describe 'Permission bootstrap and fixture order' {
         $script:events | Should -Be @('install', 'permissions')
     }
 
-    It 'preserves <Type> installation and company order (RU=<RU>)' -ForEach @(
-        @{ Type = 'UnitTest'; RU = $false; Expected = 'all,permissions,company' }
-        @{ Type = 'IntegrationTest'; RU = $false; Expected = 'all,permissions,company,setup' }
-        @{ Type = 'Uncategorized'; RU = $false; Expected = 'all,permissions,company,demo' }
-        @{ Type = 'Legacy'; RU = $false; Expected = 'base,permissions,additional,company,legacy,all' }
-        @{ Type = 'UnitTest'; RU = $true; Expected = 'base,permissions,company,CU2,all' }
-        @{ Type = 'IntegrationTest'; RU = $true; Expected = 'base,permissions,company,CU2,all,setup' }
-        @{ Type = 'Uncategorized'; RU = $true; Expected = 'base,permissions,company,CU2,all,demo' }
-        @{ Type = 'Legacy'; RU = $true; Expected = 'base,permissions,additional,company,legacy,all' }
+    It 'uses the expected <Type> installation and company order (RU=<RU>, Experiment=<Experiment>)' -ForEach @(
+        @{ Type = 'UnitTest'; RU = $false; Experiment = $true; Expected = 'base,permissions,company,CU2,all' }
+        @{ Type = 'UnitTest'; RU = $false; Experiment = $false; Expected = 'all,permissions,company' }
+        @{ Type = 'IntegrationTest'; RU = $false; Experiment = $true; Expected = 'all,permissions,company,setup' }
+        @{ Type = 'Uncategorized'; RU = $false; Experiment = $true; Expected = 'all,permissions,company,demo' }
+        @{ Type = 'Legacy'; RU = $false; Experiment = $true; Expected = 'base,permissions,additional,company,legacy,all' }
+        @{ Type = 'UnitTest'; RU = $true; Experiment = $true; Expected = 'base,permissions,company,CU2,all' }
+        @{ Type = 'UnitTest'; RU = $true; Experiment = $false; Expected = 'base,permissions,company,CU2,all' }
+        @{ Type = 'IntegrationTest'; RU = $true; Experiment = $true; Expected = 'base,permissions,company,CU2,all,setup' }
+        @{ Type = 'Uncategorized'; RU = $true; Experiment = $true; Expected = 'base,permissions,company,CU2,all,demo' }
+        @{ Type = 'Legacy'; RU = $true; Experiment = $true; Expected = 'base,permissions,additional,company,legacy,all' }
     ) {
         $script:isRU = $RU
+        $script:isExperiment = $Experiment
         Mock Test-IsRUProject { $script:isRU }
+        Mock Test-EmptyDatabaseExperiment { $script:isExperiment }
         Mock Get-CountryCodeFromSettings { 'W1' }
         Mock Get-TestCompanyName { 'Test Company' }
         Mock Get-ALGoSetting { @('Standard', 'Evaluation') } -ParameterFilter { $Key -eq 'additionalDemoDataTypes' }
