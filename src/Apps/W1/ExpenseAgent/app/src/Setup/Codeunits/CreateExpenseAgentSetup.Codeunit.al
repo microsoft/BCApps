@@ -55,8 +55,6 @@ codeunit 6970 "Create Expense Agent Setup"
 
         if Format(ExpenseAgentSetup."Do Not Allow Exp. Older Than") = '' then
             Evaluate(ExpenseAgentSetup."Do Not Allow Exp. Older Than", '<3M>');
-        if not ExpenseAgentSetup."Allow Grp. of Trans. in Report" then
-            ExpenseAgentSetup."Allow Grp. of Trans. in Report" := true;
         if not ExpenseAgentSetup."Check Category/SubCat. Usage" then
             ExpenseAgentSetup."Check Category/SubCat. Usage" := true;
         if ExpenseAgentSetup."Standard Rate of Mileage" = 0 then
@@ -69,8 +67,6 @@ codeunit 6970 "Create Expense Agent Setup"
             ExpenseAgentSetup."Reduction for Lunch %" := 30;
         if ExpenseAgentSetup."Reduction for Dinner %" = 0 then
             ExpenseAgentSetup."Reduction for Dinner %" := 20;
-        if not ExpenseAgentSetup."Enable Anti-Corp. Statement" then
-            ExpenseAgentSetup."Enable Anti-Corp. Statement" := true;
         if ExpenseAgentSetup."Default Mileage UOM" = '' then
             ExpenseAgentSetup."Default Mileage UOM" := GetDefaultMileageUOM();
         ExpenseAgentSetup.Modify(false);

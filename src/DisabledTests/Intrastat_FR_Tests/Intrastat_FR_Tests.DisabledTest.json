@@ -2,21 +2,25 @@
   {
     "codeunitId": 144081,
     "codeunitName": "Intrastat FR Test",
-    "method": "IntrastatReportFileCreationRcpt"
+    "method": "IntrastatReportFileCreationRcpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144081,
     "codeunitName": "Intrastat FR Test",
-    "method": "IntrastatReportFileCreationShpt"
+    "method": "IntrastatReportFileCreationShpt",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144081,
     "codeunitName": "Intrastat FR Test",
-    "method": "SimpleTransactionIntrastatReport"
+    "method": "SimpleTransactionIntrastatReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144081,
     "codeunitName": "Intrastat FR Test",
-    "method": "TransactionOutOfFilterNotExported"
+    "method": "TransactionOutOfFilterNotExported",
+    "scope": "BCApps"
   }
 ]

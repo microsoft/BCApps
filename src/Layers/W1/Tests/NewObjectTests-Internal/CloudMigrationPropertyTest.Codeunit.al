@@ -1331,6 +1331,7 @@ codeunit 135160 "Cloud Migration Property Test"
         ListOfTablesToMigrate.Add(Database::"Item Register");
         ListOfTablesToMigrate.Add(Database::"Item Substitution");
         ListOfTablesToMigrate.Add(Database::"Item Templ.");
+        ListOfTablesToMigrate.Add(Database::"Item Tracking Code Change Log");
         ListOfTablesToMigrate.Add(Database::"Item Tracking Code");
         ListOfTablesToMigrate.Add(Database::"Item Tracking Comment");
         ListOfTablesToMigrate.Add(Database::"Item Translation");

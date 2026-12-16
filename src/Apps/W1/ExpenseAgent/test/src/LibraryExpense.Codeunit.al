@@ -345,7 +345,7 @@ codeunit 148300 "Library - Expense"
         CorpCard."Card Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(CorpCard."Card Id"));
         CorpCard."Provider Code" := CorpCardProvider.Code;
         CorpCard."Expense User No." := ExpenseUserNo;
-        CorpCard."Masked Card No." := '**** 1234';
+        CorpCard."Masked Card No." := '1234';
         CorpCard.Insert(true);
         exit(CorpCard."Card Id");
     end;

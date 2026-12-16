@@ -63,13 +63,11 @@ report 12113 "Close/Open Balance Sheet"
                         CalcSumsInFilter();
 
                         if (Amount <> 0) or ("Additional-Currency Amount" <> 0) then begin
-                            if ClosePerGlobalDimOnly then begin
-                                EntryNo := "Entry No.";
-                                GetGLEntryDimensions(EntryNo, "Dimension Set ID", TempDimBuf);
-                            end else begin
+                            if ClosePerGlobalDimOnly then
+                                EntryNo := "Entry No."
+                            else
                                 EntryNo := "Close Income Statement Dim. ID";
-                                DimBufMgt.GetDimensions(EntryNo, TempDimBuf);
-                            end;
+                            GetGLEntryDimensions(EntryNo, "Dimension Set ID", TempDimBuf);
                             TempDimBuf2.DeleteAll();
                             if TempSelectedDim.FindSet() then
                                 repeat
@@ -527,6 +525,7 @@ report 12113 "Close/Open Balance Sheet"
         Text1130011: Label 'Please specify the Opening Journal Template Name.';
         Text1130012: Label 'Please specify the Closing Account No. and the Opening Account No.';
         CloseTransactionNo: Integer;
+        CloseIncomeStmtDimIDByDimSetID: Dictionary of [Integer, Integer];
 
     local procedure ValidateEndDate(RealMode: Boolean): Boolean
     var
@@ -592,41 +591,35 @@ report 12113 "Close/Open Balance Sheet"
     local procedure CollectCloseIncomeStmtDimID()
     var
         GLEntry: Record "G/L Entry";
-        TempDimBuf: Record "Dimension Buffer";
-        DimSetEntry: Record "Dimension Set Entry";
     begin
         if ClosePerGlobalDimOnly then
             exit;
 
+        Clear(CloseIncomeStmtDimIDByDimSetID);
+
+        NextDimID := 2; // 1 is used when there are no dimensions on the entry
         GLEntry.SetCurrentKey("Close Income Statement Dim. ID");
+        GLEntry.SetLoadFields("Close Income Statement Dim. ID");
+        if GLEntry.FindLast() then
+            if GLEntry."Close Income Statement Dim. ID" >= NextDimID then
+                NextDimID := GLEntry."Close Income Statement Dim. ID" + 1;
+
+        // Reuse the IDs already stamped on entries of this fiscal year (e.g. by an earlier run for the same year).
+        GLEntry.Reset();
+        GLEntry.SetLoadFields("Dimension Set ID", "Close Income Statement Dim. ID");
+        GLEntry.SetRange("Posting Date", FiscalYearStartDate, FiscYearClosingDate);
         GLEntry.SetFilter("Close Income Statement Dim. ID", '>1');
-        if GLEntry.FindSet() then begin
+        if GLEntry.FindSet() then
             repeat
-                if GLEntry."Dimension Set ID" <> 0 then begin
-                    DimSetEntry.SetRange("Dimension Set ID", GLEntry."Dimension Set ID");
-                    TempDimBuf.DeleteAll();
-                    DimSetEntry.FindSet();
-                    repeat
-                        TempDimBuf."Table ID" := DATABASE::"G/L Entry";
-                        TempDimBuf."Dimension Code" := DimSetEntry."Dimension Code";
-                        TempDimBuf."Dimension Value Code" := DimSetEntry."Dimension Value Code";
-                        TempDimBuf.Insert();
-                    until DimSetEntry.Next() = 0;
-                    DimBufMgt.InsertDimensionsUsingEntryNo(
-                      TempDimBuf, GLEntry."Close Income Statement Dim. ID");
-                end;
-                GLEntry.SetFilter(
-                  "Close Income Statement Dim. ID", '>%1', GLEntry."Close Income Statement Dim. ID");
+                if (GLEntry."Dimension Set ID" <> 0) and not CloseIncomeStmtDimIDByDimSetID.ContainsKey(GLEntry."Dimension Set ID") then
+                    CloseIncomeStmtDimIDByDimSetID.Add(GLEntry."Dimension Set ID", GLEntry."Close Income Statement Dim. ID");
             until GLEntry.Next() = 0;
-            NextDimID := GLEntry."Close Income Statement Dim. ID" + 1;
-        end else
-            NextDimID := 2; // 1 is used when there are no dimensions on the entry
     end;
 
     local procedure UpdateCloseIncomeStmtDimID(AccNo: Code[20])
     var
         GLEntry: Record "G/L Entry";
-        DimensionSetID: Integer;
+        CloseIncomeStmtDimID: Integer;
     begin
         if ClosePerGlobalDimOnly then
             exit;
@@ -642,8 +635,8 @@ report 12113 "Close/Open Balance Sheet"
 
         if GLEntry.FindSet() then
             repeat
-                DimensionSetID := TryInsertDimensionsUsingEntryNo(GLEntry."Entry No.", GLEntry."Dimension Set ID", NextDimID);
-                GLEntry."Close Income Statement Dim. ID" := DimensionSetID;
+                CloseIncomeStmtDimID := GetCloseIncomeStmtDimID(GLEntry."Dimension Set ID");
+                GLEntry."Close Income Statement Dim. ID" := CloseIncomeStmtDimID;
                 GLEntry.Modify(true);
             until GLEntry.Next() = 0;
     end;
@@ -684,25 +677,16 @@ report 12113 "Close/Open Balance Sheet"
                 OpDocNo := NoSeries.PeekNextNo(GenJnlBatch."No. Series", EndDateReq);
     end;
 
-    local procedure TryInsertDimensionsUsingEntryNo(GLEntryNo: Integer; GLEntryDimensionSetID: Integer; var NextDimensionSetID: Integer): Integer
-    var
-        TempDimBuf: Record "Dimension Buffer" temporary;
-        DimBufCount: Integer;
-        DimensionSetID: Integer;
+    local procedure GetCloseIncomeStmtDimID(DimensionSetID: Integer) CloseIncomeStmtDimID: Integer
     begin
-        DimBufCount := GetGLEntryDimensions(GLEntryNo, GLEntryDimensionSetID, TempDimBuf);
-        if not TempDimBuf.IsEmpty() then begin
-            TempDimBuf.FindFirst();
-            DimensionSetID := DimBufMgt.FindDimensionsKnownDimBufCount(TempDimBuf, DimBufCount);
-            if DimensionSetID = 0 then begin
-                DimBufMgt.InsertDimensionsUsingEntryNo(TempDimBuf, NextDimensionSetID);
-                DimensionSetID := NextDimensionSetID;
-                NextDimensionSetID += 1;
-            end;
-        end else
-            DimensionSetID := 1;
+        if DimensionSetID = 0 then
+            exit(1); // 1 is used when there are no dimensions on the entry
 
-        exit(DimensionSetID);
+        if not CloseIncomeStmtDimIDByDimSetID.Get(DimensionSetID, CloseIncomeStmtDimID) then begin
+            CloseIncomeStmtDimID := NextDimID;
+            NextDimID += 1;
+            CloseIncomeStmtDimIDByDimSetID.Add(DimensionSetID, CloseIncomeStmtDimID);
+        end;
     end;
 
     [IntegrationEvent(false, false)]

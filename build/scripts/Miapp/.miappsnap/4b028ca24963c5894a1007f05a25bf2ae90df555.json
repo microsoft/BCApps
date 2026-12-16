@@ -1,0 +1,4 @@
+[
+  "src/Layers/NA/BaseApp/Finance/GeneralLedger/Account/GLAccount.Table.al",
+  "src/Layers/ES/BaseApp/Finance/GeneralLedger/Account/GLAccount.Table.al"
+]
