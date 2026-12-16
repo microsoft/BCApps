@@ -36,7 +36,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     EventSubscriberInstance = Manual;
     ObsoleteState = Pending;
     ObsoleteReason = 'The legacy subcontracting feature is being deprecated.';
-    ObsoleteTag = '28.0';
+    ObsoleteTag = '30.0';
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

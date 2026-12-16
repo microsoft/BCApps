@@ -29,7 +29,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
     TestType = IntegrationTest;
     ObsoleteState = Pending;
     ObsoleteReason = 'The legacy subcontracting feature is being deprecated.';
-    ObsoleteTag = '28.0';
+    ObsoleteTag = '30.0';
 
     [Test]
     procedure EmptyDestinationsPassPublicPrecheckWithoutWrites()

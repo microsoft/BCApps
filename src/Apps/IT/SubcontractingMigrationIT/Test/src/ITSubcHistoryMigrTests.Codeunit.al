@@ -36,7 +36,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     TestType = IntegrationTest;
     ObsoleteState = Pending;
     ObsoleteReason = 'The legacy subcontracting feature is being deprecated.';
-    ObsoleteTag = '28.0';
+    ObsoleteTag = '30.0';
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
