@@ -11,7 +11,7 @@ controladdin EarlyAccessVideoPlayer
     MinimumHeight = 180;
     HorizontalStretch = true;
     VerticalStretch = true;
-    Scripts = 'VideoPlayer.js';
+    Scripts = '*EarlyAccessVideoPlayer.js';
     StartupScript = 'VideoPlayerStartup.js';
 
     event Ready();
