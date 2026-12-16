@@ -10,7 +10,7 @@ using System.AI;
 /// <summary>
 /// Opens the AI consumption overview without permission to read the AI consumption summaries.
 /// </summary>
-permissionset 132692 "AI Consumption Test"
+permissionset 132693 "AI Consumption Test"
 {
     Assignable = true;
     Caption = 'AI Consumption Test';

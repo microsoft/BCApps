@@ -10,7 +10,7 @@ using System.Environment.Consumption;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
-codeunit 132692 "AI Consumption Page Test"
+codeunit 132693 "AI Consumption Page Test"
 {
     // [FEATURE] [AI Consumption]
     Subtype = Test;
