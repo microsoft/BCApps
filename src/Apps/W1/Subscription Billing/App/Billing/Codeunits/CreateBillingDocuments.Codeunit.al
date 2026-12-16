@@ -710,10 +710,12 @@ codeunit 8060 "Create Billing Documents"
         PurchaseHeader.Insert(true);
         PurchaseHeader.SetHideValidationDialog(true);
         PurchaseHeader."Recurring Billing" := true;
+        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
         PurchaseHeader.Validate("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
         PurchaseHeader.Validate("Buy-from Vendor No.", VendorContract."Buy-from Vendor No.");
         if PurchaseHeader."Pay-to Vendor No." <> VendorContract."Pay-to Vendor No." then
             PurchaseHeader.Validate("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
+        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
         OldPurchaseHeader := PurchaseHeader;
         PurchaseHeader.TransferFields(VendorContract, false);
         PurchaseHeader."Recurring Billing" := true;
