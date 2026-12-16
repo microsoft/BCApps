@@ -1154,6 +1154,8 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         SalesReceivablesSetup.Get();
         SalesReceivablesSetup."Shipment on Invoice" := false;
         SalesReceivablesSetup."Calc. Inv. Discount" := false;
+        if ApplyDiscounts then
+            SalesReceivablesSetup."Discount Posting" := SalesReceivablesSetup."Discount Posting"::"No Discounts";
         SalesReceivablesSetup.Modify();
 
         // [GIVEN] Two invoices on the same original date with deferrals and an isolated ordinary posting series.
