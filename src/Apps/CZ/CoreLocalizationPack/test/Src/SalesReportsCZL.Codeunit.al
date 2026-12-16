@@ -2,6 +2,7 @@ codeunit 148099 "Sales Reports CZL"
 {
     Subtype = Test;
     TestPermissions = NonRestrictive;
+    Permissions = TableData "Issued Reminder Header" = i;
 
     var
         Assert: Codeunit Assert;
