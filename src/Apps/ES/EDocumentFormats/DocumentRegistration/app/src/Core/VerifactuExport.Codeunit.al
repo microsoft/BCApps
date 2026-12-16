@@ -907,8 +907,7 @@ codeunit 10778 "Verifactu Export"
         VATPostingSetup: Record "VAT Posting Setup";
     begin
         VATPostingSetup.SetLoadFields(VATPostingSetup."Ignore in VeriFactu");
-        if not VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
-            exit(false);
+        VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup);
 
         exit(VATPostingSetup."Ignore in VeriFactu");
     end;

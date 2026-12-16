@@ -22,6 +22,7 @@ using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using Microsoft.Service.Test;
 using System.Security.Encryption;
+using System.Text;
 using System.Utilities;
 
 codeunit 148004 "Test Verifactu Export"
@@ -59,6 +60,7 @@ codeunit 148004 "Test Verifactu Export"
         XMLNodeNotFoundLbl: Label 'XML should contain node %1', Locked = true, Comment = '%1 = XPath';
         XMLNodeUnexpectedValueLbl: Label 'Unexpected value of node %1', Locked = true, Comment = '%1 = XPath';
         NoLinesToExportErr: Label 'Document %1 does not contain any lines to export to VeriFactu.', Comment = '%1 = Document No.';
+        QRCodeInputLbl: Label 'NoVerifactu?nif=%1&numserie=%2&fecha=%3&importe=%4', Locked = true, Comment = '%1 = Issuer VAT registration number, %2 = Document number, %3 = Posting date, %4 = Included amount';
 
     #region SalesInvoice
     [Test]
@@ -2248,9 +2250,11 @@ codeunit 148004 "Test Verifactu Export"
         Customer: Record Customer;
         IgnoredVATPostingSetup: Record "VAT Posting Setup";
         IncludedVATPostingSetup: Record "VAT Posting Setup";
+        QRCodeInStream: InStream;
         XMLText: Text;
     begin
-        // [SCENARIO 649013] An ignored disbursement does not contribute to taxable invoice totals or its hash.
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649013] An ignored disbursement does not contribute to taxable invoice totals, hash, or QR amount.
         Initialize();
         ClearVerifactuDocuments();
 
@@ -2267,6 +2271,12 @@ codeunit 148004 "Test Verifactu Export"
 
         // [THEN] The base is 200, VAT is 42, and the total and hash use 242 rather than 342.
         VerifyRegisteredDocumentTotals(XMLText, SalesInvoiceHeader."No.", 'S1', 200, 42);
+
+        // [THEN] The QR code encodes the included amount of 242.
+        SalesInvoiceHeader.Get(SalesInvoiceHeader."No.");
+        SalesInvoiceHeader.CalcFields("QR Code Base64");
+        SalesInvoiceHeader."QR Code Base64".CreateInStream(QRCodeInStream);
+        VerifyQRCodeAmount(SalesInvoiceHeader."No.", SalesInvoiceHeader."Posting Date", 242, QRCodeInStream);
     end;
 
     [Test]
@@ -2277,9 +2287,11 @@ codeunit 148004 "Test Verifactu Export"
         Customer: Record Customer;
         IgnoredVATPostingSetup: Record "VAT Posting Setup";
         IncludedVATPostingSetup: Record "VAT Posting Setup";
+        QRCodeInStream: InStream;
         XMLText: Text;
     begin
-        // [SCENARIO 649013] A credit memo uses negative included amounts in the common totals writer and hash.
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 649013] A credit memo uses negative included amounts in the totals, hash, and QR code.
         Initialize();
         ClearVerifactuDocuments();
 
@@ -2297,6 +2309,132 @@ codeunit 148004 "Test Verifactu Export"
 
         // [THEN] The base is -200, VAT is -42, and the total and hash use -242 rather than -342.
         VerifyRegisteredDocumentTotals(XMLText, SalesCrMemoHeader."No.", 'S1', -200, -42);
+
+        // [THEN] The QR code encodes the negative included amount of -242.
+        SalesCrMemoHeader.Get(SalesCrMemoHeader."No.");
+        SalesCrMemoHeader.CalcFields("QR Code Base64");
+        SalesCrMemoHeader."QR Code Base64".CreateInStream(QRCodeInStream);
+        VerifyQRCodeAmount(SalesCrMemoHeader."No.", SalesCrMemoHeader."Posting Date", -242, QRCodeInStream);
+    end;
+
+    [Test]
+    procedure ExportServiceInvoiceExcludesIgnoredLineFromVATAndQRCode()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceHeader: Record "Service Header";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        QRCodeInStream: InStream;
+        XMLText: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A service invoice QR code excludes ignored lines and includes VAT on reportable lines.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] Invoice "I" has an ignored line of 100 and an included line of 200 plus 21% VAT.
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        MakeVATPostingSetupTaxable(IncludedVATPostingSetup);
+        CreateServiceDocumentWithVATPostingSetups(
+            ServiceHeader, Customer, ServiceHeader."Document Type"::Invoice, '',
+            IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        ServiceInvoiceHeader := PostServiceInvoice(ServiceHeader);
+
+        // [WHEN] Invoice "I" is exported.
+        ExportServiceInvoice(ServiceInvoiceHeader, XMLText);
+
+        // [THEN] The totals, hash, and QR code use only the included amount of 242.
+        VerifyRegisteredDocumentTotals(XMLText, ServiceInvoiceHeader."No.", 'S1', 200, 42);
+        ServiceInvoiceHeader.Get(ServiceInvoiceHeader."No.");
+        ServiceInvoiceHeader.CalcFields("QR Code Base64");
+        ServiceInvoiceHeader."QR Code Base64".CreateInStream(QRCodeInStream);
+        VerifyQRCodeAmount(ServiceInvoiceHeader."No.", ServiceInvoiceHeader."Posting Date", 242, QRCodeInStream);
+    end;
+
+    [Test]
+    procedure ExportServiceCreditMemoExcludesIgnoredLineFromVATAndQRCode()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        QRCodeInStream: InStream;
+        XMLText: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A service credit memo QR code encodes the negative included amount including VAT.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] Posted service invoice "I" exists for customer "C".
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreateServiceDocWithLine(
+            ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice,
+            ServiceLine.Type::"G/L Account", CreateGLAccountNo(), WorkDate(), Customer."No.");
+        ServiceHeader.Validate("Invoice Type", ServiceHeader."Invoice Type"::"F1 Invoice");
+        ServiceHeader.Validate("Special Scheme Code", ServiceHeader."Special Scheme Code"::"01 General");
+        ServiceHeader.Modify(true);
+        ServiceInvoiceHeader := PostServiceInvoice(ServiceHeader);
+
+        // [GIVEN] Credit memo "M" has an ignored line of 100 and an included line of 200 plus 21% VAT.
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        MakeVATPostingSetupTaxable(IncludedVATPostingSetup);
+        CreateServiceDocumentWithVATPostingSetups(
+            ServiceHeader, Customer, ServiceHeader."Document Type"::"Credit Memo", ServiceInvoiceHeader."No.",
+            IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        ServiceCrMemoHeader := PostServiceCreditMemo(ServiceHeader);
+
+        // [WHEN] Credit memo "M" is exported.
+        ExportServiceCreditMemo(ServiceCrMemoHeader, XMLText);
+
+        // [THEN] The totals, hash, and QR code use only the negative included amount of -242.
+        VerifyRegisteredDocumentTotals(XMLText, ServiceCrMemoHeader."No.", 'S1', -200, -42);
+        ServiceCrMemoHeader.Get(ServiceCrMemoHeader."No.");
+        ServiceCrMemoHeader.CalcFields("QR Code Base64");
+        ServiceCrMemoHeader."QR Code Base64".CreateInStream(QRCodeInStream);
+        VerifyQRCodeAmount(ServiceCrMemoHeader."No.", ServiceCrMemoHeader."Posting Date", -242, QRCodeInStream);
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithMissingVATPostingSetupFails()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        Customer: Record Customer;
+        IgnoredVATPostingSetup: Record "VAT Posting Setup";
+        IncludedVATPostingSetup: Record "VAT Posting Setup";
+        VerifactuDocument: Record "Verifactu Document";
+        XMLText: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Export rejects a posted invoice with a missing VAT posting setup before registration.
+        Initialize();
+        ClearVerifactuDocuments();
+
+        // [GIVEN] Invoice "I" contains an ignored line and a reportable line.
+        LibrarySales.CreateCustomerWithCountryCodeAndVATRegNo(Customer);
+        CreateVerifactuVATPostingSetups(Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+        SetIgnoreInVerifactu(IgnoredVATPostingSetup, true);
+        CreatePostedSalesInvoiceWithVATPostingSetups(
+            SalesInvoiceHeader, Customer, IgnoredVATPostingSetup, IncludedVATPostingSetup);
+
+        // [GIVEN] The reportable setup is deleted without triggers to simulate inconsistent posted data.
+        IncludedVATPostingSetup.Delete(false);
+
+        // [WHEN] Invoice "I" is exported.
+        asserterror ExportInvoice(SalesInvoiceHeader, XMLText);
+
+        // [THEN] The missing setup is reported and no VeriFactu registration is created.
+        Assert.ExpectedError(IncludedVATPostingSetup.TableCaption());
+        Assert.ExpectedErrorCode('DB:RecordNotFound');
+        VerifactuDocument.SetRange("Source Document No.", SalesInvoiceHeader."No.");
+        Assert.IsTrue(VerifactuDocument.IsEmpty(), 'A document with a missing VAT posting setup must not be registered');
     end;
 
     [Test]
@@ -3556,6 +3694,31 @@ codeunit 148004 "Test Verifactu Export"
         Assert.IsTrue(XmlDocument.ReadFrom(XMLText, ParsedXMLDocument), 'Export should be valid XML');
         Assert.IsTrue(ParsedXMLDocument.SelectNodes('//*[local-name()="DetalleDesglose"]', BreakdownXMLNodes), 'Export should contain breakdowns');
         Assert.AreEqual(ExpectedCount, BreakdownXMLNodes.Count(), 'Number of breakdowns is incorrect');
+    end;
+
+    local procedure VerifyQRCodeAmount(DocumentNo: Code[20]; PostingDate: Date; ExpectedAmount: Decimal; QRCodeInStream: InStream)
+    var
+        CompanyInformation: Record "Company Information";
+        VerifactuSetup: Record "Verifactu Setup";
+        BarcodeEncodeSettings2D: Record "Barcode Encode Settings 2D";
+        QRCodeEncoder: Codeunit "Dynamics 2D QR-Code Encoder";
+        ExpectedQRCode: Codeunit "Temp Blob";
+        Base64Convert: Codeunit "Base64 Convert";
+        ExpectedQRCodeInStream: InStream;
+        ExpectedQRCodeInput: Text;
+    begin
+        CompanyInformation.Get();
+        ExpectedQRCodeInput :=
+            VerifactuSetup.GetQRCodeValidationEndpointUrl() +
+            StrSubstNo(
+                QRCodeInputLbl, CopyStr(CompanyInformation."VAT Registration No.", 1, 13), CopyStr(DocumentNo, 1, 13),
+                Format(PostingDate, 0, '<Day,2>-<Month,2>-<Year4>'), Format(ExpectedAmount, 0, 9));
+        BarcodeEncodeSettings2D.Init();
+        ExpectedQRCode := QRCodeEncoder.EncodeImage(ExpectedQRCodeInput, BarcodeEncodeSettings2D);
+        ExpectedQRCode.CreateInStream(ExpectedQRCodeInStream);
+        Assert.AreEqual(
+            Base64Convert.ToBase64(ExpectedQRCodeInStream), Base64Convert.ToBase64(QRCodeInStream),
+            'QR code must encode only the included amount with the correct sign');
     end;
 
     local procedure VerifyRegisteredDocumentTotals(XMLText: Text; DocumentNo: Code[20]; OperationQualification: Text; ExpectedAmount: Decimal; ExpectedVATAmount: Decimal)
