@@ -401,7 +401,7 @@ codeunit 7000000 CarteraManagement
     /// <param name="ExpectedType">The Cartera Doc. Type the caller will process; rows of other types are skipped.</param>
     /// <param name="SelectedEntryNos">Output: list of selected entry numbers of the expected Type.</param>
     /// <returns>True when the resulting list is non-empty; false otherwise.</returns>
-    local procedure SnapshotSelectedEntryNos(var SourceCarteraDoc: Record "Cartera Doc."; ExpectedType: Enum "Cartera Document Type"; var SelectedEntryNos: List of [Integer]): Boolean
+    local procedure SnapshotSelectedEntryNos(var SourceCarteraDoc: Record "Cartera Doc."; ExpectedType: Enum "Cartera Document Type"; var SelectedEntryNos: List of [BigInteger]): Boolean
     var
         CarteraDocSnapshot: Record "Cartera Doc.";
     begin
