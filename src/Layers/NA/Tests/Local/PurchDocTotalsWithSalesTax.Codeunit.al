@@ -685,22 +685,31 @@ codeunit 142057 PurchDocTotalsWithSalesTax
         TaxDetail: Record "Tax Detail";
         PurchaseInvoicePage: TestPage "Purchase Invoice";
         TaxAreaCode: Code[20];
+        VendorNo: Code[20];
     begin
-        // [SCENARIO 660671] Statistics action on a new Purchase Invoice opens the sales tax statistics page once Tax Area Code is set, without reopening the page.
+        // [SCENARIO 660671] Statistics action on a new Purchase Invoice opens the sales tax statistics page once a vendor with Tax Area Code is selected, without reopening the page.
         Initialize();
         LibraryApplicationArea.EnableSalesTaxSetup();
 
-        // [GIVEN] Tax Area "T".
+        // [GIVEN] "Use Vendor's Tax Area Code" is enabled in Purchases & Payables Setup.
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Use Vendor's Tax Area Code", true);
+        PurchasesPayablesSetup.Modify(true);
+
+        // [GIVEN] Vendor "V" with Tax Area Code "T".
         TaxAreaCode := CreateTaxAreaLine(TaxDetail, false, LibraryRandom.RandIntInRange(10, 20));
+        VendorNo := CreateVendor(TaxAreaCode);
 
         // [GIVEN] New Purchase Invoice opened without Tax Area Code.
         PurchaseInvoicePage.OpenNew();
         Assert.IsTrue(PurchaseInvoicePage.PurchaseStatistics.Visible(), PurchaseStatisticsActionVisibilityErr);
         Assert.IsFalse(PurchaseInvoicePage.PurchaseStats.Visible(), SalesTaxStatisticsActionVisibilityErr);
 
-        // [WHEN] Vendor "V" and Tax Area Code "T" are entered on the open page.
-        PurchaseInvoicePage."Buy-from Vendor No.".SetValue(CreateVendor(TaxAreaCode));
-        PurchaseInvoicePage."Tax Area Code".SetValue(TaxAreaCode);
+        // [WHEN] Vendor "V" is selected on the open page.
+        PurchaseInvoicePage."Buy-from Vendor No.".SetValue(VendorNo);
+
+        // [THEN] Purchase Invoice gets Tax Area Code "T" from Vendor "V".
+        PurchaseInvoicePage."Tax Area Code".AssertEquals(TaxAreaCode);
 
         // [THEN] Statistics action opens "Purchase Stats." instead of "Purchase Statistics".
         Assert.IsFalse(PurchaseInvoicePage.PurchaseStatistics.Visible(), PurchaseStatisticsActionVisibilityErr);
