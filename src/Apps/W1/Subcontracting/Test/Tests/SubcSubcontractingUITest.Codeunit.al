@@ -4743,8 +4743,28 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     end;
 
     local procedure VendorRoutingStaleState(): Text
+    var
+        ProductionOrder: Record "Production Order";
+        ProductionLine: Record "Prod. Order Line";
+        Suggestion: Record "Requisition Line";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        Shipment: Record "Transfer Shipment Line";
+        Receipt: Record "Transfer Receipt Line";
+        DirectLine: Record "Direct Trans. Line";
+        WIP: Record "Subcontractor WIP Ledger Entry";
+        ItemEntry: Record "Item Ledger Entry";
     begin
-        exit(VendorRoutingBusinessState() + VendorRoutingRowVersions() + VendorRoutingPurchaseState() + VendorRoutingArtifactState());
+        ProductionOrder.Get(VRProdOrder.Status, VRProdOrder."No.");
+        ProductionLine.Get(VRProdOrder.Status, VRReq."Prod. Order No.", VRReq."Prod. Order Line No.");
+        Suggestion.Get(VRReq."Worksheet Template Name", VRReq."Journal Batch Name", VRReq."Line No.");
+        exit(Format(ProductionOrder.SystemRowVersion) + '|' + Format(ProductionLine.SystemRowVersion) +
+            '|' + ProductionLine."Item No." + '|' + ProductionLine."Variant Code" +
+            '|' + Format(Suggestion.SystemRowVersion) + '|' + Suggestion."Vendor No." +
+            '|' + Suggestion."No." + '|' + Suggestion."Variant Code" +
+            VendorRoutingRowVersions() + VendorRoutingPurchaseState() +
+            StrSubstNo(TransferArtifactCountsTok, TransferHeader.Count(), TransferLine.Count(), Shipment.Count(),
+                Receipt.Count(), DirectLine.Count(), WIP.Count(), ItemEntry.Count()));
     end;
 
     local procedure VerifyVendorRoutingStaleRefusal(BeforeState: Text)
