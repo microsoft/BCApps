@@ -137,8 +137,6 @@
 
 # Application metadata and test-disable decisions require approval from the BC app team.
 app.json @microsoft/d365-bc-app-required
-/build/groups.json @microsoft/d365-bc-app-required
-/build/projects.json @microsoft/d365-bc-app-required
 /build/scripts/Miapp/.miappsnap/ @microsoft/d365-bc-app-required
 /src/DisabledTests/ @microsoft/d365-bc-app-required
 
