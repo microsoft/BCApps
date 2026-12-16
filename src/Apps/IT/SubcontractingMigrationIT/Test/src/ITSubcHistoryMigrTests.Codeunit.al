@@ -66,7 +66,9 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         VerifyNoComponentRootUncertainty(Production);
         PostActualOrdinaryOutput(ProductionLine, 1);
         VerifyActualOrdinaryOutput(Production, ProductionLine, Routing, 1, 1);
+        RollbackComponentTransferFixture(Production);
         RestorePremiumSetup();
+        Commit();
     end;
 
     [Test]
@@ -92,7 +94,9 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] Uncertainty survives and the production operation remains blocked.
         VerifyComponentRootUncertainty(Production, ProductionLine, Routing);
+        RollbackComponentTransferFixture(Production);
         RestorePremiumSetup();
+        Commit();
     end;
 
     [Test]
@@ -121,7 +125,9 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] A matching component number alone does not remove uncertainty.
         VerifyComponentRootUncertainty(Production, ProductionLine, Routing);
+        RollbackComponentTransferFixture(Production);
         RestorePremiumSetup();
+        Commit();
     end;
 
     [Test]
@@ -150,7 +156,9 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] The item match cannot hide the variant mismatch.
         VerifyComponentRootUncertainty(Production, ProductionLine, Routing);
+        RollbackComponentTransferFixture(Production);
         RestorePremiumSetup();
+        Commit();
     end;
 
     [Test]
@@ -181,7 +189,9 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] Capture does not choose an arbitrary matching component.
         VerifyComponentRootUncertainty(Production, ProductionLine, Routing);
+        RollbackComponentTransferFixture(Production);
         RestorePremiumSetup();
+        Commit();
     end;
 
     [Test]
@@ -4839,6 +4849,17 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.RecordIsEmpty(OperationState);
     end;
 
+    local procedure RollbackComponentTransferFixture(var Production: Record "Production Order")
+    begin
+        // Standard manufacturing wrappers commit setup; do not let the next case commit this completed assessment.
+        asserterror Error(ComponentFixtureRollbackTok);
+        Assert.ExpectedError(ComponentFixtureRollbackTok);
+        Assert.ExpectedErrorCode('Dialog');
+        Production.GetBySystemId(Production.SystemId);
+        Assert.IsTrue(IsNullGuid(Production."Subc. WIP Provenance Root"), 'Migration and posting must roll back with the component fixture.');
+        Production.Delete(true);
+    end;
+
     local procedure VerifyComponentRootUncertainty(var Production: Record "Production Order"; ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line")
     var
         OperationState: Record "Subc. WIP Operation State";
@@ -7347,6 +7368,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ReceiptFixtureTemplateName: Code[10];
         ReceiptFixtureBatchName: Code[10];
         OrdinaryStatusSystemId: Guid;
+        ComponentFixtureRollbackTok: Label 'Rolling back the component-transfer test fixture.', Locked = true;
 
     internal procedure ConfigureOrdinaryStatusTransaction(SourceSystemId: Guid)
     begin
