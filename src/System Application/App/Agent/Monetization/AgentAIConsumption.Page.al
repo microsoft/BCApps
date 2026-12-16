@@ -81,11 +81,6 @@ page 4302 "Agent AI Consumption"
                     Caption = 'Credit source';
                     ToolTip = 'Specifies the source of the credits that cover the consumption, such as the monthly evaluation quota or billed credits.';
                 }
-                field(EntryCount; Rec."Entry Count")
-                {
-                    Caption = 'Entry count';
-                    ToolTip = 'Specifies the number of metered consumption entries, such as AI calls and tool calls, represented by this summary.';
-                }
                 field("Company Name"; Rec."Company Name")
                 {
                     Visible = false;
@@ -162,30 +157,11 @@ page 4302 "Agent AI Consumption"
                                     ToolTip = 'Specifies the date range for the consumption summaries, attributed to their first consumption.';
                                 }
                             }
-                            group(TotalEntriesTaskGroup)
-                            {
-                                ShowCaption = false;
-                                Visible = FilteredToTask;
-
-                                field(TotalEntriesTask; TotalEntriesCount)
-                                {
-                                    Caption = 'Number of entries';
-                                    Editable = false;
-                                    ToolTip = 'Specifies the number of metered consumption entries represented by the retained summaries within the current filters, not the number of summary rows.';
-                                }
-                            }
                         }
                         group(TotalCopilotCreditsGroup)
                         {
                             ShowCaption = false;
                             Visible = not FilteredToTask;
-
-                            field(TotalEntries; TotalEntriesCount)
-                            {
-                                Caption = 'Number of entries';
-                                Editable = false;
-                                ToolTip = 'Specifies the number of metered consumption entries represented by the retained summaries within the current filters, not the number of summary rows.';
-                            }
 
                             field(TotalCopilotCredits; TotalEntriesCredits)
                             {
@@ -391,8 +367,7 @@ page 4302 "Agent AI Consumption"
             exit;
 
         AgentTaskConsumption.Copy(Rec);
-        AgentTaskConsumption.CalcSums("Copilot Credits", "Entry Count");
-        TotalEntriesCount := AgentTaskConsumption."Entry Count";
+        AgentTaskConsumption.CalcSums("Copilot Credits");
         TotalEntriesCredits := AgentTaskConsumption."Copilot Credits";
 
         AgentTaskConsumption.Copy(Rec);
@@ -546,7 +521,6 @@ page 4302 "Agent AI Consumption"
         StartDate: Date;
         EndDate: Date;
         AgentDisplayName: Text;
-        TotalEntriesCount: Integer;
         TaskNameTxt: Text;
         FilteredToTask: Boolean;
         TotalEntriesCredits: Decimal;
