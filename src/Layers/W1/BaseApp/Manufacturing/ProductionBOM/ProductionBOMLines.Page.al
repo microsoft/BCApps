@@ -97,6 +97,11 @@ page 99000788 "Production BOM Lines"
                 {
                     ApplicationArea = Manufacturing;
                 }
+                field(Quantity; Rec.Quantity)
+                {
+                    ApplicationArea = Manufacturing;
+                    Visible = false;
+                }
                 field("Unit of Measure Code"; Rec."Unit of Measure Code")
                 {
                     ApplicationArea = Manufacturing;
