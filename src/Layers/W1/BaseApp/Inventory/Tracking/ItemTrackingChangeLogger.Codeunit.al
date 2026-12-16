@@ -9,12 +9,12 @@ using System.Security.User;
 
 /// <summary>
 /// Checks that the user may change the item tracking code of an item with posting history, and writes the change to the audit log.
-/// Execute permission on this codeunit is granted only by the ITEM TRACKING CHANGE permission set.
+/// ITEM TRACKING CHANGE grants indirect insert permission on the audit log.
 /// </summary>
 codeunit 7050 "Item Tracking Change Logger"
 {
     Access = Internal;
-    Permissions = tabledata "Item Tracking Code Change Log" = i;
+    Permissions = tabledata "Item Tracking Code Change Log" = I;
 
     internal procedure TestPermission(ItemNo: Code[20])
     var

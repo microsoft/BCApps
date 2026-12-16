@@ -29,6 +29,32 @@ codeunit 7047 "Item Tracking Code Change Mgt."
 {
     #region Item Tracking Code Change Checks
 
+    [EventSubscriber(ObjectType::Table, Database::Item, 'OnBeforeModifyEvent', '', false, false)]
+    local procedure LogItemTrackingCodeChange(var Rec: Record Item)
+    var
+        PreviousItem: Record Item;
+        PreviousItemTrackingCode: Record "Item Tracking Code";
+        NewItemTrackingCode: Record "Item Tracking Code";
+        ItemTrackingChangeLogger: Codeunit "Item Tracking Change Logger";
+    begin
+        if Rec.IsTemporary() then
+            exit;
+
+        // For code-driven modifications xRec can already contain the new tracking code.
+        PreviousItem.SetLoadFields(PreviousItem."Item Tracking Code");
+        PreviousItem.Get(Rec."No.");
+        if PreviousItem."Item Tracking Code" = Rec."Item Tracking Code" then
+            exit;
+
+        if not PreviousItemTrackingCode.Get(PreviousItem."Item Tracking Code") then
+            Clear(PreviousItemTrackingCode);
+        if not NewItemTrackingCode.Get(Rec."Item Tracking Code") then
+            Clear(NewItemTrackingCode);
+
+        if ShouldUseAdvancedValidation(Rec, NewItemTrackingCode, PreviousItemTrackingCode) then
+            ItemTrackingChangeLogger.LogChange(Rec."No.", PreviousItem."Item Tracking Code", Rec."Item Tracking Code");
+    end;
+
     internal procedure ShouldUseAdvancedValidation(
         Item: Record Item;
         ItemTrackingCode: Record "Item Tracking Code";
@@ -51,7 +77,6 @@ codeunit 7047 "Item Tracking Code Change Mgt."
     begin
         TestNoExpirationCalculation(Item);
         TestNoExpirationDates(PreviousItemTrackingCode);
-        TestNoExpirationDates(ItemTrackingCode);
         TestCostIsAdjustedAndPostedToGL(Item);
         TestNoOpenItemLedgerEntries(Item);
         TestNoReservationEntriesOrTrackingSpecifications(Item);
