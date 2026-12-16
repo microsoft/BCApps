@@ -490,6 +490,9 @@ report 406 "Purchase - Invoice"
                         column(No_PurchInvLineCaption; FieldCaption("No."))
                         {
                         }
+                        column(PurchaseLineNoCaption; PurchaseLineNoCaptionLbl)
+                        {
+                        }
                         column(Qty_PurchInvLineCaption; FieldCaption(Quantity))
                         {
                         }
@@ -1040,6 +1043,7 @@ report 406 "Purchase - Invoice"
         VATAmtSpecificationCaptionLbl: Label 'VAT Amount Specification';
         InvDiscBaseAmtCaptionLbl: Label 'Inv. Disc. Base Amount';
         LineAmtCaptionLbl: Label 'Line Amount';
+        PurchaseLineNoCaptionLbl: Label 'Item No.';
         VATIdentifierCaptionLbl: Label 'VAT Identifier';
         TotalCaptionLbl: Label 'Total';
         ShipToAddressCaptionLbl: Label 'Ship-to Address';
