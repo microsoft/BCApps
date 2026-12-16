@@ -159,8 +159,9 @@ codeunit 4586 "SOA Dispatcher"
         if not Codeunit.Run(Codeunit::"SOA Unattended Check", Setup) then begin
             TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
             FeatureTelemetry.LogError('0000V9B', SOASetupCU.GetFeatureName(), 'Deactivate unattended agent', TelemetryUnattendedCheckFailedLbl, GetLastErrorCallStack(), TelemetryDimensions);
+            // The failed check may have changed the record in memory before its changes were rolled back.
+            if Setup.Get(Setup.ID) then;
         end;
-        if Setup.Get(Setup.ID) then;
     end;
 
     local procedure UpdateLastSync(var Setup: Record "SOA Setup"; DT: DateTime)
