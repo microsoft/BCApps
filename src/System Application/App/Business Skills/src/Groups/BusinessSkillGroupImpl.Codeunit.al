@@ -52,6 +52,8 @@ codeunit 4171 "Business Skill Group Impl."
             exit;
         ChangeType := ChangeType::Update;
         if SkillGroup.Code <> NewGroupCode then begin
+            if IsGeneralGroup(SkillGroup) then
+                Error(RenameGeneralErr);
             VerifyCode(NewGroupCode);
             VerifyUniqueCode(NewGroupCode, SkillGroup."Owning App ID", SkillGroup.ID);
             ChangeType := ChangeType::Rename;
@@ -76,6 +78,7 @@ codeunit 4171 "Business Skill Group Impl."
         GroupAdmin: Record "Business Skill Group Admin";
     begin
         GetGroup(GroupId, SkillGroup);
+        VerifyNotGeneralDelete(SkillGroup);
         VerifyCanChangeGroup(SkillGroup, CallerAppId);
         BusinessSkillGroup.OnBeforeChangeSkillGroup(SkillGroup, 0, "Bus. Skill Group Change Type"::Delete, CallerAppId);
         Member.SetRange("Group ID", SkillGroup.ID);
@@ -93,6 +96,109 @@ codeunit 4171 "Business Skill Group Impl."
         if GroupId = 0 then
             exit(false);
         exit(SkillGroup.Get(GroupId));
+    end;
+
+    /// <summary>
+    /// Returns the ID of the General group, which holds the skills that belong to no other group. The group is created with its
+    /// default code, name and description when it does not exist.
+    /// </summary>
+    procedure GetGeneralGroupId(): Integer
+    var
+        SkillGroup: Record "Business Skill Group";
+    begin
+        if FindGeneralGroup(SkillGroup) then
+            exit(SkillGroup.ID);
+        SkillGroup.Init();
+        SkillGroup.Code := GeneralGroupCodeTok;
+        SkillGroup.Name := GeneralGroupNameLbl;
+        SkillGroup.Description := GeneralGroupDescriptionLbl;
+        // The table triggers reject the reserved code, so the General group is inserted without them.
+        SkillGroup.Insert(false);
+        MoveGeneralAdmins(SkillGroup.ID);
+        exit(SkillGroup.ID);
+    end;
+
+    /// <summary>
+    /// Moves the administrators that were stored for General under the ID 0, before General was stored as a group.
+    /// </summary>
+    local procedure MoveGeneralAdmins(GeneralGroupId: Integer)
+    var
+        GroupAdmin: Record "Business Skill Group Admin";
+        NewGroupAdmin: Record "Business Skill Group Admin";
+    begin
+        GroupAdmin.SetRange("Group ID", 0);
+        if GroupAdmin.FindSet() then
+            repeat
+                NewGroupAdmin := GroupAdmin;
+                NewGroupAdmin."Group ID" := GeneralGroupId;
+                if NewGroupAdmin.Insert() then;
+            until GroupAdmin.Next() = 0;
+        GroupAdmin.DeleteAll();
+    end;
+
+    /// <summary>
+    /// Finds the General group without creating it.
+    /// </summary>
+    procedure FindGeneralGroup(var SkillGroup: Record "Business Skill Group"): Boolean
+    var
+        NoOwnerAppId: Guid;
+    begin
+        SkillGroup.Reset();
+        SkillGroup.SetCurrentKey("Code", "Owning App ID");
+        SkillGroup.SetRange("Code", GeneralGroupCodeTok);
+        SkillGroup.SetRange("Owning App ID", NoOwnerAppId);
+        if not SkillGroup.FindFirst() then
+            exit(false);
+        SkillGroup.Reset();
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Returns whether the ID is the ID of the General group. Does not create the group.
+    /// </summary>
+    procedure IsGeneral(GroupId: Integer): Boolean
+    var
+        SkillGroup: Record "Business Skill Group";
+    begin
+        if GroupId = 0 then
+            exit(false);
+        if not SkillGroup.Get(GroupId) then
+            exit(false);
+        exit(IsGeneralGroup(SkillGroup));
+    end;
+
+
+    /// <summary>
+    /// Returns whether the group is the General group: the group with the reserved code and no owning app.
+    /// </summary>
+    procedure IsGeneralGroup(SkillGroup: Record "Business Skill Group"): Boolean
+    begin
+        exit((SkillGroup.Code = GeneralGroupCodeTok) and IsNullGuid(SkillGroup."Owning App ID"));
+    end;
+
+    procedure VerifyNotGeneralDelete(SkillGroup: Record "Business Skill Group")
+    begin
+        if IsGeneralGroup(SkillGroup) then
+            Error(DeleteGeneralErr);
+    end;
+
+    /// <summary>
+    /// Fails when a stored group is changed to the reserved code, or the General group to another code.
+    /// </summary>
+    procedure VerifyCodeChange(SkillGroup: Record "Business Skill Group")
+    var
+        StoredGroup: Record "Business Skill Group";
+    begin
+        if not StoredGroup.Get(SkillGroup.ID) then begin
+            VerifyNotReserved(SkillGroup.Code);
+            exit;
+        end;
+        if IsGeneralGroup(StoredGroup) then begin
+            if StoredGroup.Code <> SkillGroup.Code then
+                Error(RenameGeneralErr);
+            exit;
+        end;
+        VerifyNotReserved(SkillGroup.Code);
     end;
 
     /// <summary>
@@ -149,6 +255,8 @@ codeunit 4171 "Business Skill Group Impl."
         Member: Record "Business Skill Group Member";
     begin
         GetGroup(GroupId, SkillGroup);
+        if IsGeneralGroup(SkillGroup) then
+            Error(AddToGeneralErr);
         Skill.Get(SkillId);
         if Member.Get(SkillGroup.ID, SkillId) then
             exit;
@@ -178,10 +286,15 @@ codeunit 4171 "Business Skill Group Impl."
         BusinessSkillGroup.OnAfterChangeSkillGroup(SkillGroup, SkillId, "Bus. Skill Group Change Type"::"Remove Skill", CallerAppId);
     end;
 
+    /// <summary>
+    /// Returns whether a skill is in a group. A skill is in the General group when it belongs to no other group.
+    /// </summary>
     procedure HasSkill(GroupId: Integer; SkillId: BigInteger): Boolean
     var
         Member: Record "Business Skill Group Member";
     begin
+        if IsGeneral(GroupId) then
+            exit(IsInGeneral(SkillId));
         exit(Member.Get(GroupId, SkillId));
     end;
 
@@ -222,11 +335,24 @@ codeunit 4171 "Business Skill Group Impl."
             until SkillGroup.Next() = 0;
     end;
 
+    /// <summary>
+    /// Gets the IDs of the skills in a group. For the General group these are the skills that belong to no other group.
+    /// </summary>
     procedure GetSkills(GroupId: Integer; var SkillIds: List of [BigInteger])
     var
+        Skill: Record "Business Skill";
         Member: Record "Business Skill Group Member";
     begin
         Clear(SkillIds);
+        if IsGeneral(GroupId) then begin
+            Skill.SetLoadFields(ID);
+            if Skill.FindSet() then
+                repeat
+                    if IsInGeneral(Skill.ID) then
+                        SkillIds.Add(Skill.ID);
+                until Skill.Next() = 0;
+            exit;
+        end;
         Member.SetRange("Group ID", GroupId);
         if Member.FindSet() then
             repeat
@@ -247,7 +373,7 @@ codeunit 4171 "Business Skill Group Impl."
     begin
         GetGroups(SkillId, GroupIds);
         if GroupIds.Count() = 0 then
-            exit(GeneralGroupNameLbl);
+            exit(GetGroupCaption(GetGeneralGroupId()));
         LineBreak[1] := 13;
         LineBreak[2] := 10;
         foreach GroupId in GroupIds do
@@ -269,21 +395,19 @@ codeunit 4171 "Business Skill Group Impl."
     end;
 
     /// <summary>
-    /// Returns the caption of a group, or General for the ID 0.
+    /// Returns the caption of a group, or an empty text when the group does not exist.
     /// </summary>
     procedure GetGroupCaption(GroupId: Integer): Text
     var
         SkillGroup: Record "Business Skill Group";
     begin
-        if GroupId = 0 then
-            exit(GeneralGroupNameLbl);
         if SkillGroup.Get(GroupId) then
             exit(GetGroupCaption(SkillGroup));
         exit('');
     end;
 
     /// <summary>
-    /// Returns whether the skill belongs to no group and is therefore shown in General.
+    /// Returns whether the skill belongs to no other group and is therefore in General.
     /// </summary>
     procedure IsInGeneral(SkillId: BigInteger): Boolean
     var
@@ -366,7 +490,7 @@ codeunit 4171 "Business Skill Group Impl."
 
     /// <summary>
     /// Returns whether the administrators of a group allow the current user to manage it: true when the group has no administrators
-    /// or the current user is one of them. The ID 0 is the General group.
+    /// or the current user is one of them.
     /// </summary>
     procedure IsAllowedByAdmins(GroupId: Integer): Boolean
     var
@@ -510,18 +634,13 @@ codeunit 4171 "Business Skill Group Impl."
     end;
 
     /// <summary>
-    /// Returns whether the code is reserved for the General group, which contains the skills without a group and is not stored.
+    /// Returns whether the code is reserved for the General group, which contains the skills that belong to no other group.
     /// </summary>
     procedure IsReservedCode(GroupCode: Code[20]): Boolean
     begin
         exit(GroupCode = GeneralGroupCodeTok);
     end;
 
-    /// <summary>Returns the reserved code of the General group.</summary>
-    procedure GetGeneralGroupCode(): Code[20]
-    begin
-        exit(GeneralGroupCodeTok);
-    end;
 
     procedure VerifyNotReserved(GroupCode: Code[20])
     begin
@@ -600,7 +719,11 @@ codeunit 4171 "Business Skill Group Impl."
         GroupCodeRequiredErr: Label 'Specify a code for the skill group.';
         GeneralGroupCodeTok: Label 'GENERAL', Locked = true;
         GeneralGroupNameLbl: Label 'General';
-        ReservedGroupCodeErr: Label 'The code %1 is reserved for the General group, which contains the skills that belong to no group. Use another code.', Comment = '%1 = group code';
+        GeneralGroupDescriptionLbl: Label 'The skills that belong to no other group.';
+        DeleteGeneralErr: Label 'The General group holds the skills that belong to no other group and cannot be deleted.';
+        RenameGeneralErr: Label 'The code of the General group cannot be changed.';
+        AddToGeneralErr: Label 'Skills cannot be added to the General group. A skill is in the General group when it belongs to no other group.';
+        ReservedGroupCodeErr: Label 'The code %1 is reserved for the General group, which contains the skills that belong to no other group. Use another code.', Comment = '%1 = group code';
         InvalidGroupCodeErr: Label 'The code %1 is not valid. Use only letters, digits, hyphens and underscores.', Comment = '%1 = group code';
         GroupExistsErr: Label 'The skill group %1 already exists.', Comment = '%1 = group code';
         GroupNotFoundErr: Label 'The skill group %1 does not exist.', Comment = '%1 = group code';

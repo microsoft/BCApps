@@ -550,6 +550,7 @@ codeunit 130052 "Business Skill UI Test"
     [Test]
     procedure GroupListOpensGeneralAndSkillListHasSkillActions()
     var
+        GroupImpl: Codeunit "Business Skill Group Impl.";
         GroupList: TestPage "Business Skill Group List";
         AllSkills: TestPage "Business Skills";
         GroupCard: TestPage "Business Skill Group Card";
@@ -563,8 +564,8 @@ codeunit 130052 "Business Skill UI Test"
         // [WHEN] The group list is opened.
         GroupList.OpenView();
 
-        // [THEN] General is always listed with its skills, and the group actions are shown.
-        Assert.IsTrue(GroupList.GoToKey(0), 'General must be listed even though it is not stored.');
+        // [THEN] General is created and listed with its skills, and the group actions are shown.
+        Assert.IsTrue(GroupList.GoToKey(GroupImpl.GetGeneralGroupId()), 'General must be listed.');
         GroupList.Name.AssertEquals('General');
         GroupList.NoOfSkills.AssertEquals(1);
         Assert.IsTrue(GroupList.ViewAllSkills.Visible(), 'View All Skills must be visible on the group list.');
@@ -572,7 +573,8 @@ codeunit 130052 "Business Skill UI Test"
         GroupCard.Trap();
         GroupList.GeneralGroup.Invoke();
         GroupCard.Name.AssertEquals('General');
-        Assert.IsFalse(GroupCard.Name.Editable(), 'General is virtual and cannot be renamed.');
+        Assert.IsTrue(GroupCard.Name.Editable(), 'The name of General can be changed.');
+        Assert.IsFalse(GroupCard."Code".Editable(), 'The code of General cannot be changed.');
         Assert.IsFalse(GroupCard.Skills.AddExistingSkill.Visible(), 'General cannot have explicit members.');
         Assert.IsFalse(GroupCard.Skills.RemoveFromGroup.Visible(), 'General has no explicit membership to remove.');
         GroupCard.Close();
@@ -1207,7 +1209,7 @@ codeunit 130052 "Business Skill UI Test"
         GroupCard.Close();
         GroupCard.Trap();
         Groups.GeneralGroup.Invoke();
-        Assert.IsTrue(GroupCard.Skills.GoToKey(ExistingSkillToPick), 'Removing the last membership puts the skill in virtual General.');
+        Assert.IsTrue(GroupCard.Skills.GoToKey(ExistingSkillToPick), 'Removing the last membership puts the skill in General.');
         GroupCard.Close();
         Groups.Close();
     end;

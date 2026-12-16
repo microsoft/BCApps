@@ -272,14 +272,16 @@ page 4167 "Business Skill List Part"
         UpdateActionState();
     end;
 
-    /// <summary>Limits the part to the given group. The ID 0 means virtual General.</summary>
+    /// <summary>Limits the part to the given group. The General group shows the skills that belong to no other group.</summary>
     procedure SetGroup(NewGroupId: Integer)
+    var
+        GroupImpl: Codeunit "Business Skill Group Impl.";
     begin
         if HasGroupContext and (GroupId = NewGroupId) then
             exit;
         HasGroupContext := true;
         GroupId := NewGroupId;
-        NamedGroup := GroupId <> 0;
+        NamedGroup := (GroupId <> 0) and not GroupImpl.IsGeneral(GroupId);
         LoadSkills();
         UpdateActionState();
         CurrPage.Update(false);

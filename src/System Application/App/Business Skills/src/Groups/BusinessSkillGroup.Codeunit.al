@@ -6,8 +6,9 @@
 namespace System.AI.BusinessSkills;
 
 /// <summary>
-/// Creates business skill groups and assigns skills to them. A skill can belong to several groups; skills that belong to no group
-/// are shown in the General group, which is not stored. The code GENERAL is reserved for it and cannot be used for a group.
+/// Creates business skill groups and assigns skills to them. A skill can belong to several groups; skills that belong to no other
+/// group are in the General group. The General group has the reserved code GENERAL, is created when it is missing and cannot be
+/// deleted, renamed or given skills explicitly. Use GetGeneralGroupId to get its ID.
 /// </summary>
 /// <remarks>
 /// A group is identified by its ID, which never changes. The code of a group is unique per owning app: the groups of an app are
@@ -116,7 +117,7 @@ codeunit 4170 "Business Skill Group"
 
     /// <summary>
     /// Returns whether a skill group with the code exists for the calling app: a group owned by the calling app, a group without an
-    /// owning app, or the only group with the code.
+    /// owning app, or the only group with the code. GENERAL always exists.
     /// </summary>
     /// <param name="GroupCode">The code of the group.</param>
     /// <returns>True if the group exists.</returns>
@@ -124,13 +125,16 @@ codeunit 4170 "Business Skill Group"
     var
         CallerModule: ModuleInfo;
     begin
+        if BusinessSkillGroupImpl.IsReservedCode(GroupCode) then
+            exit(true);
         NavApp.GetCallerModuleInfo(CallerModule);
         exit(BusinessSkillGroupImpl.ResolveGroupId(GroupCode, CallerModule.Id) <> 0);
     end;
 
     /// <summary>
     /// Returns the ID of the skill group with the code as seen by the calling app: the group owned by the calling app, then the group
-    /// without an owning app, and finally the only group with the code if there is exactly one.
+    /// without an owning app, and finally the only group with the code if there is exactly one. GENERAL returns the General group,
+    /// which is created when it is missing.
     /// </summary>
     /// <param name="GroupCode">The code of the group.</param>
     /// <returns>The ID of the group, or 0 if no group matches.</returns>
@@ -138,8 +142,19 @@ codeunit 4170 "Business Skill Group"
     var
         CallerModule: ModuleInfo;
     begin
+        if BusinessSkillGroupImpl.IsReservedCode(GroupCode) then
+            exit(BusinessSkillGroupImpl.GetGeneralGroupId());
         NavApp.GetCallerModuleInfo(CallerModule);
         exit(BusinessSkillGroupImpl.ResolveGroupId(GroupCode, CallerModule.Id));
+    end;
+
+    /// <summary>
+    /// Returns the ID of the General group, which holds the skills that belong to no other group. Creates the group when it is missing.
+    /// </summary>
+    /// <returns>The ID of the General group.</returns>
+    procedure GetGeneralGroupId(): Integer
+    begin
+        exit(BusinessSkillGroupImpl.GetGeneralGroupId());
     end;
 
     /// <summary>
@@ -212,7 +227,8 @@ codeunit 4170 "Business Skill Group"
     end;
 
     /// <summary>
-    /// Gets the skills in a skill group. The list is empty if the group does not exist.
+    /// Gets the skills in a skill group. For GENERAL these are the skills that belong to no other group. The list is empty if the group
+    /// does not exist.
     /// </summary>
     /// <param name="GroupCode">The code of the group.</param>
     /// <param name="SkillIds">The IDs of the skills.</param>

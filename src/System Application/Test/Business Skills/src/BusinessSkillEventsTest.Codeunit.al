@@ -602,7 +602,7 @@ codeunit 130053 "Business Skill Events Test"
         Assert.IsFalse(SkillAccess.CanEditSkill(SkillId), 'A skill can be edited only by users who can manage all its groups.');
         Assert.IsFalse(SkillAccess.CanChangeSkillState(SkillId, true, GroupId), 'The status cannot be changed from a group the user cannot manage.');
         Assert.IsFalse(SkillAccess.CanChangeSkillState(SkillId, false, 0), 'The status cannot be changed when an administered group does not allow it.');
-        Assert.IsTrue(SkillAccess.CanManageGroup(0), 'The administrators of a group must not restrict General.');
+        Assert.IsTrue(SkillAccess.CanManageGroup(GroupImpl.GetGeneralGroupId()), 'The administrators of a group must not restrict General.');
         asserterror GroupImpl.UpdateGroup(GroupId, 'ADM', 'Renamed', '', GroupImpl.GetModuleId());
         Assert.ExpectedError('You are not an administrator of the skill group ADM');
 
@@ -659,8 +659,8 @@ codeunit 130053 "Business Skill Events Test"
         GroupCodes: List of [Code[20]];
         SkillId: BigInteger;
     begin
-        // [SCENARIO] GENERAL is reserved for the virtual General group: it cannot be created or assigned, and importing into it
-        // imports the skill without a group.
+        // [SCENARIO] GENERAL is reserved for the General group: it cannot be created or assigned, and importing into it imports the
+        // skill without a group.
         Initialize();
         SkillId := LibraryBusinessSkill.CreateSkill('Grouped', SecretStrSubstNo('Body'));
         asserterror SkillGroup.Create('GENERAL', 'General', '');
@@ -680,7 +680,52 @@ codeunit 130053 "Business Skill Events Test"
         Assert.AreEqual(TempImportBuffer.Result::Imported, TempImportBuffer.Result, 'Unexpected message: ' + TempImportBuffer."Result Message");
         SkillGroup.GetGroups(TempImportBuffer."Imported Skill ID", GroupCodes);
         Assert.AreEqual(0, GroupCodes.Count(), 'A skill imported into General must have no group.');
-        Assert.IsFalse(SkillGroup.Exists('GENERAL'), 'The reserved group must not be stored.');
+    end;
+
+    [Test]
+    procedure GeneralGroupIsStoredAndProtected()
+    var
+        SkillGroupRec: Record "Business Skill Group";
+        SkillGroup: Codeunit "Business Skill Group";
+        GroupImpl: Codeunit "Business Skill Group Impl.";
+        SkillIds: List of [BigInteger];
+        GeneralId: Integer;
+        SkillId: BigInteger;
+    begin
+        // [SCENARIO] General is a stored group that is created when missing. Its name can change, but its code cannot, it cannot be
+        // deleted and skills cannot be added to it explicitly.
+        Initialize();
+        SkillId := LibraryBusinessSkill.CreateSkill('Ungrouped', SecretStrSubstNo('Body'));
+        SkillGroupRec.SetRange(Code, 'GENERAL');
+        Assert.IsTrue(SkillGroupRec.IsEmpty(), 'The test needs General to be missing.');
+
+        // [WHEN] The ID of General is requested.
+        GeneralId := SkillGroup.GetGeneralGroupId();
+
+        // [THEN] General is created once with its default name and holds the skills without a group.
+        SkillGroupRec.Get(GeneralId);
+        Assert.AreEqual('General', SkillGroupRec.Name, 'General must have its default name.');
+        Assert.AreNotEqual('', SkillGroupRec.Description, 'General must have its default description.');
+        Assert.AreEqual(GeneralId, SkillGroup.GetGeneralGroupId(), 'General must be created only once.');
+        Assert.AreEqual(GeneralId, SkillGroup.GetId('GENERAL'), 'GENERAL must resolve to the General group.');
+        Assert.IsTrue(SkillGroup.Exists('GENERAL'), 'GENERAL must exist.');
+        SkillGroup.GetSkills('GENERAL', SkillIds);
+        Assert.IsTrue(SkillIds.Contains(SkillId), 'A skill without a group must be in General.');
+
+        // [THEN] The name can change, but the code cannot, General cannot be deleted and skills cannot be added to it.
+        GroupImpl.UpdateGroup(GeneralId, 'GENERAL', 'Everyone', 'Shared skills', GroupImpl.GetModuleId());
+        SkillGroupRec.Get(GeneralId);
+        Assert.AreEqual('Everyone', SkillGroupRec.Name, 'The name of General must be changeable.');
+        Commit();
+        asserterror GroupImpl.UpdateGroup(GeneralId, 'SHARED', 'Everyone', '', GroupImpl.GetModuleId());
+        Assert.ExpectedError('The code of the General group cannot be changed.');
+        asserterror GroupImpl.DeleteGroup(GeneralId, GroupImpl.GetModuleId());
+        Assert.ExpectedError('cannot be deleted');
+        SkillGroupRec.Get(GeneralId);
+        asserterror SkillGroupRec.Delete(true);
+        Assert.ExpectedError('cannot be deleted');
+        asserterror GroupImpl.AddSkill(GeneralId, SkillId, GroupImpl.GetModuleId());
+        Assert.ExpectedError('Skills cannot be added to the General group');
     end;
 
     [Test]

@@ -9,7 +9,7 @@ using System.Agents;
 
 /// <summary>
 /// Provides access-policy extension points for skill authoring and discovery. Subscribers can restrict the default permissions.
-/// A group is identified by its ID; the ID 0 identifies the virtual General group, which contains the skills that belong to no group.
+/// A group is identified by its ID. The General group contains the skills that belong to no other group.
 /// </summary>
 /// <remarks>
 /// Managing a group needs the permission to manage business skills. When the group has administrators, the current user must also
@@ -22,7 +22,7 @@ codeunit 4172 "Business Skill Access"
     InherentPermissions = X;
 
     /// <summary>Returns whether a group can be shown to the current user.</summary>
-    /// <param name="GroupId">The ID of the group, or 0 for General.</param>
+    /// <param name="GroupId">The ID of the group.</param>
     /// <returns>True if the group can be shown.</returns>
     procedure CanReadGroup(GroupId: Integer): Boolean
     var
@@ -50,7 +50,7 @@ codeunit 4172 "Business Skill Access"
     /// skills and, when the group has administrators, the current user must be one of them. Native app ownership rules still apply to
     /// the definition of the group.
     /// </summary>
-    /// <param name="GroupId">The ID of the group, or 0 for General.</param>
+    /// <param name="GroupId">The ID of the group.</param>
     /// <returns>True if the user can manage the group.</returns>
     procedure CanManageGroup(GroupId: Integer): Boolean
     var
@@ -90,7 +90,7 @@ codeunit 4172 "Business Skill Access"
     /// </summary>
     /// <param name="SkillId">The ID of the skill.</param>
     /// <param name="HasGroupContext">Whether the change is made from a group.</param>
-    /// <param name="GroupId">The ID of the group, or 0 for General. Ignored without a group context.</param>
+    /// <param name="GroupId">The ID of the group. Ignored without a group context.</param>
     /// <returns>True if the status of the skill can be changed.</returns>
     procedure CanChangeSkillState(SkillId: BigInteger; HasGroupContext: Boolean; GroupId: Integer): Boolean
     var
@@ -99,12 +99,8 @@ codeunit 4172 "Business Skill Access"
         Allowed: Boolean;
     begin
         if HasGroupContext then
-            if GroupId = 0 then begin
-                if not GroupImpl.IsInGeneral(SkillId) then
-                    exit(false);
-            end else
-                if not GroupImpl.HasSkill(GroupId, SkillId) then
-                    exit(false);
+            if not GroupImpl.HasSkill(GroupId, SkillId) then
+                exit(false);
         Allowed := true;
         OnCanChangeSkillState(SkillId, HasGroupContext, GroupId, Allowed);
         if not (Allowed and AgentUtilities.CanCurrentUserManageBusinessSkills()) then
@@ -134,7 +130,7 @@ codeunit 4172 "Business Skill Access"
     begin
         GroupImpl.GetGroups(SkillId, GroupIds);
         if GroupIds.Count() = 0 then
-            exit(CanManageGroup(0));
+            exit(CanManageGroup(GroupImpl.GetGeneralGroupId()));
         foreach GroupId in GroupIds do
             if not CanManageGroup(GroupId) then
                 exit(false);
@@ -149,7 +145,7 @@ codeunit 4172 "Business Skill Access"
     begin
         GroupImpl.GetGroups(SkillId, GroupIds);
         if GroupIds.Count() = 0 then
-            exit(GroupImpl.IsAllowedByAdmins(0));
+            exit(GroupImpl.IsAllowedByAdmins(GroupImpl.GetGeneralGroupId()));
         foreach GroupId in GroupIds do
             if not GroupImpl.IsAllowedByAdmins(GroupId) then
                 exit(false);
@@ -157,7 +153,7 @@ codeunit 4172 "Business Skill Access"
     end;
 
     /// <summary>Restricts group visibility.</summary>
-    /// <param name="GroupId">The ID of the group, or 0 for General.</param>
+    /// <param name="GroupId">The ID of the group.</param>
     /// <param name="Allowed">Set to false to hide the group.</param>
     [IntegrationEvent(false, false)]
     local procedure OnCanReadGroup(GroupId: Integer; var Allowed: Boolean)
@@ -173,7 +169,7 @@ codeunit 4172 "Business Skill Access"
     end;
 
     /// <summary>Restricts management of the given group. The administrators of the group are checked in addition.</summary>
-    /// <param name="GroupId">The ID of the group, or 0 for General.</param>
+    /// <param name="GroupId">The ID of the group.</param>
     /// <param name="Allowed">Set to false to deny the management of the group.</param>
     [IntegrationEvent(false, false)]
     local procedure OnCanManageGroup(GroupId: Integer; var Allowed: Boolean)
@@ -191,7 +187,7 @@ codeunit 4172 "Business Skill Access"
     /// <summary>Restricts global activation from a group or the all-skills view.</summary>
     /// <param name="SkillId">The ID of the skill.</param>
     /// <param name="HasGroupContext">Whether the change is made from a group.</param>
-    /// <param name="GroupId">The ID of the group, or 0 for General. Ignored without a group context.</param>
+    /// <param name="GroupId">The ID of the group. Ignored without a group context.</param>
     /// <param name="Allowed">Set to false to deny the status change.</param>
     [IntegrationEvent(false, false)]
     local procedure OnCanChangeSkillState(SkillId: BigInteger; HasGroupContext: Boolean; GroupId: Integer; var Allowed: Boolean)

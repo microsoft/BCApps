@@ -293,6 +293,7 @@ page 4161 "Business Skill Card"
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
         Builder: Codeunit "Business Skill Builder";
+        GroupImpl: Codeunit "Business Skill Group Impl.";
     begin
         Builder.Initialize('', Rec.Title, BusinessSkillImpl.GetContentFromBuffer(Rec))
             .SetManual(true)
@@ -301,7 +302,7 @@ page 4161 "Business Skill Card"
             .SetActive(Rec.Status = Rec.Status::Active);
         if Rec.Version <> '' then
             Builder.SetContentVersion(Rec.Version);
-        if NewSkillGroupSet and (GroupId <> 0) then
+        if NewSkillGroupSet and (GroupId <> 0) and not GroupImpl.IsGeneral(GroupId) then
             Builder.AddToGroupId(GroupId);
         Rec.Get(Builder.Create());
         Rec.SetRange(ID);

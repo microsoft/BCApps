@@ -6,7 +6,8 @@
 namespace System.AI.BusinessSkills;
 
 /// <summary>
-/// A named group of business skills. Skills that belong to no group are shown in the General group, which is not stored.
+/// A named group of business skills. The General group, with the reserved code GENERAL and no owning app, is created when it is
+/// missing and cannot be deleted. Skills that belong to no other group are in the General group; it has no member records.
 /// </summary>
 /// <remarks>
 /// A group is identified by its ID, which never changes. The code is unique per owning app: groups created from the Business
@@ -100,6 +101,13 @@ table 4162 "Business Skill Group"
     var
         BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
     begin
-        BusinessSkillGroupImpl.VerifyNotReserved(Rec.Code);
+        BusinessSkillGroupImpl.VerifyCodeChange(Rec);
+    end;
+
+    trigger OnDelete()
+    var
+        BusinessSkillGroupImpl: Codeunit "Business Skill Group Impl.";
+    begin
+        BusinessSkillGroupImpl.VerifyNotGeneralDelete(Rec);
     end;
 }

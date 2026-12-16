@@ -8,7 +8,7 @@ namespace System.AI.BusinessSkills;
 /// <summary>
 /// Creates and edits a business skill group. The page writes through "Business Skill Group Impl." so that ownership is checked
 /// and the group events are raised. A new group is created as soon as its code is entered, so that its skills, administrators and
-/// actions are available right away.
+/// actions are available right away. The General group can be renamed and described, but its code is fixed and it cannot be deleted.
 /// </summary>
 page 4164 "Business Skill Group Card"
 {
@@ -33,7 +33,7 @@ page 4164 "Business Skill Group Card"
 
                 field("Code"; Rec.Code)
                 {
-                    Editable = CanEdit;
+                    Editable = CanEdit and not IsGeneral;
                     ShowMandatory = true;
                     ToolTip = 'Specifies the code of the skill group. Use letters, digits, hyphens and underscores. The group folder of an export is the code in lower case.';
 
@@ -55,7 +55,7 @@ page 4164 "Business Skill Group Card"
                 {
                     Editable = false;
                     Importance = Additional;
-                    Visible = HasGroup and not IsGeneral;
+                    Visible = HasGroup;
                 }
             }
             part(Skills; "Business Skill List Part")
@@ -129,7 +129,7 @@ page 4164 "Business Skill Group Card"
                 Caption = 'Upload Logo';
                 ToolTip = 'Upload an image file as the logo of the group. The logo is shown on the tile of the group.';
                 Image = Import;
-                Visible = HasGroup and not IsGeneral;
+                Visible = HasGroup;
                 Enabled = CanChangeLogo;
 
                 trigger OnAction()
@@ -145,7 +145,7 @@ page 4164 "Business Skill Group Card"
                 Caption = 'Remove Logo';
                 ToolTip = 'Remove the logo of the group.';
                 Image = Delete;
-                Visible = HasGroup and not IsGeneral;
+                Visible = HasGroup;
                 Enabled = CanChangeLogo;
 
                 trigger OnAction()
@@ -196,7 +196,7 @@ page 4164 "Business Skill Group Card"
 
     trigger OnModifyRecord(): Boolean
     begin
-        if not HasGroup or IsGeneral then
+        if not HasGroup then
             exit(false);
         BusinessSkillGroupImpl.UpdateGroup(GroupId, Rec.Code, Rec.Name, Rec.Description, BusinessSkillGroupImpl.GetModuleId());
         exit(true);
@@ -204,36 +204,31 @@ page 4164 "Business Skill Group Card"
 
     trigger OnDeleteRecord(): Boolean
     begin
-        if IsGeneral then
-            Error(DeleteGeneralErr);
         if GroupId <> 0 then
             BusinessSkillGroupImpl.DeleteGroup(GroupId, BusinessSkillGroupImpl.GetModuleId());
         exit(true);
     end;
 
-    /// <summary>Opens a persisted group, or the virtual General group when the ID is 0.</summary>
+    /// <summary>Opens a group. The ID 0 opens the General group, which is created when it is missing.</summary>
     /// <param name="NewGroupId">The ID of the group, or 0 for General.</param>
     procedure SetGroup(NewGroupId: Integer)
     var
         SkillGroup: Record "Business Skill Group";
     begin
+        if NewGroupId = 0 then
+            NewGroupId := BusinessSkillGroupImpl.GetGeneralGroupId();
         SkillAccess.VerifyReadGroup(NewGroupId);
         Rec.Reset();
         Rec.DeleteAll();
-        IsGeneral := NewGroupId = 0;
-        if IsGeneral then begin
-            Rec.Init();
-            Rec.Name := GeneralLbl;
-        end else begin
-            SkillGroup.Get(NewGroupId);
-            Rec := SkillGroup;
-        end;
+        SkillGroup.Get(NewGroupId);
+        Rec := SkillGroup;
         Rec.Insert();
         GroupId := NewGroupId;
+        IsGeneral := BusinessSkillGroupImpl.IsGeneralGroup(SkillGroup);
         HasGroup := true;
     end;
 
-    /// <summary>Returns the ID of the group shown on the card, or 0 for General or a group that is not created yet.</summary>
+    /// <summary>Returns the ID of the group shown on the card, or 0 for a group that is not created yet.</summary>
     /// <returns>The ID of the group.</returns>
     procedure GetGroupId(): Integer
     begin
@@ -257,8 +252,6 @@ page 4164 "Business Skill Group Card"
 
     local procedure GetCardCaption(): Text
     begin
-        if IsGeneral then
-            exit(GeneralLbl);
         if Rec.Name <> '' then
             exit(Rec.Name);
         exit(Rec.Code);
@@ -269,7 +262,7 @@ page 4164 "Business Skill Group Card"
         SkillGroup: Record "Business Skill Group";
         ChangeError: Text;
     begin
-        HasGroup := IsGeneral or (GroupId <> 0);
+        HasGroup := GroupId <> 0;
         if not HasGroup then begin
             CanEdit := true;
             CanManage := false;
@@ -279,7 +272,7 @@ page 4164 "Business Skill Group Card"
         CanManage := SkillAccess.CanManageGroup(GroupId);
         CanEdit := false;
         CanChangeLogo := false;
-        if not IsGeneral and SkillGroup.Get(GroupId) then begin
+        if SkillGroup.Get(GroupId) then begin
             CanEdit := CanManage and BusinessSkillGroupImpl.CanChangeGroup(SkillGroup, BusinessSkillGroupImpl.GetModuleId(), ChangeError);
             CanChangeLogo := BusinessSkillGroupImpl.CanChangeGroupLogo(GroupId, BusinessSkillGroupImpl.GetModuleId());
         end;
@@ -316,7 +309,6 @@ page 4164 "Business Skill Group Card"
         HasGroup: Boolean;
         IsGeneral: Boolean;
         CanChangeLogo: Boolean;
-        GeneralLbl: Label 'General';
-        DeleteGeneralErr: Label 'The virtual General group cannot be deleted.';
+
         RemoveLogoQst: Label 'Do you want to remove the logo?';
 }

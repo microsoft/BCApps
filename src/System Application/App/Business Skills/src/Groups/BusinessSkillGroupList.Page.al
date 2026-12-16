@@ -88,7 +88,7 @@ page 4166 "Business Skill Group List"
 
                 trigger OnAction()
                 begin
-                    OpenGroup(0);
+                    OpenGroup(GroupImpl.GetGeneralGroupId());
                 end;
             }
         }
@@ -177,6 +177,7 @@ page 4166 "Business Skill Group List"
     begin
         ManageableOnly := CurrPage.LookupMode();
         CanCreate := AgentUtilities.CanCurrentUserManageBusinessSkills();
+        GeneralGroupId := GroupImpl.GetGeneralGroupId();
         LoadGroups();
     end;
 
@@ -189,7 +190,7 @@ page 4166 "Business Skill Group List"
 
     trigger OnAfterGetCurrRecord()
     begin
-        HasGroup := Rec.Code <> '';
+        HasGroup := Rec.ID <> 0;
         CanManage := HasGroup and SkillAccess.CanManageGroup(Rec.ID);
         CanActivate := Rec."No. of Active Skills" < Rec."No. of Skills";
         CanDeactivate := Rec."No. of Active Skills" > 0;
@@ -197,8 +198,6 @@ page 4166 "Business Skill Group List"
 
     trigger OnDeleteRecord(): Boolean
     begin
-        if Rec.ID = 0 then
-            Error(DeleteGeneralErr);
         GroupImpl.DeleteGroup(Rec.ID, GroupImpl.GetModuleId());
         exit(true);
     end;
@@ -226,21 +225,10 @@ page 4166 "Business Skill Group List"
         TempAllGroups.Copy(Rec, true);
         TempAllGroups.Reset();
         TempAllGroups.DeleteAll();
-        // General is not stored, so it is always added to the list. It can't be chosen in a lookup, because skills join it by
-        // leaving all groups.
-        if not ManageableOnly and SkillAccess.CanReadGroup(0) then begin
-            TempAllGroups.Init();
-            TempAllGroups.ID := 0;
-            TempAllGroups.Code := GroupImpl.GetGeneralGroupCode();
-            TempAllGroups.Name := GeneralLbl;
-            TempAllGroups.Description := GeneralDescriptionLbl;
-            CountSkills(0, TempAllGroups."No. of Skills", TempAllGroups."No. of Active Skills");
-            TempAllGroups."Status Text" := CopyStr(GetStatusText(TempAllGroups."No. of Skills", TempAllGroups."No. of Active Skills"), 1, MaxStrLen(TempAllGroups."Status Text"));
-            TempAllGroups.Insert();
-        end;
         if SkillGroup.FindSet() then
             repeat
-                if SkillAccess.CanReadGroup(SkillGroup.ID) and (not ManageableOnly or SkillAccess.CanManageGroup(SkillGroup.ID)) then begin
+                // Skills can't be added to General in a lookup, because a skill is in General when it belongs to no other group.
+                if SkillAccess.CanReadGroup(SkillGroup.ID) and (not ManageableOnly or (SkillAccess.CanManageGroup(SkillGroup.ID) and (SkillGroup.ID <> GeneralGroupId))) then begin
                     TempAllGroups.Init();
                     TempAllGroups.ID := SkillGroup.ID;
                     TempAllGroups.Code := SkillGroup.Code;
@@ -338,13 +326,12 @@ page 4166 "Business Skill Group List"
         CanManage: Boolean;
         CanActivate: Boolean;
         CanDeactivate: Boolean;
+        GeneralGroupId: Integer;
         NoSkillsLbl: Label 'No skills';
         OneSkillLbl: Label '1 skill';
         SkillCountLbl: Label '%1 skills', Comment = '%1 = number of skills';
         ActiveLbl: Label 'Active (%1)', Comment = '%1 = number of skills';
         InactiveLbl: Label 'Inactive (%1)', Comment = '%1 = number of skills';
         PartlyActiveLbl: Label 'Partly active (%1 of %2 active)', Comment = '%1 = active count, %2 = number of skills';
-        GeneralLbl: Label 'General';
-        GeneralDescriptionLbl: Label 'The skills that belong to no group.';
-        DeleteGeneralErr: Label 'The General group contains the skills without a group and cannot be deleted.';
+
 }

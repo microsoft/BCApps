@@ -92,10 +92,7 @@ codeunit 4173 "Business Skill UI"
             repeat
                 IncludeSkill := SkillAccess.CanReadSkill(Candidate.ID);
                 if HasGroupContext then
-                    if GroupId = 0 then
-                        IncludeSkill := IncludeSkill and GroupImpl.IsInGeneral(Candidate.ID)
-                    else
-                        IncludeSkill := IncludeSkill and GroupImpl.HasSkill(GroupId, Candidate.ID);
+                    IncludeSkill := IncludeSkill and GroupImpl.HasSkill(GroupId, Candidate.ID);
                 if IncludeSkill then begin
                     Skill.Get(Candidate.ID);
                     Skill.Mark(true);
@@ -117,7 +114,7 @@ codeunit 4173 "Business Skill UI"
     begin
         GroupImpl.GetGroups(SkillId, GroupIds);
         if GroupIds.Count() = 0 then
-            exit(GeneralLbl);
+            exit(GroupImpl.GetGroupCaption(GroupImpl.GetGeneralGroupId()));
         foreach GroupId in GroupIds do
             if SkillAccess.CanReadGroup(GroupId) and SkillGroup.Get(GroupId) then begin
                 if GroupNames <> '' then
@@ -221,7 +218,7 @@ codeunit 4173 "Business Skill UI"
         if GroupList.RunModal() <> Action::LookupOK then
             exit;
         GroupId := GroupList.GetSelectedGroupId();
-        if GroupId = 0 then
+        if (GroupId = 0) or GroupImpl.IsGeneral(GroupId) then
             exit;
         if Skill.FindSet() then
             repeat
@@ -318,22 +315,12 @@ codeunit 4173 "Business Skill UI"
         exit(Confirm(StrSubstNo(DeactivateGroupsQst, NoOfSkills), true));
     end;
 
-    /// <summary>Gets the IDs of the skills in a group, or of the skills without a group for the ID 0 (General).</summary>
+    /// <summary>Gets the IDs of the skills in a group. For the General group these are the skills that belong to no other group.</summary>
     procedure GetGroupSkillIds(GroupId: Integer; var SkillIds: List of [BigInteger])
     var
-        Skill: Record "Business Skill";
         GroupImpl: Codeunit "Business Skill Group Impl.";
     begin
-        if GroupId <> 0 then begin
-            GroupImpl.GetSkills(GroupId, SkillIds);
-            exit;
-        end;
-        Clear(SkillIds);
-        if Skill.FindSet() then
-            repeat
-                if GroupImpl.IsInGeneral(Skill.ID) then
-                    SkillIds.Add(Skill.ID);
-            until Skill.Next() = 0;
+        GroupImpl.GetSkills(GroupId, SkillIds);
     end;
 
     local procedure BelongsToOtherGroups(SkillId: BigInteger; GroupIds: List of [Integer]): Boolean
@@ -379,7 +366,6 @@ codeunit 4173 "Business Skill UI"
     end;
 
     var
-        GeneralLbl: Label 'General';
         DeleteSkillsQst: Label 'Delete the selected skills from all groups?';
         StateChangeDeniedErr: Label 'You do not have permission to change the status of this business skill.';
         SharedSkillActivateQst: Label 'The skill %1 belongs to several groups. It will be activated in all of them. Do you want to continue?', Comment = '%1 = skill name';
