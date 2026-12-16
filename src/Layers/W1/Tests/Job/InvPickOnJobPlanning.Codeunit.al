@@ -1099,10 +1099,10 @@ codeunit 136317 "Inv. Pick On Job Planning"
         // [SCENARIO] Posting an inventory pick for a project item line sets Job Posting Group on the project ledger entry to the item's Inventory Posting Group.
         Initialize();
 
-        // [GIVEN] An item with inventory on a location with 'Require pick' = Yes
+        // [GIVEN] An item with inventory on a location with 'Require pick' = Yes and 'Bin mandatory' = Yes
         LibraryInventory.CreateItem(Item);
         QtyInventory := 1000;
-        CreateAndPostInvtAdjustmentWithUnitCost(Item."No.", LocationWithRequirePick.Code, '', QtyInventory, LibraryRandom.RandDec(10, 2));
+        CreateAndPostInvtAdjustmentWithUnitCost(Item."No.", LocationWithRequirePickBinMandatory.Code, Bin1.Code, QtyInventory, LibraryRandom.RandDec(10, 2));
 
         // [GIVEN] A project task with a Project Posting Group different from the item's Inventory Posting Group
         CreateJobWithJobTask(JobTask);
@@ -1110,7 +1110,7 @@ codeunit 136317 "Inv. Pick On Job Planning"
 
         // [GIVEN] A project planning line for the item with 'Usage Link' = Yes
         QtyToUse := LibraryRandom.RandIntInRange(2, 10);
-        CreateJobPlanningLineWithData(JobPlanningLine, JobTask, "Job Planning Line Line Type"::Budget, JobPlanningLine.Type::Item, Item."No.", LocationWithRequirePick.Code, '', QtyToUse);
+        CreateJobPlanningLineWithData(JobPlanningLine, JobTask, "Job Planning Line Line Type"::Budget, JobPlanningLine.Type::Item, Item."No.", LocationWithRequirePickBinMandatory.Code, Bin1.Code, QtyToUse);
         JobPlanningLine.Validate("Usage Link", true);
         JobPlanningLine.Modify(true);
 
@@ -1119,7 +1119,7 @@ codeunit 136317 "Inv. Pick On Job Planning"
         OpenJobAndCreateInventoryPick(Job);
         WarehouseActivityHeader.SetRange("Source Document", WarehouseActivityHeader."Source Document"::"Job Usage");
         WarehouseActivityHeader.SetRange("Source No.", Job."No.");
-        WarehouseActivityHeader.SetRange("Location Code", LocationWithRequirePick.Code);
+        WarehouseActivityHeader.SetRange("Location Code", LocationWithRequirePickBinMandatory.Code);
         WarehouseActivityHeader.FindFirst();
 
         // [WHEN] Post the inventory pick
