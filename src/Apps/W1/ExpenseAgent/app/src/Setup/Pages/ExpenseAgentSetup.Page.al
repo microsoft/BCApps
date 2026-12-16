@@ -599,6 +599,7 @@ page 6996 "Expense Agent Setup"
                     ApplicationArea = Basic, Suite;
                     Caption = 'Create corp card samples';
                     Image = Import;
+                    Visible = SampleCreationVisible;
                     ToolTip = 'Open corporate card providers to create and post a CSV or XML sample scenario for one provider at a time.';
 
                     trigger OnAction()
@@ -653,11 +654,13 @@ page 6996 "Expense Agent Setup"
     trigger OnOpenPage()
     var
         AgentSystemPermissions: Codeunit "Agent System Permissions";
+        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
         FeatureTelemetry: Codeunit "Feature Telemetry";
     begin
         if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
             Error(NotAuthorizedToViewSetupErr);
 
+        SampleCreationVisible := CreateCorpCardSetup.IsSampleCreationAllowed();
         FeatureTelemetry.LogUptake('0000UBT', Rec.GetFeatureName(), Enum::"Feature Uptake Status"::Discovered);
 
         if not Rec.Get() then begin
@@ -667,6 +670,7 @@ page 6996 "Expense Agent Setup"
     end;
 
     var
+        SampleCreationVisible: Boolean;
         NotAuthorizedToViewSetupErr: Label 'You do not have permission to view the Expense Agent setup. Contact your administrator to be granted agent management rights.';
 #if not CLEAN29
         ActivatePolicyEvalQst: Label 'You are about to activate automated policy evaluation. By doing this, you acknowledge that this feature will consume additional AI credits. Continue?';
