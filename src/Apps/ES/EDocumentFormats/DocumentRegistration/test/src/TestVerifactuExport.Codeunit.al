@@ -2135,6 +2135,7 @@ codeunit 148004 "Test Verifactu Export"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandler')]
     procedure ExportServiceCreditMemoExcludesIgnoredVATPostingSetup()
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
@@ -2355,6 +2356,7 @@ codeunit 148004 "Test Verifactu Export"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandler')]
     procedure ExportServiceCreditMemoExcludesIgnoredLineFromVATAndQRCode()
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
