@@ -191,10 +191,12 @@ codeunit 13582 "Banking Payments Migrate FI"
         TargetField: FieldRef;
         PrimaryKey: KeyRef;
         Transfer: DataTransfer;
-        FieldIndex: Integer;
+        FieldNos: List of [Integer];
+        FieldNo: Integer;
         SystemFieldId: Integer;
         KeyIndex: Integer;
     begin
+        FieldNos := GetMigratedTableFieldNos(TargetTableId);
         Source.Open(SourceTableId);
         Target.Open(TargetTableId);
         Source.LockTable();
@@ -218,11 +220,8 @@ codeunit 13582 "Banking Payments Migrate FI"
                     TargetField.SetRange();
                     Clear(Transfer);
                     Transfer.SetTables(SourceTableId, TargetTableId);
-                    for FieldIndex := 1 to Source.FieldCount() do begin
-                        SourceField := Source.FieldIndex(FieldIndex);
-                        if IsBusinessField(SourceField) then
-                            Transfer.AddFieldValue(SourceField.Number, SourceField.Number);
-                    end;
+                    foreach FieldNo in FieldNos do
+                        Transfer.AddFieldValue(FieldNo, FieldNo);
                     // CopyRows supports identity and audit fields, but not rowversion/timestamp.
                     for SystemFieldId := 2000000000 to 2000000004 do
                         Transfer.AddFieldValue(SystemFieldId, SystemFieldId);
@@ -241,22 +240,47 @@ codeunit 13582 "Banking Payments Migrate FI"
     var
         SourceField: FieldRef;
         TargetField: FieldRef;
-        FieldIndex: Integer;
+        FieldNos: List of [Integer];
+        FieldNo: Integer;
         SystemFieldId: Integer;
     begin
-        for FieldIndex := 1 to Source.FieldCount() do begin
-            SourceField := Source.FieldIndex(FieldIndex);
-            if IsBusinessField(SourceField) then begin
-                TargetField := Target.Field(SourceField.Number);
-                if TargetField.Value <> SourceField.Value then
-                    Error(ConflictErr, Target.Number(), Format(Target.RecordId), SourceField.Number);
-            end;
+        FieldNos := GetMigratedTableFieldNos(Target.Number());
+        foreach FieldNo in FieldNos do begin
+            SourceField := Source.Field(FieldNo);
+            TargetField := Target.Field(FieldNo);
+            if TargetField.Value <> SourceField.Value then
+                Error(ConflictErr, Target.Number(), Format(Target.RecordId), FieldNo);
         end;
         for SystemFieldId := 2000000000 to 2000000004 do begin
             SourceField := Source.Field(SystemFieldId);
             TargetField := Target.Field(SystemFieldId);
             if TargetField.Value <> SourceField.Value then
                 Error(ConflictErr, Target.Number(), Format(Target.RecordId), SystemFieldId);
+        end;
+    end;
+
+    internal procedure GetMigratedTableFieldNos(TargetTableId: Integer) FieldNos: List of [Integer]
+    begin
+        // Partner extension fields require their own migration mapping.
+        case TargetTableId of
+            Database::"Reference File Setup FI":
+                FieldNos.AddRange(1, 8, 9, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23);
+            Database::"Ref. Payment - Imported FI":
+                begin
+                    FieldNos.AddRange(1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26);
+                    FieldNos.AddRange(28, 29, 30, 31, 35, 36, 37, 38, 40, 41, 42);
+                end;
+            Database::"Ref. Payment - Exported FI":
+                begin
+                    FieldNos.AddRange(1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26);
+                    FieldNos.AddRange(27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38);
+                end;
+            Database::"Foreign Payment Types FI":
+                FieldNos.AddRange(1, 2, 3, 4);
+            Database::"Ref. Payment Export Buffer FI":
+                FieldNos.AddRange(1, 2, 4, 6, 7, 9, 10, 11, 12, 13, 21, 31, 36);
+            else
+                Error(UnmappedTableErr, TargetTableId);
         end;
     end;
 
@@ -796,6 +820,7 @@ codeunit 13582 "Banking Payments Migrate FI"
         SkippedMigrationErr: Label 'The Finnish banking migration tag is marked skipped. Recover and verify the actual lifecycle migration explicitly; a skipped tag is not proof of completed migration.';
         MissingSchemaErr: Label 'Cannot migrate Finnish banking: retained field %2 on table %1 is missing. Restore the retained schema and verify migration before CLEANSCHEMA33.', Comment = '%1 = table ID, %2 = field ID';
         MissingTableErr: Label 'Cannot migrate Finnish banking: retained table %1 is missing. Restore the retained schema and verify migration before CLEANSCHEMA33.', Comment = '%1 = table ID';
+        UnmappedTableErr: Label 'Cannot migrate Finnish banking: replacement table %1 has no field mapping.', Comment = '%1 = table ID';
         ConflictErr: Label 'Cannot migrate Finnish banking: table %1, record %2, field %3 conflicts with existing replacement data. Resolve the conflicting record before retrying.', Comment = '%1 = table ID, %2 = record ID, %3 = field ID';
         LayoutMigrationErr: Label 'Cannot migrate Finnish banking report %1 to %2: %3, record %4 requires an approved audit-preserving layout-content and selection mapping that this release does not provide for unsupported customizations. Automatic migration supports only non-built-in classic RDLC layouts for reports 32000001 and 32000005 that validate against their replacement datasets. Word, built-in classic, processing-only and tenant/named layout customizations are unsupported. This release cannot complete cutover with unsupported layout originals or selections. Originals, content and selections are preserved. Export this layout and its shared/company/user print and email selections for compatibility assessment; export/adapt/import/reselect alone does not unblock this release. Defer cutover until a supported migration is available.', Comment = '%1 = legacy report ID, %2 = replacement report ID, %3 = layout table name, %4 = layout record ID';
         LayoutValidationErr: Label 'Cannot migrate Finnish banking report %1 to %2, classic layout %3: %4. Original content and selections are unchanged. This release cannot complete cutover with this incompatible layout original. Export the layout and its selections for compatibility assessment; export/adapt/import/reselect alone does not unblock this release. The original is preserved. Defer cutover until a supported migration is available.', Comment = '%1 = legacy report ID, %2 = replacement report ID, %3 = layout code, %4 = public layout validation error';

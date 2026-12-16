@@ -517,8 +517,12 @@ codeunit 148241 "Banking FI Lifecycle Capture"
 
     local procedure VerifyValues(Reference: RecordRef; var Snapshot: Record "Banking FI Lifecycle Snapshot"; TargetBefore: Boolean; FieldNo: Integer)
     var
+        Migrate: Codeunit "Banking Payments Migrate FI";
         Expected: JsonObject;
         Input: InStream;
+        FieldNos: List of [Integer];
+        ValueKey: Text;
+        ValueFieldNo: Integer;
     begin
         if TargetBefore then begin
             Snapshot.CalcFields("Target Before");
@@ -528,6 +532,16 @@ codeunit 148241 "Banking FI Lifecycle Capture"
             Snapshot."Values".CreateInStream(Input, TextEncoding::UTF8);
         end;
         Expected.ReadFrom(Input);
+        if not TargetBefore and not Snapshot."Completed Target" and
+           (Snapshot."Source Field No." = 0) and (Reference.Number() = Snapshot."Target Table ID")
+        then begin
+            FieldNos := Migrate.GetMigratedTableFieldNos(Reference.Number());
+            foreach ValueKey in Expected.Keys() do begin
+                Evaluate(ValueFieldNo, ValueKey, 9);
+                if (ValueFieldNo < 2000000000) and not FieldNos.Contains(ValueFieldNo) then
+                    Expected.Remove(ValueKey);
+            end;
+        end;
         VerifyObject(Reference, Snapshot, Expected, FieldNo);
     end;
 

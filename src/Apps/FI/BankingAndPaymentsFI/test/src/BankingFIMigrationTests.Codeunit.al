@@ -72,6 +72,46 @@ codeunit 148235 "Banking FI Migration Tests"
         Assert.AreEqual('replacement.xml', Setup."File Name", 'Conflicting replacement data must not be overwritten.');
     end;
 
+#if not CLEAN30
+    [Test]
+    procedure MatchingRowsIgnoreUnmappedPartnerFields()
+    var
+        Source: RecordRef;
+        Target: RecordRef;
+        Field: FieldRef;
+        Migrate: Codeunit "Banking Payments Migrate FI";
+        SystemFieldId: Integer;
+    begin
+        Source.Open(32000000, true);
+        Source.Init();
+        Field := Source.Field(1);
+        Field.Value := 'FI-PARTNER-FIELD';
+        Field := Source.Field(21);
+        Field.Value := 'legacy.xml';
+        Field := Source.Field(148248);
+        Field.Value := 'partner-owned data';
+        Source.Insert(false);
+
+        Target.Open(Database::"Reference File Setup FI", true);
+        Target.Init();
+        Field := Target.Field(1);
+        Field.Value := 'FI-PARTNER-FIELD';
+        Field := Target.Field(21);
+        Field.Value := 'legacy.xml';
+        for SystemFieldId := 2000000000 to 2000000004 do begin
+            Field := Target.Field(SystemFieldId);
+            Field.Value := Source.Field(SystemFieldId).Value;
+        end;
+
+        Migrate.ValidateMatchingRow(Source, Target);
+
+        Field := Source.Field(148248);
+        Assert.AreEqual('partner-owned data', Format(Field.Value), 'Migration validation must preserve unmapped partner data in the retained source.');
+        Target.Close();
+        Source.Close();
+    end;
+#endif
+
     [Test]
     procedure EqualBusinessFieldsWithDifferentSystemIdConflict()
     var
