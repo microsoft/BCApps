@@ -18,10 +18,15 @@ codeunit 148099 "SAF-T Test Helper"
         UnexpectedElementValueErr: Label 'Unexpected element value for element %1. Expected element value: %2. Actual element value: %3.', Comment = '%1=XML Element Name;%2=Expected XML Element Value;%3=Actual XML element Value';
 
     procedure SetupSAFT(var SAFTMappingRange: Record "SAF-T Mapping Range"; MappingType: Enum "SAF-T Mapping Type"; NumberOfMasterDataRecords: Integer): Code[20]
+    begin
+        exit(SetupSAFT(SAFTMappingRange, MappingType, NumberOfMasterDataRecords, true));
+    end;
+
+    procedure SetupSAFT(var SAFTMappingRange: Record "SAF-T Mapping Range"; MappingType: Enum "SAF-T Mapping Type"; NumberOfMasterDataRecords: Integer; UpdateLCYCode: Boolean): Code[20]
     var
         SAFTMappingHelper: Codeunit "SAF-T Mapping Helper";
     begin
-        SetupMasterData(NumberOfMasterDataRecords);
+        SetupMasterData(NumberOfMasterDataRecords, UpdateLCYCode);
         InsertSAFTMappingRangeFullySetup(
             SAFTMappingRange, MappingType, GetWorkDateInYearWithNoGLEntries(),
             CalcDate('<CY>', GetWorkDateInYearWithNoGLEntries()));
@@ -30,10 +35,15 @@ codeunit 148099 "SAF-T Test Helper"
     end;
 
     procedure SetupMasterData(NumberOfMasterDataRecords: Integer)
+    begin
+        SetupMasterData(NumberOfMasterDataRecords, true);
+    end;
+
+    procedure SetupMasterData(NumberOfMasterDataRecords: Integer; UpdateLCYCode: Boolean)
     var
         TempGLAccount: Record "G/L Account" temporary;
     begin
-        SetupCompanyInformation();
+        SetupCompanyInformation(UpdateLCYCode);
         RemoveGLAccData();
         SetupGLAccounts(TempGLAccount, TempGLAccount."Income/Balance"::"Income Statement", NumberOfMasterDataRecords);
         SetupGLAccounts(TempGLAccount, TempGLAccount."Income/Balance"::"Balance Sheet", NumberOfMasterDataRecords);
@@ -45,7 +55,7 @@ codeunit 148099 "SAF-T Test Helper"
     var
         TempGLAccount: Record "G/L Account" temporary;
     begin
-        SetupCompanyInformation();
+        SetupCompanyInformation(true);
         RemoveGLAccData();
         SetupGLAccounts(TempGLAccount, TempGLAccount."Income/Balance"::"Balance Sheet", 1);
         // Use same G/L accounts for customer and vendor posting to avoid creation of new accounts
@@ -146,6 +156,108 @@ codeunit 148099 "SAF-T Test Helper"
         SAFTSourceCode.FindFirst();
         SAFTSourceCode.Validate("Includes No Source Code", true);
         SAFTSourceCode.Modify(true);
+    end;
+
+    procedure VerifyCustomerVendorCurrencyAmounts(Version: Enum "SAF-T Version"; IsCustomer: Boolean)
+    var
+        SAFTMappingRange: Record "SAF-T Mapping Range";
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+        GLAccount: Record "G/L Account";
+        GLEntry: Record "G/L Entry";
+        Customer: Record Customer;
+        Vendor: Record Vendor;
+        Currency: Record Currency;
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TempAmountXMLBuffer: Record "XML Buffer" temporary;
+        TempChildXMLBuffer: Record "XML Buffer" temporary;
+        SourceType: Enum "Gen. Journal Source Type";
+        SourceNo: Code[20];
+        DocumentNo: Code[20];
+        EntryNo: Integer;
+        TransactionNo: Integer;
+    begin
+        // [GIVEN] A foreign-currency invoice for 1,000 FCY = 8,000 LCY, with the BC factor stored as 0.125.
+        SetupSAFT(SAFTMappingRange, "SAF-T Mapping Type"::"Four Digit Standard Account", 1);
+        MatchGLAccountsFourDigit(SAFTMappingRange.Code);
+        IncludesNoSourceCodeToTheFirstSAFTSourceCode();
+        CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, Version);
+        SAFTExportHeader.Validate("Export Currency Information", true);
+        SAFTExportHeader.Validate("Split By Month", false);
+        SAFTExportHeader.Modify(true);
+        LibraryERM.CreateCurrency(Currency);
+        if IsCustomer then begin
+            Customer.FindFirst();
+            SourceNo := Customer."No.";
+            SourceType := SourceType::Customer;
+        end else begin
+            Vendor.FindFirst();
+            SourceNo := Vendor."No.";
+            SourceType := SourceType::Vendor;
+        end;
+        GLEntry.SetCurrentKey("Transaction No.");
+        if GLEntry.FindLast() then
+            TransactionNo := GLEntry."Transaction No." + 1
+        else
+            TransactionNo := 1;
+        DocumentNo := LibraryUtility.GenerateGUID();
+        GLAccount.FindSet();
+        EntryNo := MockGLEntry(
+            SAFTExportHeader."Ending Date", DocumentNo, GLAccount."No.", TransactionNo, 0, '', '',
+            SourceType.AsInteger(), SourceNo, '', IsCustomer ? 8000 : 0, IsCustomer ? 0 : -8000);
+        if IsCustomer then
+            MockCustLedgEntry(
+                EntryNo, SAFTExportHeader."Ending Date", SourceNo, TransactionNo, Currency.Code,
+                1000, 1000, 8000, 0.125, "Gen. Journal Document Type"::Invoice)
+        else
+            MockVendLedgEntry(
+                EntryNo, SAFTExportHeader."Ending Date", SourceNo, TransactionNo, Currency.Code,
+                -1000, -1000, -8000, 0.125, "Gen. Journal Document Type"::Invoice);
+
+        // [GIVEN] A balancing G/L line with a different entry number must calculate its foreign amount.
+        GLAccount.Next();
+        MockGLEntry(
+            SAFTExportHeader."Ending Date", DocumentNo, GLAccount."No.", TransactionNo, 0, '', '',
+            SourceType.AsInteger(), SourceNo, '', IsCustomer ? 0 : 8000, IsCustomer ? -8000 : 0);
+
+        // [WHEN] The transaction is exported with currency information enabled.
+        RunSAFTExport(SAFTExportHeader);
+        SAFTExportHeader.Find();
+        SAFTExportHeader.TestField(Status, SAFTExportHeader.Status::Completed);
+        SAFTExportLine.SetRange("Master Data", false);
+        FindSAFTExportLine(SAFTExportLine, SAFTExportHeader.ID);
+        Assert.RecordCount(SAFTExportLine, 1);
+        SAFTExportLine.TestField(Status, SAFTExportLine.Status::Completed);
+        LoadXMLBufferFromSAFTExportLine(TempXMLBuffer, SAFTExportLine);
+
+        // [THEN] Both debit and credit amounts are 1,000 FCY at 8 LCY per FCY, including the calculated amount.
+        Assert.IsTrue(
+            TempXMLBuffer.FindNodesByXPath(
+                TempAmountXMLBuffer,
+                '/n1:AuditFile/n1:GeneralLedgerEntries/n1:Journal/n1:Transaction/n1:Line/n1:DebitAmount'),
+            'The debit amount was not exported.');
+        Assert.RecordCount(TempAmountXMLBuffer, 1);
+        VerifyTransactionCurrencyAmount(TempAmountXMLBuffer, TempChildXMLBuffer, Currency.Code);
+        Assert.IsTrue(
+            TempXMLBuffer.FindNodesByXPath(
+                TempAmountXMLBuffer,
+                '/n1:AuditFile/n1:GeneralLedgerEntries/n1:Journal/n1:Transaction/n1:Line/n1:CreditAmount'),
+            'The credit amount was not exported.');
+        Assert.RecordCount(TempAmountXMLBuffer, 1);
+        VerifyTransactionCurrencyAmount(TempAmountXMLBuffer, TempChildXMLBuffer, Currency.Code);
+    end;
+
+    local procedure VerifyTransactionCurrencyAmount(var TempAmountXMLBuffer: Record "XML Buffer" temporary; var TempChildXMLBuffer: Record "XML Buffer" temporary; CurrencyCode: Code[10])
+    begin
+        TempAmountXMLBuffer.FindChildElements(TempChildXMLBuffer);
+        Assert.RecordCount(TempChildXMLBuffer, 4);
+        AssertCurrentElementValue(TempChildXMLBuffer, 'n1:Amount', '8000');
+        TempChildXMLBuffer.Next();
+        AssertCurrentElementValue(TempChildXMLBuffer, 'n1:CurrencyCode', CurrencyCode);
+        TempChildXMLBuffer.Next();
+        AssertCurrentElementValue(TempChildXMLBuffer, 'n1:CurrencyAmount', '1000');
+        TempChildXMLBuffer.Next();
+        AssertCurrentElementValue(TempChildXMLBuffer, 'n1:ExchangeRate', '8');
     end;
 
     procedure PostRandomAmountForNumberOfMasterDataRecords(PostingDate: Date; NumberOfMasterDataRecords: Integer)
@@ -402,13 +514,18 @@ codeunit 148099 "SAF-T Test Helper"
         DimSetID := LibraryDimension.CreateDimSet(0, DimValue."Dimension Code", DimValue.Code);
     end;
 
-    local procedure SetupCompanyInformation()
+    local procedure SetupCompanyInformation(UpdateLCYCode: Boolean)
     var
         Employee: Record Employee;
         CompanyInformation: Record "Company Information";
         GeneralLedgerSetup: Record "General Ledger Setup";
+        HumanResourcesSetup: Record "Human Resources Setup";
         PostCode: Record "Post Code";
     begin
+        HumanResourcesSetup.Get();
+        HumanResourcesSetup.Validate("Employee Nos.", LibraryUtility.GetGlobalNoSeriesCode());
+        HumanResourcesSetup.Modify(true);
+
         LibraryHumanResource.CreateEmployee(Employee);
         Employee.Validate("First Name", LibraryUtility.GenerateGUID());
         Employee.Validate("Last Name", LibraryUtility.GenerateGUID());
@@ -433,10 +550,12 @@ codeunit 148099 "SAF-T Test Helper"
         CompanyInformation.Validate("Post Code", PostCode.Code);
         CompanyInformation.Validate(City, PostCode.City);
         CompanyInformation.Modify(true);
-        GeneralLedgerSetup.Get();
-        GeneralLedgerSetup."LCY Code" := '';        // to avoid error on updating LCY Code
-        GeneralLedgerSetup.Validate("LCY Code", LibraryUtility.GenerateGUID());
-        GeneralLedgerSetup.Modify();
+        if UpdateLCYCode then begin
+            GeneralLedgerSetup.Get();
+            GeneralLedgerSetup."LCY Code" := '';        // to avoid error on updating LCY Code
+            GeneralLedgerSetup.Validate("LCY Code", LibraryUtility.GenerateGUID());
+            GeneralLedgerSetup.Modify();
+        end;
     end;
 
     local procedure SetupVATPostingSetupMapping()

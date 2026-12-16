@@ -41,9 +41,28 @@ page 7433 "EA Corp Card Trans List"
                     Editable = false;
                     ToolTip = 'Specifies the internal corporate card identifier resolved in Business Central, not a card number supplied by the provider.';
                 }
+                field("Expense User Full Name"; ExpenseUserFullName)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Expense User Full Name';
+                    ToolTip = 'Specifies the full name of the expense user associated with the card.';
+                }
+                field("Expense User No."; ExpenseUserNo)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Expense User No.';
+                    ToolTip = 'Specifies the number of the expense user associated with the card, to distinguish users with the same name.';
+                }
                 field("Card Last 4"; Rec."Card Last 4")
                 {
                     ApplicationArea = Basic, Suite;
+                    Visible = false;
+                }
+                field("Card Identification Digits"; Rec.GetIdentificationDigits())
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Card Identification Digits';
+                    ToolTip = 'Specifies the last card-number digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
                 }
                 field("Provider Trans Id"; Rec."Provider Trans Id")
                 {
@@ -90,6 +109,16 @@ page 7433 "EA Corp Card Trans List"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the posted expense report linked to this transaction.';
                 }
+                field("Liability Bank Entry No."; Rec."Liability Bank Entry No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the bank ledger entry created by transferring an already-posted manual expense liability.';
+                }
+                field("Liability Reversal Trans. No."; Rec."Liability Reversal Trans. No.")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the transaction that reversed the manual expense liability transfer.';
+                }
                 field("Provider Statement No."; Rec."Provider Statement No.")
                 {
                     ApplicationArea = Basic, Suite;
@@ -103,6 +132,45 @@ page 7433 "EA Corp Card Trans List"
     {
         area(Processing)
         {
+            action(TransferCardLiability)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Transfer card liability';
+                Image = TransferToGeneralJournal;
+                AccessByPermission = codeunit "EA Corp Card Liability Mgt" = X;
+                Enabled = (Rec.Status = Rec.Status::Posted) and (Rec."Liability Transaction No." = 0);
+                ToolTip = 'Transfers the original manual expense liability from its card-payable G/L account to the provider bank account, without posting expense or VAT again.';
+
+                trigger OnAction()
+                var
+                    CorpCardLiabilityMgt: Codeunit "EA Corp Card Liability Mgt";
+                    LiabilityTransfer: Page "EA Card Liability Transfer";
+                begin
+                    if LiabilityTransfer.RunModal() <> Action::OK then
+                        exit;
+                    CorpCardLiabilityMgt.TransferLiability(Rec, LiabilityTransfer.GetPostingDate());
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ReverseCardLiability)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Reverse card liability transfer';
+                Image = ReverseRegister;
+                AccessByPermission = codeunit "EA Corp Card Liability Mgt" = X;
+                Enabled = (Rec."Liability Transaction No." <> 0) and (Rec."Liability Reversal Trans. No." = 0);
+                ToolTip = 'Reverses the liability transfer and invalidates statement reconciliation. Expense and VAT amounts are not posted again.';
+
+                trigger OnAction()
+                var
+                    CorpCardLiabilityMgt: Codeunit "EA Corp Card Liability Mgt";
+                begin
+                    if not Confirm(ReverseCardLiabilityQst, false) then
+                        exit;
+                    CorpCardLiabilityMgt.ReverseLiability(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
             action(OpenMatchedExpense)
             {
                 Caption = 'Open matched expense';
@@ -158,6 +226,17 @@ page 7433 "EA Corp Card Trans List"
         }
         area(Promoted)
         {
+            group(Category_Process)
+            {
+                Caption = 'Process';
+
+                actionref(TransferCardLiability_Promoted; TransferCardLiability)
+                {
+                }
+                actionref(ReverseCardLiability_Promoted; ReverseCardLiability)
+                {
+                }
+            }
             group(Category_Transaction)
             {
                 Caption = 'Transaction';
@@ -175,7 +254,25 @@ page 7433 "EA Corp Card Trans List"
         }
     }
 
+    trigger OnAfterGetRecord()
+    begin
+        CorpCardSelectionMgt.GetCardExpenseUser(Rec."Card Id", ExpenseUserNo, ExpenseUserFullName, CardExpenseUserNos, CardExpenseUserNames);
+    end;
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        Clear(CardExpenseUserNos);
+        Clear(CardExpenseUserNames);
+        exit(Rec.Find(Which));
+    end;
+
     var
+        CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        CardExpenseUserNos: Dictionary of [Code[50], Code[20]];
+        CardExpenseUserNames: Dictionary of [Code[50], Text[100]];
+        ExpenseUserNo: Code[20];
+        ExpenseUserFullName: Text[100];
         NoLinkedExpenseErr: Label 'No linked expense exists for the selected transaction.';
         NoLinkedStatementErr: Label 'No provider statement is linked to the selected transaction.';
+        ReverseCardLiabilityQst: Label 'Do you want to reverse this card liability transfer? Statement reconciliation will need to be reviewed.';
 }
