@@ -191,12 +191,12 @@ page 6910 "Expense Report"
                 field("Anti-Corruption Attestation"; Rec."Anti-corruption attestation")
                 {
                     ApplicationArea = Basic, Suite;
-                    ToolTip = 'Specifies whether you accepted the anti-corruption attestation.';
+                    ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
                 }
                 field("Anti-Corruption Description"; Rec."Anti-corruption description")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies details that explain the anti-corruption attestation when required.';
+                    ToolTip = 'Specifies the statement explaining the anti-corruption attestation.';
                 }
             }
             group(Administration)
@@ -572,6 +572,21 @@ page 6910 "Expense Report"
                     ToolTip = 'View statistical information, such as VAT amounts, for the expense report.';
                     Visible = Rec."No." <> '';
                 }
+                action(ChangeHistory)
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Change History';
+                    Image = ChangeLog;
+                    ToolTip = 'View the changes to dimensions, accounts, billing, purchase invoice, merchant, project, and VAT information that were made after the expense report was submitted, including who made each change.';
+                    Visible = Rec."No." <> '';
+
+                    trigger OnAction()
+                    var
+                        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
+                    begin
+                        ExpReportChangeLogMgt.ShowChangeLog(Rec);
+                    end;
+                }
             }
         }
         area(Reporting)
@@ -725,6 +740,9 @@ page 6910 "Expense Report"
                 actionref(Statistics_Promoted; Statistics)
                 {
                 }
+                actionref(ChangeHistory_Promoted; ChangeHistory)
+                {
+                }
             }
         }
     }
@@ -802,7 +820,7 @@ page 6910 "Expense Report"
         ReopenSubmittedEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::"Reopen Submitted");
         ApproveEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::Approve);
         ReopenApprovedEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::"Reopen Approved");
-        AssignInterimApproverEnabled := ExpenseReportApprovalMgt.CanAssignInterimApprover(Rec);
+        AssignInterimApproverEnabled := ExpenseReportApprovalMgt.CanAssignInterimApprover(Rec) and ExpenseReportApprovalMgt.IsInterimApproverOverwriteAllowed();
 
         ExpenseAgentSetup.GetRecordOnce();
         AgentEnabled := ExpenseAgentSetup."Enable Agent";
