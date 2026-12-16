@@ -132,6 +132,7 @@ page 149038 "AIT Log Entry API"
                 field(evaluation; EvaluationText)
                 {
                     Caption = 'Evaluation';
+                    ToolTip = 'Specifies the scores, metrics and tags that the eval reported.';
                     Editable = false;
                 }
                 field(lastModifiedDateTime; Rec.SystemModifiedAt)
@@ -141,6 +142,11 @@ page 149038 "AIT Log Entry API"
             }
         }
     }
+
+    trigger OnOpenPage()
+    begin
+        Rec.AddLoadFields("Evaluation Data");
+    end;
 
     trigger OnAfterGetRecord()
     var
