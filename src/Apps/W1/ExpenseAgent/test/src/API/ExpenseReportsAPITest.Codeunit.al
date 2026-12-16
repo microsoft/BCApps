@@ -8,7 +8,6 @@ using Microsoft.ExpenseAgent;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.HumanResources.Employee;
 using System.TestLibraries.Environment;
-using System.TestLibraries.Utilities;
 
 codeunit 148329 "Expense Reports API Test"
 {
