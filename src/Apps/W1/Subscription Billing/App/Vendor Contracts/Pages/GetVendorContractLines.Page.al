@@ -99,9 +99,14 @@ page 8095 "Get Vendor Contract Lines"
                     StyleExpr = LineStyleExpr;
                     Editable = IsContractLine;
                     trigger OnValidate()
+                    var
+                        BillingFromDate: Date;
                     begin
                         Rec.Selected := true;
-                        Evaluate(Rec."Billing Base Period", '<' + Format(BillingToDate - Rec."Next Billing Date" + 1) + 'D>');
+                        BillingFromDate := Rec."Next Billing Date";
+                        if RunningMode = RunningMode::"Create Purch. Line from Contract Line" then
+                            BillingFromDate := BillingProposal.CalculateBillingFromDateIncludingOpenUsageData(Rec, BillingToDate);
+                        Evaluate(Rec."Billing Base Period", '<' + Format(BillingToDate - BillingFromDate + 1) + 'D>');
                         Rec."Billing Rhythm" := Rec."Billing Base Period";
                         EnteredBillingToDates.Set(Rec."Entry No.", BillingToDate);
                     end;
@@ -317,8 +322,12 @@ page 8095 "Get Vendor Contract Lines"
             // Without an entered Billing to Date, a usage based Subscription Line is billed for every open usage data period, as when the vendor invoice is created from the usage data
             if Rec."Usage Based Billing" and not EnteredBillingToDates.ContainsKey(SelectedEntryNo) then
                 BillingProposal.CreateBillingProposalForPurchaseHeader("Service Partner"::Vendor, Rec, LineBillingToDate, 0D)
-            else
+            else begin
+                // Open usage data before Next Billing Date is billed as well, as without an entered Billing to Date
+                Rec."Next Billing Date" := BillingProposal.CalculateBillingFromDateIncludingOpenUsageData(Rec, LineBillingToDate);
+                Rec.Modify(false);
                 BillingProposal.CreateBillingProposalForPurchaseHeader("Service Partner"::Vendor, Rec, LineBillingToDate, LineBillingToDate);
+            end;
         end;
         Rec.SetRange("Entry No.");
     end;

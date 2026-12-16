@@ -630,6 +630,32 @@ codeunit 8062 "Billing Proposal"
         exit(CalculateNextBillingToDateForServiceCommitment(SubscriptionLine, SubscriptionLine."Next Billing Date"));
     end;
 
+    internal procedure CalculateBillingFromDateIncludingOpenUsageData(SubscriptionLine: Record "Subscription Line"; BillingToDate: Date) BillingFromDate: Date
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+    begin
+        BillingFromDate := SubscriptionLine."Next Billing Date";
+        if not SubscriptionLine."Usage Based Billing" or (BillingFromDate = 0D) then
+            exit;
+
+        // Only open usage data that adjoins Next Billing Date is included, a period without open usage data in between would be billed again
+        UsageDataBilling.SetCurrentKey("Charge Start Date");
+        UsageDataBilling.SetRange("Subscription Header No.", SubscriptionLine."Subscription Header No.");
+        UsageDataBilling.SetRange("Subscription Line Entry No.", SubscriptionLine."Entry No.");
+        UsageDataBilling.SetRange(Partner, SubscriptionLine.Partner);
+        UsageDataBilling.SetRange("Document Type", "Usage Based Billing Doc. Type"::None);
+        UsageDataBilling.SetFilter("Charge Start Date", '<>%1&<%2', 0D, BillingFromDate);
+        UsageDataBilling.SetRange("Charge End Date", BillingFromDate - 1);
+        while UsageDataBilling.FindFirst() do begin
+            BillingFromDate := UsageDataBilling."Charge Start Date";
+            UsageDataBilling.SetFilter("Charge Start Date", '<>%1&<%2', 0D, BillingFromDate);
+            UsageDataBilling.SetRange("Charge End Date", BillingFromDate - 1);
+        end;
+
+        if BillingFromDate > BillingToDate then
+            BillingFromDate := SubscriptionLine."Next Billing Date";
+    end;
+
     procedure CalculateNextBillingToDateForServiceCommitment(ServiceCommitment: Record "Subscription Line"; BillingFromDate: Date) NextBillingToDate: Date
     var
         CustomerContract: Record "Customer Subscription Contract";
