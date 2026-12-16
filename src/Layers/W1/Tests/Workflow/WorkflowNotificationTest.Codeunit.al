@@ -215,7 +215,9 @@ codeunit 134301 "Workflow Notification Test"
         end;
 
         // Exercise.
+#pragma warning disable AA0210
         NotificationEntry.SetRange("Recipient User ID", WorkflowStepArgument."Notification User ID");
+#pragma warning restore AA0210
         NotificationEntry.SetRange(Type, NotificationEntry.Type::"New Record");
         Assert.RecordCount(NotificationEntry, ArrayLen(GenJournalLine));
         NotificationEntry.FindSet();
