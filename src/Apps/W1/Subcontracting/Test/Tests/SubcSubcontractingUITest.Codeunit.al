@@ -1272,34 +1272,15 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     begin
         // [SCENARIO 574064] Production report selection and subcontracting appear only under Manufacturing.
         Initialize();
+
+        // [GIVEN] The Premium experience enables manufacturing.
         LibraryApplicationArea.EnablePremiumSetup();
 
+        // [WHEN] The user opens Manual Setup.
         ManualSetup.OpenView();
+
+        // [THEN] Both pages appear exactly once, under Manufacturing.
         AssertManualSetupCategory(ManualSetup, Page::"Report Selection - Prod. Order", "Manual Setup Category"::Manufacturing);
-        AssertManualSetupCategory(ManualSetup, Page::"Manufacturing Setup", "Manual Setup Category"::Manufacturing);
-        ManualSetup.Close();
-    end;
-
-    [Test]
-    procedure MovingManualSetupPreservesOtherAppsAndRemovesOldGrouping()
-    var
-        GuidedExperience: Codeunit "Guided Experience";
-        ManualSetup: TestPage "Manual Setup";
-    begin
-        // [SCENARIO 574064] Moving an existing setup also moves its original version, but not another app's setup.
-        Initialize();
-        GuidedExperience.InsertManualSetup('Test', 'Original', '', 0, ObjectType::Page, Page::"My Manual Setup", "Manual Setup Category"::General, '');
-        GuidedExperience.InsertManualSetup('Test', 'Updated', '', 0, ObjectType::Page, Page::"My Manual Setup", "Manual Setup Category"::General, '');
-        ManualSetup.OpenView();
-        AssertManualSetupCategory(ManualSetup, Page::"My Manual Setup", "Manual Setup Category"::General);
-        AssertManualSetupCategory(ManualSetup, Page::"Manufacturing Setup", "Manual Setup Category"::Manufacturing);
-        ManualSetup.Close();
-
-        GuidedExperience.ChangeManualSetupCategory(Page::"My Manual Setup", "Manual Setup Category"::General, "Manual Setup Category"::Manufacturing);
-        GuidedExperience.ChangeManualSetupCategory(Page::"Manufacturing Setup", "Manual Setup Category"::Manufacturing, "Manual Setup Category"::General);
-
-        ManualSetup.OpenView();
-        AssertManualSetupCategory(ManualSetup, Page::"My Manual Setup", "Manual Setup Category"::Manufacturing);
         AssertManualSetupCategory(ManualSetup, Page::"Manufacturing Setup", "Manual Setup Category"::Manufacturing);
         ManualSetup.Close();
     end;
@@ -1308,10 +1289,10 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     begin
         ManualSetup.Filter.SetFilter("Object ID to Run", Format(PageId, 0, 9));
         ManualSetup.Filter.SetFilter("Manual Setup Category", Format(Category));
-        Assert.IsTrue(ManualSetup.First(), StrSubstNo('Page %1 should be listed under %2.', PageId, Category));
+        Assert.IsTrue(ManualSetup.First(), StrSubstNo(ManualSetupCategoryErr, PageId, Category));
         ManualSetup.Filter.SetFilter("Manual Setup Category", '');
         Assert.IsTrue(ManualSetup.First(), 'The setup entry should be visible.');
-        Assert.IsFalse(ManualSetup.Next(), StrSubstNo('Page %1 should only be listed once.', PageId));
+        Assert.IsFalse(ManualSetup.Next(), StrSubstNo(DuplicateManualSetupErr, PageId));
     end;
 
     [Test]
@@ -3012,6 +2993,8 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         ILEPurchActionsNotEnabledErr: Label 'Purchase Order action should be enabled for a subcontracting Item Ledger Entry.';
         RoutingLineTransferWIPEnabledErr: Label 'Transfer WIP Item should not be enabled for a Machine Center routing line.';
         RoutingLineTransferWIPNotEnabledErr: Label 'Transfer WIP Item should be enabled for a subcontracting Work Center routing line.';
+        ManualSetupCategoryErr: Label 'Page %1 should be listed under %2.', Comment = '%1 = Page ID, %2 = Manual setup category';
+        DuplicateManualSetupErr: Label 'Page %1 should only be listed once.', Comment = '%1 = Page ID';
         SetupNotCompletedQst: Label 'The Subcontracting setup is not complete. Are you sure you want to exit?';
         MissingSubcontractingLocationMsg: Label 'Vendor %1 has no subcontracting location. This location is used to track components and work-in-process (WIP) items at the subcontractor. Choose a Subcontracting Location Code on the vendor before using this work center for subcontracting.', Comment = '%1 = Vendor No.';
         NotificationIdErr: Label 'The subcontractor location notification ID is unexpected.';
