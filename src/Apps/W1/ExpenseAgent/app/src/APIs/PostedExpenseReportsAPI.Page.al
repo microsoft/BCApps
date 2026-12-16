@@ -121,7 +121,7 @@ page 6957 "Posted Expense Reports API"
                 }
                 field(antiCorruptionDescription; Rec."Anti-Corruption Description")
                 {
-                    Caption = 'Anti-Corruption Description';
+                    Caption = 'Attestation Statement';
                 }
                 field(corrected; Rec.Corrected)
                 {

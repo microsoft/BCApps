@@ -264,7 +264,7 @@ codeunit 7250 "Bank Rec. AI Matching Impl."
         AzureKeyVault: Codeunit "Azure Key Vault";
         ModelSwitchValue: Text;
     begin
-        // The model can be switched centrally through Key Vault. Blank, missing or unrecognized values fall back to GPT-4.1 latest.
+        // The model can be switched centrally through Key Vault. Blank, missing or unrecognized values fall back to GPT-6 chat latest.
         if not AzureKeyVault.GetAzureKeyVaultSecret(ModelSwitchSecretNameTok, ModelSwitchValue) then
             ModelSwitchValue := '';
 
@@ -275,8 +275,10 @@ codeunit 7250 "Bank Rec. AI Matching Impl."
                 exit(AOAIDeployments.GetGPT56CeresLatest());
             UpperCase(GPT56CeresPreviewTok):
                 exit(AOAIDeployments.GetGPT56CeresPreview());
+            UpperCase(GPT6ChatPreviewTok):
+                exit(AOAIDeployments.GetGPT6ChatPreview());
             else
-                exit(AOAIDeployments.GetGPT41Latest());
+                exit(AOAIDeployments.GetGPT6ChatLatest());
         end;
     end;
 
@@ -791,6 +793,7 @@ codeunit 7250 "Bank Rec. AI Matching Impl."
         GPT41PreviewTok: Label 'GPT41Preview', Locked = true;
         GPT56CeresLatestTok: Label 'GPT56CeresLatest', Locked = true;
         GPT56CeresPreviewTok: Label 'GPT56CeresPreview', Locked = true;
+        GPT6ChatPreviewTok: Label 'GPT6ChatPreview', Locked = true;
         IdPrefixTok: Label 'id:', Locked = true;
         CompletionAnswerIdDecorationTok: Label '#*`"''', Locked = true;
         InputWithReservedWordsFound: Boolean;
