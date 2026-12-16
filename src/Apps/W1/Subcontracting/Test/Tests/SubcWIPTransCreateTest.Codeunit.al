@@ -6,11 +6,13 @@ namespace Microsoft.Manufacturing.Subcontracting.Test;
 
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Requisition;
+using Microsoft.Inventory.Setup;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Family;
@@ -715,69 +717,28 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
     [HandlerFunctions('DoNotConfirmShowCreatedPurchOrderForSubcontracting,HandleTransferOrder')]
     procedure WIPReturnTransferOrderCreatedWithCorrectLocations()
     var
-        Item: Record Item;
-        MachineCenter: array[2] of Record "Machine Center";
-        ProdOrderLine: Record "Prod. Order Line";
-        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
-        ProductionOrder: Record "Production Order";
         PurchaseHeader: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        WIPLedgerEntry: Record "Subcontractor WIP Ledger Entry";
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
-        Vendor: Record Vendor;
-        WorkCenter: array[2] of Record "Work Center";
         ProdOrderLocationCode: Code[10];
         SubcLocationCode: Code[10];
+        ItemNo: Code[20];
+        WIPQty: Decimal;
         PurchaseHeaderPage: TestPage "Purchase Order";
     begin
         // [SCENARIO] After a WIP Transfer Order has been created and posted, creating
         // a Return Transfer Order creates a WIP Return Transfer Line with reversed
         // from/to locations compared to the original WIP Transfer Order.
 
-        // [GIVEN] Complete setup
+        // [GIVEN] A native WIP transfer is posted from the company to the subcontractor.
         Initialize();
-
-        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, true);
-        SubcWarehouseLibrary.CreateItemForProductionIncludeRoutingAndProdBOM(Item, WorkCenter, MachineCenter);
-        SetTransferWIPItemOnRoutingLine(Item."Routing No.", WorkCenter[2]."No.", true);
-
-        // [GIVEN] Create and refresh production order
-        LibraryManufacturing.CreateProductionOrder(
-            ProductionOrder, "Production Order Status"::Released,
-            ProductionOrder."Source Type"::Item, Item."No.", LibraryRandom.RandInt(10) + 5);
-
-        SetProdOrderLocationToCompSetupLocationAndRefresh(ProductionOrder);
-
-        // [WHEN] Create Subcontracting Purchase Order
-        SubcontractingMgmtLibrary.CreateSubcontractingOrderFromProdOrderRtngPage(Item."Routing No.", WorkCenter[2]."No.");
-
-        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
-        PurchaseLine.SetRange("Prod. Order No.", ProductionOrder."No.");
-        PurchaseLine.FindFirst();
-
-        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-
-        // [GIVEN] Get the WIP Transfer Line and locate the subcontractor location
-        Vendor.Get(WorkCenter[2]."Subcontractor No.");
-        SubcLocationCode := Vendor."Subc. Location Code";
-
-        ProdOrderLine.SetRange(Status, "Production Order Status"::Released);
-        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
-        ProdOrderLine.FindFirst();
-        ProdOrderLocationCode := ProdOrderLine."Location Code";
-
-        // [GIVEN] Find the routing line to get operation details
-        ProdOrderRoutingLine.SetRange(Status, "Production Order Status"::Released);
-        ProdOrderRoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
-        ProdOrderRoutingLine.SetRange("Work Center No.", WorkCenter[2]."No.");
-        ProdOrderRoutingLine.FindFirst();
-
-        // [GIVEN] Mock WIP Ledger Entry at subcontractor location (simulates posted WIP transfer)
-        SubcontractingMgmtLibrary.CreateWIPLedgerEntry(
-            WIPLedgerEntry, Item."No.", SubcLocationCode,
-            ProductionOrder, ProdOrderLine, ProdOrderRoutingLine,
-            '', LibraryRandom.RandInt(10) + 1, false);
+        CreateReturnTransferNoSeries();
+        CreateWIPOnlyTransfer(PurchaseHeader, TransferHeader, TransferLine);
+        ProdOrderLocationCode := TransferHeader."Transfer-from Code";
+        SubcLocationCode := TransferHeader."Transfer-to Code";
+        ItemNo := TransferLine."Item No.";
+        WIPQty := TransferLine.Quantity;
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
 
         // [WHEN] Create Return Transfer Order from Subcontractor
         PurchaseHeaderPage.OpenView();
@@ -785,7 +746,8 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         PurchaseHeaderPage.CreateReturnFromSubcontractor.Invoke();
 
         // [THEN] A WIP Return Transfer Line exists
-        TransferLine.SetRange("Subc. Prod. Order No.", ProductionOrder."No.");
+        TransferLine.Reset();
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
 #pragma warning disable AA0210
         TransferLine.SetRange("Transfer WIP Item", true);
 #pragma warning restore AA0210
@@ -793,10 +755,10 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         Assert.RecordIsNotEmpty(TransferLine);
 
         TransferLine.FindFirst();
-        Assert.AreEqual(Item."No.", TransferLine."Item No.",
+        Assert.AreEqual(ItemNo, TransferLine."Item No.",
             'WIP Return Transfer Line must reference the production order parent item.');
-        Assert.AreEqual(WIPLedgerEntry."Quantity (Base)", TransferLine.Quantity,
-            'WIP Return Transfer Line must have the same quantity as the WIP Ledger Entry.');
+        Assert.AreEqual(WIPQty, TransferLine.Quantity,
+            'WIP Return Transfer Line must have the same quantity as the posted WIP transfer.');
 
         // [THEN] Return Transfer Header has reversed locations (from subcontractor, to company WH)
         TransferHeader.Get(TransferLine."Document No.");
@@ -805,8 +767,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         Assert.AreEqual(ProdOrderLocationCode, TransferHeader."Transfer-to Code",
             'Return WIP Transfer must go TO the Prod. Order Line location (company WH).');
 
-        // [TEARDOWN]
-        WIPLedgerEntry.DeleteAll();
+        PurchaseHeaderPage.Close();
     end;
 
     [Test]
@@ -1053,19 +1014,9 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
     [HandlerFunctions('DoNotConfirmShowCreatedPurchOrderForSubcontracting,HandleTransferOrder')]
     procedure DeleteReturnTransferOrderAndRecreateSucceeds()
     var
-        Item: Record Item;
-        MachineCenter: array[2] of Record "Machine Center";
-        ProdOrderLine: Record "Prod. Order Line";
-        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
-        ProductionOrder: Record "Production Order";
         PurchaseHeader: Record "Purchase Header";
-        PurchaseLine: Record "Purchase Line";
-        WIPLedgerEntry: Record "Subcontractor WIP Ledger Entry";
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
-        Vendor: Record Vendor;
-        WorkCenter: array[2] of Record "Work Center";
-        SubcLocationCode: Code[10];
         WIPQty: Decimal;
         PurchaseHeaderPage: TestPage "Purchase Order";
     begin
@@ -1073,49 +1024,19 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         // the user must be able to re-create it from the same purchase order.
         Initialize();
 
-        // [GIVEN] A subcontracting setup with WIP Transfer enabled
-        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, true);
-        SubcWarehouseLibrary.CreateItemForProductionIncludeRoutingAndProdBOM(Item, WorkCenter, MachineCenter);
-        SetTransferWIPItemOnRoutingLine(Item."Routing No.", WorkCenter[2]."No.", true);
-
-        LibraryManufacturing.CreateProductionOrder(
-            ProductionOrder, "Production Order Status"::Released,
-            ProductionOrder."Source Type"::Item, Item."No.", LibraryRandom.RandInt(10) + 5);
-
-        SetProdOrderLocationToCompSetupLocationAndRefresh(ProductionOrder);
-
-        SubcontractingMgmtLibrary.CreateSubcontractingOrderFromProdOrderRtngPage(Item."Routing No.", WorkCenter[2]."No.");
-
-        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
-        PurchaseLine.SetRange("Prod. Order No.", ProductionOrder."No.");
-        PurchaseLine.FindFirst();
-        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
-
-        // [GIVEN] Mock WIP Ledger Entry at subcontractor location (simulates posted WIP transfer)
-        Vendor.Get(WorkCenter[2]."Subcontractor No.");
-        SubcLocationCode := Vendor."Subc. Location Code";
-
-        ProdOrderLine.SetRange(Status, "Production Order Status"::Released);
-        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
-        ProdOrderLine.FindFirst();
-
-        ProdOrderRoutingLine.SetRange(Status, "Production Order Status"::Released);
-        ProdOrderRoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
-        ProdOrderRoutingLine.SetRange("Work Center No.", WorkCenter[2]."No.");
-        ProdOrderRoutingLine.FindFirst();
-
-        WIPQty := LibraryRandom.RandInt(10) + 1;
-        SubcontractingMgmtLibrary.CreateWIPLedgerEntry(
-            WIPLedgerEntry, Item."No.", SubcLocationCode,
-            ProductionOrder, ProdOrderLine, ProdOrderRoutingLine,
-            '', WIPQty, false);
+        // [GIVEN] A native WIP transfer has been posted for the purchase order.
+        CreateReturnTransferNoSeries();
+        CreateWIPOnlyTransfer(PurchaseHeader, TransferHeader, TransferLine);
+        WIPQty := TransferLine.Quantity;
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
 
         // [GIVEN] Create the first return transfer order
         PurchaseHeaderPage.OpenView();
         PurchaseHeaderPage.GoToRecord(PurchaseHeader);
         PurchaseHeaderPage.CreateReturnFromSubcontractor.Invoke();
 
-        TransferLine.SetRange("Subc. Prod. Order No.", ProductionOrder."No.");
+        TransferLine.Reset();
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
 #pragma warning disable AA0210
         TransferLine.SetRange("Transfer WIP Item", true);
 #pragma warning restore AA0210
@@ -1128,7 +1049,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         TransferHeader.Delete(true);
 
         // [VERIFY] Return transfer line no longer exists
-        TransferLine.SetRange("Subc. Prod. Order No.", ProductionOrder."No.");
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
 #pragma warning disable AA0210
         TransferLine.SetRange("Transfer WIP Item", true);
 #pragma warning restore AA0210
@@ -1140,7 +1061,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         PurchaseHeaderPage.CreateReturnFromSubcontractor.Invoke();
 
         // [THEN] A new return transfer line is created successfully
-        TransferLine.SetRange("Subc. Prod. Order No.", ProductionOrder."No.");
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
 #pragma warning disable AA0210
         TransferLine.SetRange("Transfer WIP Item", true);
 #pragma warning restore AA0210
@@ -1148,10 +1069,9 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         Assert.RecordIsNotEmpty(TransferLine);
         TransferLine.FindFirst();
         Assert.AreEqual(WIPQty, TransferLine.Quantity,
-            'Recreated WIP return transfer line must have the same quantity as the WIP Ledger Entry.');
+            'Recreated WIP return transfer line must have the same quantity as the posted WIP transfer.');
 
-        // [TEARDOWN]
-        WIPLedgerEntry.DeleteAll();
+        PurchaseHeaderPage.Close();
     end;
 
     [Test]
@@ -2124,6 +2044,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
 
         // [GIVEN] An unrelated return for "P1" opens its real card.
         CreateReturnNavigationPurchaseOrder(UnrelatedPurchaseHeader, 1);
+        CreateAndPostReturnNavigationWIP(UnrelatedPurchaseHeader);
         PurchaseOrder.OpenView();
         PurchaseOrder.GoToRecord(UnrelatedPurchaseHeader);
         PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
@@ -2131,6 +2052,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
 
         // [GIVEN] "P2" contains two lines for the same item on one released production order.
         CreateReturnNavigationPurchaseOrder(PurchaseHeader, 2);
+        CreateAndPostReturnNavigationWIP(PurchaseHeader);
         CreateOutboundNavigationDecoy(PurchaseHeader);
 
         // [WHEN] Create Return from Subcontractor is invoked for "P2".
@@ -2149,6 +2071,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
     var
         OtherPurchaseHeader: Record "Purchase Header";
         OtherReturnLine: Record "Transfer Line";
+        OutboundLine: Record "Transfer Line";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         TransferHeader: Record "Transfer Header";
@@ -2161,7 +2084,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         Initialize();
         LibraryVariableStorage.Clear();
 
-        // [GIVEN] "P1" has two production lines; "P2" reserves half the first line's WIP on a return.
+        // [GIVEN] Native transfers give "P1" and "P2" five WIP units each on the first production line.
         CreateReturnNavigationPurchaseOrder(PurchaseHeader, 2);
         LibraryPurchase.CreatePurchHeader(OtherPurchaseHeader, OtherPurchaseHeader."Document Type"::Order, PurchaseHeader."Buy-from Vendor No.");
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
@@ -2171,6 +2094,19 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         PurchaseLine."Document No." := OtherPurchaseHeader."No.";
         PurchaseLine.Insert(true);
         PurchaseOrder.OpenView();
+        PurchaseOrder.GoToRecord(PurchaseHeader);
+        PurchaseOrder.CreateTransfOrdToSubcontractor.Invoke();
+        LibraryVariableStorage.Clear();
+        OutboundLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
+        OutboundLine.SetRange("Subc. Prod. Order No.", PurchaseLine."Prod. Order No.");
+        OutboundLine.SetRange("Subc. Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
+        OutboundLine.SetRange("Transfer WIP Item", true);
+        OutboundLine.SetRange("Subc. Return Order", false);
+        OutboundLine.FindFirst();
+        OutboundLine.Validate(Quantity, 5);
+        OutboundLine.Modify(true);
+        PostReturnNavigationWIP(PurchaseHeader);
+        CreateAndPostReturnNavigationWIP(OtherPurchaseHeader);
         PurchaseOrder.GoToRecord(OtherPurchaseHeader);
         PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
         VerifyReturnNavigation(OtherPurchaseHeader, 1, 'Card');
@@ -2178,8 +2114,6 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         TransferLine.SetRange("Subc. Return Order", true);
         TransferLine.FindFirst();
         OtherReturnNo := TransferLine."Document No.";
-        TransferLine.Validate(Quantity, TransferLine.Quantity / 2);
-        TransferLine.Modify(true);
         OtherReturnLine := TransferLine;
         Assert.AreEqual(5, OtherReturnLine.Quantity, 'The competing return must reserve only half of the first production line''s WIP.');
         CreateOutboundNavigationDecoy(PurchaseHeader);
@@ -2348,6 +2282,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
 
         // [GIVEN] "P" has one production line with WIP at the subcontractor.
         CreateReturnNavigationPurchaseOrder(PurchaseHeader, 1);
+        CreateAndPostReturnNavigationWIP(PurchaseHeader);
 
         // [WHEN] Create Return from Subcontractor is invoked for "P".
         PurchaseOrder.OpenView();
@@ -2588,19 +2523,18 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         Location: Record Location;
         MachineCenter: array[2] of Record "Machine Center";
         ProdOrderLine: Record "Prod. Order Line";
-        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         ProductionOrder: Record "Production Order";
         PurchaseLine: Record "Purchase Line";
         ReqWkshTemplate: Record "Req. Wksh. Template";
         RequisitionLine: Record "Requisition Line";
         RequisitionWkshName: Record "Requisition Wksh. Name";
         Vendor: Record Vendor;
-        WIPLedgerEntry: Record "Subcontractor WIP Ledger Entry";
         WorkCenter: array[2] of Record "Work Center";
         CarryOutActionMsgReq: Report "Carry Out Action Msg. - Req.";
         SubcCalculateSubcontracts: Report "Subc. Calculate Subcontracts";
         LineIndex: Integer;
     begin
+        CreateReturnTransferNoSeries();
         SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, true);
         SubcWarehouseLibrary.CreateItemForProductionIncludeRoutingAndProdBOM(Item, WorkCenter, MachineCenter);
         SetTransferWIPItemOnRoutingLine(Item."Routing No.", WorkCenter[2]."No.", true);
@@ -2613,23 +2547,12 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
             LibraryManufacturing.CreateProdOrderLine(
                 ProdOrderLine, ProductionOrder.Status, ProductionOrder."No.", Item."No.", '', Location.Code, 10);
             CreateAndUpdateTransferRoute(Vendor."Subc. Location Code", Location.Code);
+            CreateAndUpdateTransferRoute(Location.Code, Vendor."Subc. Location Code");
         end;
         LibraryManufacturing.RefreshProdOrder(ProductionOrder, false, false, true, true, false);
         ProdOrderLine.SetRange(Status, ProductionOrder.Status);
         ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
         Assert.RecordCount(ProdOrderLine, NumberOfLines);
-        ProdOrderLine.FindSet();
-        repeat
-            ProdOrderRoutingLine.SetRange(Status, ProductionOrder.Status);
-            ProdOrderRoutingLine.SetRange("Prod. Order No.", ProductionOrder."No.");
-            ProdOrderRoutingLine.SetRange("Routing Reference No.", ProdOrderLine."Routing Reference No.");
-            ProdOrderRoutingLine.SetRange("Work Center No.", WorkCenter[2]."No.");
-            ProdOrderRoutingLine.FindFirst();
-            SubcontractingMgmtLibrary.CreateWIPLedgerEntry(
-                WIPLedgerEntry, Item."No.", Vendor."Subc. Location Code",
-                ProductionOrder, ProdOrderLine, ProdOrderRoutingLine, WorkCenter[2]."No.", 10, false);
-        until ProdOrderLine.Next() = 0;
-
         SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, RequisitionWkshName);
         RequisitionLine."Worksheet Template Name" := RequisitionWkshName."Worksheet Template Name";
         RequisitionLine."Journal Batch Name" := RequisitionWkshName.Name;
@@ -2652,6 +2575,46 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
         PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
         Assert.RecordCount(PurchaseLine, NumberOfLines);
+    end;
+
+    local procedure CreateReturnTransferNoSeries()
+    var
+        InventorySetup: Record "Inventory Setup";
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+        NumberPrefix: Code[12];
+    begin
+        // Native posting retains derived lines; later setup must not reuse their transfer order numbers.
+        NumberPrefix := CopyStr(DelChr(LibraryUtility.GenerateGUID(), '=', '{}-'), 1, MaxStrLen(NumberPrefix));
+        LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
+        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, NumberPrefix + '00000001', NumberPrefix + '99999999');
+        InventorySetup.Get();
+        InventorySetup.Validate("Transfer Order Nos.", NoSeries.Code);
+        InventorySetup.Modify(true);
+    end;
+
+    local procedure CreateAndPostReturnNavigationWIP(PurchaseHeader: Record "Purchase Header")
+    begin
+        PurchaseHeader.SetRecFilter();
+        Report.Run(Report::"Subc. Create Transf. Order", false, false, PurchaseHeader);
+        LibraryVariableStorage.Clear();
+        PostReturnNavigationWIP(PurchaseHeader);
+    end;
+
+    local procedure PostReturnNavigationWIP(PurchaseHeader: Record "Purchase Header")
+    var
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
+        TransferLine.SetRange("Subc. Return Order", false);
+        TransferLine.SetRange("Transfer WIP Item", true);
+        TransferLine.SetRange("Derived From Line No.", 0);
+        Assert.IsTrue(TransferLine.FindSet(), 'The fixture must create native outbound WIP transfers.');
+        repeat
+            TransferHeader.Get(TransferLine."Document No.");
+            LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+        until TransferLine.Next() = 0;
     end;
 
     local procedure CreateOutboundNavigationDecoy(PurchaseHeader: Record "Purchase Header")
@@ -2737,6 +2700,7 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         LibraryRandom: Codeunit "Library - Random";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
+        LibraryUtility: Codeunit "Library - Utility";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryMfgManagement: Codeunit "Subc. Library Mfg. Management";
