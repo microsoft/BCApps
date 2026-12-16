@@ -27,6 +27,11 @@
   ],
   "internalsVisibleTo": [
     {
+      "id": "790cf8ce-f921-42a8-8c34-a0af2ddf6265",
+      "name": "Tests-General Journal",
+      "publisher": "Microsoft"
+    },
+    {
       "id": "6992416f-3f39-4d3c-8242-3fff61350bea",
       "name": "Business Central Cloud Migration - Previous Release",
       "publisher": "Microsoft"

@@ -11,6 +11,8 @@ codeunit 134420 "ERM Journal Posting"
     end;
 
     var
+        NestedGenJournalLine: Record "Gen. Journal Line";
+        RecreatedGenJournalLine: Record "Gen. Journal Line";
         LibraryAssert: Codeunit "Library Assert";
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
@@ -19,15 +21,21 @@ codeunit 134420 "ERM Journal Posting"
         LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
         LibraryJournals: Codeunit "Library - Journals";
         LibraryUtility: Codeunit "Library - Utility";
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         Any: Codeunit "Any";
         isInitialized: Boolean;
         MinRange: Decimal;
         MiddleRange: Decimal;
         MaxRange: Decimal;
-        SetIgnoreCommitToFalse: Boolean;
-        RaiseErrorAfterCommit: Boolean;
+        PostingTransactionTest: Boolean;
+        IsNestedPosting: Boolean;
+        CommitTestPhase: Option None,BeforeBatch,AfterLine,BetweenLines,BeforeCommit,Nested,Implicit,CorruptAmount,CorruptDate,DeleteEntry,DeleteRegister,RecreateSource,NestedMutation,CorruptACY,CorruptSourceCurrency,DeleteTransaction,ReassignTransaction;
         CommitTestMarkerID: Guid;
+        ExpectedOperationID: Guid;
+        ExpectedScopeID: Guid;
+        CommitProhibitedErr: Label 'Commit is prohibited in the current scope.', Locked = true;
         TestRollbackAfterCommitErr: Label 'Test error to trigger rollback after Commit() call.';
+        CallerRollbackErr: Label 'Roll back the caller-owned posting transaction.';
 
     [Test]
     [Scope('OnPrem')]
@@ -470,76 +478,452 @@ codeunit 134420 "ERM Journal Posting"
 
     [Test]
     [Scope('OnPrem')]
-    procedure PostGenJnlLineCommitBySubscriberIsSuppressed()
-    var
-        GenJnlBatch: Record "Gen. Journal Batch";
-        GenJnlLine: Record "Gen. Journal Line";
-        ActivityLog: Record "Activity Log";
+    procedure RejectCommitInLineSubscriberLegacy()
     begin
-        // [FEATURE] [General Journal] [Posting] [CommitBehavior]
-        // [SCENARIO 637261] A Commit() called by a posting subscriber is suppressed during Gen. Jnl.-Post Line.
-        Initialize();
-
-        // [GIVEN] General journal line.
-        LibraryJournals.CreateGenJournalBatch(GenJnlBatch);
-        LibraryERM.CreateGeneralJnlLineWithBalAcc(
-            GenJnlLine, GenJnlBatch."Journal Template Name", GenJnlBatch.Name, GenJnlLine."Document Type"::" ",
-            GenJnlLine."Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo(),
-            GenJnlLine."Bal. Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo(), LibraryRandom.RandDec(1000, 2));
-        Commit();
-
-        // [GIVEN] Subscriber inserts a marker record, calls Commit(), and raises an error inside the posting scope.
-        CommitTestMarkerID := CreateGuid();
-        RaiseErrorAfterCommit := true;
-        BindSubscription(this);
-
-        // [WHEN] Post the journal line (posting fails because subscriber raises an error).
-        asserterror LibraryERM.PostGeneralJnlLine(GenJnlLine);
-        UnbindSubscription(this);
-
-        // [THEN] The marker record does not exist because Commit() was suppressed and the error rolled back all changes.
-        ActivityLog.SetRange("Activity Message", Format(CommitTestMarkerID));
-        Assert.RecordIsEmpty(ActivityLog);
+        VerifySubscriberCommitIsRejected(CommitTestPhase::AfterLine, false, false);
     end;
 
     [Test]
     [Scope('OnPrem')]
-    procedure PostGenJnlLineCommitBehaviorOptOutRestoresCommit()
+    procedure RejectCommitInLineSubscriberConcurrent()
+    begin
+        VerifySubscriberCommitIsRejected(CommitTestPhase::AfterLine, true, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RejectCommitBetweenLinesLegacy()
+    begin
+        VerifySubscriberCommitIsRejected(CommitTestPhase::BetweenLines, false, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RejectCommitBetweenLinesConcurrent()
+    begin
+        VerifySubscriberCommitIsRejected(CommitTestPhase::BetweenLines, true, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RejectCommitBeforeBatch()
+    begin
+        VerifySubscriberCommitIsRejected(CommitTestPhase::BeforeBatch, false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RejectCommitBeforeBatchCommit()
+    begin
+        VerifySubscriberCommitIsRejected(CommitTestPhase::BeforeCommit, false, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure IntercompanyPreservesCommitBehavior()
     var
-        GenJnlBatch: Record "Gen. Journal Batch";
-        GenJnlLine: Record "Gen. Journal Line";
+        GenJournalLine: Record "Gen. Journal Line";
+        GenJournalTemplate: Record "Gen. Journal Template";
         ActivityLog: Record "Activity Log";
     begin
-        // [FEATURE] [General Journal] [Posting] [CommitBehavior]
-        // [SCENARIO 637261] Setting IgnoreCommit := false via OnSetCommitBehavior restores old commit behavior.
+        // [SCENARIO] The intercompany path remains outside the prototype's commit restriction.
         Initialize();
-
-        // [GIVEN] General journal line.
-        LibraryJournals.CreateGenJournalBatch(GenJnlBatch);
-        LibraryERM.CreateGeneralJnlLineWithBalAcc(
-            GenJnlLine, GenJnlBatch."Journal Template Name", GenJnlBatch.Name, GenJnlLine."Document Type"::" ",
-            GenJnlLine."Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo(),
-            GenJnlLine."Bal. Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo(), LibraryRandom.RandDec(1000, 2));
+        CreatePostingTestLine(GenJournalLine);
+        GenJournalTemplate.Get(GenJournalLine."Journal Template Name");
+        GenJournalTemplate.Type := GenJournalTemplate.Type::Intercompany;
+        GenJournalTemplate.Modify();
         Commit();
-
-        // [GIVEN] Subscriber sets IgnoreCommit := false to opt out of commit suppression.
-        SetIgnoreCommitToFalse := true;
-
-        // [GIVEN] Subscriber inserts a marker record, calls Commit(), and raises an error inside the posting scope.
+        PostingTransactionTest := true;
+        CommitTestPhase := CommitTestPhase::BeforeBatch;
         CommitTestMarkerID := CreateGuid();
-        RaiseErrorAfterCommit := true;
         BindSubscription(this);
 
-        // [WHEN] Post the journal line (posting fails because subscriber raises an error).
-        asserterror LibraryERM.PostGeneralJnlLine(GenJnlLine);
+        asserterror LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        LibraryAssert.ExpectedError(TestRollbackAfterCommitErr);
         UnbindSubscription(this);
 
-        // [THEN] The marker record exists because Commit() was not suppressed and persisted before the error.
         ActivityLog.SetRange("Activity Message", Format(CommitTestMarkerID));
         Assert.RecordIsNotEmpty(ActivityLog);
-
-        // Cleanup: Remove test marker.
+        VerifyPostingRolledBack(GenJournalLine, 1);
         ActivityLog.DeleteAll();
+        Commit();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SuppressedBatchRollsBackWithCaller()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [SCENARIO] Completing the batch guard does not commit a caller-owned transaction.
+        Initialize();
+        CreatePostingTestLine(GenJournalLine);
+        Commit();
+
+        asserterror PostBatchAndRollBack(GenJournalLine);
+        LibraryAssert.ExpectedError(CallerRollbackErr);
+
+        VerifyPostingRolledBack(GenJournalLine, 1);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        VerifyPostingCompleted(GenJournalLine, 2);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure NestedBatchPreservesOuterScope()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [SCENARIO] A nested batch using concurrent numbering preserves the outer batch's guard.
+        Initialize();
+        SetConcurrentPosting(true);
+        CreatePostingTestLine(GenJournalLine);
+        CreatePostingTestLine(NestedGenJournalLine);
+        Commit();
+        PostingTransactionTest := true;
+        CommitTestPhase := CommitTestPhase::Nested;
+        BindSubscription(this);
+
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        UnbindSubscription(this);
+
+        VerifyPostingCompleted(GenJournalLine, 2);
+        VerifyPostingCompleted(NestedGenJournalLine, 2);
+        LibrarySetupStorage.Restore();
+        Commit();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure EmptyBatchReleasesGuard()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [SCENARIO] The no-lines path completes its guard and permits the normal owner commit.
+        Initialize();
+        CreatePostingTestLine(GenJournalLine);
+        GenJournalLine.Delete(true);
+        Commit();
+
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        VerifyPostingCompleted(GenJournalLine, 0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PostingPreviewRollsBackGuard()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        GenJnlPostBatch: Codeunit "Gen. Jnl.-Post Batch";
+    begin
+        // [SCENARIO] Preview rolls back the financial changes and the transaction-backed guard.
+        Initialize();
+        CreatePostingTestLine(GenJournalLine);
+        Commit();
+
+        asserterror GenJnlPostBatch.Preview(GenJournalLine);
+        LibraryAssert.ExpectedError('Preview mode.');
+
+        VerifyPostingRolledBack(GenJournalLine, 1);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ImplicitCodeunitRunCannotSplitBatch()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [SCENARIO] A Boolean Codeunit.Run cannot start an independently committed posting during the batch.
+        Initialize();
+        CreatePostingTestLine(GenJournalLine);
+        CreatePostingTestLine(NestedGenJournalLine);
+        Commit();
+        PostingTransactionTest := true;
+        CommitTestPhase := CommitTestPhase::Implicit;
+        BindSubscription(this);
+
+        asserterror LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        LibraryAssert.ExpectedError('Codeunit.Run');
+        UnbindSubscription(this);
+
+        VerifyPostingRolledBack(GenJournalLine, 1);
+        VerifyPostingRolledBack(NestedGenJournalLine, 1);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure IncompleteNestedGuardPreventsCommit()
+    var
+        PostingTransactionState: Record "Posting Transaction State";
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
+        OuterScopeID: Guid;
+        InnerScopeID: Guid;
+    begin
+        // [SCENARIO] Completing one scope cannot permit a commit while another scope remains incomplete.
+        Initialize();
+        Commit();
+        OuterScopeID := PostingTransactionMgt.BeginScope();
+        InnerScopeID := PostingTransactionMgt.BeginScope();
+        PostingTransactionState.Get(ServiceInstanceId(), SessionId(), InnerScopeID);
+
+        asserterror PostingTransactionMgt.CompleteScope(OuterScopeID);
+        LibraryAssert.ExpectedError('IncompleteChildScope');
+        VerifyNoPostingScopes();
+
+        OuterScopeID := PostingTransactionMgt.BeginScope();
+        PostingTransactionMgt.CompleteScope(OuterScopeID);
+        Commit();
+        VerifyNoPostingScopes();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CompletingInnerGuardKeepsOuterGuard()
+    var
+        PostingTransactionState: Record "Posting Transaction State";
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
+        OuterScopeID: Guid;
+        InnerScopeID: Guid;
+    begin
+        // [SCENARIO] Completing the inner scope does not unlock its caller's transaction.
+        Initialize();
+        Commit();
+        OuterScopeID := PostingTransactionMgt.BeginScope();
+        InnerScopeID := PostingTransactionMgt.BeginScope();
+        PostingTransactionMgt.CompleteScope(InnerScopeID);
+        PostingTransactionState.Get(ServiceInstanceId(), SessionId(), OuterScopeID);
+
+        asserterror Commit();
+        LibraryAssert.ExpectedError(PostingTransactionState.TableCaption());
+        VerifyNoPostingScopes();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LateImbalanceIsRejectedLegacy()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::CorruptAmount, false, 'LCYBalance');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LateImbalanceIsRejectedConcurrent()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::CorruptAmount, true, 'LCYBalance');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LateACYImbalanceIsRejected()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::CorruptACY, true, 'ACYBalance');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LateSourceCurrencyImbalanceIsRejected()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::CorruptSourceCurrency, true, 'SourceCurrencyBalance');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure OppositeAmountsOnDifferentDatesAreRejected()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::CorruptDate, true, 'LCYBalance');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure MissingGLEntryIsRejected()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::DeleteEntry, true, 'RecordExistence');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure MissingGLRegisterIsRejected()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::DeleteRegister, true, 'MissingRegister');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure MissingGLTransactionIsRejected()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::DeleteTransaction, true, 'MissingTransaction');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ChangedTransactionMembershipIsRejected()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::ReassignTransaction, true, 'EntryMembership');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RecreatedSourceLineIsRejected()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::RecreateSource, true, 'RecordExistence');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CompletedChildEntriesAreRevalidated()
+    begin
+        VerifyLateCorruptionIsRejected(CommitTestPhase::NestedMutation, true, 'LCYBalance');
+    end;
+
+    local procedure VerifyLateCorruptionIsRejected(Phase: Option; ConcurrentPosting: Boolean; ExpectedInvariant: Text)
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        Initialize();
+        SetConcurrentPosting(ConcurrentPosting);
+        if Phase in [CommitTestPhase::CorruptACY, CommitTestPhase::CorruptSourceCurrency] then begin
+            GeneralLedgerSetup.Get();
+            if Phase = CommitTestPhase::CorruptACY then
+                GeneralLedgerSetup."Additional Reporting Currency" := LibraryERM.CreateCurrencyWithExchangeRate(0D, 100, 100)
+            else
+                GeneralLedgerSetup."Check Source Curr. Consistency" := true;
+            GeneralLedgerSetup.Modify();
+        end;
+        CreatePostingTestLine(GenJournalLine);
+        RecreatedGenJournalLine := GenJournalLine;
+        if Phase = CommitTestPhase::NestedMutation then
+            CreatePostingTestLine(NestedGenJournalLine);
+        Commit();
+        PostingTransactionTest := true;
+        CommitTestPhase := Phase;
+        BindSubscription(this);
+
+        asserterror LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        LibraryAssert.ExpectedError(ExpectedInvariant);
+        LibraryAssert.IsFalse(IsNullGuid(ExpectedOperationID), 'The operation must have a correlation ID.');
+        LibraryAssert.ExpectedError(Format(ExpectedOperationID));
+        UnbindSubscription(this);
+
+        VerifyPostingRolledBack(GenJournalLine, 1);
+        if Phase = CommitTestPhase::NestedMutation then
+            VerifyPostingRolledBack(NestedGenJournalLine, 1);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        VerifyPostingCompleted(GenJournalLine, 2);
+        LibrarySetupStorage.Restore();
+        Commit();
+    end;
+
+    local procedure VerifySubscriberCommitIsRejected(Phase: Option None,BeforeBatch,AfterLine,BetweenLines,BeforeCommit,Nested,Implicit; ConcurrentPosting: Boolean; TwoLines: Boolean)
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        SecondGenJournalLine: Record "Gen. Journal Line";
+        ActivityLog: Record "Activity Log";
+        ExpectedLineCount: Integer;
+        ErrorCallStack: Text;
+    begin
+        Initialize();
+        SetConcurrentPosting(ConcurrentPosting);
+        CreatePostingTestLine(GenJournalLine);
+        ExpectedLineCount := 1;
+        if TwoLines then begin
+            LibraryERM.CreateGeneralJnlLineWithBalAcc(
+                SecondGenJournalLine, GenJournalLine."Journal Template Name", GenJournalLine."Journal Batch Name",
+                GenJournalLine."Document Type", GenJournalLine."Account Type", GenJournalLine."Account No.",
+                GenJournalLine."Bal. Account Type", GenJournalLine."Bal. Account No.", GenJournalLine.Amount);
+            ExpectedLineCount := 2;
+        end;
+        Commit();
+        PostingTransactionTest := true;
+        CommitTestPhase := Phase;
+        CommitTestMarkerID := CreateGuid();
+        BindSubscription(this);
+
+        asserterror LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        ErrorCallStack := GetLastErrorCallStack();
+        LibraryAssert.ExpectedError(CommitProhibitedErr);
+        UnbindSubscription(this);
+
+        LibraryAssert.IsTrue(StrPos(ErrorCallStack, 'AttemptUnexpectedCommit') > 0, 'The error must identify the subscriber commit.');
+        ActivityLog.SetRange("Activity Message", Format(CommitTestMarkerID));
+        Assert.RecordIsEmpty(ActivityLog);
+        VerifyPostingRolledBack(GenJournalLine, ExpectedLineCount);
+
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        VerifyPostingCompleted(GenJournalLine, 2 * ExpectedLineCount);
+        LibrarySetupStorage.Restore();
+        Commit();
+    end;
+
+    local procedure CreatePostingTestLine(var GenJournalLine: Record "Gen. Journal Line")
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+    begin
+        LibraryJournals.CreateGenJournalBatch(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLineWithBalAcc(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name, GenJournalLine."Document Type"::" ",
+            GenJournalLine."Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo(),
+            GenJournalLine."Bal. Account Type"::"G/L Account", LibraryERM.CreateGLAccountNo(), LibraryRandom.RandDecInRange(1, 1000, 2));
+    end;
+
+    local procedure SetConcurrentPosting(Enable: Boolean)
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        LibrarySetupStorage.Save(Database::"General Ledger Setup");
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Use Concurrent Posting" := Enable;
+        GeneralLedgerSetup.Modify();
+    end;
+
+    local procedure VerifyPostingRolledBack(GenJournalLine: Record "Gen. Journal Line"; ExpectedLineCount: Integer)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetFilter("G/L Account No.", '%1|%2', GenJournalLine."Account No.", GenJournalLine."Bal. Account No.");
+        Assert.RecordIsEmpty(GLEntry);
+        GenJournalLine.Reset();
+        GenJournalLine.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
+        GenJournalLine.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
+        LibraryAssert.RecordCount(GenJournalLine, ExpectedLineCount);
+        VerifyNoPostingScopes();
+    end;
+
+    local procedure VerifyPostingCompleted(GenJournalLine: Record "Gen. Journal Line"; ExpectedEntryCount: Integer)
+    var
+        GLEntry: Record "G/L Entry";
+    begin
+        GLEntry.SetFilter("G/L Account No.", '%1|%2', GenJournalLine."Account No.", GenJournalLine."Bal. Account No.");
+        LibraryAssert.RecordCount(GLEntry, ExpectedEntryCount);
+        GenJournalLine.Reset();
+        GenJournalLine.SetRange("Journal Template Name", GenJournalLine."Journal Template Name");
+        GenJournalLine.SetRange("Journal Batch Name", GenJournalLine."Journal Batch Name");
+        Assert.RecordIsEmpty(GenJournalLine);
+        VerifyNoPostingScopes();
+    end;
+
+    local procedure VerifyNoPostingScopes()
+    var
+        PostingTransactionState: Record "Posting Transaction State";
+        PostingTransactionRecord: Record "Posting Transaction Record";
+    begin
+        PostingTransactionState.SetRange("Server Instance ID", ServiceInstanceId());
+        PostingTransactionState.SetRange("Session ID", SessionId());
+        Assert.RecordIsEmpty(PostingTransactionState);
+        if not IsNullGuid(ExpectedScopeID) then begin
+            PostingTransactionRecord.SetRange("Scope ID", ExpectedScopeID);
+            Assert.RecordIsEmpty(PostingTransactionRecord);
+        end;
+    end;
+
+    local procedure PostBatchAndRollBack(GenJournalLine: Record "Gen. Journal Line")
+    var
+        GenJnlPostBatch: Codeunit "Gen. Jnl.-Post Batch";
+    begin
+        GenJnlPostBatch.SetSuppressCommit(true);
+        GenJnlPostBatch.Run(GenJournalLine);
+        Error(CallerRollbackErr);
     end;
 
     local procedure Initialize()
@@ -547,9 +931,15 @@ codeunit 134420 "ERM Journal Posting"
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"ERM Journal Posting");
-        SetIgnoreCommitToFalse := false;
-        RaiseErrorAfterCommit := false;
+        LibrarySetupStorage.Restore();
+        PostingTransactionTest := false;
+        IsNestedPosting := false;
+        CommitTestPhase := CommitTestPhase::None;
         Clear(CommitTestMarkerID);
+        Clear(NestedGenJournalLine);
+        Clear(RecreatedGenJournalLine);
+        Clear(ExpectedOperationID);
+        Clear(ExpectedScopeID);
         if isInitialized then
             exit;
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(CODEUNIT::"ERM Journal Posting");
@@ -627,6 +1017,12 @@ codeunit 134420 "ERM Journal Posting"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Batch", 'OnBeforeCode', '', false, false)]
     local procedure OnBeforeCode(var GenJournalLine: Record "Gen. Journal Line"; PreviewMode: Boolean; CommitIsSuppressed: Boolean)
     begin
+        if PostingTransactionTest then begin
+            if CommitTestPhase = CommitTestPhase::BeforeBatch then
+                AttemptUnexpectedCommit();
+            exit;
+        end;
+
         // Verify auto calc field is reset
         GenJournalLine.TestField("Has Payment Export Error", true);
         GenJournalLine.Find();
@@ -679,24 +1075,122 @@ codeunit 134420 "ERM Journal Posting"
         GenJournalBatch.Modify(true);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", OnSetCommitBehavior, '', false, false)]
-    local procedure OnSetCommitBehaviorHandler(var IgnoreCommit: Boolean)
-    begin
-        if SetIgnoreCommitToFalse then
-            IgnoreCommit := false;
-    end;
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", OnAfterGLFinishPosting, '', false, false)]
     local procedure OnAfterGLFinishPostingHandler(GLEntry: Record "G/L Entry"; var GenJnlLine: Record "Gen. Journal Line")
     var
-        ActivityLog: Record "Activity Log";
+        PostingTransactionState: Record "Posting Transaction State";
+        GenJournalLine: Record "Gen. Journal Line";
+        GenJnlPostBatch: Codeunit "Gen. Jnl.-Post Batch";
     begin
-        if not RaiseErrorAfterCommit then
-            exit;
-        if IsNullGuid(CommitTestMarkerID) then
+        if not PostingTransactionTest or IsNestedPosting then
             exit;
 
-        // Insert a marker record
+        case CommitTestPhase of
+            CommitTestPhase::AfterLine:
+                AttemptUnexpectedCommit();
+            CommitTestPhase::Nested, CommitTestPhase::NestedMutation:
+                begin
+                    IsNestedPosting := true;
+                    GenJnlPostBatch.SetSuppressCommit(true);
+                    GenJournalLine := NestedGenJournalLine;
+                    GenJnlPostBatch.Run(GenJournalLine);
+                    IsNestedPosting := false;
+                    PostingTransactionState.SetRange("Server Instance ID", ServiceInstanceId());
+                    PostingTransactionState.SetRange("Session ID", SessionId());
+                    LibraryAssert.RecordCount(PostingTransactionState, 1);
+                    if CommitTestPhase = CommitTestPhase::NestedMutation then begin
+                        GLEntry.SetRange("G/L Account No.", NestedGenJournalLine."Account No.");
+                        GLEntry.FindFirst();
+                        GLEntry.Amount += 1;
+                        GLEntry.Modify();
+                    end;
+                end;
+            CommitTestPhase::Implicit:
+                if Codeunit.Run(Codeunit::"Gen. Jnl.-Post Batch", NestedGenJournalLine) then
+                    Error(TestRollbackAfterCommitErr);
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Batch", OnAfterPostGenJnlLine, '', false, false)]
+    local procedure OnAfterPostGenJnlLineHandler()
+    begin
+        if PostingTransactionTest and (CommitTestPhase = CommitTestPhase::BetweenLines) then
+            AttemptUnexpectedCommit();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Batch", OnBeforeCommit, '', false, false)]
+    local procedure OnBeforeCommitHandler()
+    var
+        PostingTransactionState: Record "Posting Transaction State";
+        GLEntry: Record "G/L Entry";
+        GLRegister: Record "G/L Register";
+        GLTransaction: Record "G/L Transaction";
+    begin
+        if not PostingTransactionTest or IsNestedPosting then
+            exit;
+        PostingTransactionState.SetRange("Server Instance ID", ServiceInstanceId());
+        PostingTransactionState.SetRange("Session ID", SessionId());
+        PostingTransactionState.FindFirst();
+        ExpectedOperationID := PostingTransactionState."Operation ID";
+        ExpectedScopeID := PostingTransactionState."Scope ID";
+        case CommitTestPhase of
+            CommitTestPhase::BeforeCommit:
+                AttemptUnexpectedCommit();
+            CommitTestPhase::CorruptAmount, CommitTestPhase::CorruptDate, CommitTestPhase::DeleteEntry,
+            CommitTestPhase::DeleteRegister, CommitTestPhase::CorruptACY, CommitTestPhase::CorruptSourceCurrency,
+            CommitTestPhase::DeleteTransaction, CommitTestPhase::ReassignTransaction:
+                begin
+                    GLEntry.SetRange("G/L Account No.", RecreatedGenJournalLine."Account No.");
+                    GLEntry.FindFirst();
+                    case CommitTestPhase of
+                        CommitTestPhase::CorruptAmount:
+                            begin
+                                GLEntry.Amount += 1;
+                                GLEntry.Modify();
+                            end;
+                        CommitTestPhase::CorruptDate:
+                            begin
+                                GLEntry."Posting Date" := CalcDate('<1D>', GLEntry."Posting Date");
+                                GLEntry.Modify();
+                            end;
+                        CommitTestPhase::CorruptACY:
+                            begin
+                                GLEntry."Additional-Currency Amount" += 1;
+                                GLEntry.Modify();
+                            end;
+                        CommitTestPhase::CorruptSourceCurrency:
+                            begin
+                                GLEntry."Source Currency Amount" += 1;
+                                GLEntry.Modify();
+                            end;
+                        CommitTestPhase::DeleteEntry:
+                            GLEntry.Delete();
+                        CommitTestPhase::DeleteRegister:
+                            begin
+                                GLRegister.Get(GLEntry."G/L Register No.");
+                                GLRegister.Delete();
+                            end;
+                        CommitTestPhase::DeleteTransaction:
+                            begin
+                                GLTransaction.Get(GLEntry."Transaction No.");
+                                GLTransaction.Delete();
+                            end;
+                        CommitTestPhase::ReassignTransaction:
+                            begin
+                                GLEntry."Transaction No." += 1;
+                                GLEntry.Modify();
+                            end;
+                    end;
+                end;
+            CommitTestPhase::RecreateSource:
+                RecreatedGenJournalLine.Insert();
+        end;
+    end;
+
+    local procedure AttemptUnexpectedCommit()
+    var
+        ActivityLog: Record "Activity Log";
+    begin
         ActivityLog.Init();
         ActivityLog."Activity Date" := CurrentDateTime();
         ActivityLog."User ID" := CopyStr(UserId(), 1, MaxStrLen(ActivityLog."User ID"));
@@ -704,10 +1198,7 @@ codeunit 134420 "ERM Journal Posting"
         ActivityLog.Status := ActivityLog.Status::Success;
         ActivityLog.Insert(true);
 
-        // Call Commit() - this should be suppressed by CommitBehavior::Ignore
         Commit();
-
-        // Raise an error to abort the transaction
         Error(TestRollbackAfterCommitErr);
     end;
 }
