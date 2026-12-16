@@ -187,7 +187,7 @@
   "templateSha": "7c4f991740afe87efb61439702318b84f0e22ab5",
   "commitOptions": {
     "messageSuffix": "Related to AB#640900",
-    "pullRequestAutoMerge": true,
+    "pullRequestAutoMerge": false,
     "pullRequestLabels": [
       "Automation"
     ]

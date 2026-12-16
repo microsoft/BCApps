@@ -120,7 +120,7 @@ page 4300 "Agent Task List"
                 field(Credits; ConsumedCredits)
                 {
                     Caption = 'Copilot credits';
-                    ToolTip = 'Specifies the number of Copilot credits consumed by the agent task.';
+                    ToolTip = 'Specifies the Copilot credits consumed by the agent task. With the new consumption model, only reported, retained consumption is included. Totals can decrease as history expires.';
                     AutoFormatType = 0;
                     DecimalPlaces = 0 : 2;
 
