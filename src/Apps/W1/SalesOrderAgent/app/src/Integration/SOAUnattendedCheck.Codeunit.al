@@ -16,7 +16,6 @@ codeunit 4583 "SOA Unattended Check"
     TableNo = "SOA Setup";
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "Agent Task" = r, tabledata "Agent Task Timeline Step" = r;
 
     trigger OnRun()
     begin
@@ -34,9 +33,12 @@ codeunit 4583 "SOA Unattended Check"
         UserLoginTimeTracker: Codeunit "User Login Time Tracker";
         TelemetryDimensions: Dictionary of [Text, Text];
         InactivityPeriodStart: DateTime;
-        DeactivatedAt: DateTime;
         NoRecentUserLogin: Boolean;
     begin
+        // Decide only on stored data, so that a caller can't skip a condition by changing the record it passes in.
+        if not Setup.Get(Setup.ID) then
+            exit;
+
         if not SOASetupCU.IsAgentActive(Setup."User Security ID") then
             exit;
 
@@ -45,6 +47,9 @@ codeunit 4583 "SOA Unattended Check"
         // Only interactive (user and device) sessions update the login information of the company.
         NoRecentUserLogin := not UserLoginTimeTracker.AnyUserLoggedInSinceDate(DT2Date(InactivityPeriodStart));
         if not NoRecentUserLogin then begin
+            // Without email monitoring, the agent only works on tasks that users create, and costs nothing while idle.
+            if not Setup."Email Monitoring" then
+                exit;
             if Setup."Activated At" >= InactivityPeriodStart then
                 exit;
             if ItemAvailabilityCheckedSince(Setup, InactivityPeriodStart) then
@@ -53,11 +58,14 @@ codeunit 4583 "SOA Unattended Check"
 
         Agent.Deactivate(Setup."User Security ID");
         Setup.Get(Setup.ID);
-        // "Activated At" also records deactivations, like a manual deactivation does. Reactivation relies on it to
-        // decide from when to process waiting emails. The same value keeps the auto-deactivation notification visible.
-        DeactivatedAt := CurrentDateTime();
-        Setup."Auto-Deactivated At" := DeactivatedAt;
-        Setup."Activated At" := DeactivatedAt;
+        Setup."Auto-Deactivated At" := CurrentDateTime();
+        // On reactivation, the setup page counts the waiting emails from "Earliest Sync At" and, if the user agrees to process them,
+        // retrieves emails from "Activated At". Aligning both makes the agent process exactly the emails the user was asked about.
+        // An earlier "Activated At" also keeps the auto-deactivation notification visible until the agent is activated again.
+        if Setup."Earliest Sync At" <> 0DT then
+            Setup."Activated At" := Setup."Earliest Sync At"
+        else
+            Setup."Activated At" := Setup."Auto-Deactivated At";
         Setup.Modify();
 
         TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
@@ -71,6 +79,7 @@ codeunit 4583 "SOA Unattended Check"
         AgentTaskTimelineStep: Record "Agent Task Timeline Step";
     begin
         // Timeline steps cannot be filtered by agent, and without a task filter the platform reads all steps of the company.
+        AgentTask.SetLoadFields(ID);
         AgentTask.SetRange("Agent User Security ID", Setup."User Security ID");
         AgentTask.SetFilter("Last Log Entry Timestamp", '>=%1', FromDateTime);
         AgentTask.Ascending(false);
