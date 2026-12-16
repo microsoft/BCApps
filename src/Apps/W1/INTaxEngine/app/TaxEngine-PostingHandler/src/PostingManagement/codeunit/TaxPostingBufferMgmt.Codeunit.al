@@ -467,7 +467,7 @@ codeunit 20343 "Tax Posting Buffer Mgmt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnUpdateFormulaComponentOnAfterRoundAmountLCY(var FormulaTransactionValue: Record "Tax Transaction Value" temporary; TaxComponent: Record "Tax Component"; ValueLCY: Decimal)
+    local procedure OnUpdateFormulaComponentOnAfterRoundAmountLCY(var TempFormulaTransactionValue: Record "Tax Transaction Value" temporary; TaxComponent: Record "Tax Component"; ValueLCY: Decimal)
     begin
     end;
 
