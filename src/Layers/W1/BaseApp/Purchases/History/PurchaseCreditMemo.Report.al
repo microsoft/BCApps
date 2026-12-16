@@ -14,6 +14,8 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Foundation.Shipping;
 using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
@@ -192,6 +194,40 @@ report 407 "Purchase - Credit Memo"
                     {
                     }
                     column(YourRef_PurchCrMemoHdr; "Purch. Cr. Memo Hdr."."Your Reference")
+                    {
+                    }
+                    column(VendorCrMemoNo_PurchCrMemoHdr; "Purch. Cr. Memo Hdr."."Vendor Cr. Memo No.")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(AppliesToDocNo_PurchCrMemoHdr; "Purch. Cr. Memo Hdr."."Applies-to Doc. No.")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(DueDate_PurchCrMemoHdr; "Purch. Cr. Memo Hdr."."Due Date")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(ReasonCode_PurchCrMemoHdr; "Purch. Cr. Memo Hdr."."Reason Code")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(PaymentTermsDesc; PaymentTerms.Description)
+                    {
+                    }
+                    column(PaymentTermsDescCaption; PaymentTermsDescCaptionLbl)
+                    {
+                    }
+                    column(ShipmentMethodDesc; ShipmentMethod.Description)
+                    {
+                    }
+                    column(ShipmentMethodDescCaption; ShipmentMethodDescCaptionLbl)
+                    {
+                    }
+                    column(PrepaymentAmountCaption; PrepaymentAmountCaptionLbl)
+                    {
+                    }
+                    column(PrepaymentTotalAmtInclVATCaption; PrepaymentTotalAmtInclVATCaptionLbl)
                     {
                     }
                     column(VendAddr7; VendAddr[7])
@@ -851,6 +887,14 @@ report 407 "Purchase - Credit Memo"
             LayoutFile = './Purchases/History/PurchaseCreditMemo.rdlc';
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
+        layout(WordBody)
+        {
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Purchases/History/PurchaseCreditMemoBody.docx';
+            Caption = 'Body-only: Purchase Credit Memo Word';
+            Summary = 'Lists the vendor, ship-to and company addresses, credit memo details, purchase lines with direct unit cost, discount and line amount, totals, and a VAT amount specification.';
+        }
     }
 
     labels
@@ -887,6 +931,8 @@ report 407 "Purchase - Credit Memo"
         DummyCompanyInfo: Record "Company Information";
         GLSetup: Record "General Ledger Setup";
         SalesPurchPerson: Record "Salesperson/Purchaser";
+        PaymentTerms: Record "Payment Terms";
+        ShipmentMethod: Record "Shipment Method";
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         DimSetEntry1: Record "Dimension Set Entry";
         DimSetEntry2: Record "Dimension Set Entry";
@@ -982,6 +1028,10 @@ report 407 "Purchase - Credit Memo"
         PayToContactPhoneNoLbl: Label 'Pay-to Contact Phone No.';
         PayToContactMobilePhoneNoLbl: Label 'Pay-to Contact Mobile Phone No.';
         PayToContactEmailLbl: Label 'Pay-to Contact E-Mail';
+        PaymentTermsDescCaptionLbl: Label 'Payment Terms';
+        ShipmentMethodDescCaptionLbl: Label 'Shipment Method';
+        PrepaymentAmountCaptionLbl: Label 'Prepayment Amount';
+        PrepaymentTotalAmtInclVATCaptionLbl: Label 'Prepayment Total Amount Incl. VAT';
 
     protected var
         CompanyInfo: Record "Company Information";
@@ -1026,6 +1076,8 @@ report 407 "Purchase - Credit Memo"
     begin
         FormatDocument.SetTotalLabels(PurchCrMemoHdr."Currency Code", TotalText, TotalInclVATText, TotalExclVATText);
         FormatDocument.SetPurchaser(SalesPurchPerson, PurchCrMemoHdr."Purchaser Code", PurchaserText);
+        FormatDocument.SetPaymentTerms(PaymentTerms, PurchCrMemoHdr."Payment Terms Code", PurchCrMemoHdr."Language Code");
+        FormatDocument.SetShipmentMethod(ShipmentMethod, PurchCrMemoHdr."Shipment Method Code", PurchCrMemoHdr."Language Code");
 
         ReturnOrderNoText := FormatDocument.SetText(PurchCrMemoHdr."Return Order No." <> '', PurchCrMemoHdr.FieldCaption("Return Order No."));
         ReferenceText := FormatDocument.SetText(PurchCrMemoHdr."Your Reference" <> '', PurchCrMemoHdr.FieldCaption("Your Reference"));
