@@ -22,6 +22,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryHumanResource: Codeunit "Library - Human Resource";
         LibraryDimension: Codeunit "Library - Dimension";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         Assert: Codeunit Assert;
         isInitialized: Boolean;
         PostingGroupNonEditableErr: Label 'Posting Group is not editable in General Journal page';
@@ -1099,6 +1100,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         // [FEATURE] [AI test 0.4]
         // [SCENARIO 662101] Financial void of a customer refund check posted with an alternative posting group uses the posting group of the original ledger entry
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
 
         // [GIVEN] Allow Multiple Posting Groups in Sales & Receivables Setup
         SetSalesAllowMultiplePostingGroups(true);
@@ -1147,6 +1149,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         // [FEATURE] [AI test 0.4]
         // [SCENARIO 662101] Financial void of an employee payment check posted with an alternative posting group uses the posting group of the original ledger entry
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
 
         // [GIVEN] Allow Multiple Posting Groups in Human Resources Setup.
         SetHRAllowMultiplePostingGroups(true);
@@ -1174,95 +1177,89 @@ codeunit 134195 "ERM Multiple Posting Groups"
 
     [Test]
     [HandlerFunctions('VoidCheckPageHandler')]
-    procedure VoidCheckCustRefundAfterCardPostingGroupChangeWithoutMultiplePostingGroups()
+    procedure VoidCheckCustRefundWithAltPostingGroupAfterMultiplePostingGroupsDisabledOnCard()
     var
         BankAccount: Record "Bank Account";
         Customer: Record Customer;
         CustomerPostingGroup: Record "Customer Posting Group";
-        NewCustomerPostingGroup: Record "Customer Posting Group";
+        AltCustomerPostingGroup: Record "Customer Posting Group";
         GenJournalLine: Record "Gen. Journal Line";
         VoidType: Option "Unapply and void check","Void check only";
     begin
         // [FEATURE] [AI test 0.4]
-        // [SCENARIO 662101] Financial void of a customer refund check uses the original posting group after the card posting group changes and the customer does not allow multiple posting groups
+        // [SCENARIO 662101] Financial void of a customer refund check posted with an alternative posting group succeeds after Allow Multiple Posting Groups is disabled on the customer card
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
 
         // [GIVEN] Allow Multiple Posting Groups in Sales & Receivables Setup.
         SetSalesAllowMultiplePostingGroups(true);
 
-        // [GIVEN] Customer with posting group and Allow Multiple Posting Groups = false.
-        LibrarySales.CreateCustomerPostingGroup(CustomerPostingGroup);
-        LibrarySales.CreateCustomerPostingGroup(NewCustomerPostingGroup);
-        LibrarySales.CreateCustomer(Customer);
-        Customer.Validate("Customer Posting Group", CustomerPostingGroup.Code);
-        Customer.Modify(true);
+        // [GIVEN] Customer with posting group and alternative posting group.
+        CreateCustomerWithAltPostingGroup(Customer, CustomerPostingGroup, AltCustomerPostingGroup);
 
-        // [GIVEN] Refund to Customer posted by manual check with the customer posting group.
+        // [GIVEN] Refund to Customer posted by manual check with alternative posting group.
         LibraryERM.CreateBankAccount(BankAccount);
         PostManualCheckJournalLine(
             GenJournalLine, GenJournalLine."Document Type"::Refund, GenJournalLine."Account Type"::Customer, Customer."No.",
-            BankAccount."No.", CustomerPostingGroup.Code, 0);
+            BankAccount."No.", AltCustomerPostingGroup.Code, 0);
 
-        // [GIVEN] Customer posting group on the customer card is changed to a new posting group.
-        Customer.Validate("Customer Posting Group", NewCustomerPostingGroup.Code);
+        // [GIVEN] Allow Multiple Posting Groups is disabled on the customer card.
+        Customer.Validate("Allow Multiple Posting Groups", false);
         Customer.Modify(true);
 
         // [WHEN] Financially void the check with "Void check only".
         LibraryVariableStorage.Enqueue(VoidType::"Void check only");
         VoidCheck(GenJournalLine."Document No.");
 
-        // [THEN] Refund and void customer ledger entries have the original posting group.
-        VerifyPostingGroupOnCustLedgerEntries(Customer."No.", CustomerPostingGroup.Code, 2);
+        // [THEN] Refund and void customer ledger entries have the alternative posting group.
+        VerifyPostingGroupOnCustLedgerEntries(Customer."No.", AltCustomerPostingGroup.Code, 2);
 
-        // [THEN] No G/L entries are posted to the receivables account of the new posting group.
-        VerifyNoGLEntriesOnGLAccount(NewCustomerPostingGroup."Receivables Account");
+        // [THEN] No G/L entries are posted to the receivables account of the card posting group.
+        VerifyNoGLEntriesOnGLAccount(CustomerPostingGroup."Receivables Account");
         LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
     [HandlerFunctions('VoidCheckPageHandler')]
-    procedure VoidCheckEmplPaymentAfterCardPostingGroupChangeWithoutMultiplePostingGroups()
+    procedure VoidCheckEmplPaymentWithAltPostingGroupAfterMultiplePostingGroupsDisabledOnCard()
     var
         BankAccount: Record "Bank Account";
         Employee: Record Employee;
         EmployeePostingGroup: Record "Employee Posting Group";
-        NewEmployeePostingGroup: Record "Employee Posting Group";
+        AltEmployeePostingGroup: Record "Employee Posting Group";
         GenJournalLine: Record "Gen. Journal Line";
         VoidType: Option "Unapply and void check","Void check only";
     begin
         // [FEATURE] [AI test 0.4]
-        // [SCENARIO 662101] Financial void of an employee payment check uses the original posting group after the card posting group changes and the employee does not allow multiple posting groups
+        // [SCENARIO 662101] Financial void of an employee payment check posted with an alternative posting group succeeds after Allow Multiple Posting Groups is disabled on the employee card
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
 
         // [GIVEN] Allow Multiple Posting Groups in Human Resources Setup.
         SetHRAllowMultiplePostingGroups(true);
 
-        // [GIVEN] Employee with posting group and Allow Multiple Posting Groups = false.
-        LibraryHumanResource.CreateEmployeePostingGroup(EmployeePostingGroup);
-        LibraryHumanResource.CreateEmployeePostingGroup(NewEmployeePostingGroup);
-        LibraryHumanResource.CreateEmployee(Employee);
-        Employee.Validate("Employee Posting Group", EmployeePostingGroup.Code);
-        Employee.Modify(true);
+        // [GIVEN] Employee with posting group and alternative posting group.
+        CreateEmployeeWithAltPostingGroup(Employee, EmployeePostingGroup, AltEmployeePostingGroup);
 
-        // [GIVEN] Payment to Employee posted by manual check with the employee posting group.
+        // [GIVEN] Payment to Employee posted by manual check with alternative posting group.
         LibraryERM.CreateBankAccount(BankAccount);
         PostManualCheckJournalLine(
             GenJournalLine, GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Employee, Employee."No.",
-            BankAccount."No.", EmployeePostingGroup.Code, 0);
+            BankAccount."No.", AltEmployeePostingGroup.Code, 0);
 
-        // [GIVEN] Employee posting group on the employee card is changed to a new posting group.
-        Employee.Validate("Employee Posting Group", NewEmployeePostingGroup.Code);
+        // [GIVEN] Allow Multiple Posting Groups is disabled on the employee card.
+        Employee.Validate("Allow Multiple Posting Groups", false);
         Employee.Modify(true);
 
         // [WHEN] Financially void the check with "Void check only".
         LibraryVariableStorage.Enqueue(VoidType::"Void check only");
         VoidCheck(GenJournalLine."Document No.");
 
-        // [THEN] Payment and void employee ledger entries have the original posting group.
-        VerifyPostingGroupOnEmployeeLedgerEntries(Employee."No.", EmployeePostingGroup.Code, 2);
+        // [THEN] Payment and void employee ledger entries have the alternative posting group.
+        VerifyPostingGroupOnEmployeeLedgerEntries(Employee."No.", AltEmployeePostingGroup.Code, 2);
 
-        // [THEN] No G/L entries are posted to the payables account of the new posting group.
-        VerifyNoGLEntriesOnGLAccount(NewEmployeePostingGroup."Payables Account");
+        // [THEN] No G/L entries are posted to the payables account of the card posting group.
+        VerifyNoGLEntriesOnGLAccount(EmployeePostingGroup."Payables Account");
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -1281,9 +1278,11 @@ codeunit 134195 "ERM Multiple Posting Groups"
         // [FEATURE] [AI test 0.4]
         // [SCENARIO 662101] Unapply and void of a customer refund check applied to a credit memo with an alternative posting group reopens the credit memo and keeps the original posting group
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
 
-        // [GIVEN] Allow Multiple Posting Groups in Sales & Receivables Setup.
+        // [GIVEN] Allow Multiple Posting Groups in Sales & Receivables Setup and journal template name not mandatory.
         SetSalesAllowMultiplePostingGroups(true);
+        LibraryERMCountryData.UpdateJournalTemplMandatory(false);
 
         // [GIVEN] Customer with posting group and alternative posting group.
         CreateCustomerWithAltPostingGroup(Customer, CustomerPostingGroup, AltCustomerPostingGroup);
@@ -1331,18 +1330,16 @@ codeunit 134195 "ERM Multiple Posting Groups"
         AltEmployeePostingGroup: Record "Employee Posting Group";
         GenJournalLine: Record "Gen. Journal Line";
         ExpenseGenJournalLine: Record "Gen. Journal Line";
-        GeneralLedgerSetup: Record "General Ledger Setup";
         VoidType: Option "Unapply and void check","Void check only";
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO 662101] Unapply and void of an employee payment check applied to an expense with an alternative posting group reopens the expense and keeps the original posting group
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
 
         // [GIVEN] Allow Multiple Posting Groups in Human Resources Setup and journal template name not mandatory.
         SetHRAllowMultiplePostingGroups(true);
-        GeneralLedgerSetup.Get();
-        GeneralLedgerSetup."Journal Templ. Name Mandatory" := false;
-        GeneralLedgerSetup.Modify();
+        LibraryERMCountryData.UpdateJournalTemplMandatory(false);
 
         // [GIVEN] Employee with posting group and alternative posting group.
         CreateEmployeeWithAltPostingGroup(Employee, EmployeePostingGroup, AltEmployeePostingGroup);
@@ -1586,8 +1583,6 @@ codeunit 134195 "ERM Multiple Posting Groups"
     end;
 
     local procedure Initialize()
-    var
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"ERM Multiple Posting Groups");
 

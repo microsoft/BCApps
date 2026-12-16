@@ -21,6 +21,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryHumanResource: Codeunit "Library - Human Resource";
         LibraryDimension: Codeunit "Library - Dimension";
+        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         Assert: Codeunit Assert;
         isInitialized: Boolean;
         PostingGroupNonEditableErr: Label 'Posting Group is not editable in General Journal page';
@@ -1055,6 +1056,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         // [FEATURE] [AI test 0.4]
         // [SCENARIO 662101] Financial void of a customer refund check posted with an alternative posting group uses the posting group of the original ledger entry
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
 
         // [GIVEN] Allow Multiple Posting Groups in Sales & Receivables Setup
         SetSalesAllowMultiplePostingGroups(true);
@@ -1109,6 +1111,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         // [FEATURE] [AI test 0.4]
         // [SCENARIO 662101] Financial void of an employee payment check posted with an alternative posting group uses the posting group of the original ledger entry
         Initialize();
+        LibraryERMCountryData.UpdateGeneralLedgerSetup();
 
         // [GIVEN] Allow Multiple Posting Groups in Human Resources Setup.
         SetHRAllowMultiplePostingGroups(true);
