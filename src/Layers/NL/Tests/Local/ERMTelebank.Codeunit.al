@@ -1858,6 +1858,7 @@ codeunit 144037 "ERM Telebank"
         EmployeeBankAccount: Record "Employee Bank Account";
     begin
         EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
+        EmployeeBankAccount.Validate("Country/Region Code", Employee."Country/Region Code");
         EmployeeBankAccount.Validate("Bank Account No.", BankAccountNo);
         EmployeeBankAccount.Validate(IBAN, IBAN);
         EmployeeBankAccount.Validate("SWIFT Code", SwiftCode);

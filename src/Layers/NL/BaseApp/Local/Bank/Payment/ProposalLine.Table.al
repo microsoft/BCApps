@@ -448,7 +448,7 @@ table 11000000 "Proposal Line"
                                 Validate("Account Holder City", Employee.City);
                                 Validate("Account Holder Address", Employee.Address);
                                 Validate("Account Holder Post Code", Employee."Post Code");
-                                Validate("Bank Country/Region Code", Employee."Country/Region Code");
+                                Validate("Bank Country/Region Code", EmployeeBankAccount."Country/Region Code");
                                 Validate("Bank Account No.", EmployeeBankAccount."Bank Account No.");
                                 Validate("Bank Name", EmployeeBankAccount.Name);
                                 Validate("Bank City", EmployeeBankAccount.City);
