@@ -135,8 +135,12 @@
 /src/System\ Application/App/Extension\ Management @microsoft/dynamics-smb-developertools
 /src/System\ Application/Test/Extension\ Management @microsoft/dynamics-smb-developertools
 
-# app.json files require approval from the BC app team.
+# Application metadata and test-disable decisions require approval from the BC app team.
 app.json @microsoft/d365-bc-app-required
+/build/groups.json @microsoft/d365-bc-app-required
+/build/projects.json @microsoft/d365-bc-app-required
+/build/scripts/Miapp/.miappsnap/ @microsoft/d365-bc-app-required
+/src/DisabledTests/ @microsoft/d365-bc-app-required
 
 # Required-reviewer repository rules gate these paths. Ownerless entries appear
 # last to prevent an additional CODEOWNERS approval from earlier patterns.
