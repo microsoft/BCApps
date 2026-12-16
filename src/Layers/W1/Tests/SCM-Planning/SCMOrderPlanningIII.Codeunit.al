@@ -1637,10 +1637,13 @@ codeunit 137088 "SCM Order Planning - III"
         // [SCENARIO 358664] New batch name on Order Planning for the first time.
         Initialize();
 
+        // [GIVEN] There are no requisition lines.
         RequisitionLine.DeleteAll();
 
+        // [WHEN] The user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
+        // [THEN] All planning lines belong to one nonblank batch owned by the user.
         VerifySingleOrderPlanningBatch();
     end;
 
@@ -1654,14 +1657,17 @@ codeunit 137088 "SCM Order Planning - III"
         // [SCENARIO 358664] New batch name on Order Planning when earlier created planning lines with blank batch name exist.
         Initialize();
 
+        // [GIVEN] A legacy planning line has a blank batch name.
         RequisitionLine.DeleteAll();
 
         RequisitionLine.Init();
         RequisitionLine."Line No." := LibraryUtility.GetNewRecNo(RequisitionLine, RequisitionLine.FieldNo("Line No."));
         RequisitionLine.Insert();
 
+        // [WHEN] The user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
+        // [THEN] The new plan uses one nonblank batch owned by the user.
         VerifySingleOrderPlanningBatch();
     end;
 
@@ -1676,14 +1682,16 @@ codeunit 137088 "SCM Order Planning - III"
         // [SCENARIO 358664] New batch name on Order Planning when planning lines created by another user exist.
         Initialize();
 
+        // [GIVEN] Another user owns the batch from the first sales plan.
         RequisitionLine.DeleteAll();
-
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
         OtherBatchName := VerifySingleOrderPlanningBatch();
         RequisitionLine.ModifyAll("User ID", LibraryUtility.GenerateGUID());
 
+        // [WHEN] The current user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
+        // [THEN] The current user's plan uses a different batch.
         Assert.AreNotEqual(OtherBatchName, VerifySingleOrderPlanningBatch(), SharedOrderPlanningBatchErr);
     end;
 
@@ -1698,15 +1706,17 @@ codeunit 137088 "SCM Order Planning - III"
         // [SCENARIO 358664] Find batch name on Order Planning when planning lines created for another source exist.
         Initialize();
 
+        // [GIVEN] A line filter preserves the user's existing sales plan.
         RequisitionLine.DeleteAll();
-
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
         BatchName := VerifySingleOrderPlanningBatch();
         RequisitionLine.FindLast();
-
         RequisitionLine.SetFilter("Line No.", '>%1', RequisitionLine."Line No.");
+
+        // [WHEN] The same user plans production demand.
         LibraryPlanning.CalculateOrderPlanProduction(RequisitionLine);
 
+        // [THEN] Both sources use the original batch.
         Assert.AreEqual(BatchName, VerifySingleOrderPlanningBatch(), RequisitionLine.FieldCaption("Journal Batch Name"));
     end;
 
@@ -1865,11 +1875,17 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine."Supply From" := SupplyLocation.Code;
         RequisitionLine.Modify();
 
+        // [GIVEN] A different line in the new batch promises two more units.
+        RetainedLine."Journal Batch Name" := RequisitionLine."Journal Batch Name";
+        RetainedLine."Line No." := 30000;
+        RetainedLine."Quantity (Base)" := 2;
+        RetainedLine.Insert();
+
         // [WHEN] Availability is calculated for the new batch's transfer.
         AvailableQty := OrderPlanningMgt.AvailQtyOnOtherLocations(RequisitionLine);
 
-        // [THEN] Deduct the retained promise, but not the current line's three units.
-        Assert.AreEqual(5, AvailableQty, QuantityError);
+        // [THEN] Deduct both other promises, excluding only the current line's three units.
+        Assert.AreEqual(10 - 5 - 2, AvailableQty, QuantityError);
     end;
 
     [Test]

@@ -497,12 +497,10 @@ codeunit 5522 "Order Planning Mgt."
         NextLineNo += 10000;
     end;
 
-    local procedure PromisedTransferQty(ReqLine: Record "Requisition Line"; LocationCode: Code[10]) OrderQtyBase: Decimal
+    local procedure PromisedTransferQty(ReqLine: Record "Requisition Line"; LocationCode: Code[10]): Decimal
     var
         ReqLine2: Record "Requisition Line";
     begin
-        ReqLine2.Reset();
-        ReqLine2.SetCurrentKey("Worksheet Template Name", "Journal Batch Name", Type, "No.", "Due Date");
         ReqLine2.SetRange("Worksheet Template Name", '');
         ReqLine2.SetRange(Type, ReqLine2.Type::Item);
         ReqLine2.SetRange("No.", ReqLine."No.");
@@ -510,11 +508,14 @@ codeunit 5522 "Order Planning Mgt."
         ReqLine2.SetRange("Variant Code", ReqLine."Variant Code");
         ReqLine2.SetRange("Replenishment System", ReqLine2."Replenishment System"::Transfer);
         ReqLine2.SetRange("Supply From", LocationCode);
-        if ReqLine2.FindSet() then
-            repeat
-                if (ReqLine2."Journal Batch Name" <> ReqLine."Journal Batch Name") or (ReqLine2."Line No." <> ReqLine."Line No.") then
-                    OrderQtyBase += ReqLine2."Quantity (Base)";
-            until ReqLine2.Next() = 0;
+
+        // Exclude only the current transfer: either the batch or the line number must differ.
+        ReqLine2.FilterGroup(-1);
+        ReqLine2.SetFilter("Journal Batch Name", '<>%1', ReqLine."Journal Batch Name");
+        ReqLine2.SetFilter("Line No.", '<>%1', ReqLine."Line No.");
+        ReqLine2.FilterGroup(0);
+        ReqLine2.CalcSums("Quantity (Base)");
+        exit(ReqLine2."Quantity (Base)");
     end;
 
     procedure AvailQtyOnOtherLocations(ReqLine: Record "Requisition Line"): Decimal
