@@ -2851,6 +2851,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         LibrarySales.CreateSalesHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Sell-to Customer No.");
         CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
         CopyDocument.CopySalesDocForInvoiceCancelling(InvoiceHeader."No.", CreditHeader);
+        VerifySalesPrepaymentTempLineRefresh(CreditHeader);
         CreditNo := LibrarySales.PostSalesDocument(CreditHeader, true, true);
         if not PartialInvoice then begin
             VerifyPrepaymentTaxGL(InvoiceHeader."No.", PrepmtAccount, 100);
@@ -2871,6 +2872,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         LibrarySales.CreateSalesHeader(ReplacementHeader, ReplacementHeader."Document Type"::Invoice, InvoiceHeader."Sell-to Customer No.");
         CopyDocument.SetPropertiesForInvoiceCorrection(true);
         CopyDocument.CopySalesDocForInvoiceCancelling(InvoiceHeader."No.", ReplacementHeader);
+        VerifySalesPrepaymentTempLineRefresh(ReplacementHeader);
 
         ReplacementInvoice.Get(LibrarySales.PostSalesDocument(ReplacementHeader, true, true));
 
@@ -2937,6 +2939,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         LibraryPurchase.CreatePurchHeader(CreditHeader, CreditHeader."Document Type"::"Credit Memo", InvoiceHeader."Buy-from Vendor No.");
         CopyDocument.SetPropertiesForCorrectiveCreditMemo(true);
         CopyDocument.CopyPurchaseDocForInvoiceCancelling(InvoiceHeader."No.", CreditHeader);
+        VerifyPurchasePrepaymentTempLineRefresh(CreditHeader);
         CreditHeader."Vendor Cr. Memo No." := LibraryUtility.GenerateGUID();
         CreditHeader.Modify();
         CreditNo := LibraryPurchase.PostPurchaseDocument(CreditHeader, true, true);
@@ -2948,6 +2951,7 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         LibraryPurchase.CreatePurchHeader(ReplacementHeader, ReplacementHeader."Document Type"::Invoice, InvoiceHeader."Buy-from Vendor No.");
         CopyDocument.SetPropertiesForInvoiceCorrection(true);
         CopyDocument.CopyPurchaseDocForInvoiceCancelling(InvoiceHeader."No.", ReplacementHeader);
+        VerifyPurchasePrepaymentTempLineRefresh(ReplacementHeader);
         ReplacementHeader."Vendor Invoice No." := LibraryUtility.GenerateGUID();
         ReplacementHeader.Modify();
 
@@ -2962,6 +2966,62 @@ codeunit 134064 "Sales Tax" implements "External Tax Engine"
         Allocation.CalcSums("Tax Amount", "Deducted Tax Amount");
         Allocation.TestField("Tax Amount", 15);
         Allocation.TestField("Deducted Tax Amount", 15);
+    end;
+
+    local procedure VerifySalesPrepaymentTempLineRefresh(SalesHeader: Record "Sales Header")
+    var
+        SalesLine: Record "Sales Line";
+        TempSalesLine: Record "Sales Line" temporary;
+        SalesPost: Codeunit "Sales-Post";
+        ExpectedLineCount: Integer;
+    begin
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        ExpectedLineCount := SalesLine.Count();
+        SalesLine.SetRange("Prepayment Line", true);
+        SalesLine.SetRange(Type, SalesLine.Type::"G/L Account");
+        SalesLine.FindFirst();
+        SalesPost.CopyToTempLines(SalesHeader, TempSalesLine);
+        TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        TempSalesLine.Description := 'Stale prepayment cache';
+        TempSalesLine.Modify();
+
+        SalesPost.RefreshTempLines(SalesHeader, TempSalesLine);
+        SalesPost.RefreshTempLines(SalesHeader, TempSalesLine);
+
+        Assert.RecordCount(TempSalesLine, ExpectedLineCount);
+        TempSalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        TempSalesLine.TestField(Description, SalesLine.Description);
+        TempSalesLine.TestField(Quantity, SalesLine.Quantity);
+        TempSalesLine.TestField(Amount, SalesLine.Amount);
+    end;
+
+    local procedure VerifyPurchasePrepaymentTempLineRefresh(PurchaseHeader: Record "Purchase Header")
+    var
+        PurchaseLine: Record "Purchase Line";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        PurchasePost: Codeunit "Purch.-Post";
+        ExpectedLineCount: Integer;
+    begin
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        ExpectedLineCount := PurchaseLine.Count();
+        PurchaseLine.SetRange("Prepayment Line", true);
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::"G/L Account");
+        PurchaseLine.FindFirst();
+        PurchasePost.CopyToTempLines(PurchaseHeader, TempPurchaseLine);
+        TempPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        TempPurchaseLine.Description := 'Stale prepayment cache';
+        TempPurchaseLine.Modify();
+
+        PurchasePost.RefreshTempLines(PurchaseHeader, TempPurchaseLine);
+        PurchasePost.RefreshTempLines(PurchaseHeader, TempPurchaseLine);
+
+        Assert.RecordCount(TempPurchaseLine, ExpectedLineCount);
+        TempPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        TempPurchaseLine.TestField(Description, PurchaseLine.Description);
+        TempPurchaseLine.TestField(Quantity, PurchaseLine.Quantity);
+        TempPurchaseLine.TestField(Amount, PurchaseLine.Amount);
     end;
 
     [Test]
