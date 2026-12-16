@@ -5,8 +5,10 @@
 namespace Microsoft.Bank.Payment;
 
 using Microsoft.Sales.Setup;
+#if not CLEAN30
 using System.Environment.Configuration;
 using System.Upgrade;
+#endif
 
 codeunit 148238 "Library - Banking FI"
 {

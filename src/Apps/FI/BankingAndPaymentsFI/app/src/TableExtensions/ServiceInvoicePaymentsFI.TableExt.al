@@ -5,8 +5,6 @@
 
 namespace Microsoft.Service.History;
 
-using Microsoft.Bank.BankAccount;
-using Microsoft.Bank.Payment;
 
 tableextension 13556 "Service Invoice Payments FI" extends "Service Invoice Header"
 {

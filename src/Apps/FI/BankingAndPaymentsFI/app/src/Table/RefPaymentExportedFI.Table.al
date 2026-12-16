@@ -17,8 +17,8 @@ using Microsoft.Utilities;
 table 13521 "Ref. Payment - Exported FI"
 {
     Caption = 'Ref. Payment - Exported';
-    DrillDownPageID = "Ref. Payment - Export";
-    LookupPageID = "Ref. Payment - Export";
+    DrillDownPageID = "Ref. Payment - Export FI";
+    LookupPageID = "Ref. Payment - Export FI";
     DataClassification = CustomerContent;
 
     fields

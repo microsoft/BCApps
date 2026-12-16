@@ -2,10 +2,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
-using Microsoft.Foundation.Address;
-using Microsoft.Upgrade;
-using System.Upgrade;
-
 codeunit 135950 "SEPA Country/Region Upg. Tests"
 {
     Subtype = Test;
@@ -13,16 +9,15 @@ codeunit 135950 "SEPA Country/Region Upg. Tests"
     [Test]
     procedure SEPAValuesSurviveMigrationOrRepeatedUpgrade()
     var
+        TableMetadata: Record "Table Metadata";
         UpgradeStatus: Codeunit "Upgrade Status";
-        CountryRegionRef: RecordRef;
     begin
         if not UpgradeStatus.UpgradeTriggered() then
             exit;
 
-        CountryRegionRef.Open(Database::"Country/Region");
-        if not CountryRegionRef.DataPerCompany() then
+        TableMetadata.Get(Database::"Country/Region");
+        if not TableMetadata.DataPerCompany then
             exit;
-        CountryRegionRef.Close();
 
         VerifyCountryRegion('UPG-SEPA-Y');
         VerifyCountryRegion('UPG-SEPA-N');

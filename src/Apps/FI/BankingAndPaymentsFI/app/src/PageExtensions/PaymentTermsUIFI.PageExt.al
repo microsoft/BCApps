@@ -5,8 +5,9 @@
 
 namespace Microsoft.Foundation.PaymentTerms;
 
-using Microsoft.Integration.Dataverse;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 pageextension 13565 "Payment Terms UI FI" extends "Payment Terms"
 {

@@ -4,7 +4,9 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 #if not CLEAN30
 enumextension 13590 "Banking Payments Update FI" extends "Feature To Update"

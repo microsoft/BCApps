@@ -5,9 +5,9 @@
 
 namespace Microsoft.Purchases.Vendor;
 
-using Microsoft.Foundation.Address;
-using System.Automation;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 pageextension 13570 "Vendor Bank Card Payments FI" extends "Vendor Bank Account Card"
 {

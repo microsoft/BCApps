@@ -9,8 +9,8 @@ using Microsoft.Bank.DirectDebit;
 using Microsoft.Bank.Setup;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Foundation.Company;
-using Microsoft.Sales.Customer;
 using Microsoft.Purchases.Vendor;
+using Microsoft.Sales.Customer;
 
 codeunit 13578 "Banking Payments Events FI"
 {

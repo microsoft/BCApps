@@ -4,9 +4,11 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.History;
 
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
-pageextension 13586 "Posted Service Inv. Payments FI" extends "Posted Service Invoice"
+pageextension 13586 "Posted Serv. Inv. Payments FI" extends "Posted Service Invoice"
 {
     layout
     {

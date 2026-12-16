@@ -5,7 +5,9 @@
 
 namespace Microsoft.Bank.Payment;
 
+using System.Security.AccessControl;
+
 permissionsetextension 13589 "Bank Payment Local Read FI" extends "LOCAL READ"
 {
-    IncludedPermissionSets = "BANK PAYMENT FI READ";
+    IncludedPermissionSets = "BANK PAYMENT FI READ - Objects";
 }

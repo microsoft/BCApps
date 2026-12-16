@@ -4,9 +4,11 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
-using System.Environment.Configuration;
 using System.Environment;
+#if not CLEAN30
+using System.Environment.Configuration;
 using System.Upgrade;
+#endif
 
 codeunit 13585 "Banking Payments Install FI"
 {
@@ -46,6 +48,8 @@ codeunit 13585 "Banking Payments Install FI"
 #endif
     end;
 
+#if not CLEAN30
     var
         InactiveInstallationRequiredErr: Label 'First install Finnish banking with the feature inactive. Then prepare an exact higher app version and perform the controlled upgrade under tenant exclusive access; installation must not freeze a legacy data snapshot.';
+#endif
 }

@@ -5,8 +5,9 @@
 
 namespace Microsoft.Sales.Reminder;
 
-using Microsoft.Foundation.ExtendedText;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 pageextension 13575 "Reminder Lines Payments FI" extends "Reminder Lines"
 {

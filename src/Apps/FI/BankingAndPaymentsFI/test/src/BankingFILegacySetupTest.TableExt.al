@@ -4,9 +4,9 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
+#if not CLEAN30
 using Microsoft.Bank.Setup;
 
-#if not CLEAN30
 #pragma warning disable AL0432
 tableextension 148248 "Banking FI Legacy Setup Test" extends "Reference File Setup"
 {

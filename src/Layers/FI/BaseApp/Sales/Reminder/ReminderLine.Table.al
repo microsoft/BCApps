@@ -131,7 +131,11 @@ table 296 "Reminder Line"
                 CustLedgEntry.CalcFields(Amount, "Remaining Amount");
                 "Original Amount" := CustLedgEntry.Amount;
                 "Remaining Amount" := CustLedgEntry."Remaining Amount";
+#if not CLEAN30
+#pragma warning disable AL0432
                 "Reference No." := CustLedgEntry."Reference No.";
+#pragma warning restore AL0432
+#endif
                 OnAfterCopyFromCustLedgEntry(Rec, CustLedgEntry);
 
                 "No. of Reminders" := GetNoOfReminderForCustLedgEntry("Entry No.");
@@ -224,7 +228,11 @@ table 296 "Reminder Line"
                     exit;
 
                 TestField(Type, Type::"Customer Ledger Entry");
+#if not CLEAN30
+#pragma warning disable AL0432
                 "Reference No." := '';
+#pragma warning restore AL0432
+#endif
                 "Entry No." := 0;
                 if "Document No." <> '' then begin
                     SetCustLedgEntryView();

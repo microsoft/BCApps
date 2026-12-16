@@ -5,21 +5,7 @@
 
 namespace Microsoft.Finance.RoleCenters;
 
-using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Payment;
-using Microsoft.EServices.EDocument;
-using Microsoft.Finance.GeneralLedger.Journal;
-using Microsoft.Finance.GeneralLedger.Ledger;
-using Microsoft.Foundation.Navigate;
-using Microsoft.Foundation.Task;
-using Microsoft.Inventory.Item;
-using Microsoft.Purchases.Document;
-using Microsoft.Purchases.History;
-using Microsoft.Purchases.Payables;
-using Microsoft.Purchases.Reports;
-using Microsoft.Purchases.Setup;
-using Microsoft.Purchases.Vendor;
-using System.Threading;
 
 pageextension 13562 "Payables Coordinator FI" extends "Acc. Payables Coordinator RC"
 {
@@ -29,36 +15,20 @@ pageextension 13562 "Payables Coordinator FI" extends "Acc. Payables Coordinator
 #pragma warning disable AL0432
         modify("Bank payments to send")
         {
-            Visible = not FeatureEnabled;
+            Visible = false;
         }
 #pragma warning restore AL0432
 #endif
-        addlast(Sections)
+        addafter(PaymentJournals)
         {
             action("Bank payments to send FI")
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'Bank payments to send';
                 Image = VendorPayment;
-                RunObject = Page "Bank Payments to send FI";
+                RunObject = codeunit "Bank Payments Navigation FI";
                 ToolTip = 'View the payments that will be registered to the vendors.';
-#if not CLEAN30
-                Visible = FeatureEnabled;
-#endif
             }
-
         }
     }
-
-#if not CLEAN30
-    trigger OnOpenPage()
-    var
-        Feature: Codeunit "Banking Payments Feature FI";
-    begin
-        FeatureEnabled := Feature.IsEnabled();
-    end;
-
-    var
-        FeatureEnabled: Boolean;
-#endif
 }

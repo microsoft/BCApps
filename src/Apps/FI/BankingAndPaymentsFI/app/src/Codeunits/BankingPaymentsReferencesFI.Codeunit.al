@@ -5,11 +5,11 @@
 namespace Microsoft.Bank.Payment;
 
 using Microsoft.Bank.BankAccount;
+using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Sales.Posting;
 using Microsoft.Sales.Setup;
-using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Service.History;
 
 codeunit 13580 "Banking Payments References FI"

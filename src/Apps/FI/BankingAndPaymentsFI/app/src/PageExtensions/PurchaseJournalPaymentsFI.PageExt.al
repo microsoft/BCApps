@@ -5,23 +5,9 @@
 
 namespace Microsoft.Finance.GeneralLedger.Journal;
 
-using Microsoft.EServices.EDocument;
-using Microsoft.Finance.AllocationAccount;
-using Microsoft.Finance.Currency;
-using Microsoft.Finance.Dimension;
-using Microsoft.Finance.GeneralLedger.Posting;
-using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Finance.ReceivablesPayables;
-using Microsoft.Finance.VAT.Calculation;
-using Microsoft.Foundation.Reporting;
-using Microsoft.Purchases.Setup;
-using Microsoft.Utilities;
-using System.Automation;
-using System.Environment;
-using System.Environment.Configuration;
-using System.Integration;
-using System.Threading;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 pageextension 13559 "Purchase Journal Payments FI" extends "Purchase Journal"
 {

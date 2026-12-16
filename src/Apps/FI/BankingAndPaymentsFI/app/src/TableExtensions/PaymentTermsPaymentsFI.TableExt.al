@@ -5,10 +5,6 @@
 
 namespace Microsoft.Foundation.PaymentTerms;
 
-using Microsoft.Integration.Dataverse;
-using System.Globalization;
-using Microsoft.Bank.BankAccount;
-using Microsoft.Bank.Payment;
 
 tableextension 13538 "Payment Terms Payments FI" extends "Payment Terms"
 {

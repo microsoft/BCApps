@@ -130,13 +130,12 @@ report 13514 "SEPA CT pain.001.001.09 FI"
     trigger OnPreReport()
     var
         FeatureTelemetry: Codeunit "Feature Telemetry";
-        SEPACTExportFile: Codeunit "SEPA CT-Export File";
     begin
 #if not CLEAN30
         BankingFeature.EnsureEnabled();
 #endif
-        FeatureTelemetry.LogUptake('0000N29', SEPACTExportFile.FeatureName(), Enum::"Feature Uptake Status"::Used);
-        FeatureTelemetry.LogUsage('0000N2A', SEPACTExportFile.FeatureName(), 'Report (FI) Exp. SEPA CT pain.001.001.09');
+        FeatureTelemetry.LogUptake('0000N29', FeatureNameTxt, Enum::"Feature Uptake Status"::Used);
+        FeatureTelemetry.LogUsage('0000N2A', FeatureNameTxt, 'Report (FI) Exp. SEPA CT pain.001.001.09');
 
         if FileName = '' then
             Error(Text13407);
@@ -160,6 +159,7 @@ report 13514 "SEPA CT pain.001.001.09 FI"
         TmpFileNameServer: Text;
         FileName: Text;
         MessageId: Text[20];
+        FeatureNameTxt: Label 'SEPA Credit Transfer Export', Locked = true;
         Text13400: Label 'Transfer File %1 Created Successfully.';
         Text13403: Label 'There is nothing to send.';
         Text13405: Label 'Payment Account %1 is not in a Country/Region that allows SEPA Payments.';

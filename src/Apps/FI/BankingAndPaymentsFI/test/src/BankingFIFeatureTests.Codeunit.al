@@ -4,12 +4,16 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
+#if not CLEAN30
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Setup;
+#endif
 using Microsoft.Finance.GeneralLedger.Journal;
+#if not CLEAN30
 using System.Environment.Configuration;
 using System.TestLibraries.Upgrade;
 using System.Upgrade;
+#endif
 
 codeunit 148236 "Banking FI Feature Tests"
 {
@@ -351,7 +355,9 @@ codeunit 148236 "Banking FI Feature Tests"
     procedure EnabledFeatureValidatesReplacementFields()
     var
         Journal: Record "Gen. Journal Line";
+#if not CLEAN30
         LibraryBanking: Codeunit "Library - Banking FI";
+#endif
         Assert: Codeunit Assert;
     begin
 #if not CLEAN30

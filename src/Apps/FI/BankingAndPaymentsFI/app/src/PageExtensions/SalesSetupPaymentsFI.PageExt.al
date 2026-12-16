@@ -5,17 +5,9 @@
 
 namespace Microsoft.Sales.Setup;
 
-using Microsoft.Bank.BankAccount;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
-using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Foundation.PaymentTerms;
-using Microsoft.Integration.Dataverse;
-using Microsoft.Pricing.Calculation;
-using Microsoft.Sales.Customer;
-using Microsoft.Sales.FinanceCharge;
-using Microsoft.Sales.Pricing;
-using Microsoft.Sales.Reminder;
-using Microsoft.Utilities;
+#endif
 
 pageextension 13576 "Sales Setup Payments FI" extends "Sales & Receivables Setup"
 {

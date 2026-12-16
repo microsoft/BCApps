@@ -5,15 +5,6 @@
 
 namespace Microsoft.Sales.Customer;
 
-using Microsoft.Bank.BankAccount;
-using Microsoft.Bank.Payment;
-using Microsoft.Bank.Setup;
-using Microsoft.Finance.Currency;
-using Microsoft.Foundation.Address;
-using Microsoft.Foundation.Company;
-using Microsoft.Sales.Receivables;
-using System.Email;
-using System.Globalization;
 
 tableextension 13549 "Customer Bank Payments FI" extends "Customer Bank Account"
 {

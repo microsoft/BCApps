@@ -5,21 +5,9 @@
 
 namespace Microsoft.Purchases.History;
 
-using Microsoft.CRM.Contact;
-using Microsoft.CRM.Outlook;
-using Microsoft.EServices.EDocument;
-using Microsoft.Finance.Currency;
-using Microsoft.Finance.Dimension;
-using Microsoft.Finance.VAT.Calculation;
-using Microsoft.Foundation.Address;
-using Microsoft.Foundation.Attachment;
-using Microsoft.Inventory.Tracking;
-using Microsoft.Purchases.Comment;
-using Microsoft.Purchases.Document;
-using Microsoft.Purchases.Remittance;
-using Microsoft.Purchases.Vendor;
-using System.Automation;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 pageextension 13568 "Posted Purch. Inv. Payments FI" extends "Posted Purchase Invoice"
 {

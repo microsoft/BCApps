@@ -14,6 +14,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Enums;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Inventory.Item;
 using Microsoft.Purchases.Document;
@@ -25,8 +26,11 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 using System.IO;
+using System.TestLibraries.Utilities;
 
 codeunit 148239 "Banking FI Flow Tests"
 {
@@ -2775,7 +2779,7 @@ codeunit 148239 "Banking FI Flow Tests"
         PurchaseInvoiceHeader: Record "Purch. Inv. Header";
         PostedInvoiceNo: Code[20];
     begin
-        LibraryPurchase.CreatePrepaymentVATSetup(LineGLAccount, LineGLAccount."VAT Calculation Type"::"Normal VAT");
+        LibraryPurchase.CreatePrepaymentVATSetup(LineGLAccount, Enum::"Tax Calculation Type"::"Normal VAT");
         Vendor.Validate("Gen. Bus. Posting Group", LineGLAccount."Gen. Bus. Posting Group");
         Vendor.Validate("VAT Bus. Posting Group", LineGLAccount."VAT Bus. Posting Group");
         Vendor.Modify(true);

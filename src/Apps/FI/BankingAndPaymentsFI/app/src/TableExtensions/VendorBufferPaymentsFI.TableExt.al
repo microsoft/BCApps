@@ -5,13 +5,6 @@
 
 namespace Microsoft.Purchases.Payables;
 
-using Microsoft.Finance.Currency;
-using Microsoft.Finance.Dimension;
-using Microsoft.Finance.GeneralLedger.Journal;
-using Microsoft.Purchases.Remittance;
-using Microsoft.Purchases.Vendor;
-using Microsoft.Bank.BankAccount;
-using Microsoft.Bank.Payment;
 
 tableextension 13544 "Vendor Buffer Payments FI" extends "Vendor Payment Buffer"
 {

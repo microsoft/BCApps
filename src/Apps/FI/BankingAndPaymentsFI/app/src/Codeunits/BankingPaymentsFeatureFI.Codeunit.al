@@ -4,7 +4,9 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 #if not CLEAN30
 codeunit 13577 "Banking Payments Feature FI"

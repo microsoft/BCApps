@@ -5,16 +5,6 @@
 
 namespace Microsoft.Purchases.Vendor;
 
-using Microsoft.Bank.BankAccount;
-using Microsoft.Bank.Payment;
-using Microsoft.Bank.Setup;
-using Microsoft.Finance.Currency;
-using Microsoft.Foundation.Address;
-using Microsoft.Foundation.Company;
-using Microsoft.Purchases.Payables;
-using System.Automation;
-using System.Email;
-using System.Globalization;
 
 tableextension 13547 "Vendor Bank Payments FI" extends "Vendor Bank Account"
 {

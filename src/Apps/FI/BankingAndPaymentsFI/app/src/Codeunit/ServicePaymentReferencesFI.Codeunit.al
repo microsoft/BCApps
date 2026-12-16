@@ -5,7 +5,9 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Bank.BankAccount;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Service.History;

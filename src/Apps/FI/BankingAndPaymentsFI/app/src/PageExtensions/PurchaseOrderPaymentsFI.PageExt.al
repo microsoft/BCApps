@@ -5,43 +5,9 @@
 
 namespace Microsoft.Purchases.Document;
 
-using Microsoft.CRM.Contact;
-using Microsoft.EServices.EDocument;
-using Microsoft.Finance.Currency;
-using Microsoft.Finance.Dimension;
-using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Finance.VAT.Calculation;
-using Microsoft.Foundation.Address;
-using Microsoft.Foundation.Attachment;
-using Microsoft.Foundation.Enums;
-using Microsoft.Foundation.Reporting;
-using Microsoft.Intercompany;
-using Microsoft.Intercompany.GLAccount;
-using Microsoft.Intercompany.Journal;
-using Microsoft.Intercompany.Outbox;
-using Microsoft.Inventory;
-using Microsoft.Inventory.Item;
-using Microsoft.Inventory.Tracking;
-using Microsoft.Purchases.Comment;
-using Microsoft.Purchases.History;
-using Microsoft.Purchases.Payables;
-using Microsoft.Purchases.Posting;
-using Microsoft.Purchases.Remittance;
-using Microsoft.Purchases.Setup;
-using Microsoft.Purchases.Vendor;
-using Microsoft.Sales.History;
-using Microsoft.Utilities;
-using Microsoft.Warehouse.Activity;
-using Microsoft.Warehouse.Document;
-using Microsoft.Warehouse.InventoryDocument;
-using Microsoft.Warehouse.Request;
-using System.Automation;
-using System.Environment;
-using System.Environment.Configuration;
-using System.Privacy;
-using System.Security.User;
-using System.Threading;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 pageextension 13567 "Purchase Order Payments FI" extends "Purchase Order"
 {

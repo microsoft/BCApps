@@ -6,7 +6,6 @@ namespace Microsoft.Bank.Payment;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Setup;
-using System.Environment.Configuration;
 using System.Integration;
 using System.TestLibraries.Upgrade;
 using System.Upgrade;

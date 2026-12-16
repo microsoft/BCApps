@@ -10,7 +10,7 @@ using Microsoft.Bank.BankAccount;
 table 13519 "Foreign Payment Types FI"
 {
     Caption = 'Foreign Payment Types';
-    LookupPageID = "Payment Method Codes";
+    LookupPageID = "Payment Method Codes FI";
     DataClassification = CustomerContent;
 
     fields

@@ -5,10 +5,6 @@
 
 namespace Microsoft.Purchases.Payables;
 
-using Microsoft.Finance.Currency;
-using Microsoft.Purchases.Vendor;
-using Microsoft.Bank.BankAccount;
-using Microsoft.Bank.Payment;
 
 tableextension 13541 "Payable Vend. Payments FI" extends "Payable Vendor Ledger Entry"
 {

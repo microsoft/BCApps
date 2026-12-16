@@ -664,8 +664,8 @@ report 393 "Suggest Vendor Payments"
                 OnGetVendLedgEntriesOnBeforeLoop(VendLedgEntry, PostingDate, LastDueDateToPayReq, Future, IsHandled);
                 if not IsHandled then
                     OnGetVendLedgEntriesOnBeforeSaveAmount(VendLedgEntry, GenJnlLine2, LastDueDateToPayReq, PostingDate, IsHandled);
-                if not IsHandled then
 #if not CLEAN30
+                if not IsHandled then
                     if (not FIBankingPaymentFeature.IsEnabled()) and SendToBank then begin // + NSFI BANK
 #pragma warning disable AL0432
                         RefPaymentLines.Reset();
@@ -687,9 +687,10 @@ report 393 "Suggest Vendor Payments"
                             end;
                         end;
 #pragma warning restore AL0432
-                    end else // - NSFI BANK
+                    end else begin // - NSFI BANK
+#else
+                if not IsHandled then begin
 #endif
-                    begin
                         SaveAmount();
                         if VendLedgEntry."Accepted Pmt. Disc. Tolerance" or (VendLedgEntry."Accepted Payment Tolerance" <> 0) then begin
                             VendLedgEntry."Accepted Pmt. Disc. Tolerance" := false;

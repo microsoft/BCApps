@@ -5,9 +5,9 @@
 
 namespace Microsoft.Purchases.Vendor;
 
-using Microsoft.Finance.Dimension;
-using Microsoft.Foundation.Address;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 pageextension 13572 "Vendor Template Payments FI" extends "Vendor Templ. Card"
 {

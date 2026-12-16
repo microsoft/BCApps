@@ -7,22 +7,6 @@ namespace Microsoft.Finance.GeneralLedger.Journal;
 
 using Microsoft.Bank.Payment;
 using Microsoft.Bank.Reports;
-using Microsoft.EServices.EDocument;
-using Microsoft.Finance.AllocationAccount;
-using Microsoft.Finance.Currency;
-using Microsoft.Finance.Dimension;
-using Microsoft.Finance.GeneralLedger.Posting;
-using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Finance.ReceivablesPayables;
-using Microsoft.Foundation.Reporting;
-using Microsoft.Sales.Setup;
-using Microsoft.Utilities;
-using System.Automation;
-using System.Environment;
-using System.Environment.Configuration;
-using System.Integration;
-using System.Privacy;
-using System.Threading;
 
 pageextension 13557 "Cash Receipt Payments FI" extends "Cash Receipt Journal"
 {

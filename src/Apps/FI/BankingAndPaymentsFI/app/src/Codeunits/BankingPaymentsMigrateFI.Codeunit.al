@@ -7,6 +7,7 @@ namespace Microsoft.Bank.Payment;
 using Microsoft.Bank.Setup;
 using Microsoft.Foundation.Reporting;
 using System.Environment;
+using System.Environment.Configuration;
 using System.Reflection;
 using System.Security.Encryption;
 using System.Upgrade;
@@ -375,15 +376,15 @@ codeunit 13582 "Banking Payments Migrate FI"
         TenantLayout.SetFilter("Report ID", '%1|%2', OldId, NewId);
         TenantLayout.SetFilter("Company Name", '%1|%2', '', CompanyName());
         if TenantLayout.FindFirst() then
-            Error(LayoutMigrationErr, OldId, NewId, TenantLayout.TableName(), Format(TenantLayout.RecordId));
+            Error(LayoutMigrationErr, OldId, NewId, TenantLayout.TableCaption(), Format(TenantLayout.RecordId));
         TenantSelection.SetFilter("Report ID", '%1|%2', OldId, NewId);
         TenantSelection.SetFilter("Company Name", '%1|%2', '', CompanyName());
         if TenantSelection.FindFirst() then
-            Error(LayoutMigrationErr, OldId, NewId, TenantSelection.TableName(), Format(TenantSelection.RecordId));
+            Error(LayoutMigrationErr, OldId, NewId, TenantSelection.TableCaption(), Format(TenantSelection.RecordId));
         TenantLayoutCfg.SetFilter("Report ID", '%1|%2', OldId, NewId);
         TenantLayoutCfg.SetFilter("Company Name", '%1|%2', '', CompanyName());
         if TenantLayoutCfg.FindFirst() then
-            Error(LayoutMigrationErr, OldId, NewId, TenantLayoutCfg.TableName(), Format(TenantLayoutCfg.RecordId));
+            Error(LayoutMigrationErr, OldId, NewId, TenantLayoutCfg.TableCaption(), Format(TenantLayoutCfg.RecordId));
 
         ReportSelections.SetRange("Report ID", OldId);
         if ReportSelections.FindSet() then
@@ -434,7 +435,7 @@ codeunit 13582 "Banking Payments Migrate FI"
                 ((Source."Report ID" = 32000005) and (NewId = 13531))) or
            (Source.Type <> Source.Type::RDLC) or Source."Built-In"
         then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableName(), Format(Source.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableCaption(), Format(Source.RecordId));
         SourceRef.GetTable(Source);
         for FieldIndex := 1 to SourceRef.FieldCount() do begin
             SourceField := SourceRef.FieldIndex(FieldIndex);
@@ -448,7 +449,7 @@ codeunit 13582 "Banking Payments Migrate FI"
         Source.CalcFields(Layout, "Custom XML Part");
         Source.GetLayoutBlob(LayoutBlob);
         if not LayoutBlob.HasValue() then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableName(), Format(Source.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableCaption(), Format(Source.RecordId));
 
         Planned.Reset();
         Planned.DeleteAll();
@@ -485,23 +486,23 @@ codeunit 13582 "Banking Payments Migrate FI"
         Selection.SetFilter("Company Name", '%1|%2', '', CompanyName());
         Selection.SetRange("Custom Report Layout Code", Source.Code);
         if Selection.FindFirst() then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, Selection.TableName(), Format(Selection.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, Selection.TableCaption(), Format(Selection.RecordId));
         ReportSelections.SetFilter("Report ID", '<>%1', Source."Report ID");
         ReportSelections.SetRange("Custom Report Layout Code", Source.Code);
         if ReportSelections.FindFirst() then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, ReportSelections.TableName(), Format(ReportSelections.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, ReportSelections.TableCaption(), Format(ReportSelections.RecordId));
         ReportSelections.SetRange("Custom Report Layout Code");
         ReportSelections.SetRange("Email Body Layout Code", Source.Code);
         if ReportSelections.FindFirst() then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, ReportSelections.TableName(), Format(ReportSelections.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, ReportSelections.TableCaption(), Format(ReportSelections.RecordId));
         CustomSelection.SetFilter("Report ID", '<>%1', Source."Report ID");
         CustomSelection.SetRange("Custom Report Layout Code", Source.Code);
         if CustomSelection.FindFirst() then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, CustomSelection.TableName(), Format(CustomSelection.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, CustomSelection.TableCaption(), Format(CustomSelection.RecordId));
         CustomSelection.SetRange("Custom Report Layout Code");
         CustomSelection.SetRange("Email Body Layout Code", Source.Code);
         if CustomSelection.FindFirst() then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, CustomSelection.TableName(), Format(CustomSelection.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, CustomSelection.TableCaption(), Format(CustomSelection.RecordId));
     end;
 
     [TryFunction]
@@ -617,7 +618,7 @@ codeunit 13582 "Banking Payments Migrate FI"
             exit;
         end;
         if Source."Custom Report Layout Code" = '' then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableName(), Format(Source.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableCaption(), Format(Source.RecordId));
         SourceRef.GetTable(Source);
         ValidateSelectionFieldTypes(SourceRef);
         Planned := Source;
@@ -632,7 +633,7 @@ codeunit 13582 "Banking Payments Migrate FI"
            not IsNullGuid(Source."Email Body Layout AppID") or not IsNullGuid(Source."Report Layout AppID") or
            ((Source."Email Body Layout Code" <> '') and (Source."Email Body Layout Type" <> Source."Email Body Layout Type"::"Custom Report Layout"))
         then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableName(), Format(Source.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableCaption(), Format(Source.RecordId));
         Planned := Source;
         Planned."Report ID" := NewId;
         Planned."Custom Report Layout Code" := MapLayoutReference(Source."Custom Report Layout Code", Source."Report ID", NewId, CopyStr(CompanyName(), 1, 30));
@@ -644,7 +645,7 @@ codeunit 13582 "Banking Payments Migrate FI"
         if (Source."Email Body Layout Name" <> '') or (Source."Email Attachment Layout Name" <> '') or
            not IsNullGuid(Source."Email Body Layout AppID") or not IsNullGuid(Source."Email Attachment Layout AppID")
         then
-            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableName(), Format(Source.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableCaption(), Format(Source.RecordId));
         Source.CalcFields("Selected Contacts Filter");
         Planned := Source;
         Planned."Report ID" := NewId;
@@ -703,7 +704,7 @@ codeunit 13582 "Banking Payments Migrate FI"
         SourceRef: RecordRef;
     begin
         if (Source.Type = Source.Type::"Custom Layout") or (Source."Custom Report Layout Code" <> '') then
-            Error(LayoutMigrationErr, Source."Report ID", NewReportId, Source.TableName(), Format(Source.RecordId));
+            Error(LayoutMigrationErr, Source."Report ID", NewReportId, Source.TableCaption(), Format(Source.RecordId));
         SourceRef.GetTable(Source);
         ValidateSelectionFieldTypes(SourceRef);
         Planned := Source;

@@ -5,7 +5,9 @@
 
 namespace Microsoft.Bank.Setup;
 
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 page 13533 "Input Dialog FI"
 {

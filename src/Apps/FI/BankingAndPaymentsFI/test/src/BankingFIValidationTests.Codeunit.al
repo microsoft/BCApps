@@ -6,10 +6,12 @@ namespace Microsoft.Bank.Payment;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Finance.GeneralLedger.Journal;
-using Microsoft.Sales.Customer;
-using Microsoft.Purchases.Vendor;
 using Microsoft.Foundation.Address;
+using Microsoft.Purchases.Vendor;
+using Microsoft.Sales.Customer;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 148231 "Banking FI Validation Tests"
 {
@@ -632,14 +634,16 @@ codeunit 148231 "Banking FI Validation Tests"
 
     local procedure VerifyOriginalANSIMapping(OEMString: Text[250]; ANSIString: Text[250])
     var
+        ExpectedANSI: Text;
         Position: Integer;
         ExpectedPosition: Integer;
     begin
+        ExpectedANSI := ExpectedANSITxt;
         Assert.AreEqual(StrLen(OEMString), StrLen(ANSIString), 'The original conversion must retain the input length.');
         ExpectedPosition := 1;
         for Position := 1 to StrLen(ANSIString) do
             if OEMString[Position] <> ANSIString[Position] then begin
-                Assert.AreEqual(ExpectedANSITxt[ExpectedPosition], ANSIString[Position], 'A converted character must agree with the original ANSI oracle.');
+                Assert.AreEqual(ExpectedANSI[ExpectedPosition], ANSIString[Position], 'A converted character must agree with the original ANSI oracle.');
                 ExpectedPosition += 1;
             end;
         Assert.AreEqual(StrLen(ExpectedANSITxt), ExpectedPosition - 1, 'The complete original conversion oracle must be exercised.');

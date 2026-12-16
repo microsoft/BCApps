@@ -36,7 +36,9 @@ using Microsoft.Sales.Comment;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Pricing;
 using Microsoft.Sales.Receivables;
+#if not CLEAN30
 using Microsoft.Sales.Setup;
+#endif
 using Microsoft.Utilities;
 using System.Automation;
 using System.Email;

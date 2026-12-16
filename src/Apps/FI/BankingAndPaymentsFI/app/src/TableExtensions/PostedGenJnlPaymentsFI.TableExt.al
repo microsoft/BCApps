@@ -5,48 +5,6 @@
 
 namespace Microsoft.Finance.GeneralLedger.Journal;
 
-using Microsoft.Bank.BankAccount;
-using Microsoft.Bank.Check;
-using Microsoft.Bank.DirectDebit;
-using Microsoft.CRM.Campaign;
-using Microsoft.CRM.Team;
-using Microsoft.EServices.EDocument;
-using Microsoft.Finance.AutomaticAccounts;
-using Microsoft.Finance.Consolidation;
-using Microsoft.Finance.Currency;
-using Microsoft.Finance.Deferral;
-using Microsoft.Finance.Dimension;
-using Microsoft.Finance.GeneralLedger.Account;
-using Microsoft.Finance.GeneralLedger.Ledger;
-using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Finance.SalesTax;
-using Microsoft.Finance.SpendRequest;
-using Microsoft.Finance.VAT.Setup;
-using Microsoft.FixedAssets.Depreciation;
-using Microsoft.FixedAssets.FixedAsset;
-using Microsoft.FixedAssets.Insurance;
-using Microsoft.FixedAssets.Journal;
-using Microsoft.FixedAssets.Ledger;
-using Microsoft.FixedAssets.Maintenance;
-using Microsoft.Foundation.Address;
-using Microsoft.Foundation.AuditCodes;
-using Microsoft.Foundation.Enums;
-using Microsoft.Foundation.NoSeries;
-using Microsoft.Foundation.PaymentTerms;
-using Microsoft.Foundation.UOM;
-using Microsoft.HumanResources.Employee;
-using Microsoft.Intercompany.BankAccount;
-using Microsoft.Intercompany.GLAccount;
-using Microsoft.Intercompany.Journal;
-using Microsoft.Intercompany.Partner;
-using Microsoft.Intercompany.Setup;
-using Microsoft.Projects.Project.Job;
-using Microsoft.Purchases.Vendor;
-using Microsoft.Sales.Customer;
-using Microsoft.Sales.History;
-using System.IO;
-using System.Threading;
-using Microsoft.Bank.Payment;
 
 tableextension 13537 "Posted Gen. Jnl. Payments FI" extends "Posted Gen. Journal Line"
 {

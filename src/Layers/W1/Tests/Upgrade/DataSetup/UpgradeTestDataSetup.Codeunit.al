@@ -1,7 +1,3 @@
-using Microsoft.Foundation.Address;
-using System.Reflection;
-using System.Upgrade;
-
 codeunit 132802 "Upgrade Test Data Setup"
 {
     Subtype = Upgrade;
@@ -9,14 +5,14 @@ codeunit 132802 "Upgrade Test Data Setup"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Test Data Setup Mgt.", 'OnSetupDataPerCompany', '', false, false)]
     local procedure SetupSEPACountryRegions()
     var
+        TableMetadata: Record "Table Metadata";
         UpgradeTag: Codeunit "Upgrade Tag";
-        CountryRegionRef: RecordRef;
         AlreadyMigrated: Boolean;
     begin
-        CountryRegionRef.Open(Database::"Country/Region");
-        if not CountryRegionRef.DataPerCompany() then
+        if not TableMetadata.Get(Database::"Country/Region") then
             exit;
-        CountryRegionRef.Close();
+        if not TableMetadata.DataPerCompany then
+            exit;
 
         AlreadyMigrated := UpgradeTag.HasUpgradeTag('MS-SEPACountryRegionW1-20261110');
         SetupSEPACountryRegion('UPG-SEPA-Y', true, AlreadyMigrated);

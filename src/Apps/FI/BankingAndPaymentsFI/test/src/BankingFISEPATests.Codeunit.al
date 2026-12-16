@@ -6,11 +6,11 @@ namespace Microsoft.Bank.Payment;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
-using Microsoft.Bank.Setup;
 using Microsoft.Bank.Reports;
+using Microsoft.Bank.Setup;
 using Microsoft.Finance.Currency;
-using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
@@ -18,8 +18,9 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
-using System.Utilities;
 using System.TestLibraries.Reflection;
+using System.TestLibraries.Utilities;
+using System.Utilities;
 
 codeunit 148234 "Banking FI SEPA Tests"
 {

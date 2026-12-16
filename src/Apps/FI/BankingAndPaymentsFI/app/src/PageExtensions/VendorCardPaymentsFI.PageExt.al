@@ -5,42 +5,9 @@
 
 namespace Microsoft.Purchases.Vendor;
 
-using Microsoft.Bank.Reconciliation;
-using Microsoft.CRM.Contact;
-using Microsoft.CRM.Duplicates;
-using Microsoft.CRM.Outlook;
-using Microsoft.EServices.EDocument;
-using Microsoft.Finance.Dimension;
-using Microsoft.Finance.GeneralLedger.Journal;
-using Microsoft.Finance.ReceivablesPayables;
-using Microsoft.Finance.VAT.Registration;
-using Microsoft.Foundation.Address;
-using Microsoft.Foundation.Attachment;
-using Microsoft.Foundation.Calendar;
-using Microsoft.Foundation.Comment;
-using Microsoft.Foundation.Reporting;
-using Microsoft.Integration.Dataverse;
-using Microsoft.Integration.SyncEngine;
-using Microsoft.Inventory.Item.Catalog;
-using Microsoft.Inventory.Tracking;
-using Microsoft.Pricing.Calculation;
-using Microsoft.Pricing.PriceList;
-using Microsoft.Pricing.Source;
-using Microsoft.Purchases.Document;
-using Microsoft.Purchases.Payables;
-using Microsoft.Purchases.Pricing;
-using Microsoft.Purchases.Remittance;
-using Microsoft.Purchases.Reports;
-using Microsoft.Purchases.Setup;
-using Microsoft.Sales.Receivables;
-using Microsoft.Utilities;
-using System.Automation;
-using System.Email;
-using System.Environment;
-using System.Integration.Word;
-using System.Privacy;
-using System.Utilities;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 pageextension 13571 "Vendor Card Payments FI" extends "Vendor Card"
 {

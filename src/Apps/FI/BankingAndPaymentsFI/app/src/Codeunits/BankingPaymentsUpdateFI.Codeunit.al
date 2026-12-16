@@ -4,11 +4,13 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
+#if not CLEAN30
 using System.Environment;
 using System.Environment.Configuration;
 using System.Security.AccessControl;
 using System.Security.User;
 using System.Upgrade;
+#endif
 
 #if not CLEAN30
 codeunit 13581 "Banking Payments Update FI" implements "Feature Data Update"

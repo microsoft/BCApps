@@ -5,11 +5,9 @@
 
 namespace Microsoft.Purchases.Setup;
 
-using Microsoft.EServices.EDocument;
-using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Pricing.Calculation;
-using Microsoft.Purchases.Vendor;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
 
 pageextension 13569 "Purchases Setup Payments FI" extends "Purchases & Payables Setup"
 {

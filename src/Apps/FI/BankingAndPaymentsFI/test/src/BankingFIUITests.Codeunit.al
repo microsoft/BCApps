@@ -4,13 +4,15 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
+using Microsoft.Bank.BankAccount;
+using Microsoft.Bank.Setup;
 using Microsoft.Finance.RoleCenters;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
-using Microsoft.Service.History;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
+using Microsoft.Service.History;
 
 codeunit 148237 "Banking FI UI Tests"
 {
@@ -26,23 +28,29 @@ codeunit 148237 "Banking FI UI Tests"
         ZeroReferenceErr: Label 'Reference number cannot contain only zeros.';
 
     [Test]
-    procedure RoleCentersShowOnlyReplacementBankingAfterCutover()
+    [HandlerFunctions('ReplacementBankPayments,ReplacementReferenceSetup,ReplacementPaymentMethods')]
+    procedure RoleCentersRouteToReplacementBankingAfterCutover()
     var
         LibraryBanking: Codeunit "Library - Banking FI";
     begin
         LibraryBanking.SetCompletedFeatureFixture();
-        VerifyRoleCenterActions(true);
+        VerifyRoleCenterActions();
+#if not CLEAN30
+        VerifyLegacyPayablesActivityAction(true);
+#endif
     end;
 
 #if not CLEAN30
     [Test]
-    procedure RoleCentersRetainLegacyBankingBeforeCutover()
+    [HandlerFunctions('LegacyBankPayments,LegacyReferenceSetup,LegacyPaymentMethods')]
+    procedure RoleCentersRouteToLegacyBankingBeforeCutover()
     var
         LibraryBanking: Codeunit "Library - Banking FI";
     begin
         LibraryBanking.SetFeatureEnabled(false);
         BindSubscription(LibraryBanking);
-        VerifyRoleCenterActions(false);
+        VerifyRoleCenterActions();
+        VerifyLegacyPayablesActivityAction(false);
         UnbindSubscription(LibraryBanking);
     end;
 #endif
@@ -133,7 +141,9 @@ codeunit 148237 "Banking FI UI Tests"
     procedure PaymentTermsReplacementVisibleWhenEnabled()
     var
         Terms: TestPage "Payment Terms";
+#if not CLEAN30
         LibraryBanking: Codeunit "Library - Banking FI";
+#endif
         Assert: Codeunit Assert;
     begin
 #if not CLEAN30
@@ -290,42 +300,110 @@ codeunit 148237 "Banking FI UI Tests"
         PurchaseHeader.Modify(true);
     end;
 
-    local procedure VerifyRoleCenterActions(Enabled: Boolean)
+    local procedure VerifyRoleCenterActions()
     var
+        PurchasesSetup: Record "Purchases & Payables Setup";
+        LibraryERM: Codeunit "Library - ERM";
         Bookkeeper: TestPage "Bookkeeper Role Center";
         Payables: TestPage "Acc. Payables Coordinator RC";
         FinanceManager: TestPage "Finance Manager Role Center";
         Assert: Codeunit Assert;
     begin
+        if not PurchasesSetup.Get() then
+            PurchasesSetup.Insert();
+        PurchasesSetup."Payment Batch Nos." := LibraryERM.CreateNoSeriesCode();
+        PurchasesSetup.Modify(true);
+
         Bookkeeper.OpenView();
-        Assert.AreEqual(Enabled, Bookkeeper."Bank payments to send FI".Visible(), 'The bookkeeper replacement action must follow cutover state.');
+        Assert.IsTrue(Bookkeeper."Bank payments to send FI".Visible(), 'The bookkeeper banking entry must remain available before and after cutover.');
 #if not CLEAN30
 #pragma warning disable AL0432
-        Assert.AreEqual(not Enabled, Bookkeeper."Bank payments to send".Visible(), 'Both bookkeeper payment routes must never be shown together.');
+        Assert.IsFalse(Bookkeeper."Bank payments to send".Visible(), 'Both bookkeeper payment routes must never be shown together.');
 #pragma warning restore AL0432
 #endif
+        Bookkeeper."Bank payments to send FI".Invoke();
         Bookkeeper.Close();
         Payables.OpenView();
-        Assert.AreEqual(Enabled, Payables."Bank payments to send FI".Visible(), 'The payables replacement action must follow cutover state.');
+        Assert.IsTrue(Payables."Bank payments to send FI".Visible(), 'The payables banking entry must remain available before and after cutover.');
 #if not CLEAN30
 #pragma warning disable AL0432
-        Assert.AreEqual(not Enabled, Payables."Bank payments to send".Visible(), 'Both payables payment routes must never be shown together.');
+        Assert.IsFalse(Payables."Bank payments to send".Visible(), 'Both payables payment routes must never be shown together.');
 #pragma warning restore AL0432
 #endif
+        Payables."Bank payments to send FI".Invoke();
         Payables.Close();
         FinanceManager.OpenView();
-        Assert.AreEqual(Enabled, FinanceManager."Bank Reference Payments FI".Visible(), 'The finance manager payment route must follow cutover state.');
-        Assert.AreEqual(Enabled, FinanceManager."Transferfiles FI".Visible(), 'The replacement reference setup must follow cutover state.');
-        Assert.AreEqual(Enabled, FinanceManager."Payment Method Codes FI".Visible(), 'The replacement payment-method setup must follow cutover state.');
+        Assert.IsTrue(FinanceManager."Bank Reference Payments FI".Visible(), 'The finance manager banking entry must remain available before and after cutover.');
+        Assert.IsTrue(FinanceManager."Transferfiles FI".Visible(), 'The reference setup entry must remain available before and after cutover.');
+        Assert.IsTrue(FinanceManager."Payment Method Codes FI".Visible(), 'The payment-method setup entry must remain available before and after cutover.');
 #if not CLEAN30
 #pragma warning disable AL0432
-        Assert.AreEqual(not Enabled, FinanceManager."Bank Reference Payments".Visible(), 'The old finance manager payment route must be hidden after cutover.');
-        Assert.AreEqual(not Enabled, FinanceManager.Transferfiles.Visible(), 'The old reference setup must be hidden after cutover.');
-        Assert.AreEqual(not Enabled, FinanceManager."Payment Method Codes".Visible(), 'The old payment-method setup must be hidden after cutover.');
+        Assert.IsFalse(FinanceManager."Bank Reference Payments".Visible(), 'The finance manager must not show duplicate banking entries.');
+        Assert.IsFalse(FinanceManager.Transferfiles.Visible(), 'The finance manager must not show duplicate reference setup entries.');
+        Assert.IsFalse(FinanceManager."Payment Method Codes".Visible(), 'The finance manager must not show duplicate payment-method setup entries.');
 #pragma warning restore AL0432
 #endif
+        FinanceManager."Bank Reference Payments FI".Invoke();
+        FinanceManager."Transferfiles FI".Invoke();
+        FinanceManager."Payment Method Codes FI".Invoke();
         FinanceManager.Close();
     end;
+
+#if not CLEAN30
+    local procedure VerifyLegacyPayablesActivityAction(Enabled: Boolean)
+    var
+        Activities: TestPage "Acc. Payables Activities";
+        Assert: Codeunit Assert;
+    begin
+        Activities.OpenView();
+#pragma warning disable AL0432
+        Assert.AreEqual(not Enabled, Activities."Edit Bank Payment to send".Visible(), 'The legacy banking cue must be hidden after cutover.');
+        if not Enabled then
+            Activities."Edit Bank Payment to send".Invoke();
+#pragma warning restore AL0432
+        Activities.Close();
+    end;
+#endif
+
+    [PageHandler]
+    procedure ReplacementBankPayments(var Payments: TestPage "Bank Payments to send FI")
+    begin
+        Payments.Close();
+    end;
+
+    [PageHandler]
+    procedure ReplacementReferenceSetup(var Setup: TestPage "Bank Reference File Setup FI")
+    begin
+        Setup.Close();
+    end;
+
+    [PageHandler]
+    procedure ReplacementPaymentMethods(var PaymentMethods: TestPage "Payment Method Codes FI")
+    begin
+        PaymentMethods.Close();
+    end;
+
+#if not CLEAN30
+#pragma warning disable AL0432
+    [PageHandler]
+    procedure LegacyBankPayments(var Payments: TestPage "Bank Payments to send")
+    begin
+        Payments.Close();
+    end;
+
+    [PageHandler]
+    procedure LegacyReferenceSetup(var Setup: TestPage "Bank Reference File Setup")
+    begin
+        Setup.Close();
+    end;
+
+    [PageHandler]
+    procedure LegacyPaymentMethods(var PaymentMethods: TestPage "Payment Method Codes")
+    begin
+        PaymentMethods.Close();
+    end;
+#pragma warning restore AL0432
+#endif
 
     local procedure VerifySharedCompanyIdentityEditable()
     var

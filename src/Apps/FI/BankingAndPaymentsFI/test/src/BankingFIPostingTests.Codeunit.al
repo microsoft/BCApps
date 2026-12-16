@@ -7,10 +7,13 @@ namespace Microsoft.Bank.Payment;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Vendor;
-using Microsoft.Purchases.History;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
+using System.TestLibraries.Utilities;
 
 codeunit 148232 "Banking FI Posting Tests"
 {

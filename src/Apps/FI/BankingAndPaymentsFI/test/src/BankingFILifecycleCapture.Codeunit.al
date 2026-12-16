@@ -476,13 +476,13 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         Field: FieldRef;
         Index: Integer;
     begin
-        if FieldNo <= 0 then begin
+        if FieldNo <= 0 then
             for Index := 1 to Reference.FieldCount() do begin
                 Field := Reference.FieldIndex(Index);
                 if (Field.Class = FieldClass::Normal) and (Field.Number > 0) and (Field.Number < 2000000000) then
                     Values.Add(Format(Field.Number, 0, 9), ReadField(Field));
-            end;
-        end else
+            end
+        else
             Values.Add('value', ReadField(Reference.Field(FieldNo)));
         // Native identity and audit values are compared independently of business-field names.
         for Index := 2000000000 to 2000000004 do

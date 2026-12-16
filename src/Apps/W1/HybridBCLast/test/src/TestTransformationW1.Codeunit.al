@@ -1,8 +1,3 @@
-using Microsoft.DataMigration;
-using System.Environment;
-using System.TestLibraries.Upgrade;
-using System.Upgrade;
-
 codeunit 139666 "Test Transformation W1"
 {
     Subtype = Test;

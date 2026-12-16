@@ -5,30 +5,10 @@
 
 namespace Microsoft.Sales.Setup;
 
-using Microsoft.Finance.Currency;
-using Microsoft.Finance.Dimension;
-using Microsoft.Finance.GeneralLedger.Account;
-using Microsoft.Finance.GeneralLedger.Journal;
-using Microsoft.Finance.ReceivablesPayables;
-using Microsoft.Finance.VAT.Setup;
-using Microsoft.Foundation.Enums;
-using Microsoft.Foundation.NoSeries;
-using Microsoft.Integration.D365Sales;
-using Microsoft.Integration.Dataverse;
-using Microsoft.Inventory.Item;
-using Microsoft.Pricing.Calculation;
-using Microsoft.Pricing.PriceList;
-using Microsoft.Projects.Resources.Resource;
-using Microsoft.Sales.Document;
-using Microsoft.Sales.History;
-using Microsoft.Sales.Pricing;
-using Microsoft.Upgrade;
-using Microsoft.Utilities;
-using Microsoft.Warehouse.Structure;
-using System.Environment;
-using System.Threading;
-using Microsoft.Bank.BankAccount;
+#if not CLEAN30
 using Microsoft.Bank.Payment;
+#endif
+using Microsoft.Foundation.NoSeries;
 
 tableextension 13555 "Sales Setup Payments FI" extends "Sales & Receivables Setup"
 {

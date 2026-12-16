@@ -5,7 +5,9 @@
 
 namespace Microsoft.Bank.Payment;
 
+using System.Security.AccessControl;
+
 permissionsetextension 13588 "Bank Payment Local FI" extends "LOCAL"
 {
-    IncludedPermissionSets = "BANK PAYMENT FI";
+    IncludedPermissionSets = "BANK PAYMENT FI - Objects";
 }

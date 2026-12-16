@@ -4,13 +4,16 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
+using Microsoft.Bank.DirectDebit;
 using Microsoft.Bank.Reports;
+using Microsoft.Bank.Setup;
 using Microsoft.Foundation.Reporting;
+using System.Environment.Configuration;
 using System.Reflection;
 using System.Security.Encryption;
+using System.TestLibraries.Upgrade;
 using System.Upgrade;
 using System.Utilities;
-using System.TestLibraries.Upgrade;
 
 codeunit 148235 "Banking FI Migration Tests"
 {
