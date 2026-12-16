@@ -262,7 +262,8 @@ codeunit 5407 "Prod. Order Status Management"
         ProductionOrder.Status := ProductionOrder.Status::Released;
         ProductionOrder."Reopened" := true;
         OnBeforeReopenProdOrderInsert(FromProdOrder, ProductionOrder);
-        OnBeforeProductionStatusDestinationInsert(FromProdOrder, ProductionOrder);
+        // Validate the prepared relationship after mutable preparation subscribers have run.
+        OnTransferReopenProdOrderOnBeforeInsert(FromProdOrder, ProductionOrder);
         ProductionOrder.Insert();
 
         ToProdOrder := ProductionOrder;
@@ -568,7 +569,8 @@ codeunit 5407 "Prod. Order Status Management"
         end;
 
         OnTransProdOrderOnBeforeToProdOrderInsert(ToProdOrder, FromProdOrder, NewPostingDate);
-        OnBeforeProductionStatusDestinationInsert(FromProdOrder, ToProdOrder);
+        // Validate the prepared relationship after mutable preparation subscribers have run.
+        OnTransProdOrderOnBeforeInsert(FromProdOrder, ToProdOrder);
         ToProdOrder.Insert(true);
         ToProdOrder."Starting Time" := FromProdOrder."Starting Time";
         ToProdOrder."Starting Date" := FromProdOrder."Starting Date";
@@ -1069,7 +1071,7 @@ codeunit 5407 "Prod. Order Status Management"
                         if ProductionOrder.Reopened then
                             TempJournalLine."Setup Time" := GetRemainingSetupTime(TempJournalLine."Setup Time", RoutingLine);
                         // Zero default work is not proof of safety: an actual callback can add output.
-                        OnCheckPlannedFlushOutput(ProductionOrder, ProductionLine, RoutingLine, TempJournalLine);
+                        OnCheckPlannedFlushOnAfterCalculateOutput(ProductionOrder, ProductionLine, RoutingLine, TempJournalLine);
                         if (RoutingLine."Flushing Method" = RoutingLine."Flushing Method"::Backward) and
                            IsLastOperation
                         then begin
@@ -1274,7 +1276,7 @@ codeunit 5407 "Prod. Order Status Management"
                 ItemJnlLine."Concurrent Capacity" := ProdOrderRtngLine."Concurrent Capacities";
                 ItemJnlLine."Source Code" := SourceCodeSetup.Flushing;
                 if not (ItemJnlLine.TimeIsEmpty() and (ItemJnlLine."Output Quantity" = 0)) then begin
-                    OnCheckPlannedFlushOutput(ProdOrder, ProdOrderLine, ProdOrderRtngLine, ItemJnlLine);
+                    OnFlushProdOrderProcessProdOrderRtngLineOnBeforePostOutput(ProdOrder, ProdOrderLine, ProdOrderRtngLine, ItemJnlLine);
                     DimMgt.UpdateGlobalDimFromDimSetID(
                       ItemJnlLine."Dimension Set ID", ItemJnlLine."Shortcut Dimension 1 Code", ItemJnlLine."Shortcut Dimension 2 Code");
                     OnAfterUpdateGlobalDim(ItemJnlLine, ProdOrderRtngLine, ProdOrderLine);
@@ -1892,7 +1894,12 @@ codeunit 5407 "Prod. Order Status Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCheckPlannedFlushOutput(ProductionOrder: Record "Production Order"; ProductionLine: Record "Prod. Order Line"; RoutingLine: Record "Prod. Order Routing Line"; JournalLine: Record "Item Journal Line")
+    local procedure OnCheckPlannedFlushOnAfterCalculateOutput(ProductionOrder: Record "Production Order"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ItemJournalLine: Record "Item Journal Line")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnFlushProdOrderProcessProdOrderRtngLineOnBeforePostOutput(ProductionOrder: Record "Production Order"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ItemJournalLine: Record "Item Journal Line")
     begin
     end;
 
@@ -2102,7 +2109,12 @@ codeunit 5407 "Prod. Order Status Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeProductionStatusDestinationInsert(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
+    local procedure OnTransProdOrderOnBeforeInsert(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnTransferReopenProdOrderOnBeforeInsert(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
     begin
     end;
 

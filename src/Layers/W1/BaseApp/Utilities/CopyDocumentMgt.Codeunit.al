@@ -2121,6 +2121,7 @@ codeunit 6620 "Copy Document Mgt."
             OnBeforeInsertToPurchLine(
                 ToPurchLine, FromPurchLine, FromPurchDocType.AsInteger(), RecalculateLines, ToPurchHeader, DocLineNo, NextLineNo);
             ToPurchLine.Insert();
+            // Capture the persisted relationship before mutable copy callbacks can replace either buffer.
             OnAfterPurchLineCopyWithSource(FromPurchDocType, FromPurchLine, ToPurchLine, SourceTableID, SourceSystemId);
             OnAfterInsertToPurchLine(ToPurchLine, FromPurchLine, RecalculateLines, DocLineNo, FromPurchDocType, ToPurchHeader, MoveNegLines, FromPurchHeader);
         end else
@@ -10201,7 +10202,7 @@ codeunit 6620 "Copy Document Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforePurchCopySourcePreflight(FromDocType: Enum "Purchase Document Type From"; FromDocNo: Code[20]; FromDocOccurrenceNo: Integer; FromDocVersionNo: Integer; ToPurchaseHeader: Record "Purchase Header"; IncludeHeader: Boolean; RecalculateLines: Boolean; MoveNegLines: Boolean; CreateToHeader: Boolean)
+    local procedure OnBeforePurchCopySourcePreflight(FromDocType: Enum "Purchase Document Type From"; FromDocumentNo: Code[20]; FromDocOccurrenceNo: Integer; FromDocVersionNo: Integer; ToPurchaseHeader: Record "Purchase Header"; IncludeHeader: Boolean; RecalculateLines: Boolean; MoveNegLines: Boolean; CreateToHeader: Boolean)
     begin
     end;
 

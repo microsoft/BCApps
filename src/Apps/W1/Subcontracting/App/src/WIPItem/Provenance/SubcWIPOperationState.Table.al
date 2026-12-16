@@ -19,11 +19,9 @@ table 20582 "Subc. WIP Operation State"
             Caption = 'Root ID';
             DataClassification = SystemMetadata;
         }
-        field(2; Scope; Option)
+        field(2; Scope; Enum "Subc. WIP Operation Scope")
         {
             Caption = 'Scope';
-            OptionMembers = Exact,Line,Root;
-            OptionCaption = 'Exact,Line,Root';
             DataClassification = SystemMetadata;
         }
         field(3; "Prod. Order Line No."; Integer) { Caption = 'Production Order Line No.'; }

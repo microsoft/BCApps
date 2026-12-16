@@ -17,11 +17,9 @@ table 20583 "Subc. WIP Provenance Setup"
         field(1; "Primary Key"; Code[10]) { Caption = 'Primary Key'; }
         field(2; "Generation ID"; Guid) { Caption = 'Generation ID'; }
         field(3; "Policy Version"; Integer) { Caption = 'Policy Version'; }
-        field(4; State; Option)
+        field(4; State; Enum "Subc. WIP Assessment State")
         {
             Caption = 'State';
-            OptionMembers = Capturing,Complete;
-            OptionCaption = 'Capturing,Complete';
         }
         field(5; "Completed At"; DateTime) { Caption = 'Completed At'; }
     }

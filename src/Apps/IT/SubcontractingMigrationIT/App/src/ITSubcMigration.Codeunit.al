@@ -660,23 +660,24 @@ codeunit 149951 "IT Subc. Migration"
             then begin
                 if ProdOrderComponent."Original Location" <> '' then
                     exit(true);
-                if (ProdOrderComponent."Routing Link Code" <> '') and ProdOrderLine.Get(
-                    ProdOrderComponent.Status, ProdOrderComponent."Prod. Order No.", ProdOrderComponent."Prod. Order Line No.")
-                then begin
-                    ProdOrderRoutingLine.SetRange(Status, ProdOrderComponent.Status);
-                    ProdOrderRoutingLine.SetRange("Prod. Order No.", ProdOrderComponent."Prod. Order No.");
-                    ProdOrderRoutingLine.SetRange("Routing Reference No.", ProdOrderLine."Routing Reference No.");
-                    ProdOrderRoutingLine.SetRange("Routing No.", ProdOrderLine."Routing No.");
-                    ProdOrderRoutingLine.SetRange("Routing Link Code", ProdOrderComponent."Routing Link Code");
-                    if ProdOrderRoutingLine.FindSet() then
-                        repeat
-                            if ProdOrderRoutingLine."WIP Item" then
-                                exit(true);
-                            if ProdOrderRoutingLine.Type = ProdOrderRoutingLine.Type::"Work Center" then
-                                if IsLegacyWorkCenter(ProdOrderRoutingLine."No.") then
+                if ProdOrderComponent."Routing Link Code" <> '' then
+                    if ProdOrderLine.Get(
+                        ProdOrderComponent.Status, ProdOrderComponent."Prod. Order No.", ProdOrderComponent."Prod. Order Line No.")
+                    then begin
+                        ProdOrderRoutingLine.SetRange(Status, ProdOrderComponent.Status);
+                        ProdOrderRoutingLine.SetRange("Prod. Order No.", ProdOrderComponent."Prod. Order No.");
+                        ProdOrderRoutingLine.SetRange("Routing Reference No.", ProdOrderLine."Routing Reference No.");
+                        ProdOrderRoutingLine.SetRange("Routing No.", ProdOrderLine."Routing No.");
+                        ProdOrderRoutingLine.SetRange("Routing Link Code", ProdOrderComponent."Routing Link Code");
+                        if ProdOrderRoutingLine.FindSet() then
+                            repeat
+                                if ProdOrderRoutingLine."WIP Item" then
                                     exit(true);
-                        until ProdOrderRoutingLine.Next() = 0;
-                end;
+                                if ProdOrderRoutingLine.Type = ProdOrderRoutingLine.Type::"Work Center" then
+                                    if IsLegacyWorkCenter(ProdOrderRoutingLine."No.") then
+                                        exit(true);
+                            until ProdOrderRoutingLine.Next() = 0;
+                    end;
             end;
 
         if PlanningComponent."Routing Link Code" = '' then
@@ -3530,7 +3531,18 @@ codeunit 149951 "IT Subc. Migration"
         StartDisableLegacySubcontracting(true);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Legacy Subc. Feature Handler", 'OnCheckLegacySubcontractingMigrationData', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Legacy Subc. Feature Handler", 'OnAfterCanDisableLegacySubcontracting', '', false, false)]
+    local procedure CheckAfterCanDisableLegacySubcontracting()
+    begin
+        CheckLegacySubcontractingMigrationData();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Legacy Subc. Feature Handler", 'OnAfterAssertCanDisableLegacySubcontracting', '', false, false)]
+    local procedure CheckAfterAssertCanDisableLegacySubcontracting()
+    begin
+        CheckLegacySubcontractingMigrationData();
+    end;
+
     [CommitBehavior(CommitBehavior::Error)]
     local procedure CheckLegacySubcontractingMigrationData()
     begin

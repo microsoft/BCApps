@@ -1379,12 +1379,12 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
     end;
 
     [Test]
-    procedure OwnedWorksheetConsignmentRejectsMissingOriginalLocationProof()
+    procedure OwnedWorksheetMissingLocationProofPrecheckAndMigrationFlow()
     var
         Location: Record Location;
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 658782] An own-worksheet method cannot reconstruct a lost legacy restoration location.
+        // [SCENARIO 658782] Precheck then migration both reject P's missing original restoration location.
         Initialize();
 
         // [GIVEN] P has positive old WIP ownership and procurement true, but no production original snapshot.
@@ -1399,7 +1399,10 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         PlanningRoutingLine."WIP Item" := true;
         PlanningRoutingLine.Modify(false);
 
-        // [WHEN] Read-only precheck and authoritative migration assess the missing old restoration semantics.
+        // [GIVEN] The same stored fixture survives both expected failure rollbacks.
+        Commit();
+
+        // [WHEN] Read-only precheck assesses the missing old restoration semantics.
         asserterror LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
 
         // [THEN] A populated new method/location cannot replace missing original evidence.
@@ -1413,17 +1416,19 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         PlanningRoutingLine.Get(PlanningRoutingLine."Worksheet Template Name", PlanningRoutingLine."Worksheet Batch Name",
             PlanningRoutingLine."Worksheet Line No.", PlanningRoutingLine."Operation No.");
         Assert.IsFalse(PlanningRoutingLine."Transfer WIP Item", 'Missing derived proof must reject before any live mapping.');
+        DeleteOwnedPlanningFlowFixture();
+        Commit();
     end;
 
     [Test]
-    procedure OwnedWorksheetRejectsMissingSubcontractorBeforeAnyMapping()
+    procedure OwnedWorksheetMissingSubcontractorPrecheckAndMigrationFlow()
     var
         RequisitionLine: Record "Requisition Line";
         WorkCenter: Record "Work Center";
         Journal: Record "Item Journal Line";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 658782] Positive own-worksheet pricing requires resolvable supply semantics even without old WIP.
+        // [SCENARIO 658782] Precheck then migration both preserve P when its subcontractor is missing.
         Initialize();
 
         // [GIVEN] P has no production reference and its own exact operation has old pricing but no subcontractor.
@@ -1454,6 +1459,9 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         Journal."Subc. Purch. Order Line No." := 41000;
         Journal.Modify(false);
 
+        // [GIVEN] The same stored fixture survives both expected failure rollbacks.
+        Commit();
+
         // [WHEN] The real public advisory evaluates the independently owned component.
         asserterror LegacySubcFeatureHandler.CheckCanDisableLegacySubcontracting();
 
@@ -1467,6 +1475,9 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         // [THEN] Missing subcontractor semantics cannot silently complete migration.
         VerifyPlanningError();
         VerifyUnresolvedOwnedWorksheetUnchanged(RequisitionLine, Journal);
+        Journal.Delete(false);
+        DeleteOwnedPlanningFlowFixture();
+        Commit();
     end;
 
     local procedure Initialize()
@@ -1493,6 +1504,20 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         ProdOrderComponent."Routing Link Code" := '';
         ProdOrderComponent.Modify(false);
         CreatePlanningComponent();
+    end;
+
+    local procedure DeleteOwnedPlanningFlowFixture()
+    var
+        RequisitionLine: Record "Requisition Line";
+        ProductionOrder: Record "Production Order";
+    begin
+        PlanningRoutingLine.Delete(false);
+        PlanningComponent.Delete(false);
+        RequisitionLine.Get(PlanningComponent."Worksheet Template Name", PlanningComponent."Worksheet Batch Name",
+            PlanningComponent."Worksheet Line No.");
+        RequisitionLine.Delete(false);
+        ProductionOrder.Get(ProdOrderComponent.Status, ProdOrderComponent."Prod. Order No.");
+        ProductionOrder.Delete(true);
     end;
 
     local procedure CreateJournal(var Journal: Record "Item Journal Line")
@@ -1942,8 +1967,8 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         PassiveProductionOrderNo: Code[20];
         GuardedPlanningTemplate: Code[10];
         CorruptPlanningBin: Boolean;
-        UnresolvedRequisitionTok: Label 'Resolve legacy subcontracting routing for requisition line %1/%2/%3', Locked = true;
-        UnresolvedJournalTok: Label 'Resolve legacy WIP item journal %1/%2/%3', Locked = true;
-        UnresolvedPlanningTok: Label 'Resolve legacy subcontracting semantics for planning component %1/%2/%3/%4', Locked = true;
+        UnresolvedRequisitionTok: Label 'Resolve legacy subcontracting routing for requisition line %1/%2/%3', Comment = '%1 = worksheet template name, %2 = journal batch name, %3 = line number', Locked = true;
+        UnresolvedJournalTok: Label 'Resolve legacy WIP item journal %1/%2/%3', Comment = '%1 = journal template name, %2 = journal batch name, %3 = line number', Locked = true;
+        UnresolvedPlanningTok: Label 'Resolve legacy subcontracting semantics for planning component %1/%2/%3/%4', Comment = '%1 = worksheet template name, %2 = worksheet batch name, %3 = worksheet line number, %4 = component line number', Locked = true;
 }
 #endif

@@ -830,12 +830,12 @@ codeunit 137500 "SCM Legacy Subcontracting"
     [Test]
     procedure DisableAssertionRequiresMigrationWithoutPrompt()
     var
-        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
-        SCMLegacySubcontracting: Codeunit "SCM Legacy Subcontracting";
         Vendor: Record Vendor;
         Item: Record Item;
         WorkCenter: Record "Work Center";
         LegacyPrice: Record "Subcontractor Prices";
+        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+        SCMLegacySubcontracting: Codeunit "SCM Legacy Subcontracting";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 658782] A missing migration app is a throwing prerequisite, not a false result.
@@ -1453,7 +1453,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
     [Test]
     procedure RequisitionPriceAloneRequiresMigration()
     var
-        Template: Record "Req. Wksh. Template";
+        WorksheetTemplate: Record "Req. Wksh. Template";
         Batch: Record "Requisition Wksh. Name";
         Line: Record "Requisition Line";
     begin
@@ -1463,11 +1463,11 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [GIVEN] R has no manufacturing operation or legacy references.
         VerifyNoLegacyData();
-        Template.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(Template.Name));
-        Template.Type := Template.Type::Planning;
-        Template.Insert(false);
-        LibraryPlanning.CreateRequisitionWkshName(Batch, Template.Name);
-        LibraryPlanning.CreateRequisitionLine(Line, Template.Name, Batch.Name);
+        WorksheetTemplate.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(WorksheetTemplate.Name));
+        WorksheetTemplate.Type := WorksheetTemplate.Type::Planning;
+        WorksheetTemplate.Insert(false);
+        LibraryPlanning.CreateRequisitionWkshName(Batch, WorksheetTemplate.Name);
+        LibraryPlanning.CreateRequisitionLine(Line, WorksheetTemplate.Name, Batch.Name);
 
         // [WHEN] An old worksheet price is persisted.
         Line."Pricelist Cost" := 20;
@@ -1481,7 +1481,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
     procedure JournalProductionLineAloneRequiresMigration()
     var
         Journal: Record "Item Journal Line";
-        Template: Record "Item Journal Template";
+        JournalTemplate: Record "Item Journal Template";
         Batch: Record "Item Journal Batch";
         Item: Record Item;
     begin
@@ -1492,9 +1492,9 @@ codeunit 137500 "SCM Legacy Subcontracting"
         // [GIVEN] No other legacy evidence exists.
         VerifyNoLegacyData();
         LibraryInventory.CreateItem(Item);
-        LibraryInventory.CreateItemJournalTemplate(Template);
-        LibraryInventory.CreateItemJournalBatch(Batch, Template.Name);
-        LibraryInventory.CreateItemJournalLine(Journal, Template.Name, Batch.Name,
+        LibraryInventory.CreateItemJournalTemplate(JournalTemplate);
+        LibraryInventory.CreateItemJournalBatch(Batch, JournalTemplate.Name);
+        LibraryInventory.CreateItemJournalLine(Journal, JournalTemplate.Name, Batch.Name,
             Journal."Entry Type"::"Positive Adjmt.", Item."No.", 3);
 
         // [WHEN] Only the old production line reference is persisted.
@@ -1538,8 +1538,8 @@ codeunit 137500 "SCM Legacy Subcontracting"
     procedure InteractivePrecheckDeclinedMigrationInstallDoesNotReportPassed()
     var
         Entry: Record "Item Ledger Entry";
-        SetupPage: TestPage "Manufacturing Setup";
         Subscribers: Codeunit "SCM Legacy Subcontracting";
+        SetupPage: TestPage "Manufacturing Setup";
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 658782] Actual Pre-Check cannot report success when migration-app installation is declined.
@@ -1730,7 +1730,18 @@ codeunit 137500 "SCM Legacy Subcontracting"
         ReadOnlyCheckCount := 0;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Legacy Subc. Feature Handler", 'OnCheckLegacySubcontractingMigrationData', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Legacy Subc. Feature Handler", 'OnAfterCanDisableLegacySubcontracting', '', false, false)]
+    local procedure IntroduceHistoryAfterAdvisoryCheck()
+    begin
+        IntroduceHistoryAtFinalCheck();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Legacy Subc. Feature Handler", 'OnAfterAssertCanDisableLegacySubcontracting', '', false, false)]
+    local procedure IntroduceHistoryAfterAuthoritativeCheck()
+    begin
+        IntroduceHistoryAtFinalCheck();
+    end;
+
     local procedure IntroduceHistoryAtFinalCheck()
     var
         Entry: Record "Item Ledger Entry";

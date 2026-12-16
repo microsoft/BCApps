@@ -65,7 +65,7 @@ codeunit 20583 "Subc. WIP Source Producers"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", OnBeforePurchCopySourcePreflight, '', false, false)]
-    local procedure BeforeCopyDocument(FromDocType: Enum "Purchase Document Type From"; FromDocNo: Code[20]; FromDocOccurrenceNo: Integer; FromDocVersionNo: Integer; MoveNegLines: Boolean)
+    local procedure BeforeCopyDocument(FromDocType: Enum "Purchase Document Type From"; FromDocumentNo: Code[20]; FromDocOccurrenceNo: Integer; FromDocVersionNo: Integer; MoveNegLines: Boolean)
     var
         PurchaseLine: Record "Purchase Line";
         ArchiveLine: Record "Purchase Line Archive";
@@ -82,7 +82,7 @@ codeunit 20583 "Subc. WIP Source Producers"
             FromDocType::"Blanket Order", FromDocType::"Return Order":
                 begin
                     PurchaseLine.SetRange("Document Type", CopyDocumentMgt.GetPurchaseDocumentType(FromDocType));
-                    PurchaseLine.SetRange("Document No.", FromDocNo);
+                    PurchaseLine.SetRange("Document No.", FromDocumentNo);
                     if MoveNegLines then
                         PurchaseLine.SetFilter(Quantity, '<=0');
                     if PurchaseLine.FindSet() then
@@ -93,7 +93,7 @@ codeunit 20583 "Subc. WIP Source Producers"
             FromDocType::"Arch. Quote", FromDocType::"Arch. Order", FromDocType::"Arch. Blanket Order", FromDocType::"Arch. Return Order":
                 begin
                     ArchiveLine.SetRange("Document Type", ArchiveDocumentType(FromDocType));
-                    ArchiveLine.SetRange("Document No.", FromDocNo);
+                    ArchiveLine.SetRange("Document No.", FromDocumentNo);
                     ArchiveLine.SetRange("Doc. No. Occurrence", FromDocOccurrenceNo);
                     ArchiveLine.SetRange("Version No.", FromDocVersionNo);
                     if MoveNegLines then
@@ -105,28 +105,28 @@ codeunit 20583 "Subc. WIP Source Producers"
                 end;
             FromDocType::"Posted Receipt":
                 begin
-                    Receipt.SetRange("Document No.", FromDocNo);
+                    Receipt.SetRange("Document No.", FromDocumentNo);
                     if MoveNegLines then
                         Receipt.SetFilter(Quantity, '<=0');
                     AssertReceiptSelection(Receipt);
                 end;
             FromDocType::"Posted Invoice":
                 begin
-                    InvoiceLine.SetRange("Document No.", FromDocNo);
+                    InvoiceLine.SetRange("Document No.", FromDocumentNo);
                     if MoveNegLines then
                         InvoiceLine.SetFilter(Quantity, '<=0');
                     AssertPostedSelection(InvoiceLine);
                 end;
             FromDocType::"Posted Credit Memo":
                 begin
-                    CreditLine.SetRange("Document No.", FromDocNo);
+                    CreditLine.SetRange("Document No.", FromDocumentNo);
                     if MoveNegLines then
                         CreditLine.SetFilter(Quantity, '<=0');
                     AssertPostedSelection(CreditLine);
                 end;
             FromDocType::"Posted Return Shipment":
                 begin
-                    ReturnLine.SetRange("Document No.", FromDocNo);
+                    ReturnLine.SetRange("Document No.", FromDocumentNo);
                     if MoveNegLines then
                         ReturnLine.SetFilter(Quantity, '<=0');
                     AssertPostedSelection(ReturnLine);

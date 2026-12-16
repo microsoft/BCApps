@@ -615,7 +615,9 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
             if (JournalLine."Order Line No." <> 0) and (JournalLine."Order Line No." <> SourceLineNo) then
                 Error(ConsumerContextErr);
         end;
-        if (SourceLineNo <= 0) or not TransferLine.Get(JournalLine."Order No.", SourceLineNo) then
+        if SourceLineNo <= 0 then
+            Error(ConsumerContextErr);
+        if not TransferLine.Get(JournalLine."Order No.", SourceLineNo) then
             Error(ConsumerContextErr);
         if (TransferLine."Item No." <> JournalLine."Item No.") or
            (TransferLine."Variant Code" <> JournalLine."Variant Code")
@@ -801,10 +803,11 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
            (Source."Subc. WIP Provenance Root" <> FromProductionOrder."Subc. WIP Provenance Root")
         then
             Error(RootErr);
-        if (ToProductionOrder.Status = Source.Status) or ToProductionOrder.IsTemporary() or
-           ((ToProductionOrder."No." <> '') and Destination.Get(ToProductionOrder.Status, ToProductionOrder."No."))
-        then
+        if (ToProductionOrder.Status = Source.Status) or ToProductionOrder.IsTemporary() then
             Error(RootErr);
+        if ToProductionOrder."No." <> '' then
+            if Destination.Get(ToProductionOrder.Status, ToProductionOrder."No.") then
+                Error(RootErr);
         if not IsNullGuid(ToProductionOrder."Subc. WIP Provenance Root") then
             if ToProductionOrder."Subc. WIP Provenance Root" <> Source."Subc. WIP Provenance Root" then
                 Error(RootErr);
@@ -916,10 +919,10 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         AssertOperationShape(State);
         if State."Has Unproven History" then
             Error(AutomaticOutputCompatibilityErr,
-                StrSubstNo(UnprovenOperationErr, State."Root ID", LineNo, OperationNo, State."Evidence Code"));
+                StrSubstNo(UnprovenOperationErr, State."Root ID", LineNo, OperationNo, State."Evidence Code"), ProductName.Short());
         if State."Has Legacy WIP" then
             Error(AutomaticOutputCompatibilityErr,
-                StrSubstNo(LegacyOperationErr, State."Root ID", LineNo, OperationNo, State."Evidence Code"));
+                StrSubstNo(LegacyOperationErr, State."Root ID", LineNo, OperationNo, State."Evidence Code"), ProductName.Short());
     end;
 
     internal procedure AssertProductionCalculation(ProductionLine: Record "Prod. Order Line"; CalcRouting: Boolean; DeleteRelations: Boolean)
@@ -2429,6 +2432,6 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         LegacyRecordErr: Label 'Incompatible legacy WIP in table %1, SystemId %2; operation %3 is unsupported (%4).', Comment = '%1 = table ID, %2 = record SystemId, %3 = operation, %4 = evidence code';
         UnprovenOperationErr: Label 'The original compatibility of WIP root %1, line %2, operation %3 could not be established (%4).', Comment = '%1 = root ID, %2 = production line, %3 = operation, %4 = evidence code';
         LegacyOperationErr: Label 'Incompatible legacy WIP at root %1, line %2, operation %3 (%4).', Comment = '%1 = root ID, %2 = production line, %3 = operation, %4 = evidence code';
-        AutomaticOutputCompatibilityErr: Label '%1 Automatic output/time for this protected operation is blocked, even with zero default output or a later customization that would cancel posting. Late cancellation is not a safety proof. Contact your Business Central administrator to resolve this operation''s migration compatibility before retrying.', Comment = '%1 = original compatibility diagnostic with root, production line, operation and evidence';
+        AutomaticOutputCompatibilityErr: Label '%1 Automatic output/time for this protected operation is blocked, even with zero default output or a later customization that would cancel posting. Late cancellation is not a safety proof. Contact your %2 administrator to resolve this operation''s migration compatibility before retrying.', Comment = '%1 = original compatibility diagnostic with root, production line, operation and evidence, %2 = configured product name';
         NativeDependencyErr: Label 'Table %1, SystemId %2 cannot perform %3 because its exact source operation has been used by native WIP.', Comment = '%1 = table ID, %2 = record SystemId, %3 = operation';
 }

@@ -978,6 +978,7 @@ codeunit 5704 "TransferOrder-Post Shipment"
         NewTransferLine."Outstanding Qty. (Base)" := NewTransferLine."Quantity (Base)";
         OnBeforeNewTransferLineInsert(NewTransferLine, TransferLine, NextLineNo);
         NewTransferLine.Insert();
+        // Bind provenance before mutable copy subscribers can replace the destination buffer.
         OnAfterNewTransferLineInsert(NewTransferLine, TransferLine);
         OnAfterCopyTransLine(NewTransferLine, TransferLine);
     end;

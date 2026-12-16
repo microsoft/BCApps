@@ -4778,7 +4778,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     begin
         VerifyError('Automatic output/time for this protected operation is blocked');
         Assert.ExpectedError('later customization that would cancel posting');
-        Assert.ExpectedError('Contact your Business Central administrator');
+        Assert.ExpectedError(StrSubstNo(ContactAdministratorTok, ProductName.Short()));
         Assert.AreEqual(0, Observer.GetHandledRoutingCalls(), 'Late IsHandled suppression must not have run.');
         VerifyPreparedBoundary(Observer, 0, 0);
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
@@ -5420,7 +5420,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PurchaseLine.Insert(false);
     end;
 
-    local procedure CreateOperation(RootID: Guid; Scope: Option Exact,Line,Root; LineNo: Integer; RoutingReferenceNo: Integer; RoutingNo: Code[20]; OperationNo: Code[10]; LegacyWIP: Boolean; Unproven: Boolean)
+    local procedure CreateOperation(RootID: Guid; Scope: Enum "Subc. WIP Operation Scope"; LineNo: Integer; RoutingReferenceNo: Integer; RoutingNo: Code[20]; OperationNo: Code[10]; LegacyWIP: Boolean; Unproven: Boolean)
     begin
         TempOperations.Init();
         TempOperations."Root ID" := RootID;
@@ -5945,6 +5945,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PreparedDimensionCalls: Integer;
         HandledRoutingCalls: Integer;
         JournalBoundaryReachedErr: Label 'Transfer journal passed early guards.';
+        ContactAdministratorTok: Label 'Contact your %1 administrator', Comment = '%1 = configured product name', Locked = true;
         GenerationID: Guid;
         AuthorizedGeneration: Guid;
         InitialWIPCount: Integer;

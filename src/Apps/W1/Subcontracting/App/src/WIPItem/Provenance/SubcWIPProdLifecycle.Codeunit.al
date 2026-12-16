@@ -180,16 +180,16 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
         Manager.AssertProductionRefresh(ProductionOrder, true, true, true);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Calculate Prod. Order", OnBeforeProductionCalculation, '', false, false)]
-    local procedure BeforeCalculate(ProductionLine: Record "Prod. Order Line"; CalcRouting: Boolean; DeleteRelations: Boolean)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Calculate Prod. Order", OnCalculateOnBeforeInitializeProdOrderLine, '', false, false)]
+    local procedure BeforeCalculate(ProdOrderLine: Record "Prod. Order Line"; CalcRouting: Boolean; DeleteRelations: Boolean)
     begin
-        Manager.AssertProductionCalculation(ProductionLine, CalcRouting, DeleteRelations);
+        Manager.AssertProductionCalculation(ProdOrderLine, CalcRouting, DeleteRelations);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Calculate Prod. Order", OnBeforeProductionRelationsDelete, '', false, false)]
-    local procedure BeforeCalculateDelete(ProductionLine: Record "Prod. Order Line"; CalcRouting: Boolean)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Calculate Prod. Order", OnCalculateOnBeforeDeleteRelations, '', false, false)]
+    local procedure BeforeCalculateDelete(ProdOrderLine: Record "Prod. Order Line"; CalcRouting: Boolean)
     begin
-        Manager.AssertProductionCalculation(ProductionLine, CalcRouting, true);
+        Manager.AssertProductionCalculation(ProdOrderLine, CalcRouting, true);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnBeforeChangeStatusOnProdOrder, '', false, false)]
@@ -217,7 +217,18 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
         CarryStatusRoot(FromProdOrder, ToProdOrder);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnBeforeProductionStatusDestinationInsert, '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnTransProdOrderOnBeforeInsert, '', false, false)]
+    local procedure CheckTransferredStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
+    begin
+        CheckStatusDestination(FromProductionOrder, ToProductionOrder);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnTransferReopenProdOrderOnBeforeInsert, '', false, false)]
+    local procedure CheckReopenedStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
+    begin
+        CheckStatusDestination(FromProductionOrder, ToProductionOrder);
+    end;
+
     local procedure CheckStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
     var
         CurrentSource: Record "Production Order";
@@ -275,10 +286,16 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
         end;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnCheckPlannedFlushOutput, '', false, false)]
-    local procedure CheckPlannedOutput(ProductionOrder: Record "Production Order"; ProductionLine: Record "Prod. Order Line"; RoutingLine: Record "Prod. Order Routing Line"; JournalLine: Record "Item Journal Line")
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnCheckPlannedFlushOnAfterCalculateOutput, '', false, false)]
+    local procedure CheckPlannedOutput(ProductionOrder: Record "Production Order"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ItemJournalLine: Record "Item Journal Line")
     begin
-        Manager.AssertPlannedProductionOutput(ProductionOrder, ProductionLine, RoutingLine, JournalLine);
+        Manager.AssertPlannedProductionOutput(ProductionOrder, ProdOrderLine, ProdOrderRoutingLine, ItemJournalLine);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnFlushProdOrderProcessProdOrderRtngLineOnBeforePostOutput, '', false, false)]
+    local procedure CheckFlushedOutput(ProductionOrder: Record "Production Order"; ProdOrderLine: Record "Prod. Order Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ItemJournalLine: Record "Item Journal Line")
+    begin
+        Manager.AssertPlannedProductionOutput(ProductionOrder, ProdOrderLine, ProdOrderRoutingLine, ItemJournalLine);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnBeforeFlushProdOrder, '', false, false)]

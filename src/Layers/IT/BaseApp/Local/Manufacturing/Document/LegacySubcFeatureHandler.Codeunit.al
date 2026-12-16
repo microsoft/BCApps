@@ -69,7 +69,7 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         if DatabaseHasLegacySubcontractingData() then
             if not IsITMigrationAppInstalled() then
                 Error(ITMigrationAppRequiredErr);
-        OnCheckLegacySubcontractingMigrationData();
+        OnAfterAssertCanDisableLegacySubcontracting();
     end;
 
     /// <summary>
@@ -94,7 +94,7 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
                 exit(false);
             end;
 
-        OnCheckLegacySubcontractingMigrationData();
+        OnAfterCanDisableLegacySubcontracting();
         exit(true);
     end;
 
@@ -484,7 +484,12 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCheckLegacySubcontractingMigrationData()
+    local procedure OnAfterAssertCanDisableLegacySubcontracting()
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterCanDisableLegacySubcontracting()
     begin
     end;
 

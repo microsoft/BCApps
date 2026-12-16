@@ -714,13 +714,13 @@ codeunit 5705 "TransferOrder-Post Receipt"
 #if not CLEAN28
     var
         PurchaseLine: Record "Purchase Line";
-        LegacySubcFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
+        LegacyFeatureHandler: Codeunit "Legacy Subc. Feature Handler";
 #endif
     begin
         if TransferLine."Qty. to Receive" <> 0 then
             OnBeforeRunWithCheckLine(TransferLine);
 #if not CLEAN28
-        if (TransferLine."Qty. to Receive" = 0) and LegacySubcFeatureHandler.IsLegacySubcontractingEnabled() then
+        if (TransferLine."Qty. to Receive" = 0) and LegacyFeatureHandler.IsLegacySubcontractingEnabled() then
             if PurchaseLine.Get(PurchaseLine."Document Type"::Order,
                  TransferLine."Subcontr. Purch. Order No.", TransferLine."Subcontr. Purch. Order Line")
             then

@@ -48,13 +48,15 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Component: Record "Prod. Order Component";
         TransferLine: Record "Transfer Line";
         Certificate: Record "Subc. WIP Record Provenance";
+        OperationState: Record "Subc. WIP Operation State";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 658782] A genuine non-WIP component transfer does not poison finished-item output.
+        // [SCENARIO 658782] A shipped non-WIP component transfer does not poison finished-item output.
         Initialize();
 
-        // [GIVEN] T carries a component different from the finished item of P.
+        // [GIVEN] T ships a component different from the finished item of P.
         CreateOriginalComponentTransfer(Production, ProductionLine, Routing, Component, TransferLine);
+        ShipOriginalComponentTransfer(TransferLine);
 
         // [WHEN] Original component work is migrated.
         Migration.RunMigration();
@@ -63,9 +65,15 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Production.Get(Production.Status, Production."No.");
         Certificate.Get(Database::"Transfer Line", TransferLine.SystemId);
         Assert.AreEqual(Production."Subc. WIP Provenance Root", Certificate."Root ID", 'A component must retain its actual production root.');
+        Assert.AreEqual(Component."Item No.", Certificate."Item No.", 'The transfer certificate must retain component identity.');
+        OperationState.Get(Production."Subc. WIP Provenance Root", OperationState.Scope::Exact, ProductionLine."Line No.",
+            ProductionLine."Routing Reference No.", ProductionLine."Routing No.", Routing."Operation No.");
+        Assert.IsTrue(OperationState."Has Execution", 'Shipping must create a protected executed operation before output.');
         VerifyNoComponentRootUncertainty(Production);
         PostActualOrdinaryOutput(ProductionLine, 1);
         VerifyActualOrdinaryOutput(Production, ProductionLine, Routing, 1, 1);
+        Assert.AreEqual(ProductionLine."Item No.", OperationState."Item No.", 'The protected operation must retain finished-item identity.');
+        Assert.AreEqual(ProductionLine."Variant Code", OperationState."Variant Code", 'The protected operation must retain finished-item variant.');
         RollbackComponentTransferFixture(Production);
         RestorePremiumSetup();
         Commit();
@@ -651,7 +659,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [GIVEN] N has native WIP metadata but no legacy source members.
         LibraryPurchase.CreateVendor(Vendor);
-        ShipmentHeader."No." := 'NATIVE-SHIPMENT';
+        ShipmentHeader."No." := LibraryUtility.GenerateGUID();
         ShipmentHeader."Subc. Source Type" := "Transfer Source Type"::Subcontracting;
         ShipmentHeader."Source ID" := Vendor."No.";
         ShipmentHeader.Insert(false);
@@ -1313,7 +1321,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] Restriction uses the smallest independently proven line scope.
         VerifyUnprovenReceipt(Receipt, 'RCPT-PARTIAL-IDENTITY');
-        VerifyCapturedUncertainty(Source."Prod. Order No.", Source."Prod. Order Line No.", 1);
+        VerifyCapturedUncertainty(Source."Prod. Order No.", Source."Prod. Order Line No.", "Subc. WIP Operation Scope"::Line);
     end;
 
     [Test]
@@ -1338,7 +1346,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] An explicit Root scope is captured rather than adopting routing reference zero as wildcard.
         VerifyUnprovenReceipt(Receipt, 'RCPT-PARTIAL-IDENTITY');
-        VerifyCapturedUncertainty(Source."Prod. Order No.", 0, 2);
+        VerifyCapturedUncertainty(Source."Prod. Order No.", 0, "Subc. WIP Operation Scope"::Root);
     end;
 
     [Test]
@@ -1481,7 +1489,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] R remains compatible, but the unassociated physical output is retained as line uncertainty.
         VerifyReceiptAssessment(Receipt, "Subc. WIP Evidence State"::LegacyNonWIP, 'RCPT-LIVE-NONWIP', Output.SystemId);
-        VerifyCapturedUncertainty(Source."Prod. Order No.", Source."Prod. Order Line No.", 1);
+        VerifyCapturedUncertainty(Source."Prod. Order No.", Source."Prod. Order Line No.", "Subc. WIP Operation Scope"::Line);
     end;
 
     [Test]
@@ -4840,6 +4848,31 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.AreNotEqual(ProductionLine."Item No.", TransferLine."Item No.", 'The regression requires a distinct component item.');
     end;
 
+    local procedure ShipOriginalComponentTransfer(var TransferLine: Record "Transfer Line")
+    var
+        JournalTemplate: Record "Item Journal Template";
+        Batch: Record "Item Journal Batch";
+        Journal: Record "Item Journal Line";
+        TransferHeader: Record "Transfer Header";
+        PostShipment: Codeunit "TransferOrder-Post Shipment";
+    begin
+        LibraryInventory.CreateItemJournalTemplate(JournalTemplate);
+        LibraryInventory.CreateItemJournalBatch(Batch, JournalTemplate.Name);
+        LibraryInventory.CreateItemJournalLine(Journal, JournalTemplate.Name, Batch.Name,
+            Journal."Entry Type"::"Positive Adjmt.", TransferLine."Item No.", TransferLine.Quantity);
+        Journal.Validate("Location Code", TransferLine."Transfer-from Code");
+        Journal.Validate("Unit Amount", 10);
+        Journal.Modify(false);
+        LibraryInventory.PostItemJnlLineWithCheck(Journal);
+        Journal.Delete(false);
+        TransferHeader.Get(TransferLine."Document No.");
+        PostShipment.SetHideValidationDialog(true);
+        PostShipment.SetSuppressCommit(true);
+        PostShipment.Run(TransferHeader);
+        TransferLine.Get(TransferLine."Document No.", TransferLine."Line No.");
+        Assert.AreEqual(TransferLine.Quantity, TransferLine."Quantity Shipped", 'The component must actually ship before migration.');
+    end;
+
     local procedure VerifyNoComponentRootUncertainty(Production: Record "Production Order")
     var
         OperationState: Record "Subc. WIP Operation State";
@@ -6544,7 +6577,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.IsFalse(State."Has Unproven History", 'No unresolved witness belongs to this family.');
     end;
 
-    local procedure VerifyCapturedUncertainty(ProductionNo: Code[20]; LineNo: Integer; Scope: Option Exact,Line,Root)
+    local procedure VerifyCapturedUncertainty(ProductionNo: Code[20]; LineNo: Integer; Scope: Enum "Subc. WIP Operation Scope")
     var
         Header: Record "Production Order";
         State: Record "Subc. WIP Operation State";

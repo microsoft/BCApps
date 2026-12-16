@@ -123,9 +123,9 @@ codeunit 149952 "IT Subc. WIP Capture"
                 TempOriginalWorkCenters := WorkCenters;
                 TempOriginalWorkCenters.Insert(false, true);
             until WorkCenters.Next() = 0;
+        Routings.SetAutoCalcFields("Posted Output Quantity", "Posted Scrap Quantity", "Posted Run Time", "Posted Setup Time");
         if Routings.FindSet() then
             repeat
-                Routings.CalcFields("Posted Output Quantity", "Posted Scrap Quantity", "Posted Run Time", "Posted Setup Time");
                 RoutingActivity.Add(Routings.SystemId,
                     (Routings."Posted Output Quantity" <> 0) or (Routings."Posted Scrap Quantity" <> 0) or
                     (Routings."Posted Run Time" <> 0) or (Routings."Posted Setup Time" <> 0));
@@ -1219,9 +1219,9 @@ codeunit 149952 "IT Subc. WIP Capture"
         if TempCandidate.FindSet() then
             repeat
                 if TempCandidate.SystemId <> Receipt.SystemId then begin
-                    if not TempOwnInventory.Get(Receipt."Item Rcpt. Entry No.") or
-                       not TempOtherInventory.Get(TempCandidate."Item Rcpt. Entry No.")
-                    then
+                    if not TempOwnInventory.Get(Receipt."Item Rcpt. Entry No.") then
+                        exit(true);
+                    if not TempOtherInventory.Get(TempCandidate."Item Rcpt. Entry No.") then
                         exit(true);
                     if not InventoryMatchesReceipt(TempOwnInventory, Receipt) or
                        not InventoryMatchesReceipt(TempOtherInventory, TempCandidate) or
@@ -1884,6 +1884,7 @@ codeunit 149952 "IT Subc. WIP Capture"
             TempExpectedOperations."Item No." := Witness."Item No.";
             TempExpectedOperations."Variant Code" := Witness."Variant Code";
             TempExpectedOperations."Work Center No." := Witness."Work Center No.";
+            SetOriginalOperationItem(TempExpectedOperations);
             TempExpectedOperations.Insert(false);
         end;
         TempExpectedOperations."Has Execution" := TempExpectedOperations."Has Execution" or Executed;
@@ -1895,6 +1896,34 @@ codeunit 149952 "IT Subc. WIP Capture"
         TempExpectedOperations."Witness Table ID" := Witness."Table ID";
         TempExpectedOperations."Witness SystemId" := Witness."Record SystemId";
         TempExpectedOperations.Modify(false);
+    end;
+
+    local procedure SetOriginalOperationItem(var TempState: Record "Subc. WIP Operation State" temporary)
+    var
+        TempRoot: Record "Production Order" temporary;
+        TempLine: Record "Prod. Order Line" temporary;
+    begin
+        if TempState.Scope <> TempState.Scope::Exact then
+            exit;
+        TempRoot.Copy(TempExpectedRoots, true);
+        TempRoot.Reset();
+        // This lookup is in the frozen temporary root map, not the physical production table.
+#pragma warning disable AA0210
+        TempRoot.SetRange("Subc. WIP Provenance Root", TempState."Root ID");
+#pragma warning restore AA0210
+        if TempRoot.Count() <> 1 then
+            exit;
+        TempRoot.FindFirst();
+        TempLine.Copy(TempOriginalProductionLines, true);
+        if not TempLine.Get(TempRoot.Status, TempRoot."No.", TempState."Prod. Order Line No.") then
+            exit;
+        if (TempLine."Routing Reference No." <> TempState."Routing Reference No.") or
+           (TempLine."Routing No." <> TempState."Routing No.")
+        then
+            exit;
+        // A component certificate identifies the transferred item, not the protected finished-item topology.
+        TempState."Item No." := TempLine."Item No.";
+        TempState."Variant Code" := TempLine."Variant Code";
     end;
 
     local procedure CaptureUnusedCapability()
