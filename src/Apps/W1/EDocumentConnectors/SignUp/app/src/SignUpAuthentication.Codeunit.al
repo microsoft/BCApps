@@ -9,6 +9,7 @@ using System.Azure.KeyVault;
 using System.Environment;
 using System.Reflection;
 using System.Security.Authentication;
+using System.Utilities;
 
 codeunit 6442 "SignUp Authentication"
 {
@@ -192,9 +193,46 @@ codeunit 6442 "SignUp Authentication"
         ReturnValue := this.SignUpConnectionSetup."Marketplace URL";
     end;
 
+    /// <summary>
+    /// Returns the Service URL from setup, validated against the hardcoded/Key Vault service URL (scheme, host and port).
+    /// </summary>
+    /// <returns>The validated Service URL.</returns>
+    internal procedure GetServiceUrl(): Text
+    begin
+        if not this.SignUpConnectionSetup.Get() then
+            exit('');
+        exit(this.GetTrustedURL(this.SignUpConnectionSetup."Service URL", this.GetServiceApi()));
+    end;
+
     #endregion
 
     #region local methods
+
+    // The stored URL is used only if its scheme, host and port match the expected service URL; otherwise the expected URL is used.
+    local procedure GetTrustedURL(StoredURL: Text; ExpectedURL: Text): Text
+    var
+        Scheme, Host, ExpectedScheme, ExpectedHost : Text;
+        Port, ExpectedPort : Integer;
+    begin
+        if not this.TryGetURLParts(StoredURL, Scheme, Host, Port) then
+            exit(ExpectedURL);
+        if not this.TryGetURLParts(ExpectedURL, ExpectedScheme, ExpectedHost, ExpectedPort) then
+            exit(ExpectedURL);
+        if (Scheme = ExpectedScheme) and (Host = ExpectedHost) and (Port = ExpectedPort) then
+            exit(StoredURL);
+        exit(ExpectedURL);
+    end;
+
+    [TryFunction]
+    local procedure TryGetURLParts(URL: Text; var Scheme: Text; var Host: Text; var Port: Integer)
+    var
+        Uri: Codeunit Uri;
+    begin
+        Uri.Init(URL);
+        Scheme := Uri.GetScheme().ToLower();
+        Host := Uri.GetHost().ToLower();
+        Port := Uri.GetPort();
+    end;
 
     local procedure GetAuthToken() AccessToken: SecretText;
     var
