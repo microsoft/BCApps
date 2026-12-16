@@ -5267,6 +5267,10 @@
         BindSubscription(TestClientTypeSubscriber);
         CreateBankAccountForCountry(
           BankAccount, BankAccount."Export Format"::US, CreateBankExportImportSetup('US EFT DEFAULT'), '', '');
+        if EmployeeIsBalAccount then begin
+            BankAccount.Validate("Currency Code", '');
+            BankAccount.Modify(true);
+        end;
         CreateEmployeeForACH(Employee, Enum::"Employee Bank Account Type"::Checking);
         CreateGeneralJournalBatch(GenJournalBatch, BankAccount."No.");
         if EmployeeIsBalAccount then
