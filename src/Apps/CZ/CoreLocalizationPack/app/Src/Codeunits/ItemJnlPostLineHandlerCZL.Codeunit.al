@@ -14,7 +14,7 @@ using Microsoft.Inventory.Setup;
 codeunit 31047 "Item Jnl-Post Line Handler CZL"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnBeforeInsertApplEntry', '', false, false)]
-    local procedure DateOrderInvtCZLChangeOnBeforeInsertApplEntry(Quantity: Decimal; InboundItemEntry: Integer; OutboundItemEntry: Integer; PostingDate: Date);
+    local procedure DateOrderInvtCZLChangeOnBeforeInsertApplEntry(Quantity: Decimal; InboundItemEntry: BigInteger; OutboundItemEntry: BigInteger; PostingDate: Date);
     var
         InventorySetup: Record "Inventory Setup";
         DateOrderItemLedgerEntry: Record "Item Ledger Entry";

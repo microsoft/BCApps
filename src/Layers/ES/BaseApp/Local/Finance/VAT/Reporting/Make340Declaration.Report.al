@@ -915,7 +915,7 @@ report 10743 "Make 340 Declaration"
         DocumentDate: Date;
         OperationDate: Date;
         AppliedToDocumentNo: Code[35];
-        UnrealizedVATEntryNo: Integer;
+        UnrealizedVATEntryNo: BigInteger;
     begin
         VATNoPermanentResidentCountry := '';
         OperationDateText := '';
@@ -990,7 +990,7 @@ report 10743 "Make 340 Declaration"
         VendVATNumber: Text[9];
         DocumentDate: Date;
         OperationDate: Date;
-        UnrealizedVATEntryNo: Integer;
+        UnrealizedVATEntryNo: BigInteger;
     begin
         OperationDateText := '';
         CountryCode := '';
@@ -1491,7 +1491,7 @@ report 10743 "Make 340 Declaration"
         exit(Format(PropertyLocation));
     end;
 
-    local procedure CreateTempDeclarationLines(VatNumber: Text[9]; No: Code[20]; Name: Text[100]; DocumentDate: Date; DocumentNo: Text[40]; DocumentType: Text[30]; BufferValue18: Text[18]; BufferValue40: Text[40]; UnrealizedVATEntryNo: Integer; TransactionNo: Integer; PostingDate: Date; VATCashRegime: Boolean)
+    local procedure CreateTempDeclarationLines(VatNumber: Text[9]; No: Code[20]; Name: Text[100]; DocumentDate: Date; DocumentNo: Text[40]; DocumentType: Text[30]; BufferValue18: Text[18]; BufferValue40: Text[40]; UnrealizedVATEntryNo: BigInteger; TransactionNo: Integer; PostingDate: Date; VATCashRegime: Boolean)
     begin
         IntegerCounter += 1;
         TempDeclarationLines.Init();
@@ -1757,7 +1757,7 @@ report 10743 "Make 340 Declaration"
             until CustLedgerEntry.Next() = 0;
     end;
 
-    local procedure FillBufferFromPaymentCustLE(CustLedgerEntry: Record "Cust. Ledger Entry"; InvoiceEntryNo: Integer)
+    local procedure FillBufferFromPaymentCustLE(CustLedgerEntry: Record "Cust. Ledger Entry"; InvoiceEntryNo: BigInteger)
     begin
         if (CustLedgerEntry."Bal. Account Type" = CustLedgerEntry."Bal. Account Type"::"G/L Account") and
            (CustLedgerEntry."Bal. Account No." <> '')
@@ -1772,7 +1772,7 @@ report 10743 "Make 340 Declaration"
                     CalculateAppliedAmounts(CustLedgerEntry."Entry No.", CustLedgerEntry."Customer No.", InvoiceEntryNo);
     end;
 
-    local procedure CalculateAppliedAmounts(PaymentEntryNo: Integer; CustomerNo: Code[20]; InvoiceEntryNo: Integer)
+    local procedure CalculateAppliedAmounts(PaymentEntryNo: BigInteger; CustomerNo: Code[20]; InvoiceEntryNo: BigInteger)
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
@@ -1817,7 +1817,7 @@ report 10743 "Make 340 Declaration"
             until CustLedgerEntry.Next() = 0;
     end;
 
-    local procedure GetAppliedPaymentsFromInvBill(InvoiceEntryNo: Integer)
+    local procedure GetAppliedPaymentsFromInvBill(InvoiceEntryNo: BigInteger)
     var
         DtldCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         CustLedgerEntry: Record "Cust. Ledger Entry";
@@ -2169,7 +2169,7 @@ report 10743 "Make 340 Declaration"
         exit(true);
     end;
 
-    local procedure GetUnrealizedInvoiceVLENo(VATEntryNo: Integer; AppliesToBillNo: Code[20]): Integer
+    local procedure GetUnrealizedInvoiceVLENo(VATEntryNo: BigInteger; AppliesToBillNo: Code[20]): Integer
     var
         VATEntry: Record "VAT Entry";
         VendLedgEntry: Record "Vendor Ledger Entry";
@@ -2200,7 +2200,7 @@ report 10743 "Make 340 Declaration"
         VendLedgEntry.SetRange("Transaction No.", VATEntry."Transaction No.");
     end;
 
-    local procedure HasBeenRealized(VATEntryNo: Integer): Boolean
+    local procedure HasBeenRealized(VATEntryNo: BigInteger): Boolean
     var
         UnrealizedVATEntry: Record "VAT Entry";
     begin

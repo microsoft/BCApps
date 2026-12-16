@@ -431,8 +431,8 @@ report 7000097 "Reject Docs."
         Factoring: Boolean;
         VATPostingSetup: Record "VAT Posting Setup";
         NoRealVATBuffer: Record "BG/PO Post. Buffer" temporary;
-        FirstVATEntryNo: Integer;
-        LastVATEntryNo: Integer;
+        FirstVATEntryNo: BigInteger;
+        LastVATEntryNo: BigInteger;
         ExistVATEntry: Boolean;
         IsRedrawn: Boolean;
         GainLossAmt: Decimal;

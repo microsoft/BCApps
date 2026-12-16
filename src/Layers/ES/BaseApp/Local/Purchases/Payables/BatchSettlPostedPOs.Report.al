@@ -434,12 +434,12 @@ report 7000087 "Batch Settl. Posted POs"
         TotalPmtOrd: Integer;
         TotalDoc: Integer;
         ExistVATEntry: Boolean;
-        FirstVATEntryNo: Integer;
-        LastVATEntryNo: Integer;
+        FirstVATEntryNo: BigInteger;
+        LastVATEntryNo: BigInteger;
         IsRedrawn: Boolean;
         ExistInvoice: Boolean;
-        FromVATEntryNo: Integer;
-        ToVATEntryNo: Integer;
+        FromVATEntryNo: BigInteger;
+        ToVATEntryNo: BigInteger;
         Counter: Integer;
         BGPOPostBuffer: Record "BG/PO Post. Buffer" temporary;
         NoRealVATBuffer: Record "BG/PO Post. Buffer" temporary;
@@ -490,7 +490,7 @@ report 7000087 "Batch Settl. Posted POs"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterInvoiceGenJnlLineInsert(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var FromJnl: Boolean; var ExistsNoRealVAT: Boolean; var ExistVATEntry: Boolean; var FirstVATEntryNo: Integer; var LastVATEntryNo: Integer; var BgPoPostBuffer: Record "BG/PO Post. Buffer")
+    local procedure OnAfterInvoiceGenJnlLineInsert(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var FromJnl: Boolean; var ExistsNoRealVAT: Boolean; var ExistVATEntry: Boolean; var FirstVATEntryNo: BigInteger; var LastVATEntryNo: BigInteger; var BgPoPostBuffer: Record "BG/PO Post. Buffer")
     begin
     end;
 

@@ -399,12 +399,12 @@ report 7000082 "Settle Docs. in Posted PO"
         GenJnlLineNextNo: Integer;
         SumLCYAmt: Decimal;
         ExistVATEntry: Boolean;
-        FirstVATEntryNo: Integer;
-        LastVATEntryNo: Integer;
+        FirstVATEntryNo: BigInteger;
+        LastVATEntryNo: BigInteger;
         IsRedrawn: Boolean;
         ExistInvoice: Boolean;
-        FromVATEntryNo: Integer;
-        ToVATEntryNo: Integer;
+        FromVATEntryNo: BigInteger;
+        ToVATEntryNo: BigInteger;
         Counter: Integer;
         TempCurrCode: Code[10];
         ExistsNoRealVAT: Boolean;
@@ -441,7 +441,7 @@ report 7000082 "Settle Docs. in Posted PO"
     end;
 
     [Scope('OnPrem')]
-    procedure CalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: Integer)
+    procedure CalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: BigInteger)
     var
         IsHandled: Boolean;
     begin
@@ -471,12 +471,12 @@ report 7000082 "Settle Docs. in Posted PO"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterCreateBillGenJnlLine(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var FromJnl: Boolean; var ExistsNoRealVAT: Boolean; var ExistVATEntry: Boolean; var IsRedrawn: Boolean; var FirstVATEntryNo: Integer; var LastVATEntryNo: Integer; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var BankBgPoPostBuffer: Record "BG/PO Post. Buffer")
+    local procedure OnAfterCreateBillGenJnlLine(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var FromJnl: Boolean; var ExistsNoRealVAT: Boolean; var ExistVATEntry: Boolean; var IsRedrawn: Boolean; var FirstVATEntryNo: BigInteger; var LastVATEntryNo: BigInteger; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var BankBgPoPostBuffer: Record "BG/PO Post. Buffer")
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterCreateInvoiceGenJnlLine(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var FromJnl: Boolean; var ExistsNoRealVAT: Boolean; var ExistVATEntry: Boolean; var IsRedrawn: Boolean; var FirstVATEntryNo: Integer; var LastVATEntryNo: Integer; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var BankBgPoPostBuffer: Record "BG/PO Post. Buffer")
+    local procedure OnAfterCreateInvoiceGenJnlLine(var GenJournalLine: Record "Gen. Journal Line"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; var PostedCarteraDoc: Record "Posted Cartera Doc."; var PostedPaymentOrder: Record "Posted Payment Order"; var FromJnl: Boolean; var ExistsNoRealVAT: Boolean; var ExistVATEntry: Boolean; var IsRedrawn: Boolean; var FirstVATEntryNo: BigInteger; var LastVATEntryNo: BigInteger; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var BankBgPoPostBuffer: Record "BG/PO Post. Buffer")
     begin
     end;
 
@@ -496,7 +496,7 @@ report 7000082 "Settle Docs. in Posted PO"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: Integer; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var IsHandled: Boolean)
+    local procedure OnBeforeCalcBankAccount(BankAcc2: Code[20]; Amount2: Decimal; EntryNo: BigInteger; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var IsHandled: Boolean)
     begin
     end;
 

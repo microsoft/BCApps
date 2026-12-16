@@ -367,10 +367,10 @@ codeunit 10757 "SII Recreate Missing Entries"
     procedure GetSourceEntries(var TempVendorLedgerEntry: Record "Vendor Ledger Entry" temporary; var TempCustLedgEntry: Record "Cust. Ledger Entry" temporary; var TempDetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry" temporary; var TempDetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry" temporary; AllEntries: Boolean; FromDate: Date)
     var
         SIIMissingEntriesState: Record "SII Missing Entries State";
-        CustLedgEntryNo: Integer;
-        VendLedgEntryNo: Integer;
-        DtldCustLedgEntryNo: Integer;
-        DtldVendLedgEntryNo: Integer;
+        CustLedgEntryNo: BigInteger;
+        VendLedgEntryNo: BigInteger;
+        DtldCustLedgEntryNo: BigInteger;
+        DtldVendLedgEntryNo: BigInteger;
     begin
         SIIMissingEntriesState.Initialize();
         if not AllEntries then begin
