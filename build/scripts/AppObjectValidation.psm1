@@ -209,32 +209,45 @@ function Get-FilesCollection
 function GetALObjectInformation
 (
     [string] $FilePath,
-    [string] $ObjectTypePattern = 'codeunit|page|table|query|report|xmlport'
+    [string] $ObjectTypePattern = 'codeunit|page|table|query|report|xmlport',
+    [switch] $AllObjects
 ) {
-    # (?<!\/\/.*) - negative lookbehind to exclude the comments on top of the file containing object signatures, for example:
-    # // These tests rely on codeunit 138704 "Reten. Pol. Test Installer"
-    #codeunit 138703 "Reten. Pol. Allowed Tbl. Test"
-    $RegexPattern = "(?<!\/\/.*)($ObjectTypePattern) (\d+) (.*)"
-    $MatchedString = Select-String -Path $FilePath -List -Pattern $RegexPattern
-
-    if ($null -eq $MatchedString) {
-        return $null
+    if ($AllObjects) {
+        # Consume comments and literals before looking for declarations, including multiple objects on one line.
+        $ignoredTextPattern = '//[^\r\n]*|/\*[\s\S]*?\*/|''(?:[^'']|'''')*''|"(?:[^"]|"")*"'
+        $RegexPattern = '\b({0})\s+(\d+)\s+("(?:[^"]|"")*"|\w+)' -f $ObjectTypePattern
+        $objectMatches = [regex]::Matches(
+            [string](Get-Content -LiteralPath $FilePath -Raw),
+            "$ignoredTextPattern|$RegexPattern",
+            [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    }
+    else {
+        # (?<!\/\/.*) - negative lookbehind to exclude the comments on top of the file containing object signatures, for example:
+        # // These tests rely on codeunit 138704 "Reten. Pol. Test Installer"
+        #codeunit 138703 "Reten. Pol. Allowed Tbl. Test"
+        $RegexPattern = "(?<!\/\/.*)($ObjectTypePattern) (\d+) (.*)"
+        $MatchedString = Select-String -Path $FilePath -List -Pattern $RegexPattern
+        if ($null -eq $MatchedString) {
+            return $null
+        }
+        $objectMatches = $MatchedString.Matches
     }
 
-    if ($MatchedString.Matches.Success) {
-        $objectType = $MatchedString.Matches[0].Groups[1].Value.ToLower()
-        $ObjectId = $MatchedString.Matches[0].Groups[2].Value
-        $ObjectName = $MatchedString.Matches[0].Groups[3].Value -replace '"', ''
+    foreach ($objectMatch in $objectMatches) {
+        if (-not $objectMatch.Groups[1].Success) {
+            continue
+        }
+        $objectType = $objectMatch.Groups[1].Value.ToLower()
+        $ObjectId = $objectMatch.Groups[2].Value
+        $ObjectName = $objectMatch.Groups[3].Value -replace '"', ''
         $ObjectSignature = ($objectType + ' ' + $objectId).ToLower()
-        return @{
+        @{
             ObjectType = $objectType
             ObjectId   = $ObjectId
             ObjectName = $ObjectName
             Signature  = $ObjectSignature
         }
     }
-
-    return $null
 }
 
 <#
@@ -539,13 +552,14 @@ function Test-ObjectIDsInALFilesAreInAllowedRange {
             throw "AL file '$filePath' does not exist."
         }
 
-        $objectInfo = GetALObjectInformation -FilePath $filePath -ObjectTypePattern $ObjectTypePattern
-        if (($null -ne $objectInfo) -and (-not (Test-IsObjectIdInAllowedRange -ObjectId ([int64]$objectInfo.ObjectId) -AllowedRanges $AllowedRanges))) {
-            $offendingObjects += [PSCustomObject]@{
-                ObjectType = $objectInfo.ObjectType
-                ObjectId   = $objectInfo.ObjectId
-                ObjectName = $objectInfo.ObjectName
-                Path       = $filePath
+        foreach ($objectInfo in (GetALObjectInformation -FilePath $filePath -ObjectTypePattern $ObjectTypePattern -AllObjects)) {
+            if (-not (Test-IsObjectIdInAllowedRange -ObjectId ([int64]$objectInfo.ObjectId) -AllowedRanges $AllowedRanges)) {
+                $offendingObjects += [PSCustomObject]@{
+                    ObjectType = $objectInfo.ObjectType
+                    ObjectId   = $objectInfo.ObjectId
+                    ObjectName = $objectInfo.ObjectName
+                    Path       = $filePath
+                }
             }
         }
     }

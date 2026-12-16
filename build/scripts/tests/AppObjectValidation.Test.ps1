@@ -116,6 +116,19 @@ Describe "AppObjectValidation" {
             $objects.ObjectSignatures.ContainsKey('table 30000') | Should -BeTrue
             $objects.ObjectSignatures.ContainsKey('tableextension 30001') | Should -BeFalse
         }
+
+        It "keeps the existing first-object behavior for files with multiple declarations" {
+            $layout = New-ValidationLayout
+            @(
+                'table 100 "First" {}'
+                'table 200 "Second" {}'
+            ) | Set-Content -LiteralPath (Join-Path $layout.Production 'Multiple.al') -Encoding UTF8
+
+            $objects = Get-FilesCollection -SourceCodePaths $layout.Production
+
+            $objects.ObjectSignatures.Count | Should -Be 1
+            $objects.ObjectSignatures.ContainsKey('table 100') | Should -BeTrue
+        }
     }
 
     Context "Get-ALGoTestFolders" {
@@ -459,6 +472,53 @@ Describe "AppObjectValidation" {
             New-TestAlFile -Path (Join-Path $layout.Production 'Invalid.al') -Declaration 'tableextension 50000 "Invalid" extends "Customer"' | Out-Null
 
             { Invoke-ManifestRangeValidation -Layout $layout } | Should -Throw '*50000*'
+        }
+
+        It "reports every forbidden declaration after an allowed object in one file (<FileName>)" -TestCases @(
+            @{ FileName = 'SeparateLines.al'; Separator = "`r`n" }
+            @{ FileName = 'SameLine.al'; Separator = ' ' }
+        ) {
+            param($FileName, $Separator)
+            $layout = New-ValidationLayout
+            New-TestManifest -Folder $layout.Production | Out-Null
+            @(
+                'codeunit 100 "Allowed" {}'
+                'tableextension 50000 "Forbidden Extension" extends "Customer" {}'
+                'enum 60000 "Forbidden Enum" { value(0; Example) {} }'
+            ) -join $Separator | Set-Content -LiteralPath (Join-Path $layout.Production $FileName) -Encoding UTF8
+
+            $errorRecord = $null
+            try {
+                Invoke-ManifestRangeValidation -Layout $layout
+            }
+            catch {
+                $errorRecord = $_
+            }
+
+            $errorRecord | Should -Not -BeNullOrEmpty
+            $errorRecord.Exception.Message | Should -Match '2 object\(s\)'
+            $errorRecord.Exception.Message | Should -Match 'tableextension 50000'
+            $errorRecord.Exception.Message | Should -Match 'enum 60000'
+        }
+
+        It "ignores declaration-like comments and strings while scanning all objects" {
+            $layout = New-ValidationLayout
+            New-TestManifest -Folder $layout.Production | Out-Null
+            @(
+                'codeunit 100 "Allowed"'
+                '{'
+                '    var'
+                '        ExampleLbl: Label ''Example: ''''table 50000 "Not an Object"'''''';'
+                '}'
+                '// table 50001 "Line Comment" {}'
+                '/*'
+                'table 50002 "Block Comment" {}'
+                '*/'
+                'codeunit 101 "table 50003 ""Quoted Name""" {}'
+            ) | Set-Content -LiteralPath (Join-Path $layout.Production 'Multiple.al') -Encoding UTF8
+            '' | Set-Content -LiteralPath (Join-Path $layout.Production 'Empty.al') -Encoding UTF8
+
+            { Invoke-ManifestRangeValidation -Layout $layout } | Should -Not -Throw
         }
 
         It "validates the legacy singular idRange property" {
