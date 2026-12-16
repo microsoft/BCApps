@@ -21,10 +21,12 @@ using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Projects.Project.Job;
+using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
+using Microsoft.Sales.History;
 using Microsoft.Utilities;
 
 table 32 "Item Ledger Entry"
@@ -37,7 +39,7 @@ table 32 "Item Ledger Entry"
 
     fields
     {
-        field(1; "Entry No."; Integer)
+        field(1; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
             ToolTip = 'Specifies the number of the entry, as assigned from the specified number series when the entry was created.';
@@ -105,7 +107,7 @@ table 32 "Item Ledger Entry"
             ToolTip = 'Specifies how many units of the item on the line have been invoiced.';
             DecimalPlaces = 0 : 5;
         }
-        field(20; "Item Register No."; Integer)
+        field(20; "Item Register No."; BigInteger)
         {
             Caption = 'Item Register No.';
             Editable = false;
@@ -716,7 +718,7 @@ table 32 "Item Ledger Entry"
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Item Ledger Entry", 'r')]
-    procedure GetNextEntryNo(): Integer
+    procedure GetNextEntryNo(): BigInteger
     var
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
     begin
@@ -724,7 +726,7 @@ table 32 "Item Ledger Entry"
     end;
 
     [InherentPermissions(PermissionObjectType::TableData, Database::"Item Ledger Entry", 'r')]
-    procedure GetLastEntryNo(): Integer;
+    procedure GetLastEntryNo(): BigInteger;
     var
         FindRecordManagement: Codeunit "Find Record Management";
     begin
@@ -911,7 +913,7 @@ table 32 "Item Ledger Entry"
         DimMgt.ShowDimensionSet("Dimension Set ID", StrSubstNo('%1 %2', TableCaption(), "Entry No."));
     end;
 
-    procedure CalculateRemQuantity(ItemLedgEntryNo: Integer; PostingDate: Date) RemQty: Decimal
+    procedure CalculateRemQuantity(ItemLedgEntryNo: BigInteger; PostingDate: Date) RemQty: Decimal
     var
         ItemApplicationEntry: Record "Item Application Entry";
         IsHandled: Boolean;
@@ -959,13 +961,14 @@ table 32 "Item Ledger Entry"
         OnAfterVerifyOnInventory(Rec, ErrorMessageText);
     end;
 
-    procedure CalculateRemInventoryValue(ItemLedgEntryNo: Integer; ItemLedgEntryQty: Decimal; RemQty: Decimal; IncludeExpectedCost: Boolean; PostingDate: Date): Decimal
+#pragma warning disable AS0024
+    procedure CalculateRemInventoryValue(ItemLedgEntryNo: BigInteger; ItemLedgEntryQty: Decimal; RemQty: Decimal; IncludeExpectedCost: Boolean; PostingDate: Date): Decimal
     begin
         exit(
           CalculateRemInventoryValue(ItemLedgEntryNo, ItemLedgEntryQty, RemQty, IncludeExpectedCost, 0D, PostingDate));
     end;
 
-    procedure CalculateRemInventoryValue(ItemLedgEntryNo: Integer; ItemLedgEntryQty: Decimal; RemQty: Decimal; IncludeExpectedCost: Boolean; ValuationDate: Date; PostingDate: Date) AdjustedCost: Decimal
+    procedure CalculateRemInventoryValue(ItemLedgEntryNo: BigInteger; ItemLedgEntryQty: Decimal; RemQty: Decimal; IncludeExpectedCost: Boolean; ValuationDate: Date; PostingDate: Date) AdjustedCost: Decimal
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -1004,6 +1007,7 @@ table 32 "Item Ledger Entry"
                 until ValueEntry.Next() = 0;
         end;
     end;
+#pragma warning restore AS0024
 
     local procedure FilterCostEntryTypeExceptRevaluationAndRounding(var ValueEntry: Record "Value Entry")
     begin
@@ -1018,6 +1022,11 @@ table 32 "Item Ledger Entry"
     end;
 
     procedure CheckTrackingDoesNotExist(RecId: RecordId; FldCaption: Text)
+    begin
+        CheckTrackingDoesNotExist(RecId, FldCaption, '', 0, false);
+    end;
+
+    internal procedure CheckTrackingDoesNotExist(RecId: RecordId; FldCaption: Text; SourceItemNo: Code[20]; ApplicationEntryNo: BigInteger; IsCreditDocument: Boolean)
     var
         ItemTrackingLines: Page "Item Tracking Lines";
         IsHandled: Boolean;
@@ -1027,8 +1036,54 @@ table 32 "Item Ledger Entry"
         if IsHandled then
             exit;
 
+        if IsCrossPeriodReturnApplication(
+             RecId, FldCaption, SourceItemNo, ApplicationEntryNo, IsCreditDocument)
+        then
+            exit;
+
         if TrackingExists() then
             Error(UseItemTrackingLinesPageErr, ItemTrackingLines.Caption, FldCaption);
+    end;
+
+    local procedure IsCrossPeriodReturnApplication(
+        RecId: RecordId;
+        FldCaption: Text;
+        SourceItemNo: Code[20];
+        ApplicationEntryNo: BigInteger;
+        IsCreditDocument: Boolean): Boolean
+    var
+        PurchaseLine: Record "Purchase Line";
+        PurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        SalesLine: Record "Sales Line";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+    begin
+        if ApplicationEntryNo <> "Entry No." then
+            exit(false);
+
+        case RecId.TableNo of
+            Database::"Purchase Line":
+                if (FldCaption <> PurchaseLine.FieldCaption("Appl.-to Item Entry")) or
+                   not IsCreditDocument
+                then
+                    exit(false);
+            Database::"Purch. Cr. Memo Line":
+                if FldCaption <> PurchCrMemoLine.FieldCaption("Appl.-to Item Entry") then
+                    exit(false);
+            Database::"Sales Line":
+                if (FldCaption <> SalesLine.FieldCaption("Appl.-from Item Entry")) or
+                   not IsCreditDocument
+                then
+                    exit(false);
+            Database::"Sales Cr.Memo Line":
+                if FldCaption <> SalesCrMemoLine.FieldCaption("Appl.-from Item Entry") then
+                    exit(false);
+            else
+                exit(false);
+        end;
+
+        exit(ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
+            SourceItemNo, ApplicationEntryNo));
     end;
 
     procedure CopyTrackingFromItemJnlLine(ItemJnlLine: Record "Item Journal Line")
@@ -1221,7 +1276,7 @@ table 32 "Item Ledger Entry"
     /// </summary>
     /// <param name="EntryNo">The entry no. of the entry we are comparing to</param>
     /// <returns>Boolean</returns>
-    internal procedure EntryNoHasSameSign(EntryNo: integer): Boolean
+    internal procedure EntryNoHasSameSign(EntryNo: BigInteger): Boolean
     begin
         if (Rec."Entry No." >= 0) and (EntryNo >= 0) then
             exit(true);
@@ -1316,7 +1371,7 @@ table 32 "Item Ledger Entry"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCalculateRemQuantity(ItemLedgerEntry: Record "Item Ledger Entry"; ItemLedgEntryNo: Integer; PostingDate: Date; var RemQty: Decimal; var IsHandled: Boolean)
+    local procedure OnBeforeCalculateRemQuantity(ItemLedgerEntry: Record "Item Ledger Entry"; ItemLedgEntryNo: BigInteger; PostingDate: Date; var RemQty: Decimal; var IsHandled: Boolean)
     begin
     end;
 
