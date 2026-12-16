@@ -1355,6 +1355,19 @@ table 6906 "Expense Report Header"
         end;
     end;
 
+    internal procedure DefaultReimbursementCurrencyFromEmployee()
+    var
+        ExpenseUser: Record "Expense User";
+        Employee: Record Employee;
+    begin
+        if not ExpenseUser.Get(Rec."Expense User No.") then
+            exit;
+        if not Employee.Get(ExpenseUser."Employee No.") then
+            exit;
+
+        Rec.Validate("Reimbursement Currency Code", Employee."Currency Code");
+    end;
+
     internal procedure UpdateApproverID()
     begin
         GetApproverId(Rec."Approver Expense User No.", Rec."Approver Expense User ID");
