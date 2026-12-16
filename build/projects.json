@@ -6921,7 +6921,7 @@
       "skipInstallOnPrem": true
     },
     "Payables Agent Development Tools": {
-      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\W1\\PayablesAgent\\dev",
+      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\W1\\PayablesAgentDevelopmentTools\\app",
       "supportedCountries": "W1",
       "isTest": true,
       "isInternal": true,
