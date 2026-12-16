@@ -1085,7 +1085,7 @@ codeunit 134805 "RED Test Unit for Sales Doc"
     [Scope('OnPrem')]
     procedure ReplacePostingDateWithDeferralConfirmNoWhenSchedulingBatch()
     begin
-        VerifyReplacementDateWithUnchangedDeferrals(true, false);
+        VerifyReplacementDateWithUnchangedDeferrals(true, false, false, false);
     end;
 
     [Test]
@@ -1093,7 +1093,7 @@ codeunit 134805 "RED Test Unit for Sales Doc"
     [Scope('OnPrem')]
     procedure ReplacePostingDateWithDeferralConfirmNoInBatchJob()
     begin
-        VerifyReplacementDateWithUnchangedDeferrals(false, false);
+        VerifyReplacementDateWithUnchangedDeferrals(false, false, false, false);
     end;
 
     [Test]
@@ -1101,10 +1101,26 @@ codeunit 134805 "RED Test Unit for Sales Doc"
     [Scope('OnPrem')]
     procedure ReplacePostingDateWithDeferralConfirmNoAndCurrencyInBatchJob()
     begin
-        VerifyReplacementDateWithUnchangedDeferrals(false, true);
+        VerifyReplacementDateWithUnchangedDeferrals(false, true, true, false);
     end;
 
-    local procedure VerifyReplacementDateWithUnchangedDeferrals(VerifyPreparedDates: Boolean; ForeignCurrency: Boolean)
+    [Test]
+    [HandlerFunctions('BatchPostSalesInvoicesRequestPageHandler,MessageHandler,ConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure PreserveInvoiceDiscountWithChangedRateInBatchJob()
+    begin
+        VerifyReplacementDateWithUnchangedDeferrals(true, true, true, true);
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchPostSalesInvoicesRequestPageHandler,MessageHandler,ConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure PreserveInvoiceDiscountWithUnchangedRateInBatchJob()
+    begin
+        VerifyReplacementDateWithUnchangedDeferrals(true, true, false, true);
+    end;
+
+    local procedure VerifyReplacementDateWithUnchangedDeferrals(VerifyPreparedDates: Boolean; ForeignCurrency: Boolean; ChangeRate: Boolean; ApplyDiscounts: Boolean)
     var
         SalesHeader: array[2] of Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -1114,6 +1130,7 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         JobQueueEntry: Record "Job Queue Entry";
         CurrExchRate: Record "Currency Exchange Rate";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
         LibraryUtility: Codeunit "Library - Utility";
         LibraryJobQueue: Codeunit "Library - Job Queue";
         DeferralTemplateCode: Code[10];
@@ -1136,6 +1153,7 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         LibrarySales.SetPostAndPrintWithJobQueue(false);
         SalesReceivablesSetup.Get();
         SalesReceivablesSetup."Shipment on Invoice" := false;
+        SalesReceivablesSetup."Calc. Inv. Discount" := false;
         SalesReceivablesSetup.Modify();
 
         // [GIVEN] Two invoices on the same original date with deferrals and an isolated ordinary posting series.
@@ -1143,9 +1161,11 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         OriginalPostingDate := SetDateDay(1, WorkDate());
         if ForeignCurrency then begin
             CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(OriginalPostingDate, 1, 1);
-            LibraryERM.CreateExchangeRate(CurrencyCode, CalcDate('<+1M>', OriginalPostingDate), 2, 2);
+            if ChangeRate then
+                LibraryERM.CreateExchangeRate(CurrencyCode, CalcDate('<+1M>', OriginalPostingDate), 2, 2);
             ExpectedCurrencyFactor := CurrExchRate.ExchangeRate(CalcDate('<+1M>', OriginalPostingDate), CurrencyCode);
-            Assert.AreNotEqual(CurrExchRate.ExchangeRate(OriginalPostingDate, CurrencyCode), ExpectedCurrencyFactor, ExchangeRatesMustDifferErr);
+            if ChangeRate then
+                Assert.AreNotEqual(CurrExchRate.ExchangeRate(OriginalPostingDate, CurrencyCode), ExpectedCurrencyFactor, ExchangeRatesMustDifferErr);
         end;
         CreateItemWithDefaultDeferralCode(DeferralTemplateCode, ItemNo, CalcMethod::"Straight-Line", StartDate::"Posting Date", 2);
         LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
@@ -1166,6 +1186,14 @@ codeunit 134805 "RED Test Unit for Sales Doc"
                 CreateSalesDocWithLine(
                     SalesHeader[Index], SalesLine, SalesHeader[Index]."Document Type"::Invoice,
                     SalesLine.Type::Item, ItemNo, OriginalPostingDate);
+            if ApplyDiscounts then begin
+                SalesLine.Validate("Line Discount %", 10);
+                SalesLine.Validate("Inv. Discount Amount", 18);
+                SalesLine.Modify(true);
+                SalesHeader[Index].Get(SalesHeader[Index]."Document Type", SalesHeader[Index]."No.");
+                SalesHeader[Index]."Invoice Discount Calculation" := SalesHeader[Index]."Invoice Discount Calculation"::Amount;
+                SalesHeader[Index]."Invoice Discount Value" := 18;
+            end;
             SalesHeader[Index]."Posting No. Series" := NoSeries.Code;
             SalesHeader[Index].Modify(true);
             AmountToDefer[Index] := SalesLine.GetDeferralAmount();
@@ -1192,6 +1220,14 @@ codeunit 134805 "RED Test Unit for Sales Doc"
             SalesHeader[Index].TestField(Status, SalesHeader[Index].Status::Released);
             PreparedPostingDates[Index] := SalesHeader[Index]."Posting Date";
             PreparedCurrencyFactors[Index] := SalesHeader[Index]."Currency Factor";
+            if ApplyDiscounts then begin
+                SalesLine.SetRange("Document Type", SalesHeader[Index]."Document Type");
+                SalesLine.SetRange("Document No.", SalesHeader[Index]."No.");
+                SalesLine.FindFirst();
+                SalesLine.TestField("Line Discount Amount", 20);
+                SalesLine.TestField("Inv. Discount Amount", 18);
+                SalesHeader[Index].TestField("Invoice Discount Value", 18);
+            end;
         end;
 
         // Execute the actual batch posting codeunit before checking the captured preparation state.
@@ -1213,6 +1249,11 @@ codeunit 134805 "RED Test Unit for Sales Doc"
             SalesInvoiceHeader.Get(PostedInvoiceNo);
             SalesInvoiceHeader.TestField("Sell-to Customer No.", SalesHeader[Index]."Sell-to Customer No.");
             SalesInvoiceHeader.TestField("Posting Date", NewPostingDate);
+            if ApplyDiscounts then begin
+                FindSalesInvoiceLine(SalesInvoiceLine, PostedInvoiceNo);
+                SalesInvoiceLine.TestField("Line Discount Amount", 20);
+                SalesInvoiceLine.TestField("Inv. Discount Amount", 18);
+            end;
             ExpectedAmountToDeferLCY := AmountToDefer[Index];
             if ForeignCurrency then begin
                 SalesInvoiceHeader.TestField("Currency Code", CurrencyCode);

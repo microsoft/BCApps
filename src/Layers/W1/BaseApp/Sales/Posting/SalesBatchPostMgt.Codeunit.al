@@ -211,7 +211,7 @@ codeunit 1371 "Sales Batch Post Mgt."
             SalesHeader."Posting Date" := PostingDate;
             if SalesHeader."Currency Code" <> '' then begin
                 SalesHeader.UpdateCurrencyFactor();
-                SalesHeader.UpdateSalesLinesByFieldNo(SalesHeader.FieldNo("Currency Factor"), false);
+                SalesHeader.UpdateSalesLinesByFieldNo(SalesHeader.FieldNo("Currency Factor"), false, true);
                 Commit();
             end;
         end;
