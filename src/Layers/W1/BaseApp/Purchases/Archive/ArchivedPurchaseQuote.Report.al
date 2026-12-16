@@ -207,6 +207,22 @@ report 415 "Archived Purchase Quote"
                     column(TotalInclVATCaption; TotalInclVATCaptionLbl)
                     {
                     }
+                    column(BuyFromVendorNo_PurchHeaderArchive; "Purchase Header Archive"."Buy-from Vendor No.")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(PurchaserTextCaption; PurchaserTextCaptionLbl)
+                    {
+                    }
+                    column(ReferenceTextCaption; ReferenceTextCaptionLbl)
+                    {
+                    }
+                    column(PurchLineVendItemNoCap; PurchLineVendItemNoCapLbl)
+                    {
+                    }
+                    column(PurchaseLineNoCaption; PurchaseLineNoCaptionLbl)
+                    {
+                    }
                     dataitem(DimensionLoop1; "Integer")
                     {
                         DataItemLinkReference = "Purchase Header Archive";
@@ -647,6 +663,10 @@ report 415 "Archived Purchase Quote"
         VATAmountCaptionLbl: Label 'VAT Amount';
         TotalAmountCaptionLbl: Label 'Total Amount';
         TotalInclVATCaptionLbl: Label 'Total Incl. VAT';
+        PurchaserTextCaptionLbl: Label 'Purchaser';
+        ReferenceTextCaptionLbl: Label 'Your Reference';
+        PurchLineVendItemNoCapLbl: Label 'Vendor Item No.';
+        PurchaseLineNoCaptionLbl: Label 'Item No.';
 
     local procedure IsReportInPreviewMode(): Boolean
     var
