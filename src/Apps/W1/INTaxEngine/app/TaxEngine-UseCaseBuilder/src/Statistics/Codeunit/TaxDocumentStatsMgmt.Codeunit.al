@@ -9,11 +9,14 @@ using Microsoft.Finance.TaxEngine.TaxTypeHandler;
 
 codeunit 20301 "Tax Document Stats Mgmt."
 {
+#pragma warning disable AL0749 // Accepted: widening the parameter type is a breaking change
     procedure UpdateTaxComponent(RecordIDList: List of [RecordID]; var ComponentSummary: Record "Tax Component Summary" temporary)
+#pragma warning restore AL0749
     var
         CaseIDList: List of [Guid];
         i: Integer;
     begin
+        OnBeforeUpdateTaxComponent(RecordIDList);
         ComponentSummary.Reset();
         ComponentSummary.DeleteAll();
 
@@ -155,6 +158,7 @@ codeunit 20301 "Tax Document Stats Mgmt."
                 TempTaxComponentSummary.Init();
                 TempTaxComponentSummary := TempTaxComponentSummary2;
                 TempTaxComponentSummary."Entry No." := LineCounter;
+                OnFillComponentSummaryFromBufferOnBeforeInsert(TempTaxComponentSummary."Case ID", TempTaxComponentSummary."Component ID", TempTaxComponentSummary."Component %", TempTaxComponentSummary.Amount);
                 TempTaxComponentSummary.Insert();
                 TempTaxComponentSummary2.Delete();
             until TempTaxComponentSummary2.Next() = 0;
@@ -170,6 +174,16 @@ codeunit 20301 "Tax Document Stats Mgmt."
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterFillTotalsByTaxType(var TotalsByTaxType: Dictionary of [Code[20], Decimal])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeUpdateTaxComponent(RecordIDList: List of [RecordID])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnFillComponentSummaryFromBufferOnBeforeInsert(CaseID: Guid; ComponentID: Integer; ComponentPercent: Decimal; var Amount: Decimal)
     begin
     end;
 
