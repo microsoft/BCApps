@@ -100,7 +100,7 @@ page 6998 "Posted Expense Report"
                 {
                     ApplicationArea = Basic, Suite;
                     Importance = Additional;
-                    ToolTip = 'Specifies additional details for the anti-corruption attestation.';
+                    ToolTip = 'Specifies the statement explaining the anti-corruption attestation.';
                 }
             }
             group(Administration)
