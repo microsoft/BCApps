@@ -1491,16 +1491,9 @@ table 472 "Job Queue Entry"
             FailedJobQueueEntry.SetRange(UserID, UserId());
         FailedJobQueueEntry.Open();
 
-        JobQueueEntry.ReadIsolation(IsolationLevel::UpdLock);
-        JobQueueEntry.SetRange(Status, JobQueueEntry.Status::Error);
-        JobQueueEntry.SetRange("Recurring Job", false);
-        if OnlyForCurrentUser then
-            JobQueueEntry.SetRange("User ID", UserId());
-        while FailedJobQueueEntry.Read() do begin
-            JobQueueEntry.SetRange(ID, FailedJobQueueEntry.ID);
-            if JobQueueEntry.FindFirst() then
+        while FailedJobQueueEntry.Read() do
+            if JobQueueEntry.Get(FailedJobQueueEntry.ID) then
                 JobQueueEntry.Delete(true);
-        end;
     end;
 
     local procedure AnyActivateJobInCategory(var JobQueueCategory: Record "Job Queue Category"): Boolean

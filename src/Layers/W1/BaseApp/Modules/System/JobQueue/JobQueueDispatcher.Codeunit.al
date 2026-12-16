@@ -20,8 +20,6 @@ codeunit 448 "Job Queue Dispatcher"
             exit;
         end;
 
-        Rec.RefreshLocked();
-
         if Rec.Status = Rec.Status::"In Process" then
             RunCleanupForCurrentJob(Rec);
 
@@ -30,6 +28,8 @@ codeunit 448 "Job Queue Dispatcher"
                 JobQueueTelemetry.SendJobQueueNotReadyToStartTelemetry(Rec);
             exit;
         end;
+
+        Rec.RefreshLocked();
 
         if Rec.IsExpired(CurrentDateTime) then begin
             JobQueueTelemetry.SendJobQueueExpiredTelemetry(Rec);
