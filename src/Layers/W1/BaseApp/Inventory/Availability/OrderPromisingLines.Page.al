@@ -198,13 +198,9 @@ page 99000959 "Order Promising Lines"
     }
 
     trigger OnClosePage()
-    var
-        CapableToPromise2: Codeunit "Capable to Promise";
     begin
-        if not Accepted then begin
-            CapableToPromise2.RemoveReqLines(CrntSourceID, 0, 0, true);
-            AvailabilityMgt.CancelReservations();
-        end;
+        if not Accepted then
+            CleanUpNotAcceptedResults();
     end;
 
     trigger OnInit()
@@ -216,8 +212,8 @@ page 99000959 "Order Promising Lines"
     begin
         OrderPromisingCalculationDone := false;
         Accepted := false;
-        if Rec.GetFilter("Source ID") <> '' then
-            OnOpenPageOnSetSource(Rec, CrntSourceType, CrntSourceID, AvailabilityMgt, AcceptButtonEnable);
+        InitialSourceType := CrntSourceType;
+        LoadSourceLines();
     end;
 
     var
@@ -225,14 +221,10 @@ page 99000959 "Order Promising Lines"
         Accepted: Boolean;
         CrntSourceID: Code[20];
         CrntSourceType: Enum "Order Promising Line Source Type";
+        InitialSourceType: Enum "Order Promising Line Source Type";
         AcceptButtonEnable: Boolean;
         OrderPromisingCalculationDone: Boolean;
-#pragma warning disable AA0074
-        Text000: Label 'The order promising lines are already calculated. You must close and open the window again to perform a new calculation.';
-#pragma warning restore AA0074
-
-
-
+        StartNewCalculationQst: Label 'Do you want to start a new calculation? The dates shown in this window will be replaced.';
 
     procedure SetSource(SourceType: Enum "Order Promising Line Source Type")
     begin
@@ -241,9 +233,36 @@ page 99000959 "Order Promising Lines"
 
     local procedure CheckCalculationDone()
     begin
-        if OrderPromisingCalculationDone then
-            Error(Text000);
+        if OrderPromisingCalculationDone then begin
+            if not Confirm(StartNewCalculationQst, false) then
+                Error('');
+            RestartOrderPromising();
+        end;
         OrderPromisingCalculationDone := true;
+    end;
+
+    local procedure RestartOrderPromising()
+    begin
+        // Same result as closing the page without accepting and opening it again for the same source.
+        CleanUpNotAcceptedResults();
+        Clear(AvailabilityMgt);
+        CrntSourceType := InitialSourceType;
+        AcceptButtonEnable := true;
+        LoadSourceLines();
+    end;
+
+    local procedure LoadSourceLines()
+    begin
+        if Rec.GetFilter("Source ID") <> '' then
+            OnOpenPageOnSetSource(Rec, CrntSourceType, CrntSourceID, AvailabilityMgt, AcceptButtonEnable);
+    end;
+
+    local procedure CleanUpNotAcceptedResults()
+    var
+        CapableToPromiseMgt: Codeunit "Capable to Promise";
+    begin
+        CapableToPromiseMgt.RemoveReqLines(CrntSourceID, 0, 0, true);
+        AvailabilityMgt.CancelReservations();
     end;
 
     [IntegrationEvent(false, false)]

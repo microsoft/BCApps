@@ -39,6 +39,8 @@ codeunit 137157 "SCM Order Promising II"
         NoAvailWarningErr: Label 'Expected availability warning was not shown';
         EarliestAvailDateErr: Label 'Incorrect earliest availability date';
         PlannedDeliveryDateShippingTimeErr: Label 'Planned Delivery Date must include shipping time from service order';
+        StartNewCalculationQst: Label 'Do you want to start a new calculation? The dates shown in this window will be replaced.';
+        UnexpectedErrorErr: Label 'Declining the restart must not show an error.';
 
     [Test]
     [Scope('OnPrem')]
@@ -1688,6 +1690,65 @@ codeunit 137157 "SCM Order Promising II"
             OrderPromisingLine."Planned Delivery Date", PlannedDeliveryDateShippingTimeErr);
     end;
 
+    [Test]
+    [HandlerFunctions('OrderPromisingLinesRestartYesModalPageHandler,StartNewCalculationConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure CapableToPromiseAfterAvailableToPromiseRestartsCalculationOnConfirmYes()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        CalculatedDate: Date;
+    begin
+        // [FEATURE] [Capable to Promise] [Available to Promise] [UI]
+        // [SCENARIO 662891] A second calculation in the same Order Promising Lines window restarts the calculation when the user confirms.
+        Initialize();
+
+        // [GIVEN] Sales order for an item with lead time calculation.
+        CreateItemWithLeadTimeCalculation(Item);
+        CalculatedDate := GetEarliestDeliveryDate(Item, '', false);
+        CreateSalesOrder(
+          SalesHeader, SalesLine, CalculatedDate, CalcDate('<' + Format(LibraryRandom.RandInt(5)) + 'D>', CalculatedDate),
+          Item."No.", '', LibraryRandom.RandDec(100, 2));
+
+        // [WHEN] Run Available-to-Promise, then Capable-to-Promise in the same window, confirm the restart and accept.
+        LibraryVariableStorage.Enqueue(true);
+        OpenOrderPromisingFromSalesLine(SalesLine);
+
+        // [THEN] The confirmation is shown and the sales line gets the Capable-to-Promise result of the restarted calculation.
+        SalesLine.Find();
+        Assert.AreEqual(LibraryVariableStorage.DequeueDate(), SalesLine."Planned Delivery Date", PlannedDeliveryDateErr);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('OrderPromisingLinesRestartNoModalPageHandler,StartNewCalculationConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure CapableToPromiseAfterAvailableToPromiseKeepsLinesOnConfirmNo()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Quantity: Decimal;
+    begin
+        // [FEATURE] [Capable to Promise] [Available to Promise] [UI]
+        // [SCENARIO 662891] A second calculation in the same Order Promising Lines window does nothing when the user declines the restart.
+        Initialize();
+
+        // [GIVEN] Sales order for an item with inventory.
+        LibraryInventory.CreateItem(Item);
+        Quantity := LibraryRandom.RandDec(100, 2);
+        CreateAndPostItemJournalLine(Item."No.", LocationBlue.Code, Quantity);
+        CreateSalesOrder(SalesHeader, SalesLine, WorkDate(), 0D, Item."No.", LocationBlue.Code, Quantity);
+
+        // [WHEN] Run Available-to-Promise, then Capable-to-Promise in the same window and decline the restart.
+        LibraryVariableStorage.Enqueue(false);
+        OpenOrderPromisingFromSalesLine(SalesLine);
+
+        // [THEN] No new calculation is run, no error message is shown and the calculated lines are unchanged. Verified in OrderPromisingLinesRestartNoModalPageHandler.
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -2111,6 +2172,16 @@ codeunit 137157 "SCM Order Promising II"
         SalesOrder.SalesLines.OrderPromising.Invoke();
     end;
 
+    local procedure OpenOrderPromisingFromSalesLine(OrderSalesLine: Record "Sales Line")
+    var
+        SalesOrder: TestPage "Sales Order";
+    begin
+        SalesOrder.OpenEdit();
+        SalesOrder.FILTER.SetFilter("No.", OrderSalesLine."Document No.");
+        SalesOrder.SalesLines.GotoRecord(OrderSalesLine);
+        SalesOrder.SalesLines.OrderPromising.Invoke();
+    end;
+
     local procedure UpdateBaseCalendarOnLocation(var Location: Record Location; NonWorkingDate: Date)
     var
         BaseCalendar: Record "Base Calendar";
@@ -2317,6 +2388,36 @@ codeunit 137157 "SCM Order Promising II"
     end;
 
     [ModalPageHandler]
+    procedure OrderPromisingLinesRestartYesModalPageHandler(var OrderPromisingLines: TestPage "Order Promising Lines")
+    begin
+        OrderPromisingLines.AvailableToPromise.Invoke();
+        OrderPromisingLines.CapableToPromise.Invoke();
+        OrderPromisingLines.First();
+        LibraryVariableStorage.Enqueue(OrderPromisingLines."Planned Delivery Date".AsDate());
+        OrderPromisingLines.AcceptButton.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure OrderPromisingLinesRestartNoModalPageHandler(var OrderPromisingLines: TestPage "Order Promising Lines")
+    var
+        EarliestShipmentDate: Date;
+        PlannedDeliveryDate: Date;
+    begin
+        OrderPromisingLines.AvailableToPromise.Invoke();
+        OrderPromisingLines.First();
+        EarliestShipmentDate := OrderPromisingLines."Earliest Shipment Date".AsDate();
+        PlannedDeliveryDate := OrderPromisingLines."Planned Delivery Date".AsDate();
+
+        asserterror OrderPromisingLines.CapableToPromise.Invoke();
+        Assert.AreEqual('', GetLastErrorText(), UnexpectedErrorErr);
+
+        OrderPromisingLines.First();
+        OrderPromisingLines."Earliest Shipment Date".AssertEquals(EarliestShipmentDate);
+        OrderPromisingLines."Planned Delivery Date".AssertEquals(PlannedDeliveryDate);
+        OrderPromisingLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure ItemTrackingLinesModalPageHandler(var ItemTrackingLines: TestPage "Item Tracking Lines")
     begin
         ItemTrackingLines."Lot No.".SetValue(LibraryVariableStorage.DequeueText());
@@ -2357,6 +2458,13 @@ codeunit 137157 "SCM Order Promising II"
     procedure ConfirmHandlerNo(ConfirmMessage: Text[1024]; var Reply: Boolean)
     begin
         Reply := false;
+    end;
+
+    [ConfirmHandler]
+    procedure StartNewCalculationConfirmHandler(ConfirmMessage: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.ExpectedMessage(StartNewCalculationQst, ConfirmMessage);
+        Reply := LibraryVariableStorage.DequeueBoolean();
     end;
 }
 
