@@ -41,7 +41,8 @@ codeunit 3339 "PA V1V2 Flag"
     begin
         TenantId := LowerCase(DelChr(AzureADTenant.GetAadTenantId(), '=', '{}'));
         PreviewTenantIds := PreviewTenantIdsTok.Split(',');
-        if not PreviewTenantIds.Contains(TenantId) and (TenantId <> 'common') then
+        // Private deployment only: V2 preview can be selected in any tenant.
+        if not PreviewTenantIds.Contains(TenantId) and (TenantId = '') then
             Error(V2PreviewNotAllowedErr);
     end;
 #endif

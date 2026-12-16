@@ -237,6 +237,15 @@ codeunit 3347 "PA Draft Based Test Fixtures"
         exit(EDocument.SystemId);
     end;
 
+    internal procedure SetOutcomeForTest(WorkItemId: Guid; OutcomeId: RecordId)
+    var
+        EDocument: Record "E-Document";
+    begin
+        EDocument.GetBySystemId(WorkItemId);
+        EDocument."Document Record ID" := OutcomeId;
+        EDocument.Modify();
+    end;
+
     internal procedure FinalizeDraftMatchesForTest(WorkItemId: Guid)
     var
         EDocument: Record "E-Document";
