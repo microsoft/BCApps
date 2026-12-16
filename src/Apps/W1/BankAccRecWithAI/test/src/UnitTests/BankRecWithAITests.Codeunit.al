@@ -9,7 +9,7 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.NoSeries;
 using System.TestLibraries.Utilities;
-
+ 
 codeunit 139777 "Bank Rec. With AI Tests"
 {
     Subtype = Test;
