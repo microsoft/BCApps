@@ -318,10 +318,11 @@ table 6930 "Expense Agent Setup"
                 if xRec."Partial Day Rules" <> Rec."Partial Day Rules" then
                     case Rec."Partial Day Rules" of
                         Enum::"Expense Partial Day Rules"::"Based On Eligible Hours":
-                            Rec.TestField(Rec."Full Per-Diem Calculation", Rec."Full Per-Diem Calculation"::"Full Calendar Day");
-                        Enum::"Expense Partial Day Rules"::"Flat Percentage Of Full Rate":
                             if not (Rec."Full Per-Diem Calculation" in [Enum::"Exp. Full Per Diem Calculation"::"24-hour Rolling Period", Enum::"Exp. Full Per Diem Calculation"::"Overnight Stay"]) then
                                 Error(InvalidPartialDaysRuleErr, Rec."Partial Day Rules", Enum::"Exp. Full Per Diem Calculation"::"24-hour Rolling Period", Enum::"Exp. Full Per Diem Calculation"::"Overnight Stay");
+                        Enum::"Expense Partial Day Rules"::"Flat Percentage Of Full Rate":
+                            if not (Rec."Full Per-Diem Calculation" in [Enum::"Exp. Full Per Diem Calculation"::None, Enum::"Exp. Full Per Diem Calculation"::"Full Calendar Day"]) then
+                                Error(InvalidPartialDaysRuleErr, Rec."Partial Day Rules", Enum::"Exp. Full Per Diem Calculation"::None, Enum::"Exp. Full Per Diem Calculation"::"Full Calendar Day");
                     end;
             end;
         }
@@ -961,7 +962,7 @@ table 6930 "Expense Agent Setup"
         RegisteredUsersLbl: Label '%1 registered users', Comment = '%1 is an integer value';
         InvalidDayErr: Label '%1 must be between 1 and 31.', Comment = '%1 = Field Caption';
         CannotUseMinHoursErr: Label 'Minimum Hours for Per Diem can only be set when Full Per-Diem Calculation is either %1 or %2.', Comment = '%1 - Enum value "24-hour Rolling Period", %2 - Enum value "Overnight Stay"';
-        InvalidPartialDaysRuleErr: Label 'Partial Day Rule can only be set to %1 when Full Per-Diem Calculation is either %2 or %3.', Comment = '%1 - Enum value "Flat Percentage Of Full Rate", %2 - Enum value "24-hour Rolling Period", %3 - Enum value "Overnight Stay"';
+        InvalidPartialDaysRuleErr: Label 'Partial Day Rule %1 can only be used when Full Per-Diem Calculation is %2 or %3.', Comment = '%1 - Partial Day Rules value, %2 and %3 - Allowed Full Per-Diem Calculation values';
         CopyEmployeesToExpenseUsersQst: Label 'Do you want to copy existing employees to expense users?';
         DefaultSetupNotCreatedErr: Label 'You must create the default setup data before enabling the agent. Use the Apply Default Settings action to create it.';
         MissingCategoryErr: Label 'You must ensure that %1 has values when %2 is enabled', Comment = '%1 is a table name, e.g. Category, %2 is a field name, e.g. Check categories';
