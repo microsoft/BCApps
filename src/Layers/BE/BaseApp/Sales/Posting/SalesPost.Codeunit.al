@@ -645,9 +645,14 @@ codeunit 80 "Sales-Post"
     /// <param name="SalesHeader">The sales header of the document that is being posted.</param>
     /// <param name="TempSalesLine">Return value: The temp table that holds a fresh copy of all sales lines.</param>
     procedure RefreshTempLines(SalesHeader: Record "Sales Header"; var TempSalesLine: Record "Sales Line" temporary)
+    var
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
     begin
         TempSalesLine.Reset();
-        TempSalesLine.SetRange("Prepayment Line", false);
+        if not (CorrectionTax.IsCorrection("Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No.") or
+                CorrectionTax.IsReplacement("Sales Tax Document Area"::Sales, SalesHeader."Document Type".AsInteger(), SalesHeader."No."))
+        then
+            TempSalesLine.SetRange("Prepayment Line", false);
         TempSalesLine.DeleteAll();
         TempSalesLine.Reset();
         CopyToTempLines(SalesHeader, TempSalesLine);

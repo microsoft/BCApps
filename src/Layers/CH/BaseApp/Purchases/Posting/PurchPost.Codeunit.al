@@ -632,9 +632,14 @@ codeunit 90 "Purch.-Post"
     /// <param name="PurchHeader">The purchase header of the document that is being posted.</param>
     /// <param name="TempPurchLine">Return value: The temp table that holds a copy of all purchase lines.</param>
     procedure RefreshTempLines(PurchHeader: Record "Purchase Header"; var TempPurchLine: Record "Purchase Line" temporary)
+    var
+        CorrectionTax: Codeunit "Sales Tax Correction Mgt.";
     begin
         TempPurchLine.Reset();
-        TempPurchLine.SetRange("Prepayment Line", false);
+        if not (CorrectionTax.IsCorrection("Sales Tax Document Area"::Purchase, PurchHeader."Document Type".AsInteger(), PurchHeader."No.") or
+                CorrectionTax.IsReplacement("Sales Tax Document Area"::Purchase, PurchHeader."Document Type".AsInteger(), PurchHeader."No."))
+        then
+            TempPurchLine.SetRange("Prepayment Line", false);
         TempPurchLine.DeleteAll();
         TempPurchLine.Reset();
         CopyToTempLines(PurchHeader, TempPurchLine);
