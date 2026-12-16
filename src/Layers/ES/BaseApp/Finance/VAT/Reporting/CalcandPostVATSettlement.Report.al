@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Reporting;
 
+using Microsoft.Finance.Analysis;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
@@ -22,6 +23,7 @@ using System.Utilities;
 /// <summary>
 /// Calculates VAT settlement amounts for a specified period and posts VAT settlement entries to General Ledger.
 /// Processes open VAT entries by posting setup and transfers amounts to designated VAT settlement accounts.
+/// Updates analysis views configured for automatic updates when the settlement is posted.
 /// </summary>
 report 20 "Calc. and Post VAT Settlement"
 {
@@ -795,9 +797,13 @@ report 20 "Calc. and Post VAT Settlement"
     }
 
     trigger OnPostReport()
+    var
+        UpdateAnalysisView: Codeunit "Update Analysis View";
     begin
         if GenJnlPostLine.IsGLEntryInconsistent() then
             GenJnlPostLine.ShowInconsistentEntries();
+        if PostSettlement then
+            UpdateAnalysisView.UpdateAll(0, true);
         OnAfterPostReport();
     end;
 
@@ -851,7 +857,7 @@ report 20 "Calc. and Post VAT Settlement"
         VATPostingSetup: Record "VAT Posting Setup";
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
         PrintVATEntries: Boolean;
-        NextVATEntryNo: Integer;
+        NextVATEntryNo: BigInteger;
         VATDate: Date;
         DocNo: Code[20];
         VATType: Enum "General Posting Type";
@@ -1055,7 +1061,7 @@ report 20 "Calc. and Post VAT Settlement"
         OnAfterIncrementGenPostingType(OldGenPostingType, NewGenPostingType);
     end;
 
-    local procedure CloseVATEntriesOnPostSettlement(var VATEntry: Record "VAT Entry"; NextVATEntryNo: Integer)
+    local procedure CloseVATEntriesOnPostSettlement(var VATEntry: Record "VAT Entry"; NextVATEntryNo: BigInteger)
     var
         IsHandled: Boolean;
     begin
@@ -1064,8 +1070,7 @@ report 20 "Calc. and Post VAT Settlement"
         if IsHandled then
             exit;
 
-        VATEntry.ModifyAll("Closed by Entry No.", NextVATEntryNo);
-        VATEntry.ModifyAll(Closed, true);
+        VATEntry.ModifyAll("Closed by Entry No.", NextVATEntryNo, Closed, true);
     end;
 
     local procedure IsNotSettlement(GenPostingType: Enum "General Posting Type"): Boolean
@@ -1078,8 +1083,8 @@ report 20 "Calc. and Post VAT Settlement"
 
     local procedure GetSettlementVATEntryNo(PostVATSettlement: Boolean): Integer
     var
-        NextAvailableVATEntryNo: Integer;
-        LastPostedVATEntryNo: Integer;
+        NextAvailableVATEntryNo: BigInteger;
+        LastPostedVATEntryNo: BigInteger;
     begin
         if PostVATSettlement then begin
             NextAvailableVATEntryNo := GenJnlPostLine.GetNextVATEntryNo();
@@ -1155,7 +1160,7 @@ report 20 "Calc. and Post VAT Settlement"
     /// <param name="NextVATEntryNo">Next available VAT entry number for new entries</param>
     /// <param name="IsHandled">Set to true to skip standard VAT entry closure processing</param>
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCloseVATEntriesOnPostSettlement(var VATEntry: Record "VAT Entry"; NextVATEntryNo: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeCloseVATEntriesOnPostSettlement(var VATEntry: Record "VAT Entry"; NextVATEntryNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 
