@@ -123,7 +123,7 @@ page 31116 "VAT Ctrl. Report Lines CZL"
                 field("Corrections for Bad Receivable"; Rec."Corrections for Bad Receivable")
                 {
                     ApplicationArea = VAT;
-                    ToolTip = 'Specifies whether the receivable is in insolvency proceedings or bad receivable.';
+                    ToolTip = 'Specifies the type of correction for the VAT Control Report.';
                 }
                 field("Ratio Use"; Rec."Ratio Use")
                 {
