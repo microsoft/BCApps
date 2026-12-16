@@ -29,7 +29,7 @@ codeunit 4173 "Business Skill UI"
                         Error(StateChangeDeniedErr);
                     Member.SetRange("Skill ID", Skill.ID);
                     if Member.Count() > 1 then
-                        if not Confirm(SharedSkillStateQst, false, Skill.Title) then
+                        if not ConfirmSharedSkillState(Skill.Title, Active) then
                             exit(false);
                 end;
             until Skill.Next() = 0;
@@ -42,6 +42,13 @@ codeunit 4173 "Business Skill UI"
                         SkillImpl.DeactivateSkill(Skill.ID);
             until Skill.Next() = 0;
         exit(true);
+    end;
+
+    local procedure ConfirmSharedSkillState(SkillTitle: Text; Active: Boolean): Boolean
+    begin
+        if Active then
+            exit(Confirm(StrSubstNo(SharedSkillActivateQst, SkillTitle), false));
+        exit(Confirm(StrSubstNo(SharedSkillDeactivateQst, SkillTitle), false));
     end;
 
     local procedure NeedsStateChange(Skill: Record "Business Skill"; Active: Boolean): Boolean
@@ -311,7 +318,8 @@ codeunit 4173 "Business Skill UI"
         exit(Confirm(StrSubstNo(DeactivateGroupsQst, NoOfSkills), true));
     end;
 
-    local procedure GetGroupSkillIds(GroupId: Integer; var SkillIds: List of [BigInteger])
+    /// <summary>Gets the IDs of the skills in a group, or of the skills without a group for the ID 0 (General).</summary>
+    procedure GetGroupSkillIds(GroupId: Integer; var SkillIds: List of [BigInteger])
     var
         Skill: Record "Business Skill";
         GroupImpl: Codeunit "Business Skill Group Impl.";
@@ -374,7 +382,8 @@ codeunit 4173 "Business Skill UI"
         GeneralLbl: Label 'General';
         DeleteSkillsQst: Label 'Delete the selected skills from all groups?';
         StateChangeDeniedErr: Label 'You do not have permission to change the status of this business skill.';
-        SharedSkillStateQst: Label 'The skill %1 is used in multiple groups. Changing its status affects all groups. To remove it only from this group, use Remove from Group instead. Do you want to continue?', Comment = '%1 = skill name';
+        SharedSkillActivateQst: Label 'The skill %1 belongs to several groups. It will be activated in all of them. Do you want to continue?', Comment = '%1 = skill name';
+        SharedSkillDeactivateQst: Label 'The skill %1 belongs to several groups. It will be deactivated in all of them. Do you want to continue?', Comment = '%1 = skill name';
         SharedGroupSkillsQst: Label '%1 of the skills in this group also belong to other groups. Activating or deactivating them changes them in all their groups. Do you want to continue?', Comment = '%1 = number of skills';
         ActivateGroupQst: Label 'Do you want to activate all %1 skills in the group %2?', Comment = '%1 = number of skills, %2 = group name';
         DeactivateGroupQst: Label 'Do you want to deactivate all %1 skills in the group %2?', Comment = '%1 = number of skills, %2 = group name';

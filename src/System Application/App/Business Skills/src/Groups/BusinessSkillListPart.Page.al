@@ -32,6 +32,7 @@ page 4167 "Business Skill List Part"
                 {
                     Caption = 'Name';
                     ToolTip = 'Specifies the name of the skill.';
+                    StyleExpr = StatusStyle;
 
                     trigger OnDrillDown()
                     begin
@@ -45,6 +46,7 @@ page 4167 "Business Skill List Part"
                 field(Status; Rec.Status)
                 {
                     ToolTip = 'Specifies whether the skill is active in all its groups.';
+                    StyleExpr = StatusStyle;
                 }
                 field(Groups; GroupNames)
                 {
@@ -258,6 +260,11 @@ page 4167 "Business Skill List Part"
     trigger OnAfterGetRecord()
     begin
         GroupNames := SkillUI.GetGroupNames(Rec.ID);
+        // Inactive skills are shown in red, so it is visible that the agents don't use them.
+        if Rec.Status = Rec.Status::Inactive then
+            StatusStyle := Format(PageStyle::Unfavorable)
+        else
+            StatusStyle := Format(PageStyle::Standard);
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -328,6 +335,7 @@ page 4167 "Business Skill List Part"
         NamedGroup: Boolean;
         GroupId: Integer;
         GroupNames: Text;
+        StatusStyle: Text;
         HasSkill: Boolean;
         CanManage: Boolean;
         CanEdit: Boolean;

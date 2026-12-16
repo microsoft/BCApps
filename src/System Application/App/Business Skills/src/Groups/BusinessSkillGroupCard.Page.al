@@ -17,7 +17,7 @@ page 4164 "Business Skill Group Card"
     SourceTable = "Business Skill Group";
     SourceTableTemporary = true;
     DelayedInsert = true;
-    DataCaptionFields = "Code", Name;
+    DataCaptionExpression = GetCardCaption();
     Extensible = true;
     ApplicationArea = All;
     InherentEntitlements = X;
@@ -64,15 +64,15 @@ page 4164 "Business Skill Group Card"
                 Visible = HasGroup;
                 UpdatePropagation = Both;
             }
+            group(Scopes)
+            {
+                Caption = 'Scopes';
+                Visible = HasGroup;
+            }
             part(Administration; "Business Skill Group Admins")
             {
                 ApplicationArea = All;
                 Caption = 'Administration';
-                Visible = HasGroup;
-            }
-            group(Scopes)
-            {
-                Caption = 'Scopes';
                 Visible = HasGroup;
             }
         }
@@ -253,6 +253,15 @@ page 4164 "Business Skill Group Card"
             exit;
         CurrPage.SaveRecord();
         CurrPage.Update(false);
+    end;
+
+    local procedure GetCardCaption(): Text
+    begin
+        if IsGeneral then
+            exit(GeneralLbl);
+        if Rec.Name <> '' then
+            exit(Rec.Name);
+        exit(Rec.Code);
     end;
 
     local procedure UpdateState()

@@ -563,7 +563,10 @@ codeunit 130052 "Business Skill UI Test"
         // [WHEN] The group list is opened.
         GroupList.OpenView();
 
-        // [THEN] The group actions are shown, and General opens as a virtual group.
+        // [THEN] General is always listed with its skills, and the group actions are shown.
+        Assert.IsTrue(GroupList.GoToKey(0), 'General must be listed even though it is not stored.');
+        GroupList.Name.AssertEquals('General');
+        GroupList.NoOfSkills.AssertEquals(1);
         Assert.IsTrue(GroupList.ViewAllSkills.Visible(), 'View All Skills must be visible on the group list.');
         Assert.IsTrue(GroupList.NewGroup.Visible(), 'New Group must be visible on the group list.');
         GroupCard.Trap();
@@ -1395,9 +1398,9 @@ codeunit 130052 "Business Skill UI Test"
     [ConfirmHandler]
     procedure ConfirmSharedSkillState(Question: Text[1024]; var Reply: Boolean)
     begin
-        Assert.IsTrue(Question.Contains('used in multiple groups'), 'The warning must explain the shared skill.');
-        Assert.IsTrue(Question.Contains('affects all groups'), 'The warning must explain the global change.');
-        Assert.IsTrue(Question.Contains('Remove from Group'), 'The warning must give the membership-only alternative.');
+        Assert.IsTrue(Question.Contains('belongs to several groups'), 'The warning must explain the shared skill.');
+        Assert.IsTrue(Question.Contains('will be deactivated in all of them') or Question.Contains('will be activated in all of them'), 'The warning must explain the global change.');
+        Assert.IsFalse(Question.Contains('Remove from Group'), 'The warning must not suggest removing the skill from the group.');
         Assert.IsFalse(Reply, 'A shared state change requires explicit confirmation.');
         Reply := ConfirmSharedState;
     end;

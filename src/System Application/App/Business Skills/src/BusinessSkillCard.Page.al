@@ -91,14 +91,9 @@ page 4161 "Business Skill Card"
                 {
                     Caption = 'Groups';
                     ToolTip = 'Specifies the groups that the skill belongs to. A skill that belongs to no group is in General. Choose the assist button to select the groups.';
-                    Editable = CanEditGroups;
+                    Editable = false;
                     MultiLine = true;
                     Visible = HasSavedSkill;
-
-                    trigger OnValidate()
-                    begin
-                        Error(EditGroupsWithAssistEditErr);
-                    end;
 
                     trigger OnAssistEdit()
                     var
@@ -270,7 +265,6 @@ page 4161 "Business Skill Card"
         GroupId: Integer;
         ActivateOnCloseQst: Label 'This skill is inactive. Do you want to activate it before closing?';
         RemoveLogoQst: Label 'Do you want to remove the logo?';
-        EditGroupsWithAssistEditErr: Label 'Choose the assist button to select the groups of the skill.';
 
     trigger OnOpenPage()
     begin

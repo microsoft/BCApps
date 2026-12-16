@@ -517,6 +517,12 @@ codeunit 4171 "Business Skill Group Impl."
         exit(GroupCode = GeneralGroupCodeTok);
     end;
 
+    /// <summary>Returns the reserved code of the General group.</summary>
+    procedure GetGeneralGroupCode(): Code[20]
+    begin
+        exit(GeneralGroupCodeTok);
+    end;
+
     procedure VerifyNotReserved(GroupCode: Code[20])
     begin
         if IsReservedCode(GroupCode) then

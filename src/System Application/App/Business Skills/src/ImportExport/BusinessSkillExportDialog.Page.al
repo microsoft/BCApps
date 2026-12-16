@@ -41,11 +41,6 @@ page 4168 "Business Skill Export Dialog"
                         UpdateFormatDescription();
                     end;
                 }
-            }
-            group(FormatInfo)
-            {
-                ShowCaption = false;
-
                 field(FormatDescription; FormatDescription)
                 {
                     ShowCaption = false;
