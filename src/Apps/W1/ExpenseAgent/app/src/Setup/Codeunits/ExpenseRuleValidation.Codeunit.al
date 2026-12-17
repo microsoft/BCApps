@@ -56,6 +56,7 @@ codeunit 6902 "Expense Rule Validation"
         EmployeePostingGroupMandatoryOnExpenseReportErr: Label '%1 is mandatory on Expense Report No. %2.', Comment = '%1 = Field Caption, %2 = Expense Report No.';
         ExpenseSubCategoryMustBeRequiredInExpenseErr: Label '%1 must be required in Expense No.=%2, Line No.=%3.', Comment = '%1 = Field Caption, %2 = Expense No., %3 = Line No.';
         ExpenseSubCategoryMustBeRequiredInExpenseReportErr: Label '%1 must be required in Expense Report No.=%2, Expense Report Line No.=%3, Line No.=%4.', Comment = '%1 = Field Caption, %2 = Expense Report No., %3 = Expense Report Line No., %4 = Line No.';
+        AttestationStatementMandatoryOnExpenseReportErr: Label '%1 is mandatory on Expense Report No. %2.', Comment = '%1 = Attestation Statement field caption, %2 = Expense Report No.';
 
     /// <summary>
     /// Validates the expense against the rules. While a card expense waits for its receipt, the receipt number, the category's
@@ -67,6 +68,7 @@ codeunit 6902 "Expense Rule Validation"
         ExpenseRuleViolation: Record "Expense Rule Violation";
         WaitingForReceipt: Boolean;
     begin
+        ExpenseRuleViolation.ReadIsolation(IsolationLevel::ReadUncommitted);
         ExpenseRuleViolation.ClearRuleViolations(Expense."No.");
         WaitingForReceipt := IsCardExpenseWaitingForReceipt(Expense);
         InitialExpenseValidation(Expense, WaitingForReceipt);
@@ -161,7 +163,7 @@ codeunit 6902 "Expense Rule Validation"
         CheckForDuplicateExpense(Expense);
         CheckEmployeePostingGroupOnExpense(Expense);
         if ExpenseAgentSetup."Receipt No. Mandatory" and not WaitingForReceipt then
-            if (Expense."Expense Ext. Doc. No." = '') and IsMerchantReceiptRequirementApplicable(Expense."Expense Detail Required") then
+            if (Expense."Expense Ext. Doc. No." = '') and (Expense."No Receipt Type" = Expense."No Receipt Type"::" ") and IsMerchantReceiptRequirementApplicable(Expense."Expense Detail Required") then
                 ExpenseRuleViolation.AddRuleViolation(Expense."No.", StrSubstNo(ReceiptNoMandatoryOnExpenseErr, Expense."No."));
         if ExpenseAgentSetup."Merchant Name Mandatory" then
             if (Expense."Merchant Name" = '') and IsMerchantReceiptRequirementApplicable(Expense."Expense Detail Required") then
@@ -181,8 +183,9 @@ codeunit 6902 "Expense Rule Validation"
         CheckAttachmentsOnExpenseReportLine(ExpenseReportLine);
         CheckForDuplicateExpenseReportLine(ExpenseReportLine);
         CheckEmployeePostingGroupOnExpenseReport(ExpenseReportLine);
+        CheckAttestationStatementOnExpenseReport(ExpenseReportLine);
         if ExpenseAgentSetup."Receipt No. Mandatory" and not WaitingForReceipt then
-            if (ExpenseReportLine."Expense Ext. Doc. No." = '') and IsMerchantReceiptRequirementApplicable(ExpenseReportLine."Expense Detail Required") then
+            if (ExpenseReportLine."Expense Ext. Doc. No." = '') and (ExpenseReportLine."No Receipt Type" = ExpenseReportLine."No Receipt Type"::" ") and IsMerchantReceiptRequirementApplicable(ExpenseReportLine."Expense Detail Required") then
                 ExpenseReportRuleViolation.AddRuleViolation(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.", StrSubstNo(ReceiptNoMandatoryOnReportLineErr, ExpenseReportLine."Document No.", ExpenseReportLine."Line No."));
         if ExpenseAgentSetup."Merchant Name Mandatory" then
             if (ExpenseReportLine."Merchant Name" = '') and IsMerchantReceiptRequirementApplicable(ExpenseReportLine."Expense Detail Required") then
@@ -246,6 +249,25 @@ codeunit 6902 "Expense Rule Validation"
             ExpenseReportLine."Document No.",
             ExpenseReportLine."Line No.",
             StrSubstNo(EmployeePostingGroupMandatoryOnExpenseReportErr, ExpenseReportHeader.FieldCaption("Employee Posting Group"), ExpenseReportHeader."No."));
+    end;
+
+    local procedure CheckAttestationStatementOnExpenseReport(var ExpenseReportLine: Record "Expense Report Line")
+    var
+        Currency: Record Currency;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+    begin
+        ExpenseReportLine.GetExpenseReportHeader(ExpenseReportHeader, Currency);
+        if not ExpenseReportHeader."Anti-Corruption Attestation" or (ExpenseReportHeader."Anti-Corruption Description" <> '') then
+            exit;
+
+        ExpenseReportRuleViolation.AddRuleViolation(
+            ExpenseReportLine."Document No.",
+            ExpenseReportLine."Line No.",
+            StrSubstNo(
+                AttestationStatementMandatoryOnExpenseReportErr,
+                ExpenseReportHeader.FieldCaption("Anti-Corruption Description"),
+                ExpenseReportHeader."No."));
     end;
 
     local procedure CheckJustificationFromConditions(Expense: Record Expense; ExpenseRuleHeader: Record "Expense Rule Header"): Boolean
