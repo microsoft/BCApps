@@ -38,7 +38,7 @@ codeunit 10523 "GovTalk Setup"
     begin
         if not GovTalkSetup.FindFirst() then begin
             GovTalkSetup.Init();
-            GovTalkSetup.Endpoint := EndpointURL();
+            GovTalkSetup.Endpoint := GetDefaultEndpoint();
             GovTalkSetup.Insert();
             GovTalkSetup.SaveVendorID(GovTalkVendorIdTok);
         end;
@@ -52,7 +52,7 @@ codeunit 10523 "GovTalk Setup"
           GovTalkSetupLbl, '', PAGE::"GovTalk Setup");
     end;
 
-    local procedure EndpointURL(): Text[250]
+    local procedure GetDefaultEndpoint(): Text[250]
     var
         Company: Record Company;
     begin
@@ -100,7 +100,7 @@ codeunit 10523 "GovTalk Setup"
         if not GovTalkSetup.FindSet(true) then
             exit;
 
-        DefaultEndpoint := EndpointURL();
+        DefaultEndpoint := GetDefaultEndpoint();
         repeat
             if not IsEndpointAllowed(GovTalkSetup.Endpoint) then begin
                 Session.LogSecurityAudit(GovTalkServiceNameTxt, SecurityOperationResult::Success, StrSubstNo(SecurityAuditEndpointResetTxt, GovTalkSetup.Endpoint, DefaultEndpoint), AuditCategory::ApplicationManagement);
