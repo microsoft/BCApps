@@ -678,6 +678,11 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
             GenJnlLine."Allow Issue" := Bill."Allow Issue";
         end;
         GenJnlLine."Recipient Bank Account Code" := SalesHeader."Bank Account";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         GenJnlLine."Cumulative Bank Receipts" := SalesHeader."Cumulative Bank Receipts";
         GenJnlLine."Payment Method Code" := SalesHeader."Payment Method Code";
 

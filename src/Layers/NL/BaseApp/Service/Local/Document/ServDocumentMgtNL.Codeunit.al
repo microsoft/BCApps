@@ -32,6 +32,11 @@ codeunit 11412 "Serv. Document Mgt. NL"
     begin
         GenJournalLine."Transaction Mode Code" := ServiceHeader."Transaction Mode Code";
         GenJournalLine."Recipient Bank Account Code" := ServiceHeader."Bank Account Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJournalLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
     end;
 
 }

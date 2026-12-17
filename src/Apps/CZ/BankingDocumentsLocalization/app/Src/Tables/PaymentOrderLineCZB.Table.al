@@ -1060,8 +1060,8 @@ table 31257 "Payment Order Line CZB"
             Description := EmployeeLedgerEntry.Description;
         Type := Type::Employee;
         Validate("No.", EmployeeLedgerEntry."Employee No.");
-        if EmployeeLedgerEntry."Recipient Bank Account" <> '' then
-            if EmployeeBankAccount.Get(EmployeeLedgerEntry."Employee No.", EmployeeLedgerEntry."Recipient Bank Account") then begin
+        if EmployeeLedgerEntry."Recipient Bank Account Code" <> '' then
+            if EmployeeBankAccount.Get(EmployeeLedgerEntry."Employee No.", EmployeeLedgerEntry."Recipient Bank Account Code") then begin
                 "Account No." := EmployeeBankAccount."Bank Account No.";
                 IBAN := EmployeeBankAccount.IBAN;
                 "SWIFT Code" := EmployeeBankAccount."SWIFT Code";

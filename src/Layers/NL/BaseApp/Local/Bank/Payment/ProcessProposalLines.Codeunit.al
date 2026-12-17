@@ -551,6 +551,11 @@ codeunit 11000000 "Process Proposal Lines"
         PaymentHistoryLine.Date := ProposalLine."Transaction Date";
         PaymentHistoryLine.Amount := ProposalLine.Amount;
         PaymentHistoryLine."Bank Account Code" := ProposalLine."Bank Account Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        PaymentHistoryLine.SyncBank();
+#pragma warning restore AL0432
+#endif
         PaymentHistoryLine."Bank Account No." := ProposalLine."Bank Account No.";
 
         PaymentHistoryLine."Description 1" := ProposalLine."Description 1";

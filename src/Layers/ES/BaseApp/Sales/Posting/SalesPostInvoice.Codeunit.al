@@ -648,6 +648,11 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
         GenJnlLine.CopyFromSalesHeaderPayment(SalesHeader);
         GenJnlLine."Applies-to Bill No." := SalesHeader."Applies-to Bill No.";
         GenJnlLine."Recipient Bank Account Code" := SalesHeader."Cust. Bank Acc. Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         GenJnlLine."Sales Invoice Type" := SalesHeader."Invoice Type";
         GenJnlLine."Sales Cr. Memo Type" := SalesHeader."Cr. Memo Type";
         GenJnlLine."Sales Special Scheme Code" := SalesHeader."Special Scheme Code";

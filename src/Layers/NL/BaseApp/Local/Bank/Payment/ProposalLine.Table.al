@@ -145,6 +145,11 @@ table 11000000 "Proposal Line"
 #if not CLEAN30
             ObsoleteState = Pending;
             ObsoleteTag = '30.0';
+
+            trigger OnValidate()
+            begin
+                Validate("Bank Account Code", GetBankAccountCodeFromBank());
+            end;
 #else
             ObsoleteState = Removed;
             ObsoleteTag = '33.0';
@@ -460,8 +465,18 @@ table 11000000 "Proposal Line"
                     DimManagement.AddDimSource(DefaultDimSource, DimManagement.TypeToTableID1(GenJnlLine."Account Type"::"Bank Account".AsInteger()), "Our Bank No.");
                     CreateDim(DefaultDimSource, true);
                 end;
+#if not CLEAN30
+#pragma warning disable AL0432
+                SyncBank();
+#pragma warning restore AL0432
+#endif
                 DetailFilter("Detail line", Rec);
                 "Detail line".ModifyAll("Bank Account Code", "Bank Account Code");
+#if not CLEAN30
+#pragma warning disable AL0432
+                "Detail line".ModifyAll(Bank, Bank);
+#pragma warning restore AL0432
+#endif
             end;
         }
         field(120; "Bank Name"; Text[100])
@@ -654,6 +669,43 @@ table 11000000 "Proposal Line"
         BankAcc: Record "Bank Account";
         DimManagement: Codeunit DimensionManagement;
         PostCodeMgt: Codeunit "Post Code Management";
+
+#if not CLEAN30
+#pragma warning disable AL0432
+    /// <summary>
+    /// Copies the Bank Account Code to the obsolete Bank field. For employees, the employee number is copied instead.
+    /// </summary>
+    [Obsolete('Field Bank is replaced by Bank Account Code. The fields are kept in sync until the field is removed.', '30.0')]
+    procedure SyncBank()
+    begin
+        if ("Account Type" = "Account Type"::Employee) and ("Bank Account Code" <> '') then
+            Bank := "Account No."
+        else
+            Bank := "Bank Account Code";
+    end;
+
+    local procedure GetBankAccountCodeFromBank(): Code[20]
+    var
+        Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
+    begin
+        if "Account Type" <> "Account Type"::Employee then
+            exit(Bank);
+        // The obsolete field refers to the employee rather than to an employee bank account.
+        if Bank = '' then
+            exit('');
+        if not Employee.Get(Bank) then
+            exit('');
+        if Employee."Bank Account No." <> '' then begin
+            EmployeeBankAccount.SetRange("Employee No.", Employee."No.");
+            EmployeeBankAccount.SetRange("Bank Account No.", Employee."Bank Account No.");
+            if EmployeeBankAccount.FindFirst() then
+                exit(EmployeeBankAccount.Code);
+        end;
+        exit(Employee."Preferred Bank Account Code");
+    end;
+#pragma warning restore AL0432
+#endif
 
     procedure GetSourceName() Name: Text
     var

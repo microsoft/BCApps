@@ -87,6 +87,11 @@ codeunit 1222 "SEPA CT-Prepare Source"
                 TempGenJnlLine."Account Type" := TempGenJnlLine."Account Type"::Vendor;
                 TempGenJnlLine."Account No." := CarteraDoc."Account No.";
                 TempGenJnlLine."Recipient Bank Account Code" := CarteraDoc."Cust./Vendor Bank Acc. Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+                TempGenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
                 TempGenJnlLine."Bal. Account Type" := TempGenJnlLine."Bal. Account Type"::"Bank Account";
                 TempGenJnlLine."Bal. Account No." := PaymentOrder."Bank Account No.";
                 TempGenJnlLine."Bill No." := CarteraDoc."Document No.";

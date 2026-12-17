@@ -1521,6 +1521,11 @@ codeunit 442 "Sales-Post Prepayments"
 
             GenJnlLine.CopyFromSalesHeaderPrepmtPost(SalesHeader, (DocumentType = DocumentType::Invoice) or CalcPmtDisc);
             GenJnlLine."Recipient Bank Account Code" := SalesHeader."Bank Account";
+#if not CLEAN30
+#pragma warning disable AL0432
+            GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
             GenJnlLine."Cumulative Bank Receipts" := SalesHeader."Cumulative Bank Receipts";
             GenJnlLine."Payment Method Code" := SalesHeader."Payment Method Code";
             if PaymentMethod.Get(SalesHeader."Payment Method Code") and BillCode.Get(PaymentMethod."Bill Code") then begin

@@ -98,6 +98,11 @@ codeunit 1222 "SEPA CT-Prepare Source"
                 TempGenJnlLine."Currency Code" := PaymentLine."Currency Code";
                 TempGenJnlLine."Posting Date" := PaymentLine."Posting Date";
                 TempGenJnlLine."Recipient Bank Account Code" := PaymentLine."Bank Account Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+                TempGenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
 
                 DescriptionLen := MaxStrLen(TempGenJnlLine.Description);
                 AppliedDocNoList := PaymentLine.GetAppliedDocNoList(DescriptionLen);

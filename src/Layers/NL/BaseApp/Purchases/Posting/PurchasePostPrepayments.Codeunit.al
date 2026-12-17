@@ -1312,6 +1312,11 @@ codeunit 444 "Purchase-Post Prepayments"
         GenJnlLine.CopyFromPurchHeaderPrepmtPost(PurchHeader, (DocumentType = DocumentType::Invoice) or CalcPmtDisc);
         GenJnlLine."Transaction Mode Code" := PurchHeader."Transaction Mode Code";
         GenJnlLine."Recipient Bank Account Code" := PurchHeader."Bank Account Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
 
         GenJnlLine.Amount := -TotalPrepmtInvLineBuffer."Amount Incl. VAT";
         GenJnlLine."Source Currency Amount" := -TotalPrepmtInvLineBuffer."Amount Incl. VAT";

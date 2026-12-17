@@ -139,11 +139,21 @@ tableextension 13615 GeneralJournalLine extends "Gen. Journal Line"
                     BEGIN
                         "Creditor No." := '';
                         "Recipient Bank Account Code" := '';
+#if not CLEAN30
+#pragma warning disable AL0432
+                        SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
                     END;
                 PaymentMethod.PaymentTypeValidation::"FIK 71", PaymentMethod.PaymentTypeValidation::"FIK 73":
                     BEGIN
                         GiroAccNo := '';
                         "Recipient Bank Account Code" := '';
+#if not CLEAN30
+#pragma warning disable AL0432
+                        SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
                     END;
                 PaymentMethod.PaymentTypeValidation::Domestic, PaymentMethod.PaymentTypeValidation::International:
                     BEGIN

@@ -958,6 +958,11 @@ report 393 "Suggest Vendor Payments"
             GenJnlLine."Applies-to Bill No." := VendLedgEntry3."Bill No.";
             if VendLedgEntry3."Recipient Bank Account" <> '' then
                 GenJnlLine."Recipient Bank Account Code" := VendLedgEntry3."Recipient Bank Account";
+#if not CLEAN30
+#pragma warning disable AL0432
+            GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         end;
         GenJnlLine."Applies-to Invoice Id" := TempVendorPaymentBuffer."Ledg. Entry System Id";
         GenJnlLine."Payment Method Code" := TempVendorPaymentBuffer."Payment Method Code";

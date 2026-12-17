@@ -122,10 +122,6 @@ table 5227 "Employee Bank Account"
             ToolTip = 'Specifies the telephone number of the bank where the employee has the bank account.';
             ExtendedDatatype = PhoneNo;
         }
-        field(12; "Telex No."; Text[20])
-        {
-            Caption = 'Telex No.';
-        }
         field(13; "Bank Branch No."; Text[20])
         {
             Caption = 'Bank Branch No.';
@@ -177,10 +173,6 @@ table 5227 "Employee Bank Account"
         {
             Caption = 'Fax No.';
             ToolTip = 'Specifies the fax number associated with the address.';
-        }
-        field(20; "Telex Answer Back"; Text[20])
-        {
-            Caption = 'Telex Answer Back';
         }
         field(21; "Language Code"; Code[10])
         {
@@ -282,7 +274,7 @@ table 5227 "Employee Bank Account"
         Employee: Record Employee;
     begin
         EmployeeLedgerEntry.SetRange("Employee No.", "Employee No.");
-        EmployeeLedgerEntry.SetRange("Recipient Bank Account", Code);
+        EmployeeLedgerEntry.SetRange("Recipient Bank Account Code", Code);
         EmployeeLedgerEntry.SetRange(Open, true);
         OnDeleteOnAfterSetFilters(Rec, EmployeeLedgerEntry);
         if not EmployeeLedgerEntry.IsEmpty() then

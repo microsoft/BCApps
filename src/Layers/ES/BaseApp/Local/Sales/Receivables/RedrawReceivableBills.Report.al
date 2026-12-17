@@ -140,6 +140,11 @@ report 7000096 "Redraw Receivable Bills"
                     else
                         GenJnlLine."Payment Method Code" := NewPmtMethod;
                     GenJnlLine."Recipient Bank Account Code" := PostedDoc."Cust./Vendor Bank Acc. Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+                    GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
                 end else begin
                     ClosedDoc.Get(
                       ClosedDoc.Type::Receivable, CustLedgEntry."Entry No.");
@@ -148,6 +153,11 @@ report 7000096 "Redraw Receivable Bills"
                     else
                         GenJnlLine."Payment Method Code" := NewPmtMethod;
                     GenJnlLine."Recipient Bank Account Code" := ClosedDoc."Cust./Vendor Bank Acc. Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+                    GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
                 end;
                 GenJnlLine."Due Date" := NewDueDate;
                 InsertGenJnlLine(

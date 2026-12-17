@@ -139,6 +139,11 @@ codeunit 7000005 "Invoice-Split Payment"
                 GenJnlLine."Recipient Bank Account Code" := SepaDirectDebitMandate."Customer Bank Account Code"
             else
                 GenJnlLine."Recipient Bank Account Code" := SalesHeader."Cust. Bank Acc. Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+            GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
             GenJnlLine."Salespers./Purch. Code" := SalesHeader."Salesperson Code";
 
             if GLSetup."Unrealized VAT" then begin
@@ -206,6 +211,11 @@ codeunit 7000005 "Invoice-Split Payment"
             GenJnlLine."Recipient Bank Account Code" := SepaDirectDebitMandate."Customer Bank Account Code"
         else
             GenJnlLine."Recipient Bank Account Code" := SalesHeader."Cust. Bank Acc. Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         GenJnlLine."Salespers./Purch. Code" := SalesHeader."Salesperson Code";
 
         CurrDocNo := 1;
@@ -380,6 +390,11 @@ codeunit 7000005 "Invoice-Split Payment"
             GenJnlLine."Payment Terms Code" := PurchHeader."Payment Terms Code";
             GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
             GenJnlLine."Recipient Bank Account Code" := PurchHeader."Vendor Bank Acc. Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+            GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
             GenJnlLine."Salespers./Purch. Code" := PurchHeader."Purchaser Code";
 
             if GLSetup."Unrealized VAT" then begin
@@ -443,6 +458,11 @@ codeunit 7000005 "Invoice-Split Payment"
         GenJnlLine."Payment Terms Code" := PurchHeader."Payment Terms Code";
         GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
         GenJnlLine."Recipient Bank Account Code" := PurchHeader."Vendor Bank Acc. Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         GenJnlLine."Salespers./Purch. Code" := PurchHeader."Purchaser Code";
 
         CurrDocNo := 1;

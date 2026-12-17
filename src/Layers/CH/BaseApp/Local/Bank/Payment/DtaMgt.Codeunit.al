@@ -565,6 +565,11 @@ codeunit 3010541 DtaMgt
         Vendor.Get(GLL."Account No.");
         if GLL."Recipient Bank Account Code" = '' then  // if not filled in yet
             GLL."Recipient Bank Account Code" := Vendor."Preferred Bank Account Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GLL.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
 
         if VendBank.Get(GLL."Account No.", GLL."Recipient Bank Account Code") then
             GLL.Validate("Bal. Account No.", VendBank."Balance Account No.");
@@ -596,6 +601,11 @@ codeunit 3010541 DtaMgt
                 Error(Text079Err, PurchHead."No.", -GLL.Amount, PurchHead."ESR Amount");
 
         GLL."Recipient Bank Account Code" := PurchHead."Bank Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GLL.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         GLL."Reference No." := PurchHead."Reference No.";
         GLL.Checksum := PurchHead.Checksum;
     end;

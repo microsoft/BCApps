@@ -53,7 +53,7 @@ page 5237 "Employee Ledger Entries"
                 {
                     ApplicationArea = BasicHR;
                 }
-                field("Recipient Bank Account"; Rec."Recipient Bank Account")
+                field("Recipient Bank Account Code"; Rec."Recipient Bank Account Code")
                 {
                     ApplicationArea = BasicHR;
                 }

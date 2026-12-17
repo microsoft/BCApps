@@ -421,7 +421,7 @@ table 5222 "Employee Ledger Entry"
                 TestField(Open, true);
             end;
         }
-        field(288; "Recipient Bank Account"; Code[20])
+        field(288; "Recipient Bank Account Code"; Code[20])
         {
             Caption = 'Recipient Bank Account';
             ToolTip = 'Specifies the employee bank account that the payment was transferred to.';
@@ -569,7 +569,7 @@ table 5222 "Employee Ledger Entry"
         "Applies-to Doc. Type" := GenJnlLine."Applies-to Doc. Type";
         "Applies-to Doc. No." := GenJnlLine."Applies-to Doc. No.";
         "Applies-to ID" := GenJnlLine."Applies-to ID";
-        "Recipient Bank Account" := GenJnlLine."Recipient Bank Account Code";
+        "Recipient Bank Account Code" := GenJnlLine."Recipient Bank Account Code";
 
         OnAfterCopyEmployeeLedgerEntryFromGenJnlLine(Rec, GenJnlLine);
     end;

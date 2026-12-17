@@ -365,11 +365,11 @@ codeunit 134248 "ERM Employee Bank Account"
         // [WHEN] Post the payment
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
 
-        // [THEN] The employee ledger entry of the payment has "Recipient Bank Account" = "B"
+        // [THEN] The employee ledger entry of the payment has "Recipient Bank Account Code" = "B"
         EmployeeLedgerEntry.SetRange("Employee No.", Employee."No.");
         EmployeeLedgerEntry.SetRange("Document No.", GenJournalLine."Document No.");
         EmployeeLedgerEntry.FindFirst();
-        EmployeeLedgerEntry.TestField("Recipient Bank Account", EmployeeBankAccount.Code);
+        EmployeeLedgerEntry.TestField("Recipient Bank Account Code", EmployeeBankAccount.Code);
 
         // [THEN] The posted journal line has "Recipient Bank Account Code" = "B"
         PostedGenJournalLine.SetRange("Journal Template Name", GenJournalBatch."Journal Template Name");
@@ -400,12 +400,12 @@ codeunit 134248 "ERM Employee Bank Account"
         EmployeeLedgerEntry.FindFirst();
 
         // [WHEN] The recipient bank account is changed
-        EmployeeLedgerEntry.Validate("Recipient Bank Account", EmployeeBankAccount[2].Code);
+        EmployeeLedgerEntry.Validate("Recipient Bank Account Code", EmployeeBankAccount[2].Code);
         CODEUNIT.Run(CODEUNIT::"Empl. Entry-Edit", EmployeeLedgerEntry);
 
         // [THEN] The updated recipient bank account is persisted
         EmployeeLedgerEntry.Get(EmployeeLedgerEntry."Entry No.");
-        EmployeeLedgerEntry.TestField("Recipient Bank Account", EmployeeBankAccount[2].Code);
+        EmployeeLedgerEntry.TestField("Recipient Bank Account Code", EmployeeBankAccount[2].Code);
     end;
 
     [Test]
@@ -439,12 +439,12 @@ codeunit 134248 "ERM Employee Bank Account"
         EmployeeLedgerEntry.TestField(Open, false);
 
         // [WHEN] The recipient bank account is changed
-        EmployeeLedgerEntry.Validate("Recipient Bank Account", EmployeeBankAccount[2].Code);
+        EmployeeLedgerEntry.Validate("Recipient Bank Account Code", EmployeeBankAccount[2].Code);
         CODEUNIT.Run(CODEUNIT::"Empl. Entry-Edit", EmployeeLedgerEntry);
 
         // [THEN] The original recipient bank account remains unchanged
         EmployeeLedgerEntry.Get(EmployeeLedgerEntry."Entry No.");
-        EmployeeLedgerEntry.TestField("Recipient Bank Account", EmployeeBankAccount[1].Code);
+        EmployeeLedgerEntry.TestField("Recipient Bank Account Code", EmployeeBankAccount[1].Code);
     end;
 
     [Test]

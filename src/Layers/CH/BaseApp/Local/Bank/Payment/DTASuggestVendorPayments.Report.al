@@ -437,6 +437,11 @@ report 3010546 "DTA Suggest Vendor Payments"
             end;
 
             ToGlLine."Recipient Bank Account Code" := VendEntry."Recipient Bank Account";
+#if not CLEAN30
+#pragma warning disable AL0432
+            ToGlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
             // Debit Bank from Vendor Bank or Vendor?
             if VendBank."Debit Bank" <> '' then
                 DtaSetup.Get(VendBank."Debit Bank")

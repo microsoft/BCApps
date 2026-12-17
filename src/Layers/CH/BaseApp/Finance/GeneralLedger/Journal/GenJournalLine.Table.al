@@ -476,8 +476,14 @@ table 81 "Gen. Journal Line"
                     UpdateSource();
                     Clear("Balance Account Id");
                     CreateDimFromDefaultDim(FieldNo("Bal. Account No."));
-                    if not ("Account Type" in ["Account Type"::Customer, "Account Type"::Vendor, "Account Type"::Employee]) then
+                    if not ("Account Type" in ["Account Type"::Customer, "Account Type"::Vendor, "Account Type"::Employee]) then begin
                         "Recipient Bank Account Code" := '';
+#if not CLEAN30
+#pragma warning disable AL0432
+                        "Recipient Bank Account" := '';
+#pragma warning restore AL0432
+#endif
+                    end;
                     if xRec."Bal. Account No." <> '' then begin
                         ClearBalancePostingGroups();
                         "Bal. Tax Area Code" := '';
@@ -2739,6 +2745,11 @@ table 81 "Gen. Journal Line"
             trigger OnValidate()
             begin
                 ProcessRecipientBankAccountCH();
+#if not CLEAN30
+#pragma warning disable AL0432
+                SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
             end;
         }
 #if not CLEANSCHEMA33
@@ -2761,6 +2772,11 @@ table 81 "Gen. Journal Line"
 #if not CLEAN30
             ObsoleteState = Pending;
             ObsoleteTag = '30.0';
+
+            trigger OnValidate()
+            begin
+                SyncRecipientBankAccountCode();
+            end;
 #else
             ObsoleteState = Removed;
             ObsoleteTag = '33.0';
@@ -3223,6 +3239,11 @@ table 81 "Gen. Journal Line"
                 SEPADirectDebitMandate.Get("Direct Debit Mandate ID");
                 SEPADirectDebitMandate.TestField("Customer No.", "Account No.");
                 "Recipient Bank Account Code" := SEPADirectDebitMandate."Customer Bank Account Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+                SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
             end;
         }
         /// <summary>
@@ -5657,6 +5678,11 @@ table 81 "Gen. Journal Line"
             if "Document Type" = "Document Type"::Payment then
                 if "Recipient Bank Account Code" = '' then
                     "Recipient Bank Account Code" := VendLedgEntry."Recipient Bank Account";
+#if not CLEAN30
+#pragma warning disable AL0432
+            SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
             OnLookUpAppliesToDocVendOnAfterUpdateDocumentTypeAndAppliesTo(Rec, VendLedgEntry);
         end;
 
@@ -6875,13 +6901,84 @@ table 81 "Gen. Journal Line"
         SetRange("Journal Batch Name", "Journal Batch Name");
     end;
 
+#if not CLEAN30
+#pragma warning disable AL0432
+    /// <summary>
+    /// Copies the Recipient Bank Account Code to the obsolete Recipient Bank Account field. For employees, the employee number is copied instead.
+    /// </summary>
+    [Obsolete('Field Recipient Bank Account is replaced by Recipient Bank Account Code. The fields are kept in sync until the field is removed.', '30.0')]
+    procedure SyncRecipientBankAccount()
+    var
+        EmployeeNo: Code[20];
+    begin
+        if not GetRecipientEmployeeNo(EmployeeNo) then begin
+            "Recipient Bank Account" := "Recipient Bank Account Code";
+            exit;
+        end;
+        // The obsolete field refers to the employee rather than to an employee bank account.
+        if "Recipient Bank Account Code" = '' then
+            "Recipient Bank Account" := ''
+        else
+            "Recipient Bank Account" := EmployeeNo;
+    end;
+
+    local procedure SyncRecipientBankAccountCode()
+    var
+        Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
+        EmployeeNo: Code[20];
+    begin
+        if not GetRecipientEmployeeNo(EmployeeNo) then begin
+            "Recipient Bank Account Code" := "Recipient Bank Account";
+            exit;
+        end;
+        "Recipient Bank Account Code" := '';
+        if "Recipient Bank Account" = '' then
+            exit;
+        if not Employee.Get("Recipient Bank Account") then
+            exit;
+        if Employee."Bank Account No." <> '' then begin
+            EmployeeBankAccount.SetRange("Employee No.", Employee."No.");
+            EmployeeBankAccount.SetRange("Bank Account No.", Employee."Bank Account No.");
+            if EmployeeBankAccount.FindFirst() then begin
+                "Recipient Bank Account Code" := EmployeeBankAccount.Code;
+                exit;
+            end;
+        end;
+        "Recipient Bank Account Code" := Employee."Preferred Bank Account Code";
+    end;
+
+    local procedure GetRecipientEmployeeNo(var EmployeeNo: Code[20]): Boolean
+    begin
+        EmployeeNo := '';
+        case "Account Type" of
+            "Account Type"::Customer, "Account Type"::Vendor:
+                exit(false);
+            "Account Type"::Employee:
+                EmployeeNo := "Account No.";
+            else
+                if "Bal. Account Type" <> "Bal. Account Type"::Employee then
+                    exit(false);
+                EmployeeNo := "Bal. Account No.";
+        end;
+        exit(true);
+    end;
+#pragma warning restore AL0432
+#endif
+
     local procedure CleanLine()
     begin
         UpdateLineBalance();
         UpdateSource();
         CreateDimFromDefaultDim(0);
-        if not ("Bal. Account Type" in ["Bal. Account Type"::Customer, "Bal. Account Type"::Vendor, "Bal. Account Type"::Employee]) then
+        if not ("Bal. Account Type" in ["Bal. Account Type"::Customer, "Bal. Account Type"::Vendor, "Bal. Account Type"::Employee]) then begin
             "Recipient Bank Account Code" := '';
+#if not CLEAN30
+#pragma warning disable AL0432
+            "Recipient Bank Account" := '';
+#pragma warning restore AL0432
+#endif
+        end;
         if xRec."Account No." <> '' then begin
             ClearPostingGroups();
             "Tax Area Code" := '';

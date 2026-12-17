@@ -156,6 +156,11 @@ page 11000003 "Detail Line Subform"
             Rec.Date := Propline."Transaction Date";
             Rec."Transaction Mode" := Propline."Transaction Mode";
             Rec."Bank Account Code" := Propline."Bank Account Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+            Rec.SyncBank();
+#pragma warning restore AL0432
+#endif
 
             Rec.InitRecord();
         end;
