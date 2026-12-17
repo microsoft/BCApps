@@ -3574,9 +3574,9 @@ codeunit 136305 "Job Journal"
             LibraryInventory.PostPositiveAdjustment(Item, '', '', '', JobPlanningLine.Quantity, WorkDate(), LibraryRandom.RandDec(10, 2));
         end;
 
-        JobTransferLine.FromPlanningLineToJnlLine(
-          JobPlanningLine, WorkDate(), LibraryJob.GetJobJournalTemplate(JobJournalTemplate),
-          LibraryJob.CreateJobJournalBatch(LibraryJob.GetJobJournalTemplate(JobJournalTemplate), JobJournalBatch), JobJournalLine);
+        LibraryJob.GetJobJournalTemplate(JobJournalTemplate);
+        LibraryJob.CreateJobJournalBatch(JobJournalTemplate.Name, JobJournalBatch);
+        JobTransferLine.FromPlanningLineToJnlLine(JobPlanningLine, WorkDate(), JobJournalTemplate.Name, JobJournalBatch.Name, JobJournalLine);
         LibraryJob.PostJobJournal(JobJournalLine);
 
         JobLedgerEntry.SetRange("Job No.", JobTask."Job No.");

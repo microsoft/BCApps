@@ -285,7 +285,8 @@ codeunit 1004 "Job Transfer Line"
             JobJnlLine."Line Type" := JobPlanningLine.ConvertToJobLineType();
         end;
 
-        JobTask.SetLoadFields("Job Task No.");
+        // Existence check only: a missing project task must still raise an error.
+        JobTask.SetLoadFields("Job No.", "Job Task No.");
         JobTask.Get(JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
         JobJnlLine."Posting Group" := GetPostingGroupFromPlanningLine(JobPlanningLine);
         JobJnlLine."Posting Date" := PostingDate;
@@ -397,7 +398,8 @@ codeunit 1004 "Job Transfer Line"
             JobJnlLine."Line Type" := JobPlanningLine.ConvertToJobLineType();
         end;
 
-        JobTask.SetLoadFields("Job Task No.");
+        // Existence check only: a missing project task must still raise an error.
+        JobTask.SetLoadFields("Job No.", "Job Task No.");
         JobTask.Get(JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
         JobJnlLine."Posting Group" := GetPostingGroupFromPlanningLine(JobPlanningLine);
         JobJnlLine."Posting Date" := PostingDate;
@@ -922,8 +924,7 @@ codeunit 1004 "Job Transfer Line"
             exit('');
 
         Item.SetLoadFields("Inventory Posting Group");
-        if not Item.Get(JobPlanningLine."No.") then
-            exit('');
+        Item.Get(JobPlanningLine."No.");
         exit(Item."Inventory Posting Group");
     end;
 
