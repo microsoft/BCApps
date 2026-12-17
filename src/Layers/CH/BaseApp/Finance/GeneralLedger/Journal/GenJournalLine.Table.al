@@ -219,6 +219,11 @@ table 81 "Gen. Journal Line"
                     "ESR Information" := '';
                     "Reference No." := '';
                     "Recipient Bank Account Code" := '';
+#if not CLEAN30
+#pragma warning disable AL0432
+                    "Recipient Bank Account" := '';
+#pragma warning restore AL0432
+#endif
                     Checksum := '';
                     "ESR/ISR Coding Line" := '';
                     "Debit Bank" := '';
