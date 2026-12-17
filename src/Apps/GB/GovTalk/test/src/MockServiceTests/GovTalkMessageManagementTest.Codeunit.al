@@ -596,6 +596,48 @@ codeunit 144030 "GovTalkMessage Management Test"
         Assert.AreEqual(ArchivedJsonSubmissionTxt, ReadArchivedSubmission(MTDVATReportArchive), 'The archived submission must not be changed.');
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure CreateMessageForArchiveRemovesSenderDetails()
+    var
+        VATReportHeader: Record "VAT Report Header";
+        BodyXMLNode: DotNet XmlNode;
+        GovTalkRequestXMLNode: DotNet XmlNode;
+        ArchiveXmlDoc: DotNet XmlDocument;
+        ArchivedXMLNode: DotNet XmlNode;
+        ArchivedBodyXMLNode: DotNet XmlNode;
+        SentBodyXMLNode: DotNet XmlNode;
+        DummyXMLNode: DotNet XmlNode;
+        ArchivedMessageText: Text;
+    begin
+        // [SCENARIO] The archived copy of a GovTalk message has no sender details, and the message sent to the gateway is not changed
+        // [GIVEN] A GovTalk VAT return message with sender details
+        Initialize();
+        CreateVATReportHeaderForVATReturn(VATReportHeader);
+        GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true);
+
+        // [WHEN] The message is prepared for the archive
+        GovTalkMessageManagement.CreateMessageForArchive(GovTalkRequestXMLNode, ArchiveXmlDoc);
+
+        // [THEN] The archive copy does not contain the sender details
+        ArchivedMessageText := ArchiveXmlDoc.OuterXml;
+        XMLDOMManagement.LoadXMLNodeFromText(ArchivedMessageText, ArchivedXMLNode);
+        Assert.IsFalse(
+          XMLDOMManagement.FindNodeWithNamespace(ArchivedXMLNode, '//x:SenderDetails', 'x', GovTalkNameSpaceTxt, DummyXMLNode),
+          'The archived message must not contain the SenderDetails element.');
+        Assert.IsFalse(ArchivedMessageText.Contains(GovTalkSetup.GetPassword()), 'The archived message must not contain the password.');
+
+        // [THEN] The archive copy has the body of the message
+        XMLDOMManagement.FindNodeWithNamespace(ArchivedXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, ArchivedBodyXMLNode);
+        XMLDOMManagement.FindNodeWithNamespace(GovTalkRequestXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, SentBodyXMLNode);
+        Assert.AreEqual(SentBodyXMLNode.OuterXml, ArchivedBodyXMLNode.OuterXml, 'Unexpected archived message body.');
+
+        // [THEN] The message sent to the gateway still contains the sender details
+        Assert.IsTrue(
+          XMLDOMManagement.FindNodeWithNamespace(GovTalkRequestXMLNode, '//x:SenderDetails', 'x', GovTalkNameSpaceTxt, DummyXMLNode),
+          'The submitted message must contain the SenderDetails element.');
+    end;
+
     local procedure Initialize()
     begin
         if BindSubscription(this) then;
