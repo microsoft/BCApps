@@ -762,6 +762,7 @@ codeunit 139098 "Power BI Synchronizer Tests"
         PowerBICustomerReports.DeleteAll();
         PowerBIDeploymentState.DeleteAll();
         PowerBIDeployment.DeleteAll();
+        CleanupSystemBlob();
 
         if not AzureADMgtSetup.Get() then begin
             AzureADMgtSetup.Init();
