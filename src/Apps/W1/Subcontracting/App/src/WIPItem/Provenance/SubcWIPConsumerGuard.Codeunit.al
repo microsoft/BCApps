@@ -257,7 +257,7 @@ codeunit 20582 "Subc. WIP Consumer Guard"
             TransferWIPPosting.AssertReceiptDerivedSources(TransferLine);
     end;
 
-    local procedure AssertWarehouseReceiptTransfer(SelectedLine: Record "Warehouse Receipt Line")
+    local procedure AssertWarehouseReceiptTransfer(var SelectedLine: Record "Warehouse Receipt Line")
     var
         Header: Record "Transfer Header";
         TransferLine: Record "Transfer Line";

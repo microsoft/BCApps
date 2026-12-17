@@ -1039,8 +1039,8 @@ Describe "RunTestsInBcContainer platform-race transcript classification" {
 Describe "RunTestsInBcContainer Disabled routing" {
     BeforeAll {
         function Run-TestsInBcContainer {
-            param($appName, $tenant, $extensionId, $testType, $requiredTestIsolation, $testRunnerCodeunitId, $disabledTests)
-            $null = $appName, $tenant, $extensionId, $testType, $requiredTestIsolation, $testRunnerCodeunitId, $disabledTests
+            param($appName, $tenant, $extensionId, $testType, $requiredTestIsolation, $testRunnerCodeunitId, $disabledTests, $testSuite)
+            $null = $appName, $tenant, $extensionId, $testType, $requiredTestIsolation, $testRunnerCodeunitId, $disabledTests, $testSuite
             throw 'Container test execution must be mocked.'
         }
         $script:runScript = Join-Path $PSScriptRoot '../RunTestsInBcContainer.ps1'
@@ -1057,7 +1057,7 @@ Describe "RunTestsInBcContainer Disabled routing" {
         Mock Run-TestsInBcContainer {
             $script:calls.Add(@{
                 App = $appName; Type = $testType; Isolation = $requiredTestIsolation
-                Runner = $testRunnerCodeunitId; Exclusions = $disabledTests
+                Runner = $testRunnerCodeunitId; Exclusions = $disabledTests; Suite = $testSuite
             })
             $true
         }
@@ -1115,6 +1115,24 @@ Describe "RunTestsInBcContainer Disabled routing" {
         $script:calls[0].Isolation | Should -Be 'Function'
         $script:calls[0].Runner | Should -Be '149960'
         $script:calls[0].Exclusions[0].Method | Should -Be 'Excluded'
+    }
+
+    It "restores the standard runner for the next integration app without replacing explicit runners" {
+        $params = @{ appName = 'Migration'; tenant = 'default'
+            extensionId = '24099a81-b0ad-4b04-9669-3b2f7def7736' }
+        . $script:runScript -parameters $params -TestType 'IntegrationTest' -SkipAutomaticDisabledPass | Should -BeTrue
+        . $script:runScript -parameters @{
+            appName = 'Other'; tenant = 'default'; extensionId = 'other-id'
+        } -TestType 'IntegrationTest' -SkipAutomaticDisabledPass | Should -BeTrue
+        . $script:runScript -parameters @{
+            appName = 'Custom'; tenant = 'default'; extensionId = 'custom-id'; testRunnerCodeunitId = '50001'
+        } -TestType 'IntegrationTest' -SkipAutomaticDisabledPass | Should -BeTrue
+
+        $script:calls[0].Suite | Should -BeNullOrEmpty
+        $script:calls[0].Runner | Should -Be '149960'
+        $script:calls[1].Runner | Should -Be '130450'
+        $script:calls[2].Runner | Should -Be '50001'
+        $params.testRunnerCodeunitId | Should -BeNullOrEmpty
     }
 
     It "does not rerun function-isolated migration tests in the explicit Disabled phase" {

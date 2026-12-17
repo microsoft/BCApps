@@ -256,6 +256,7 @@ codeunit 5407 "Prod. Order Status Management"
     local procedure TransferReopenProdOrder(FromProdOrder: Record "Production Order")
     var
         ProductionOrder: Record "Production Order";
+        InsertWithSystemId: Boolean;
     begin
         ProductionOrder.Init();
         ProductionOrder := FromProdOrder;
@@ -263,8 +264,8 @@ codeunit 5407 "Prod. Order Status Management"
         ProductionOrder."Reopened" := true;
         OnBeforeReopenProdOrderInsert(FromProdOrder, ProductionOrder);
         // Validate the prepared relationship after mutable preparation subscribers have run.
-        OnTransferReopenProdOrderOnBeforeInsert(FromProdOrder, ProductionOrder);
-        ProductionOrder.Insert();
+        OnTransferReopenProdOrderOnBeforeInsert(FromProdOrder, ProductionOrder, InsertWithSystemId);
+        ProductionOrder.Insert(false, InsertWithSystemId);
 
         ToProdOrder := ProductionOrder;
 
@@ -538,6 +539,7 @@ codeunit 5407 "Prod. Order Status Management"
     procedure TransProdOrder(var FromProdOrder: Record "Production Order")
     var
         ToProdOrderLine: Record "Prod. Order Line";
+        InsertWithSystemId: Boolean;
     begin
         OnBeforeTransProdOrder(FromProdOrder, NewStatus);
 
@@ -570,8 +572,8 @@ codeunit 5407 "Prod. Order Status Management"
 
         OnTransProdOrderOnBeforeToProdOrderInsert(ToProdOrder, FromProdOrder, NewPostingDate);
         // Validate the prepared relationship after mutable preparation subscribers have run.
-        OnTransProdOrderOnBeforeInsert(FromProdOrder, ToProdOrder);
-        ToProdOrder.Insert(true);
+        OnTransProdOrderOnBeforeInsert(FromProdOrder, ToProdOrder, InsertWithSystemId);
+        ToProdOrder.Insert(true, InsertWithSystemId);
         ToProdOrder."Starting Time" := FromProdOrder."Starting Time";
         ToProdOrder."Starting Date" := FromProdOrder."Starting Date";
         ToProdOrder."Ending Time" := FromProdOrder."Ending Time";
@@ -2109,12 +2111,12 @@ codeunit 5407 "Prod. Order Status Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnTransProdOrderOnBeforeInsert(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
+    local procedure OnTransProdOrderOnBeforeInsert(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order"; var InsertWithSystemId: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnTransferReopenProdOrderOnBeforeInsert(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
+    local procedure OnTransferReopenProdOrderOnBeforeInsert(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order"; var InsertWithSystemId: Boolean)
     begin
     end;
 

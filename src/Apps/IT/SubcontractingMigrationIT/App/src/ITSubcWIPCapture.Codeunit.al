@@ -706,7 +706,8 @@ codeunit 149952 "IT Subc. WIP Capture"
                     SetTuple(TempWitness, TempOriginalTransfers."Prod. Order No.", TempOriginalTransfers."Prod. Order Line No.",
                         TempOriginalTransfers."Routing Reference No.", TempOriginalTransfers."Routing No.", TempOriginalTransfers."Operation No.",
                         TempOriginalTransfers."Item No.", TempOriginalTransfers."Variant Code", TempOriginalTransfers."Work Center No.");
-                    TempWitness."Root ID" := ResolveRoot(TempWitness, TempOriginalTransfers.SystemCreatedAt);
+                    if not IsPurchaseOnlyStock(TempOriginalTransfers, TempWitness, TempCertificate) then
+                        TempWitness."Root ID" := ResolveRoot(TempWitness, TempOriginalTransfers.SystemCreatedAt);
                     // Physical ORIGINAL identity and original legacy lineage are different facts.
                     // Freeze the lineage now; later reference planning must not replace its root.
                     TempCertificate."Root ID" := TempWitness."Root ID";
@@ -733,7 +734,8 @@ codeunit 149952 "IT Subc. WIP Capture"
                     SetTuple(TempWitness, TempOriginalShipments."Prod. Order No.", TempOriginalShipments."Prod. Order Line No.",
                         TempOriginalShipments."Routing Reference No.", TempOriginalShipments."Routing No.", TempOriginalShipments."Operation No.",
                         TempOriginalShipments."Item No.", TempOriginalShipments."Variant Code", TempOriginalShipments."Work Center No.");
-                    TempWitness."Root ID" := ResolveRoot(TempWitness, TempOriginalShipments.SystemCreatedAt);
+                    if not IsPurchaseOnlyStock(TempOriginalShipments, TempWitness, TempCertificate) then
+                        TempWitness."Root ID" := ResolveRoot(TempWitness, TempOriginalShipments.SystemCreatedAt);
                     TempCertificate."Root ID" := TempWitness."Root ID";
                     AssertRetainedTransferRoot(TempCertificate, TempWitness, TempOriginalShipments.SystemCreatedAt);
                     FinishCertificate(TempCertificate, TempOriginalShipments.SystemCreatedAt);
@@ -763,6 +765,32 @@ codeunit 149952 "IT Subc. WIP Capture"
                         TempOriginalTransferReceipts.Quantity <> 0, 'TRANSFER-RCPT-NO-OP');
                 end;
             until TempOriginalTransferReceipts.Next() = 0;
+    end;
+
+    // A purchase reference alone is not a production operation. Keep the record certificate,
+    // but do not invent a detached root for ordinary stock. Partial production evidence still fails closed.
+    local procedure IsPurchaseOnlyStock(Line: Record "Transfer Line"; Witness: Record "Subc. WIP Record Provenance"; Certificate: Record "Subc. WIP Record Provenance"): Boolean
+    begin
+        exit((Line."Subcontr. Purch. Order No." <> '') and (Line."Subcontr. Purch. Order Line" > 0) and
+            (Line."Prod. Order Comp. Line No." = 0) and (Line."Subc. Prod. Ord. Comp Line No." = 0) and
+            (Line."Prev. Operation No." = '') and not Line."WIP Item" and not Line."Return Order" and
+            not Line."Transfer WIP Item" and not Line."Subc. Return Order" and
+            not HasProductionTuple(Witness) and not HasProductionTuple(Certificate));
+    end;
+
+    local procedure IsPurchaseOnlyStock(Line: Record "Transfer Shipment Line"; Witness: Record "Subc. WIP Record Provenance"; Certificate: Record "Subc. WIP Record Provenance"): Boolean
+    begin
+        exit((Line."Subcontr. Purch. Order No." <> '') and (Line."Subcontr. Purch. Order Line" > 0) and
+            (Line."Prod. Order Comp. Line No." = 0) and (Line."Subc. Prod. Ord. Comp Line No." = 0) and
+            not Line."WIP Item" and not Line."Return Order" and not Line."Transfer WIP Item" and not Line."Subc. Return Order" and
+            not HasProductionTuple(Witness) and not HasProductionTuple(Certificate));
+    end;
+
+    local procedure HasProductionTuple(Identity: Record "Subc. WIP Record Provenance"): Boolean
+    begin
+        exit((Identity."Prod. Order No." <> '') or (Identity."Prod. Order Line No." <> 0) or
+            (Identity."Routing No." <> '') or (Identity."Routing Reference No." <> 0) or
+            (Identity."Operation No." <> '') or (Identity."Work Center No." <> ''));
     end;
 
     local procedure IsLegacyTransferLine(Line: Record "Transfer Line"): Boolean
@@ -982,19 +1010,12 @@ codeunit 149952 "IT Subc. WIP Capture"
         TempInventory.SetRange("Order Line No.", Receipt."Prod. Order Line No.");
         TempInventory.SetRange("Entry Type", TempInventory."Entry Type"::Output);
         TempInventory.SetRange("Item Register No.", Output."Item Register No.");
-        TempInventory.SetRange("Item No.", Receipt."No.");
-        TempInventory.SetRange("Variant Code", Receipt."Variant Code");
-        TempInventory.SetRange("Source Type", TempInventory."Source Type"::Vendor);
-        TempInventory.SetRange("Source No.", Receipt."Buy-from Vendor No.");
-        TempInventory.SetRange("Document No.", Receipt."Document No.");
-        TempInventory.SetRange("Posting Date", Receipt."Posting Date");
-        if Receipt."Item Rcpt. Entry No." <> 0 then
-            TempInventory.SetRange("Entry No.", Receipt."Item Rcpt. Entry No.");
-        if Receipt.Quantity > 0 then
-            TempInventory.SetFilter(Quantity, '>0')
-        else
-            TempInventory.SetFilter(Quantity, '<0');
-        exit(not TempInventory.IsEmpty());
+        if TempInventory.FindSet() then
+            repeat
+                if InventoryMatchesReceipt(TempInventory, Receipt) then
+                    exit(true);
+            until TempInventory.Next() = 0;
+        exit(false);
     end;
 
     local procedure SourceMatchesReceipt(Source: Record "Purchase Line"; Header: Record "Purchase Header"; Receipt: Record "Purch. Rcpt. Line"): Boolean
@@ -1120,11 +1141,29 @@ codeunit 149952 "IT Subc. WIP Capture"
         exit(false);
     end;
 
+    local procedure GetReceiptCapacity(Receipt: Record "Purch. Rcpt. Line"; var TempCapacity: Record "Capacity Ledger Entry" temporary): Boolean
+    begin
+        // Item Jnl.-Post Line returns the capacity entry number for subcontracting.
+        // Entry numbers overlap across ledgers, so require the complete receipt tuple.
+        if Receipt."Item Rcpt. Entry No." = 0 then
+            exit(false);
+        TempCapacity.Copy(TempOriginalCapacity, true);
+        TempCapacity.Reset();
+        FilterOutputTuple(TempCapacity, Receipt);
+        TempCapacity.SetRange("Entry No.", Receipt."Item Rcpt. Entry No.");
+        exit(TempCapacity.FindFirst());
+    end;
+
     local procedure FilterOutput(var TempOutput: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line")
     var
         TempInventory: Record "Item Ledger Entry" temporary;
+        TempReceiptCapacity: Record "Capacity Ledger Entry" temporary;
     begin
         FilterOutputTuple(TempOutput, Receipt);
+        if GetReceiptCapacity(Receipt, TempReceiptCapacity) then begin
+            TempOutput.SetRange("Item Register No.", TempReceiptCapacity."Item Register No.");
+            exit;
+        end;
         if Receipt."Item Rcpt. Entry No." <> 0 then begin
             TempInventory.Copy(TempOriginalInventory, true);
             if TempInventory.Get(Receipt."Item Rcpt. Entry No.") then
@@ -1234,14 +1273,26 @@ codeunit 149952 "IT Subc. WIP Capture"
     end;
 
     local procedure InventoryMatchesReceipt(Inventory: Record "Item Ledger Entry"; Receipt: Record "Purch. Rcpt. Line"): Boolean
+    var
+        TempReceiptCapacity: Record "Capacity Ledger Entry" temporary;
     begin
+        if GetReceiptCapacity(Receipt, TempReceiptCapacity) then begin
+            if (Inventory."Document No." <> Receipt."Prod. Order No.") or
+               (Inventory."Item Register No." <> TempReceiptCapacity."Item Register No.")
+            then
+                exit(false);
+        end else
+            if (Inventory."Document No." <> Receipt."Document No.") or
+               ((Receipt."Item Rcpt. Entry No." <> 0) and (Inventory."Entry No." <> Receipt."Item Rcpt. Entry No."))
+            then
+                exit(false);
         exit((Inventory."Item Register No." <> 0) and
             (Inventory."Order Type" = Inventory."Order Type"::Production) and
             (Inventory."Order No." = Receipt."Prod. Order No.") and (Inventory."Order Line No." = Receipt."Prod. Order Line No.") and
             (Inventory."Entry Type" = Inventory."Entry Type"::Output) and
             (Inventory."Item No." = Receipt."No.") and (Inventory."Variant Code" = Receipt."Variant Code") and
             (Inventory."Source Type" = Inventory."Source Type"::Vendor) and (Inventory."Source No." = Receipt."Buy-from Vendor No.") and
-            (Inventory."Document No." = Receipt."Document No.") and (Inventory."Posting Date" = Receipt."Posting Date") and
+            (Inventory."Posting Date" = Receipt."Posting Date") and
             (((Inventory.Quantity > 0) and (Receipt.Quantity > 0)) or ((Inventory.Quantity < 0) and (Receipt.Quantity < 0))));
     end;
 
@@ -1304,6 +1355,7 @@ codeunit 149952 "IT Subc. WIP Capture"
     local procedure RetainedReceiptContradicts(Retained: Record "Subc. WIP Record Provenance"): Boolean
     var
         TempReceipt: Record "Purch. Rcpt. Line" temporary;
+        TempReceiptCapacity: Record "Capacity Ledger Entry" temporary;
         TempCapacity: Record "Capacity Ledger Entry" temporary;
         TempWitness: Record "Capacity Ledger Entry" temporary;
         TempInventory: Record "Item Ledger Entry" temporary;
@@ -1313,6 +1365,7 @@ codeunit 149952 "IT Subc. WIP Capture"
         TempParent: Record "Subc. WIP Record Provenance" temporary;
         TempExpectedParent: Record "Subc. WIP Record Provenance" temporary;
         LegacyWIP: Boolean;
+        ReferencesCapacity: Boolean;
     begin
         if (Retained."Table ID" <> Database::"Purch. Rcpt. Line") or
            not (Retained."Evidence State" in [Retained."Evidence State"::Native, Retained."Evidence State"::LegacyNonWIP,
@@ -1355,21 +1408,25 @@ codeunit 149952 "IT Subc. WIP Capture"
             if (TempHeader.SystemCreatedAt <> 0DT) and (TempHeader.SystemCreatedAt <= TempReceipt.SystemCreatedAt) then
                 if TempHeader."Buy-from Vendor No." <> TempReceipt."Buy-from Vendor No." then
                     exit(true);
+        ReferencesCapacity := GetReceiptCapacity(TempReceipt, TempReceiptCapacity);
         if Retained."Witness Table ID" = Database::"Capacity Ledger Entry" then
             if TempWitness.GetBySystemId(Retained."Witness SystemId") then begin
                 FilterOutputTuple(TempCapacity, TempReceipt);
                 TempCapacity.SetRange(SystemId, TempWitness.SystemId);
                 if TempCapacity.IsEmpty() or HasOutputConflict(TempCapacity, TempReceipt, LegacyWIP) then
                     exit(true);
-                if TempInventory.Get(TempReceipt."Item Rcpt. Entry No.") then
-                    if not InventoryMatchesReceipt(TempInventory, TempReceipt) or
-                       (TempWitness."Last Output Line" and (TempWitness."Item Register No." <> TempInventory."Item Register No."))
-                    then
+                if ReferencesCapacity then begin
+                    if not HasInventoryOutput(TempWitness, TempReceipt) then
                         exit(true);
+                end else
+                    if TempInventory.Get(TempReceipt."Item Rcpt. Entry No.") then
+                        if TempWitness."Last Output Line" and (TempWitness."Item Register No." <> TempInventory."Item Register No.") then
+                            exit(true);
             end;
-        if TempInventory.Get(TempReceipt."Item Rcpt. Entry No.") then
-            if not InventoryMatchesReceipt(TempInventory, TempReceipt) then
-                exit(true);
+        if not ReferencesCapacity then
+            if TempInventory.Get(TempReceipt."Item Rcpt. Entry No.") then
+                if not InventoryMatchesReceipt(TempInventory, TempReceipt) then
+                    exit(true);
         TempCapacity.Reset();
         FilterOutput(TempCapacity, TempReceipt);
         if HasOutputConflict(TempCapacity, TempReceipt, LegacyWIP) then
@@ -1705,7 +1762,8 @@ codeunit 149952 "IT Subc. WIP Capture"
         TempCapacity.SetRange("Order No.", Inventory."Order No.");
         TempCapacity.SetRange("Order Line No.", Inventory."Order Line No.");
         TempCapacity.SetRange("Item Register No.", Inventory."Item Register No.");
-        TempCapacity.SetRange("Document No.", Inventory."Document No.");
+        if Inventory."Document No." <> Inventory."Order No." then
+            TempCapacity.SetRange("Document No.", Inventory."Document No.");
         TempCapacity.SetRange("Posting Date", Inventory."Posting Date");
         TempCapacity.SetRange("Item No.", Inventory."Item No.");
         TempCapacity.SetRange("Variant Code", Inventory."Variant Code");
@@ -1716,7 +1774,7 @@ codeunit 149952 "IT Subc. WIP Capture"
             TempCapacity.SetFilter("Output Quantity", '<0');
         if TempCapacity.FindSet() then
             repeat
-                if (TempCapacity."WIP Item Qty." <> 0) or
+                if ((TempCapacity."WIP Item Qty." <> 0) and (TempCapacity."Document No." = Inventory."Document No.")) or
                    InventoryHasReceiptProof(Inventory, TempCapacity)
                 then
                     exit(true);
@@ -1733,12 +1791,10 @@ codeunit 149952 "IT Subc. WIP Capture"
         TempReceipt.Copy(TempOriginalReceipts, true);
         TempOutput.Copy(TempOriginalCapacity, true);
         TempCertificate.Copy(TempExpectedRecords, true);
-        TempReceipt.SetRange("Document No.", Inventory."Document No.");
+        TempReceipt.SetRange("Document No.", Capacity."Document No.");
         if TempReceipt.FindSet() then
             repeat
-                if InventoryMatchesReceipt(Inventory, TempReceipt) and
-                   ((TempReceipt."Item Rcpt. Entry No." = 0) or (TempReceipt."Item Rcpt. Entry No." = Inventory."Entry No."))
-                then begin
+                if InventoryMatchesReceipt(Inventory, TempReceipt) then begin
                     TempOutput.Reset();
                     FilterOutput(TempOutput, TempReceipt);
                     TempOutput.SetRange("Entry No.", Capacity."Entry No.");

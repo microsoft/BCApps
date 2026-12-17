@@ -5,6 +5,7 @@
 namespace Microsoft.Manufacturing.Subcontracting;
 
 using Microsoft.Inventory.Journal;
+using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
@@ -603,11 +604,15 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     var
         TransferLine: Record "Transfer Line";
         Setup: Record "Subc. WIP Provenance Setup";
+        SourceNo: Code[20];
         SourceLineNo: Integer;
     begin
         if not GetOperationalSetup(Setup) then
             exit;
+        SourceNo := JournalLine."Order No.";
         SourceLineNo := JournalLine."Order Line No.";
+        if JournalLine.Correction and (JournalLine."Document Type" = JournalLine."Document Type"::"Transfer Shipment") then
+            ResolveShipmentCorrection(JournalLine, SourceNo, SourceLineNo);
         // The direct-transfer producer uses its copied document line number, not Order Line No.
         if JournalLine."Document Type" = JournalLine."Document Type"::"Direct Transfer" then begin
             SourceLineNo := JournalLine."Document Line No.";
@@ -616,7 +621,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         end;
         if SourceLineNo <= 0 then
             Error(ConsumerContextErr);
-        if not TransferLine.Get(JournalLine."Order No.", SourceLineNo) then
+        if not TransferLine.Get(SourceNo, SourceLineNo) then
             Error(ConsumerContextErr);
         if (TransferLine."Item No." <> JournalLine."Item No.") or
            (TransferLine."Variant Code" <> JournalLine."Variant Code")
@@ -632,6 +637,31 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
                (JournalLine."Subc. Operation No." <> TransferLine."Subc. Operation No.")
             then
                 Error(ConsumerContextErr);
+    end;
+
+    local procedure ResolveShipmentCorrection(JournalLine: Record "Item Journal Line"; var SourceNo: Code[20]; var SourceLineNo: Integer)
+    var
+        OriginalEntry: Record "Item Ledger Entry";
+        Shipment: Record "Transfer Shipment Line";
+    begin
+        // Undo uses the new correction line number. Only the applied entry identifies the original shipment line.
+        if not OriginalEntry.Get(JournalLine."Applies-to Entry") then
+            Error(ConsumerContextErr);
+        if (OriginalEntry."Document Type" <> OriginalEntry."Document Type"::"Transfer Shipment") or
+           (OriginalEntry."Document No." <> JournalLine."Document No.") or
+           (OriginalEntry."Item No." <> JournalLine."Item No.") or (OriginalEntry."Variant Code" <> JournalLine."Variant Code")
+        then
+            Error(ConsumerContextErr);
+        if not Shipment.Get(OriginalEntry."Document No.", OriginalEntry."Document Line No.") then
+            Error(ConsumerContextErr);
+        if (Shipment."Item No." <> JournalLine."Item No.") or (Shipment."Variant Code" <> JournalLine."Variant Code") or
+           (Shipment."Transfer Order No." = '') or ((SourceNo <> '') and (SourceNo <> Shipment."Transfer Order No.")) or
+           ((SourceLineNo <> 0) and (SourceLineNo <> Shipment."Trans. Order Line No."))
+        then
+            Error(ConsumerContextErr);
+        AssertShipmentCanReverse(Shipment);
+        SourceNo := Shipment."Transfer Order No.";
+        SourceLineNo := Shipment."Trans. Order Line No.";
     end;
 
     internal procedure AssertWarehouseSource(SourceType: Integer; SourceSubtype: Integer; SourceNo: Code[20]; SourceLineNo: Integer)
@@ -722,6 +752,13 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     begin
         if not GetOperationalSetup(Setup) then
             exit;
+        // Inventory Adjustment values existing output without executing a routing operation.
+        if (JournalLine."Entry Type" = JournalLine."Entry Type"::Output) and (OperationNo = '') and
+           not JournalLine.Correction and (JournalLine.Quantity = 0) and (JournalLine."Quantity (Base)" = 0) and
+           (JournalLine."Output Quantity" = 0) and (JournalLine."Output Quantity (Base)" = 0)
+        then
+            if JournalLine.OutputValuePosting() then
+                exit;
         ProductionLine.SetRange("Prod. Order No.", ProductionNo);
         ProductionLine.SetRange("Line No.", LineNo);
         // An order number without its incarnation is not permission to choose an arbitrary root.
@@ -975,7 +1012,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         exit(AffectedLine."Routing Reference No." = ProductionLine."Routing Reference No.");
     end;
 
-    internal procedure AssertProductionLineIdentity(Current: Record "Prod. Order Line"; Original: Record "Prod. Order Line")
+    internal procedure AssertProductionLineIdentity(var Current: Record "Prod. Order Line"; Original: Record "Prod. Order Line")
     var
         Header: Record "Production Order";
         State: Record "Subc. WIP Operation State";
@@ -1012,7 +1049,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
             until State.Next() = 0;
     end;
 
-    internal procedure AssertProductionRoutingIdentity(Current: Record "Prod. Order Routing Line"; Original: Record "Prod. Order Routing Line")
+    internal procedure AssertProductionRoutingIdentity(var Current: Record "Prod. Order Routing Line"; Original: Record "Prod. Order Routing Line")
     var
         Header: Record "Production Order";
         State: Record "Subc. WIP Operation State";
@@ -1589,7 +1626,9 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         Certificate: Record "Subc. WIP Record Provenance";
         Current: Record "Purchase Line";
     begin
-        if not IsAssessmentComplete() or (Receipt."Quantity (Base)" = 0) or (PurchaseLine."Prod. Order No." = '') then
+        if not IsAssessmentComplete() or ((Receipt.Quantity = 0) and (Receipt."Quantity (Base)" = 0)) or
+           (Receipt."Prod. Order No." = '')
+        then
             exit;
         DescribeRecord(Database::"Purch. Rcpt. Line", Receipt.SystemId, Identity);
         if not IsConsumerCandidate(Identity, false) then

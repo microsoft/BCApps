@@ -218,18 +218,18 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnTransProdOrderOnBeforeInsert, '', false, false)]
-    local procedure CheckTransferredStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
+    local procedure CheckTransferredStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order"; var InsertWithSystemId: Boolean)
     begin
-        CheckStatusDestination(FromProductionOrder, ToProductionOrder);
+        CheckStatusDestination(FromProductionOrder, ToProductionOrder, InsertWithSystemId);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnTransferReopenProdOrderOnBeforeInsert, '', false, false)]
-    local procedure CheckReopenedStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
+    local procedure CheckReopenedStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order"; var InsertWithSystemId: Boolean)
     begin
-        CheckStatusDestination(FromProductionOrder, ToProductionOrder);
+        CheckStatusDestination(FromProductionOrder, ToProductionOrder, InsertWithSystemId);
     end;
 
-    local procedure CheckStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order")
+    local procedure CheckStatusDestination(FromProductionOrder: Record "Production Order"; ToProductionOrder: Record "Production Order"; var InsertWithSystemId: Boolean)
     var
         CurrentSource: Record "Production Order";
         TempExpected: Record "Subc. WIP Status Transfer";
@@ -263,6 +263,8 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
         TempStatusTransfers.Get(TempExpected."Destination ID");
         TempStatusTransfers.Consumed := false;
         TempStatusTransfers.Modify();
+        // Preserve the validated destination ID through OnBeforeInsertEvent.
+        InsertWithSystemId := true;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnBeforeProcessProdOrderForReopen, '', false, false)]

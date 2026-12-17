@@ -1251,7 +1251,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] The changed root cannot cross a successful completion boundary.
-        VerifyCaptureFailure('conflict');
+        VerifyCaptureFailure('provenance root');
         UnbindSubscription(HistoryTests);
     end;
 
@@ -3454,6 +3454,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(1);
 
         // [WHEN] The actual price callback changes the vendor.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3472,6 +3473,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(2);
 
         // [WHEN] The actual price callback changes the item.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3490,6 +3492,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(3);
 
         // [WHEN] The actual price callback changes the work center.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3508,6 +3511,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(4);
 
         // [WHEN] The actual price callback clears its variant.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3526,6 +3530,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(5);
 
         // [WHEN] The actual price callback clears its task.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3544,6 +3549,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(6);
 
         // [WHEN] The actual price callback changes its start.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3562,6 +3568,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(7);
 
         // [WHEN] The actual price callback clears its UOM.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3580,6 +3587,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(8);
 
         // [WHEN] The actual price callback changes its minimum quantity.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3598,6 +3606,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(9);
 
         // [WHEN] The actual price callback clears its currency.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3616,6 +3625,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(10);
 
         // [WHEN] The actual price callback changes its end.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3634,6 +3644,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(11);
 
         // [WHEN] The actual price callback changes its cost.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3652,6 +3663,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(12);
 
         // [WHEN] The actual price callback changes its minimum amount.
+        Commit();
         AssertPriceMappingError('protected standard fields', 'Dialog');
 
         // [THEN] Conversion explicitly rejects and both destination rows roll back unchanged.
@@ -3670,6 +3682,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(13);
 
         // [WHEN] The callback writes N and errors.
+        Commit();
         AssertPriceMappingError('PRICE-PARTNER-ERROR', 'Dialog');
 
         // [THEN] No custom, native or mapped value leaks out of the failed attempt.
@@ -3688,6 +3701,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(14);
 
         // [WHEN] The callback writes N and attempts Commit.
+        Commit();
         AssertPriceMappingError('prohibited', 'DB:');
 
         // [THEN] The platform rejects the commit and the failed attempt is atomic.
@@ -3737,6 +3751,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(15);
 
         // [WHEN] An actual after-modify event changes its persisted cost.
+        Commit();
         AssertPriceMappingError('Direct Unit Cost', 'Dialog');
 
         // [THEN] Integrated verification rejects rather than learning the changed cost.
@@ -3755,6 +3770,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreatePriceRejectionCase(16);
 
         // [WHEN] P's callback also changes N's custom field.
+        Commit();
         AssertPriceMappingError('IT Test Partner Value', 'Dialog');
 
         // [THEN] Full-row native-only verification rejects and rolls back both rows.
@@ -4432,7 +4448,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror InvokePublicDisable();
 
         // [THEN] Root conflict rolls back the flag, mappings and original header.
-        Assert.ExpectedError('conflict');
+        Assert.ExpectedError('provenance root');
         Assert.ExpectedErrorCode('Dialog');
         UnbindSubscription(Subscribers);
         VerifyPublicProvenanceRejected(Source);
@@ -5241,7 +5257,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ProductionLine.Get(ProductionLine.Status::Released, Source."Prod. Order No.", Source."Prod. Order Line No.");
         Assert.AreEqual(3, ProductionLine."Finished Quantity", 'Receipt posting must finish real production quantity.');
         Output.SetRange("Item No.", Receipt."No.");
-        Output.SetRange("Document No.", Receipt."Document No.");
+        // Subcontracting posts inventory against the production order and capacity against the receipt.
+        Output.SetRange("Document No.", ProductionLine."Prod. Order No.");
         Output.SetRange("Order Type", Output."Order Type"::Production);
         Output.SetRange("Order No.", Receipt."Prod. Order No.");
         Output.SetRange("Order Line No.", Receipt."Prod. Order Line No.");
@@ -5266,6 +5283,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.RecordIsNotEmpty(Value);
         Application.SetRange("Inbound Item Entry No.", Output."Entry No.");
         Assert.RecordIsNotEmpty(Application);
+        Assert.AreEqual(Capacity."Entry No.", Receipt."Item Rcpt. Entry No.", 'Subcontracting receipts reference capacity, not the inventory entry.');
     end;
 
     local procedure VerifyActualReceiptProof(Source: Record "Purchase Line"; Receipt: Record "Purch. Rcpt. Line"; State: Enum "Subc. WIP Evidence State"; var Proof: Record "Subc. WIP Record Provenance")
@@ -5274,7 +5292,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Operation: Record "Subc. WIP Operation State";
     begin
         Proof.Get(Database::"Purch. Rcpt. Line", Receipt.SystemId);
-        Assert.AreEqual(State, Proof."Evidence State", 'The real producer/capture must establish the expected origin.');
+        Assert.AreEqual(State, Proof."Evidence State", 'Unexpected receipt origin: ' + Proof."Evidence Code");
         Assert.AreEqual(Database::"Purchase Line", Proof."Parent Table ID", 'Receipt proof must retain its live order source.');
         Assert.AreEqual(Source.SystemId, Proof."Parent SystemId", 'Receipt proof must retain the exact purchase incarnation.');
         Production.Get(Production.Status::Released, Receipt."Prod. Order No.");
@@ -6739,6 +6757,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ProdOrderRoutingLine."Operation No." := '10';
         ProdOrderRoutingLine.Type := ProdOrderRoutingLine.Type::"Work Center";
         ProdOrderRoutingLine."No." := WorkCenter."No.";
+        ProdOrderRoutingLine."Work Center No." := WorkCenter."No.";
         ProdOrderRoutingLine."Next Operation No." := NextOperationNo;
         ProdOrderRoutingLine."WIP Item" := true;
         ProdOrderRoutingLine.Insert(false);

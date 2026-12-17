@@ -2,6 +2,7 @@
 namespace Microsoft.Manufacturing.Subcontracting.Migration.Test;
 
 using Microsoft.Foundation.Enums;
+using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
@@ -478,7 +479,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [WHEN] Status transfer supplies its actual source and destination buffers.
         Manager.TransferRoot(ProductionOrder, Destination);
-        Destination.Insert(false);
+        Destination.Insert(false, true);
         ProductionOrder.Delete(false);
         Replacement.Status := Replacement.Status::Released;
         Replacement."No." := ProductionOrder."No.";
@@ -599,6 +600,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     procedure OrdinaryHistoryAndUnusedCapabilityRemainCompatible()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
+        ProductionLine: Record "Prod. Order Line";
+        RoutingLine: Record "Prod. Order Routing Line";
         RootID: Guid;
     begin
         // [FEATURE] [AI test 1.0]
@@ -606,12 +609,15 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] One exact operation has proven ordinary execution and another has unused capability.
-        RootID := CreateGuid();
+        CreateTransferContext(ProductionLine, RoutingLine);
+        RootID := GetProductionRoot(ProductionLine);
         TempOperations."Root ID" := RootID;
         TempOperations.Scope := TempOperations.Scope::Exact;
         TempOperations."Prod. Order Line No." := 10000;
         TempOperations."Routing Reference No." := 70000;
         TempOperations."Operation No." := '10';
+        TempOperations."Item No." := ProductionLine."Item No.";
+        TempOperations."Work Center No." := RoutingLine."Work Center No.";
         TempOperations."Generation ID" := GenerationID;
         TempOperations."Policy Version" := 1;
         TempOperations."Has Execution" := true;
@@ -625,6 +631,9 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TempOperations."Prod. Order Line No." := 10000;
         TempOperations."Routing Reference No." := 70000;
         TempOperations."Operation No." := '20';
+        TempOperations."Item No." := ProductionLine."Item No.";
+        TempOperations."Work Center No." := RoutingLine."Work Center No.";
+        TempOperations."Previous Operation No." := RoutingLine."Previous Operation No.";
         TempOperations."Generation ID" := GenerationID;
         TempOperations."Policy Version" := 1;
         TempOperations."Unused Capability at Capture" := true;
@@ -1400,7 +1409,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror CreateTransfer.RunModal();
 
         // [THEN] Restriction precedes quantities, location fallback and any transfer insertion.
-        VerifyError('Incompatible legacy WIP');
+        VerifyError('protected production topology');
         VerifyCreationUnchanged(PurchaseHeader);
     end;
 
@@ -1494,6 +1503,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] J identifies restricted T.
         CreateRestrictedTransfer(TransferLine);
+        JournalLine."Item No." := TransferLine."Item No.";
+        JournalLine."Variant Code" := TransferLine."Variant Code";
         JournalLine."Order Type" := JournalLine."Order Type"::Transfer;
         JournalLine."Order No." := TransferLine."Document No.";
         JournalLine."Order Line No." := TransferLine."Line No.";
@@ -2502,6 +2513,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RestrictedLine.SystemId);
 
         // [WHEN] Only the original row's retained selection view is posted.
+        Assert.RecordCount(WarehouseLine, 1);
         Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
@@ -3018,6 +3030,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         SourceLine: Record "Purchase Line";
         TargetHeader: Record "Purchase Header";
         TargetLine: Record "Purchase Line";
+        OtherLine: Record "Purchase Line";
         Certificate: Record "Subc. WIP Record Provenance";
         OriginalCertificate: Record "Subc. WIP Record Provenance";
         CopyDocument: Codeunit "Copy Document Mgt.";
@@ -3053,8 +3066,14 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         VerifyProjectionRecordUnchanged(OriginalCertificate);
 
         // [WHEN] The same physical target is presented with a conflicting parent.
+        Clear(CopyDocument);
+        CopyDocument.SetProperties(false, true, false, false, true, false, false);
+        Assert.IsTrue(CopyDocument.CopyPurchDocLine(TargetHeader, OtherLine, SourceHeader, SourceLine,
+            NextLineNo, LinesNotCopied, false, "Purchase Document Type From"::Order, CopyPostedDeferral, SourceLine."Line No."),
+            'A second certified copy must have an independent identity.');
+        Assert.AreNotEqual(TargetLine.SystemId, OtherLine.SystemId, 'The competing parent cannot be the target itself.');
         Commit();
-        asserterror Manager.RegisterPostedDescendant(Database::"Purchase Line", TargetLine.SystemId, Database::"Purchase Line", TargetLine.SystemId);
+        asserterror Manager.RegisterPostedDescendant(Database::"Purchase Line", OtherLine.SystemId, Database::"Purchase Line", TargetLine.SystemId);
 
         // [THEN] A completed certificate cannot be reparented.
         VerifyError('conflict');
@@ -3447,6 +3466,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Recreated.Insert(false);
 
         // [THEN] Execution remains restricted and identity modification is rejected.
+        Commit();
         VerifyLifecycleRestriction(ProductionOrder, ProductionLine, Recreated);
         RoutingLine := Recreated;
         Recreated."Next Operation No." := '99';
@@ -3502,6 +3522,9 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     [TransactionModel(TransactionModel::AutoCommit)]
     procedure GeneralStatusTransferWithNumberChangeRetainsRoot()
     var
+        ManufacturingSetup: Record "Manufacturing Setup";
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
         ProductionOrder: Record "Production Order";
         ProductionLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
@@ -3516,6 +3539,11 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [GIVEN] P is firm planned and has protected but manually flushed work.
         CreateLifecycleOrder(ProductionOrder, ProductionLine, RoutingLine);
+        LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
+        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, 'REL000001', 'REL999999');
+        ManufacturingSetup.Get();
+        ManufacturingSetup.Validate("Released Order Nos.", NoSeries.Code);
+        ManufacturingSetup.Modify(true);
         OriginalRoot := ProductionOrder."Subc. WIP Provenance Root";
         BindSubscription(Observer);
 
@@ -3529,6 +3557,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Assert.AreNotEqual(ProductionLine."Prod. Order No.", Destination."No.", 'Different status series must allocate a number.');
         ProductionLine.Get(Destination.Status, Destination."No.", ProductionLine."Line No.");
         RoutingLine.Get(Destination.Status, Destination."No.", RoutingLine."Routing Reference No.", RoutingLine."Routing No.", RoutingLine."Operation No.");
+        Commit();
         VerifyLifecycleRestriction(Destination, ProductionLine, RoutingLine);
     end;
 
@@ -3589,8 +3618,9 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [THEN] Both identity changes fail without touching production rows.
         VerifyError('provenance root');
+        Changed := ProductionOrder;
         Commit();
-        asserterror ProductionOrder.Rename(ProductionOrder.Status, LibraryUtility.GenerateGUID());
+        asserterror Changed.Rename(ProductionOrder.Status, LibraryUtility.GenerateGUID());
         VerifyError('provenance root');
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
@@ -3712,6 +3742,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CopyProduction.SetProdOrder(Destination);
 
         // [WHEN] The real report copies header and lines into D.
+        Commit();
         CopyProduction.RunModal();
 
         // [THEN] D retains its independent root and can start independent work.
@@ -3797,6 +3828,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     var
         ProductionOrder: Record "Production Order";
         ProductionLine: Record "Prod. Order Line";
+        ChangedLine: Record "Prod. Order Line";
         RoutingLine: Record "Prod. Order Routing Line";
     begin
         // [FEATURE] [AI test 1.0]
@@ -3807,8 +3839,9 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateLifecycleOrder(ProductionOrder, ProductionLine, RoutingLine);
 
         // [WHEN] Direct Rename attempts a different line identity.
+        ChangedLine := ProductionLine;
         Commit();
-        asserterror ProductionLine.Rename(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Line No." + 10000);
+        asserterror ChangedLine.Rename(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Line No." + 10000);
 
         // [THEN] The source identity and all physical production data remain intact.
         VerifyError('protected production topology');
@@ -3957,7 +3990,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] T genuinely selected source 10; P would backward-flush negative output on 10.
-        CreateTransferContext(ProductionLine, RoutingLine);
+        CreateRoutedTransferContext(ProductionLine, RoutingLine);
         ProductionLine.Quantity := 1;
         ProductionLine."Quantity (Base)" := 1;
         ProductionLine."Qty. per Unit of Measure" := 1;
@@ -3974,6 +4007,10 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferHeader.Status := TransferHeader.Status::Open;
         TransferHeader.Modify(false);
         ReleaseTransfer.Release(TransferHeader);
+        // Isolate the retained dependency from the independent open-transfer check.
+        TransferLine.Delete(false);
+        TransferHeader.Delete(false);
+        VerifyCertifiedTransferSource(TransferLine.SystemId, '10');
         ProductionOrder.Get(ProductionLine.Status, ProductionLine."Prod. Order No.");
         SourceRouting.Get(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Routing Reference No.", ProductionLine."Routing No.", '10');
         SourceRouting."Flushing Method" := SourceRouting."Flushing Method"::Backward;
@@ -4082,13 +4119,13 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [WHEN] The actual insert attempts to adopt an unauthorized root.
         Commit();
-        asserterror Destination.Insert(false);
+        asserterror Destination.Insert(false, true);
 
         // [THEN] Neither correcting the failed buffer nor retrying can reuse its consumed permission.
         VerifyError('provenance root');
         Destination := ExpectedDestination;
         Commit();
-        asserterror Destination.Insert(false);
+        asserterror Destination.Insert(false, true);
         VerifyError('provenance root');
         IndependentOrder := ProductionOrder;
         IndependentOrder."No." := LibraryUtility.GenerateGUID();
@@ -4122,11 +4159,11 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [WHEN] The mismatched actual insert attempts to use the pending source relationship.
         Commit();
-        asserterror Destination.Insert(false);
+        asserterror Destination.Insert(false, true);
 
         // [THEN] It is not silently made fresh, and the exact untouched context remains usable.
         VerifyError('provenance root');
-        ExpectedDestination.Insert(false);
+        ExpectedDestination.Insert(false, true);
         VerifyTransferredRoot(ProductionOrder."Subc. WIP Provenance Root", ExpectedDestination);
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
@@ -4436,7 +4473,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Initialize();
 
         // [GIVEN] Source 10 is native-used; its positive forward plan is changed to an actual correction.
-        CreateTransferContext(ProductionLine, RoutingLine);
+        CreateRoutedTransferContext(ProductionLine, RoutingLine);
         SetNativeProductionQuantity(ProductionLine);
         CompleteCaptureEmpty();
         ReleaseNativeSourceSelection(ProductionLine, RoutingLine, TransferHeader, TransferLine);
@@ -4663,6 +4700,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         InitialWIPCount := Ledger.Count();
         TempOperations.Reset();
         TempOperations.DeleteAll();
+        Clear(TempOperations);
         // Only the singleton test footprint is reset; function isolation protects its original contents.
         Setup.SetRange("Primary Key", '');
         Setup.DeleteAll(false);
@@ -5120,6 +5158,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RequisitionLine."Order Date" := WorkDate();
         RequisitionLine."Due Date" := WorkDate();
         RequisitionLine.Modify(false);
+        RequisitionLine.Get(RequisitionLine."Worksheet Template Name", RequisitionLine."Journal Batch Name", RequisitionLine."Line No.");
         CompleteCaptureEmpty();
         MakeOrder.SetSuppressCommit(true);
         BindSubscription(Observer);
@@ -5489,16 +5528,23 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         ProductionOrder: Record "Production Order";
         Item: Record Item;
         WorkCenter: Record "Work Center";
+        RoutingHeader: Record "Routing Header";
+        SourceRouting: Record "Routing Line";
         PurchaseHeader: Record "Purchase Header";
     begin
         LibraryInventory.CreateItem(Item);
         LibraryManufacturing.CreateWorkCenter(WorkCenter);
+        LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
+        LibraryManufacturing.CreateRoutingLine(RoutingHeader, SourceRouting, '', '10', SourceRouting.Type::"Work Center", WorkCenter."No.");
+        LibraryManufacturing.UpdateRoutingStatus(RoutingHeader, RoutingHeader.Status::Certified);
         ProductionOrder.Status := ProductionOrder.Status::Released;
         ProductionOrder."No." := LibraryUtility.GenerateGUID();
+        ProductionOrder."Routing No." := RoutingHeader."No.";
         ProductionOrder.Insert(false);
         Manager.InitializeRoot(ProductionOrder);
         ProdOrderLine.Status := ProductionOrder.Status;
         ProdOrderLine."Prod. Order No." := ProductionOrder."No.";
+        ProdOrderLine."Routing No." := RoutingHeader."No.";
         ProdOrderLine."Line No." := 10000;
         ProdOrderLine."Routing Reference No." := 70000;
         ProdOrderLine."Item No." := Item."No.";
@@ -5506,6 +5552,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RoutingLine.Status := ProductionOrder.Status;
         RoutingLine."Prod. Order No." := ProductionOrder."No.";
         RoutingLine."Routing Reference No." := ProdOrderLine."Routing Reference No.";
+        RoutingLine."Routing No." := RoutingHeader."No.";
         RoutingLine."Operation No." := '10';
         RoutingLine.Type := RoutingLine.Type::"Work Center";
         RoutingLine."No." := WorkCenter."No.";
@@ -5522,6 +5569,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PurchaseLine."Prod. Order No." := ProdOrderLine."Prod. Order No.";
         PurchaseLine."Prod. Order Line No." := ProdOrderLine."Line No.";
         PurchaseLine."Routing Reference No." := ProdOrderLine."Routing Reference No.";
+        PurchaseLine."Routing No." := ProdOrderLine."Routing No.";
         PurchaseLine."Operation No." := RoutingLine."Operation No.";
         PurchaseLine."Work Center No." := WorkCenter."No.";
         PurchaseLine.Insert(false);
@@ -5544,6 +5592,17 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TempOperations."Evidence Code" := 'ORIGINAL-TEST';
         TempOperations.Insert(false);
         Manager.PersistCapturedOperation(TempOperations);
+    end;
+
+    local procedure CreateRoutedTransferContext(var ProductionLine: Record "Prod. Order Line"; var RoutingLine: Record "Prod. Order Routing Line")
+    var
+        Placeholder: Record "Purchase Line";
+    begin
+        CreateNativePurchase(Placeholder, ProductionLine, RoutingLine);
+        Placeholder.Delete(false);
+        RoutingLine."Operation No." := '20';
+        RoutingLine."Previous Operation No." := '10';
+        RoutingLine.Insert(false);
     end;
 
     local procedure CreateTransferContext(var ProdOrderLine: Record "Prod. Order Line"; var RoutingLine: Record "Prod. Order Routing Line")
