@@ -1162,9 +1162,6 @@ table 5851 "Invt. Document Line"
                 Bin.Get(LocationCode, BinCode);
     end;
 
-    /// <summary>
-    /// Checks that a line at a directed put-away and pick location uses a bin in a zone where Allow Item Journal is turned on.
-    /// </summary>
     procedure CheckDirectedLocationBin()
     var
         DirectedBin: Record Bin;

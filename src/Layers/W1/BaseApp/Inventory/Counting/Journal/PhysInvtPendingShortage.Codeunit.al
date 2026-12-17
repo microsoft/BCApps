@@ -46,8 +46,6 @@ codeunit 5890 "Phys. Invt. Pending Shortage"
 
     procedure GetPhysInvtOrderLineShortageQtyBase(PhysInvtOrderLine: Record "Phys. Invt. Order Line"): Decimal
     begin
-        // A tracked line can have a shortage for one tracking identity offset by a gain for another, so its net entry type
-        // doesn't identify the shortage.
         if (PhysInvtOrderLine."Bin Code" = '') or (PhysInvtOrderLine."Neg. Qty. (Base)" <= 0) then
             exit(0);
         if not IsDirectedLocation(PhysInvtOrderLine."Location Code") then
@@ -55,10 +53,6 @@ codeunit 5890 "Phys. Invt. Pending Shortage"
         exit(PhysInvtOrderLine."Neg. Qty. (Base)");
     end;
 
-    /// <summary>
-    /// Gets the part of the pending shortage of a finished physical inventory order line that applies to a bin content,
-    /// respecting the serial, lot, and package number filters of the bin content.
-    /// </summary>
     [InherentPermissions(PermissionObjectType::TableData, Database::"Reservation Entry", 'r')]
     procedure GetPhysInvtOrderLineShortageQtyBase(PhysInvtOrderLine: Record "Phys. Invt. Order Line"; var BinContent: Record "Bin Content"): Decimal
     begin
@@ -120,9 +114,6 @@ codeunit 5890 "Phys. Invt. Pending Shortage"
         PhysInvtOrderLine: Record "Phys. Invt. Order Line";
         TrackingFiltersExist: Boolean;
     begin
-        // Orders count in the base unit, so a shortage can't be attributed to one warehouse unit of measure and
-        // reduces the availability of every unit in the bin. The net entry type isn't filtered because a tracked
-        // line can have a shortage for one tracking identity offset by a gain for another.
         PhysInvtOrderLine.ReadIsolation(IsolationLevel::ReadUncommitted);
         PhysInvtOrderLine.SetCurrentKey("Item No.", "Location Code", "Bin Code", "Variant Code", "Entry Type");
         PhysInvtOrderLine.SetRange("Item No.", BinContent."Item No.");

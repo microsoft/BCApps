@@ -668,7 +668,6 @@ report 790 "Calculate Inventory"
         OnCalcWhseQtyOnAfterWhseEntrySetFilters(WhseEntry);
         WhseEntry.CalcSums("Qty. (Base)");
         WhseQuantity := WhseEntry."Qty. (Base)";
-        // Bins in zones that allow item journals are counted on their own bin-level lines.
         WhseQuantity -= CalcItemJournalZoneQtyBase(TempQuantityOnHandBuffer."Item No.", TempQuantityOnHandBuffer."Location Code", TempQuantityOnHandBuffer."Variant Code");
         WhseEntry.SetRange("Bin Code", AdjmtBin);
 
@@ -910,8 +909,6 @@ report 790 "Calculate Inventory"
         ZoneWhseEntry: Record "Warehouse Entry";
         CountLocationLevel: Boolean;
     begin
-        // Stock outside zones that allow item journals keeps the location-level adjustment-bin reconciliation.
-        // When a bin filter is used, only bin-level lines are calculated.
         CountLocationLevel := Item.GetFilter("Bin Filter") = '';
         if CountLocationLevel then
             UpdateBuffer('', ItemLedgerQuantity, true);
@@ -1082,8 +1079,6 @@ report 790 "Calculate Inventory"
                     if TempQuantityOnHandBuffer."Bin Code" = '' then
                         CalcWhseQty(Location."Adjustment Bin Code", PosQty, NegQty)
                     else begin
-                        // Bin-level lines in zones that allow item journals don't reconcile the adjustment bin,
-                        // so state from a previous adjustment-bin calculation must not carry over.
                         AdjustPosQty := false;
                         ItemTrackingSplit := false;
                     end;
@@ -1137,8 +1132,6 @@ report 790 "Calculate Inventory"
         ZoneBinWhseEntry: Record "Warehouse Entry";
         LineInserted: Boolean;
     begin
-        // Like the Warehouse Physical Inventory Journal, count each warehouse unit of measure separately so that posting
-        // a difference updates the bin content in the unit that holds the stock.
         ZoneBinWhseEntry.SetCurrentKey("Item No.", "Bin Code", "Location Code", "Variant Code", "Unit of Measure Code");
         ZoneBinWhseEntry.SetRange("Item No.", TempQuantityOnHandBuffer."Item No.");
         ZoneBinWhseEntry.SetRange("Bin Code", TempQuantityOnHandBuffer."Bin Code");

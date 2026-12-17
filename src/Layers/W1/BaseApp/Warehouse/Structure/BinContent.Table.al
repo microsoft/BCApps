@@ -625,12 +625,6 @@ table 7302 "Bin Content"
            CalcPendingPhysInvtShortageQtyBase(false)));
     end;
 
-    /// <summary>
-    /// Calculates the quantity in the bin that is held back by pending negative differences on Physical Inventory Journal
-    /// lines and finished Physical Inventory Orders at directed put-away and pick locations.
-    /// </summary>
-    /// <param name="AllUnitsOfMeasure">Specifies whether the quantity is calculated for all units of measure of the bin content.</param>
-    /// <returns>The pending shortage quantity in the base unit of measure.</returns>
     procedure CalcPendingPhysInvtShortageQtyBase(AllUnitsOfMeasure: Boolean): Decimal
     var
         PhysInvtPendingShortage: Codeunit "Phys. Invt. Pending Shortage";
@@ -672,20 +666,12 @@ table 7302 "Bin Content"
           ("Pick Quantity (Base)" + TotalATOComponentsPickQtyBase - ExcludeQtyBase + TotalNegativeAdjmtQtyBase));
     end;
 
-    /// <summary>
-    /// Checks that a decrease of the bin content, across all its units of measure, leaves the quantity that is assigned to
-    /// picks, negative warehouse adjustments, and pending physical inventory shortages in the bin. The serial, lot, and
-    /// package number filters of the bin content are respected.
-    /// </summary>
-    /// <param name="QtyBase">The quantity of the decrease in the base unit of measure.</param>
-    /// <param name="ExcludeQtyBase">The part of the pending physical inventory shortage that the decrease itself posts.</param>
     procedure CheckDecreaseAcrossUnits(QtyBase: Decimal; ExcludeQtyBase: Decimal)
     var
         QtyAvailToPickBase: Decimal;
     begin
         SetRange("Unit of Measure Filter");
         CalcFields("Pick Quantity (Base)");
-        // A breakbulk pick takes the same demand twice, in the unit that is broken and in the unit that is picked.
         QtyAvailToPickBase :=
             CalcTotalQtyBase() - ("Pick Quantity (Base)" - CalcOriginalBreakbulkTakeQtyBase(true)) - CalcTotalATOComponentsPickQtyBase(true) -
             CalcTotalNegativeAdjmtQtyBase() - CalcPendingPhysInvtShortageQtyBase(true) + ExcludeQtyBase;
@@ -693,11 +679,6 @@ table 7302 "Bin Content"
             FieldError("Quantity (Base)", StrSubstNo(Text006, Abs(QtyBase)));
     end;
 
-    /// <summary>
-    /// Calculates the quantity of this unit of measure in the bin that isn't assigned to picks or negative warehouse
-    /// adjustments. The serial, lot, and package number filters of the bin content are respected.
-    /// </summary>
-    /// <returns>The unassigned quantity in the base unit of measure.</returns>
     procedure CalcUnassignedQtyBase(): Decimal
     begin
         if Rec.ReadIsolation() <> IsolationLevel::UpdLock then
@@ -705,7 +686,6 @@ table 7302 "Bin Content"
 
         SetRange("Unit of Measure Filter", "Unit of Measure Code");
         CalcFields("Quantity (Base)", "Pick Quantity (Base)", "ATO Components Pick Qty (Base)", "Negative Adjmt. Qty. (Base)");
-        // The picked unit of a breakbulk pick is supplied by breaking another unit, so it doesn't take this unit's stock.
         exit(
             "Quantity (Base)" -
             ("Pick Quantity (Base)" - CalcOriginalBreakbulkTakeQtyBase(false)) - "ATO Components Pick Qty (Base)" - "Negative Adjmt. Qty. (Base)");

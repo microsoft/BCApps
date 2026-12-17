@@ -779,8 +779,6 @@ codeunit 23 "Item Jnl.-Post Batch"
 
     local procedure CalcPendingShortageToExclude(PostingItemJnlLine: Record "Item Journal Line") ExcludeQtyBase: Decimal
     begin
-        // The line being posted and lines posted earlier in this batch still exist until the batch completes,
-        // so their pending physical inventory shortages must not be deducted a second time.
         ExcludeQtyBase := PhysInvtPendingShortage.GetItemJournalLineShortageQtyBase(PostingItemJnlLine);
         TempPostedShortageItemJnlLine.Reset();
         TempPostedShortageItemJnlLine.SetRange("Item No.", PostingItemJnlLine."Item No.");

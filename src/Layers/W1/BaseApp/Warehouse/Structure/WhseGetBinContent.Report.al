@@ -352,7 +352,6 @@ report 7391 "Whse. Get Bin Content"
         if WMSManagement.IsItemJournalBinEnabled(BinContent."Location Code", BinContent."Bin Code") then
             exit(false);
 
-        // Without any zone that allows item journals, keep the existing directed-location error.
         Zone.SetRange("Location Code", BinContent."Location Code");
         Zone.SetRange("Allow Item Journal", true);
         exit(not Zone.IsEmpty());

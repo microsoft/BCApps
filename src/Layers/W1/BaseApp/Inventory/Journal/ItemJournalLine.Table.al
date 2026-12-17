@@ -1188,8 +1188,6 @@ table 83 "Item Journal Line"
                             Database::"Item Journal Line", FieldCaption("Bin Code"), "Location Code", "Bin Code", "Entry Type".AsInteger());
                         if ("Zone Code" <> '') and (Bin."Zone Code" <> "Zone Code") then
                             FieldError("Zone Code");
-                        // At a directed location without a zone that allows item journals, a bin keeps the existing journal
-                        // behavior, so it doesn't give the line the zone context of direct warehouse posting.
                         if not Location."Directed Put-away and Pick" then
                             "Zone Code" := Bin."Zone Code"
                         else
@@ -2404,7 +2402,6 @@ table 83 "Item Journal Line"
     var
         Zone: Record Zone;
     begin
-        // Without a zone that allows item journals, the location keeps its existing journal behavior.
         Zone.SetRange("Location Code", LocationCode);
         Zone.SetRange("Allow Item Journal", true);
         exit(not Zone.IsEmpty());
@@ -2412,8 +2409,6 @@ table 83 "Item Journal Line"
 
     local procedure CheckDirectCountBinNotCleared(OldBinCode: Code[20])
     begin
-        // A physical inventory line with a blank bin and no zone is a location-level adjustment-bin count, so clearing the
-        // bin of a direct count would post its history without counting the bin, also after its zone is disabled.
         if "Phys. Inventory" and (OldBinCode <> '') then begin
             GetLocation("Location Code");
             if Location."Directed Put-away and Pick" then

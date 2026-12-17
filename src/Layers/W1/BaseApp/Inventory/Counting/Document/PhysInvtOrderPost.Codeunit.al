@@ -568,8 +568,6 @@ codeunit 5884 "Phys. Invt. Order-Post"
         CheckedTracking: List of [Text];
         TrackingKey: Text;
     begin
-        // Before the decrease is split by unit of measure, check the whole decrease, and the decrease of each serial, lot,
-        // and package number, against the stock that picks and other decreases need in all units of the bin.
         CheckBinContentDecrease(WhseJnlLine, WhseJnlLine."Qty. (Absolute, Base)", false);
 
         TempTrackedWhseJnlLine.Copy(TempWhseJnlLine, true);
@@ -620,10 +618,6 @@ codeunit 5884 "Phys. Invt. Order-Post"
         RemainingQtyBase: Decimal;
         SplitLineNo: Integer;
     begin
-        // Orders count in the base unit, but bin content at directed locations is held per warehouse unit of measure.
-        // Take the decrease only from stock that picks and other decreases don't need, first in the line's own unit, so
-        // that outstanding picks can still be registered in their unit and with their serial, lot, and package numbers.
-        // The checks across units ensure that this stock covers the decrease.
         if not Location."Directed Put-away and Pick" then
             exit;
         if not TempWhseJnlLine.FindSet() then
@@ -641,7 +635,6 @@ codeunit 5884 "Phys. Invt. Order-Post"
                 BinContent.SetFilter("Unit of Measure Code", '<>%1', TempWhseJnlLine."Unit of Measure Code");
                 TakeFromBinContent(BinContent, TempWhseJnlLine, TakenQtyBase, TakeQtyBaseByUnit, QtyPerUnitByUnit, UnitsOfMeasure, RemainingQtyBase);
             end;
-            // Any quantity that the bin can't supply stays in the line's unit, so the standard decrease check reports it.
             if RemainingQtyBase > 0 then
                 AddUnitTake(
                     TempWhseJnlLine."Unit of Measure Code", TempWhseJnlLine."Qty. per Unit of Measure", RemainingQtyBase,
@@ -686,7 +679,6 @@ codeunit 5884 "Phys. Invt. Order-Post"
             exit;
         if BinContent.FindSet() then
             repeat
-                // Earlier split lines with the same unit and tracking have already used part of the unassigned stock.
                 TakenKey := BinContent."Unit of Measure Code" + '|' + GetTrackingKey(TempWhseJnlLine);
                 if not TakenQtyBase.Get(TakenKey, PreviouslyTakenQtyBase) then
                     PreviouslyTakenQtyBase := 0;

@@ -26,7 +26,7 @@ using Microsoft.Warehouse.Ledger;
 using Microsoft.Warehouse.Setup;
 using Microsoft.Warehouse.Structure;
 
-codeunit 137935 "SCM Zone Item Journal"
+codeunit 137936 "SCM Zone Item Journal"
 {
     Subtype = Test;
     TestType = IntegrationTest;

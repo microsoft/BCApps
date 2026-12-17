@@ -637,7 +637,6 @@ codeunit 7302 "WMS Management"
         ItemJournalLine: Record "Item Journal Line";
         NewLocation: Record Location;
     begin
-        // The tracking page deletes lines by passing a specification without source keys, so fall back to the existing line.
         if TrackingSpecification."Source ID" = '' then begin
             TrackingSpecification."Source ID" := xTrackingSpecification."Source ID";
             TrackingSpecification."Source Batch Name" := xTrackingSpecification."Source Batch Name";
@@ -1521,19 +1520,11 @@ codeunit 7302 "WMS Management"
 
     local procedure IsDirectItemJournalBin(ItemJournalLine: Record "Item Journal Line"; LocationCode: Code[10]; BinCode: Code[20]): Boolean
     begin
-        // Lines created by Calculate Warehouse Adjustment always reconcile through the adjustment bin.
         if ItemJournalLine."Warehouse Adjustment" then
             exit(false);
         exit(IsItemJournalBinEnabled(LocationCode, BinCode));
     end;
 
-    /// <summary>
-    /// Checks whether a bin at a directed put-away and pick location belongs to a zone where Allow Item Journal is turned on.
-    /// The zone is read without locking, so concurrent postings to the same zone are not serialized.
-    /// </summary>
-    /// <param name="LocationCode">The location of the bin.</param>
-    /// <param name="BinCode">The bin to check.</param>
-    /// <returns>True if item journals and supported inventory documents can post directly to the bin.</returns>
     procedure IsItemJournalBinEnabled(LocationCode: Code[10]; BinCode: Code[20]): Boolean
     var
         Location2: Record Location;
@@ -1561,8 +1552,6 @@ codeunit 7302 "WMS Management"
     var
         Zone2: Record Zone;
     begin
-        // Changing a location clears its bin, so a blank bin is accepted during entry when the location has a zone that
-        // allows item journals. Posting still requires an eligible bin.
         if BinCode <> '' then
             exit(IsItemJournalBinEnabled(LocationCode, BinCode));
         Zone2.SetRange("Location Code", LocationCode);

@@ -398,15 +398,10 @@ codeunit 21 "Item Jnl.-Check Line"
 
     local procedure IsDirectBinPosting(BinCode: Code[20]; ZoneCode: Code[10]; PhysInventory: Boolean; LocationCode: Code[10]): Boolean
     begin
-        // Zone Code is set only when a bin is validated for direct posting, and it isn't cleared with the bin, so it
-        // identifies a direct-posting line even after its bin is cleared or its zone is disabled.
         if ZoneCode <> '' then
             exit(true);
-        // Blank-bin physical inventory lines without a zone are the location-level adjustment-bin reconciliation lines
-        // created by Calculate Inventory.
         if PhysInventory and (BinCode = '') then
             exit(false);
-        // Other lines without zone context keep the adjustment-bin process unless the location allows direct posting.
         exit(LocationHasEnabledItemJournalZone(LocationCode));
     end;
 
