@@ -52,6 +52,7 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLinesShouldBeEmptyErr: Label 'Requisition lines should be empty.';
         SharedOrderPlanningBatchErr: Label 'Order planning must not use another user''s batch.';
         OrderPlanningLineNoErr: Label 'There is not enough space to insert another order planning line';
+        MakeToOrderLineSpaceErr: Label 'There is not enough space to insert lower level Make-to-Order lines.';
         NotAllItemsWerePlannedMsg: Label 'Not all items were planned. A total of %1 items were not planned.', Comment = '%1 = Number of items not planned';
         ProdBOMMustBeCertifiedErr: Label '%1 %2 %3 is not certified.', Comment = '%1 = Table caption, %2 = No. field caption, %3 = Production BOM number';
         PlanningParametersTakenFromItemCardTxt: Label 'Attention: No stockkeeping unit exists for Item %1 at Location %2. The item was planned using planning parameters from the Item Card, as configured by Missing SKU Planning Policy.', Comment = '%1: Item No., %2: Location Code';
@@ -1886,6 +1887,109 @@ codeunit 137088 "SCM Order Planning - III"
 
         // [THEN] Deduct both other promises, excluding only the current line's three units.
         Assert.AreEqual(10 - 5 - 2, AvailableQty, QuantityError);
+    end;
+
+    [Test]
+    procedure OrderPlanningKeepsMakeToOrderComponentsInTheirBatchAfterRollover()
+    var
+        RetainedParent: Record "Requisition Line";
+        NewParent: Record "Requisition Line";
+        ChildLine: Record "Requisition Line";
+        RetainedComponent: Record "Planning Component";
+        NewComponent: Record "Planning Component";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+        RetainedChildNo: Code[20];
+        NewChildNo: Code[20];
+        RetainedSupplyLineNo: Integer;
+    begin
+        // [SCENARIO 659694] Two batches with parent line 20000 must not share make-to-order components.
+        Initialize();
+
+        // [GIVEN] The first order has a linked child and its batch has no room for another order.
+        RetainedParent.SetRange("Worksheet Template Name", '');
+        RetainedParent.SetRange("User ID", UserId());
+        RetainedParent.DeleteAll(true);
+        SalesOrderNo := CreateMakeToOrderSalesOrder(RetainedChildNo);
+        OrderPlanningMgt.PlanSpecificSalesOrder(RetainedParent, SalesOrderNo);
+        RetainedParent.SetRange("Line No.", 20000);
+        RetainedParent.FindFirst();
+        FindPlanningComponent(RetainedComponent, RetainedParent);
+        RetainedComponent.FindFirst();
+        RetainedComponent.TestField("Item No.", RetainedChildNo);
+        RetainedComponent.TestField("Supplied-by Line No.");
+        RetainedSupplyLineNo := RetainedComponent."Supplied-by Line No.";
+        InsertOrderPlanningLine(RetainedParent."Journal Batch Name", 2147463648, 0, RetainedParent."User ID");
+
+        // [WHEN] A filtered calculation rolls a different BOM into a new batch.
+        SalesOrderNo := CreateMakeToOrderSalesOrder(NewChildNo);
+        NewParent.SetFilter("Line No.", '>%1', 2147463648);
+        Clear(OrderPlanningMgt);
+        OrderPlanningMgt.PlanSpecificSalesOrder(NewParent, SalesOrderNo);
+
+        // [THEN] Only the new BOM's child supplies the new parent at the same line number.
+        NewParent.SetRange("Line No.", RetainedParent."Line No.");
+        NewParent.FindFirst();
+        Assert.AreNotEqual(RetainedParent."Journal Batch Name", NewParent."Journal Batch Name", NewParent.FieldCaption("Journal Batch Name"));
+        FindPlanningComponent(NewComponent, NewParent);
+        NewComponent.FindFirst();
+        NewComponent.TestField("Item No.", NewChildNo);
+        ChildLine.SetRange("Worksheet Template Name", NewParent."Worksheet Template Name");
+        ChildLine.SetRange("Journal Batch Name", NewParent."Journal Batch Name");
+        ChildLine.SetRange("Related to Planning Line", NewParent."Line No.");
+        Assert.RecordCount(ChildLine, 1);
+        ChildLine.FindFirst();
+        ChildLine.TestField("No.", NewChildNo);
+        NewComponent.TestField("Supplied-by Line No.", ChildLine."Line No.");
+
+        // [THEN] The retained component still points to its original supply.
+        RetainedComponent.FindFirst();
+        RetainedComponent.TestField("Supplied-by Line No.", RetainedSupplyLineNo);
+        ChildLine.Get(RetainedParent."Worksheet Template Name", RetainedParent."Journal Batch Name", RetainedSupplyLineNo);
+        ChildLine.TestField("No.", RetainedChildNo);
+    end;
+
+    [Test]
+    procedure OrderPlanningReportsNoSpaceForMakeToOrderChild()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+        ChildItemNo: Code[20];
+    begin
+        // [SCENARIO 659694] A header and parent fit exactly, but a make-to-order child needs another line.
+        Initialize();
+
+        // [GIVEN] The parent will use the last representable line number.
+        SalesOrderNo := CreateMakeToOrderSalesOrder(ChildItemNo);
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        RequisitionLine.DeleteAll(true);
+        InsertOrderPlanningLine(LibraryUtility.GenerateGUID(), 2147463647, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        RequisitionLine.SetFilter("Line No.", '>%1', 2147463647);
+
+        // [WHEN] Planning expands the parent's BOM.
+        asserterror OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesOrderNo);
+
+        // [THEN] The standard make-to-order capacity error replaces the arithmetic overflow.
+        Assert.ExpectedError(MakeToOrderLineSpaceErr);
+    end;
+
+    local procedure CreateMakeToOrderSalesOrder(var ChildItemNo: Code[20]): Code[20]
+    var
+        ParentItem: Record Item;
+        ChildItem: Record Item;
+        SalesHeader: Record "Sales Header";
+    begin
+        CreateItem(ChildItem, ChildItem."Replenishment System"::"Prod. Order", '', '');
+        ChildItem.Validate("Manufacturing Policy", ChildItem."Manufacturing Policy"::"Make-to-Order");
+        ChildItem.Modify(true);
+        ChildItemNo := ChildItem."No.";
+        CreateItemWithProductionBOM(ParentItem, ChildItem, '', 1);
+        ParentItem.Validate("Manufacturing Policy", ParentItem."Manufacturing Policy"::"Make-to-Order");
+        ParentItem.Modify(true);
+        CreateSalesOrder(SalesHeader, ParentItem."No.", '', 1, 0);
+        exit(SalesHeader."No.");
     end;
 
     [Test]
