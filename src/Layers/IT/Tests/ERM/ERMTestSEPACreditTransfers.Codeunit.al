@@ -45,6 +45,11 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         TransferDateErr: Label 'The earliest possible transfer date is today.';
         XMLNoChildrenErr: Label 'XML Document has no child nodes.';
         XMLUnknownElementErr: Label 'Unknown element: %1.', Comment = '%1 = xml element name.';
+        UnexpectedXmlTextErr: Label 'Unexpected text ''%1'' in element <%2>.', Comment = '%1 = text, %2 = xml element name.';
+        UnexpectedXmlNamespaceErr: Label 'Element <%1> has namespace ''%2'' instead of ''%3''.', Comment = '%1 = xml element name, %2 = actual namespace, %3 = expected namespace.';
+        XmlElementNotFoundErr: Label 'Element <%1> was not found.', Comment = '%1 = xml element name.';
+        ForeignNamespaceTxt: Label 'urn:contoso:foreign', Locked = true;
+        UnexpectedTextTok: Label 'Unexpected text', Locked = true;
         DefaultLineAmount: Decimal;
         MessageIDErr: Label 'Wrong Message ID in Payment Export Data.';
         PaymentInformationIDErr: Label 'Wrong Payment Information ID in Payment Export Data.';
@@ -723,6 +728,48 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
 
     [Test]
     [Scope('OnPrem')]
+    procedure ValidateGrpHdrRejectsUnexpectedText()
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        GrpHdrNode: XmlNode;
+    begin
+        // [SCENARIO] Validating an exported group header fails when it contains non-whitespace text between its child elements
+        Init();
+
+        // [GIVEN] An exported SEPA credit transfer file with text added inside <GrpHdr>
+        ExportGrpHdrNode(GenJnlLine, GrpHdrNode);
+        GrpHdrNode.AsXmlElement().Add(XmlText.Create(UnexpectedTextTok));
+
+        // [WHEN] The group header is validated
+        asserterror ValidateGrpHdr(GrpHdrNode, GenJnlLine);
+
+        // [THEN] Validation fails on the unexpected text
+        Assert.ExpectedError(StrSubstNo(UnexpectedXmlTextErr, UnexpectedTextTok, 'GrpHdr'));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ValidateGrpHdrRejectsElementInForeignNamespace()
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        GrpHdrNode: XmlNode;
+    begin
+        // [SCENARIO] Validating an exported group header fails when a child element with a known name is in another namespace
+        Init();
+
+        // [GIVEN] An exported SEPA credit transfer file where <CtrlSum> in <GrpHdr> keeps its value but is moved to a foreign namespace
+        ExportGrpHdrNode(GenJnlLine, GrpHdrNode);
+        ReplaceWithForeignNamespaceElement(GrpHdrNode, 'CtrlSum');
+
+        // [WHEN] The group header is validated
+        asserterror ValidateGrpHdr(GrpHdrNode, GenJnlLine);
+
+        // [THEN] Validation fails on the namespace of <CtrlSum>
+        Assert.ExpectedError(StrSubstNo(UnexpectedXmlNamespaceErr, 'CtrlSum', ForeignNamespaceTxt, GetDocumentNamespace(GrpHdrNode)));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure TestXMLDocGrouping()
     var
         GenJnlLine: Record "Gen. Journal Line";
@@ -758,7 +805,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
 
         CstmrCdtTrfInitnNode := GetFirstChildNode(XMLDocElement.AsXmlNode());
         Assert.AreEqual('CstmrCdtTrfInitn', CstmrCdtTrfInitnNode.AsXmlElement().LocalName, 'CstmrCdtTrfInitn');
-        foreach XMLNode in CstmrCdtTrfInitnNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(CstmrCdtTrfInitnNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'GrpHdr':
                     ValidateGrpHdr(XMLNode, GenJnlLine);
@@ -1838,7 +1885,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         // [THEN] Verify Grouping of payments in XML document.
         CstmrCdtTrfInitnNode := GetFirstChildNode(XMLDocElement.AsXmlNode());
         Assert.AreEqual('CstmrCdtTrfInitn', CstmrCdtTrfInitnNode.AsXmlElement().LocalName, 'CstmrCdtTrfInitn');
-        foreach XMLNode in CstmrCdtTrfInitnNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(CstmrCdtTrfInitnNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'GrpHdr':
                     ValidateGrpHdr(XMLNode, GenJnlLine);
@@ -2280,7 +2327,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         XMLNode: XmlNode;
         dt: DateTime;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'MsgId':
                     ;
@@ -2309,7 +2356,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
     var
         XMLNode: XmlNode;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'StrtNm', 'PstCd', 'TwnNm', 'Ctry':
                     ;
@@ -2322,7 +2369,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
     var
         XMLNode: XmlNode;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'Nm':
                     Assert.AreNotEqual('', XMLNode.AsXmlElement().InnerXml, '');
@@ -2344,7 +2391,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         CtrlSum: Decimal;
         NbOfTxs: Integer;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'PmtInfId', 'BtchBookg', 'PmtTpInf', 'Dbtr', 'DbtrAcct', 'DbtrAgt', 'CdtrAgt', 'FinInstnId', 'BICFI', 'AnyBIC':
                     ;
@@ -2388,7 +2435,79 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
 
     local procedure GetFirstChildNode(ParentNode: XmlNode) ChildNode: XmlNode
     begin
-        ParentNode.AsXmlElement().GetChildElements().Get(1, ChildNode);
+        GetVerifiedChildElements(ParentNode).Get(1, ChildNode);
+    end;
+
+    local procedure GetVerifiedChildElements(ParentNode: XmlNode): XmlNodeList
+    var
+        ChildNode: XmlNode;
+        ExpectedNamespace: Text;
+    begin
+        // Only whitespace text and comments may appear between elements, and every element must be in the document namespace
+        ExpectedNamespace := GetDocumentNamespace(ParentNode);
+        foreach ChildNode in ParentNode.AsXmlElement().GetChildNodes() do begin
+            if ChildNode.IsXmlText() then
+                VerifyWhitespaceOnly(ChildNode.AsXmlText().Value(), ParentNode);
+            if ChildNode.IsXmlCData() then
+                VerifyWhitespaceOnly(ChildNode.AsXmlCData().Value(), ParentNode);
+            if ChildNode.IsXmlElement() then
+                if ChildNode.AsXmlElement().NamespaceURI() <> ExpectedNamespace then
+                    Error(UnexpectedXmlNamespaceErr, ChildNode.AsXmlElement().LocalName(), ChildNode.AsXmlElement().NamespaceURI(), ExpectedNamespace);
+        end;
+        exit(ParentNode.AsXmlElement().GetChildElements());
+    end;
+
+    local procedure VerifyWhitespaceOnly(Value: Text; ParentNode: XmlNode)
+    var
+        WhitespaceChars: Text[4];
+    begin
+        WhitespaceChars[1] := 9;
+        WhitespaceChars[2] := 10;
+        WhitespaceChars[3] := 13;
+        WhitespaceChars[4] := 32;
+        if DelChr(Value, '=', WhitespaceChars) <> '' then
+            Error(UnexpectedXmlTextErr, Value, ParentNode.AsXmlElement().LocalName());
+    end;
+
+    local procedure GetDocumentNamespace(Node: XmlNode): Text
+    var
+        Document: XmlDocument;
+        RootElement: XmlElement;
+    begin
+        Node.GetDocument(Document);
+        Document.GetRoot(RootElement);
+        exit(RootElement.NamespaceURI());
+    end;
+
+    local procedure ReplaceWithForeignNamespaceElement(ParentNode: XmlNode; ElementName: Text)
+    var
+        ElementNode: XmlNode;
+    begin
+        Assert.IsTrue(
+          ParentNode.AsXmlElement().GetDescendantElements(ElementName, GetDocumentNamespace(ParentNode)).Get(1, ElementNode),
+          StrSubstNo(XmlElementNotFoundErr, ElementName));
+        ElementNode.ReplaceWith(XmlElement.Create(ElementName, ForeignNamespaceTxt, ElementNode.AsXmlElement().InnerText()));
+    end;
+
+    local procedure ExportGrpHdrNode(var GenJnlLine: Record "Gen. Journal Line"; var GrpHdrNode: XmlNode)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        XMLDoc: XmlDocument;
+        RootElement: XmlElement;
+        OutStr: OutStream;
+        InStr: InStream;
+    begin
+        CreateGenJnlLine(GenJnlLine);
+        GenJnlLine.SetRange("Document No.", GenJnlLine."Document No.");
+        GenJnlLine.SetRange("Document Type", GenJnlLine."Document Type");
+        TempBlob.CreateOutStream(OutStr);
+        XMLPORT.Export(BankAccount.GetPaymentExportXMLPortID(), OutStr, GenJnlLine);
+        TempBlob.CreateInStream(InStr);
+        XmlDocument.ReadFrom(InStr, XMLDoc);
+        XMLDoc.GetRoot(RootElement);
+        Assert.IsTrue(
+          RootElement.GetDescendantElements('GrpHdr', RootElement.NamespaceURI()).Get(1, GrpHdrNode),
+          StrSubstNo(XmlElementNotFoundErr, 'GrpHdr'));
     end;
 
     local procedure VerifyPaymentJnlExportErr(GenJnlLine: Record "Gen. Journal Line"; ErrText: Text)
@@ -2446,7 +2565,7 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         CtrlSum: Decimal;
         NbOfTxs: Integer;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'PmtInfId', 'BtchBookg', 'PmtTpInf', 'Dbtr', 'DbtrAcct', 'DbtrAgt', 'CdtrAgt', 'FinInstnId', 'BICFI', 'AnyBIC':
                     ;

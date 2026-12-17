@@ -20,6 +20,11 @@ codeunit 134429 "ERM Test SEPA DD 08"
         NoEntriesErr: Label 'No entries have been created.', Comment = '%1=Field;%2=Table;%3=Field;%4=Table';
         XMLNoChildrenErr: Label 'XML Document has no child nodes.';
         XMLUnknownElementErr: Label 'Unknown element: %1.', Comment = '%1 = xml element name.';
+        UnexpectedXmlTextErr: Label 'Unexpected text ''%1'' in element <%2>.', Comment = '%1 = text, %2 = xml element name.';
+        UnexpectedXmlNamespaceErr: Label 'Element <%1> has namespace ''%2'' instead of ''%3''.', Comment = '%1 = xml element name, %2 = actual namespace, %3 = expected namespace.';
+        XmlElementNotFoundErr: Label 'Element <%1> was not found.', Comment = '%1 = xml element name.';
+        ForeignNamespaceTxt: Label 'urn:contoso:foreign', Locked = true;
+        UnexpectedTextTok: Label 'Unexpected text', Locked = true;
         PartnerTypeBlankErr: Label '%1 must be filled.';
         NotActiveMandateErr: Label 'The mandate %1 is not active.';
         LibraryUtility: Codeunit "Library - Utility";
@@ -917,6 +922,50 @@ codeunit 134429 "ERM Test SEPA DD 08"
 
     [Test]
     [Scope('OnPrem')]
+    procedure ValidateGrpHdrRejectsUnexpectedText()
+    var
+        DirectDebitCollection: Record "Direct Debit Collection";
+        DirectDebitCollectionEntry: Record "Direct Debit Collection Entry";
+        GrpHdrNode: XmlNode;
+    begin
+        // [SCENARIO] Validating an exported group header fails when it contains non-whitespace text between its child elements
+        Init();
+
+        // [GIVEN] An exported SEPA direct debit file with text added inside <GrpHdr>
+        ExportGrpHdrNode(DirectDebitCollection, DirectDebitCollectionEntry, GrpHdrNode);
+        GrpHdrNode.AsXmlElement().Add(XmlText.Create(UnexpectedTextTok));
+
+        // [WHEN] The group header is validated
+        asserterror ValidateGrpHdr(GrpHdrNode, DirectDebitCollection, DirectDebitCollectionEntry);
+
+        // [THEN] Validation fails on the unexpected text
+        Assert.ExpectedError(StrSubstNo(UnexpectedXmlTextErr, UnexpectedTextTok, 'GrpHdr'));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ValidateGrpHdrRejectsElementInForeignNamespace()
+    var
+        DirectDebitCollection: Record "Direct Debit Collection";
+        DirectDebitCollectionEntry: Record "Direct Debit Collection Entry";
+        GrpHdrNode: XmlNode;
+    begin
+        // [SCENARIO] Validating an exported group header fails when a child element with a known name is in another namespace
+        Init();
+
+        // [GIVEN] An exported SEPA direct debit file where <CtrlSum> in <GrpHdr> keeps its value but is moved to a foreign namespace
+        ExportGrpHdrNode(DirectDebitCollection, DirectDebitCollectionEntry, GrpHdrNode);
+        ReplaceWithForeignNamespaceElement(GrpHdrNode, 'CtrlSum');
+
+        // [WHEN] The group header is validated
+        asserterror ValidateGrpHdr(GrpHdrNode, DirectDebitCollection, DirectDebitCollectionEntry);
+
+        // [THEN] Validation fails on the namespace of <CtrlSum>
+        Assert.ExpectedError(StrSubstNo(UnexpectedXmlNamespaceErr, 'CtrlSum', ForeignNamespaceTxt, GetDocumentNamespace(GrpHdrNode)));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure TestCreateXMLDoc()
     var
         DirectDebitCollection: Record "Direct Debit Collection";
@@ -968,7 +1017,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
         CstmrDrctDbtInitnNode := GetFirstChildNode(XMLDocNode);
         DirectDebitCollectionEntry.SetRange("Direct Debit Collection No.", DirectDebitCollection."No.");
         DirectDebitCollectionEntry.FindLast();
-        foreach XMLNode in CstmrDrctDbtInitnNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(CstmrDrctDbtInitnNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'GrpHdr':
                     ValidateGrpHdr(XMLNode, DirectDebitCollection, DirectDebitCollectionEntry);
@@ -1034,7 +1083,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
         // [THEN] Ustrd tag is exported with Description and Document No. of each Direct Debit Collection Entry (TFS 257781)
         CstmrDrctDbtInitnNode := GetFirstChildNode(XMLDocNode);
         Assert.AreEqual('CstmrDrctDbtInitn', CstmrDrctDbtInitnNode.AsXmlElement().LocalName, 'CstmrDrctDbtInitn');
-        foreach XMLNode in CstmrDrctDbtInitnNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(CstmrDrctDbtInitnNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'GrpHdr':
                     ValidateGrpHdr(XMLNode, DirectDebitCollection, DirectDebitCollectionEntry);
@@ -1790,14 +1839,87 @@ codeunit 134429 "ERM Test SEPA DD 08"
 
     local procedure GetFirstChildNode(ParentNode: XmlNode) ChildNode: XmlNode
     begin
-        ParentNode.AsXmlElement().GetChildElements().Get(1, ChildNode);
+        GetVerifiedChildElements(ParentNode).Get(1, ChildNode);
+    end;
+
+    local procedure GetVerifiedChildElements(ParentNode: XmlNode): XmlNodeList
+    var
+        ChildNode: XmlNode;
+        ExpectedNamespace: Text;
+    begin
+        // Only whitespace text and comments may appear between elements, and every element must be in the document namespace
+        ExpectedNamespace := GetDocumentNamespace(ParentNode);
+        foreach ChildNode in ParentNode.AsXmlElement().GetChildNodes() do begin
+            if ChildNode.IsXmlText() then
+                VerifyWhitespaceOnly(ChildNode.AsXmlText().Value(), ParentNode);
+            if ChildNode.IsXmlCData() then
+                VerifyWhitespaceOnly(ChildNode.AsXmlCData().Value(), ParentNode);
+            if ChildNode.IsXmlElement() then
+                if ChildNode.AsXmlElement().NamespaceURI() <> ExpectedNamespace then
+                    Error(UnexpectedXmlNamespaceErr, ChildNode.AsXmlElement().LocalName(), ChildNode.AsXmlElement().NamespaceURI(), ExpectedNamespace);
+        end;
+        exit(ParentNode.AsXmlElement().GetChildElements());
+    end;
+
+    local procedure VerifyWhitespaceOnly(Value: Text; ParentNode: XmlNode)
+    var
+        WhitespaceChars: Text[4];
+    begin
+        WhitespaceChars[1] := 9;
+        WhitespaceChars[2] := 10;
+        WhitespaceChars[3] := 13;
+        WhitespaceChars[4] := 32;
+        if DelChr(Value, '=', WhitespaceChars) <> '' then
+            Error(UnexpectedXmlTextErr, Value, ParentNode.AsXmlElement().LocalName());
+    end;
+
+    local procedure GetDocumentNamespace(Node: XmlNode): Text
+    var
+        Document: XmlDocument;
+        RootElement: XmlElement;
+    begin
+        Node.GetDocument(Document);
+        Document.GetRoot(RootElement);
+        exit(RootElement.NamespaceURI());
+    end;
+
+    local procedure ReplaceWithForeignNamespaceElement(ParentNode: XmlNode; ElementName: Text)
+    var
+        ElementNode: XmlNode;
+    begin
+        Assert.IsTrue(
+          ParentNode.AsXmlElement().GetDescendantElements(ElementName, GetDocumentNamespace(ParentNode)).Get(1, ElementNode),
+          StrSubstNo(XmlElementNotFoundErr, ElementName));
+        ElementNode.ReplaceWith(XmlElement.Create(ElementName, ForeignNamespaceTxt, ElementNode.AsXmlElement().InnerText()));
+    end;
+
+    local procedure ExportGrpHdrNode(var DirectDebitCollection: Record "Direct Debit Collection"; var DirectDebitCollectionEntry: Record "Direct Debit Collection Entry"; var GrpHdrNode: XmlNode)
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustLedgEntry: Record "Cust. Ledger Entry";
+        TempBlob: Codeunit "Temp Blob";
+        XMLDoc: XmlDocument;
+        XMLDocNode: XmlNode;
+        OutStr: OutStream;
+    begin
+        CreateDirectDebitCollectionEntry(DirectDebitCollection, DirectDebitCollectionEntry, CustLedgEntry, SEPADirectDebitMandate);
+        AdjustEntryForExportCheck(DirectDebitCollectionEntry, 0);
+        DirectDebitCollectionEntry.SetRange("Direct Debit Collection No.", DirectDebitCollectionEntry."Direct Debit Collection No.");
+        TempBlob.CreateOutStream(OutStr);
+        XMLPORT.Export(BankAccount.GetDDExportXMLPortID(), OutStr, DirectDebitCollectionEntry);
+        OpenXMLDoc(TempBlob, XMLDoc, XMLDocNode);
+        DirectDebitCollectionEntry.SetRange("Direct Debit Collection No.", DirectDebitCollection."No.");
+        DirectDebitCollectionEntry.FindLast();
+        Assert.IsTrue(
+          XMLDocNode.AsXmlElement().GetDescendantElements('GrpHdr', XMLDocNode.AsXmlElement().NamespaceURI()).Get(1, GrpHdrNode),
+          StrSubstNo(XmlElementNotFoundErr, 'GrpHdr'));
     end;
 
     local procedure GetLastChildNode(ParentNode: XmlNode) ChildNode: XmlNode
     var
         ChildNodes: XmlNodeList;
     begin
-        ChildNodes := ParentNode.AsXmlElement().GetChildElements();
+        ChildNodes := GetVerifiedChildElements(ParentNode);
         ChildNodes.Get(ChildNodes.Count(), ChildNode);
     end;
 
@@ -1856,7 +1978,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
         XMLNode: XmlNode;
         dt: DateTime;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'MsgId':
                     Assert.AreEqual(DirectDebitCollection."Message ID", XMLNode.AsXmlElement().InnerXml, 'Wrong MsgID.');
@@ -1891,7 +2013,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
         CompanyNameTxt: Text;
     begin
         CompanyInfo.Get();
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'Nm':
                     begin
@@ -1938,7 +2060,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
         CtrlSum: Decimal;
         NbOfTxs: Integer;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'PmtTpInf':
                     ValidatePmtTpInf(XMLNode);
@@ -1983,7 +2105,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
     var
         XMLNode: XmlNode;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             Assert.AreNotEqual(XMLNode.AsXmlElement().LocalName, 'PstlAdr', '');
     end;
 
@@ -1991,7 +2113,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
     var
         XMLNode: XmlNode;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do begin
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do begin
             case XMLNode.AsXmlElement().LocalName of
                 'RmtInf':
                     ValidateRmtInf(XMLNode, UstrdText);
@@ -2005,7 +2127,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
     var
         XMLNode: XmlNode;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             Assert.AreNotEqual('InstrPrty', XMLNode.AsXmlElement().LocalName, PmtTpInfInstrPrtyErr);
     end;
 
@@ -2024,7 +2146,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
     var
         XMLNode: XmlNode;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'Nm':
                     Assert.AreNotEqual('', XMLNode.AsXmlElement().InnerXml, '');
@@ -2041,7 +2163,7 @@ codeunit 134429 "ERM Test SEPA DD 08"
     var
         XMLNode: XmlNode;
     begin
-        foreach XMLNode in XMLParentNode.AsXmlElement().GetChildElements() do
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
             case XMLNode.AsXmlElement().LocalName of
                 'StrtNm', 'PstCd', 'TwnNm', 'Ctry':
                     ;
