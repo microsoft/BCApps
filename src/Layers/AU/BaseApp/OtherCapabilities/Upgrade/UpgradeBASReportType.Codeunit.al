@@ -39,9 +39,15 @@ codeunit 11699 "Upgrade BAS Report Type"
         DocumentAttachment: Record "Document Attachment";
         RecordLink: Record "Record Link";
         UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeContextErrorInfo: ErrorInfo;
     begin
-        if GetCurrentModuleExecutionContext() <> ExecutionContext::Upgrade then
-            Error(UpgradeContextErr);
+        if GetCurrentModuleExecutionContext() <> ExecutionContext::Upgrade then begin
+            UpgradeContextErrorInfo.DataClassification := DataClassification::SystemMetadata;
+            UpgradeContextErrorInfo.ErrorType := ErrorType::Internal;
+            UpgradeContextErrorInfo.Verbosity := Verbosity::Error;
+            UpgradeContextErrorInfo.Message := UpgradeContextErr;
+            Error(UpgradeContextErrorInfo);
+        end;
         if UpgradeTag.HasUpgradeTag(GetUpgradeTag()) then
             exit;
 
@@ -49,15 +55,22 @@ codeunit 11699 "Upgrade BAS Report Type"
         UpgradeTag.SetUpgradeTag(GetUpgradeTag());
     end;
 
-    procedure MigrateTemporaryRecords(
+    internal procedure MigrateTemporaryRecords(
         var VATReportsConfiguration: Record "VAT Reports Configuration"; var VATReportHeader: Record "VAT Report Header";
         var VATReportArchive: Record "VAT Report Archive"; var VATStatementReportLine: Record "VAT Statement Report Line";
         var DocumentAttachment: Record "Document Attachment"; var RecordLink: Record "Record Link")
+    var
+        TemporaryRecordsRequiredErrorInfo: ErrorInfo;
     begin
         if not (VATReportsConfiguration.IsTemporary() and VATReportHeader.IsTemporary() and VATReportArchive.IsTemporary() and
                 VATStatementReportLine.IsTemporary() and DocumentAttachment.IsTemporary() and RecordLink.IsTemporary())
-        then
-            Error(TemporaryRecordsRequiredErr);
+        then begin
+            TemporaryRecordsRequiredErrorInfo.DataClassification := DataClassification::SystemMetadata;
+            TemporaryRecordsRequiredErrorInfo.ErrorType := ErrorType::Internal;
+            TemporaryRecordsRequiredErrorInfo.Verbosity := Verbosity::Error;
+            TemporaryRecordsRequiredErrorInfo.Message := TemporaryRecordsRequiredErr;
+            Error(TemporaryRecordsRequiredErrorInfo);
+        end;
 
         MigrateRecords(VATReportsConfiguration, VATReportHeader, VATReportArchive, VATStatementReportLine, DocumentAttachment, RecordLink);
     end;
@@ -117,13 +130,19 @@ codeunit 11699 "Upgrade BAS Report Type"
     var
         RecordRef: RecordRef;
         ReportTypeField: FieldRef;
+        LegacyReportTypeRemainingErrorInfo: ErrorInfo;
     begin
         RecordRef.GetTable(SourceRecord);
         RecordRef.Reset();
         ReportTypeField := RecordRef.Field(ReportTypeFieldNo);
         ReportTypeField.SetRange(3);
-        if not RecordRef.IsEmpty() then
-            Error(LegacyReportTypeRemainingErr, RecordRef.Caption());
+        if not RecordRef.IsEmpty() then begin
+            LegacyReportTypeRemainingErrorInfo.DataClassification := DataClassification::SystemMetadata;
+            LegacyReportTypeRemainingErrorInfo.ErrorType := ErrorType::Internal;
+            LegacyReportTypeRemainingErrorInfo.Verbosity := Verbosity::Error;
+            LegacyReportTypeRemainingErrorInfo.Message := StrSubstNo(LegacyReportTypeRemainingErr, RecordRef.Caption());
+            Error(LegacyReportTypeRemainingErrorInfo);
+        end;
     end;
 
     local procedure ProcessLegacyKeys(SourceRecord: Variant; ReportTypeFieldNo: Integer; var RecordLink: Record "Record Link"; UpdateRecordLinks: Boolean)
@@ -144,10 +163,10 @@ codeunit 11699 "Upgrade BAS Report Type"
             RecordLink.Reset();
             RecordLink.SetFilter(Company, '%1|%2', CompanyName(), '');
         end;
+        ReportTypeField := TargetRef.Field(ReportTypeFieldNo);
         if SourceRef.FindSet() then
             repeat
                 TargetRef.Get(SourceRef.RecordId());
-                ReportTypeField := TargetRef.Field(ReportTypeFieldNo);
                 ReportTypeField.Value := Enum::"VAT Report Configuration"::"BAS Report AU";
                 NewRecordId := TargetRef.RecordId();
                 if TargetRef.Get(NewRecordId) then

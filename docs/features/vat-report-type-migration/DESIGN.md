@@ -135,17 +135,24 @@ The field definition selects the original Option branch without `CLEANSCHEMA33` 
 `UpgradeServiceDeclarationReportType()`:
 
 1. Checks the actual field metadata and exits while it is Option-backed.
-2. Skips a completed per-company upgrade tag.
-3. Locks the configuration table.
-4. If legacy rows exist, requires the Microsoft Service Declaration app to be installed. Otherwise it raises an explicit remediation error.
-5. Collects legacy versions and checks all corresponding destination keys before renaming any configuration.
-6. Renames the keys without recreating the records.
-7. Updates matching Record Links for the current company and links with an empty company.
-8. Verifies that legacy report type `3` no longer remains before setting the upgrade tag.
+2. Requires the Base Application's actual upgrade execution context before checking the tag or accessing migration data. A caller-set Data Upgrade Mgt. flag cannot authorize migration.
+3. Skips a completed per-company upgrade tag.
+4. Locks the configuration table.
+5. If legacy rows exist, requires the Microsoft Service Declaration app to be installed. Otherwise it raises an explicit remediation error.
+6. Collects legacy versions and checks all corresponding destination keys before renaming any configuration.
+7. Renames the keys without recreating the records.
+8. Updates matching Record Links for the current company and links with an empty company.
+9. Verifies that legacy report type `3` no longer remains before setting the upgrade tag.
 
-`MigrateServiceDeclarationConfigurations()` contains the configuration migration and also supports temporary records for focused tests. It skips Record Link updates for temporary records. The app-installation check and upgrade tag belong to the outer upgrade procedure.
+`MigrateServiceDeclarationConfigurations()` is the local migration implementation. The internal `MigrateTemporaryServiceDeclarationConfigurations()` test seam requires both configuration and Record Link buffers to be temporary before calling that implementation. This preserves link-mapping coverage without allowing tests or other callers to migrate persisted data outside the upgrade. The app-installation check and upgrade tag belong to the guarded production entry point.
 
 The application-presence check protects companies with legacy data but no app, including CH cases. The error requires installation where supported or explicit resolution of those configurations; it does not silently delete or reinterpret them.
+
+#### Intentional fail-fast exception at schema cutover
+
+General upgrade guidance favors warning telemetry and continuation for recoverable data inconsistencies. This schema-critical migration deliberately fails instead when the Service Declaration app is missing for existing legacy configurations, a destination key collides, or the completion check still finds legacy rows. At the `CLEANSCHEMA33` cutover, leaving configurations at `3` would make them unavailable to consumers looking up the canonical `5010` keys. Continuing with a warning is therefore not a completed or usable migration.
+
+The failed attempt must not set the completion tag. Install the Service Declaration app where supported or explicitly remediate the legacy configurations before upgrading; resolve destination collisions without overwriting existing configurations or their links, then retry the genuine Base Application upgrade. Unexpected postcondition failures require investigation of the internal telemetry diagnostic and correction before retrying. There is no automatic merge, deletion, background retry, or ordinary-execution repair entry point.
 
 ### 4.2 AU enum and consumers
 
@@ -192,7 +199,7 @@ The production entry point checks `GetCurrentModuleExecutionContext() = Executio
 
 VAT Report Header normally rejects renaming. For persisted records, the cutover implementation permits only the legacy BAS `3` to canonical BAS transition with the same report number during the Base Application upgrade. The same key transition is allowed for temporary headers so the shared migration implementation remains testable without granting access to persisted data.
 
-The separately guarded `MigrateTemporaryRecords` test seam requires all six supplied records, including Record Links, to be temporary before any processing. It calls the same local migration implementation, which uses `RecordRef.GetTable` rather than reopening physical tables. It does not set the production upgrade tag or bind the application upgrade flag. Passing even one persisted record is rejected.
+The internal, separately guarded `MigrateTemporaryRecords` test seam requires all six supplied records, including Record Links, to be temporary before any processing. It calls the same local migration implementation, which uses `RecordRef.GetTable` rather than reopening physical tables. It does not set the production upgrade tag or bind the application upgrade flag. Passing even one persisted record is rejected.
 
 ### 4.4 Upgrade tags and country propagation
 
@@ -228,13 +235,19 @@ Tests were authored but have not been compiled or executed.
 
 | Codeunit / build variant | Test | Intended coverage |
 |---|---|---|
-| DACH `UT COD VATSTAT`, both variants | `ServiceDeclarationReportTypeUpgradePreservesConfiguration` | Legacy no-op versus cutover migration, payload and SystemId preservation, unchanged common report type, repeat safety |
-| DACH `UT COD VATSTAT`, cutover | `ServiceDeclarationReportTypeUpgradePreservesRecordLink` | Persisted configuration identity, Record Link follows the migrated key, no orphaned link on the legacy key |
+| DACH `UT COD VATSTAT`, both variants | `ServiceDeclarationReportTypeUpgradePreservesConfiguration` | Legacy no-op versus cutover migration, payload and SystemId preservation, unchanged common report type |
+| DACH `UT COD VATSTAT`, both variants | `ServiceDeclarationReportTypeUpgradeIsRepeatSafe` | Repeated migration preserves the migrated configuration identity and unrelated configuration |
+| DACH `UT COD VATSTAT`, both variants | `ServiceDeclarationTemporaryMigrationRejectsPersistentRecords` | Both test-seam parameters are individually checked for temporary-only access |
+| DACH `UT COD VATSTAT`, cutover | `ServiceDeclarationUpgradeRejectsOrdinaryExecution` | Ordinary execution is rejected without changing the legacy configuration or upgrade tag |
+| DACH `UT COD VATSTAT`, cutover | `ServiceDeclarationUpgradeRejectsCallerSetUpgradeFlag` | A caller-set application upgrade flag cannot authorize migration of persisted configurations |
+| DACH `UT COD VATSTAT`, cutover | `ServiceDeclarationReportTypeUpgradePreservesRecordLink` | Temporary configuration identity, Record Link follows the migrated key, no orphaned link on the legacy key |
 | DACH `UT COD VATSTAT`, cutover | `ServiceDeclarationReportTypeUpgradeRejectsCollision` | Existing canonical configuration key is not overwritten |
 | DACH `UT COD VATSTAT`, legacy | `ServiceDeclarationReportTypeUpgradeDoesNotMarkLegacyBuild` | Option-backed builds do not complete the upgrade tag |
-| AU `BAS Reporting`, cutover | `BASReportTypeUpgradePreservesRecordsAndLinks` | Temporary versions of all five tables and Record Links, SystemIds, submitted status, archive BLOB, attachment metadata, repeat safety, and no production tag writes |
+| AU `BAS Reporting`, cutover | `BASReportTypeUpgradePreservesRecordsAndLinks` | Temporary versions of all five tables and Record Links, SystemIds, submitted status, archive BLOB, attachment metadata, and no production tag writes |
+| AU `BAS Reporting`, cutover | `BASReportTypeUpgradePreservesConfigurationOnRepeat` | Repeated migration preserves the configuration identity without creating duplicates |
 | AU `BAS Reporting`, cutover | `BASReportTypeUpgradeRejectsDestinationCollision` | Statement-line collision is caught during preflight |
-| AU `BAS Reporting`, cutover | `BASReportTypeUpgradeRejectsOrdinaryExecution` | Normal execution is rejected, including when the application upgrade flag has been set; records and tag remain unchanged |
+| AU `BAS Reporting`, cutover | `BASReportTypeUpgradeRejectsOrdinaryExecution` | Normal execution is rejected; records and tag remain unchanged |
+| AU `BAS Reporting`, cutover | `BASReportTypeUpgradeRejectsCallerSetUpgradeFlag` | A caller-set application upgrade flag cannot authorize migration; records and tag remain unchanged |
 | AU `BAS Reporting`, cutover | `BASReportTypeTemporaryMigrationRejectsPersistentRecords` | Every record parameter is individually checked for temporary-only access |
 | AU `BAS Reporting`, cutover | `BASReportHeaderRejectsCallerSetUpgradeFlag` | The application upgrade flag cannot authorize a persisted legacy-to-canonical header rename |
 | AU `BAS Reporting`, cutover | `BASReportHeaderStillRejectsOrdinaryRename` | Normal report renaming remains prohibited |
@@ -262,6 +275,8 @@ The temporary-record tests do not establish persisted cascade behavior or produc
 | Documentation integrity check | Passed | ASCII text, balanced code fences, no trailing whitespace or conflict markers |
 
 The session-local checker was a source-text check, not an AL compiler or runtime test.
+
+These results record earlier implementation checks and have not all been rerun after the current review fixes. The review fixes were source-reviewed and `git diff --check` passed; AL compilation and runtime validation remain outstanding.
 
 Reusable source-check commands from the implementation:
 

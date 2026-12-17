@@ -29,12 +29,12 @@ codeunit 145302 "BAS Reporting"
     [Scope('OnPrem')]
     procedure BASReportTypeUpgradePreservesRecordsAndLinks()
     var
-        VATReportsConfiguration: Record "VAT Reports Configuration" temporary;
-        VATReportHeader: Record "VAT Report Header" temporary;
-        VATReportArchive: Record "VAT Report Archive" temporary;
-        VATStatementReportLine: Record "VAT Statement Report Line" temporary;
-        DocumentAttachment: Record "Document Attachment" temporary;
-        RecordLink: Record "Record Link" temporary;
+        TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        TempVATReportHeader: Record "VAT Report Header" temporary;
+        TempVATReportArchive: Record "VAT Report Archive" temporary;
+        TempVATStatementReportLine: Record "VAT Statement Report Line" temporary;
+        TempDocumentAttachment: Record "Document Attachment" temporary;
+        TempRecordLink: Record "Record Link" temporary;
         UpgradeBASReportType: Codeunit "Upgrade BAS Report Type";
         UpgradeTag: Codeunit "Upgrade Tag";
         SourceSystemIds: array[5] of Guid;
@@ -47,87 +47,120 @@ codeunit 145302 "BAS Reporting"
         // [SCENARIO] The BAS report type upgrade preserves report data, record identities, attachments, and links.
         // [GIVEN] Legacy BAS configuration, submitted report, archive, statement line, attachment, and Record Links.
         PrepareBASReportTypeUpgrade();
-        ReportNo := LibraryUtility.GenerateRandomCode(VATReportHeader.FieldNo("No."), Database::"VAT Report Header");
-        Version := LibraryUtility.GenerateRandomCode(VATReportsConfiguration.FieldNo("VAT Report Version"), Database::"VAT Reports Configuration");
-        VATReportsConfiguration.Validate("VAT Report Type", 3);
-        VATReportsConfiguration."VAT Report Version" := Version;
-        VATReportsConfiguration."VAT Statement Name" := 'ORIGINAL';
-        VATReportsConfiguration.Insert();
-        SourceSystemIds[1] := VATReportsConfiguration.SystemId;
-        InsertTemporaryBASRecordLink(RecordLink, 1, VATReportsConfiguration.RecordId());
+        ReportNo := LibraryUtility.GenerateRandomCode(TempVATReportHeader.FieldNo("No."), Database::"VAT Report Header");
+        Version := LibraryUtility.GenerateRandomCode(TempVATReportsConfiguration.FieldNo("VAT Report Version"), Database::"VAT Reports Configuration");
+        TempVATReportsConfiguration.Validate("VAT Report Type", 3);
+        TempVATReportsConfiguration."VAT Report Version" := Version;
+        TempVATReportsConfiguration."VAT Statement Name" := 'ORIGINAL';
+        TempVATReportsConfiguration.Insert();
+        SourceSystemIds[1] := TempVATReportsConfiguration.SystemId;
+        InsertTemporaryBASRecordLink(TempRecordLink, 1, TempVATReportsConfiguration.RecordId());
 
-        VATReportHeader.Validate("VAT Report Config. Code", 3);
-        VATReportHeader."No." := ReportNo;
-        VATReportHeader."VAT Report Version" := Version;
-        VATReportHeader.Status := VATReportHeader.Status::Submitted;
-        VATReportHeader.Insert();
-        SourceSystemIds[2] := VATReportHeader.SystemId;
-        InsertTemporaryBASRecordLink(RecordLink, 2, VATReportHeader.RecordId());
+        TempVATReportHeader.Validate("VAT Report Config. Code", 3);
+        TempVATReportHeader."No." := ReportNo;
+        TempVATReportHeader."VAT Report Version" := Version;
+        TempVATReportHeader.Status := TempVATReportHeader.Status::Submitted;
+        TempVATReportHeader.Insert();
+        SourceSystemIds[2] := TempVATReportHeader.SystemId;
+        InsertTemporaryBASRecordLink(TempRecordLink, 2, TempVATReportHeader.RecordId());
 
-        VATReportArchive.Validate("VAT Report Type", 3);
-        VATReportArchive."VAT Report No." := ReportNo;
-        VATReportArchive."Submission Message BLOB".CreateOutStream(Output);
+        TempVATReportArchive.Validate("VAT Report Type", 3);
+        TempVATReportArchive."VAT Report No." := ReportNo;
+        TempVATReportArchive."Submission Message BLOB".CreateOutStream(Output);
         Output.WriteText('Original BAS submission');
-        VATReportArchive.Insert();
-        SourceSystemIds[3] := VATReportArchive.SystemId;
-        InsertTemporaryBASRecordLink(RecordLink, 3, VATReportArchive.RecordId());
+        TempVATReportArchive.Insert();
+        SourceSystemIds[3] := TempVATReportArchive.SystemId;
+        InsertTemporaryBASRecordLink(TempRecordLink, 3, TempVATReportArchive.RecordId());
 
-        VATStatementReportLine."VAT Report No." := ReportNo;
-        VATStatementReportLine.Validate("VAT Report Config. Code", 3);
-        VATStatementReportLine."Line No." := 10000;
-        VATStatementReportLine.Amount := 123.45;
-        VATStatementReportLine.Insert();
-        SourceSystemIds[4] := VATStatementReportLine.SystemId;
-        InsertTemporaryBASRecordLink(RecordLink, 4, VATStatementReportLine.RecordId());
+        TempVATStatementReportLine."VAT Report No." := ReportNo;
+        TempVATStatementReportLine.Validate("VAT Report Config. Code", 3);
+        TempVATStatementReportLine."Line No." := 10000;
+        TempVATStatementReportLine.Amount := 123.45;
+        TempVATStatementReportLine.Insert();
+        SourceSystemIds[4] := TempVATStatementReportLine.SystemId;
+        InsertTemporaryBASRecordLink(TempRecordLink, 4, TempVATStatementReportLine.RecordId());
 
-        DocumentAttachment."Table ID" := Database::"VAT Report Header";
-        DocumentAttachment."No." := ReportNo;
-        DocumentAttachment.Validate("VAT Report Config. Code", 3);
-        DocumentAttachment."File Name" := 'Original BAS attachment';
-        DocumentAttachment.Insert();
-        SourceSystemIds[5] := DocumentAttachment.SystemId;
+        TempDocumentAttachment."Table ID" := Database::"VAT Report Header";
+        TempDocumentAttachment."No." := ReportNo;
+        TempDocumentAttachment.Validate("VAT Report Config. Code", 3);
+        TempDocumentAttachment."File Name" := 'Original BAS attachment';
+        TempDocumentAttachment.Insert();
+        SourceSystemIds[5] := TempDocumentAttachment.SystemId;
 
         // [WHEN] The BAS report type upgrade runs.
         UpgradeBASReportType.MigrateTemporaryRecords(
-            VATReportsConfiguration, VATReportHeader, VATReportArchive, VATStatementReportLine, DocumentAttachment, RecordLink);
+            TempVATReportsConfiguration, TempVATReportHeader, TempVATReportArchive,
+            TempVATStatementReportLine, TempDocumentAttachment, TempRecordLink);
 
         // [THEN] All records and links use the AU-local report type while retaining their identities and content.
-        VATReportsConfiguration.Get(VATReportMediator.GetBASReportType(), Version);
-        VATReportsConfiguration.TestField("VAT Statement Name", 'ORIGINAL');
-        Assert.AreEqual(SourceSystemIds[1], VATReportsConfiguration.SystemId, 'The configuration identity must be preserved.');
-        RecordLink.Get(1);
-        Assert.AreEqual(VATReportsConfiguration.RecordId(), RecordLink."Record ID", 'Links must follow the migrated configuration key.');
-        VATReportHeader.Get(VATReportMediator.GetBASReportType(), ReportNo);
-        VATReportHeader.TestField(Status, VATReportHeader.Status::Submitted);
-        Assert.AreEqual(SourceSystemIds[2], VATReportHeader.SystemId, 'The report identity must be preserved.');
-        RecordLink.Get(2);
-        Assert.AreEqual(VATReportHeader.RecordId(), RecordLink."Record ID", 'Links must follow the migrated report key.');
-        RecordLink.TestField(Description, 'Original BAS link');
-        VATReportArchive.Get(VATReportMediator.GetBASReportType(), ReportNo);
-        Assert.AreEqual(SourceSystemIds[3], VATReportArchive.SystemId, 'The archive identity must be preserved.');
-        RecordLink.Get(3);
-        Assert.AreEqual(VATReportArchive.RecordId(), RecordLink."Record ID", 'Links must follow the migrated archive key.');
-        VATReportArchive.CalcFields("Submission Message BLOB");
-        VATReportArchive."Submission Message BLOB".CreateInStream(Input);
+        TempVATReportsConfiguration.Get(VATReportMediator.GetBASReportType(), Version);
+        TempVATReportsConfiguration.TestField("VAT Statement Name", 'ORIGINAL');
+        Assert.AreEqual(SourceSystemIds[1], TempVATReportsConfiguration.SystemId, 'The configuration identity must be preserved.');
+        TempRecordLink.Get(1);
+        Assert.AreEqual(TempVATReportsConfiguration.RecordId(), TempRecordLink."Record ID", 'Links must follow the migrated configuration key.');
+        TempVATReportHeader.Get(VATReportMediator.GetBASReportType(), ReportNo);
+        TempVATReportHeader.TestField(Status, TempVATReportHeader.Status::Submitted);
+        Assert.AreEqual(SourceSystemIds[2], TempVATReportHeader.SystemId, 'The report identity must be preserved.');
+        TempRecordLink.Get(2);
+        Assert.AreEqual(TempVATReportHeader.RecordId(), TempRecordLink."Record ID", 'Links must follow the migrated report key.');
+        TempRecordLink.TestField(Description, 'Original BAS link');
+        TempVATReportArchive.Get(VATReportMediator.GetBASReportType(), ReportNo);
+        Assert.AreEqual(SourceSystemIds[3], TempVATReportArchive.SystemId, 'The archive identity must be preserved.');
+        TempRecordLink.Get(3);
+        Assert.AreEqual(TempVATReportArchive.RecordId(), TempRecordLink."Record ID", 'Links must follow the migrated archive key.');
+        TempVATReportArchive.CalcFields("Submission Message BLOB");
+        TempVATReportArchive."Submission Message BLOB".CreateInStream(Input);
         Input.ReadText(ArchivedText);
         Assert.AreEqual('Original BAS submission', ArchivedText, 'Archived content must be preserved.');
-        VATStatementReportLine.Get(ReportNo, VATReportMediator.GetBASReportType(), 10000);
-        VATStatementReportLine.TestField(Amount, 123.45);
-        Assert.AreEqual(SourceSystemIds[4], VATStatementReportLine.SystemId, 'The statement line identity must be preserved.');
-        RecordLink.Get(4);
-        Assert.AreEqual(VATStatementReportLine.RecordId(), RecordLink."Record ID", 'Links must follow the migrated statement line key.');
-        DocumentAttachment.GetBySystemId(SourceSystemIds[5]);
-        DocumentAttachment.TestField("VAT Report Config. Code", VATReportMediator.GetBASReportType());
-        DocumentAttachment.TestField("File Name", 'Original BAS attachment');
+        TempVATStatementReportLine.Get(ReportNo, VATReportMediator.GetBASReportType(), 10000);
+        TempVATStatementReportLine.TestField(Amount, 123.45);
+        Assert.AreEqual(SourceSystemIds[4], TempVATStatementReportLine.SystemId, 'The statement line identity must be preserved.');
+        TempRecordLink.Get(4);
+        Assert.AreEqual(TempVATStatementReportLine.RecordId(), TempRecordLink."Record ID", 'Links must follow the migrated statement line key.');
+        TempDocumentAttachment.GetBySystemId(SourceSystemIds[5]);
+        TempDocumentAttachment.TestField("VAT Report Config. Code", VATReportMediator.GetBASReportType());
+        TempDocumentAttachment.TestField("File Name", 'Original BAS attachment');
         Assert.IsFalse(UpgradeTag.HasUpgradeTag(UpgradeBASReportType.GetUpgradeTag()), 'Temporary migration must not set the production upgrade tag.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure BASReportTypeUpgradePreservesConfigurationOnRepeat()
+    var
+        TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        TempVATReportHeader: Record "VAT Report Header" temporary;
+        TempVATReportArchive: Record "VAT Report Archive" temporary;
+        TempVATStatementReportLine: Record "VAT Statement Report Line" temporary;
+        TempDocumentAttachment: Record "Document Attachment" temporary;
+        TempRecordLink: Record "Record Link" temporary;
+        UpgradeBASReportType: Codeunit "Upgrade BAS Report Type";
+        OriginalSystemId: Guid;
+        Version: Code[10];
+    begin
+        // [SCENARIO] Repeating the BAS report type upgrade preserves the migrated configuration.
+        // [GIVEN] A legacy BAS configuration that has already been migrated.
+        PrepareBASReportTypeUpgrade();
+        Version := LibraryUtility.GenerateRandomCode(TempVATReportsConfiguration.FieldNo("VAT Report Version"), Database::"VAT Reports Configuration");
+        TempVATReportsConfiguration.Validate("VAT Report Type", 3);
+        TempVATReportsConfiguration."VAT Report Version" := Version;
+        TempVATReportsConfiguration.Insert();
+        UpgradeBASReportType.MigrateTemporaryRecords(
+            TempVATReportsConfiguration, TempVATReportHeader, TempVATReportArchive,
+            TempVATStatementReportLine, TempDocumentAttachment, TempRecordLink);
+        TempVATReportsConfiguration.Get(VATReportMediator.GetBASReportType(), Version);
+        OriginalSystemId := TempVATReportsConfiguration.SystemId;
 
         // [WHEN] The completed upgrade runs again.
         UpgradeBASReportType.MigrateTemporaryRecords(
-            VATReportsConfiguration, VATReportHeader, VATReportArchive, VATStatementReportLine, DocumentAttachment, RecordLink);
+            TempVATReportsConfiguration, TempVATReportHeader, TempVATReportArchive,
+            TempVATStatementReportLine, TempDocumentAttachment, TempRecordLink);
 
-        // [THEN] The migrated configuration is not replaced.
-        VATReportsConfiguration.Get(VATReportMediator.GetBASReportType(), Version);
-        Assert.AreEqual(SourceSystemIds[1], VATReportsConfiguration.SystemId, 'A repeated upgrade must not replace the record.');
+        // [THEN] The migrated configuration is not replaced or duplicated.
+        TempVATReportsConfiguration.Get(VATReportMediator.GetBASReportType(), Version);
+        Assert.AreEqual(OriginalSystemId, TempVATReportsConfiguration.SystemId, 'A repeated upgrade must not replace the record.');
+        TempVATReportsConfiguration.Reset();
+        Assert.RecordCount(TempVATReportsConfiguration, 1);
     end;
 
     [Test]
@@ -135,38 +168,39 @@ codeunit 145302 "BAS Reporting"
     [Scope('OnPrem')]
     procedure BASReportTypeUpgradeRejectsDestinationCollision()
     var
-        VATReportsConfiguration: Record "VAT Reports Configuration" temporary;
-        VATReportHeader: Record "VAT Report Header" temporary;
-        VATReportArchive: Record "VAT Report Archive" temporary;
-        VATStatementReportLine: Record "VAT Statement Report Line" temporary;
-        DocumentAttachment: Record "Document Attachment" temporary;
-        RecordLink: Record "Record Link" temporary;
+        TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        TempVATReportHeader: Record "VAT Report Header" temporary;
+        TempVATReportArchive: Record "VAT Report Archive" temporary;
+        TempVATStatementReportLine: Record "VAT Statement Report Line" temporary;
+        TempDocumentAttachment: Record "Document Attachment" temporary;
+        TempRecordLink: Record "Record Link" temporary;
         UpgradeBASReportType: Codeunit "Upgrade BAS Report Type";
         ReportNo: Code[20];
     begin
         // [SCENARIO] A conflicting AU-local BAS statement line prevents migration rather than overwriting existing data.
         // [GIVEN] A legacy BAS configuration and legacy and AU-local statement lines with the same report and line number.
         PrepareBASReportTypeUpgrade();
-        VATReportsConfiguration.Validate("VAT Report Type", 3);
-        VATReportsConfiguration."VAT Report Version" :=
-            LibraryUtility.GenerateRandomCode(VATReportsConfiguration.FieldNo("VAT Report Version"), Database::"VAT Reports Configuration");
-        VATReportsConfiguration.Insert();
-        ReportNo := LibraryUtility.GenerateRandomCode(VATStatementReportLine.FieldNo("VAT Report No."), Database::"VAT Statement Report Line");
-        VATStatementReportLine."VAT Report No." := ReportNo;
-        VATStatementReportLine.Validate("VAT Report Config. Code", 3);
-        VATStatementReportLine."Line No." := 10000;
-        VATStatementReportLine.Insert();
-        VATStatementReportLine."VAT Report Config. Code" := VATReportMediator.GetBASReportType();
-        Clear(VATStatementReportLine.SystemId);
-        VATStatementReportLine.Insert();
+        TempVATReportsConfiguration.Validate("VAT Report Type", 3);
+        TempVATReportsConfiguration."VAT Report Version" :=
+            LibraryUtility.GenerateRandomCode(TempVATReportsConfiguration.FieldNo("VAT Report Version"), Database::"VAT Reports Configuration");
+        TempVATReportsConfiguration.Insert();
+        ReportNo := LibraryUtility.GenerateRandomCode(TempVATStatementReportLine.FieldNo("VAT Report No."), Database::"VAT Statement Report Line");
+        TempVATStatementReportLine."VAT Report No." := ReportNo;
+        TempVATStatementReportLine.Validate("VAT Report Config. Code", 3);
+        TempVATStatementReportLine."Line No." := 10000;
+        TempVATStatementReportLine.Insert();
+        TempVATStatementReportLine."VAT Report Config. Code" := VATReportMediator.GetBASReportType();
+        Clear(TempVATStatementReportLine.SystemId);
+        TempVATStatementReportLine.Insert();
 
         // [WHEN] The BAS report type upgrade runs.
         asserterror UpgradeBASReportType.MigrateTemporaryRecords(
-            VATReportsConfiguration, VATReportHeader, VATReportArchive, VATStatementReportLine, DocumentAttachment, RecordLink);
+            TempVATReportsConfiguration, TempVATReportHeader, TempVATReportArchive,
+            TempVATStatementReportLine, TempDocumentAttachment, TempRecordLink);
 
         // [THEN] Collision preflight identifies the conflicting statement line table.
         Assert.ExpectedError('destination key');
-        Assert.ExpectedError(VATStatementReportLine.TableCaption());
+        Assert.ExpectedError(TempVATStatementReportLine.TableCaption());
     end;
 
     [Test]
@@ -175,12 +209,11 @@ codeunit 145302 "BAS Reporting"
     procedure BASReportTypeUpgradeRejectsOrdinaryExecution()
     var
         VATReportsConfiguration: Record "VAT Reports Configuration";
-        DataUpgradeMgt: Codeunit "Data Upgrade Mgt.";
         UpgradeBASReportType: Codeunit "Upgrade BAS Report Type";
         UpgradeTag: Codeunit "Upgrade Tag";
         Version: Code[10];
     begin
-        // [SCENARIO] Ordinary callers cannot migrate persisted BAS data or authorize themselves with the upgrade flag.
+        // [SCENARIO] Ordinary callers cannot migrate persisted BAS data outside the Base Application upgrade.
         // [GIVEN] A persisted legacy BAS configuration outside the Base Application upgrade.
         PrepareBASReportTypeUpgrade();
         Version := LibraryUtility.GenerateRandomCode(VATReportsConfiguration.FieldNo("VAT Report Version"), Database::"VAT Reports Configuration");
@@ -191,14 +224,36 @@ codeunit 145302 "BAS Reporting"
         // [WHEN] An ordinary caller invokes the production migration.
         asserterror UpgradeBASReportType.UpgradeBASReportType();
 
-        // [THEN] The call is rejected because the Base Application is not upgrading.
+        // [THEN] The call is rejected, the legacy key is retained, and the upgrade tag is not set.
         Assert.ExpectedError('can only run during the Base Application upgrade');
+        VATReportsConfiguration.Get(3, Version);
+        Assert.IsFalse(UpgradeTag.HasUpgradeTag(UpgradeBASReportType.GetUpgradeTag()), 'Rejected execution must not set the upgrade tag.');
+    end;
 
-        // [WHEN] The caller sets the application upgrade flag and retries.
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure BASReportTypeUpgradeRejectsCallerSetUpgradeFlag()
+    var
+        VATReportsConfiguration: Record "VAT Reports Configuration";
+        DataUpgradeMgt: Codeunit "Data Upgrade Mgt.";
+        UpgradeBASReportType: Codeunit "Upgrade BAS Report Type";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Version: Code[10];
+    begin
+        // [SCENARIO] A caller-set upgrade flag cannot authorize migrating persisted BAS data.
+        // [GIVEN] A persisted legacy BAS configuration and an application upgrade flag set by the caller.
+        PrepareBASReportTypeUpgrade();
+        Version := LibraryUtility.GenerateRandomCode(VATReportsConfiguration.FieldNo("VAT Report Version"), Database::"VAT Reports Configuration");
+        VATReportsConfiguration.Validate("VAT Report Type", 3);
+        VATReportsConfiguration."VAT Report Version" := Version;
+        VATReportsConfiguration.Insert();
         DataUpgradeMgt.SetUpgradeInProgress();
+
+        // [WHEN] The caller invokes the production migration.
         asserterror UpgradeBASReportType.UpgradeBASReportType();
 
-        // [THEN] The call remains rejected, the legacy key is retained, and the upgrade tag is not set.
+        // [THEN] The call is rejected, the legacy key is retained, and the upgrade tag is not set.
         Assert.ExpectedError('can only run during the Base Application upgrade');
         VATReportsConfiguration.Get(3, Version);
         Assert.IsFalse(UpgradeTag.HasUpgradeTag(UpgradeBASReportType.GetUpgradeTag()), 'Rejected execution must not set the upgrade tag.');

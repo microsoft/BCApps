@@ -19,6 +19,7 @@ codeunit 142067 "UT COD VATSTAT"
     procedure ServiceDeclarationReportTypeUpgradePreservesConfiguration()
     var
         TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        TempRecordLink: Record "Record Link" temporary;
         UpgLocalFunctionality: Codeunit "Upg Local Functionality";
         OriginalSystemId: Guid;
     begin
@@ -35,7 +36,7 @@ codeunit 142067 "UT COD VATSTAT"
         TempVATReportsConfiguration.Insert();
 
         // [WHEN] The report type migration runs.
-        UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
+        UpgLocalFunctionality.MigrateTemporaryServiceDeclarationConfigurations(TempVATReportsConfiguration, TempRecordLink);
 
         // [THEN] The configuration retains its data and identity under the report type supported by the build.
 #if not CLEANSCHEMA33
@@ -48,54 +49,165 @@ codeunit 142067 "UT COD VATSTAT"
         TempVATReportsConfiguration.Reset();
         Assert.RecordCount(TempVATReportsConfiguration, 2);
         TempVATReportsConfiguration.Get(1, 'COMMON');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure ServiceDeclarationReportTypeUpgradeIsRepeatSafe()
+    var
+        TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        TempRecordLink: Record "Record Link" temporary;
+        UpgLocalFunctionality: Codeunit "Upg Local Functionality";
+        OriginalSystemId: Guid;
+    begin
+        // [SCENARIO] Repeating the Service Declaration upgrade preserves the migrated and unrelated configurations.
+        // [GIVEN] A Service Declaration configuration and an unrelated VAT Return configuration after the first migration.
+        TempVATReportsConfiguration.Validate("VAT Report Type", 3);
+        TempVATReportsConfiguration."VAT Report Version" := 'LEGACY';
+        TempVATReportsConfiguration.Insert();
+        TempVATReportsConfiguration.Init();
+        TempVATReportsConfiguration.Validate("VAT Report Type", 1);
+        TempVATReportsConfiguration."VAT Report Version" := 'COMMON';
+        TempVATReportsConfiguration.Insert();
+        UpgLocalFunctionality.MigrateTemporaryServiceDeclarationConfigurations(TempVATReportsConfiguration, TempRecordLink);
+#if not CLEANSCHEMA33
+        TempVATReportsConfiguration.Get(3, 'LEGACY');
+#else
+        TempVATReportsConfiguration.Get(5010, 'LEGACY');
+#endif
+        OriginalSystemId := TempVATReportsConfiguration.SystemId;
+        TempVATReportsConfiguration.Reset();
 
         // [WHEN] The migration runs again.
-        UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
+        UpgLocalFunctionality.MigrateTemporaryServiceDeclarationConfigurations(TempVATReportsConfiguration, TempRecordLink);
 
-        // [THEN] No configurations are added or removed.
+        // [THEN] No configurations are added, removed, or replaced.
         TempVATReportsConfiguration.Reset();
         Assert.RecordCount(TempVATReportsConfiguration, 2);
+#if not CLEANSCHEMA33
+        TempVATReportsConfiguration.Get(3, 'LEGACY');
+#else
+        TempVATReportsConfiguration.Get(5010, 'LEGACY');
+#endif
+        Assert.AreEqual(OriginalSystemId, TempVATReportsConfiguration.SystemId, 'A repeated upgrade must not replace the record.');
+        TempVATReportsConfiguration.Get(1, 'COMMON');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure ServiceDeclarationTemporaryMigrationRejectsPersistentRecords()
+    var
+        VATReportsConfiguration: Record "VAT Reports Configuration";
+        RecordLink: Record "Record Link";
+        TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        TempRecordLink: Record "Record Link" temporary;
+        UpgLocalFunctionality: Codeunit "Upg Local Functionality";
+    begin
+        // [SCENARIO] The temporary migration entry point cannot modify either persisted migration table.
+        // [GIVEN] Persistent and temporary instances of configurations and Record Links.
+        // [WHEN] Each persisted record is supplied among otherwise temporary records.
+        // [THEN] Every call is rejected before migration starts.
+        asserterror UpgLocalFunctionality.MigrateTemporaryServiceDeclarationConfigurations(VATReportsConfiguration, TempRecordLink);
+        Assert.ExpectedError('Only temporary records');
+        asserterror UpgLocalFunctionality.MigrateTemporaryServiceDeclarationConfigurations(TempVATReportsConfiguration, RecordLink);
+        Assert.ExpectedError('Only temporary records');
     end;
 
 #if CLEANSCHEMA33
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
-    procedure ServiceDeclarationReportTypeUpgradePreservesRecordLink()
+    procedure ServiceDeclarationUpgradeRejectsOrdinaryExecution()
     var
         VATReportsConfiguration: Record "VAT Reports Configuration";
-        RecordLink: Record "Record Link";
         UpgLocalFunctionality: Codeunit "Upg Local Functionality";
-        OldRecordId: RecordId;
-        OriginalSystemId: Guid;
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefCountry: Codeunit "Upgrade Tag Def - Country";
         Version: Code[10];
-        LinkId: Integer;
+        HadUpgradeTag: Boolean;
     begin
-        // [SCENARIO] Record Links follow a persisted Service Declaration configuration when its report type is migrated.
-        // [GIVEN] A persisted legacy configuration with a Record Link.
+        // [SCENARIO] Ordinary callers cannot migrate persisted Service Declaration configurations or mark the upgrade complete.
+        // [GIVEN] A persisted legacy configuration outside the Base Application upgrade.
         Version := LibraryUTUtility.GetNewCode10();
         VATReportsConfiguration.Validate("VAT Report Type", 3);
         VATReportsConfiguration."VAT Report Version" := Version;
         VATReportsConfiguration.Insert();
-        OldRecordId := VATReportsConfiguration.RecordId();
-        OriginalSystemId := VATReportsConfiguration.SystemId;
-        LinkId := VATReportsConfiguration.AddLink('https://example.test/service-declaration');
-        RecordLink.Get(LinkId);
-        Assert.AreEqual(OldRecordId, RecordLink."Record ID", 'The link must initially reference the legacy configuration.');
+        HadUpgradeTag := UpgradeTag.HasUpgradeTag(UpgradeTagDefCountry.GetServiceDeclarationReportTypeTag());
+
+        // [WHEN] An ordinary caller invokes the production migration.
+        asserterror UpgLocalFunctionality.UpgradeServiceDeclarationReportType();
+
+        // [THEN] The call is rejected, the legacy configuration is retained, and the upgrade tag is unchanged.
+        Assert.ExpectedError('can only run during the Base Application upgrade');
+        VATReportsConfiguration.Get(3, Version);
+        Assert.AreEqual(HadUpgradeTag, UpgradeTag.HasUpgradeTag(UpgradeTagDefCountry.GetServiceDeclarationReportTypeTag()), 'Rejected execution must not change the upgrade tag.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure ServiceDeclarationUpgradeRejectsCallerSetUpgradeFlag()
+    var
+        VATReportsConfiguration: Record "VAT Reports Configuration";
+        DataUpgradeMgt: Codeunit "Data Upgrade Mgt.";
+        UpgLocalFunctionality: Codeunit "Upg Local Functionality";
+        Version: Code[10];
+    begin
+        // [SCENARIO] A caller-set upgrade flag cannot authorize migrating persisted Service Declaration configurations.
+        // [GIVEN] A persisted legacy configuration and an application upgrade flag set by the caller.
+        Version := LibraryUTUtility.GetNewCode10();
+        VATReportsConfiguration.Validate("VAT Report Type", 3);
+        VATReportsConfiguration."VAT Report Version" := Version;
+        VATReportsConfiguration.Insert();
+        DataUpgradeMgt.SetUpgradeInProgress();
+
+        // [WHEN] The caller invokes the production migration.
+        asserterror UpgLocalFunctionality.UpgradeServiceDeclarationReportType();
+
+        // [THEN] The call is rejected and the legacy configuration is retained.
+        Assert.ExpectedError('can only run during the Base Application upgrade');
+        VATReportsConfiguration.Get(3, Version);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure ServiceDeclarationReportTypeUpgradePreservesRecordLink()
+    var
+        TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        TempRecordLink: Record "Record Link" temporary;
+        UpgLocalFunctionality: Codeunit "Upg Local Functionality";
+        OldRecordId: RecordId;
+        OriginalSystemId: Guid;
+        Version: Code[10];
+    begin
+        // [SCENARIO] Record Links follow a Service Declaration configuration when its report type is migrated.
+        // [GIVEN] A temporary legacy configuration and a temporary Record Link.
+        Version := LibraryUTUtility.GetNewCode10();
+        TempVATReportsConfiguration.Validate("VAT Report Type", 3);
+        TempVATReportsConfiguration."VAT Report Version" := Version;
+        TempVATReportsConfiguration.Insert();
+        OldRecordId := TempVATReportsConfiguration.RecordId();
+        OriginalSystemId := TempVATReportsConfiguration.SystemId;
+        TempRecordLink."Link ID" := 1;
+        TempRecordLink."Record ID" := OldRecordId;
+        TempRecordLink.Company := CompanyName();
+        TempRecordLink.Insert();
 
         // [WHEN] The configuration is migrated to the canonical Service Declaration report type.
-        VATReportsConfiguration.SetRange("VAT Report Version", Version);
-        UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(VATReportsConfiguration);
+        UpgLocalFunctionality.MigrateTemporaryServiceDeclarationConfigurations(TempVATReportsConfiguration, TempRecordLink);
 
         // [THEN] The configuration keeps its identity and its link follows the new key without leaving an orphaned reference.
-        VATReportsConfiguration.Get(5010, Version);
-        Assert.AreEqual(OriginalSystemId, VATReportsConfiguration.SystemId, 'The configuration identity must be preserved.');
-        RecordLink.Get(LinkId);
-        Assert.AreEqual(VATReportsConfiguration.RecordId(), RecordLink."Record ID", 'Links must follow the migrated configuration key.');
-        Assert.IsFalse(VATReportsConfiguration.Get(3, Version), 'The legacy configuration key must no longer exist.');
-        RecordLink.SetRange("Record ID", OldRecordId);
-        RecordLink.SetFilter(Company, '%1|%2', CompanyName(), '');
-        Assert.RecordIsEmpty(RecordLink);
+        TempVATReportsConfiguration.Get(5010, Version);
+        Assert.AreEqual(OriginalSystemId, TempVATReportsConfiguration.SystemId, 'The configuration identity must be preserved.');
+        TempRecordLink.Get(1);
+        Assert.AreEqual(TempVATReportsConfiguration.RecordId(), TempRecordLink."Record ID", 'Links must follow the migrated configuration key.');
+        Assert.IsFalse(TempVATReportsConfiguration.Get(3, Version), 'The legacy configuration key must no longer exist.');
+        TempRecordLink.SetRange("Record ID", OldRecordId);
+        TempRecordLink.SetFilter(Company, '%1|%2', CompanyName(), '');
+        Assert.RecordIsEmpty(TempRecordLink);
     end;
 
     [Test]
@@ -104,6 +216,7 @@ codeunit 142067 "UT COD VATSTAT"
     procedure ServiceDeclarationReportTypeUpgradeRejectsCollision()
     var
         TempVATReportsConfiguration: Record "VAT Reports Configuration" temporary;
+        TempRecordLink: Record "Record Link" temporary;
         UpgLocalFunctionality: Codeunit "Upg Local Functionality";
     begin
         // [SCENARIO] The Service Declaration upgrade rejects a destination configuration collision instead of overwriting data.
@@ -116,7 +229,7 @@ codeunit 142067 "UT COD VATSTAT"
         TempVATReportsConfiguration.Insert();
 
         // [WHEN] The report type migration runs.
-        asserterror UpgLocalFunctionality.MigrateServiceDeclarationConfigurations(TempVATReportsConfiguration);
+        asserterror UpgLocalFunctionality.MigrateTemporaryServiceDeclarationConfigurations(TempVATReportsConfiguration, TempRecordLink);
 
         // [THEN] The upgrade reports the conflicting canonical configuration.
         Assert.ExpectedError('report type 5010 already has that version');
