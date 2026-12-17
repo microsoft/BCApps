@@ -286,7 +286,7 @@
     end;
 
     [Test]
-    [HandlerFunctions('InventoryValuationRequestPageHandler,ConfirmHandlerYes')]
+    [HandlerFunctions('InventoryValuationRequestPageHandler,ConfirmHandlerYes,SalesListModalPageHandler')]
     [Scope('OnPrem')]
     procedure InventoryValuationDropShipmentFullyUndone()
     var
@@ -312,6 +312,7 @@
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, LibraryPurchase.CreateVendorNo());
         PurchaseHeader.Validate("Sell-to Customer No.", SalesHeader."Sell-to Customer No.");
         PurchaseHeader.Modify(true);
+        LibraryVariableStorage.Enqueue(SalesHeader."No.");
         LibraryPurchase.GetDropShipment(PurchaseHeader);
 
         // [GIVEN] Sales order shipped (purchase receipt posted automatically)
@@ -688,6 +689,14 @@
     begin
         InventorytoGLReconcile.AsOfDate.SetValue(LibraryVariableStorage.DequeueDate());
         InventorytoGLReconcile.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
+    end;
+
+    [ModalPageHandler]
+    [Scope('OnPrem')]
+    procedure SalesListModalPageHandler(var SalesList: TestPage "Sales List")
+    begin
+        SalesList.Filter.SetFilter("No.", LibraryVariableStorage.DequeueText());
+        SalesList.OK().Invoke();
     end;
 
     [ConfirmHandler]
