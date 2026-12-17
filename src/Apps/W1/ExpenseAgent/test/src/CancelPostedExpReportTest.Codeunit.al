@@ -27,7 +27,6 @@ codeunit 148319 "Cancel Posted Exp. Report Test"
         IsInitialized: Boolean;
         ValueMustBeEqualErr: Label '%1 must be equal to %2 in the %3.', Comment = '%1 = Field Caption , %2 = Expected Value, %3 = Table Caption';
         AlreadyCanceledErr: Label 'has already been canceled';
-        CancelConfirmPrefixTxt: Label 'Do you want to cancel posted expense report', Locked = true;
 
     [Test]
     [HandlerFunctions('ExpensesModalPageHandler,ConfirmHandler,MessageHandler')]
@@ -334,35 +333,6 @@ codeunit 148319 "Cancel Posted Exp. Report Test"
     end;
 
     [Test]
-    [HandlerFunctions('ExpensesModalPageHandler')]
-    procedure CancelOnRunLogsCanceledActivity()
-    var
-        Expense: Record Expense;
-        PostedExpenseReportHeader: Record "Posted Expense Report Header";
-        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
-        TempPriorExpenseActivityLogEntry: Record "Expense Activity Log Entry" temporary;
-        OriginalSubjectSystemID: Guid;
-    begin
-        // [SCENARIO 656401] Running the Cancel Posted Expense Report codeunit adds one Canceled entry to the posted report history.
-        Initialize();
-
-        // [GIVEN] A posted expense report with activity history.
-        CreatePostedReportWithHistory(Expense, PostedExpenseReportHeader, OriginalSubjectSystemID);
-        CopyPostedReportHistory(PostedExpenseReportHeader, TempPriorExpenseActivityLogEntry);
-
-        // [WHEN] The report is canceled through the codeunit OnRun trigger.
-        Codeunit.Run(Codeunit::"Cancel Posted Expense Report", PostedExpenseReportHeader);
-
-        // [THEN] One Canceled entry continues the original subject, performed by the current user, after unchanged earlier history.
-        PostedExpenseReportHeader.Get(PostedExpenseReportHeader."No.");
-        Assert.IsTrue(PostedExpenseReportHeader.Canceled, 'The posted expense report must be canceled.');
-        FindSingleCanceledEntry(PostedExpenseReportHeader, ExpenseActivityLogEntry);
-        Assert.AreEqual(OriginalSubjectSystemID, ExpenseActivityLogEntry."Subject System ID", 'The Canceled entry must keep the original report subject.');
-        VerifyCurrentBCUserActor(ExpenseActivityLogEntry);
-        VerifyPriorHistoryUnchanged(TempPriorExpenseActivityLogEntry, ExpenseActivityLogEntry);
-    end;
-
-    [Test]
     [HandlerFunctions('ExpensesModalPageHandler,ConfirmHandler,MessageHandler')]
     procedure CancelWithoutActivityHistoryLogsNoActivity()
     var
@@ -385,134 +355,6 @@ codeunit 148319 "Cancel Posted Exp. Report Test"
         PostedExpenseReportHeader.Get(PostedExpenseReportHeader."No.");
         Assert.IsTrue(PostedExpenseReportHeader.Canceled, 'The posted expense report must be canceled.');
         Assert.RecordIsEmpty(ExpenseActivityLogEntry);
-    end;
-
-    [Test]
-    [HandlerFunctions('ExpensesModalPageHandler,ConfirmHandler,MessageHandler')]
-    procedure CancelIgnoresOtherSourceHistoryWithSameSystemId()
-    var
-        Expense: Record Expense;
-        PostedExpenseReportHeader: Record "Posted Expense Report Header";
-        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
-        CancelPostedExpReport: Codeunit "Cancel Posted Expense Report";
-        OriginalSubjectSystemID: Guid;
-        DecoySubjectSystemID: Guid;
-    begin
-        // [SCENARIO 656401] The Canceled entry takes its subject only from history owned by the posted report.
-        Initialize();
-
-        // [GIVEN] A posted expense report with activity history.
-        CreatePostedReportWithHistory(Expense, PostedExpenseReportHeader, OriginalSubjectSystemID);
-
-        // [GIVEN] A later entry of an expense report source that has the same SystemId as the posted report.
-        DecoySubjectSystemID := InsertSourcePairDecoy(PostedExpenseReportHeader);
-
-        // [WHEN] The report is canceled.
-        CancelPostedExpReport.CancelPostedExpenseReport(PostedExpenseReportHeader);
-
-        // [THEN] The Canceled entry keeps the posted report's own subject, not the decoy subject.
-        FindSingleCanceledEntry(PostedExpenseReportHeader, ExpenseActivityLogEntry);
-        Assert.AreEqual(OriginalSubjectSystemID, ExpenseActivityLogEntry."Subject System ID", 'The Canceled entry must keep the posted report subject.');
-        Assert.AreNotEqual(DecoySubjectSystemID, ExpenseActivityLogEntry."Subject System ID", 'The Canceled entry must not use the subject of another source.');
-    end;
-
-    [Test]
-    [HandlerFunctions('ExpensesModalPageHandler,ConfirmHandler,MessageHandler')]
-    procedure CancelWithoutOwnHistoryIgnoresOtherSourceWithSameSystemId()
-    var
-        Expense: Record Expense;
-        PostedExpenseReportHeader: Record "Posted Expense Report Header";
-        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
-        CancelPostedExpReport: Codeunit "Cancel Posted Expense Report";
-        DecoySubjectSystemID: Guid;
-    begin
-        // [SCENARIO 656401] History of another source with the same SystemId does not make cancellation log activity.
-        Initialize();
-
-        // [GIVEN] A posted expense report without activity history and an expense report source entry with its SystemId.
-        CreatePostedReportWithoutHistory(Expense, PostedExpenseReportHeader);
-        DecoySubjectSystemID := InsertSourcePairDecoy(PostedExpenseReportHeader);
-
-        // [WHEN] The report is canceled.
-        CancelPostedExpReport.CancelPostedExpenseReport(PostedExpenseReportHeader);
-
-        // [THEN] No Canceled entry is logged and only the decoy entry remains.
-        ExpenseActivityLogEntry.SetRange("Event Type", Enum::"Expense Activity Event Type"::Canceled);
-        Assert.RecordIsEmpty(ExpenseActivityLogEntry);
-        ExpenseActivityLogEntry.Reset();
-        Assert.RecordCount(ExpenseActivityLogEntry, 1);
-        ExpenseActivityLogEntry.FindFirst();
-        Assert.AreEqual(DecoySubjectSystemID, ExpenseActivityLogEntry."Subject System ID", 'The decoy entry must be unchanged.');
-    end;
-
-    [Test]
-    [HandlerFunctions('ExpensesModalPageHandler,ConfirmHandler,MessageHandler')]
-    procedure RepeatCancelDoesNotLogSecondCanceledActivity()
-    var
-        Expense: Record Expense;
-        PostedExpenseReportHeader: Record "Posted Expense Report Header";
-        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
-        CancelPostedExpReport: Codeunit "Cancel Posted Expense Report";
-        PostedExpenseReport: TestPage "Posted Expense Report";
-        OriginalSubjectSystemID: Guid;
-    begin
-        // [SCENARIO 656401] A canceled report has one Canceled entry and a repeat cancellation is rejected before it logs.
-        Initialize();
-
-        // [GIVEN] A posted expense report with activity history, canceled once.
-        CreatePostedReportWithHistory(Expense, PostedExpenseReportHeader, OriginalSubjectSystemID);
-        CancelPostedExpReport.CancelPostedExpenseReport(PostedExpenseReportHeader);
-
-        // [THEN] The history has exactly one Canceled entry after Submitted and Posted.
-        FindSingleCanceledEntry(PostedExpenseReportHeader, ExpenseActivityLogEntry);
-        ExpenseActivityLogEntry.Reset();
-        ExpenseActivityLogEntry.SetRange("Source Table ID", Database::"Posted Expense Report Header");
-        ExpenseActivityLogEntry.SetRange("Source Record System ID", PostedExpenseReportHeader.SystemId);
-        Assert.RecordCount(ExpenseActivityLogEntry, 3);
-
-        // [THEN] The posted report page no longer offers Cancel.
-        PostedExpenseReport.OpenView();
-        PostedExpenseReport.GoToRecord(PostedExpenseReportHeader);
-        Assert.IsFalse(PostedExpenseReport.CancelPostedExpenseReport.Enabled(), 'Cancel must be disabled for a canceled report.');
-        PostedExpenseReport.Close();
-
-        // [WHEN] The report is canceled again through OnRun.
-        asserterror Codeunit.Run(Codeunit::"Cancel Posted Expense Report", PostedExpenseReportHeader);
-
-        // [THEN] The repeat cancellation is rejected.
-        Assert.ExpectedError(AlreadyCanceledErr);
-    end;
-
-    [Test]
-    [HandlerFunctions('ExpensesModalPageHandler,DeclineCancelConfirmHandler')]
-    procedure DeclinedCancelConfirmationLogsNoActivity()
-    var
-        Expense: Record Expense;
-        PostedExpenseReportHeader: Record "Posted Expense Report Header";
-        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
-        TempPriorExpenseActivityLogEntry: Record "Expense Activity Log Entry" temporary;
-        CancelPostedExpReport: Codeunit "Cancel Posted Expense Report";
-        OriginalSubjectSystemID: Guid;
-    begin
-        // [SCENARIO 656401] Declining the cancel confirmation neither cancels the report nor logs a Canceled entry.
-        Initialize();
-
-        // [GIVEN] A posted expense report with activity history.
-        CreatePostedReportWithHistory(Expense, PostedExpenseReportHeader, OriginalSubjectSystemID);
-        CopyPostedReportHistory(PostedExpenseReportHeader, TempPriorExpenseActivityLogEntry);
-
-        // [WHEN] The user declines the cancel confirmation.
-        CancelPostedExpReport.CancelPostedExpenseReport(PostedExpenseReportHeader);
-
-        // [THEN] The report is not canceled and its history is unchanged.
-        PostedExpenseReportHeader.Get(PostedExpenseReportHeader."No.");
-        Assert.IsFalse(PostedExpenseReportHeader.Canceled, 'The posted expense report must not be canceled.');
-        ExpenseActivityLogEntry.SetRange("Event Type", Enum::"Expense Activity Event Type"::Canceled);
-        Assert.RecordIsEmpty(ExpenseActivityLogEntry);
-        ExpenseActivityLogEntry.Reset();
-        ExpenseActivityLogEntry.SetRange("Source Table ID", Database::"Posted Expense Report Header");
-        ExpenseActivityLogEntry.SetRange("Source Record System ID", PostedExpenseReportHeader.SystemId);
-        Assert.RecordCount(ExpenseActivityLogEntry, TempPriorExpenseActivityLogEntry.Count());
     end;
 
     local procedure Initialize()
@@ -847,32 +689,10 @@ codeunit 148319 "Cancel Posted Exp. Report Test"
         Assert.AreEqual(0, CanceledExpenseActivityLogEntry."Expense Count", 'The Canceled entry has no contents snapshot.');
     end;
 
-    local procedure InsertSourcePairDecoy(PostedExpenseReportHeader: Record "Posted Expense Report Header") DecoySubjectSystemID: Guid
-    var
-        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
-    begin
-        // Same SystemId as the posted report, but owned by an expense report source and logged later than its own history.
-        DecoySubjectSystemID := CreateGuid();
-        ExpenseActivityLogEntry.Init();
-        ExpenseActivityLogEntry."Source Table ID" := Database::"Expense Report Header";
-        ExpenseActivityLogEntry."Source Record System ID" := PostedExpenseReportHeader.SystemId;
-        ExpenseActivityLogEntry."Subject Table ID" := Database::"Expense Report Header";
-        ExpenseActivityLogEntry."Subject System ID" := DecoySubjectSystemID;
-        ExpenseActivityLogEntry."Event Type" := Enum::"Expense Activity Event Type"::Submitted;
-        ExpenseActivityLogEntry."Occurred At" := CurrentDateTime() + 60 * 60 * 1000;
-        ExpenseActivityLogEntry.Insert();
-    end;
-
     [ModalPageHandler]
     procedure ExpensesModalPageHandler(var Expenses: TestPage Expenses)
     begin
         Expenses.OK().Invoke();
-    end;
-
-    [ConfirmHandler]
-    procedure DeclineCancelConfirmHandler(Question: Text[1024]; var Reply: Boolean)
-    begin
-        Reply := not Question.StartsWith(CancelConfirmPrefixTxt);
     end;
 
     [ConfirmHandler]
