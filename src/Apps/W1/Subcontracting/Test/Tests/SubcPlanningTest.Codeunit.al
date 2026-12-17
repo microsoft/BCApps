@@ -610,6 +610,43 @@ codeunit 139996 "Subc. Planning Test"
     end;
 
     [Test]
+    [HandlerFunctions('RecordComponentSynchronizationNotificationHandler')]
+    procedure ComponentSynchronizationNotificationsForSeveralOrdersAreKept()
+    var
+        SubcNotificationMgmt: Codeunit "Subc. Notification Mgmt.";
+        FirstPurchaseOrderNo: Code[20];
+        SecondPurchaseOrderNo: Code[20];
+        SentNotificationCountErr: Label 'One notification must be sent for each purchase order.';
+        FirstPurchaseOrderNotificationErr: Label 'The first notification must identify the first purchase order.';
+        SecondPurchaseOrderNotificationErr: Label 'The second notification must identify the second purchase order.';
+        DistinctNotificationIdErr: Label 'The notification for one purchase order must not replace the notification for another purchase order. Both notifications use ID %1.', Comment = '%1 = notification ID';
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662061] Component synchronization notifications for different purchase orders in one carry-out do not replace each other.
+        Initialize();
+
+        // [GIVEN] Two subcontracting purchase orders whose component purchase lines are not fully synchronized
+        FirstPurchaseOrderNo := LibraryUtility.GenerateGUID();
+        SecondPurchaseOrderNo := LibraryUtility.GenerateGUID();
+
+        // [GIVEN] A notification is already shown for the first order, with one missing component
+        SubcNotificationMgmt.ShowComponentSynchronizationNotification(FirstPurchaseOrderNo, 1, 0);
+
+        // [WHEN] The second order is reported in the same session, with one orphaned purchase line
+        SubcNotificationMgmt.ShowComponentSynchronizationNotification(SecondPurchaseOrderNo, 0, 1);
+
+        // [THEN] A notification is sent for each purchase order
+        Assert.AreEqual(2, SentSynchronizationNotificationIds.Count(), SentNotificationCountErr);
+        Assert.AreEqual(Format(FirstPurchaseOrderNo), SentSynchronizationDocumentNos.Get(1), FirstPurchaseOrderNotificationErr);
+        Assert.AreEqual(Format(SecondPurchaseOrderNo), SentSynchronizationDocumentNos.Get(2), SecondPurchaseOrderNotificationErr);
+
+        // [THEN] The notifications have distinct IDs, so the second one does not replace the first one
+        Assert.AreNotEqual(
+            SentSynchronizationNotificationIds.Get(1), SentSynchronizationNotificationIds.Get(2),
+            StrSubstNo(DistinctNotificationIdErr, SentSynchronizationNotificationIds.Get(1)));
+    end;
+
+    [Test]
     procedure LegacyComponentDatesAreSynchronizedOnFirstReschedule()
     begin
         VerifyVendorSuppliedComponentCreationAndRescheduling('<10D>', '', '', '<10D>', false, 5);
@@ -1505,6 +1542,145 @@ codeunit 139996 "Subc. Planning Test"
         end;
     end;
 
+    [Test]
+    procedure VendorSuppliedCompPurchUoMKeptOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling keeps an unchanged component requirement in the purchase line's own unit of measure.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 8, 4, 0, 2);
+    end;
+
+    [Test]
+    procedure VendorSuppliedCompPurchUoMQtyConvertedOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling converts a changed component requirement into the purchase line's own unit of measure.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 12, 4, 0, 3);
+    end;
+
+    [Test]
+    procedure VendorSuppliedCompPurchUoMRoundedUpOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling rounds a converted component requirement up to the purchase unit's rounding precision.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 9, 4, 1, 3);
+    end;
+
+    [Test]
+    procedure VendorSuppliedCompPurchUoMFractionRoundedUpOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling rounds up a converted requirement whose fraction is below the default quantity precision.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(8, 4.00001, 4, 1, 2);
+    end;
+
+    [Test]
+    procedure VendorSuppliedCompPurchUoMLargeFactorNotZeroOnReschedule()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 662060] Rescheduling does not round a positive requirement to zero in a purchase unit with a large conversion factor.
+        VerifyComponentPurchaseUnitOfMeasureOnReschedule(1000000, 1, 1000000, 0, 0.00001);
+    end;
+
+    local procedure VerifyComponentPurchaseUnitOfMeasureOnReschedule(InitialComponentQty: Decimal; RescheduledComponentQty: Decimal; QtyPerPurchaseUnit: Decimal; PurchaseUnitRoundingPrecision: Decimal; ExpectedPurchaseQty: Decimal)
+    var
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        MachineCenter: array[2] of Record "Machine Center";
+        ProdOrderComponent: Record "Prod. Order Component";
+        ProdOrderLine: Record "Prod. Order Line";
+        ProductionOrder: Record "Production Order";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseLineComp: Record "Purchase Line";
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+        RequisitionLine: Record "Requisition Line";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+        WorkCenter: array[2] of Record "Work Center";
+        ProdOrderQty: Decimal;
+        ComponentBaseUnitErr: Label 'The component must use its base unit of measure.';
+        InitialComponentPurchaseQtyErr: Label 'The component purchase line must be created with the component quantity.';
+        RescheduleActionErr: Label 'The requisition line should request a quantity change.';
+        PurchaseUnitOfMeasureErr: Label 'Rescheduling must keep the purchase unit of measure of the component purchase line.';
+        PurchaseQuantityErr: Label 'The component purchase quantity must represent the production requirement in the purchase unit of measure.';
+        PurchaseQuantityBaseErr: Label 'The component purchase base quantity must match the converted purchase quantity.';
+        PurchaseQuantityCoverageErr: Label 'The component purchase base quantity must cover the production requirement.';
+    begin
+        Initialize();
+
+        // [GIVEN] A released production order with a vendor-supplied component in its base unit of measure
+        Subcontracting := true;
+        UnitCostCalculation := UnitCostCalculation::Units;
+        SubcWarehouseLibrary.CreateAndCalculateNeededWorkAndMachineCenter(WorkCenter, MachineCenter, Subcontracting, UnitCostCalculation);
+        SubcWarehouseLibrary.CreateItemForProductionWithCostOverrides(Item, WorkCenter, MachineCenter);
+        SubcWarehouseLibrary.UpdateProdBomAndRoutingWithRoutingLinkByBOMNo(Item, WorkCenter[2]."No.");
+        SubcontractingMgmtLibrary.UpdateProdBomWithComponentSupplyMethod(Item, "Component Supply Method"::"Vendor-Supplied");
+        SubcontractingMgmtLibrary.UpdateVendorWithSubcontractingLocationCode(WorkCenter[2]);
+        ProdOrderQty := LibraryRandom.RandIntInRange(5, 10);
+        SubcontractingMgmtLibrary.CreateAndRefreshProductionOrder(
+            ProductionOrder, "Production Order Status"::Released, ProductionOrder."Source Type"::Item, Item."No.", ProdOrderQty);
+
+        // [GIVEN] The component requires InitialComponentQty base units
+        ProdOrderComponent.SetRange(Status, ProductionOrder.Status);
+        ProdOrderComponent.SetRange("Prod. Order No.", ProductionOrder."No.");
+#pragma warning disable AA0210
+        ProdOrderComponent.SetRange("Component Supply Method", "Component Supply Method"::"Vendor-Supplied");
+#pragma warning restore AA0210
+        ProdOrderComponent.FindFirst();
+        Assert.AreEqual(1, ProdOrderComponent."Qty. per Unit of Measure", ComponentBaseUnitErr);
+        ProdOrderComponent."Remaining Quantity" := InitialComponentQty;
+        ProdOrderComponent."Remaining Qty. (Base)" := InitialComponentQty;
+        ProdOrderComponent.Modify();
+
+        // [GIVEN] The component item has a purchase unit of measure of QtyPerPurchaseUnit base units
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, ProdOrderComponent."Item No.", QtyPerPurchaseUnit);
+        ItemUnitOfMeasure.Validate("Qty. Rounding Precision", PurchaseUnitRoundingPrecision);
+        ItemUnitOfMeasure.Modify(true);
+
+        // [GIVEN] A subcontracting purchase order created from the subcontracting worksheet
+        SubcontractingMgmtLibrary.CreateReqWkshTemplateAndName(ReqWkshTemplate, RequisitionWkshName);
+        SubcontractingMgmtLibrary.CalculateSubcontractsAndFindReqLine(RequisitionWkshName, ProductionOrder."No.", RequisitionLine);
+        SubcontractingMgmtLibrary.CarryOutSubcontractingAction(RequisitionLine);
+
+        // [GIVEN] The component purchase line is changed to the purchase unit with the same base quantity
+        SubcontractingMgmtLibrary.FindSubcPurchLineForProdOrder(PurchaseLine, Item."No.", ProductionOrder."No.");
+        SubcontractingMgmtLibrary.FindComponentPurchLine(PurchaseLineComp, PurchaseLine."Document No.", ProdOrderComponent."Item No.");
+#pragma warning disable AA0210
+        PurchaseLineComp.SetRange("Subc. Prod. Comp. Line No.", ProdOrderComponent."Line No.");
+#pragma warning restore AA0210
+        PurchaseLineComp.FindFirst();
+        Assert.AreEqual(InitialComponentQty, PurchaseLineComp.Quantity, InitialComponentPurchaseQtyErr);
+        PurchaseLineComp.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        PurchaseLineComp.Validate(Quantity, InitialComponentQty / QtyPerPurchaseUnit);
+        PurchaseLineComp.Modify(true);
+
+        // [GIVEN] The production order quantity is increased and the component requires RescheduledComponentQty base units
+        ProdOrderLine.SetRange(Status, ProductionOrder.Status);
+        ProdOrderLine.SetRange("Prod. Order No.", ProductionOrder."No.");
+        ProdOrderLine.FindFirst();
+        ProdOrderLine.Validate(Quantity, ProdOrderQty + 1);
+        ProdOrderLine.Modify(true);
+        ProdOrderComponent.Find();
+        ProdOrderComponent."Remaining Quantity" := RescheduledComponentQty;
+        ProdOrderComponent."Remaining Qty. (Base)" := RescheduledComponentQty;
+        ProdOrderComponent.Modify();
+
+        // [WHEN] Calculate Subcontracts and carry out the quantity change
+        SubcontractingMgmtLibrary.CalculateSubcontractsAndFindReqLine(RequisitionWkshName, ProductionOrder."No.", RequisitionLine);
+        Assert.IsTrue(
+            RequisitionLine."Action Message" in
+                [RequisitionLine."Action Message"::"Change Qty.",
+                 RequisitionLine."Action Message"::"Resched. & Chg. Qty."],
+            RescheduleActionErr);
+        SubcontractingMgmtLibrary.CarryOutSubcontractingAction(RequisitionLine);
+
+        // [THEN] The component purchase line keeps its purchase unit and its base quantity covers the requirement
+        PurchaseLineComp.Get(PurchaseLineComp."Document Type", PurchaseLineComp."Document No.", PurchaseLineComp."Line No.");
+        Assert.AreEqual(ItemUnitOfMeasure.Code, PurchaseLineComp."Unit of Measure Code", PurchaseUnitOfMeasureErr);
+        Assert.AreEqual(ExpectedPurchaseQty, PurchaseLineComp.Quantity, PurchaseQuantityErr);
+        Assert.AreEqual(ExpectedPurchaseQty * QtyPerPurchaseUnit, PurchaseLineComp."Quantity (Base)", PurchaseQuantityBaseErr);
+        Assert.IsTrue(PurchaseLineComp."Quantity (Base)" >= RescheduledComponentQty, PurchaseQuantityCoverageErr);
+    end;
+
     local procedure AssertVendorSuppliedComponentPurchaseDates(ProdOrderComponent: Record "Prod. Order Component"; PurchaseLine: Record "Purchase Line"; Location: Record Location; Vendor: Record Vendor; BaseCalendar: Record "Base Calendar"; ExpectedLeadTime: Text[30])
     var
         CustomizedCalendarChange: array[2] of Record "Customized Calendar Change";
@@ -1549,6 +1725,8 @@ codeunit 139996 "Subc. Planning Test"
         ExpectedMissingComponentCount := 0;
         ExpectedOrphanedLineCount := 0;
         ComponentSynchronizationNotificationCount := 0;
+        Clear(SentSynchronizationNotificationIds);
+        Clear(SentSynchronizationDocumentNos);
         Clear(ExpectedPurchaseLines);
         ExpectedPurchaseLineCount := 0;
         PurchaseLineDrilldownCount := 0;
@@ -1710,13 +1888,11 @@ codeunit 139996 "Subc. Planning Test"
     [SendNotificationHandler]
     procedure ComponentSynchronizationNotificationHandler(var ComponentSynchronizationNotification: Notification): Boolean
     var
-        UnexpectedSynchronizationNotificationErr: Label 'Unexpected synchronization notification.';
+        MissingSynchronizationNotificationIdErr: Label 'The synchronization notification must have an ID.';
         SkippedComponentNotificationCountErr: Label 'The notification must report the skipped component count.';
         OrphanedLineNotificationCountErr: Label 'The notification must report the orphaned purchase line count.';
     begin
-        Assert.AreEqual(
-            '{D7794971-B762-44F0-9915-8C30C9760125}', Format(ComponentSynchronizationNotification.Id),
-            UnexpectedSynchronizationNotificationErr);
+        Assert.IsFalse(IsNullGuid(ComponentSynchronizationNotification.Id), MissingSynchronizationNotificationIdErr);
         Assert.AreEqual(
             Format(ExpectedMissingComponentCount, 0, 9), ComponentSynchronizationNotification.GetData('MissingComponentCount'),
             SkippedComponentNotificationCountErr);
@@ -1725,6 +1901,14 @@ codeunit 139996 "Subc. Planning Test"
             OrphanedLineNotificationCountErr);
         Assert.AreNotEqual('', ComponentSynchronizationNotification.GetData('PurchaseDocumentNo'), 'The purchase order must be identified.');
         ComponentSynchronizationNotificationCount += 1;
+        exit(true);
+    end;
+
+    [SendNotificationHandler]
+    procedure RecordComponentSynchronizationNotificationHandler(var ComponentSynchronizationNotification: Notification): Boolean
+    begin
+        SentSynchronizationNotificationIds.Add(Format(ComponentSynchronizationNotification.Id));
+        SentSynchronizationDocumentNos.Add(ComponentSynchronizationNotification.GetData('PurchaseDocumentNo'));
         exit(true);
     end;
 
@@ -1771,4 +1955,6 @@ codeunit 139996 "Subc. Planning Test"
         ComponentSynchronizationNotificationCount: Integer;
         ExpectedPurchaseLineCount: Integer;
         PurchaseLineDrilldownCount: Integer;
+        SentSynchronizationNotificationIds: List of [Text];
+        SentSynchronizationDocumentNos: List of [Text];
 }

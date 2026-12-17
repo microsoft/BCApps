@@ -186,6 +186,8 @@ report 321 "Vendor - Balance to Date"
                 end;
 
                 trigger OnPreDataItem()
+                var
+                    VendorLedgerEntry: Record "Vendor Ledger Entry";
                 begin
                     Reset();
                     FilterDetailedVendLedgerEntry(DtldVendLedgEntry, StrSubstNo('%1..%2', MaxDate + 1, DMY2Date(31, 12, 9999)));
@@ -197,11 +199,15 @@ report 321 "Vendor - Balance to Date"
                         until DtldVendLedgEntry.Next() = 0;
 
                     FilterVendorLedgerEntry(VendLedgEntry3);
-                    if Find('-') then
+                    FilterVendorLedgerEntry(VendorLedgerEntry);
+                    SetInclusionCheckFields(VendorLedgerEntry);
+                    if VendorLedgerEntry.FindSet() then
                         repeat
-                            if CheckVendLedgerEntryIncludedWithCache("Entry No.") then
+                            if CheckVendLedgerEntryIncludedWithCache(VendorLedgerEntry) then begin
+                                "Entry No." := VendorLedgerEntry."Entry No.";
                                 Mark(true);
-                        until Next() = 0;
+                            end;
+                        until VendorLedgerEntry.Next() = 0;
 
                     SetCurrentKey("Entry No.");
                     SetRange(Open);
@@ -261,6 +267,7 @@ report 321 "Vendor - Balance to Date"
                 ShouldSkipVendor: Boolean;
             begin
                 Clear(VendorLedgerEntriesIncluded);
+                Clear(ClosingEntryPostingDates);
                 MaxDate := GetRangeMax("Date Filter");
                 if MinDate = 0D then
                     MinDate := GetRangeMin("Date Filter");
@@ -391,7 +398,8 @@ report 321 "Vendor - Balance to Date"
         DtldVendLedgEntry: Record "Detailed Vendor Ledg. Entry";
         TempCurrencyTotalBuffer: Record "Currency Total Buffer" temporary;
         TempCurrencyTotalBuffer2: Record "Currency Total Buffer" temporary;
-        VendorLedgerEntriesIncluded: Dictionary of [Integer, Boolean];
+        VendorLedgerEntriesIncluded: Dictionary of [BigInteger, Boolean];
+        ClosingEntryPostingDates: Dictionary of [BigInteger, Date];
         AutoFormat: Codeunit "Auto Format";
         PrintAmountInLCY: Boolean;
         PrintOnePrPage: Boolean;
@@ -462,27 +470,14 @@ report 321 "Vendor - Balance to Date"
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
         TempVendorLedgerEntry: Record "Vendor Ledger Entry" temporary;
-        DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
     begin
-        FilterDetailedVendLedgerEntry(DetailedVendorLedgEntry, '');
-        if DetailedVendorLedgEntry.FindSet() then
-            repeat
-                VendorLedgerEntry.Get(DetailedVendorLedgEntry."Vendor Ledger Entry No.");
-                if not TempVendorLedgerEntry.Get(VendorLedgerEntry."Entry No.") then
-                    if CheckVendLedgerEntryIncludedWithCache(VendorLedgerEntry."Entry No.") then begin
-                        TempVendorLedgerEntry := VendorLedgerEntry;
-                        TempVendorLedgerEntry.Insert();
-                    end;
-            until DetailedVendorLedgEntry.Next() = 0;
-
-        FilterVendorLedgerEntry(VendorLedgerEntry);
+        // VendLedgEntry3 already holds the marked entries to report on, so total those instead of rescanning the vendor's ledger history
+        VendorLedgerEntry.Copy(VendLedgEntry3);
+        VendorLedgerEntry.MarkedOnly(true);
         if VendorLedgerEntry.FindSet() then
             repeat
-                if not TempVendorLedgerEntry.Get(VendorLedgerEntry."Entry No.") then
-                    if CheckVendLedgerEntryIncludedWithCache(VendorLedgerEntry."Entry No.") then begin
-                        TempVendorLedgerEntry := VendorLedgerEntry;
-                        TempVendorLedgerEntry.Insert();
-                    end;
+                TempVendorLedgerEntry := VendorLedgerEntry;
+                TempVendorLedgerEntry.Insert();
             until VendorLedgerEntry.Next() = 0;
 
         TempVendorLedgerEntry.SetCurrentKey("Entry No.");
@@ -520,44 +515,81 @@ report 321 "Vendor - Balance to Date"
 
     local procedure CheckVendLedgerEntryIncludedWithCache(EntryNo: BigInteger): Boolean
     var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
         IsIncluded: Boolean;
     begin
-        if VendorLedgerEntriesIncluded.ContainsKey(EntryNo) then begin
-            VendorLedgerEntriesIncluded.Get(EntryNo, IsIncluded);
+        if VendorLedgerEntriesIncluded.Get(EntryNo, IsIncluded) then
             exit(IsIncluded);
-        end;
 
-        IsIncluded := CheckVendEntryIncluded(EntryNo);
+        SetInclusionCheckFields(VendorLedgerEntry);
+        if VendorLedgerEntry.Get(EntryNo) then
+            IsIncluded := CheckVendEntryIncluded(VendorLedgerEntry);
 
         VendorLedgerEntriesIncluded.Add(EntryNo, IsIncluded);
         exit(IsIncluded);
     end;
 
-    local procedure CheckVendEntryIncluded(EntryNo: BigInteger): Boolean
+    local procedure CheckVendLedgerEntryIncludedWithCache(var VendorLedgerEntry: Record "Vendor Ledger Entry"): Boolean
     var
-        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        IsIncluded: Boolean;
+    begin
+        if VendorLedgerEntriesIncluded.Get(VendorLedgerEntry."Entry No.", IsIncluded) then
+            exit(IsIncluded);
+
+        IsIncluded := CheckVendEntryIncluded(VendorLedgerEntry);
+
+        VendorLedgerEntriesIncluded.Add(VendorLedgerEntry."Entry No.", IsIncluded);
+        exit(IsIncluded);
+    end;
+
+    local procedure SetInclusionCheckFields(var VendorLedgerEntry: Record "Vendor Ledger Entry")
+    begin
+        VendorLedgerEntry.SetLoadFields("Posting Date", Open, "Closed by Entry No.");
+        VendorLedgerEntry.SetRange("Date Filter", 0D, MaxDate);
+        VendorLedgerEntry.SetAutoCalcFields("Remaining Amount", "Original Amount", Amount);
+    end;
+
+    // Expects the record to be read with SetInclusionCheckFields, so its FlowFields are calculated up to MaxDate
+    local procedure CheckVendEntryIncluded(var VendorLedgerEntry: Record "Vendor Ledger Entry"): Boolean
+    var
+        ClosingEntryPostingDate: Date;
+    begin
+        if VendorLedgerEntry."Posting Date" > MaxDate then
+            exit(false);
+        if VendorLedgerEntry."Remaining Amount" <> 0 then
+            exit(true);
+        // if "Show Entries with Zero Balance" is checked, show only closed entries that were closed within the report date filter
+        if ShowEntriesWithZeroBalance then begin
+            if GetClosingEntryPostingDate(VendorLedgerEntry."Closed by Entry No.", ClosingEntryPostingDate) then
+                exit((ClosingEntryPostingDate >= MinDate) and (ClosingEntryPostingDate <= MaxDate));
+            if (VendorLedgerEntry.Amount = 0) and
+               (VendorLedgerEntry."Original Amount" = 0) and
+               not VendorLedgerEntry.Open and
+               (VendorLedgerEntry."Posting Date" >= MinDate) and
+               (VendorLedgerEntry."Posting Date" <= MaxDate) then
+                exit(true);
+        end;
+        if PrintUnappliedEntries then
+            exit(CheckUnappliedEntryExists(VendorLedgerEntry."Entry No."));
+        exit(false);
+    end;
+
+    local procedure GetClosingEntryPostingDate(ClosingEntryNo: BigInteger; var PostingDate: Date): Boolean
+    var
         ClosingVendorLedgerEntry: Record "Vendor Ledger Entry";
     begin
-        if VendorLedgerEntry.Get(EntryNo) and (VendorLedgerEntry."Posting Date" <= MaxDate) then begin
-            VendorLedgerEntry.SetRange("Date Filter", 0D, MaxDate);
-            VendorLedgerEntry.CalcFields("Remaining Amount", "Original Amount", Amount);
-            if VendorLedgerEntry."Remaining Amount" <> 0 then
-                exit(true);
-            // if "Show Entries with Zero Balance" is checked, show only closed entries that were closed within the report date filter
-            if ShowEntriesWithZeroBalance then begin
-                if ClosingVendorLedgerEntry.Get(VendorLedgerEntry."Closed by Entry No.") then
-                    exit((ClosingVendorLedgerEntry."Posting Date" >= MinDate) and (ClosingVendorLedgerEntry."Posting Date" <= MaxDate));
-                if (VendorLedgerEntry.Amount = 0) and
-                   (VendorLedgerEntry."Original Amount" = 0) and
-                   not VendorLedgerEntry.Open and
-                   (VendorLedgerEntry."Posting Date" >= MinDate) and
-                   (VendorLedgerEntry."Posting Date" <= MaxDate) then
-                    exit(true);
-            end;
-            if PrintUnappliedEntries then
-                exit(CheckUnappliedEntryExists(EntryNo));
-        end;
-        exit(false);
+        if ClosingEntryNo = 0 then
+            exit(false);
+        if ClosingEntryPostingDates.Get(ClosingEntryNo, PostingDate) then
+            exit(true);
+
+        ClosingVendorLedgerEntry.SetLoadFields("Posting Date");
+        if not ClosingVendorLedgerEntry.Get(ClosingEntryNo) then
+            exit(false);
+
+        PostingDate := ClosingVendorLedgerEntry."Posting Date";
+        ClosingEntryPostingDates.Add(ClosingEntryNo, PostingDate);
+        exit(true);
     end;
 
     local procedure CheckUnappliedEntryExists(EntryNo: BigInteger): Boolean

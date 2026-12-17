@@ -7,6 +7,8 @@ namespace System.Test.AI;
 
 using System.AI.Troubleshooting;
 using System.AI.Workspace;
+using System.Security.AccessControl;
+using System.TestLibraries.Security.AccessControl;
 
 codeunit 132691 "Troubleshooting Session Pages"
 {
@@ -20,6 +22,8 @@ codeunit 132691 "Troubleshooting Session Pages"
         Sessions: TestPage "Troubleshooting Sessions";
     begin
         // [SCENARIO] The list cannot be edited, even in edit mode.
+        Initialize();
+
         // [WHEN] A user opens the list in edit mode.
         Sessions.OpenEdit();
         // [THEN] The list and its report fields remain read-only.
@@ -40,6 +44,8 @@ codeunit 132691 "Troubleshooting Session Pages"
         SessionCard: TestPage "Troubleshooting Session Card";
     begin
         // [SCENARIO] The card shows details without allowing edits.
+        Initialize();
+
         // [WHEN] A user opens the card in edit mode.
         SessionCard.OpenEdit();
         // [THEN] The card and its fields remain read-only and the details are visible.
@@ -63,6 +69,8 @@ codeunit 132691 "Troubleshooting Session Pages"
         Sessions: TestPage "Troubleshooting Sessions";
     begin
         // [SCENARIO] The list respects a conversation filter.
+        Initialize();
+
         // [GIVEN] An open troubleshooting session list.
         Sessions.OpenView();
         // [WHEN] A user filters to a conversation that does not exist.
@@ -80,6 +88,8 @@ codeunit 132691 "Troubleshooting Session Pages"
         Sessions: TestPage "Troubleshooting Sessions";
     begin
         // [SCENARIO] The list opens on active sessions.
+        Initialize();
+
         // [WHEN] A user opens the list.
         Sessions.OpenView();
         // [THEN] Only active statuses are selected.
@@ -96,6 +106,8 @@ codeunit 132691 "Troubleshooting Session Pages"
         ConversationFilter: Text;
     begin
         // [SCENARIO] Showing all statuses preserves the conversation filter.
+        Initialize();
+
         // [GIVEN] An active session list filtered to a conversation.
         Sessions.OpenView();
         Sessions.Filter.SetFilter("Troubleshooting Id", Format(CreateGuid()));
@@ -118,6 +130,8 @@ codeunit 132691 "Troubleshooting Session Pages"
         ConversationFilter: Text;
     begin
         // [SCENARIO] Showing active statuses preserves the conversation filter.
+        Initialize();
+
         // [GIVEN] A session list with no status filter, filtered to a conversation.
         Sessions.OpenView();
         Sessions.Filter.SetFilter("Troubleshooting Id", Format(CreateGuid()));
@@ -140,6 +154,8 @@ codeunit 132691 "Troubleshooting Session Pages"
         SessionCard: TestPage "Troubleshooting Session Card";
     begin
         // [SCENARIO] The card has no details when there is no matching report.
+        Initialize();
+
         // [GIVEN] An open troubleshooting session card.
         SessionCard.OpenView();
         // [WHEN] A user filters to a conversation that does not exist.
@@ -149,6 +165,19 @@ codeunit 132691 "Troubleshooting Session Pages"
             Error('The troubleshooting session card must respect its conversation filter.');
         SessionCard.Details.AssertEquals('');
         SessionCard.Close();
+    end;
+
+    local procedure Initialize()
+    var
+        User: Record User;
+        UserPermissionsLibrary: Codeunit "User Permissions Library";
+    begin
+        if User.Get(UserSecurityId()) then
+            exit;
+
+        UserPermissionsLibrary.CreateSuperUser(CopyStr(UserId(), 1, MaxStrLen(User."User Name")));
+        // Refresh the platform user cache and bind the session to the new user.
+        Commit();
     end;
 
     local procedure GetActiveStatusFilter(): Text

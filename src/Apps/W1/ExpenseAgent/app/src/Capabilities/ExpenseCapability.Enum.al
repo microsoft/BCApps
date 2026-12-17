@@ -137,4 +137,39 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Approvals With Outcome', Locked = true;
     }
+
+    /// <summary>
+    /// Card receipt data can replace the current receipt of a corporate card expense and its expense report line.
+    /// </summary>
+    value(14; CardReceiptReplace)
+    {
+        Caption = 'Card Receipt Replace', Locked = true;
+    }
+
+    /// <summary>
+    /// Enabled category policies require itemization except for mileage and per diem expenses.
+    /// </summary>
+    value(15; ItemizationForPolicies)
+    {
+        Caption = 'Itemization For Policies', Locked = true;
+    }
+
+    /// <summary>
+    /// expenseUsers({id})/receiptRequirementChecks returns whether an expense needs a receipt without saving anything, and
+    /// the receipt of a corporate card expense report line on an open expense report can be declared lost
+    /// (expenseReportLines create/cancelNoReceiptDeclaration). Requires Allow No Receipt in Expense Agent Setup.
+    /// </summary>
+    value(16; ReceiptCompliance)
+    {
+        Caption = 'Receipt Compliance', Locked = true;
+    }
+
+    /// <summary>
+    /// Submitters can assign or change the interim approver on their expense reports. Reported enabled only when the agent,
+    /// "Allow Interim Approvers", and "Can Overwrite Interim Approver" are enabled in the Expense Agent Setup.
+    /// </summary>
+    value(17; InterimApproverOverwrite)
+    {
+        Caption = 'Interim Approver Overwrite', Locked = true;
+    }
 }

@@ -19,7 +19,7 @@ tableextension 6902 "Exp. Document Attachment Ext" extends "Document Attachment"
         field(6901; "No Receipt Declaration"; Boolean)
         {
             Access = Internal;
-            Caption = 'No Receipt Declaration';
+            Caption = 'Lost Receipt Declaration';
             DataClassification = SystemMetadata;
             Editable = false;
         }

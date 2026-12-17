@@ -2,41 +2,49 @@
   {
     "codeunitId": 139509,
     "codeunitName": "Azure AD Plan Module Test",
-    "method": "TestCheckMixedPlansWhenUserHasAccessToEditUserPlanAndPermissionsBasicAndEssentials"
+    "method": "TestCheckMixedPlansWhenUserHasAccessToEditUserPlanAndPermissionsBasicAndEssentials",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139509,
     "codeunitName": "Azure AD Plan Module Test",
-    "method": "TestCheckMixedPlansWhenUserHasAccessToEditUserPlanAndPermissionsBasicAndPremium"
+    "method": "TestCheckMixedPlansWhenUserHasAccessToEditUserPlanAndPermissionsBasicAndPremium",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139509,
     "codeunitName": "Azure AD Plan Module Test",
-    "method": "TestCheckMixedPlansWhenUserHasAccessToEditUserPlanAndPermissionsEssentialAndPremium"
+    "method": "TestCheckMixedPlansWhenUserHasAccessToEditUserPlanAndPermissionsEssentialAndPremium",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139509,
     "codeunitName": "Azure AD Plan Module Test",
-    "method": "TestCheckMixedPlansWhenUserHasNoAccessToEditUserPlanAndPermissionsBasicAndPremium"
+    "method": "TestCheckMixedPlansWhenUserHasNoAccessToEditUserPlanAndPermissionsBasicAndPremium",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139509,
     "codeunitName": "Azure AD Plan Module Test",
-    "method": "TestCheckMixedPlansWhenUserHasNoAccessToEditUserPlanAndPermissionsEssentialAndPremium"
+    "method": "TestCheckMixedPlansWhenUserHasNoAccessToEditUserPlanAndPermissionsEssentialAndPremium",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139509,
     "codeunitName": "Azure AD Plan Module Test",
-    "method": "TestRefreshUserPlanAssignments"
+    "method": "TestRefreshUserPlanAssignments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139509,
     "codeunitName": "Azure AD Plan Module Test",
-    "method": "TestRemoveExtraPermissionsFromUserAtRefresh"
+    "method": "TestRemoveExtraPermissionsFromUserAtRefresh",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 139509,
     "codeunitName": "Azure AD Plan Module Test",
-    "method": "TestUpdateUserPlansAllUsers"
+    "method": "TestUpdateUserPlansAllUsers",
+    "scope": "BCApps"
   }
 ]
