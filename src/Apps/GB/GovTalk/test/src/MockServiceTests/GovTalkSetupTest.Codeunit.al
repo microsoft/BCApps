@@ -250,6 +250,71 @@ codeunit 144031 "GovTalk Setup Test"
         Assert.AreEqual(TestGatewayURLTxt, GovTalkSetup.Endpoint, 'An allowed endpoint must not be changed.');
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure SetupIsCreatedForBasicUser()
+    var
+        GovTalkSetup: Record "Gov Talk Setup";
+        GovTalkSetupMgt: Codeunit "Gov Talk Setup";
+    begin
+        // [SCENARIO] The GovTalk setup is created with the default endpoint for a user with basic permissions
+        // [GIVEN] No GovTalk Setup record exists and the user has basic permissions
+        GovTalkSetup.DeleteAll();
+        LibraryLowerPermissions.SetO365Basic();
+
+        // [WHEN] The setup is initialized, as when the service connections are listed
+        GovTalkSetupMgt.InitializeSetup(GovTalkSetup);
+
+        // [THEN] The setup exists with the default endpoint
+        GovTalkSetup.Get(GovTalkSetup.Id);
+        Assert.AreEqual(GovTalkSetupMgt.GetDefaultEndpoint(), GovTalkSetup.Endpoint, 'The setup must have the default endpoint.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure BasicUserCanSavePasswordOnly()
+    var
+        GovTalkSetup: Record "Gov Talk Setup";
+        GovTalkSetupMgt: Codeunit "Gov Talk Setup";
+    begin
+        // [SCENARIO] A user with basic permissions can save their GovTalk password without changing other setup fields
+        // [GIVEN] A GovTalk Setup record with the test HMRC Transaction Engine endpoint, and a user with basic permissions
+        Initialize();
+        GovTalkSetup.FindFirst();
+        GovTalkSetup.Endpoint := TestGatewayURLTxt;
+        GovTalkSetup.Modify();
+        LibraryLowerPermissions.SetO365Basic();
+
+        // [WHEN] The password is saved while the record in memory has another endpoint
+        GovTalkSetup.Endpoint := GatewayURLTxt;
+        GovTalkSetupMgt.SavePassword(GovTalkSetup, 'PWD');
+
+        // [THEN] The password is saved and the stored endpoint is not changed
+        GovTalkSetup.Get(GovTalkSetup.Id);
+        Assert.AreEqual('PWD', GovTalkSetup.GetPassword(), 'The password must be saved.');
+        Assert.AreEqual(TestGatewayURLTxt, GovTalkSetup.Endpoint, 'The endpoint must not be changed.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure BasicUserCannotChangeEndpoint()
+    var
+        GovTalkSetup: Record "Gov Talk Setup";
+    begin
+        // [SCENARIO] A user with basic permissions cannot change the GovTalk endpoint
+        // [GIVEN] A GovTalk Setup record and a user with basic permissions
+        Initialize();
+        LibraryLowerPermissions.SetO365Basic();
+        GovTalkSetup.FindFirst();
+
+        // [WHEN] The user changes the endpoint
+        GovTalkSetup.Validate(Endpoint, TestGatewayURLTxt);
+        asserterror GovTalkSetup.Modify();
+
+        // [THEN] The change is not allowed
+        Assert.ExpectedErrorCode('DB:ClientModifyDenied');
+    end;
+
     [MessageHandler]
     [Scope('OnPrem')]
     procedure MessageHandler(Message: Text)
