@@ -2,6 +2,7 @@ namespace Microsoft.SubscriptionBilling;
 
 using System.Utilities;
 using System.Integration;
+using System.Reflection;
 
 page 8029 "Text Viewer"
 {
@@ -23,7 +24,7 @@ page 8029 "Text Viewer"
 
                     trigger ControlAddInReady(callbackUrl: Text)
                     begin
-                        CurrPage.TextEditorAddin.SetContent(StrSubstNo(TextAreaLbl, ContentText, MaxStrLen(ContentText), ReadOnly, Height, Width, AutoResize));
+                        CurrPage.TextEditorAddin.SetContent(GetTextAreaHtml());
                     end;
 
                     trigger Callback(data: Text)
@@ -34,7 +35,7 @@ page 8029 "Text Viewer"
 
                     trigger Refresh(callbackUrl: Text)
                     begin
-                        CurrPage.TextEditorAddin.SetContent(StrSubstNo(TextAreaLbl, ContentText, MaxStrLen(ContentText), ReadOnly, Height, Width, AutoResize));
+                        CurrPage.TextEditorAddin.SetContent(GetTextAreaHtml());
                     end;
                 }
             }
@@ -92,6 +93,17 @@ page 8029 "Text Viewer"
     procedure SetAutoResize(NewAutoResize: Boolean)
     begin
         AutoResize := NewAutoResize;
+    end;
+
+    internal procedure GetTextAreaHtml(): Text
+    var
+        TypeHelper: Codeunit "Type Helper";
+        EncodedContentText: Text;
+    begin
+        // The Web Page Viewer renders the result as HTML, so the content must be encoded to be shown as plain text.
+        EncodedContentText := ContentText;
+        TypeHelper.HtmlEncode(EncodedContentText);
+        exit(StrSubstNo(TextAreaLbl, EncodedContentText, MaxStrLen(ContentText), ReadOnly, Height, Width, AutoResize));
     end;
 
     var
