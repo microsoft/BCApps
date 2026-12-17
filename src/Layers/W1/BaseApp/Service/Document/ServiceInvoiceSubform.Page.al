@@ -5,6 +5,7 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.ExtendedText;
 using Microsoft.Inventory.Availability;
@@ -622,6 +623,18 @@ page 5934 "Service Invoice Subform"
         end;
     end;
 
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+        exit(true);
+    end;
+
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
         Rec.Type := xRec.Type;
@@ -642,6 +655,7 @@ page 5934 "Service Invoice Subform"
     var
         ServHeader: Record "Service Header";
         ServAvailabilityMgt: Codeunit "Serv. Availability Mgt.";
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
         ExtendedPriceEnabled: Boolean;
         BackgroundErrorCheck: Boolean;
         ItemReferenceVisible: Boolean;

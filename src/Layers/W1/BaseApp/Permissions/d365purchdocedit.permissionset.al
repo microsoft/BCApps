@@ -9,6 +9,7 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.RateChange;
 using Microsoft.Finance.VAT.Reporting;
@@ -99,6 +100,10 @@ permissionset 5807 "D365 PURCH DOC, EDIT"
                   tabledata "Return Reason" = R,
                   tabledata "Return Shipment Header" = R,
                   tabledata "Return Shipment Line" = R,
+                  tabledata "Sales Tax Amount Difference" = RIMD,
+                  tabledata "Sales Tax Amount Line" = RIMD,
+                  tabledata "Sales Tax Document Snapshot" = RIMD,
+                  tabledata "Sales Tax Prepayment Buffer" = RIMD,
                   tabledata "Ship-to Address" = RIMD,
                   tabledata "Standard General Journal Line" = RIMD,
                   tabledata "Standard Purchase Code" = RIMD,

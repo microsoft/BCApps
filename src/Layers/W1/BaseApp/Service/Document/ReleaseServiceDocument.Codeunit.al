@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.Document;
 
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Setup;
@@ -34,8 +35,6 @@ codeunit 416 "Release Service Document"
     local procedure "Code"()
     var
         ServLine: Record "Service Line";
-        TempVATAmountLine0: Record "VAT Amount Line" temporary;
-        TempVATAmountLine1: Record "VAT Amount Line" temporary;
         IsHandled: Boolean;
     begin
         if ServiceHeader."Release Status" = ServiceHeader."Release Status"::"Released to Ship" then
@@ -80,11 +79,7 @@ codeunit 416 "Release Service Document"
 
         ServLine.Reset();
         ServiceHeader.Validate(ServiceHeader."Release Status", ServiceHeader."Release Status"::"Released to Ship");
-        ServLine.SetServHeader(ServiceHeader);
-        ServLine.CalcVATAmountLines(0, ServiceHeader, ServLine, TempVATAmountLine0, ServLine.IsShipment());
-        ServLine.CalcVATAmountLines(1, ServiceHeader, ServLine, TempVATAmountLine1, ServLine.IsShipment());
-        ServLine.UpdateVATOnLines(0, ServiceHeader, ServLine, TempVATAmountLine0);
-        ServLine.UpdateVATOnLines(1, ServiceHeader, ServLine, TempVATAmountLine1);
+        CalcAndUpdateVATOnLines(ServiceHeader, ServLine);
         ServiceHeader.Modify(true);
 
         if ServiceHeader."Document Type" = ServiceHeader."Document Type"::Order then
@@ -92,6 +87,22 @@ codeunit 416 "Release Service Document"
                 WhseServiceRelease.Release(ServiceHeader);
 
         OnAfterReleaseServiceDoc(ServiceHeader);
+    end;
+
+    procedure CalcAndUpdateVATOnLines(var ServiceHeader: Record "Service Header"; var ServLine: Record "Service Line")
+    var
+        TempVATAmountLine0: Record "VAT Amount Line" temporary;
+        TempVATAmountLine1: Record "VAT Amount Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
+    begin
+        ServLine.SetServHeader(ServiceHeader);
+        if ServTaxDocumentIntegration.CalculateServiceDocumentTax(ServiceHeader, ServLine, TempSalesTaxAmountLine) then
+            exit;
+        ServLine.CalcVATAmountLines(0, ServiceHeader, ServLine, TempVATAmountLine0, ServLine.IsShipment());
+        ServLine.CalcVATAmountLines(1, ServiceHeader, ServLine, TempVATAmountLine1, ServLine.IsShipment());
+        ServLine.UpdateVATOnLines(0, ServiceHeader, ServLine, TempVATAmountLine0);
+        ServLine.UpdateVATOnLines(1, ServiceHeader, ServLine, TempVATAmountLine1);
     end;
 
     procedure Reopen(var ServHeader: Record "Service Header")

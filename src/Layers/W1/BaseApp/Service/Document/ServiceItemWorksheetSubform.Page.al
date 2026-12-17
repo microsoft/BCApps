@@ -5,6 +5,7 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Foundation.ExtendedText;
 using Microsoft.Inventory.Availability;
 using Microsoft.Inventory.Item;
@@ -655,6 +656,13 @@ page 5907 "Service Item Worksheet Subform"
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     begin
         Rec."Line No." := Rec.GetLineNo();
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+        exit(true);
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
@@ -672,6 +680,7 @@ page 5907 "Service Item Worksheet Subform"
     var
         ServMgtSetup: Record "Service Mgt. Setup";
         ServAvailabilityMgt: Codeunit "Serv. Availability Mgt.";
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
         ServItemLineNo: Integer;
         ItemReferenceVisible: Boolean;
         VariantCodeMandatory: Boolean;

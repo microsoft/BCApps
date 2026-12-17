@@ -1,0 +1,5 @@
+[
+  "src/Layers/NA/BaseApp/Finance/SalesTax/SalesTaxCalculate.Codeunit.al",
+  "src/Layers/NA/BaseApp/Sales/Document/SalesHeader.Table.al",
+  "src/Layers/NA/BaseApp/Purchases/Document/PurchaseHeader.Table.al"
+]

@@ -1,0 +1,7 @@
+[
+  "src/Layers/NA/BaseApp/Sales/Document/SalesLine.Table.al",
+  "src/Layers/NA/BaseApp/Sales/Document/ReleaseSalesDocument.Codeunit.al",
+  "src/Layers/NA/BaseApp/Purchases/Document/PurchaseLine.Table.al",
+  "src/Layers/NA/BaseApp/Purchases/Document/ReleasePurchaseDocument.Codeunit.al",
+  "src/Layers/NA/BaseApp/Service/Document/ServiceLine.Table.al"
+]

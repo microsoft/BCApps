@@ -5,6 +5,7 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.ExtendedText;
 using Microsoft.Inventory.Availability;
@@ -571,6 +572,18 @@ page 5936 "Service Credit Memo Subform"
         end;
     end;
 
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+        exit(true);
+    end;
+
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
         Rec.Type := xRec.Type;
@@ -589,6 +602,7 @@ page 5936 "Service Credit Memo Subform"
     var
         ServiceTransferExtText: Codeunit "Service Transfer Ext. Text";
         ServAvailabilityMgt: Codeunit "Serv. Availability Mgt.";
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
         BackgroundErrorCheck: Boolean;
         ItemReferenceVisible: Boolean;
         ShowAllLinesEnabled: Boolean;

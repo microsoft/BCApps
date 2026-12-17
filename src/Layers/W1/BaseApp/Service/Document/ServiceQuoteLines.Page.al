@@ -5,6 +5,7 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.ExtendedText;
 using Microsoft.Inventory.Availability;
@@ -769,6 +770,13 @@ page 5966 "Service Quote Lines"
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     begin
         Rec."Line No." := Rec.GetLineNo();
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+        exit(true);
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
@@ -837,6 +845,7 @@ page 5966 "Service Quote Lines"
         ServMgtSetup: Record "Service Mgt. Setup";
         ServHeader: Record "Service Header";
         ServAvailabilityMgt: Codeunit "Serv. Availability Mgt.";
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
         ServItemLineNo: Integer;
         SelectionFilter: Option "All Service Lines","Lines per Selected Service Item","Lines Not Item Related";
         ItemReferenceVisible: Boolean;

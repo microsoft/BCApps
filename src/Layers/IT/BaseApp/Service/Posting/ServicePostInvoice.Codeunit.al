@@ -11,6 +11,7 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
@@ -129,6 +130,7 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
                     InvoicePostingBuffer."VAT Amount" := 0;
                     InvoicePostingBuffer."VAT Amount (ACY)" := 0;
                 end;
+                ClearDocumentTaxFields(ServiceHeader, InvoicePostingBuffer);
                 UpdateInvoicePostingBuffer(InvoicePostingBuffer, ServiceLine);
             end;
         end;
@@ -142,6 +144,7 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
                   GenPostingSetup.GetSalesLineDiscAccount(), TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                 InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
                 ServicePostInvoiceEvents.RunOnPrepareLineOnBeforeUpdateInvoicePostingBufferLineDiscounts(InvoicePostingBuffer, ServiceLine);
+                ClearDocumentTaxFields(ServiceHeader, InvoicePostingBuffer);
                 UpdateInvoicePostingBuffer(InvoicePostingBuffer, ServiceLine);
             end;
         end;
@@ -163,7 +166,22 @@ codeunit 817 "Service Post Invoice" implements "Invoice Posting"
         ServicePostInvoiceEvents.RunOnPrepareLineOnAfterFillInvoicePostingBuffer(
             InvoicePostingBuffer, ServiceLine, ServiceLineACY, SuppressCommit, TempInvoicePostingBuffer);
 
+        ClearDocumentTaxFields(ServiceHeader, InvoicePostingBuffer);
         UpdateInvoicePostingBuffer(InvoicePostingBuffer, ServiceLine);
+    end;
+
+    local procedure ClearDocumentTaxFields(ServiceHeader: Record "Service Header"; var InvoicePostingBuffer: Record "Invoice Posting Buffer")
+    var
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
+    begin
+        if (InvoicePostingBuffer."VAT Calculation Type" <> InvoicePostingBuffer."VAT Calculation Type"::"Sales Tax") or
+           not SalesTaxCalculate.IsDocumentTaxCalculationEnabled(ServiceHeader."Tax Area Code")
+        then
+            exit;
+        InvoicePostingBuffer.ClearVATFields();
+        InvoicePostingBuffer."Tax Group Code" := '';
+        InvoicePostingBuffer."Tax Liable" := false;
+        InvoicePostingBuffer.Quantity := 0;
     end;
 
     local procedure GetSalesAccount(ServiceLine: Record "Service Line"; GenPostingSetup: Record "General Posting Setup") SalesAccountNo: Code[20]

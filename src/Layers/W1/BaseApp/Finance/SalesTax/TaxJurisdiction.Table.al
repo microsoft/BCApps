@@ -168,6 +168,14 @@ table 320 "Tax Jurisdiction"
         {
             Caption = 'Name';
         }
+        field(10020; "Print Order"; Integer)
+        {
+            Caption = 'Print Order';
+        }
+        field(10030; "Print Description"; Text[30])
+        {
+            Caption = 'Print Description';
+        }
     }
 
     keys

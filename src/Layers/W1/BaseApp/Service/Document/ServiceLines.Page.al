@@ -5,6 +5,7 @@
 namespace Microsoft.Service.Document;
 
 using Microsoft.Finance.Dimension;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.ExtendedText;
 using Microsoft.Inventory.Availability;
@@ -1278,6 +1279,13 @@ page 5905 "Service Lines"
     begin
         if not AddExtendedText then
             Rec."Line No." := Rec.GetLineNo();
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+        exit(true);
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
@@ -1343,6 +1351,7 @@ page 5905 "Service Lines"
         ServHeader: Record "Service Header";
         ServItemLine: Record "Service Item Line";
         ServAvailabilityMgt: Codeunit "Serv. Availability Mgt.";
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
         ServItemLineNo: Integer;
         AddExtendedText: Boolean;
         ExtendedPriceEnabled: Boolean;

@@ -47,6 +47,25 @@ table 318 "Tax Area"
             Caption = 'Last Modified Date Time';
             Editable = false;
         }
+        field(10011; "Round Tax"; Option)
+        {
+            BlankZero = false;
+            Caption = 'Round Tax';
+            OptionCaption = 'To Nearest,Up,Down';
+            OptionMembers = "To Nearest",Up,Down;
+        }
+        field(10013; "Sales Tax Calculation Mode"; Enum "Sales Tax Calculation Mode")
+        {
+            Caption = 'Sales Tax Calculation Mode';
+            InitValue = Legacy;
+            ToolTip = 'Specifies the calculation policy for document sales tax integration. Legacy preserves the existing calculation policy.';
+
+            trigger OnValidate()
+            begin
+                if not IsDocumentTaxModeConfigurable() then
+                    TestField("Sales Tax Calculation Mode", "Sales Tax Calculation Mode"::Legacy);
+            end;
+        }
     }
 
     keys
@@ -89,6 +108,29 @@ table 318 "Tax Area"
     var
         TaxAreaLine: Record "Tax Area Line";
         TaxAreaInUseErr: Label 'You cannot delete this tax rate because it is used on one or more existing documents.';
+        DocumentTaxModeRequiredErr: Label 'Select a US or CA document sales tax calculation mode for tax area %1 before using document tax calculation.', Comment = '%1 = tax area code';
+
+    procedure IsDocumentTaxModeConfigurable(): Boolean
+    begin
+        exit(true);
+    end;
+
+    procedure GetSalesTaxCalculationMode(): Enum "Sales Tax Calculation Mode"
+    begin
+        exit("Sales Tax Calculation Mode");
+    end;
+
+    procedure GetDocumentTaxCountry(): Enum "Sales Tax Country"
+    begin
+        case GetSalesTaxCalculationMode() of
+            "Sales Tax Calculation Mode"::"US Document":
+                exit("Sales Tax Country"::US);
+            "Sales Tax Calculation Mode"::"CA Document":
+                exit("Sales Tax Country"::CA);
+            else
+                Error(DocumentTaxModeRequiredErr, Code);
+        end;
+    end;
 
     /// <summary>
     /// Creates a new tax area with associated tax jurisdictions for city and state.

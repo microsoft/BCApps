@@ -2044,10 +2044,11 @@ codeunit 6620 "Copy Document Mgt."
 
         CheckPurchRounding(FromPurchLine, RoundingLineInserted);
 
-        if ((ToPurchHeader."Language Code" <> FromPurchHeader."Language Code") or RecalculateLines) and
+        CopyThisLine := not (((ToPurchHeader."Language Code" <> FromPurchHeader."Language Code") or RecalculateLines) and
            FromPurchLine.IsExtendedText() or
-           FromPurchLine."Prepayment Line" or RoundingLineInserted
-        then
+           FromPurchLine."Prepayment Line" or RoundingLineInserted);
+        OnCopyPurchDocLineOnAfterCalcCopyThisLine(ToPurchHeader, FromPurchHeader, FromPurchLine, RoundingLineInserted, CopyThisLine, RecalculateLines);
+        if not CopyThisLine then
             exit(false);
 
         if IsEntityBlocked(Database::"Purchase Line", ToPurchHeader.IsCreditDocType(), FromPurchLine.Type.AsInteger(), FromPurchLine."No.", FromPurchLine."Variant Code") then begin
@@ -11824,6 +11825,11 @@ codeunit 6620 "Copy Document Mgt."
     /// <param name="RecalculateLines">A boolean variable indicating whether lines should be recalculated during the copy operation.</param>
     [IntegrationEvent(false, false)]
     local procedure OnCopySalesDocLineOnAfterCalcCopyThisLine(var ToSalesHeader: Record "Sales Header"; var FromSalesHeader: Record "Sales Header"; var ToSalesLine: Record "Sales Line"; RoundingLineInserted: Boolean; var CopyThisLine: Boolean; RecalculateLines: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCopyPurchDocLineOnAfterCalcCopyThisLine(var ToPurchHeader: Record "Purchase Header"; var FromPurchHeader: Record "Purchase Header"; var FromPurchLine: Record "Purchase Line"; RoundingLineInserted: Boolean; var CopyThisLine: Boolean; RecalculateLines: Boolean)
     begin
     end;
 

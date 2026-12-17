@@ -8,7 +8,7 @@ using Microsoft.Finance.Currency;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
 
-codeunit 5968 "Serv. Sales Tax Calculate"
+codeunit 5968 "Serv. Sales Tax Calculate" implements "Serv. Tax Document Events"
 {
     Permissions = TableData "Service Header" = rim,
                   TableData "Service Line" = rim;
@@ -62,9 +62,8 @@ codeunit 5968 "Serv. Sales Tax Calculate"
 
     procedure AddServiceLine(ServiceLine: Record "Service Line")
     var
-        TaxArea: Record "Tax Area";
-        TaxAreaLine: Record "Tax Area Line";
-        TaxJurisdiction: Record "Tax Jurisdiction";
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
+        DocumentEvents: Interface "Serv. Tax Document Events";
     begin
         OnBeforeAddServiceLine(ServiceLine);
         if not ServHeaderRead then begin
@@ -87,62 +86,9 @@ codeunit 5968 "Serv. Sales Tax Calculate"
         if not SalesTaxCalculate.GetSalesTaxCountry(ServiceLine."Tax Area Code") then
             exit;
 
-        ServiceLine.TestField("Tax Group Code");
-
-        TempSalesTaxAmountLine.Reset();
-        case SalesTaxCalculate.GetTaxCountry() of
-            "Sales Tax Country"::US:
-                // Area Code
-                begin
-                    TempSalesTaxAmountLine.SetRange("Tax Area Code for Key", ServiceLine."Tax Area Code");
-                    TempSalesTaxAmountLine."Tax Area Code for Key" := ServiceLine."Tax Area Code";
-                end;
-            "Sales Tax Country"::CA:
-                // Jurisdictions
-                begin
-                    TempSalesTaxAmountLine.SetRange("Tax Area Code for Key", '');
-                    TempSalesTaxAmountLine."Tax Area Code for Key" := '';
-                end;
-        end;
-        TempSalesTaxAmountLine.SetRange("Tax Group Code", ServiceLine."Tax Group Code");
-        TaxAreaLine.SetCurrentKey("Tax Area", "Calculation Order");
-        TaxAreaLine.SetRange("Tax Area", ServiceLine."Tax Area Code");
-        OnAddServiceLineOnAfterTempSalesTaxAmountLineSetFilters(TempSalesTaxAmountLine);
-        if TaxAreaLine.FindSet() then
-            repeat
-                TempSalesTaxAmountLine.SetRange("Tax Jurisdiction Code", TaxAreaLine."Tax Jurisdiction Code");
-                TempSalesTaxAmountLine."Tax Jurisdiction Code" := TaxAreaLine."Tax Jurisdiction Code";
-                OnAddServiceLineOnAfterSetSalesTaxAmountLineFilter(TempSalesTaxAmountLine, ServiceLine, TaxAreaLine);
-                if not TempSalesTaxAmountLine.FindFirst() then begin
-                    TempSalesTaxAmountLine.Init();
-                    TempSalesTaxAmountLine."Tax Group Code" := ServiceLine."Tax Group Code";
-                    TempSalesTaxAmountLine."Tax Area Code" := ServiceLine."Tax Area Code";
-                    TempSalesTaxAmountLine."Tax Jurisdiction Code" := TaxAreaLine."Tax Jurisdiction Code";
-                    if SalesTaxCalculate.GetTaxCountry() = "Sales Tax Country"::US then begin
-                        TaxArea.Get(ServiceLine."Tax Area Code");
-                        TempSalesTaxAmountLine."Round Tax" := TaxArea."Round Tax";
-                        TaxJurisdiction.Get(TempSalesTaxAmountLine."Tax Jurisdiction Code");
-                        TempSalesTaxAmountLine."Is Report-to Jurisdiction" := (TempSalesTaxAmountLine."Tax Jurisdiction Code" = TaxJurisdiction."Report-to Jurisdiction");
-                    end;
-                    SetTaxBaseAmount(
-                        TempSalesTaxAmountLine, ServiceLine."Line Amount" - ServiceLine."Inv. Discount Amount", ExchangeFactor, false);
-                    TempSalesTaxAmountLine."Line Amount" := ServiceLine."Line Amount" / ExchangeFactor;
-                    TempSalesTaxAmountLine."Tax Liable" := ServiceLine."Tax Liable";
-                    TempSalesTaxAmountLine.Quantity := ServiceLine."Quantity (Base)";
-                    TempSalesTaxAmountLine."Invoice Discount Amount" := ServiceLine."Inv. Discount Amount";
-                    TempSalesTaxAmountLine."Calculation Order" := TaxAreaLine."Calculation Order";
-                    TempSalesTaxAmountLine.Insert();
-                end else begin
-                    TempSalesTaxAmountLine."Line Amount" := TempSalesTaxAmountLine."Line Amount" + (ServiceLine."Line Amount" / ExchangeFactor);
-                    TempSalesTaxAmountLine."Tax Liable" := ServiceLine."Tax Liable";
-                    SetTaxBaseAmount(
-                        TempSalesTaxAmountLine, ServiceLine."Line Amount" - ServiceLine."Inv. Discount Amount", ExchangeFactor, true);
-                    TempSalesTaxAmountLine."Tax Amount" := 0;
-                    TempSalesTaxAmountLine.Quantity := TempSalesTaxAmountLine.Quantity + ServiceLine."Quantity (Base)";
-                    TempSalesTaxAmountLine."Invoice Discount Amount" := TempSalesTaxAmountLine."Invoice Discount Amount" + ServiceLine."Inv. Discount Amount";
-                    TempSalesTaxAmountLine.Modify();
-                end;
-            until TaxAreaLine.Next() = 0;
+        DocumentEvents := this;
+        ServTaxDocumentIntegration.AccumulateServiceLine(
+            TempSalesTaxAmountLine, ServiceLine, SalesTaxCalculate.GetTaxCountry(), ExchangeFactor, DocumentEvents);
 
         SalesTaxCalculate.SetSalesTaxAmountLineTable(TempSalesTaxAmountLine);
         OnAfterAddServiceLine(TempSalesTaxAmountLine, ServiceLine)
@@ -212,13 +158,7 @@ codeunit 5968 "Serv. Sales Tax Calculate"
 
     procedure DistTaxOverServLines(var ServLine: Record "Service Line")
     var
-        TaxAreaLine: Record "Tax Area Line";
-        TempSalesTaxLine2: Record "Sales Tax Amount Line" temporary;
-        TempServiceLine2: Record "Service Line" temporary;
-        TaxCountry: Enum "Sales Tax Country";
-        TaxAmount: Decimal;
-        Amount: Decimal;
-        ReturnTaxAmount: Decimal;
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -238,76 +178,11 @@ codeunit 5968 "Serv. Sales Tax Calculate"
                 ExchangeFactor := ServiceHeader."Currency Factor";
             if not SalesTaxCalculate.GetSalesTaxCountry(ServiceHeader."Tax Area Code") then
                 exit;
-            TaxCountry := SalesTaxCalculate.GetTaxCountry();
         end;
 
-        TempSalesTaxAmountLine.Reset();
-        if TempSalesTaxAmountLine.FindSet() then
-            repeat
-                if (TempSalesTaxAmountLine."Tax Jurisdiction Code" <> TempSalesTaxLine2."Tax Jurisdiction Code") and SalesTaxCalculate.GetRoundByJurisdiction() then begin
-                    TempSalesTaxLine2."Tax Jurisdiction Code" := TempSalesTaxAmountLine."Tax Jurisdiction Code";
-                    TotalTaxAmountRounding := 0;
-                end;
-                if TaxCountry = "Sales Tax Country"::US then
-                    ServLine.SetRange("Tax Area Code", TempSalesTaxAmountLine."Tax Area Code");
-                ServLine.SetRange("Tax Group Code", TempSalesTaxAmountLine."Tax Group Code");
-                ServLine.SetCurrentKey(Amount);
-                ServLine.FindSet(true);
-                repeat
-                    if (TaxCountry = "Sales Tax Country"::US) or
-                        ((TaxCountry = "Sales Tax Country"::CA) and TaxAreaLine.Get(ServLine."Tax Area Code", TempSalesTaxAmountLine."Tax Jurisdiction Code"))
-                    then begin
-                        if TempSalesTaxAmountLine."Tax Type" = TempSalesTaxAmountLine."Tax Type"::"Sales and Use Tax" then begin
-                            Amount := (ServLine."Line Amount" - ServLine."Inv. Discount Amount");
-                            TaxAmount := Amount * TempSalesTaxAmountLine."Tax %" / 100;
-                        end else
-                            if (ServLine."Quantity (Base)" = 0) or (TempSalesTaxAmountLine.Quantity = 0) then
-                                TaxAmount := 0
-                            else
-                                TaxAmount := TempSalesTaxAmountLine."Tax Amount" * ExchangeFactor * ServLine."Quantity (Base)" / TempSalesTaxAmountLine.Quantity;
-                        if TaxAmount = 0 then
-                            ReturnTaxAmount := 0
-                        else begin
-                            ReturnTaxAmount := Round(TaxAmount + TotalTaxAmountRounding, Currency."Amount Rounding Precision");
-                            TotalTaxAmountRounding := TaxAmount + TotalTaxAmountRounding - ReturnTaxAmount;
-                        end;
-                        ServLine.Amount :=
-                        ServLine."Line Amount" - ServLine."Inv. Discount Amount";
-                        ServLine."VAT Base Amount" := ServLine.Amount;
-                        if TempServiceLine2.Get(ServLine."Document Type", ServLine."Document No.", ServLine."Line No.") then begin
-                            TempServiceLine2."Amount Including VAT" := TempServiceLine2."Amount Including VAT" + ReturnTaxAmount;
-                            TempServiceLine2.Modify();
-                        end else begin
-                            TempServiceLine2.Copy(ServLine);
-                            TempServiceLine2."Amount Including VAT" := ServLine.Amount + ReturnTaxAmount;
-                            TempServiceLine2.Insert();
-                        end;
-                        if ServLine."Tax Liable" then
-                            ServLine."Amount Including VAT" := TempServiceLine2."Amount Including VAT"
-                        else
-                            ServLine."Amount Including VAT" := ServLine.Amount;
-                        if ServLine.Amount <> 0 then
-                            ServLine."VAT %" :=
-                            Round(100 * (ServLine."Amount Including VAT" - ServLine.Amount) / ServLine.Amount, 0.00001)
-                        else
-                            ServLine."VAT %" := 0;
-                        ServLine.Modify();
-                    end;
-                until ServLine.Next() = 0;
-            until TempSalesTaxAmountLine.Next() = 0;
-
-        ServLine.SetRange("Tax Area Code");
-        ServLine.SetRange("Tax Group Code");
-        ServLine.SetRange("Document Type", ServiceHeader."Document Type");
-        ServLine.SetRange("Document No.", ServiceHeader."No.");
-        if ServLine.FindSet(true) then
-            repeat
-                ServLine."Amount Including VAT" := Round(ServLine."Amount Including VAT", Currency."Amount Rounding Precision");
-                ServLine.Amount :=
-                  Round(ServLine."Line Amount" - ServLine."Inv. Discount Amount", Currency."Amount Rounding Precision");
-                ServLine."VAT Base Amount" := ServLine.Amount;
-                ServLine.Modify();
-            until ServLine.Next() = 0;
+        ServTaxDocumentIntegration.AllocateServiceLines(
+            TempSalesTaxAmountLine, ServLine, ServiceHeader, SalesTaxCalculate.GetTaxCountry(), SalesTaxCalculate.GetRoundByJurisdiction(),
+            ExchangeFactor, Currency."Amount Rounding Precision", TotalTaxAmountRounding);
     end;
 
     procedure GetSalesTaxAmountLineTable(var TempSalesTaxAmountLineTo: Record "Sales Tax Amount Line" temporary)
@@ -339,15 +214,6 @@ codeunit 5968 "Serv. Sales Tax Calculate"
         SalesTaxCalculate.SaveTaxDifferences();
     end;
 
-    local procedure SetTaxBaseAmount(var SalesTaxAmountLine: Record "Sales Tax Amount Line"; Value: Decimal; ExchangeFactor2: Decimal; Increment: Boolean)
-    begin
-        if Increment then
-            SalesTaxAmountLine."Tax Base Amount FCY" += Value
-        else
-            SalesTaxAmountLine."Tax Base Amount FCY" := Value;
-        SalesTaxAmountLine."Tax Base Amount" := SalesTaxAmountLine."Tax Base Amount FCY" / ExchangeFactor2;
-    end;
-
     local procedure SetUpCurrency(CurrencyCode: Code[10])
     begin
         if CurrencyCode = '' then
@@ -356,6 +222,16 @@ codeunit 5968 "Serv. Sales Tax Calculate"
             Currency.Get(CurrencyCode);
             Currency.TestField("Amount Rounding Precision");
         end;
+    end;
+
+    procedure ServiceTaxFiltersSet(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary)
+    begin
+        OnAddServiceLineOnAfterTempSalesTaxAmountLineSetFilters(TempSalesTaxAmountLine);
+    end;
+
+    procedure ServiceTaxJurisdictionSet(var TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary; ServiceLine: Record "Service Line"; TaxAreaLine: Record "Tax Area Line")
+    begin
+        OnAddServiceLineOnAfterSetSalesTaxAmountLineFilter(TempSalesTaxAmountLine, ServiceLine, TaxAreaLine);
     end;
 
     [IntegrationEvent(false, false)]

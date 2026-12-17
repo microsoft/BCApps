@@ -9,6 +9,7 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.ReceivablesPayables;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Inventory.Item;
@@ -359,6 +360,35 @@ codeunit 5987 "Serv-Posting Journals Mgt."
     procedure PostSalesTaxLines(var ServHeader: Record "Service Header"; var TotalServiceLineLCY: Record "Service Line"; InvoicePostingParameters: Record "Invoice Posting Parameters")
     begin
         OnPostSalesTaxLines(ServHeader, TotalServiceLineLCY, InvoicePostingParameters, GenJnlPostLine, Invoice);
+    end;
+
+    internal procedure PostDocumentSalesTaxLines(
+        ServHeader: Record "Service Header"; ServiceLine: Record "Service Line"; var TempTaxLine: Record "Sales Tax Amount Line" temporary;
+        var TotalServiceLineLCY: Record "Service Line"; AllocatedTaxLCY: Decimal; InvoicePostingParameters: Record "Invoice Posting Parameters")
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        DocumentTaxIntegration: Codeunit "Sales Tax Document Integration";
+        TaxBalanceLCY: Decimal;
+    begin
+        GenJnlLine.InitNewLine(
+            ServHeader."Posting Date", ServHeader."Document Date", ServHeader."VAT Reporting Date", ServHeader."Posting Description",
+            ServHeader."Shortcut Dimension 1 Code", ServHeader."Shortcut Dimension 2 Code", ServHeader."Dimension Set ID", ServHeader."Reason Code");
+        GenJnlLine.CopyDocumentFields(
+            InvoicePostingParameters."Document Type", InvoicePostingParameters."Document No.",
+            InvoicePostingParameters."External Document No.", InvoicePostingParameters."Source Code", '');
+        ServHeader.CopyToGenJournalLine(GenJnlLine);
+        GenJnlLine."System-Created Entry" := true;
+        GenJnlLine."Gen. Posting Type" := GenJnlLine."Gen. Posting Type"::Sale;
+        GenJnlLine."VAT Bus. Posting Group" := ServiceLine."VAT Bus. Posting Group";
+        GenJnlLine."VAT Prod. Posting Group" := ServiceLine."VAT Prod. Posting Group";
+        GenJnlLine."Tax Area Code" := ServHeader."Tax Area Code";
+        DocumentTaxIntegration.PostDocumentTaxes(
+            TempTaxLine, GenJnlLine, GenJnlPostLine, ServHeader."Currency Code", ServHeader."Currency Factor",
+            ServHeader."Document Type" = ServHeader."Document Type"::"Credit Memo", TaxBalanceLCY);
+        if ServHeader."Document Type" = ServHeader."Document Type"::"Credit Memo" then
+            TotalServiceLineLCY."Amount Including VAT" += TaxBalanceLCY - AllocatedTaxLCY
+        else
+            TotalServiceLineLCY."Amount Including VAT" += TaxBalanceLCY + AllocatedTaxLCY;
     end;
 
     procedure PostLedgerEntry(ServiceHeader: Record "Service Header"; var InvoicePostingInterface: Interface "Invoice Posting")

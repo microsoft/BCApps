@@ -60,6 +60,11 @@ page 464 "Tax Area"
                     ToolTip = 'Specifies that you have purchased an external, third party sales tax engine, which calculates the sales tax rather than using the standard sales tax engine included in the product. Select the check box if this tax area code will indicate to the product that this external sales tax engine is to be used when this tax area code is used. Clear the check boxes to indicate that the standard, internal sales tax engine is to be used when this tax area code is used.';
                     Visible = ShowTaxDetails;
                 }
+                field("Sales Tax Calculation Mode"; Rec."Sales Tax Calculation Mode")
+                {
+                    ApplicationArea = SalesTax;
+                    Visible = DocumentTaxModeConfigurable;
+                }
             }
             part(Control7; "Tax Area Line")
             {
@@ -101,6 +106,7 @@ page 464 "Tax Area"
     begin
         ShowTaxDetails := true;
         ShowTaxDescriptionWarning := true;
+        DocumentTaxModeConfigurable := Rec.IsDocumentTaxModeConfigurable();
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -120,5 +126,6 @@ page 464 "Tax Area"
         ShowTaxDetails: Boolean;
         TaxAreaDescriptionWarningMsg: Label 'Descriptions longer than 30 characters may cause problems with printing Purchase Invoice';
         ShowTaxDescriptionWarning: Boolean;
+        DocumentTaxModeConfigurable: Boolean;
 }
 

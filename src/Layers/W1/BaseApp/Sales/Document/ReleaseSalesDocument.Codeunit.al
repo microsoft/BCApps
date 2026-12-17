@@ -6,6 +6,7 @@ namespace Microsoft.Sales.Document;
 
 using Microsoft.Assembly.Document;
 using Microsoft.Finance.ReceivablesPayables;
+using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Setup;
@@ -432,8 +433,12 @@ codeunit 414 "Release Sales Document"
     var
         TempVATAmountLine0: Record "VAT Amount Line" temporary;
         TempVATAmountLine1: Record "VAT Amount Line" temporary;
+        TempSalesTaxAmountLine: Record "Sales Tax Amount Line" temporary;
+        SalesTaxCalculate: Codeunit "Sales Tax Calculate";
     begin
         SalesLine.SetSalesHeader(SalesHeader);
+        if SalesTaxCalculate.CalculateSalesDocumentTax(SalesHeader, SalesLine, TempSalesTaxAmountLine) then
+            exit(true);
         // 0 = General, 1 = Invoicing, 2 = Shipping
         SalesLine.CalcVATAmountLines(0, SalesHeader, SalesLine, TempVATAmountLine0, false);
         SalesLine.CalcVATAmountLines(1, SalesHeader, SalesLine, TempVATAmountLine1, false);

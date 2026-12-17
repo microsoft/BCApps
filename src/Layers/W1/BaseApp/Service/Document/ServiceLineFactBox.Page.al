@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.Document;
 
+using Microsoft.Finance.SalesTax;
 using Microsoft.Inventory.Availability;
 using Microsoft.Inventory.Item;
 
@@ -53,6 +54,7 @@ page 9124 "Service Line FactBox"
                 trigger OnDrillDown()
                 begin
                     Rec.ShowItemSub();
+                    ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
                     CurrPage.Update();
                 end;
             }
@@ -67,6 +69,7 @@ page 9124 "Service Line FactBox"
                 trigger OnDrillDown()
                 begin
                     Rec.PickPrice();
+                    ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
                     CurrPage.Update();
                 end;
             }
@@ -81,6 +84,7 @@ page 9124 "Service Line FactBox"
                 trigger OnDrillDown()
                 begin
                     Rec.PickDiscount();
+                    ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
                     CurrPage.Update();
                 end;
             }
@@ -91,9 +95,16 @@ page 9124 "Service Line FactBox"
     {
     }
 
+    trigger OnModifyRecord(): Boolean
+    begin
+        ServTaxDocumentIntegration.PreviewServiceDocumentTax(Rec);
+        exit(true);
+    end;
+
     var
         ServInfoPaneMgt: Codeunit "Service Info-Pane Management";
         ServAvailabilityMgt: Codeunit "Serv. Availability Mgt.";
+        ServTaxDocumentIntegration: Codeunit "Serv. Tax Document Integration";
 
     local procedure ShowDetails()
     var
