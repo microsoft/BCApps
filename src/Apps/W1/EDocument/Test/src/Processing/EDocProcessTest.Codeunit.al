@@ -2185,6 +2185,17 @@ codeunit 139883 "E-Doc Process Test"
         IsInitialized := true;
     end;
 
+    local procedure FinishDraft(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParams: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        EDocument.Get(EDocument."Entry No");
+        TempEDocImportParams."Step to Run" := "Import E-Document Steps"::"Finish draft";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParams);
+        EDocument.Get(EDocument."Entry No");
+    end;
+
     local procedure CreateNetPricedPurchaseDraft(var EDocument: Record "E-Document"; var DraftVendor: Record Vendor; DocumentType: Enum "E-Document Type"; PricesIncludingVAT: Boolean)
     var
         EDocumentPurchaseHeader: Record "E-Document Purchase Header";
