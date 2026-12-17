@@ -2159,15 +2159,15 @@ codeunit 149952 "IT Subc. WIP Capture"
             Error(LifecycleErr);
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subc. WIP Provenance Mgt.", 'OnAuthorizeLegacyCapture', '', false, false)]
-    local procedure AuthorizeCapture(Value: Guid; var LegacyCaptureAuthorized: Boolean)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subc. WIP Provenance Mgt.", OnBeginMigrationOnBeforeCheckLegacyCaptureAuthorization, '', false, false)]
+    local procedure AuthorizeCapture(RequestedGenerationID: Guid; var LegacyCaptureAuthorized: Boolean)
     var
         Setup: Record "Manufacturing Setup";
     begin
         RequireFrozen();
         Setup.LockTable();
         Setup.Get();
-        if Authorizing and not Started and (Value = GenerationID) and Setup."Legacy Subcontracting" then
+        if Authorizing and not Started and (RequestedGenerationID = GenerationID) and Setup."Legacy Subcontracting" then
             LegacyCaptureAuthorized := true;
     end;
 

@@ -6053,10 +6053,10 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         end;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subc. WIP Provenance Mgt.", 'OnAuthorizeLegacyCapture', '', false, false)]
-    local procedure AuthorizeLegacyCapture(Value: Guid; var LegacyCaptureAuthorized: Boolean)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subc. WIP Provenance Mgt.", OnBeginMigrationOnBeforeCheckLegacyCaptureAuthorization, '', false, false)]
+    local procedure AuthorizeLegacyCapture(RequestedGenerationID: Guid; var LegacyCaptureAuthorized: Boolean)
     begin
-        LegacyCaptureAuthorized := Value = AuthorizedGeneration;
+        LegacyCaptureAuthorized := RequestedGenerationID = AuthorizedGeneration;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnAfterChangeStatusOnProdOrder, '', false, false)]

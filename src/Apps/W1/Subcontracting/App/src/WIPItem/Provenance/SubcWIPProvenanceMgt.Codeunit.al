@@ -35,7 +35,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
             Error(GenerationErr);
         // The optional country migrator must assert its locked legacy-enabled orchestration.
         // No subscriber means refusal, not authorization inferred from missing country fields.
-        OnAuthorizeLegacyCapture(GenerationID, LegacyCaptureAuthorized);
+        OnBeginMigrationOnBeforeCheckLegacyCaptureAuthorization(GenerationID, LegacyCaptureAuthorized);
         if not LegacyCaptureAuthorized then
             Error(AuthorizationErr);
         Setup.LockTable();
@@ -2444,7 +2444,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAuthorizeLegacyCapture(Value: Guid; var LegacyCaptureAuthorized: Boolean)
+    local procedure OnBeginMigrationOnBeforeCheckLegacyCaptureAuthorization(RequestedGenerationID: Guid; var LegacyCaptureAuthorized: Boolean)
     begin
     end;
 
