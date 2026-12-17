@@ -1359,10 +1359,13 @@ codeunit 1173 "Document Attachment Mgmt"
     procedure IsDuplicateFile(TableID: Integer; DocumentNo: Code[20]; AttachmentDocumentType: Enum "Attachment Document Type"; RecLineNo: Integer; FileName: Text; FileExtension: Text): Boolean
     var
         DocumentAttachment: Record "Document Attachment";
+        FixedAttachmentDocumentType: Enum "Attachment Document Type";
     begin
         DocumentAttachment.SetRange("Table ID", TableID);
         DocumentAttachment.SetRange("No.", DocumentNo);
-        DocumentAttachment.SetRange("Document Type", AttachmentDocumentType);
+        // Attachments of tables with a fixed document type are listed regardless of "Document Type", so duplicates are checked the same way
+        if not TableHasFixedAttachmentDocumentType(TableID, FixedAttachmentDocumentType) then
+            DocumentAttachment.SetRange("Document Type", AttachmentDocumentType);
         DocumentAttachment.SetRange("Line No.", RecLineNo);
         DocumentAttachment.SetRange("File Name", FileName);
         DocumentAttachment.SetRange("File Extension", FileExtension);

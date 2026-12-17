@@ -1995,6 +1995,42 @@ codeunit 134776 "Document Attachment Tests"
     end;
 
     [Test]
+    procedure BankAccountDuplicateFileNameIgnoresDocumentType()
+    var
+        BankAccount: Record "Bank Account";
+        DocumentAttachment: Record "Document Attachment";
+        NewDocumentAttachment: Record "Document Attachment";
+        TempBlob: Codeunit "Temp Blob";
+        RecRef: RecordRef;
+    begin
+        // [SCENARIO 14733] Duplicate file names of a Bank Account are detected regardless of Document Type
+        Initialize();
+
+        // [GIVEN] Bank Account with an attachment 'ba1.jpeg' that has the default Document Type (e.g. created by an extension)
+        LibraryERM.CreateBankAccount(BankAccount);
+        MockDocumentAttachment(DocumentAttachment, Database::"Bank Account", BankAccount."No.", DocumentAttachment."Document Type"::Quote, 'ba1', 'jpeg');
+        RecRef.GetTable(BankAccount);
+        CreateTempBLOBWithImageOfType(TempBlob, 'jpeg');
+
+        // [WHEN] 'ba1.jpeg' is attached again to the Bank Account with duplicate file names not allowed
+        asserterror NewDocumentAttachment.SaveAttachment(RecRef, 'ba1.jpeg', TempBlob, false);
+
+        // [THEN] The duplicate file error is shown
+        Assert.ExpectedError(DuplicateErr);
+
+        // [WHEN] 'ba1.jpeg' is attached again to the Bank Account with duplicate file names allowed
+        CreateDocAttach(RecRef, 'ba1.jpeg', false, false);
+
+        // [THEN] The new attachment gets Document Type = "Bank Account" and a unique file name
+        NewDocumentAttachment.Reset();
+        NewDocumentAttachment.SetRange("Table ID", Database::"Bank Account");
+        NewDocumentAttachment.SetRange("No.", BankAccount."No.");
+        NewDocumentAttachment.SetRange("Document Type", NewDocumentAttachment."Document Type"::"Bank Account");
+        NewDocumentAttachment.FindFirst();
+        Assert.AreEqual('ba1 (1)', NewDocumentAttachment."File Name", SecondAttachmentFileNameMismatchErr);
+    end;
+
+    [Test]
     procedure BankAccountCardAttachedDocumentsFactbox()
     var
         BankAccount: Record "Bank Account";
