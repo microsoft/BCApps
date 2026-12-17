@@ -5218,7 +5218,7 @@ codeunit 139235 "PEPPOL30 Management Tests"
         GenJournalTemplate: Record "Gen. Journal Template";
     begin
         LibraryERM.FindGenJournalTemplate(GenJournalTemplate);
-        GenJournalTemplate."Posting No. Series" := LibraryERM.CreateNoSeriesCode();
+        GenJournalTemplate."Posting No. Series" := CreateNoSeriesWithUniqueNos();
         GenJournalTemplate.Modify(false);
         ServMgtSetup.GetRecordOnce();
         ServMgtSetup."Serv. Inv. Template Name" := GenJournalTemplate.Name;
@@ -5240,6 +5240,18 @@ codeunit 139235 "PEPPOL30 Management Tests"
         ResetServicePostingNoSeriesDateUsage();
         LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
         exit(ServiceHeader."No.");
+    end;
+
+    local procedure CreateNoSeriesWithUniqueNos(): Code[20]
+    var
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+    begin
+        // Numbers start with the series code, so documents posted with different series don't share a number
+        LibraryUtility.CreateNoSeries(NoSeries, true, true, false);
+        LibraryUtility.CreateNoSeriesLine(
+          NoSeriesLine, NoSeries.Code, CopyStr(NoSeries.Code + '0001', 1, 20), CopyStr(NoSeries.Code + '9999', 1, 20));
+        exit(NoSeries.Code);
     end;
 
     local procedure ResetSalesPostingNoSeriesDateUsage()
