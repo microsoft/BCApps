@@ -136,7 +136,7 @@ table 6916 "Posted Expense Report Line"
         {
             Caption = 'Account No.';
             TableRelation =
-            if ("Account Type" = const(" ")) "Standard Text"
+            if ("Account Type" = const(" ")) "Expense Payment Method"
             else
             if ("Account Type" = const(Resource)) Resource
             else
