@@ -358,8 +358,7 @@ codeunit 132907 AzureADUserMgtTest
         Initialize();
 
         // [GIVEN] 1 existing user in the system
-        LibraryLowerPermissions.SetOutsideO365Scope();
-        LibraryLowerPermissions.AddSecurity();
+        ClearEffectivePermissions();
         LibraryPermissions.CreateUser(User, 'NAV Test User', false);
 
         // [GIVEN] A user created only in the cloud
@@ -395,10 +394,9 @@ codeunit 132907 AzureADUserMgtTest
         // It should result in an error, as the DotNet GraphQuery object cannot be initialized
         // in a non-SaaS environment
         ClearGlobals();
-        LibraryLowerPermissions.SetOutsideO365Scope();
-        LibraryLowerPermissions.AddSecurity();
 
         // [GIVEN] 1 existing user in the system
+        ClearEffectivePermissions();
         UserName := 'Cloud Test User';
         LibraryPermissions.CreateUser(User, UserName, false);
         InitialUserCount := User.Count();
@@ -435,6 +433,7 @@ codeunit 132907 AzureADUserMgtTest
         Plan.Read();
 
         // [GIVEN] A user with a plan exists, plan status = disabled
+        ClearEffectivePermissions();
         CreateUserWithSubscriptionPlan(User, Plan.Plan_ID, Plan.Plan_Name, 'Disabled');
         // [WHEN] GetAzureUserPlanRoleCenterId invoked (at first userlogin)
         // [THEN] Rolecenter ID 0 is returned
@@ -464,6 +463,14 @@ codeunit 132907 AzureADUserMgtTest
         UnbindSubscription(AzureADPlanTestLibrary);
 
         EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
+    end;
+
+    local procedure ClearEffectivePermissions()
+    var
+        PermissionsMock: Codeunit "Permissions Mock";
+    begin
+        if PermissionsMock.IsStarted() then
+            PermissionsMock.ClearAssignments();
     end;
 
     local procedure ClearGlobals()
@@ -551,11 +558,12 @@ codeunit 132907 AzureADUserMgtTest
         IsUserTenantAdmin: Boolean;
     begin
         // [GIVEN] A user is created, but not added to the Azure AD Graph
-        LibraryLowerPermissions.SetOutsideO365Scope();
-        LibraryLowerPermissions.AddSecurity();
+        ClearEffectivePermissions();
         LibraryPermissions.CreateUser(User, 'username_username', true);
 
         // [WHEN] Checking whether the user is a tenant admin
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        LibraryLowerPermissions.AddSecurity();
         IsUserTenantAdmin := AzureADUserManagement.IsUserTenantAdmin();
 
         // [THEN] The result should be false
