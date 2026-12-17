@@ -1110,6 +1110,18 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     local procedure CheckMaskedCardDigitCount(IdentificationLength: Enum "EA Corp Card ID Length"; RequiredDigits: Integer; CardSuffix: Text[6])
+    begin
+        ValidateMaskedCardDigitCount(IdentificationLength, CardSuffix);
+
+        // Configure the provider inside each expected-error call because the error rolls its changes back.
+        asserterror ValidateMaskedCardDigitCount(IdentificationLength, CopyStr(CardSuffix, 1, StrLen(CardSuffix) - 1));
+        Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
+
+        asserterror ValidateMaskedCardDigitCount(IdentificationLength, '0' + CardSuffix);
+        Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
+    end;
+
+    local procedure ValidateMaskedCardDigitCount(IdentificationLength: Enum "EA Corp Card ID Length"; CardSuffix: Text[30])
     var
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
@@ -1122,14 +1134,6 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCard.Init();
         CorpCard."Provider Code" := 'CORPCARDCSV';
         CorpCard.Validate("Masked Card No.", CardSuffix);
-        Commit();
-
-        asserterror CorpCard.Validate("Masked Card No.", CopyStr(CopyStr(CardSuffix, 1, StrLen(CardSuffix) - 1), 1, MaxStrLen(CorpCard."Masked Card No.")));
-        Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
-
-        asserterror CorpCard.Validate("Masked Card No.", '0' + CardSuffix);
-
-        Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
     end;
 
     [Test]

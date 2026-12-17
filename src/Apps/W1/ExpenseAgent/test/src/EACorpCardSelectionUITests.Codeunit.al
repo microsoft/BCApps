@@ -683,13 +683,19 @@ codeunit 148365 EACorpCardSelectionUITests
         // [SCENARIO] Cancelling number-series selection preserves the card identifier without consuming another number.
         Initialize();
 
-        // [GIVEN] A provider has assigned a number to a new card.
+        // [GIVEN] A saved card has a provider-assigned number.
         SetDefaultCardProvider('');
         SeriesCode := CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'AUTO0001', 'AUTO9999');
         CorporateCard.OpenNew();
         CorporateCard."Provider Code".SetValue('CORPCARDCSV');
         CorporateCard."Card Id".AssertEquals('AUTO0001');
         CorporateCard."No. Series".AssertEquals(SeriesCode);
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Close();
+        CorpCard.Get('AUTO0001');
+        Commit();
+        CorporateCard.OpenEdit();
+        CorporateCard.GoToRecord(CorpCard);
 
         // [WHEN] The number-series lookup is cancelled.
         CorporateCard."Card Id".AssistEdit();
@@ -697,7 +703,6 @@ codeunit 148365 EACorpCardSelectionUITests
         // [THEN] The existing identifier and series remain unchanged.
         CorporateCard."Card Id".AssertEquals('AUTO0001');
         CorporateCard."No. Series".AssertEquals(SeriesCode);
-        CorporateCard."Masked Card No.".SetValue('0001');
         CorporateCard.Close();
         CorpCard.Get('AUTO0001');
         Assert.AreEqual('AUTO0002', NoSeries.PeekNextNo(SeriesCode), 'Cancelling AssistEdit must not consume a number.');

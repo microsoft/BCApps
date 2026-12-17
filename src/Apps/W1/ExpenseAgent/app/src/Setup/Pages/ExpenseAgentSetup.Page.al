@@ -261,9 +261,14 @@ page 6996 "Expense Agent Setup"
                         CurrPage.Update(false);
                     end;
                 }
-                field("Corp Card Auto Create Draft"; Rec."Corp Card Auto Create Draft")
+                group(CorpCardDraftFallback)
                 {
+                    ShowCaption = false;
                     Visible = CorpCardAutoCreateDraftVisible;
+
+                    field("Corp Card Auto Create Draft"; Rec."Corp Card Auto Create Draft")
+                    {
+                    }
                 }
                 field("Corp Card Date Match Window"; Rec."Corp Card Date Match Window")
                 {
