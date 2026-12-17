@@ -15,6 +15,7 @@ codeunit 139888 "Generic Import Test"
         UsageDataBlob: Record "Usage Data Blob";
         UsageDataGenericImport: Record "Usage Data Generic Import";
         UsageDataImport: Record "Usage Data Import";
+        Assert: Codeunit Assert;
         LibraryPaymentFormat: Codeunit "Library - Payment Format";
         LibraryRandom: Codeunit "Library - Random";
         UsageBasedBTestLibrary: Codeunit "Usage Based B. Test Library";
@@ -93,6 +94,28 @@ codeunit 139888 "Generic Import Test"
             asserterror UsageDataBlob.FindFirst();
             asserterror UsageDataGenericImport.FindFirst();
         until UsageDataImport.Next() = 0;
+    end;
+
+    [Test]
+    procedure TextViewerEncodesHtmlInContent()
+    var
+        TextViewer: Page "Text Viewer";
+        TextAreaHtml: Text;
+        HtmlContentTxt: Label '</textarea><b>Bold</b> & "quoted"', Locked = true;
+        EncodedHtmlContentTxt: Label '&lt;/textarea&gt;&lt;b&gt;Bold&lt;/b&gt; &amp; &quot;quoted&quot;', Locked = true;
+    begin
+        // [SCENARIO] Text Viewer shows HTML markup in an error reason as text
+        // [GIVEN] Text Viewer content with HTML markup that closes the textarea
+        TextViewer.SetContent(HtmlContentTxt);
+
+        // [WHEN] The HTML for the Web Page Viewer is built
+        TextAreaHtml := TextViewer.GetTextAreaHtml();
+
+        // [THEN] The content is HTML-encoded inside the textarea and no HTML element is added
+        Assert.IsTrue(TextAreaHtml.Contains('>' + EncodedHtmlContentTxt + '</textarea>'), 'The content must be HTML-encoded inside the textarea.');
+        Assert.IsFalse(TextAreaHtml.Contains('<b>'), 'The content must not add HTML elements.');
+        // [THEN] The content kept by the page is not changed
+        Assert.AreEqual(HtmlContentTxt, TextViewer.GetContent(), 'The content of the page must not be changed.');
     end;
 
     #endregion Tests
