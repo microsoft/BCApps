@@ -415,7 +415,6 @@ report 11000011 "Export SEPA ISO20022"
                     end;
 
                 XMLNodeCurr.GetParent(XMLNodeCurr);
-                XMLNodeCurr.GetParent(XMLNodeCurr);
             until PaymentHistoryLine.Next() = 0;
 
         exit(PaymentLinesFound);
