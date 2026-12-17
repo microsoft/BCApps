@@ -86,7 +86,6 @@ codeunit 132594 "Guided Experience Test"
     procedure EarlyAccessVideoPageHandler(var VideoPlayer: TestPage "Early Access Video")
     begin
         Assert.IsFalse(VideoPlayer.VideoError.Visible(), 'The normal video viewer must not display failure information.');
-        VideoPlayer.Close();
     end;
 
     [HyperlinkHandler]
