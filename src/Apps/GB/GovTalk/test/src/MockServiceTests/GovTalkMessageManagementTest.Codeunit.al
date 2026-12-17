@@ -442,6 +442,7 @@ codeunit 144030 "GovTalkMessage Management Test"
         SubmitResponseXMLNode: DotNet XmlNode;
     begin
         // [SCENARIO] A GovTalk message with sender credentials is never sent to an endpoint outside of the HMRC Transaction Engine
+        // [GIVEN] A GovTalk VAT return message with sender details
         Initialize();
         CreateVATReportHeaderForVATReturn(VATReportHeader);
         GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true);
