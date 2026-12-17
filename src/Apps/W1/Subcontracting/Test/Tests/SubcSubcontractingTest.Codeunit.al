@@ -4564,7 +4564,7 @@ codeunit 139989 "Subc. Subcontracting Test"
     [Test]
     procedure AssignItemChargeToUndoneSubcontractingReceiptIsBlocked()
     var
-        PurchRcptLine: Record "Purch. Rcpt. Line" temporary;
+        TempPurchRcptLine: Record "Purch. Rcpt. Line" temporary;
         ItemChargeAssignmentPurch: Record "Item Charge Assignment (Purch)";
         ItemChargeAssgntPurch: Codeunit "Item Charge Assgnt. (Purch.)";
         LibraryUtility: Codeunit "Library - Utility";
@@ -4574,7 +4574,7 @@ codeunit 139989 "Subc. Subcontracting Test"
 
         // [GIVEN] An undone subcontracting receipt line
         Initialize();
-        MockSubcontractingPurchRcptLine(PurchRcptLine, true);
+        MockSubcontractingPurchRcptLine(TempPurchRcptLine, true);
 
         // [GIVEN] An item charge assignment context on a purchase invoice line
         ItemChargeAssignmentPurch."Document Type" := ItemChargeAssignmentPurch."Document Type"::Invoice;
@@ -4583,8 +4583,8 @@ codeunit 139989 "Subc. Subcontracting Test"
         ItemChargeAssignmentPurch."Line No." := 10000;
 
         // [WHEN] Assigning the item charge to the undone receipt line
-        PurchRcptLine.SetRecFilter();
-        asserterror ItemChargeAssgntPurch.CreateRcptChargeAssgnt(PurchRcptLine, ItemChargeAssignmentPurch);
+        TempPurchRcptLine.SetRecFilter();
+        asserterror ItemChargeAssgntPurch.CreateRcptChargeAssgnt(TempPurchRcptLine, ItemChargeAssignmentPurch);
 
         // [THEN] It is blocked
         Assert.ExpectedError('has been undone');

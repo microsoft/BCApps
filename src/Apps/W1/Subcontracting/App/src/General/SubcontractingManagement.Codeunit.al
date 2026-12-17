@@ -204,12 +204,31 @@ codeunit 20505 "Subcontracting Management"
 
     internal procedure GetSubcontractor(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; var Vendor: Record Vendor): Boolean
     var
+        PurchaseLine: Record "Purchase Line";
         HasSubcontractor: Boolean;
         IsHandled: Boolean;
     begin
         OnBeforeGetRoutingLineSubcontractor(ProdOrderRoutingLine, Vendor, HasSubcontractor, IsHandled);
         if IsHandled then
             exit(HasSubcontractor);
+
+        if (ProdOrderRoutingLine.Status = "Production Order Status"::Released) and not ProdOrderRoutingLine.IsTemporary() then begin
+            // After the wizard unbinds, the purchase line retains the operation-specific vendor.
+            PurchaseLine.SetRange("Document Type", "Purchase Document Type"::Order);
+            PurchaseLine.SetRange(Type, "Purchase Line Type"::Item);
+            PurchaseLine.SetRange("Prod. Order No.", ProdOrderRoutingLine."Prod. Order No.");
+            PurchaseLine.SetRange("Routing Reference No.", ProdOrderRoutingLine."Routing Reference No.");
+            PurchaseLine.SetRange("Routing No.", ProdOrderRoutingLine."Routing No.");
+            PurchaseLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
+            PurchaseLine.SetLoadFields("Buy-from Vendor No.");
+            if PurchaseLine.FindFirst() then begin
+                Vendor.SetLoadFields("Subc. Location Code");
+                Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+                Vendor.TestField("Subc. Location Code");
+                exit(true);
+            end;
+        end;
+
         exit(GetSubcontractor(ProdOrderRoutingLine."No.", Vendor));
     end;
 

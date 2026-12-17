@@ -30,6 +30,10 @@ codeunit 140003 "Subc. Wiz. General Test"
     end;
 
     var
+        SourcePurchaseLine: Record "Purchase Line";
+        ExistingProductionOrder: Record "Production Order";
+        ExistingProdOrderLine: Record "Prod. Order Line";
+        ChangedLocation: Record Location;
         Assert: Codeunit Assert;
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -44,10 +48,6 @@ codeunit 140003 "Subc. Wiz. General Test"
         LibraryManufacturing: Codeunit "Library - Manufacturing";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryWarehouse: Codeunit "Library - Warehouse";
-        SourcePurchaseLine: Record "Purchase Line";
-        ExistingProductionOrder: Record "Production Order";
-        ExistingProdOrderLine: Record "Prod. Order Line";
-        ChangedLocation: Record Location;
         IsInitialized: Boolean;
         WizardFinishedSuccessfully: Boolean;
 
@@ -631,6 +631,85 @@ codeunit 140003 "Subc. Wiz. General Test"
 
     [Test]
     [HandlerFunctions('FinishRegressionWizard')]
+    procedure PostWizardComponentChangeUsesPurchaseVendor()
+    var
+        PurchaseLine: Record "Purchase Line";
+        PurchaseVendor: Record Vendor;
+        RoutingLine: array[2] of Record "Routing Line";
+        WorkCenterVendor: Record Vendor;
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Changing supply method after the wizard closes uses the linked purchase vendor.
+        Initialize();
+
+        // [GIVEN] P buys from B while both operations use work centers for A.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::Empty);
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        PurchaseVendor.Get(PurchaseLine."Buy-from Vendor No.");
+        SubcontractingMgmtLibrary.CreateSubcontractor(WorkCenterVendor);
+        SetRoutingWorkCenterVendor(RoutingLine[1], WorkCenterVendor."No.");
+        SetRoutingWorkCenterVendor(RoutingLine[2], WorkCenterVendor."No.");
+        Commit();
+        PurchaseLine.CreateSubcontractingProductionOrder();
+        VerifyComponentLocation(PurchaseLine, ComponentItemNo[1], PurchaseLine."Location Code");
+
+        // [WHEN] C1 changes from Empty to Consignment after the wizard subscriber has been unbound.
+        SetComponentSupplyMethod(PurchaseLine, ComponentItemNo[1], "Component Supply Method"::"Consignment at Vendor");
+
+        // [THEN] C1 uses B's location, not A's location.
+        VerifyComponentLocation(PurchaseLine, ComponentItemNo[1], PurchaseVendor."Subc. Location Code");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
+    procedure PostWizardVendorLookupScopesReusedWorkCenter()
+    var
+        PurchaseLine: Record "Purchase Line";
+        PurchaseVendor: Record Vendor;
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: array[2] of Record "Routing Line";
+        WorkCenterVendor: Record Vendor;
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Post-wizard component changes keep the purchase vendor scoped to its exact operation.
+        Initialize();
+
+        // [GIVEN] O1 and O2 share W for A, but only O1 is linked to P from B.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::Empty);
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        PurchaseVendor.Get(PurchaseLine."Buy-from Vendor No.");
+        SubcontractingMgmtLibrary.CreateSubcontractor(WorkCenterVendor);
+        SetRoutingWorkCenterVendor(RoutingLine[1], WorkCenterVendor."No.");
+        RoutingHeader.Get(RoutingLine[1]."Routing No.");
+        RoutingHeader.Validate(Status, RoutingHeader.Status::"Under Development");
+        RoutingHeader.Modify(true);
+        RoutingLine[2].Get(RoutingLine[2]."Routing No.", RoutingLine[2]."Version Code", RoutingLine[2]."Operation No.");
+        RoutingLine[2].Validate("No.", RoutingLine[1]."No.");
+        RoutingLine[2].Modify(true);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+        RoutingHeader.Modify(true);
+        Commit();
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [WHEN] Both components change from Empty to Consignment after the wizard closes.
+        SetComponentSupplyMethod(PurchaseLine, ComponentItemNo[1], "Component Supply Method"::"Consignment at Vendor");
+        SetComponentSupplyMethod(PurchaseLine, ComponentItemNo[2], "Component Supply Method"::"Consignment at Vendor");
+
+        // [THEN] C1 uses B, while C2 still uses W's vendor A despite sharing W.
+        VerifyComponentLocation(PurchaseLine, ComponentItemNo[1], PurchaseVendor."Subc. Location Code");
+        VerifyComponentLocation(PurchaseLine, ComponentItemNo[2], WorkCenterVendor."Subc. Location Code");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
     procedure WizardRepricesOnlySelectedPurchaseOperation()
     var
         PurchaseLine: Record "Purchase Line";
@@ -880,6 +959,22 @@ codeunit 140003 "Subc. Wiz. General Test"
         PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
         LibraryPurchase.ReopenPurchaseDocument(PurchaseHeader);
         PurchaseLine.Get(PurchaseLine.RecordId());
+    end;
+
+    local procedure SetComponentSupplyMethod(PurchaseLine: Record "Purchase Line"; ComponentItemNo: Code[20]; SupplyMethod: Enum "Component Supply Method")
+    var
+        ProdOrderComponent: Record "Prod. Order Component";
+    begin
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
+        ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        ProdOrderComponent.SetRange("Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
+        ProdOrderComponent.SetRange("Item No.", ComponentItemNo);
+        Assert.RecordCount(ProdOrderComponent, 1);
+        ProdOrderComponent.FindFirst();
+        Assert.AreEqual("Component Supply Method"::Empty, ProdOrderComponent."Component Supply Method", 'The regression must start from Empty.');
+        ProdOrderComponent.Validate("Component Supply Method", SupplyMethod);
+        ProdOrderComponent.Modify(true);
     end;
 
     local procedure SetRoutingStandardTask(var RoutingLine: Record "Routing Line"; StandardTaskCode: Code[10])
