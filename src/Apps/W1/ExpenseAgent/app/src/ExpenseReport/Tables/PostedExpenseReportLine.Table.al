@@ -20,7 +20,6 @@ using Microsoft.Projects.Resources.Resource;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
-using Microsoft.Utilities;
 
 /// <summary>
 /// Stores the lines of a posted expense report as history after the expense report has been posted.
