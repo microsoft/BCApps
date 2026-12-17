@@ -1769,6 +1769,46 @@ codeunit 134979 "Reminder Automation Tests"
         Assert.AreEqual(0, JobQueueEntry."No. of Minutes between Runs", 'No. of Minutes between Runs must not be set');
     end;
 
+    [Test]
+    procedure TestOverdueRunBeforeStartingTimeWaitsForStartingTime()
+    var
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+        JobQueueDispatcher: Codeunit "Job Queue Dispatcher";
+    begin
+        // [SCENARIO 665402] An overdue run is not queued before the starting time, which the dispatcher would reject and reschedule in a loop
+        Initialize();
+
+        // [GIVEN] A weekly reminder automation group that started yesterday at 14:00
+        CreateReminderActionGroupWithSchedule(ReminderActionGroup, ReminderActionGroup.Schedule::Weekly, CreateDateTime(Today() - 1, 140000T));
+        ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [WHEN] The run time is calculated today at 09:00 (initial scheduling or dispatcher reschedule)
+        // [THEN] The run waits until today at 14:00 instead of being due immediately
+        Assert.AreEqual(
+            CreateDateTime(Today(), 140000T), JobQueueDispatcher.CalcInitialRunTime(JobQueueEntry, CreateDateTime(Today(), 090000T)), 'Overdue run must wait for the starting time');
+    end;
+
+    [Test]
+    procedure TestOverdueRunAfterStartingTimeRunsImmediately()
+    var
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+        JobQueueDispatcher: Codeunit "Job Queue Dispatcher";
+    begin
+        // [SCENARIO 665402] An overdue run after the starting time runs immediately
+        Initialize();
+
+        // [GIVEN] A weekly reminder automation group that started yesterday at 14:00
+        CreateReminderActionGroupWithSchedule(ReminderActionGroup, ReminderActionGroup.Schedule::Weekly, CreateDateTime(Today() - 1, 140000T));
+        ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [WHEN] The run time is calculated today at 15:00
+        // [THEN] The run is due immediately
+        Assert.AreEqual(
+            CreateDateTime(Today(), 150000T), JobQueueDispatcher.CalcInitialRunTime(JobQueueEntry, CreateDateTime(Today(), 150000T)), 'Overdue run within the start time window must run immediately');
+    end;
+
     local procedure VerifyNextRunDateFormula(JobQueueEntry: Record "Job Queue Entry"; ExpectedFormulaText: Text)
     var
         ExpectedFormula: DateFormula;
