@@ -38,7 +38,8 @@ codeunit 6906 "Expense Capabilities Provider"
                 exit(IsAiAssistedPolicyEvaluationEnabled());
             Capability::MileageRateSetup:
                 exit(true);
-            Capability::ApprovalConversation:
+            Capability::ApprovalConversation,
+            Capability::ActiveApproverRouting:
                 exit(true);
         end;
         exit(false);
