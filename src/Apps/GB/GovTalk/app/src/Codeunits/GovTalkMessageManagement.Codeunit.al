@@ -34,6 +34,7 @@ codeunit 10569 "GovTalk Message Management"
         MessageClassTxt: Label '%1-TIL', Comment = '%1 = message class';
         NotificationTxt: Label 'Line No. %1 Acknowledged', Comment = '%1 = response node';
         ErrorTxt: Label 'Line No. %1 failed with error: %2', Comment = '%1 = response node, %2 = status node';
+        SenderDetailsXPathTxt: Label '/*[local-name()=''GovTalkMessage'']/*[local-name()=''Header'']/*[local-name()=''SenderDetails'']', Locked = true;
 
 
     [Scope('OnPrem')]
@@ -159,6 +160,7 @@ codeunit 10569 "GovTalk Message Management"
     [Scope('OnPrem')]
     procedure SendHttpRequest(var GovTalkMessageXMLNode: DotNet XmlNode; SubmitURL: Text; var SubmitResponseXMLNode: DotNet XmlNode): Boolean
     var
+        GovTalkSetupMgt: Codeunit "Gov Talk Setup";
         WebRequestHelper: Codeunit "Web Request Helper";
         HttpWebRequestMgt: Codeunit "Http Web Request Mgt.";
         XmlDoc: DotNet XmlDocument;
@@ -168,6 +170,8 @@ codeunit 10569 "GovTalk Message Management"
         HttpWebResponse: DotNet HttpWebResponse;
         ResponseInStream: InStream;
     begin
+        GovTalkSetupMgt.CheckEndpoint(SubmitURL);
+
         HttpWebRequest := HttpWebRequest.Create(SubmitURL);
         HttpWebRequest.Method := 'POST';
         HttpWebRequest.AllowAutoRedirect := true;
@@ -412,12 +416,18 @@ codeunit 10569 "GovTalk Message Management"
         VATReportArchive: Record "VAT Report Archive";
         TempBlob: Codeunit "Temp Blob";
         XmlDoc: DotNet XmlDocument;
+        ArchiveXmlDoc: DotNet XmlDocument;
         BlobOutStream: OutStream;
         MemoryStream: DotNet MemoryStream;
     begin
         XmlDoc := GovTalkMessageXMLNode.ParentNode;
+        // The original document is still sent to the gateway, so the sender credentials are removed from a copy.
+        ArchiveXmlDoc := ArchiveXmlDoc.XmlDocument();
+        ArchiveXmlDoc.PreserveWhitespace := XmlDoc.PreserveWhitespace;
+        ArchiveXmlDoc.LoadXml(XmlDoc.OuterXml);
+        RemoveSenderCredentials(ArchiveXmlDoc);
         MemoryStream := MemoryStream.MemoryStream();
-        XmlDoc.Save(MemoryStream);
+        ArchiveXmlDoc.Save(MemoryStream);
         TempBlob.CreateOutStream(BlobOutStream);
         MemoryStream.WriteTo(BlobOutStream);
         MemoryStream.Close();
@@ -440,6 +450,19 @@ codeunit 10569 "GovTalk Message Management"
                     VATReportHeader."VAT Report Config. Code".AsInteger(), VATReportHeader."No.", TempBlob);
 #pragma warning restore AL0432                    
 #endif
+    end;
+
+    [NonDebuggable]
+    local procedure RemoveSenderCredentials(var XmlDoc: DotNet XmlDocument) Removed: Boolean
+    var
+        SenderDetailsXMLNode: DotNet XmlNode;
+    begin
+        SenderDetailsXMLNode := XmlDoc.SelectSingleNode(SenderDetailsXPathTxt);
+        while not IsNull(SenderDetailsXMLNode) do begin
+            SenderDetailsXMLNode.ParentNode.RemoveChild(SenderDetailsXMLNode);
+            Removed := true;
+            SenderDetailsXMLNode := XmlDoc.SelectSingleNode(SenderDetailsXPathTxt);
+        end;
     end;
 
     [Scope('OnPrem')]
