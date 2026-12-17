@@ -72,6 +72,14 @@ page 5988 "Service Items"
                     ApplicationArea = Service;
                     ToolTip = 'Specifies the ending date of the labor warranty for this item.';
                 }
+                field(OpenServiceOrderLines; Rec."Open Service Order Lines")
+                {
+                    ApplicationArea = Service;
+                }
+                field(NoOfActiveContracts; Rec."No. of Active Contracts")
+                {
+                    ApplicationArea = Service;
+                }
                 field(Blocked; Rec.Blocked)
                 {
                     ApplicationArea = Service;
