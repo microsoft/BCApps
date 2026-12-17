@@ -60,6 +60,7 @@ codeunit 99000810 "Calculate Planning Route Line"
         FirstEntry: Boolean;
         UpdateDates: Boolean;
         WaitTimeOnly: Boolean;
+        CalendarEndWarningLogged: Boolean;
         PlanningResiliency: Boolean;
         CurrentTimeFactor: Decimal;
         CurrentRounding: Decimal;
@@ -72,6 +73,7 @@ codeunit 99000810 "Calculate Planning Route Line"
         Text002: Label 'before';
         Text003: Label 'forward';
         Text004: Label 'after';
+        CalendarEndWarningTxt: Label 'The calendar for %1 %2 has no capacity after %3. Planning used its last available capacity before the requested end %4.', Comment = '%1 = Work Center or Machine Center, %2 = center number, %3 = last capacity date, %4 = requested ending date';
 #pragma warning restore AA0074
 
     local procedure TestForError(DirectionTxt: Text[30]; BefAfterTxt: Text[30]; Date: Date)
@@ -202,6 +204,9 @@ codeunit 99000810 "Calculate Planning Route Line"
 
         OnCreatePlanningCapNeedOnBeforeInsertProdOrderCapNeed(ProdOrderCapNeed, ReqLine, PlanningRoutingLine);
         ProdOrderCapNeed.Insert();
+
+        if (Direction = Direction::Backward) and (NeedQty > 0) and (TimeType in [TimeType::"Setup Time", TimeType::"Run Time"]) then
+            LogCalendarEndWarning();
 
         NextCapNeedLineNo := NextCapNeedLineNo + 1;
 
@@ -1066,6 +1071,7 @@ codeunit 99000810 "Calculate Planning Route Line"
         MfgSetup.Get();
 
         PlanningRoutingLine := PlanningRoutingLine2;
+        CalendarEndWarningLogged := false;
 
         WaitTimeOnly :=
             (PlanningRoutingLine."Setup Time" = 0) and (PlanningRoutingLine."Run Time" = 0) and
@@ -1492,6 +1498,33 @@ codeunit 99000810 "Calculate Planning Route Line"
             exit(Number1);
 
         exit(Number2);
+    end;
+
+    local procedure LogCalendarEndWarning()
+    var
+        LastCalendarEntry: Record "Calendar Entry";
+        UntrackedPlanningElement: Record "Untracked Planning Element";
+        PlanningTransparency: Codeunit "Planning Transparency";
+    begin
+        if CalendarEndWarningLogged or (CalendarEntry."Capacity (Effective)" <= 0) then
+            exit;
+
+        LastCalendarEntry.SetCapacityFilters(PlanningRoutingLine.Type, PlanningRoutingLine."No.");
+        LastCalendarEntry.SetFilter("Capacity (Effective)", '>0');
+        LastCalendarEntry.SetCurrentKey("Capacity Type", "No.", "Ending Date-Time", "Starting Date-Time");
+        if not LastCalendarEntry.FindLast() then
+            exit;
+
+        if (CalendarEntry.RecordId() <> LastCalendarEntry.RecordId()) or
+           (CreateDateTime(ProdEndingDate, ProdEndingTime) <= LastCalendarEntry."Ending Date-Time")
+        then
+            exit;
+
+        PlanningTransparency.LogWarning(
+            0, ReqLine, UntrackedPlanningElement."Warning Level"::Attention,
+            CopyStr(StrSubstNo(CalendarEndWarningTxt, PlanningRoutingLine.Type, PlanningRoutingLine."No.",
+                LastCalendarEntry.Date, ProdEndingDate), 1, 200));
+        CalendarEndWarningLogged := true;
     end;
 
     procedure SetResiliencyOn(WkshTemplName: Code[10]; JnlBatchName: Code[10]; ItemNo: Code[20])
