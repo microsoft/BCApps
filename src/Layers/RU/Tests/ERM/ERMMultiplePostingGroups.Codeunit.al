@@ -1899,9 +1899,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
     begin
         EmployeeLedgerEntry.SetRange("Employee No.", EmployeeNo);
-        EmployeeLedgerEntry.SetRange("Document Type", DocumentType);
-        EmployeeLedgerEntry.SetRange("Document No.", DocumentNo);
-        EmployeeLedgerEntry.FindSet();
+        LibraryERM.FindEmployeeLedgerEntry(EmployeeLedgerEntry, DocumentType, DocumentNo);
         repeat
             EmployeeLedgerEntry.CalcFields("Remaining Amount");
             Assert.AreEqual(
