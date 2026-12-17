@@ -37,11 +37,11 @@ codeunit 132907 AzureADUserMgtTest
     begin
         // [SCENARIO] When device user signs in and its the first user on the system, an error is thrown
         Initialize();
+        CODEUNIT.Run(CODEUNIT::"Users - Create Super User");
         LibraryLowerPermissions.SetOutsideO365Scope();
         LibraryLowerPermissions.AddSecurity();
 
         // [GIVEN] A user belonging to a device plan
-        CODEUNIT.RUN(CODEUNIT::"Users - Create Super User");
         UserAuthenticationId := LibraryPermissions.CreateAzureActiveDirectoryUser(User, '');
         MockGraphQueryTestLibrary.AddGraphUserWithInDevicesGroup(UserAuthenticationId, User."User Name", '', '');
 
@@ -65,11 +65,11 @@ codeunit 132907 AzureADUserMgtTest
     begin
         // [SCENARIO] When device user signs in, device plan is assigned to the user
         Initialize();
+        CODEUNIT.Run(CODEUNIT::"Users - Create Super User");
         LibraryLowerPermissions.SetOutsideO365Scope();
         LibraryLowerPermissions.AddSecurity();
 
         // [GIVEN] A user belonging to a device plan
-        CODEUNIT.RUN(CODEUNIT::"Users - Create Super User");
         LibraryPermissions.AddUserToPlan(UserSecurityId(), PlanIds.GetEssentialPlanId());
         UserAuthenticationId := LibraryPermissions.CreateAzureActiveDirectoryUser(User, '');
         MockGraphQueryTestLibrary.AddGraphUserWithInDevicesGroup(UserAuthenticationId, User."User Name", '', '');
@@ -96,11 +96,11 @@ codeunit 132907 AzureADUserMgtTest
     begin
         // [SCENARIO] When device user who also happens to have a plan assigned signs in, device plan is not assigned to the user
         Initialize();
+        CODEUNIT.Run(CODEUNIT::"Users - Create Super User");
         LibraryLowerPermissions.SetOutsideO365Scope();
         LibraryLowerPermissions.AddSecurity();
 
         // [GIVEN] A user belonging to a device plan
-        CODEUNIT.Run(CODEUNIT::"Users - Create Super User");
         LibraryPermissions.AddUserToPlan(UserSecurityId(), PlanIds.GetEssentialPlanId());
         UserAuthenticationId := LibraryPermissions.CreateAzureActiveDirectoryUser(User, '');
         MockGraphQueryTestLibrary.AddGraphUserWithoutPlan(UserAuthenticationId, User."Full Name", '', User."Authentication Email");
@@ -129,11 +129,11 @@ codeunit 132907 AzureADUserMgtTest
     begin
         // [SCENARIO] When device user who also happens to have a plan assigned signs in, device plan is not assigned to the user
         Initialize();
+        CODEUNIT.Run(CODEUNIT::"Users - Create Super User");
         LibraryLowerPermissions.SetOutsideO365Scope();
         LibraryLowerPermissions.AddSecurity();
 
         // [GIVEN] A user belonging to a device plan
-        CODEUNIT.Run(CODEUNIT::"Users - Create Super User");
         LibraryPermissions.AddUserToPlan(UserSecurityId(), PlanIds.GetEssentialPlanId());
         UserAuthenticationId := LibraryPermissions.CreateAzureActiveDirectoryUser(User, '');
         MockGraphQueryTestLibrary.AddGraphUserWithoutPlan(UserAuthenticationId, User."Full Name", '', User."Authentication Email");
@@ -162,11 +162,11 @@ codeunit 132907 AzureADUserMgtTest
     begin
         // [SCENARIO] When device user who also happens to have a plan assigned signs in, device plan is not assigned to the user
         Initialize();
+        CODEUNIT.Run(CODEUNIT::"Users - Create Super User");
         LibraryLowerPermissions.SetOutsideO365Scope();
         LibraryLowerPermissions.AddSecurity();
 
         // [GIVEN] A user belonging to a device plan
-        CODEUNIT.Run(CODEUNIT::"Users - Create Super User");
         LibraryPermissions.AddUserToPlan(UserSecurityId(), PlanIds.GetEssentialPlanId());
         UserAuthenticationId := LibraryPermissions.CreateAzureActiveDirectoryUser(User, '');
         MockGraphQueryTestLibrary.AddGraphUserWithoutPlan(UserAuthenticationId, User."Full Name", '', User."Authentication Email");
@@ -358,8 +358,7 @@ codeunit 132907 AzureADUserMgtTest
         Initialize();
 
         // [GIVEN] 1 existing user in the system
-        LibraryLowerPermissions.SetOutsideO365Scope();
-        LibraryLowerPermissions.AddSecurity();
+        ClearEffectivePermissions();
         LibraryPermissions.CreateUser(User, 'NAV Test User', false);
 
         // [GIVEN] A user created only in the cloud
@@ -395,10 +394,9 @@ codeunit 132907 AzureADUserMgtTest
         // It should result in an error, as the DotNet GraphQuery object cannot be initialized
         // in a non-SaaS environment
         ClearGlobals();
-        LibraryLowerPermissions.SetOutsideO365Scope();
-        LibraryLowerPermissions.AddSecurity();
 
         // [GIVEN] 1 existing user in the system
+        ClearEffectivePermissions();
         UserName := 'Cloud Test User';
         LibraryPermissions.CreateUser(User, UserName, false);
         InitialUserCount := User.Count();
@@ -435,6 +433,7 @@ codeunit 132907 AzureADUserMgtTest
         Plan.Read();
 
         // [GIVEN] A user with a plan exists, plan status = disabled
+        ClearEffectivePermissions();
         CreateUserWithSubscriptionPlan(User, Plan.Plan_ID, Plan.Plan_Name, 'Disabled');
         // [WHEN] GetAzureUserPlanRoleCenterId invoked (at first userlogin)
         // [THEN] Rolecenter ID 0 is returned
@@ -464,6 +463,14 @@ codeunit 132907 AzureADUserMgtTest
         UnbindSubscription(AzureADPlanTestLibrary);
 
         EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
+    end;
+
+    local procedure ClearEffectivePermissions()
+    var
+        PermissionsMock: Codeunit "Permissions Mock";
+    begin
+        if PermissionsMock.IsStarted() then
+            PermissionsMock.ClearAssignments();
     end;
 
     local procedure ClearGlobals()
@@ -551,11 +558,12 @@ codeunit 132907 AzureADUserMgtTest
         IsUserTenantAdmin: Boolean;
     begin
         // [GIVEN] A user is created, but not added to the Azure AD Graph
-        LibraryLowerPermissions.SetOutsideO365Scope();
-        LibraryLowerPermissions.AddSecurity();
+        ClearEffectivePermissions();
         LibraryPermissions.CreateUser(User, 'username_username', true);
 
         // [WHEN] Checking whether the user is a tenant admin
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        LibraryLowerPermissions.AddSecurity();
         IsUserTenantAdmin := AzureADUserManagement.IsUserTenantAdmin();
 
         // [THEN] The result should be false

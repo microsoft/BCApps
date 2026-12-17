@@ -13,12 +13,15 @@ codeunit 148105 "SAF-T Job Queue Tests"
     var
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
         SAFTTestHelper: Codeunit "SAF-T Test Helper";
         Assert: Codeunit Assert;
         SAFTMappingType: Enum "SAF-T Mapping Type";
         IsInitialized: Boolean;
         SetStartDateTimeAsCurrentQst: Label 'The Earliest Start Date/Time field is not filled in. Do you want to proceed and start the export immediately?';
+        RestartExportLineQst: Label 'One or more export lines are in progress or completed.\Do you want to restart the export for this line?';
+        FieldValueIsNotSpecifiedErr: Label '%1 is not specified', Comment = '%1 = Field Caption';
 
     [Test]
     [HandlerFunctions('ConfirmYesHandler')]
@@ -60,6 +63,66 @@ codeunit 148105 "SAF-T Job Queue Tests"
         SAFTExportLine.SetRange(ID, SAFTExportHeader.ID);
         SAFTExportLine.SetFilter("Task ID", '<>%1', NullGuid);
         Assert.RecordCount(SAFTExportLine, MaxNoOfJobs);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmYesHandler,CurrencyErrorLogPageHandler')]
+    procedure RestartShowsErrorWhenCurrencyISOCodeWasCleared()
+    var
+        SAFTExportHeader: Record "SAF-T Export Header";
+        SAFTExportLine: Record "SAF-T Export Line";
+        SAFTMappingRange: Record "SAF-T Mapping Range";
+        Currency: Record Currency;
+        SAFTJobQueueTests: Codeunit "SAF-T Job Queue Tests";
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
+        OriginalTaskID: Guid;
+    begin
+        // [SCENARIO] Restart shows currency validation errors before scheduling and succeeds after the ISO code is restored.
+        Initialize();
+        BindSubscription(SAFTJobQueueTests);
+        SetupSAFT(SAFTMappingRange, SAFTMappingType::"Four Digit Standard Account");
+        MatchGLAccountsFourDigit(SAFTMappingRange.Code);
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("ISO Code", 'EUR');
+        Currency.Modify(true);
+        CreateSAFTExportHeader(SAFTExportHeader, SAFTMappingRange.Code, 1);
+        SAFTExportHeader."Earliest Start Date/Time" := CurrentDateTime();
+        SAFTExportHeader.Modify();
+        SAFTTestHelper.RunSAFTExport(SAFTExportHeader);
+
+        SAFTExportLine.SetRange(ID, SAFTExportHeader.ID);
+#pragma warning disable AA0210
+        SAFTExportLine.SetRange("Master Data", true);
+#pragma warning restore AA0210
+        SAFTExportLine.FindFirst();
+        SAFTExportLine.TestField("Task ID");
+        OriginalTaskID := SAFTExportLine."Task ID";
+        SAFTExportLine.Validate(Status, SAFTExportLine.Status::Failed);
+        SAFTExportLine.Modify(true);
+        Currency.Validate("ISO Code", '');
+        Currency.Modify(true);
+
+        LibraryVariableStorage.Enqueue(RestartExportLineQst);
+        LibraryVariableStorage.Enqueue(StrSubstNo(FieldValueIsNotSpecifiedErr, Currency.FieldCaption("ISO Code")));
+        SAFTExportMgt.RestartTaskOnExportLine(SAFTExportLine);
+
+        SAFTExportLine.Find();
+        SAFTExportLine.TestField(Status, SAFTExportLine.Status::Failed);
+        SAFTExportLine.TestField("Task ID", OriginalTaskID);
+        LibraryVariableStorage.AssertEmpty();
+
+        Currency.Validate("ISO Code", 'EUR');
+        Currency.Modify(true);
+        LibraryVariableStorage.Enqueue(RestartExportLineQst);
+        SAFTExportMgt.RestartTaskOnExportLine(SAFTExportLine);
+
+#pragma warning disable AA0210
+        SAFTExportLine.SetRange(Status);
+#pragma warning restore AA0210
+        SAFTExportLine.Find();
+        SAFTExportLine.TestField(Status, SAFTExportLine.Status::"In Progress");
+        Assert.AreNotEqual(OriginalTaskID, SAFTExportLine."Task ID", 'Restart must schedule a new task after the ISO code is restored.');
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -124,6 +187,13 @@ codeunit 148105 "SAF-T Job Queue Tests"
     begin
         DoNotScheduleTask := true;
         TaskID := CreateGuid();
+    end;
+
+    [PageHandler]
+    procedure CurrencyErrorLogPageHandler(var ErrorMessages: TestPage "Error Messages")
+    begin
+        ErrorMessages.Description.AssertEquals(LibraryVariableStorage.DequeueText());
+        Assert.IsFalse(ErrorMessages.Next(), 'Only the missing currency ISO code error is expected.');
     end;
 
 }

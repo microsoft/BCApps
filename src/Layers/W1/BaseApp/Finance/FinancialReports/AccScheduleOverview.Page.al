@@ -982,6 +982,7 @@ page 490 "Acc. Schedule Overview"
                         AccSched.SetColumnLayoutName(TempFinancialReport."Financial Report Column Group");
                     if TempFinancialReport.DimPerspective <> '' then
                         AccSched.SetDimPerspectiveName(TempFinancialReport.DimPerspective);
+                    AccSched.SetUseAmtsInAddCurr(TempFinancialReport.UseAmountsInAddCurrency);
                     DateFilter2 := Rec.GetFilter("Date Filter");
                     GLBudgetFilter2 := Rec.GetFilter("G/L Budget Filter");
                     CostBudgetFilter2 := Rec.GetFilter("Cost Budget Filter");
