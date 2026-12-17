@@ -1718,7 +1718,7 @@ codeunit 137157 "SCM Order Promising II"
         OpenOrderPromisingFromSalesLine(SalesLine);
 
         // [THEN] The confirmation is shown and the sales line gets the Capable-to-Promise result of the restarted calculation.
-        SalesLine.Find();
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
         Assert.AreEqual(LibraryVariableStorage.DequeueDate(), SalesLine."Planned Delivery Date", PlannedDeliveryDateErr);
         LibraryVariableStorage.AssertEmpty();
     end;
