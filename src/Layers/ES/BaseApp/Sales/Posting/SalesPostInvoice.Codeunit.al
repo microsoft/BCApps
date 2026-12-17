@@ -656,7 +656,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
         GenJnlLine."Succeeded Company Name" := SalesHeader."Succeeded Company Name";
         GenJnlLine."Succeeded VAT Registration No." := SalesHeader."Succeeded VAT Registration No.";
         GenJnlLine."ID Type" := SalesHeader."ID Type";
-        OnPostLedgerEntryOnCopyHeaderFields(GenJnlLine, SalesHeader);
+        OnPostLedgerEntryOnAfterCopyHeaderFields(GenJnlLine, SalesHeader);
         OnPostLedgerEntryOnAfterCopyToGenJnlLine(GenJnlLine, SalesHeader);
 
         InitGenJnlLineAmountFieldsFromTotalSalesLine(GenJnlLine, SalesHeader);
@@ -1038,7 +1038,7 @@ codeunit 815 "Sales Post Invoice" implements "Invoice Posting"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostLedgerEntryOnCopyHeaderFields(var GenJnlLine: Record "Gen. Journal Line"; SalesHeader: Record "Sales Header")
+    local procedure OnPostLedgerEntryOnAfterCopyHeaderFields(var GenJnlLine: Record "Gen. Journal Line"; SalesHeader: Record "Sales Header")
     begin
     end;
 }

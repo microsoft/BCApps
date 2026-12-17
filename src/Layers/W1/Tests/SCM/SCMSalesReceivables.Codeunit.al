@@ -60,15 +60,20 @@ codeunit 137062 "SCM Sales & Receivables"
     var
         SalesSetup: Record "Sales & Receivables Setup";
     begin
+        // [SCENARIO] The default sales discount posting rules follow the setup option and never post payment discounts on invoice lines.
+        // [GIVEN] Sales setup does not post invoice or line discounts.
         SalesSetup."Discount Posting" := SalesSetup."Discount Posting"::"No Discounts";
         VerifyDefaultSalesDiscountPosting(SalesSetup, false, false);
 
+        // [GIVEN] Sales setup posts invoice discounts only.
         SalesSetup."Discount Posting" := SalesSetup."Discount Posting"::"Invoice Discounts";
         VerifyDefaultSalesDiscountPosting(SalesSetup, true, false);
 
+        // [GIVEN] Sales setup posts line discounts only.
         SalesSetup."Discount Posting" := SalesSetup."Discount Posting"::"Line Discounts";
         VerifyDefaultSalesDiscountPosting(SalesSetup, false, true);
 
+        // [GIVEN] Sales setup posts both invoice and line discounts.
         SalesSetup."Discount Posting" := SalesSetup."Discount Posting"::"All Discounts";
         VerifyDefaultSalesDiscountPosting(SalesSetup, true, true);
     end;
@@ -77,11 +82,20 @@ codeunit 137062 "SCM Sales & Receivables"
     var
         SalesDiscountPosting: Codeunit "Sales Discount Posting";
         DiscountPostingSetup: Interface "Sales Discount Posting";
+        PostInvoiceDiscount: Boolean;
+        PostLineDiscount: Boolean;
+        PostPaymentDiscount: Boolean;
     begin
+        // [WHEN] The default implementation evaluates invoice, line and payment discount posting for the setup.
         DiscountPostingSetup := SalesDiscountPosting;
-        Assert.AreEqual(InvoiceDiscount, DiscountPostingSetup.ShouldPostInvoiceDiscount(SalesSetup), 'Unexpected invoice discount posting.');
-        Assert.AreEqual(LineDiscount, DiscountPostingSetup.ShouldPostLineDiscount(SalesSetup), 'Unexpected line discount posting.');
-        Assert.IsFalse(DiscountPostingSetup.ShouldPostPaymentDiscount(SalesSetup), 'The default implementation must not post payment discounts on invoice lines.');
+        PostInvoiceDiscount := DiscountPostingSetup.ShouldPostInvoiceDiscount(SalesSetup);
+        PostLineDiscount := DiscountPostingSetup.ShouldPostLineDiscount(SalesSetup);
+        PostPaymentDiscount := DiscountPostingSetup.ShouldPostPaymentDiscount(SalesSetup);
+
+        // [THEN] Invoice and line discount posting match the option, while payment discount posting is disabled.
+        Assert.AreEqual(InvoiceDiscount, PostInvoiceDiscount, 'Unexpected invoice discount posting.');
+        Assert.AreEqual(LineDiscount, PostLineDiscount, 'Unexpected line discount posting.');
+        Assert.IsFalse(PostPaymentDiscount, 'The default implementation must not post payment discounts on invoice lines.');
     end;
 
     [Test]

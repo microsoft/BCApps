@@ -30,8 +30,14 @@ codeunit 134914 "ERM Payment Disc Application"
         DefaultPaymentDiscountPolicy: Codeunit "Payment Discount Policy";
         PaymentDiscountPolicy: Interface "Payment Discount Policy";
     begin
+        // [SCENARIO] The default policy requires explicit VAT adjustment and excludes VAT-exclusive payment discounts.
+        // [GIVEN] The default policy and setup with payment discount VAT adjustment disabled.
         PaymentDiscountPolicy := DefaultPaymentDiscountPolicy;
+
+        // [WHEN] Validation and VAT-adjustment decisions are evaluated before and after enabling the setup options.
         asserterror PaymentDiscountPolicy.CheckVATPaymentDiscountAdjustment(GLSetup);
+
+        // [THEN] Disabled adjustment fails validation; enabled adjustment applies only to VAT-inclusive discounts.
         Assert.ExpectedError(GLSetup.FieldCaption("Adjust for Payment Disc."));
         asserterror PaymentDiscountPolicy.CheckPaymentDiscountPosting(GLSetup);
         Assert.ExpectedError(GLSetup.FieldCaption("Adjust for Payment Disc."));
@@ -54,7 +60,12 @@ codeunit 134914 "ERM Payment Disc Application"
         PaymentDiscountPolicy: Interface "Payment Discount Policy";
         Remainder: Decimal;
     begin
+        // [SCENARIO] The default policy preserves invoice-line amounts and the existing journal discount-base calculations.
+        // [GIVEN] Default discount setup and a journal tested with VAT-inclusive, VAT-exclusive and fallback bases.
         PaymentDiscountPolicy := DefaultPaymentDiscountPolicy;
+
+        // [WHEN] Line discounts and journal payment discount bases are calculated for each setup.
+        // [THEN] No invoice-line payment discount is deducted, and VAT exclusion preserves currency conversion and fallback.
         Assert.AreEqual(100, PaymentDiscountPolicy.CalculateLineAmountForVAT(GLSetup, 100, 2), 'W1 must not deduct an invoice-line payment discount.');
         Assert.AreEqual(0, PaymentDiscountPolicy.CalculateLinePaymentDiscount(GLSetup, 100, 20, 10, 5, Remainder), 'W1 must not calculate invoice-line payment discounts.');
 
@@ -77,7 +88,12 @@ codeunit 134914 "ERM Payment Disc Application"
         Remainder: Decimal;
         Sign: Integer;
     begin
+        // [SCENARIO] Invoice discount rounding carries its remainder to the next line for both document signs.
+        // [GIVEN] Two amounts of 0.05, a ten-percent invoice discount and rounding precision of 0.01.
         PaymentDiscountPolicy := DefaultPaymentDiscountPolicy;
+
+        // [WHEN] Successive line discounts are calculated for positive and negative amounts.
+        // [THEN] The first line rounds to one cent and the second consumes its remainder without leaving a residual.
         for Sign := -1 to 1 do
             if Sign <> 0 then begin
                 Remainder := 0;
@@ -107,6 +123,8 @@ codeunit 134914 "ERM Payment Disc Application"
         PaymentAmount: Decimal;
         i: Integer;
     begin
+        // [SCENARIO] Vendor application and unapplication use invoice history rather than the payment context or changed live setup.
+        // [GIVEN] Three invoices have VAT adjustment enabled, disabled or uncaptured, and the payment disables adjustment.
         Initialize();
         LibraryPmtDiscSetup.SetAdjustForPaymentDisc(true);
         GLSetup.Get();
@@ -136,8 +154,10 @@ codeunit 134914 "ERM Payment Disc Application"
         VendorLedgerEntry.TestField("Payment Discount Context ID", ContextID[2]);
         LibraryPmtDiscSetup.SetAdjustForPaymentDisc(false);
 
+        // [WHEN] The payment is applied to all invoices and later unapplied with live VAT adjustment disabled.
         ApplyVendorPmtToSevDocs(VendorNo, PaymentNo, InvoiceNo);
 
+        // [THEN] Only the captured adjustment-enabled invoice creates discount VAT entries, which unapplication reverses.
         DetailedVendorLedgEntry.SetRange("Document No.", PaymentNo);
         DetailedVendorLedgEntry.SetRange("Entry Type", DetailedVendorLedgEntry."Entry Type"::"Payment Discount (VAT Excl.)");
         Assert.AreEqual(1, DetailedVendorLedgEntry.Count(), 'Only the invoice with captured VAT adjustment must generate discount VAT entries.');
@@ -163,6 +183,8 @@ codeunit 134914 "ERM Payment Disc Application"
         PaymentAmount: Decimal;
         BlankContextID: Guid;
     begin
+        // [SCENARIO] A legacy vendor invoice without a captured context continues to use live VAT-adjustment setup.
+        // [GIVEN] A posted legacy invoice has a two-percent payment discount and live VAT adjustment is enabled.
         Initialize();
         LibraryPmtDiscSetup.SetAdjustForPaymentDisc(true);
         CreateVATPostingSetupWithGivenPct(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
@@ -172,8 +194,10 @@ codeunit 134914 "ERM Payment Disc Application"
         InvoiceNo := GenJournalLine."Document No.";
         PaymentAmount := GenJournalLine.Amount - Round(GenJournalLine.Amount * PaymentTerms."Discount %" / 100);
 
+        // [WHEN] A discounted payment is posted and applied to the invoice.
         CreateApplyAndPostGenJournalLine(GenJournalLine, GenJournalLine."Account Type"::Vendor, VendorNo, PaymentAmount, InvoiceNo);
 
+        // [THEN] The application creates payment discount VAT entries using current setup.
         DetailedVendorLedgEntry.SetRange("Document No.", GenJournalLine."Document No.");
         DetailedVendorLedgEntry.SetRange("Entry Type", DetailedVendorLedgEntry."Entry Type"::"Payment Discount (VAT Excl.)");
         Assert.IsFalse(DetailedVendorLedgEntry.IsEmpty(), 'Legacy invoices must still use live VAT adjustment setup.');
@@ -196,6 +220,8 @@ codeunit 134914 "ERM Payment Disc Application"
         PaymentContextID: Guid;
         PaymentAmount: Decimal;
     begin
+        // [SCENARIO] Customer application follows the invoice's captured VAT-adjustment setting rather than the payment's.
+        // [GIVEN] The invoice context disables VAT adjustment, while the payment context and live setup enable it.
         Initialize();
         LibraryPmtDiscSetup.SetAdjustForPaymentDisc(true);
         GLSetup.Get();
@@ -220,8 +246,11 @@ codeunit 134914 "ERM Payment Disc Application"
         GenJournalLine.Validate("Applies-to Doc. No.", InvoiceNo);
         GenJournalLine."Payment Discount Context ID" := PaymentContextID;
         GenJournalLine.Modify(true);
+
+        // [WHEN] The discounted customer payment is posted and applied to the invoice.
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
 
+        // [THEN] The invoice receives its payment discount without VAT adjustment entries.
         DetailedCustLedgEntry.SetRange("Document No.", GenJournalLine."Document No.");
         DetailedCustLedgEntry.SetRange("Entry Type", DetailedCustLedgEntry."Entry Type"::"Payment Discount");
         Assert.IsFalse(DetailedCustLedgEntry.IsEmpty(), 'The invoice discount must be applied.');
@@ -241,6 +270,8 @@ codeunit 134914 "ERM Payment Disc Application"
         PaymentAmount: Decimal;
         BlankContextID: Guid;
     begin
+        // [SCENARIO] Vendor application rejects an unknown invoice context instead of falling back to live setup.
+        // [GIVEN] A posted invoice references a context identity that does not exist.
         Initialize();
         LibraryPmtDiscSetup.SetAdjustForPaymentDisc(true);
         CreateVATPostingSetupWithGivenPct(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
@@ -253,8 +284,11 @@ codeunit 134914 "ERM Payment Disc Application"
         VendorLedgerEntry."Payment Discount Context ID" := CreateGuid();
         VendorLedgerEntry.Modify();
 
+        // [WHEN] A discounted payment is posted and applied to that invoice.
         asserterror CreateApplyAndPostGenJournalLine(
             GenJournalLine, GenJournalLine."Account Type"::Vendor, VendorNo, PaymentAmount, InvoiceNo);
+
+        // [THEN] The application fails with an explicit payment discount context error.
         Assert.ExpectedError('Payment discount context');
     end;
 

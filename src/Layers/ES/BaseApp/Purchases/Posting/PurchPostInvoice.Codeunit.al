@@ -783,7 +783,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine."Succeeded Company Name" := PurchHeader."Succeeded Company Name";
         GenJnlLine."Succeeded VAT Registration No." := PurchHeader."Succeeded VAT Registration No.";
         GenJnlLine."ID Type" := PurchHeader."ID Type";
-        OnPostLedgerEntryOnCopyHeaderFields(GenJnlLine, PurchHeader);
+        OnPostLedgerEntryOnAfterCopyHeaderFields(GenJnlLine, PurchHeader);
         OnPostLedgerEntryOnAfterCopyToGenJnlLine(GenJnlLine, PurchHeader);
 
         PurchPostInvoiceEvents.RunOnPostLedgerEntryOnBeforeGenJnlPostLine(
@@ -1474,7 +1474,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnPostLedgerEntryOnCopyHeaderFields(var GenJnlLine: Record "Gen. Journal Line"; PurchHeader: Record "Purchase Header")
+    local procedure OnPostLedgerEntryOnAfterCopyHeaderFields(var GenJnlLine: Record "Gen. Journal Line"; PurchHeader: Record "Purchase Header")
     begin
     end;
 }

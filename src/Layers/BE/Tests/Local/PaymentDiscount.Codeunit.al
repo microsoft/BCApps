@@ -37,12 +37,17 @@ codeunit 144001 "Payment Discount"
         PaymentDiscountContext: Record "Payment Discount Context";
         PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
     begin
+        // [SCENARIO] Belgian legacy contexts use conditional document allocation without turning discounts into invoice-line deductions.
+        // [GIVEN] Legacy setup uses VAT exclusion and a two-percent tolerance, or enables payment discount VAT adjustment.
         GLSetup."Pmt. Disc. Excl. VAT" := true;
         GLSetup."VAT Tolerance %" := 2;
+
+        // [WHEN] Sales, purchase and service headers capture the setup, and the adjustment-enabled variant is captured separately.
         PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
         PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
         PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
 
+        // [THEN] Every context uses the conditional-document method and preserves its original VAT settings.
         PaymentDiscountContext.Get(SalesHeader."Payment Discount Context ID");
         PaymentDiscountContext.TestField(Method, PaymentDiscountContext.Method::"Conditional Document");
         PaymentDiscountContext.TestField(Combination, PaymentDiscountContext.Combination::" ");
@@ -79,6 +84,7 @@ codeunit 144001 "Payment Discount"
         InvoiceNo: Code[20];
     begin
         // [SCENARIO] Upfront VAT reduction does not deduct the conditional discount from the sales invoice.
+        // [GIVEN] A sales invoice has amount 100, a two-percent conditional payment discount and twenty-percent VAT.
         LibrarySetupStorage.SaveGeneralLedgerSetup();
         SetupUpfrontVATReduction(VATPostingSetup);
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CreateCust());
@@ -93,8 +99,10 @@ codeunit 144001 "Payment Discount"
         SalesLine.Validate("Unit Price", 100);
         SalesLine.Modify(true);
 
+        // [WHEN] The invoice is posted with upfront VAT reduction enabled.
         InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
 
+        // [THEN] The net amount remains 100, VAT is based on 98, and discount 2 remains available for settlement.
         SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
         SalesInvoiceLine.SetRange("No.", SalesLine."No.");
         SalesInvoiceLine.FindFirst();
@@ -130,6 +138,7 @@ codeunit 144001 "Payment Discount"
         InvoiceNo: Code[20];
     begin
         // [SCENARIO] Upfront VAT reduction does not deduct the conditional discount from the purchase invoice.
+        // [GIVEN] A purchase invoice has amount 100, a two-percent conditional payment discount and twenty-percent VAT.
         LibrarySetupStorage.SaveGeneralLedgerSetup();
         SetupUpfrontVATReduction(VATPostingSetup);
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVend());
@@ -144,8 +153,10 @@ codeunit 144001 "Payment Discount"
         PurchaseLine.Validate("Direct Unit Cost", 100);
         PurchaseLine.Modify(true);
 
+        // [WHEN] The invoice is posted with upfront VAT reduction enabled.
         InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
 
+        // [THEN] The net amount remains 100, VAT is based on 98, and discount 2 remains available for settlement.
         PurchaseInvoiceLine.SetRange("Document No.", InvoiceNo);
         PurchaseInvoiceLine.SetRange("No.", PurchaseLine."No.");
         PurchaseInvoiceLine.FindFirst();

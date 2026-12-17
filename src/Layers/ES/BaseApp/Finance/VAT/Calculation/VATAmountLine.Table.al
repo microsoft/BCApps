@@ -770,15 +770,15 @@ table 290 "VAT Amount Line"
 
     procedure SetPaymentDiscountContext(ContextID: Guid)
     var
-        VATAmountLine: Record "VAT Amount Line" temporary;
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
     begin
-        VATAmountLine.Copy(Rec, true);
-        VATAmountLine.Reset();
-        if VATAmountLine.FindSet() then
+        TempVATAmountLine.Copy(Rec, true);
+        TempVATAmountLine.Reset();
+        if TempVATAmountLine.FindSet() then
             repeat
-                VATAmountLine."Payment Discount Context ID" := ContextID;
-                VATAmountLine.Modify();
-            until VATAmountLine.Next() = 0;
+                TempVATAmountLine."Payment Discount Context ID" := ContextID;
+                TempVATAmountLine.Modify();
+            until TempVATAmountLine.Next() = 0;
     end;
 
     /// <summary>
