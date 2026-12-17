@@ -249,7 +249,7 @@ page 99000959 "Order Promising Lines"
         end;
 
         if not Confirm(StartNewCalculationQst, false) then
-            Error('');
+            exit;
         RestartOrderPromising(UseCapableToPromise);
     end;
 

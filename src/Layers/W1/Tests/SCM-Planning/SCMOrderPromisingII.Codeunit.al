@@ -42,7 +42,7 @@ codeunit 137157 "SCM Order Promising II"
         StartNewCalculationQst: Label 'Do you want to start a new calculation? The dates shown in this window will be replaced.';
         RestartNotCompletedErr: Label 'The new calculation was not completed. Run Available-to-Promise or Capable-to-Promise again before you accept the dates.';
         OrderPromisingLineCountErr: Label 'Incorrect number of Order Promising Lines after restarting the calculation.';
-        UnexpectedErrorErr: Label 'Declining the restart must not show an error.';
+        RequisitionLineQuantityErr: Label 'The requisition lines of the restarted calculation must cover the sales quantity once.';
 
     [Test]
     [Scope('OnPrem')]
@@ -1731,23 +1731,60 @@ codeunit 137157 "SCM Order Promising II"
         Item: Record Item;
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
-        Quantity: Decimal;
+        CalculatedDate: Date;
     begin
         // [FEATURE] [Capable to Promise] [Available to Promise] [UI]
         // [SCENARIO 662891] A second calculation in the same Order Promising Lines window does nothing when the user declines the restart.
         Initialize();
 
-        // [GIVEN] Sales order for an item with inventory.
-        LibraryInventory.CreateItem(Item);
-        Quantity := LibraryRandom.RandDec(100, 2);
-        CreateAndPostItemJournalLine(Item."No.", LocationBlue.Code, Quantity);
-        CreateSalesOrder(SalesHeader, SalesLine, WorkDate(), 0D, Item."No.", LocationBlue.Code, Quantity);
+        // [GIVEN] Sales order for an item with lead time calculation and no inventory, so Capable-to-Promise would create requisition lines.
+        CreateItemWithLeadTimeCalculation(Item);
+        CalculatedDate := GetEarliestDeliveryDate(Item, '', false);
+        CreateSalesOrder(
+          SalesHeader, SalesLine, CalculatedDate, CalcDate('<' + Format(LibraryRandom.RandInt(5)) + 'D>', CalculatedDate),
+          Item."No.", '', LibraryRandom.RandDec(100, 2));
 
         // [WHEN] Run Available-to-Promise, then Capable-to-Promise in the same window and decline the restart.
+        LibraryVariableStorage.Enqueue(SalesHeader."No.");
         LibraryVariableStorage.Enqueue(false);
         OpenOrderPromisingFromSalesLine(SalesLine);
 
-        // [THEN] No new calculation is run, no error message is shown and the calculated lines are unchanged. Verified in OrderPromisingLinesRestartNoModalPageHandler.
+        // [THEN] Capable-to-Promise is not run and the calculated lines are unchanged. Verified in OrderPromisingLinesRestartNoModalPageHandler.
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('OrderPromisingLinesRepeatedCTPModalPageHandler,StartNewCalculationConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure RepeatedCapableToPromiseReplacesPreviousCalculation()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        RequisitionLine: Record "Requisition Line";
+        CalculatedDate: Date;
+    begin
+        // [FEATURE] [Capable to Promise] [UI]
+        // [SCENARIO 662891] Running Capable-to-Promise twice in the same window and confirming the restart replaces the requisition lines of the first calculation.
+        Initialize();
+
+        // [GIVEN] Sales order for an item with lead time calculation and no inventory.
+        CreateItemWithLeadTimeCalculation(Item);
+        CalculatedDate := GetEarliestDeliveryDate(Item, '', false);
+        CreateSalesOrder(
+          SalesHeader, SalesLine, CalculatedDate, CalcDate('<' + Format(LibraryRandom.RandInt(5)) + 'D>', CalculatedDate),
+          Item."No.", '', LibraryRandom.RandDec(100, 2));
+
+        // [WHEN] Run Capable-to-Promise twice in the same window, confirm the restart and accept.
+        LibraryVariableStorage.Enqueue(true);
+        OpenOrderPromisingFromSalesLine(SalesLine);
+
+        // [THEN] The sales line gets the result of the second calculation and only its requisition lines remain, covering the sales quantity once.
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        Assert.AreEqual(LibraryVariableStorage.DequeueDate(), SalesLine."Planned Delivery Date", PlannedDeliveryDateErr);
+        RequisitionLine.SetRange("Order Promising ID", SalesHeader."No.");
+        RequisitionLine.CalcSums("Quantity (Base)");
+        Assert.AreEqual(SalesLine."Quantity (Base)", RequisitionLine."Quantity (Base)", RequisitionLineQuantityErr);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -2497,21 +2534,33 @@ codeunit 137157 "SCM Order Promising II"
     [ModalPageHandler]
     procedure OrderPromisingLinesRestartNoModalPageHandler(var OrderPromisingLines: TestPage "Order Promising Lines")
     var
+        RequisitionLine: Record "Requisition Line";
         EarliestShipmentDate: Date;
         PlannedDeliveryDate: Date;
     begin
+        RequisitionLine.SetRange("Order Promising ID", LibraryVariableStorage.DequeueText());
         OrderPromisingLines.AvailableToPromise.Invoke();
         OrderPromisingLines.First();
         EarliestShipmentDate := OrderPromisingLines."Earliest Shipment Date".AsDate();
         PlannedDeliveryDate := OrderPromisingLines."Planned Delivery Date".AsDate();
 
-        asserterror OrderPromisingLines.CapableToPromise.Invoke();
-        Assert.AreEqual('', GetLastErrorText(), UnexpectedErrorErr);
+        OrderPromisingLines.CapableToPromise.Invoke();
 
+        Assert.RecordIsEmpty(RequisitionLine);
         OrderPromisingLines.First();
         OrderPromisingLines."Earliest Shipment Date".AssertEquals(EarliestShipmentDate);
         OrderPromisingLines."Planned Delivery Date".AssertEquals(PlannedDeliveryDate);
         OrderPromisingLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure OrderPromisingLinesRepeatedCTPModalPageHandler(var OrderPromisingLines: TestPage "Order Promising Lines")
+    begin
+        OrderPromisingLines.CapableToPromise.Invoke();
+        OrderPromisingLines.CapableToPromise.Invoke();
+        OrderPromisingLines.First();
+        LibraryVariableStorage.Enqueue(OrderPromisingLines."Planned Delivery Date".AsDate());
+        OrderPromisingLines.AcceptButton.Invoke();
     end;
 
     [ModalPageHandler]
