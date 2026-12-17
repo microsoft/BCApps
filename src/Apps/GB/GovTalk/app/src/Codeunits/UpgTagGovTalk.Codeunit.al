@@ -14,10 +14,16 @@ codeunit 10588 "Upg. Tag GovTalk"
     local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
     begin
         PerCompanyUpgradeTags.Add(GetGovTalkUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetGovTalkSecureSubmissionDataUpgradeTag());
     end;
 
     internal procedure GetGovTalkUpgradeTag(): Code[250]
     begin
         exit('MS-581204-GovTalkUpgradeTag-20250710');
+    end;
+
+    internal procedure GetGovTalkSecureSubmissionDataUpgradeTag(): Code[250]
+    begin
+        exit('MS-GovTalkSecureSubmissionData-20261217');
     end;
 }
