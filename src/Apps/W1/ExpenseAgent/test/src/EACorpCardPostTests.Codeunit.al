@@ -449,6 +449,7 @@ codeunit 148358 EACorpCardPostTests
         ActualFeedNos: List of [BigInteger];
         PostedReportNo: Code[20];
         OtherPostedReportNo: Code[20];
+        PreviousTransactionEntryNo: BigInteger;
         TransactionIndex: Integer;
     begin
         // [SCENARIO] Discovery batches active feed links, including duplicate links and transactions without a statement.
@@ -485,6 +486,10 @@ codeunit 148358 EACorpCardPostTests
             Assert.AreEqual(
                 ExpectedStatementNos.Get(PostedReportCardTrans.TransactionEntryNo), PostedReportCardTrans.StatementEntryNo,
                 'Each transaction must retain its statement for the subsequent ordered lock pass.');
+            Assert.IsTrue(
+                PostedReportCardTrans.TransactionEntryNo >= PreviousTransactionEntryNo,
+                'Transactions must be returned in entry-number order for consistent locking.');
+            PreviousTransactionEntryNo := PostedReportCardTrans.TransactionEntryNo;
             ActualFeedNos.Add(PostedReportCardTrans.CreditCardFeedNo);
         end;
         PostedReportCardTrans.Close();
