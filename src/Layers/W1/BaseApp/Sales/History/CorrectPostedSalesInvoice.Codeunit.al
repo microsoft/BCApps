@@ -12,12 +12,14 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.NoSeries;
+using Microsoft.Foundation.UOM;
 using Microsoft.Inventory;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Posting;
 using Microsoft.Inventory.Setup;
+using Microsoft.Inventory.Tracking;
 using Microsoft.Projects.Project.Job;
 using Microsoft.Projects.Project.Planning;
 using Microsoft.Sales.Customer;
@@ -130,6 +132,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
         WMSLocationCancelCorrectErr: Label 'You cannot cancel or correct this posted sales invoice because Warehouse Receive is required for Line No. = %1.', Comment = '%1 - line number';
         DropShipmentDocumentExistsErr: Label 'You cannot use the cancel or correct functionality because the invoice line is associated with purchase order %1 due to Drop Shipment.', Comment = '%1 - Purchase Order No.';
         CreateCreditMemoQst: Label 'The invoice was posted from an order. A Sales Credit memo will be created which you complete and post manually. The quantities will be corrected in the existing Sales Order.\ \Do you want to continue?';
+        TrackingCodeChangedCancelCorrectErr: Label 'You cannot cancel or correct posted sales invoice %2 because the item tracking code for item %1 has changed since the item was posted. Create a corrective credit memo and assign the required item tracking before posting it.', Comment = '%1 = Item No., %2 = Posted Sales Invoice No.';
 
     /// <summary>
     /// Cancels the posted sales invoice by creating and posting a corrective credit memo.
@@ -363,6 +366,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
         TestCustomerDimension(SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Customer No.");
         TestDimensionOnHeader(SalesInvoiceHeader);
         TestSalesLines(SalesInvoiceHeader);
+        TestNoApplicationAcrossTrackingPeriods(SalesInvoiceHeader);
         TestIfAnyFreeNumberSeries(SalesInvoiceHeader);
         TestExternalDocument(SalesInvoiceHeader);
         TestInventoryPostingClosed(SalesInvoiceHeader);
@@ -370,6 +374,35 @@ codeunit 1303 "Correct Posted Sales Invoice"
         TestIfDropShipmentDocument(SalesInvoiceHeader);
 
         OnAfterTestCorrectInvoiceIsAllowed(SalesInvoiceHeader, Cancelling);
+    end;
+
+    local procedure TestNoApplicationAcrossTrackingPeriods(SalesInvoiceHeader: Record "Sales Invoice Header")
+    var
+        Item: Record Item;
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+    begin
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::Item);
+        if SalesInvoiceLine.FindSet() then
+            repeat
+                Item.SetLoadFields("Item Tracking Code");
+                Item.Get(SalesInvoiceLine."No.");
+                TempItemLedgerEntry.Reset();
+                TempItemLedgerEntry.DeleteAll();
+                SalesInvoiceLine.GetItemLedgEntries(TempItemLedgerEntry, false);
+                if TempItemLedgerEntry.FindSet() then
+                    repeat
+                        if ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
+                            TempItemLedgerEntry, Item."Item Tracking Code")
+                        then
+                            Error(
+                                TrackingCodeChangedCancelCorrectErr,
+                                SalesInvoiceLine."No.",
+                                SalesInvoiceHeader."No.");
+                    until TempItemLedgerEntry.Next() = 0;
+            until SalesInvoiceLine.Next() = 0;
     end;
 
     local procedure ShowInvoiceAppliedNotification(SalesInvoiceHeader: Record "Sales Invoice Header")
@@ -1024,6 +1057,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
 
     /// <summary>
     /// Updates the related sales order lines when a credit memo exists for the specified credit memo number.
+    /// Credit memo quantities are converted to the unit of measure of each sales order line.
     /// </summary>
     /// <param name="SalesCreditMemoNo">Specifies the posted sales credit memo number.</param>
     internal procedure UpdateSalesOrderLineIfExist(SalesCreditMemoNo: Code[20])
@@ -1041,7 +1075,7 @@ codeunit 1303 "Correct Posted Sales Invoice"
 
         RestoreOrderQuantity := IsOrderQtyRestorationEnabled();
 
-        SalesCrMemoLine.SetLoadFields("Document No.", "No.", "Appl.-from Item Entry", Quantity, "Variant Code");
+        SalesCrMemoLine.SetLoadFields("Document No.", "No.", "Appl.-from Item Entry", Quantity, "Quantity (Base)", "Qty. per Unit of Measure", "Variant Code");
         SalesCrMemoLine.SetRange("Document No.", SalesCreditMemoNo);
         SalesCrMemoLine.SetFilter("No.", '<>%1', '');
         SalesCrMemoLine.SetFilter(Quantity, '<>%1', 0);
@@ -1062,6 +1096,8 @@ codeunit 1303 "Correct Posted Sales Invoice"
         TempItemLedgerEntry: Record "Item Ledger Entry" temporary;
         SalesLine: Record "Sales Line";
         UndoPostingManagement: Codeunit "Undo Posting Management";
+        UOMMgt: Codeunit "Unit of Measure Management";
+        CancelledQuantity: Decimal;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1076,7 +1112,10 @@ codeunit 1303 "Correct Posted Sales Invoice"
             if SalesLine.Type = SalesLine.Type::Item then
                 SalesInvoiceLine.GetItemLedgEntries(TempItemLedgerEntry, false);
 
-            UpdateSalesOrderLineInvoicedQuantity(SalesLine, SalesCrMemoLine.Quantity, SalesCrMemoLine."Quantity (Base)");
+            CancelledQuantity := SalesCrMemoLine.Quantity;
+            if SalesLine."Qty. per Unit of Measure" <> SalesCrMemoLine."Qty. per Unit of Measure" then
+                CancelledQuantity := UOMMgt.CalcQtyFromBase(SalesCrMemoLine."Quantity (Base)", SalesLine."Qty. per Unit of Measure");
+            UpdateSalesOrderLineInvoicedQuantity(SalesLine, CancelledQuantity, SalesCrMemoLine."Quantity (Base)");
         end;
 
         UpdateSalesOrderLinePrepmtAmount(SalesInvoiceLine);
