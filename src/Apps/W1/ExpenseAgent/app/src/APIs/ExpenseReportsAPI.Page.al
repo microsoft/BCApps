@@ -130,7 +130,7 @@ page 6928 "Expense Reports API"
                 }
                 field(antiCorruptionDescription; Rec."Anti-corruption description")
                 {
-                    Caption = 'Anti-Corruption Description';
+                    Caption = 'Attestation Statement';
                 }
                 field(corrected; Rec.Corrected)
                 {

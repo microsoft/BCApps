@@ -14,7 +14,8 @@ codeunit 6978 "Upgrade Expense Agent Setup"
     Subtype = Upgrade;
     InherentEntitlements = X;
     InherentPermissions = X;
-    Permissions = tabledata "Privacy Notice" = rd,
+    Permissions = tabledata "Expense Agent Setup" = rm,
+                  tabledata "Privacy Notice" = rd,
                   tabledata "Privacy Notice Approval" = rd;
 
     var
@@ -36,6 +37,7 @@ codeunit 6978 "Upgrade Expense Agent Setup"
     begin
         UpgradeClearStaleCopyCompanyState();
         UpgradeEnableCommunicationDefault();
+        UpgradeDisableAntiCorruptionStatement();
         UpgradeMigratePostedExpRepLineCanceled();
         UpgradeMigrateExpenseUserUnlimitedApproval();
         UpgradeExpenseVendorNoSeries();
@@ -123,6 +125,7 @@ codeunit 6978 "Upgrade Expense Agent Setup"
     begin
         PerCompanyUpgradeTags.Add(GetClearStaleCopyCompanyStateUpgradeTag());
         PerCompanyUpgradeTags.Add(GetEnableCommunicationDefaultUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetDisableAntiCorruptionStatementUpgradeTag());
         PerCompanyUpgradeTags.Add(GetMigratePostedExpRepLineCanceledTag());
         PerCompanyUpgradeTags.Add(GetMigrateExpenseUserUnlimitedApprovalTag());
         PerCompanyUpgradeTags.Add(GetExpenseVendorNoSeriesUpgradeTag());
@@ -227,6 +230,22 @@ codeunit 6978 "Upgrade Expense Agent Setup"
         UpgradeTag.SetUpgradeTag(GetExpenseVendorNoSeriesUpgradeTag());
     end;
 
+    internal procedure UpgradeDisableAntiCorruptionStatement()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetDisableAntiCorruptionStatementUpgradeTag()) then
+            exit;
+
+        if ExpenseAgentSetup.Get() and ExpenseAgentSetup."Enable Anti-Corp. Statement" then begin
+            ExpenseAgentSetup."Enable Anti-Corp. Statement" := false;
+            ExpenseAgentSetup.Modify();
+        end;
+
+        UpgradeTag.SetUpgradeTag(GetDisableAntiCorruptionStatementUpgradeTag());
+    end;
+
     internal procedure GetExpenseVendorNoSeriesUpgradeTag(): Code[250]
     begin
         exit('MS-658051-ExpenseVendorNoSeries-20261105');
@@ -245,6 +264,11 @@ codeunit 6978 "Upgrade Expense Agent Setup"
     local procedure GetEnableCommunicationDefaultUpgradeTag(): Code[250]
     begin
         exit('MS-636970-EnableCommunicationDefault-20260701');
+    end;
+
+    internal procedure GetDisableAntiCorruptionStatementUpgradeTag(): Code[250]
+    begin
+        exit('MS-651044-DisableAntiCorruptionStatement-20261215');
     end;
 
     local procedure GetMigratePostedExpRepLineCanceledTag(): Code[250]
