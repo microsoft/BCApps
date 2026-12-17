@@ -46,6 +46,7 @@
         SheetNameTok: Label 'Sheet%1', Locked = true;
         SheetNotListedErr: Label 'The sheet selection page must list sheet %1 of the workbook.', Comment = '%1 = Sheet number';
         LastRunByCurrentUserErr: Label 'The Your Last Run value must be calculated for the user in the User Security ID Filter flow filter.';
+        WrongFormattedAmountErr: Label 'Wrong formatted text for the amount %1.', Comment = '%1 = Amount';
         IsInitialized: Boolean;
 
     [Test]
@@ -1795,6 +1796,81 @@
                 '%1%2',
                 LocalCurrencySymbol,
                 Format(ZeroDecimal, 0, MatrixMgt.FormatRoundingFactor("Analysis Rounding Factor"::None, false))));
+    end;
+
+    [Test]
+    [HandlerFunctions('AccountScheduleSetPrintZeroAmountRequestHandler')]
+    [Scope('OnPrem')]
+    procedure AccountScheduleReportAmountRoundedToZeroIsNotBlank()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        AccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: Record "Column Layout";
+        MatrixMgt: Codeunit "Matrix Management";
+        LocalCurrencySymbol: Text[10];
+        ZeroDecimal: Decimal;
+    begin
+        // [FEATURE] [Report] [Rounding Factor]
+        // [SCENARIO 653901] Account Schedule report prints a non-zero amount that rounds to zero as a scaled zero, not as an empty cell
+        Initialize();
+
+        // [GIVEN] GLSetup with local currency symbol '$' specified
+        LocalCurrencySymbol := UpdateGLSetupLocalCurrencySymbol();
+
+        // [GIVEN] Column definition with "Rounding Factor" = 1000000
+        CreateColumnLayout(ColumnLayout);
+        ColumnLayout.Validate("Rounding Factor", ColumnLayout."Rounding Factor"::"1000000");
+        ColumnLayout.Modify(true);
+
+        // [GIVEN] Account schedule line for account "A" with balance 2043.09, which rounds to 0.0 in millions
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        CreateAccScheduleLine(
+            AccScheduleLine, AccScheduleName.Name, AccScheduleLine."Totaling Type"::"Posting Accounts", CreateGLAccountWithNetChange(2043.09));
+
+        // [WHEN] Run Account Schedule report with "Show Currency Symbol" = yes and "Show Empty Amount Type" = Blank
+        Commit();
+        AccScheduleName.SetRecFilter();
+        LibraryVariableStorage.Enqueue(AccScheduleName.Name);
+        LibraryVariableStorage.Enqueue(ColumnLayout."Column Layout Name");
+        LibraryVariableStorage.Enqueue("Show Empty Amount Type"::Blank);
+        RunAccountScheduleReportAndLoad(AccScheduleName);
+
+        // [THEN] The report prints "$0.0" for the line
+        ZeroDecimal := 0;
+        LibraryReportDataset.MoveToRow(LibraryReportDataset.FindRow('Acc__Schedule_Line_Line_No', AccScheduleLine."Line No.") + 1);
+        LibraryReportDataset.AssertCurrentRowValueEquals(
+            'ColumnValuesAsText',
+            LocalCurrencySymbol + Format(ZeroDecimal, 0, MatrixMgt.FormatRoundingFactor(ColumnLayout."Rounding Factor", false)));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure FormatCellAsTextNegativeAmountRoundedToZeroKeepsMinusSign()
+    var
+        ColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        MatrixMgt: Codeunit "Matrix Management";
+        ZeroDecimal: Decimal;
+    begin
+        // [FEATURE] [Rounding Factor] [UT]
+        // [SCENARIO 653901] A negative amount that rounds to zero is formatted as a zero with a minus sign, and a zero amount is still formatted as an empty text
+        Initialize();
+
+        // [GIVEN] Amount column definition line with "Rounding Factor" = 1000000
+        ColumnLayout."Column Type" := ColumnLayout."Column Type"::"Net Change";
+        ColumnLayout."Rounding Factor" := ColumnLayout."Rounding Factor"::"1000000";
+
+        // [WHEN] Format the amount -36431.89
+        // [THEN] The amount is formatted as "-0.0"
+        ZeroDecimal := 0;
+        Assert.AreEqual(
+            '-' + Format(ZeroDecimal, 0, MatrixMgt.FormatRoundingFactor(ColumnLayout."Rounding Factor", false)),
+            AccSchedManagement.FormatCellAsText(ColumnLayout, -36431.89, false),
+            StrSubstNo(WrongFormattedAmountErr, -36431.89));
+
+        // [WHEN] Format the amount 0
+        // [THEN] The amount is formatted as an empty text
+        Assert.AreEqual('', AccSchedManagement.FormatCellAsText(ColumnLayout, 0, false), StrSubstNo(WrongFormattedAmountErr, 0));
     end;
 
     [Test]
