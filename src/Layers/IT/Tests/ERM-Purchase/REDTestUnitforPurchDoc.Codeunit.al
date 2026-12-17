@@ -2613,6 +2613,344 @@
         Assert.ExpectedTestFieldError(PurchaseHeader.FieldCaption(Status), Format(PurchaseHeader.Status::Open));
     end;
 
+    [Test]
+    [HandlerFunctions('DeferralDateAcceptHandler')]
+    procedure ReleasedPurchaseOrderUpdatesDeferralWhenPostingDateConfirmed()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NewPostingDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] A confirmed posting-date change keeps a released order's deferral schedule aligned.
+        Initialize();
+
+        // [GIVEN] Released order "PO" with a posting-date deferral schedule.
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+        NewPostingDate := CalcDate('<1M>', PurchaseHeader."Posting Date");
+
+        // [WHEN] The user changes the posting date and accepts the schedule update.
+        SetPurchaseOrderPostingDate(PurchaseHeader, NewPostingDate);
+
+        // [THEN] Both dates change together without reopening the order.
+        VerifyPurchaseOrderDeferralDates(PurchaseHeader, PurchaseLine, NewPostingDate, PurchaseHeader.Status::Released);
+        VerifyCapturedDeferralQuestions();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('DeferralDateAcceptHandler')]
+    procedure ReleasedPurchaseOrdersReuseBatchDeferralUpdateConfirmation()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        SecondPurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SecondPurchaseLine: Record "Purchase Line";
+        BatchConfirm: Option " ",Skip,Update;
+        NewPostingDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] A shared batch confirmation keeps released order dates aligned.
+        Initialize();
+
+        // [GIVEN] Two released orders whose batch shares one confirmation.
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+        CreatePurchaseOrderWithDeferral(SecondPurchaseHeader, SecondPurchaseLine);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+        LibraryPurchase.ReleasePurchaseDocument(SecondPurchaseHeader);
+        NewPostingDate := CalcDate('<1M>', PurchaseHeader."Posting Date");
+
+        // [WHEN] One update choice is reused for both orders.
+        PurchaseHeader.BatchConfirmUpdateDeferralDate(BatchConfirm, true, NewPostingDate, false, 0D);
+        SecondPurchaseHeader.BatchConfirmUpdateDeferralDate(BatchConfirm, true, NewPostingDate, false, 0D);
+
+        // [THEN] Both orders retain Released status and aligned schedules.
+        Assert.AreEqual(BatchConfirm::Update, BatchConfirm, 'The batch update choice must be reused.');
+        VerifyPurchaseOrderDeferralDates(PurchaseHeader, PurchaseLine, NewPostingDate, PurchaseHeader.Status::Released);
+        VerifyPurchaseOrderDeferralDates(SecondPurchaseHeader, SecondPurchaseLine, NewPostingDate, SecondPurchaseHeader.Status::Released);
+        VerifyCapturedDeferralQuestions();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('DeferralDateDeclineHandler')]
+    procedure ReleasedPurchaseOrderKeepsDatesWhenDeferralUpdateDeclined()
+    var
+        Currency: Record Currency;
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        OriginalCurrencyFactor: Decimal;
+        OriginalDocumentDate: Date;
+        OriginalPostingDate: Date;
+        OriginalVATReportingDate: Date;
+        NewPostingDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] Declining a released-order schedule update cannot leave stale dates available for posting.
+        Initialize();
+
+        // [GIVEN] Released order "PO" with linked dates, currency and an existing schedule.
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup.Validate("VAT Reporting Date Usage", GeneralLedgerSetup."VAT Reporting Date Usage"::Enabled);
+        GeneralLedgerSetup.Modify(true);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Link Doc. Date To Posting Date", true);
+        PurchasesPayablesSetup.Modify(true);
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+        Currency.Get(CreateCurrency());
+        PurchaseHeader.SetHideValidationDialog(true);
+        PurchaseHeader.Validate("Currency Code", Currency.Code);
+        PurchaseHeader.SetHideValidationDialog(false);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+        OriginalPostingDate := PurchaseHeader."Posting Date";
+        OriginalVATReportingDate := PurchaseHeader."VAT Reporting Date";
+        OriginalDocumentDate := PurchaseHeader."Document Date";
+        OriginalCurrencyFactor := PurchaseHeader."Currency Factor";
+        NewPostingDate := CalcDate('<1M>', OriginalPostingDate);
+        LibraryERM.CreateExchangeRate(Currency.Code, NewPostingDate, 1, 2);
+
+        // [WHEN] The user declines the schedule update during a posting-date change.
+        SetPurchaseOrderPostingDate(PurchaseHeader, NewPostingDate);
+
+        // [THEN] Cancelling the update preserves the entire date/currency state.
+        VerifyPurchaseOrderDeferralDates(PurchaseHeader, PurchaseLine, OriginalPostingDate, PurchaseHeader.Status::Released);
+        Assert.AreEqual(OriginalVATReportingDate, PurchaseHeader."VAT Reporting Date", 'VAT reporting date must remain unchanged.');
+        Assert.AreEqual(OriginalDocumentDate, PurchaseHeader."Document Date", 'Document date must remain unchanged.');
+        Assert.AreEqual(OriginalCurrencyFactor, PurchaseHeader."Currency Factor", 'Currency factor must remain unchanged.');
+        VerifyCapturedDeferralQuestions();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('DeferralDateDeclineHandler')]
+    procedure ReleasedPurchaseOrderBatchPostingRefusedWhenDeferralUpdateDeclined()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        SecondPurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SecondPurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchaseBatchPostMgt: Codeunit "Purchase Batch Post Mgt.";
+        OriginalPostingDate: Date;
+        NewPostingDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] Declining the schedule update in batch posting refuses released orders with deferrals.
+        Initialize();
+
+        // [GIVEN] Two released orders selected for receipt and invoicing with a later batch posting date.
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+        CreatePurchaseOrderWithDeferral(SecondPurchaseHeader, SecondPurchaseLine);
+        PurchaseHeader.Validate("Vendor Invoice No.", CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchaseHeader."Vendor Invoice No.")));
+        PurchaseHeader.Modify(true);
+        SecondPurchaseHeader.Validate("Vendor Invoice No.", CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(SecondPurchaseHeader."Vendor Invoice No.")));
+        SecondPurchaseHeader.Modify(true);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+        LibraryPurchase.ReleasePurchaseDocument(SecondPurchaseHeader);
+        OriginalPostingDate := PurchaseHeader."Posting Date";
+        NewPostingDate := CalcDate('<1M>', OriginalPostingDate);
+        PurchaseHeader.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseHeader.SetFilter("No.", '%1|%2', PurchaseHeader."No.", SecondPurchaseHeader."No.");
+        PurchaseBatchPostMgt.SetParameter("Batch Posting Parameter Type"::"Replace Posting Date", true);
+        PurchaseBatchPostMgt.SetParameter("Batch Posting Parameter Type"::"Posting Date", NewPostingDate);
+        PurchaseBatchPostMgt.SetParameter("Batch Posting Parameter Type"::"Replace Document Date", true);
+        PurchaseBatchPostMgt.SetParameter("Batch Posting Parameter Type"::Receive, true);
+        PurchaseBatchPostMgt.SetParameter("Batch Posting Parameter Type"::Invoice, true);
+        BindSubscription(PurchaseBatchPostMgt);
+        Commit();
+
+        // [WHEN] The user declines the schedule update in the batch posting pipeline.
+        asserterror PurchaseBatchPostMgt.Code(PurchaseHeader);
+        UnbindSubscription(PurchaseBatchPostMgt);
+
+        // [THEN] Posting is refused before either order can produce an invoice with stale deferral dates.
+        Assert.ExpectedError('without updating its deferral schedules');
+        VerifyPurchaseOrderDeferralDates(PurchaseHeader, PurchaseLine, OriginalPostingDate, PurchaseHeader.Status::Released);
+        VerifyPurchaseOrderDeferralDates(SecondPurchaseHeader, SecondPurchaseLine, OriginalPostingDate, SecondPurchaseHeader.Status::Released);
+        PurchInvHeader.SetFilter("Order No.", '%1|%2', PurchaseHeader."No.", SecondPurchaseHeader."No.");
+        Assert.RecordIsEmpty(PurchInvHeader);
+        VerifyCapturedDeferralQuestions();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure ReleasedPurchaseOrderRefusedWhenBatchInheritsDeclinedDeferralUpdate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        BatchConfirm: Option " ",Skip,Update;
+        OriginalPostingDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] A released order that inherits a declined batch choice is refused without prompting again.
+        Initialize();
+
+        // [GIVEN] Released order "PO" with a schedule, and a batch whose earlier choice was to skip the update.
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+        OriginalPostingDate := PurchaseHeader."Posting Date";
+        BatchConfirm := BatchConfirm::Skip;
+        Commit();
+
+        // [WHEN] The batch applies a different posting date to "PO", with no confirmation handler registered.
+        asserterror PurchaseHeader.BatchConfirmUpdateDeferralDate(BatchConfirm, true, CalcDate('<1M>', OriginalPostingDate), false, 0D);
+
+        // [THEN] "PO" is refused and keeps its posting date and schedule.
+        Assert.ExpectedError('without updating its deferral schedules');
+        VerifyPurchaseOrderDeferralDates(PurchaseHeader, PurchaseLine, OriginalPostingDate, PurchaseHeader.Status::Released);
+    end;
+
+    [Test]
+    [HandlerFunctions('DeferralDateAcceptHandler')]
+    procedure OpenPurchaseOrderUpdatesDeferralWhenPostingDateConfirmed()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NewPostingDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] An open order still supports updating its schedule with its posting date.
+        Initialize();
+
+        // [GIVEN] Open order "PO" with a deferral schedule.
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+        NewPostingDate := CalcDate('<1M>', PurchaseHeader."Posting Date");
+
+        // [WHEN] The user accepts the schedule update.
+        SetPurchaseOrderPostingDate(PurchaseHeader, NewPostingDate);
+
+        // [THEN] Both dates move together and the order remains Open.
+        VerifyPurchaseOrderDeferralDates(PurchaseHeader, PurchaseLine, NewPostingDate, PurchaseHeader.Status::Open);
+        VerifyCapturedDeferralQuestions();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('DeferralDateDeclineHandler')]
+    procedure OpenPurchaseOrderKeepsDeferralWhenPostingDateUpdateDeclined()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NewPostingDate: Date;
+        OriginalPostingDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] An open order retains the existing ability to decline schedule recalculation.
+        Initialize();
+
+        // [GIVEN] Open order "PO" with a deferral schedule.
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+        OriginalPostingDate := PurchaseHeader."Posting Date";
+        NewPostingDate := CalcDate('<1M>', OriginalPostingDate);
+
+        // [WHEN] The user declines the schedule update.
+        SetPurchaseOrderPostingDate(PurchaseHeader, NewPostingDate);
+
+        // [THEN] Only the posting date changes on this open document.
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Assert.AreEqual(NewPostingDate, PurchaseHeader."Posting Date", 'Open order posting date is incorrect.');
+        Assert.AreEqual(OriginalPostingDate, GetDeferralStartDate(PurchaseLine), 'Open order schedule must remain unchanged.');
+        Assert.AreEqual(PurchaseHeader.Status::Open, PurchaseHeader.Status, 'Order must remain open.');
+        VerifyCapturedDeferralQuestions();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure ReleasedPurchaseOrderWithoutDeferralAllowsPostingDateChange()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        NewPostingDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] A released order without deferral permits a posting-date change without confirmation.
+        Initialize();
+
+        // [GIVEN] Released order "PO" without a schedule.
+        CreatePurchaseOrderWithoutDeferral(PurchaseHeader);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+        NewPostingDate := CalcDate('<1M>', PurchaseHeader."Posting Date");
+
+        // [WHEN] The user changes the posting date, with no confirmation handler registered.
+        SetPurchaseOrderPostingDate(PurchaseHeader, NewPostingDate);
+
+        // [THEN] The new date persists and the order stays Released.
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Assert.AreEqual(NewPostingDate, PurchaseHeader."Posting Date", 'Posting date is incorrect.');
+        Assert.AreEqual(PurchaseHeader.Status::Released, PurchaseHeader.Status, 'Order must remain released.');
+    end;
+
+    [Test]
+    procedure PurchaseOrderDeferralStartsOnPostingDate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        DeferralStartDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] The fixture automatically generates a schedule on its posting date.
+        Initialize();
+
+        // [GIVEN] Order "PO" with a posting-date template.
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+
+        // [WHEN] The generated schedule is read.
+        DeferralStartDate := GetDeferralStartDate(PurchaseLine);
+
+        // [THEN] It starts on the order posting date.
+        Assert.AreEqual(PurchaseHeader."Posting Date", DeferralStartDate, 'Initial schedule date is incorrect.');
+    end;
+
+    [Test]
+    procedure ReleasedPurchaseOrderRetainsDeferralSchedule()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        OriginalPostingDate: Date;
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] Releasing an order retains its generated schedule.
+        Initialize();
+
+        // [GIVEN] Order "PO" with an existing schedule.
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+        OriginalPostingDate := PurchaseHeader."Posting Date";
+
+        // [WHEN] The order is released.
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+
+        // [THEN] Release preserves the schedule and posting date.
+        VerifyPurchaseOrderDeferralDates(PurchaseHeader, PurchaseLine, OriginalPostingDate, PurchaseHeader.Status::Released);
+    end;
+
+    [Test]
+    [HandlerFunctions('DeferralDateDeclineHandler')]
+    procedure ReleasedPurchaseOrderRemainsReleasedWhenDeferralUpdateDeclined()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 0.3] [Revenue Expense Deferral] [Purchase]
+        // [SCENARIO 651786] Declining schedule recalculation never reopens a released order.
+        Initialize();
+
+        // [GIVEN] Released order "PO" with a schedule.
+        CreatePurchaseOrderWithDeferral(PurchaseHeader, PurchaseLine);
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeader);
+
+        // [WHEN] The user declines the schedule update.
+        SetPurchaseOrderPostingDate(PurchaseHeader, CalcDate('<1M>', PurchaseHeader."Posting Date"));
+
+        // [THEN] The order stays Released.
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Assert.AreEqual(PurchaseHeader.Status::Released, PurchaseHeader.Status, 'Order must remain released.');
+        VerifyCapturedDeferralQuestions();
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -2635,6 +2973,66 @@
         LibrarySetupStorage.Save(DATABASE::"General Ledger Setup");
         LibrarySetupStorage.Save(DATABASE::"Purchases & Payables Setup");
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"RED Test Unit for Purch Doc");
+    end;
+
+    local procedure CreatePurchaseOrderWithDeferral(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line")
+    var
+        DeferralTemplateCode: Code[10];
+        ItemNo: Code[20];
+    begin
+        CreateItemWithDefaultDeferralCode(DeferralTemplateCode, ItemNo, CalcMethod::"Straight-Line", StartDate::"Posting Date", 12);
+        CreatePurchDocWithLine(
+          PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order,
+          PurchaseLine.Type::Item, ItemNo, WorkDate());
+    end;
+
+    local procedure CreatePurchaseOrderWithoutDeferral(var PurchaseHeader: Record "Purchase Header")
+    var
+        PurchaseLine: Record "Purchase Line";
+        Item: Record Item;
+    begin
+        CreateItemWithUnitPrice(Item);
+        CreatePurchDocWithLine(
+          PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order,
+          PurchaseLine.Type::Item, Item."No.", WorkDate());
+    end;
+
+    local procedure SetPurchaseOrderPostingDate(PurchaseHeader: Record "Purchase Header"; NewPostingDate: Date)
+    begin
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.Validate("Posting Date", NewPostingDate);
+        PurchaseHeader.Modify(true);
+    end;
+
+    local procedure GetDeferralStartDate(PurchaseLine: Record "Purchase Line"): Date
+    var
+        DeferralHeader: Record "Deferral Header";
+    begin
+        DeferralHeader.Get(
+          "Deferral Document Type"::Purchase, '', '', PurchaseLine."Document Type",
+          PurchaseLine."Document No.", PurchaseLine."Line No.");
+        exit(DeferralHeader."Start Date");
+    end;
+
+    local procedure VerifyPurchaseOrderDeferralDates(var PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; ExpectedDate: Date; ExpectedStatus: Enum "Purchase Document Status")
+    begin
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Assert.AreEqual(ExpectedDate, PurchaseHeader."Posting Date", 'Purchase order posting date must remain aligned with its deferral schedule.');
+        Assert.AreEqual(ExpectedDate, GetDeferralStartDate(PurchaseLine), 'Deferral schedule start date is incorrect.');
+        Assert.AreEqual(ExpectedStatus, PurchaseHeader.Status, 'Purchase order status is incorrect.');
+    end;
+
+    local procedure VerifyCapturedDeferralQuestions()
+    var
+        Question: Text;
+        DeferralQuestionSeen: Boolean;
+    begin
+        while LibraryVariableStorage.Length() > 0 do begin
+            Question := LibraryVariableStorage.DequeueText();
+            Assert.AreNotEqual('', Question, 'Confirmation question must not be blank.');
+            DeferralQuestionSeen := DeferralQuestionSeen or (StrPos(LowerCase(Question), 'deferral') > 0);
+        end;
+        Assert.IsTrue(DeferralQuestionSeen, 'The schedule update choice must be presented.');
     end;
 
     local procedure CreateDeferralCode(CalcMethod: Enum "Deferral Calculation Method"; StartDate: Enum "Deferral Calculation Start Date"; NumOfPeriods: Integer): Code[10]
@@ -3801,6 +4199,20 @@
     begin
         if ChangedFieldNo = PurchaseLine.FieldNo("Deferral Code") then
             IsHandled := true;
+    end;
+
+    [ConfirmHandler]
+    procedure DeferralDateAcceptHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(Question);
+        Reply := true;
+    end;
+
+    [ConfirmHandler]
+    procedure DeferralDateDeclineHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        LibraryVariableStorage.Enqueue(Question);
+        Reply := false;
     end;
 }
 

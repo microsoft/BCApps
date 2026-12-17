@@ -302,6 +302,11 @@ page 6929 "Expense Report Lines API"
                     Caption = 'No Receipt Reason';
                     Editable = false;
                 }
+                field(noReceiptDeclarationId; Rec."No Receipt Declaration ID")
+                {
+                    Caption = 'No Receipt Declaration Id';
+                    Editable = false;
+                }
                 field(complianceStatus; Rec."Compliance Status")
                 {
                     Caption = 'Compliance Status';
@@ -572,6 +577,32 @@ page 6929 "Expense Report Lines API"
     procedure MarkPoliciesEvaluated(var ActionContext: WebServiceActionContext; EvaluatedSubjectVersion: Integer)
     begin
         Rec.MarkPoliciesEvaluated(EvaluatedSubjectVersion);
+
+        ActionContext.SetObjectType(ObjectType::Page);
+        ActionContext.SetObjectId(Page::"Expense Report Lines API");
+        ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
+        ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
+    procedure CreateNoReceiptDeclaration(var ActionContext: WebServiceActionContext; reason: Text; attestationConfirmed: Boolean)
+    var
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        NoReceiptDeclarationMgt.CreateDeclaration(Rec, reason, attestationConfirmed);
+
+        ActionContext.SetObjectType(ObjectType::Page);
+        ActionContext.SetObjectId(Page::"Expense Report Lines API");
+        ActionContext.AddEntityKey(Rec.FieldNo(SystemId), Rec.SystemId);
+        ActionContext.SetResultCode(WebServiceActionResultCode::Updated);
+    end;
+
+    [ServiceEnabled]
+    procedure CancelNoReceiptDeclaration(var ActionContext: WebServiceActionContext)
+    var
+        NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
+    begin
+        NoReceiptDeclarationMgt.CancelDeclaration(Rec);
 
         ActionContext.SetObjectType(ObjectType::Page);
         ActionContext.SetObjectId(Page::"Expense Report Lines API");

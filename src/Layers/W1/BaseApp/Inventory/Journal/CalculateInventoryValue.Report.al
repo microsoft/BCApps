@@ -668,7 +668,8 @@ report 5899 "Calculate Inventory Value"
         UntilValuationDate: Date;
         UntilPostingDate: Date;
     begin
-        if ItemLedgerEntry."Entry Type" in [ItemLedgerEntry."Entry Type"::Output, ItemLedgerEntry."Entry Type"::"Assembly Output"] then
+        // Output and transfers applied to it inherit the later valuation date of consumption posted after the output.
+        if ItemLedgerEntry."Entry Type" in [ItemLedgerEntry."Entry Type"::Output, ItemLedgerEntry."Entry Type"::"Assembly Output", ItemLedgerEntry."Entry Type"::Transfer] then
             UntilPostingDate := PostingDate
         else
             UntilValuationDate := PostingDate;
