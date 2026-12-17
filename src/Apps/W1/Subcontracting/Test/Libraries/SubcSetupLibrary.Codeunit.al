@@ -42,6 +42,10 @@ codeunit 139988 "Subc. Setup Library"
             GeneralPostingSetup."Direct Cost Applied Account" := LibraryERM.CreateGLAccountNo();
             GeneralPostingSetup.Modify();
         end;
+        if GeneralPostingSetup."Overhead Applied Account" = '' then begin
+            GeneralPostingSetup.Validate("Overhead Applied Account", LibraryERM.CreateGLAccountNo());
+            GeneralPostingSetup.Modify();
+        end;
         if GeneralPostingSetup."Purch. Account" = '' then begin
             GeneralPostingSetup."Purch. Account" := LibraryERM.CreateGLAccountNo();
             GeneralPostingSetup.Modify();
