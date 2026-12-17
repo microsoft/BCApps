@@ -308,30 +308,41 @@ codeunit 137140 "SCM Inventory Documents"
         TransferLine: Record "Transfer Line";
         Qty: Integer;
     begin
-        // [FEATURE] [Location] [Warehouse] [Direct Transfer]
-        // [SCENARIO 253751] Direct transfer to location with inbound warehouse handling should not be posted
-
+        // [FEATURE] [AI test 1.0] [Location] [Warehouse] [Direct Transfer]
+        // [SCENARIO 253751] Direct transfer rejects receipt requirements introduced after release
         Initialize();
 
-        // [GIVEN] Two locations: "A" without warehouse setup, and "B" with "Require Receipt" enabled
+        // [GIVEN] Two locations without receipt requirements
         LibraryInventory.CreateItem(Item);
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(FromLocation);
-        LibraryWarehouse.CreateLocationWMS(ToLocation, true, false, false, true, false);
+        LibraryWarehouse.CreateLocationWMS(ToLocation, true, false, false, false, false);
         LibraryWarehouse.CreateBin(Bin, ToLocation.Code, '', '', '');
 
         // [GIVEN] Item "I" with stock of 100 pcs on location "A"
         Qty := CreateAndPostItemJournalLine(Item."No.", FromLocation.Code, '');
 
         // [GIVEN] Create a direct transfer order from location "A" to location "B"
+        SetDirectTransferPosting(Enum::"Direct Transfer Posting Type"::"Direct Transfer");
         CreateDirectTransferHeader(TransferHeader, FromLocation.Code, ToLocation.Code);
+        TransferHeader.Validate("Direct Transfer Posting", TransferHeader."Direct Transfer Posting"::"Direct Transfer");
+        TransferHeader.Modify(true);
         LibraryInventory.CreateTransferLine(TransferHeader, TransferLine, Item."No.", Qty);
         TransferLine.Validate("Transfer-To Bin Code", Bin.Code);
         TransferLine.Modify(true);
 
+        // [GIVEN] The valid direct transfer order is released
+        LibraryInventory.ReleaseTransferOrder(TransferHeader);
+
+        // [GIVEN] The destination now requires receipt
+        ToLocation.Validate("Require Receive", true);
+        ToLocation.Modify(true);
+
         // [WHEN] Post the transfer using "Direct Transfer Posting" = "Direct Transfer"
-        SetDirectTransferPosting(Enum::"Direct Transfer Posting Type"::"Direct Transfer");
         asserterror LibraryInventory.PostDirectTransferOrder(TransferHeader);
-        SetDirectTransferPosting(Enum::"Direct Transfer Posting Type"::"Shipment and Receipt");
+
+        // [THEN] The posting-time field check rejects the receipt requirement
+        Assert.ExpectedTestFieldError(ToLocation.FieldCaption("Require Receive"), Format(false));
+        Assert.ExpectedErrorCode('TestField');
     end;
 
     [Test]

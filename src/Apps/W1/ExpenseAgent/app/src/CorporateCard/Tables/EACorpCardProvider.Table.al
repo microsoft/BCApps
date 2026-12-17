@@ -5,6 +5,7 @@
 namespace Microsoft.ExpenseAgent;
 
 using Microsoft.Bank.BankAccount;
+using Microsoft.Foundation.NoSeries;
 using System.IO;
 using System.Threading;
 
@@ -114,7 +115,25 @@ table 7426 "EA Corp Card Provider"
         {
             Caption = 'Short Name';
             DataClassification = CustomerContent;
-            ToolTip = 'Specifies the provider name, up to four characters, shown with the last four card digits in card selections.';
+            ToolTip = 'Specifies the provider name, up to four characters, shown with the configured card identification digits in card selections.';
+        }
+        field(19; "No. of Identification Digits"; Enum "EA Corp Card ID Length")
+        {
+            Caption = 'No. of Identification Digits';
+            DataClassification = SystemMetadata;
+            ToolTip = 'Specifies whether the last 4, 5, or 6 digits identify cards from this provider. Card identification values cannot exceed this length, and imported suffixes must contain exactly this number of digits.';
+
+            trigger OnValidate()
+            begin
+                CheckCardIdentificationDigits();
+            end;
+        }
+        field(20; "Corp Card ID No. Series"; Code[20])
+        {
+            Caption = 'Corp Card ID No. Series';
+            DataClassification = SystemMetadata;
+            TableRelation = "No. Series";
+            ToolTip = 'Specifies the number series used to assign internal corporate card IDs for this provider. Use distinct prefixes for providers with separate number series because card IDs must be unique across all providers.';
         }
     }
 
@@ -132,6 +151,12 @@ table 7426 "EA Corp Card Provider"
             "Short Name" := CopyStr(Code, 1, MaxStrLen("Short Name"));
     end;
 
+    trigger OnModify()
+    begin
+        if "No. of Identification Digits" <> xRec."No. of Identification Digits" then
+            CheckCardIdentificationDigits();
+    end;
+
     trigger OnDelete()
     begin
         if HasRelatedData() then
@@ -144,6 +169,43 @@ table 7426 "EA Corp Card Provider"
     internal procedure IsFileBasedImport(): Boolean
     begin
         exit("Feed Type" in ["Feed Type"::DataExch, "Feed Type"::CSV, "Feed Type"::XML]);
+    end;
+
+    internal procedure GetIdentificationLength(): Integer
+    var
+        IdentificationLengthErrorInfo: ErrorInfo;
+    begin
+        case "No. of Identification Digits" of
+            "No. of Identification Digits"::"4":
+                exit(4);
+            "No. of Identification Digits"::"5":
+                exit(5);
+            "No. of Identification Digits"::"6":
+                exit(6);
+        end;
+        IdentificationLengthErrorInfo.Message := StrSubstNo(InvalidIdentificationLengthErr, "No. of Identification Digits".AsInteger());
+        IdentificationLengthErrorInfo.ErrorType := ErrorType::Internal;
+        IdentificationLengthErrorInfo.DataClassification := DataClassification::SystemMetadata;
+        Error(IdentificationLengthErrorInfo);
+    end;
+
+    internal procedure IsValidCardSuffix(CardSuffix: Text): Boolean
+    begin
+        exit((StrLen(CardSuffix) = GetIdentificationLength()) and (DelChr(CardSuffix, '=', '0123456789') = ''));
+    end;
+
+    local procedure CheckCardIdentificationDigits()
+    var
+        CorpCard: Record "EA Corp Card";
+        MaxDigits: Integer;
+    begin
+        MaxDigits := GetIdentificationLength();
+        CorpCard.SetRange("Provider Code", Code);
+        CorpCard.SetLoadFields("Card Id", "Provider Code", "Masked Card No.");
+        if CorpCard.FindSet() then
+            repeat
+                CorpCard.CheckMaskedCardNo(MaxDigits);
+            until CorpCard.Next() = 0;
     end;
 
     local procedure CheckSettlementAccountsDiffer()
@@ -223,6 +285,7 @@ table 7426 "EA Corp Card Provider"
     end;
 
     var
+        InvalidIdentificationLengthErr: Label 'Unsupported corporate card identification length enum value %1.', Comment = '%1 = identification length enum ordinal';
         DeleteProviderWithRelatedDataQst: Label 'Provider %1 has related corp card data or setup. Do you want to delete the provider and all related records?', Comment = '%1 = Provider code';
         DeleteProviderCanceledErr: Label 'Deletion canceled.';
         SettlementAccountsMustDifferErr: Label 'The corporate card bank account and payment bank account must be different.';

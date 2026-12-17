@@ -19,6 +19,7 @@ codeunit 18719 "TDS Statistics"
     var
         PurchaseLine: Record "Purchase Line";
         TDSEntityManagement: Codeunit "TDS Entity Management";
+        TDSStatsManagement: Codeunit "TDS Stats Management";
         i: Integer;
         RecordIDList: List of [RecordID];
     begin
@@ -33,6 +34,8 @@ codeunit 18719 "TDS Statistics"
 
         for i := 1 to RecordIDList.Count() do
             TDSAmount += TDSEntityManagement.RoundTDSAmount(GetTDSAmount(RecordIDList.Get(i)));
+
+        TDSStatsManagement.OnAfterGetStatisticsAmount(PurchaseHeader, TDSAmount);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Calculate Statistics", 'OnGetPartialPurchaseHeaderTDSAmount', '', false, false)]
@@ -53,6 +56,7 @@ codeunit 18719 "TDS Statistics"
     var
         PurchaseLine: Record "Purchase Line";
         TDSEntityManagement: Codeunit "TDS Entity Management";
+        TDSStatsManagement: Codeunit "TDS Stats Management";
     begin
         Clear(PartialTDSAmount);
 
@@ -66,6 +70,7 @@ codeunit 18719 "TDS Statistics"
             until PurchaseLine.Next() = 0;
 
         PartialTDSAmount := TDSEntityManagement.RoundTDSAmount(PartialTDSAmount);
+        TDSStatsManagement.OnAfterGetPartialPurchaseInvStatisticsAmount(PurchaseHeader, PartialTDSAmount);
     end;
 
     procedure GetPartialPurchaseRcptStatisticsAmount(
@@ -74,6 +79,7 @@ codeunit 18719 "TDS Statistics"
     var
         PurchaseLine: Record "Purchase Line";
         TDSEntityManagement: Codeunit "TDS Entity Management";
+        TDSStatsManagement: Codeunit "TDS Stats Management";
     begin
         Clear(PartialTDSAmount);
 
@@ -91,6 +97,7 @@ codeunit 18719 "TDS Statistics"
             until PurchaseLine.Next() = 0;
 
         PartialTDSAmount := TDSEntityManagement.RoundTDSAmount(PartialTDSAmount);
+        TDSStatsManagement.OnAfterGetPartialPurchaseRcptStatisticsAmount(PurchaseHeader, PartialTDSAmount);
     end;
 
     procedure GetStatisticsPostedAmount(
@@ -99,6 +106,7 @@ codeunit 18719 "TDS Statistics"
     var
         PurchInvLine: Record "Purch. Inv. Line";
         TDSEntityManagement: Codeunit "TDS Entity Management";
+        TDSStatsManagement: Codeunit "TDS Stats Management";
         i: Integer;
         RecordIDList: List of [RecordID];
     begin
@@ -114,6 +122,7 @@ codeunit 18719 "TDS Statistics"
             TDSAmount += GetTDSAmount(RecordIDList.Get(i));
 
         TDSAmount := TDSEntityManagement.RoundTDSAmount(TDSAmount);
+        TDSStatsManagement.OnAfterGetStatisticsPostedAmount(PurchInvHeader, TDSAmount);
     end;
 
     procedure GetStatisticsPostedPurchCrMemoAmount(

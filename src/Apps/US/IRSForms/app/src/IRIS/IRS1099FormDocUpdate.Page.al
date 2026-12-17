@@ -125,6 +125,7 @@ page 10067 "IRS 1099 Form Doc. Update"
         if Rec."Line Action" = Rec."Line Action"::Create then
             exit;
 
+        IRS1099FormDocLine.SetLoadFields(Amount, "Minimum Reportable Amount", "Include In 1099");
         if IRS1099FormDocLine.Get(Rec."Period No.", Rec."Vendor No.", Rec."Form No.", Rec."Document ID", Rec."Line No.") then begin
             CurrLineExists := true;
             CurrAmount := IRS1099FormDocLine.Amount;

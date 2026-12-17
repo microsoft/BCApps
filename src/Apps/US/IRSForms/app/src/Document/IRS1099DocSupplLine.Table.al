@@ -115,6 +115,7 @@ table 10055 "IRS 1099 Doc. Suppl. Line"
         DocHeader: Record "IRS 1099 Form Doc. Header";
         SupplBox: Record "IRS 1099 Suppl. Box";
     begin
+        DocHeader.SetLoadFields("Period No.", "Form No.");
         DocHeader.Get("Document ID");
         SupplBox.Get(DocHeader."Period No.", DocHeader."Form No.", "Supplemental Box No.");
         Supplemental.ValidateSupplBoxSetup(SupplBox);
@@ -135,6 +136,7 @@ table 10055 "IRS 1099 Doc. Suppl. Line"
     var
         DocHeader: Record "IRS 1099 Form Doc. Header";
     begin
+        DocHeader.SetLoadFields(Status);
         DocHeader.Get("Document ID");
         DocHeader.TestField(Status, DocHeader.Status::Open);
     end;
