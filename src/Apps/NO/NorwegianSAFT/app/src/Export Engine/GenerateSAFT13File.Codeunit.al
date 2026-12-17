@@ -889,6 +889,7 @@ codeunit 10692 "Generate SAF-T 1.3 File"
 
     local procedure ExportAmountWithCurrencyInfo(ParentNodeName: Text; GLAccNo: Code[20]; CurrencyCode: Code[10]; ExchangeRate: Decimal; Amount: Decimal; EntryAmount: Decimal; EntryAmountLCY: Decimal)
     var
+        SAFTExportMgt: Codeunit "SAF-T Export Mgt.";
         ExportAmountWithNoCurrency: Boolean;
         CurrentAmount: Decimal;
         CurrentAmountLCY: Decimal;
@@ -907,7 +908,7 @@ codeunit 10692 "Generate SAF-T 1.3 File"
         CurrentAmountLCY := Abs(CurrentAmountLCY);
         CurrentAmount := Abs(CurrentAmount);
         SAFTXMLHelper.AppendXMLNode('Amount', FormatAmount(CurrentAmountLCY));
-        SAFTXMLHelper.AppendXMLNode('CurrencyCode', CurrencyCode);
+        SAFTXMLHelper.AppendXMLNode('CurrencyCode', SAFTExportMgt.GetISOCurrencyCode(CurrencyCode));
         SAFTXMLHelper.AppendXMLNode('CurrencyAmount', FormatAmount(CurrentAmount));
         SAFTXMLHelper.AppendXMLNode('ExchangeRate', FormatAmount(Round(ExchangeRate, 0.00001)));
         SAFTXMLHelper.FinalizeXMLNode();

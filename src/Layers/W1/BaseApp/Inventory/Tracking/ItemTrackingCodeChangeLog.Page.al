@@ -16,7 +16,7 @@ page 7047 "Item Tracking Code Change Log"
     ModifyAllowed = false;
     PageType = List;
     SourceTable = "Item Tracking Code Change Log";
-    SourceTableView = sorting("Item No.", "Change DateTime") order(descending);
+    SourceTableView = sorting("Change DateTime") order(descending);
     UsageCategory = History;
 
     layout

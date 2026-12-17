@@ -31,6 +31,22 @@
         ]
     },
     {
+        "FeatureName": "Copilot Cowork",
+        "Description": "Connect Cowork to Business Central to find and analyze business data and complete processes using your permissions.",
+        "Category": "AI",
+        "HelpURL": "https://aka.ms/BCPreview-Cowork",
+        "VideoURL": "",
+        "ReleaseVersion": "30.0",
+        "GettingStartedSteps": [
+            "Ensure you have valid Business Central and Microsoft 365 Copilot licenses. Your organization must enable Copilot Cowork and include you in a spending policy that covers Cowork.",
+            "Ensure the Business Central MCP server is available in your environment. The default configuration provides read-only access to eligible APIs. To change records, query tables, or work with agents, enable those capabilities in the environment's default MCP server configuration.",
+            "Open Copilot Cowork and select Plugins. Select the Business Central plugin deployed by your admin, or find and install it if your organization allows this. Turn on the plugin.",
+            "Under Connections, select Connect for Dynamics 365 Business Central and complete the sign-in.",
+            "Start a new task and ask Cowork: What are my Business Central environments? Then ask a question about your business data, naming the environment and company you want to use.",
+            "Start with read-only questions, such as asking which customer invoices are more than 30 days overdue. Ask Cowork which Business Central data it used to check the result."
+        ]
+    },
+    {
         "FeatureName": "Add subcontracting suggestions to an existing purchase order",
         "ReleaseVersion": "30.0",
         "Description": "You can add new subcontracting worksheet suggestions to a compatible open purchase order for the same vendor, keeping related work on one order.",
