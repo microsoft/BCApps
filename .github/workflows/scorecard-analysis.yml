@@ -34,6 +34,6 @@ jobs:
           results_format: sarif
 
       - name: "Upload to code-scanning"
-        uses: github/codeql-action/upload-sarif@b7c86b7e209c64f919b31403fffca79e05d40ae5 # v3.30.8
+        uses: github/codeql-action/upload-sarif@ae92842b0e1a71cb1096410484456aebdbfe6541 # v3.30.8
         with:
           sarif_file: results.sarif
