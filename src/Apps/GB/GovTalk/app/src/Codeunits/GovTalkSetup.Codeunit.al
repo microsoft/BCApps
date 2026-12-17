@@ -33,12 +33,7 @@ codeunit 10575 "Gov Talk Setup"
     var
         GovTalkSetup: Record "Gov Talk Setup";
     begin
-        if not GovTalkSetup.FindFirst() then begin
-            GovTalkSetup.Init();
-            GovTalkSetup.Endpoint := GetDefaultEndpoint();
-            GovTalkSetup.Insert();
-            GovTalkSetup.SaveVendorID(GovTalkVendorIdTok);
-        end;
+        InitializeSetup(GovTalkSetup);
 
         if (GovTalkSetup.Endpoint <> '') and (not IsNullGuid(GovTalkSetup.Password)) then
             ServiceConnection.Status := ServiceConnection.Status::Enabled
@@ -47,6 +42,29 @@ codeunit 10575 "Gov Talk Setup"
 
         ServiceConnection.InsertServiceConnection(ServiceConnection, GovTalkSetup.RecordId,
           GovTalkSetupLbl, '', PAGE::"Gov Talk Setup");
+    end;
+
+    internal procedure InitializeSetup(var GovTalkSetup: Record "Gov Talk Setup")
+    begin
+        if GovTalkSetup.FindFirst() then
+            exit;
+
+        GovTalkSetup.Init();
+        GovTalkSetup.Endpoint := GetDefaultEndpoint();
+        GovTalkSetup.Insert();
+        GovTalkSetup.SaveVendorID(GovTalkVendorIdTok);
+    end;
+
+    [NonDebuggable]
+    internal procedure SavePassword(var GovTalkSetup: Record "Gov Talk Setup"; PasswordValue: Text[250])
+    var
+        StoredGovTalkSetup: Record "Gov Talk Setup";
+    begin
+        // Only the password of the stored setup is changed, so this can't be used to change the endpoint or the user name.
+        StoredGovTalkSetup.Get(GovTalkSetup.Id);
+        StoredGovTalkSetup.SavePassword(PasswordValue);
+        StoredGovTalkSetup.Modify();
+        GovTalkSetup.Get(GovTalkSetup.Id);
     end;
 
     internal procedure GetDefaultEndpoint(): Text[250]
