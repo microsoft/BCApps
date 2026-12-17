@@ -174,7 +174,8 @@ codeunit 10569 "GovTalk Message Management"
 
         HttpWebRequest := HttpWebRequest.Create(SubmitURL);
         HttpWebRequest.Method := 'POST';
-        HttpWebRequest.AllowAutoRedirect := true;
+        // A redirect target would not pass the endpoint check, so redirects are not followed.
+        HttpWebRequest.AllowAutoRedirect := false;
         HttpWebRequest.ContentType := 'text/xml';
         HttpWebRequest.Headers.Add('Accept-Encoding', 'utf-8');
 
