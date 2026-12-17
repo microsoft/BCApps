@@ -274,9 +274,10 @@ codeunit 149951 "IT Subc. Migration"
                         if (ProductionLine."Routing No." = Routing."Routing No.") and
                            (ProductionLine."Routing Reference No." = Routing."Routing Reference No.") and
                            (Routing.Type = Routing.Type::"Work Center") and
-                           (Original."Work Center No." = Routing."No.") and IsLegacyWorkCenter(Routing."No.")
+                           (Original."Work Center No." = Routing."No.")
                         then
-                            MatchingOperations += 1;
+                            if IsLegacyWorkCenter(Routing."No.") then
+                                MatchingOperations += 1;
                 until Routing.Next() = 0;
             MapOperation := (Routing.Count() = 1) and (MatchingOperations = 1);
             if MapOperation then

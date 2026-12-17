@@ -806,9 +806,14 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     internal procedure InitializeRoot(var ProductionOrder: Record "Production Order")
     var
         Current: Record "Production Order";
+        IdentityError: ErrorInfo;
     begin
-        if ProductionOrder.IsTemporary() then
-            Error(IdentityErr, Database::"Production Order", ProductionOrder.SystemId);
+        if ProductionOrder.IsTemporary() then begin
+            IdentityError := ErrorInfo.Create(StrSubstNo(IdentityErr, Database::"Production Order", ProductionOrder.SystemId), false);
+            IdentityError.ErrorType := ErrorType::Internal;
+            IdentityError.DataClassification := DataClassification::CustomerContent;
+            Error(IdentityError);
+        end;
         Current.LockTable();
         GetProductionOrder(ProductionOrder, Current);
         if Current."Subc. WIP Provenance Root" <> ProductionOrder."Subc. WIP Provenance Root" then

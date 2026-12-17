@@ -708,7 +708,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         // [GIVEN] C has an ordinary shipment without legacy subcontracting child evidence.
         LibrarySales.CreateCustomer(Customer);
         LibraryInventory.CreateItem(Item);
-        ShipmentHeader."No." := 'CUSTOMER-SHIPMENT';
+        ShipmentHeader."No." := LibraryUtility.GenerateGUID();
         ShipmentHeader."Source Type" := ShipmentHeader."Source Type"::Customer;
         ShipmentHeader."Source No." := Customer."No.";
         ShipmentHeader.Insert(false);
@@ -6792,7 +6792,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Item: Record Item;
     begin
         LibraryInventory.CreateItem(Item);
-        ReceiptHeader."No." := 'HISTORY-RECEIPT';
+        ReceiptHeader."No." := LibraryUtility.GenerateGUID();
         ReceiptHeader.Insert(false);
         Original."Document No." := ReceiptHeader."No.";
         Original."Line No." := 10000;
@@ -6826,7 +6826,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Item: Record Item;
     begin
         LibraryInventory.CreateItem(Item);
-        ShipmentHeader."No." := 'HISTORY-SHIPMENT';
+        ShipmentHeader."No." := LibraryUtility.GenerateGUID();
         ShipmentHeader.Insert(false);
         Original."Document No." := ShipmentHeader."No.";
         Original."Line No." := 10000;
