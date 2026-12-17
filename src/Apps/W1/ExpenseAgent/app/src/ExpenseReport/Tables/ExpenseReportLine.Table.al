@@ -867,6 +867,7 @@ table 6907 "Expense Report Line"
             begin
                 TestStatusOpen();
                 CheckCorporateCardSourceFields();
+                SyncCardFieldsToSourceExpense();
                 CorpCardSelectionMgt.ValidateReportLine(Rec, false);
             end;
 
@@ -1218,6 +1219,11 @@ table 6907 "Expense Report Line"
         if not Rec.IsTemporary() then
             StoredExpenseReportLine.Get("Document No.", "Line No.");
         CheckCorporateCardSourceFields(StoredExpenseReportLine);
+        if ("Payment Method Code" <> StoredExpenseReportLine."Payment Method Code") or
+           ("Reimbursement Type" <> StoredExpenseReportLine."Reimbursement Type") or
+           ("Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id")
+        then
+            SyncCardFieldsToSourceExpense();
         if ("Corporate Card Id" <> StoredExpenseReportLine."Corporate Card Id") or
            ("Expense User No." <> StoredExpenseReportLine."Expense User No.") or
            ("Expense Date" <> StoredExpenseReportLine."Expense Date") or
@@ -1342,6 +1348,32 @@ table 6907 "Expense Report Line"
     internal procedure IsLinkedToCardTransaction(): Boolean
     begin
         exit(Rec."Credit Card Feed No." <> 0);
+    end;
+
+    local procedure SyncCardFieldsToSourceExpense()
+    var
+        Expense: Record Expense;
+    begin
+        if Rec.IsTemporary() or (Rec."Expense No." = '') or Rec.IsLinkedToCardTransaction() then
+            exit;
+        Expense.Get(Rec."Expense No.");
+        // A matched expense stays locked; ValidateReportLine reports the mismatch.
+        if Expense."Credit Card Feed No." <> 0 then
+            exit;
+        if (Expense."Payment Method Code" = Rec."Payment Method Code") and
+           (Expense."Reimbursement Type" = Rec."Reimbursement Type") and
+           (Expense."Corporate Card Id" = Rec."Corporate Card Id")
+        then
+            exit;
+        // The source expense follows its report line; this changes provenance only, like card matching.
+        Expense."Payment Method Code" := Rec."Payment Method Code";
+        Expense."Corporate Card Id" := Rec."Corporate Card Id";
+        if Expense."Reimbursement Type" <> Rec."Reimbursement Type" then begin
+            Expense."Reimbursement Type" := Rec."Reimbursement Type";
+            // The expense is released, so recalculate its amounts without validating the field.
+            Expense.UpdateAmount();
+        end;
+        Expense.Modify(false);
     end;
 
     internal procedure CopyFromVATPostingSetup(var VATPostingSetupFrom: Record "VAT Posting Setup")
@@ -2053,10 +2085,13 @@ table 6907 "Expense Report Line"
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
     begin
         NoReceiptDeclarationMgt.MarkDeclarationOutdated(Rec);
+        UpdateNoReceiptType();
     end;
 
     // Mirrors Expense.UpdateNoReceiptType. Only a card line, which can be declared lost again, drops its lost-receipt
-    // declaration when it falls under the no-receipt limit; on other lines the declaration is never changed.
+    // declaration when it falls under the no-receipt limit; on other lines the declaration is never changed. A current
+    // declaration is kept under the limit. The ID, not the document, is checked: when an expense is added to a report or a
+    // line is moved, the amounts are updated before the declaration document is copied, and the copied ID is already set.
     internal procedure UpdateNoReceiptType()
     var
         NoReceiptDeclarationMgt: Codeunit "No Receipt Declaration Mgt.";
@@ -2068,8 +2103,11 @@ table 6907 "Expense Report Line"
             exit;
 
         if ReceiptRequirement.IsReceiptNotNeeded(Rec."Expense Category", Rec."Amount (LCY)") then begin
-            if IsLostReceipt then
+            if IsLostReceipt then begin
+                if not IsNullGuid(Rec."No Receipt Declaration ID") then
+                    exit;
                 NoReceiptDeclarationMgt.ClearDeclaration(Rec);
+            end;
             Rec."No Receipt Type" := Rec."No Receipt Type"::"Receipt not needed";
             exit;
         end;

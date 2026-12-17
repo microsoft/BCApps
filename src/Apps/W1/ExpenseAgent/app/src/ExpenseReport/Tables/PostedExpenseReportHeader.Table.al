@@ -147,7 +147,7 @@ table 6915 "Posted Expense Report Header"
         }
         field(25; "Anti-Corruption Description"; Text[100])
         {
-            Caption = 'Anti-Corruption Description';
+            Caption = 'Attestation Statement';
         }
         field(26; Corrected; Boolean)
         {
