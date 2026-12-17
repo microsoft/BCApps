@@ -8,6 +8,7 @@ codeunit 144523 "GovTalk Setup Test"
 
     trigger OnRun()
     begin
+        // [FEATURE] [GovTalk] [Setup]
     end;
 
     var
@@ -127,9 +128,12 @@ codeunit 144523 "GovTalk Setup Test"
         GovTalkSetup: Record "GovTalk Setup";
     begin
         // [SCENARIO] The endpoint can be set to the live or test HMRC Transaction Engine
+        // [GIVEN] A GovTalk Setup record
         Initialize();
         GovTalkSetup.FindFirst();
 
+        // [WHEN] The endpoint is set to the live and test HMRC Transaction Engine URLs, or cleared
+        // [THEN] No error is thrown
         GovTalkSetup.Validate(Endpoint, GatewayURLTxt);
         GovTalkSetup.Validate(Endpoint, GatewayPollURLTxt);
         GovTalkSetup.Validate(Endpoint, TestGatewayURLTxt);
@@ -141,8 +145,11 @@ codeunit 144523 "GovTalk Setup Test"
     procedure EndpointRejectsNotAllowedUrls()
     begin
         // [SCENARIO] The endpoint cannot be set to a URL outside of the HMRC Transaction Engine
+        // [GIVEN] A GovTalk Setup record
         Initialize();
 
+        // [WHEN] The endpoint is set to a URL on another host
+        // [THEN] An error is thrown
         VerifyEndpointNotAllowed(NotAllowedEndpointURLTxt);
         // [THEN] Plain HTTP is not allowed
         VerifyEndpointNotAllowed('http://transaction-engine.tax.service.gov.uk/submission');
@@ -162,9 +169,12 @@ codeunit 144523 "GovTalk Setup Test"
         GovTalkSetup: Record "GovTalk Setup";
     begin
         // [SCENARIO] The endpoint can be set to the HMRC Local Test Service on-premises
+        // [GIVEN] A GovTalk Setup record
         Initialize();
         GovTalkSetup.FindFirst();
 
+        // [WHEN] The endpoint is set to the HMRC Local Test Service URL
+        // [THEN] No error is thrown
         GovTalkSetup.Validate(Endpoint, LocalTestServiceURLTxt);
     end;
 
@@ -176,13 +186,16 @@ codeunit 144523 "GovTalk Setup Test"
         GovTalkSetupMgt: Codeunit "GovTalk Setup";
     begin
         // [SCENARIO] An endpoint outside of the HMRC Transaction Engine, stored before the validation existed, is reset to the default endpoint
+        // [GIVEN] A GovTalk Setup record with an endpoint on another host
         Initialize();
         GovTalkSetup.FindFirst();
         GovTalkSetup.Endpoint := NotAllowedEndpointURLTxt;
         GovTalkSetup.Modify();
 
+        // [WHEN] Not allowed endpoints are reset
         GovTalkSetupMgt.ResetNotAllowedEndpoints();
 
+        // [THEN] The endpoint is reset to an allowed endpoint
         GovTalkSetup.Get(GovTalkSetup.Id);
         Assert.AreNotEqual(NotAllowedEndpointURLTxt, GovTalkSetup.Endpoint, 'The endpoint must be reset.');
         Assert.IsTrue(GovTalkSetupMgt.IsEndpointAllowed(GovTalkSetup.Endpoint), 'The endpoint must be reset to an allowed endpoint.');
@@ -196,13 +209,16 @@ codeunit 144523 "GovTalk Setup Test"
         GovTalkSetupMgt: Codeunit "GovTalk Setup";
     begin
         // [SCENARIO] An allowed endpoint is not changed when not allowed endpoints are reset
+        // [GIVEN] A GovTalk Setup record with the test HMRC Transaction Engine endpoint
         Initialize();
         GovTalkSetup.FindFirst();
         GovTalkSetup.Endpoint := TestGatewayURLTxt;
         GovTalkSetup.Modify();
 
+        // [WHEN] Not allowed endpoints are reset
         GovTalkSetupMgt.ResetNotAllowedEndpoints();
 
+        // [THEN] The endpoint is not changed
         GovTalkSetup.Get(GovTalkSetup.Id);
         Assert.AreEqual(TestGatewayURLTxt, GovTalkSetup.Endpoint, 'An allowed endpoint must not be changed.');
     end;
