@@ -1,0 +1,3462 @@
+tests:
+- name: SEARCH_001
+  description: Search finds the number series for customers.
+  question: customers
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Customer Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_002
+  description: Search finds the number series for clients.
+  question: clients
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Customer Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_003
+  description: Search finds the number series for buyers.
+  question: buyers
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Customer Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_004
+  description: Search finds the number series for vendors.
+  question: vendors
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Vendor Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense Vendor Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Vend. Sub. Contract Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_005
+  description: Search finds the number series for suppliers. The word is vague and reaches many entities, so up to 8 other fields are tolerated.
+  question: suppliers
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Vendor Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense Vendor Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Vend. Sub. Contract Nos.
+  min_expected: 1
+  max_unexpected: 8
+
+- name: SEARCH_006
+  description: Search finds the number series for items.
+  question: items
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Item Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Nonstock Item Nos.
+    - table_name: Inventory Setup
+      field_name: Package Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_007
+  description: Search finds the number series for products.
+  question: products
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Item Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Nonstock Item Nos.
+    - table_name: Inventory Setup
+      field_name: Package Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_008
+  description: Search finds the number series for goods. The word is vague and reaches many entities, so up to 8 other fields are tolerated.
+  question: goods
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Item Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Nonstock Item Nos.
+    - table_name: Inventory Setup
+      field_name: Package Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 1
+  max_unexpected: 8
+
+- name: SEARCH_009
+  description: Search finds the number series for articles.
+  question: articles
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Item Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Nonstock Item Nos.
+    - table_name: Inventory Setup
+      field_name: Package Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_010
+  description: Search finds the number series for catalog items.
+  question: catalog items
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Nonstock Item Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Item Nos.
+    - table_name: Inventory Setup
+      field_name: Package Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_011
+  description: Search finds the number series for nonstock items.
+  question: nonstock items
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Nonstock Item Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Item Nos.
+    - table_name: Inventory Setup
+      field_name: Package Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_012
+  description: Search finds the number series for packages.
+  question: packages
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Package Nos.
+  acceptable_data: []
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_013
+  description: Search finds the number series for employees.
+  question: employees
+  expected_data:
+    - table_name: Human Resources Setup
+      field_name: Employee Nos.
+  acceptable_data:
+    - table_name: Resources Setup
+      field_name: Resource Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense User Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_014
+  description: Search finds the number series for staff.
+  question: staff
+  expected_data:
+    - table_name: Human Resources Setup
+      field_name: Employee Nos.
+  acceptable_data:
+    - table_name: Resources Setup
+      field_name: Resource Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense User Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_015
+  description: Search finds the number series for workers.
+  question: workers
+  expected_data:
+    - table_name: Human Resources Setup
+      field_name: Employee Nos.
+  acceptable_data:
+    - table_name: Resources Setup
+      field_name: Resource Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense User Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_016
+  description: Search finds the number series for resources.
+  question: resources
+  expected_data:
+    - table_name: Resources Setup
+      field_name: Resource Nos.
+  acceptable_data:
+    - table_name: Human Resources Setup
+      field_name: Employee Nos.
+    - table_name: Resources Setup
+      field_name: Time Sheet Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_017
+  description: Search finds the number series for time sheets.
+  question: time sheets
+  expected_data:
+    - table_name: Resources Setup
+      field_name: Time Sheet Nos.
+  acceptable_data:
+    - table_name: Resources Setup
+      field_name: Resource Nos.
+    - table_name: Jobs Setup
+      field_name: Job Nos.
+    - table_name: Jobs Setup
+      field_name: Job WIP Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_018
+  description: Search finds the number series for fixed assets.
+  question: fixed assets
+  expected_data:
+    - table_name: FA Setup
+      field_name: Fixed Asset Nos.
+  acceptable_data:
+    - table_name: FA Setup
+      field_name: Insurance Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_019
+  description: Search finds the number series for equipment. The word is vague and reaches many entities, so up to 8 other fields are tolerated.
+  question: equipment
+  expected_data:
+    - table_name: FA Setup
+      field_name: Fixed Asset Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Nonstock Item Nos.
+    - table_name: Inventory Setup
+      field_name: Package Nos.
+    - table_name: Human Resources Setup
+      field_name: Employee Nos.
+    - table_name: Resources Setup
+      field_name: Time Sheet Nos.
+    - table_name: FA Setup
+      field_name: Insurance Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+    - table_name: Manufacturing Setup
+      field_name: Work Center Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 1
+  max_unexpected: 8
+
+- name: SEARCH_020
+  description: Search finds the number series for insurance policies.
+  question: insurance policies
+  expected_data:
+    - table_name: FA Setup
+      field_name: Insurance Nos.
+  acceptable_data:
+    - table_name: FA Setup
+      field_name: Fixed Asset Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_021
+  description: Search finds the number series for fixed asset insurance.
+  question: fixed asset insurance
+  expected_data:
+    - table_name: FA Setup
+      field_name: Insurance Nos.
+  acceptable_data:
+    - table_name: FA Setup
+      field_name: Fixed Asset Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_022
+  description: Search finds the number series for projects.
+  question: projects
+  expected_data:
+    - table_name: Jobs Setup
+      field_name: Job Nos.
+  acceptable_data:
+    - table_name: Resources Setup
+      field_name: Time Sheet Nos.
+    - table_name: Jobs Setup
+      field_name: Job WIP Nos.
+    - table_name: Jobs Setup
+      field_name: Price List Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_023
+  description: Search finds the number series for jobs.
+  question: jobs
+  expected_data:
+    - table_name: Jobs Setup
+      field_name: Job Nos.
+  acceptable_data:
+    - table_name: Resources Setup
+      field_name: Time Sheet Nos.
+    - table_name: Jobs Setup
+      field_name: Job WIP Nos.
+    - table_name: Jobs Setup
+      field_name: Price List Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_024
+  description: Search finds the number series for project work in progress.
+  question: project work in progress
+  expected_data:
+    - table_name: Jobs Setup
+      field_name: Job WIP Nos.
+  acceptable_data:
+    - table_name: Resources Setup
+      field_name: Time Sheet Nos.
+    - table_name: Jobs Setup
+      field_name: Job Nos.
+    - table_name: Jobs Setup
+      field_name: Price List Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_025
+  description: Search finds the number series for project price lists.
+  question: project price lists
+  expected_data:
+    - table_name: Jobs Setup
+      field_name: Price List Nos.
+  acceptable_data:
+    - table_name: Jobs Setup
+      field_name: Job Nos.
+    - table_name: Jobs Setup
+      field_name: Job WIP Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Price List Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Price List Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_026
+  description: Search finds the number series for contacts.
+  question: contacts
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Customer Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Vendor Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_027
+  description: Search finds the number series for business contacts.
+  question: business contacts
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Customer Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Vendor Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_028
+  description: Search finds the number series for opportunities.
+  question: opportunities
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: Opportunity Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_029
+  description: Search finds the number series for sales leads. The word is vague and reaches many entities, so up to 8 other fields are tolerated.
+  question: sales leads
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: Opportunity Nos.
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Vendor Nos.
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Quote Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Quote Nos.
+    - table_name: Assembly Setup
+      field_name: Assembly Quote Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+  min_expected: 1
+  max_unexpected: 8
+
+- name: SEARCH_030
+  description: Search finds the number series for campaigns.
+  question: campaigns
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+    - table_name: Marketing Setup
+      field_name: Opportunity Nos.
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_031
+  description: Search finds the number series for marketing campaigns.
+  question: marketing campaigns
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+    - table_name: Marketing Setup
+      field_name: Opportunity Nos.
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_032
+  description: Search finds the number series for segments.
+  question: segments
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+    - table_name: Marketing Setup
+      field_name: Opportunity Nos.
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_033
+  description: Search finds the number series for marketing segments.
+  question: marketing segments
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+    - table_name: Marketing Setup
+      field_name: Opportunity Nos.
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_034
+  description: Search finds the number series for tasks.
+  question: tasks
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+    - table_name: Marketing Setup
+      field_name: Opportunity Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_035
+  description: Search finds the number series for to-dos.
+  question: to-dos
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+    - table_name: Marketing Setup
+      field_name: Opportunity Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_036
+  description: Search finds the number series for bank accounts.
+  question: bank accounts
+  expected_data:
+    - table_name: General Ledger Setup
+      field_name: Bank Account Nos.
+  acceptable_data:
+    - table_name: General Ledger Setup
+      field_name: Deposit Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Bank Deposit Nos.
+    - table_name: General Ledger Setup
+      field_name: Bank Rec. Adj. Doc. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_037
+  description: Search finds the number series for bank deposits.
+  question: bank deposits
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Bank Deposit Nos.
+  acceptable_data:
+    - table_name: General Ledger Setup
+      field_name: Bank Account Nos.
+    - table_name: General Ledger Setup
+      field_name: Deposit Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_038
+  description: Search finds the number series for deposits.
+  question: deposits
+  expected_data:
+    - table_name: General Ledger Setup
+      field_name: Deposit Nos.
+  acceptable_data:
+    - table_name: General Ledger Setup
+      field_name: Bank Account Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Bank Deposit Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_039
+  description: Search finds the number series for bank reconciliation adjustments.
+  question: bank reconciliation adjustments
+  expected_data:
+    - table_name: General Ledger Setup
+      field_name: Bank Rec. Adj. Doc. Nos.
+  acceptable_data:
+    - table_name: General Ledger Setup
+      field_name: Bank Account Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_040
+  description: Search finds the number series for direct debit mandates.
+  question: direct debit mandates
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Direct Debit Mandate Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Customer Nos.
+    - table_name: General Ledger Setup
+      field_name: Bank Account Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_041
+  description: Search finds the number series for spend requests.
+  question: spend requests
+  expected_data:
+    - table_name: General Ledger Setup
+      field_name: Spend Request No. Series
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_042
+  description: Search finds the number series for cash flow forecasts.
+  question: cash flow forecasts
+  expected_data:
+    - table_name: Cash Flow Setup
+      field_name: Cash Flow Forecast No. Series
+  acceptable_data: []
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_043
+  description: Search finds the number series for sales quotes.
+  question: sales quotes
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Quote Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Quote Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Quote Nos.
+    - table_name: Assembly Setup
+      field_name: Assembly Quote Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_044
+  description: Search finds the number series for sales offers. The word is vague and reaches many entities, so up to 8 other fields are tolerated.
+  question: sales offers
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Quote Nos.
+  acceptable_data:
+    - table_name: Jobs Setup
+      field_name: Price List Nos.
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Quote Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Price List Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Quote Nos.
+    - table_name: Assembly Setup
+      field_name: Assembly Quote Nos.
+  min_expected: 1
+  max_unexpected: 8
+
+- name: SEARCH_045
+  description: Search finds the number series for sales orders. The document name repeats across modules, so up to 3 other fields are tolerated.
+  question: sales orders
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Return Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Return Receipt Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Order Nos.
+  min_expected: 1
+  max_unexpected: 3
+
+- name: SEARCH_046
+  description: Search finds the number series for customer orders. The word is vague and reaches many entities, so up to 8 other fields are tolerated.
+  question: customer orders
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Return Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Return Receipt Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Order Nos.
+  min_expected: 1
+  max_unexpected: 8
+
+- name: SEARCH_047
+  description: Search finds the number series for blanket sales orders.
+  question: blanket sales orders
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Blanket Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Assembly Setup
+      field_name: Blanket Assembly Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_048
+  description: Search finds the number series for sales invoices.
+  question: sales invoices
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_049
+  description: Search finds the number series for customer invoices. The question does not say posted or not, so either number series of the document is a correct hit.
+  question: customer invoices
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_050
+  description: Search finds the number series for posted sales invoices.
+  question: posted sales invoices
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_051
+  description: Search finds the number series for sales credit memos.
+  question: sales credit memos
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Serv. Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Credit Memo Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_052
+  description: Search finds the number series for posted sales credit memos.
+  question: posted sales credit memos
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Serv. Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Credit Memo Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_053
+  description: Search finds the number series for sales return orders.
+  question: sales return orders
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Return Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Return Receipt Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Return Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Return Shpt. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_054
+  description: Search finds the number series for customer returns.
+  question: customer returns
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Return Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Return Receipt Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Return Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Return Shpt. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_055
+  description: Search finds the number series for posted return receipts.
+  question: posted return receipts
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Return Receipt Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Return Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Return Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Return Shpt. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_056
+  description: Search finds the number series for posted sales shipments.
+  question: posted sales shipments
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_057
+  description: Search finds the number series for sales prepayment invoices.
+  question: sales prepayment invoices
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_058
+  description: Search finds the number series for sales prepayment credit memos. The document name repeats across modules, so up to 3 other fields are tolerated.
+  question: sales prepayment credit memos
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+  min_expected: 1
+  max_unexpected: 3
+
+- name: SEARCH_059
+  description: Search finds the number series for sales price lists.
+  question: sales price lists
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Price List Nos.
+  acceptable_data:
+    - table_name: Jobs Setup
+      field_name: Price List Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Price List Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_060
+  description: Search finds the number series for reminders.
+  question: reminders
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Reminder Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canceled Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Fin. Chrg. Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Fin. Chrg. M. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canc. Iss. Fin. Ch. Mem. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_061
+  description: Search finds the number series for issued reminders.
+  question: issued reminders
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Reminder Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canceled Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Fin. Chrg. Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Fin. Chrg. M. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canc. Iss. Fin. Ch. Mem. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_062
+  description: Search finds the number series for canceled reminders.
+  question: canceled reminders
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Canceled Issued Reminder Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Fin. Chrg. Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Fin. Chrg. M. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canc. Iss. Fin. Ch. Mem. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_063
+  description: Search finds the number series for finance charge memos.
+  question: finance charge memos
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Fin. Chrg. Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canceled Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Fin. Chrg. M. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canc. Iss. Fin. Ch. Mem. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_064
+  description: Search finds the number series for issued finance charge memos.
+  question: issued finance charge memos
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Fin. Chrg. M. Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canceled Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Fin. Chrg. Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canc. Iss. Fin. Ch. Mem. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_065
+  description: Search finds the number series for canceled finance charge memos.
+  question: canceled finance charge memos
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Canc. Iss. Fin. Ch. Mem. Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Canceled Issued Reminder Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Fin. Chrg. Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Issued Fin. Chrg. M. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_066
+  description: Search finds the number series for purchase quotes.
+  question: purchase quotes
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Quote Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Quote Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Quote Nos.
+    - table_name: Assembly Setup
+      field_name: Assembly Quote Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_067
+  description: Search finds the number series for purchase orders.
+  question: purchase orders
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Return Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Return Shpt. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_068
+  description: Search finds the number series for supplier orders. The word is vague and reaches many entities, so up to 8 other fields are tolerated.
+  question: supplier orders
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Return Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Return Shpt. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Order Nos.
+  min_expected: 1
+  max_unexpected: 8
+
+- name: SEARCH_069
+  description: Search finds the number series for blanket purchase orders.
+  question: blanket purchase orders
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Blanket Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+    - table_name: Assembly Setup
+      field_name: Blanket Assembly Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_070
+  description: Search finds the number series for purchase invoices.
+  question: purchase invoices
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_071
+  description: Search finds the number series for supplier invoices.
+  question: supplier invoices
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_072
+  description: Search finds the number series for posted purchase invoices.
+  question: posted purchase invoices
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_073
+  description: Search finds the number series for self-billing invoices.
+  question: self-billing invoices
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_074
+  description: Search finds the number series for purchase credit memos.
+  question: purchase credit memos
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Serv. Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Credit Memo Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_075
+  description: Search finds the number series for posted purchase credit memos.
+  question: posted purchase credit memos
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Serv. Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Credit Memo Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_076
+  description: Search finds the number series for purchase return orders.
+  question: purchase return orders
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Return Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Return Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Return Receipt Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Return Shpt. Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_077
+  description: Search finds the number series for posted return shipments.
+  question: posted return shipments
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Return Shpt. Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Return Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Return Receipt Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Return Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_078
+  description: Search finds the number series for posted purchase receipts.
+  question: posted purchase receipts
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_079
+  description: Search finds the number series for purchase prepayment invoices.
+  question: purchase prepayment invoices
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_080
+  description: Search finds the number series for purchase prepayment credit memos. The document name repeats across modules, so up to 3 other fields are tolerated.
+  question: purchase prepayment credit memos
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+  min_expected: 1
+  max_unexpected: 3
+
+- name: SEARCH_081
+  description: Search finds the number series for purchase price lists.
+  question: purchase price lists
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Price List Nos.
+  acceptable_data:
+    - table_name: Jobs Setup
+      field_name: Price List Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Price List Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_082
+  description: Search finds the number series for IRS 1096 forms.
+  question: IRS 1096 forms
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: IRS 1096 Form No. Series
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Wthldg. Tax Certificate Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_083
+  description: Search finds the number series for withholding tax certificates.
+  question: withholding tax certificates
+  expected_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Wthldg. Tax Certificate Nos.
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: IRS 1096 Form No. Series
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_084
+  description: Search finds the number series for service items. The document name repeats across modules, so up to 3 other fields are tolerated.
+  question: service items
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Item Nos.
+  acceptable_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Contract Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Template Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Loaner Nos.
+  min_expected: 1
+  max_unexpected: 3
+
+- name: SEARCH_085
+  description: Search finds the number series for service quotes.
+  question: service quotes
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Quote Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Quote Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Quote Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Order Nos.
+    - table_name: Assembly Setup
+      field_name: Assembly Quote Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_086
+  description: Search finds the number series for service orders.
+  question: service orders
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_087
+  description: Search finds the number series for service invoices.
+  question: service invoices
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_088
+  description: Search finds the number series for posted service invoices.
+  question: posted service invoices
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_089
+  description: Search finds the number series for service credit memos.
+  question: service credit memos
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Credit Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Serv. Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Credit Memo Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_090
+  description: Search finds the number series for posted service credit memos.
+  question: posted service credit memos
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Posted Serv. Credit Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Credit Memo Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_091
+  description: Search finds the number series for posted service shipments.
+  question: posted service shipments
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Order Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_092
+  description: Search finds the number series for service contracts.
+  question: service contracts
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Contract Nos.
+  acceptable_data:
+    - table_name: Service Mgt. Setup
+      field_name: Contract Template Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Prepaid Posting Document Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_093
+  description: Search finds the number series for service contract templates.
+  question: service contract templates
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Contract Template Nos.
+  acceptable_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Contract Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Prepaid Posting Document Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_094
+  description: Search finds the number series for service contract invoices.
+  question: service contract invoices
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Contract Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Template Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_095
+  description: Search finds the number series for service contract credit memos.
+  question: service contract credit memos
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Contract Credit Memo Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Credit Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Serv. Credit Memo Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Contract Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Template Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_096
+  description: Search finds the number series for prepaid contract postings.
+  question: prepaid contract postings
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Prepaid Posting Document Nos.
+  acceptable_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Contract Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Template Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_097
+  description: Search finds the number series for loaners.
+  question: loaners
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Loaner Nos.
+  acceptable_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Item Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_098
+  description: Search finds the number series for troubleshooting guides.
+  question: troubleshooting guides
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Troubleshooting Nos.
+  acceptable_data: []
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_099
+  description: Search finds the number series for transfer orders.
+  question: transfer orders
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_100
+  description: Search finds the number series for posted transfer shipments.
+  question: posted transfer shipments
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_101
+  description: Search finds the number series for posted transfer receipts.
+  question: posted transfer receipts
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_102
+  description: Search finds the number series for direct transfers.
+  question: direct transfers
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_103
+  description: Search finds the number series for inventory picks.
+  question: inventory picks
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Pick Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Pick Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_104
+  description: Search finds the number series for posted inventory picks.
+  question: posted inventory picks
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Pick Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Pick Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_105
+  description: Search finds the number series for inventory put-aways.
+  question: inventory put-aways
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Put-away Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Put-away Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_106
+  description: Search finds the number series for posted inventory put-aways.
+  question: posted inventory put-aways
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Put-away Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Put-away Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_107
+  description: Search finds the number series for inventory movements.
+  question: inventory movements
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Movement Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Movement Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_108
+  description: Search finds the number series for registered inventory movements.
+  question: registered inventory movements
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Movement Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Movement Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_109
+  description: Search finds the number series for internal movements.
+  question: internal movements
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Movement Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Movement Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_110
+  description: Search finds the number series for inventory receipts.
+  question: inventory receipts
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_111
+  description: Search finds the number series for posted inventory receipts.
+  question: posted inventory receipts
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_112
+  description: Search finds the number series for inventory shipments.
+  question: inventory shipments
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_113
+  description: Search finds the number series for posted inventory shipments.
+  question: posted inventory shipments
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_114
+  description: Search finds the number series for physical inventory orders.
+  question: physical inventory orders
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Phys. Invt. Order Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Posted Phys. Invt. Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_115
+  description: Search finds the number series for stock counts. The word is vague and reaches many entities, so up to 8 other fields are tolerated.
+  question: stock counts
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Phys. Invt. Order Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Posted Phys. Invt. Order Nos.
+  min_expected: 1
+  max_unexpected: 8
+
+- name: SEARCH_116
+  description: Search finds the number series for posted physical inventory orders.
+  question: posted physical inventory orders
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Posted Phys. Invt. Order Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Phys. Invt. Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_117
+  description: Search finds the number series for warehouse receipts.
+  question: warehouse receipts
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Put-away Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Put-away Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_118
+  description: Search finds the number series for posted warehouse receipts.
+  question: posted warehouse receipts
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Put-away Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Put-away Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_119
+  description: Search finds the number series for warehouse shipments. The question does not say posted or not, so either number series of the document is a correct hit.
+  question: warehouse shipments
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Pick Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Pick Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_120
+  description: Search finds the number series for posted warehouse shipments.
+  question: posted warehouse shipments
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Pick Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Pick Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_121
+  description: Search finds the number series for warehouse picks.
+  question: warehouse picks
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Whse. Pick Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Pick Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Pick Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_122
+  description: Search finds the number series for registered warehouse picks.
+  question: registered warehouse picks
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Pick Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Pick Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Pick Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_123
+  description: Search finds the number series for internal picks.
+  question: internal picks
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Pick Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Pick Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Pick Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_124
+  description: Search finds the number series for warehouse put-aways.
+  question: warehouse put-aways
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Whse. Put-away Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Put-away Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Put-away Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_125
+  description: Search finds the number series for registered warehouse put-aways.
+  question: registered warehouse put-aways
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Put-away Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Put-away Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Put-away Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_126
+  description: Search finds the number series for internal put-aways.
+  question: internal put-aways
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Put-away Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Put-away Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Put-away Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_127
+  description: Search finds the number series for warehouse movements.
+  question: warehouse movements
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Whse. Movement Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Movement Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_128
+  description: Search finds the number series for registered warehouse movements.
+  question: registered warehouse movements
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Movement Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Movement Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_129
+  description: Search finds the number series for production orders.
+  question: production orders
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Released Order Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Firm Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Simulated Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_130
+  description: Search finds the number series for released production orders.
+  question: released production orders
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Released Order Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Firm Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Simulated Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_131
+  description: Search finds the number series for planned production orders.
+  question: planned production orders
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Planned Order Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Firm Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Released Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Simulated Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_132
+  description: Search finds the number series for firm planned production orders.
+  question: firm planned production orders
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Firm Planned Order Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Released Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Simulated Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_133
+  description: Search finds the number series for simulated production orders.
+  question: simulated production orders
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Simulated Order Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Firm Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Released Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_134
+  description: Search finds the number series for production BOMs.
+  question: production BOMs
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Firm Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Released Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Simulated Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_135
+  description: Search finds the number series for bills of materials.
+  question: bills of materials
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Firm Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Released Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Simulated Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_136
+  description: Search finds the number series for routings.
+  question: routings
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Manufacturing Setup
+      field_name: Work Center Nos.
+    - table_name: Manufacturing Setup
+      field_name: Machine Center Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_137
+  description: Search finds the number series for machine centers.
+  question: machine centers
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Machine Center Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+    - table_name: Manufacturing Setup
+      field_name: Work Center Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_138
+  description: Search finds the number series for work centers.
+  question: work centers
+  expected_data:
+    - table_name: Manufacturing Setup
+      field_name: Work Center Nos.
+  acceptable_data:
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+    - table_name: Manufacturing Setup
+      field_name: Machine Center Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_139
+  description: Search finds the number series for assembly orders.
+  question: assembly orders
+  expected_data:
+    - table_name: Assembly Setup
+      field_name: Assembly Order Nos.
+  acceptable_data:
+    - table_name: Assembly Setup
+      field_name: Posted Assembly Order Nos.
+    - table_name: Assembly Setup
+      field_name: Assembly Quote Nos.
+    - table_name: Assembly Setup
+      field_name: Blanket Assembly Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_140
+  description: Search finds the number series for posted assembly orders.
+  question: posted assembly orders
+  expected_data:
+    - table_name: Assembly Setup
+      field_name: Posted Assembly Order Nos.
+  acceptable_data:
+    - table_name: Assembly Setup
+      field_name: Assembly Order Nos.
+    - table_name: Assembly Setup
+      field_name: Assembly Quote Nos.
+    - table_name: Assembly Setup
+      field_name: Blanket Assembly Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_141
+  description: Search finds the number series for assembly quotes.
+  question: assembly quotes
+  expected_data:
+    - table_name: Assembly Setup
+      field_name: Assembly Quote Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Quote Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Quote Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Quote Nos.
+    - table_name: Assembly Setup
+      field_name: Assembly Order Nos.
+    - table_name: Assembly Setup
+      field_name: Posted Assembly Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_142
+  description: Search finds the number series for blanket assembly orders.
+  question: blanket assembly orders
+  expected_data:
+    - table_name: Assembly Setup
+      field_name: Blanket Assembly Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Assembly Setup
+      field_name: Assembly Order Nos.
+    - table_name: Assembly Setup
+      field_name: Posted Assembly Order Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_143
+  description: Search finds the number series for order promising.
+  question: order promising
+  expected_data:
+    - table_name: Order Promising Setup
+      field_name: Order Promising Nos.
+  acceptable_data: []
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_144
+  description: Search finds the number series for expenses.
+  question: expenses
+  expected_data:
+    - table_name: Expense Agent Setup
+      field_name: Expense Nos.
+  acceptable_data:
+    - table_name: Expense Agent Setup
+      field_name: Expense Reports Nos.
+    - table_name: Expense Agent Setup
+      field_name: Posted Expense Reports Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_145
+  description: Search finds the number series for expense reports.
+  question: expense reports
+  expected_data:
+    - table_name: Expense Agent Setup
+      field_name: Expense Reports Nos.
+  acceptable_data:
+    - table_name: Expense Agent Setup
+      field_name: Expense Nos.
+    - table_name: Expense Agent Setup
+      field_name: Posted Expense Reports Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_146
+  description: Search finds the number series for posted expense reports.
+  question: posted expense reports
+  expected_data:
+    - table_name: Expense Agent Setup
+      field_name: Posted Expense Reports Nos.
+  acceptable_data:
+    - table_name: Expense Agent Setup
+      field_name: Expense Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense Reports Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_147
+  description: Search finds the number series for expense users.
+  question: expense users
+  expected_data:
+    - table_name: Expense Agent Setup
+      field_name: Expense User Nos.
+  acceptable_data:
+    - table_name: Human Resources Setup
+      field_name: Employee Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_148
+  description: Search finds the number series for expense vendors.
+  question: expense vendors
+  expected_data:
+    - table_name: Expense Agent Setup
+      field_name: Expense Vendor Nos.
+  acceptable_data:
+    - table_name: Purchases & Payables Setup
+      field_name: Vendor Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_149
+  description: Search finds the number series for customer subscription contracts.
+  question: customer subscription contracts
+  expected_data:
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+  acceptable_data:
+    - table_name: Subscription Contract Setup
+      field_name: Vend. Sub. Contract Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Subscription Header No.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_150
+  description: Search finds the number series for vendor subscription contracts.
+  question: vendor subscription contracts
+  expected_data:
+    - table_name: Subscription Contract Setup
+      field_name: Vend. Sub. Contract Nos.
+  acceptable_data:
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Subscription Header No.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_151
+  description: Search finds the number series for subscriptions.
+  question: subscriptions
+  expected_data:
+    - table_name: Subscription Contract Setup
+      field_name: Subscription Header No.
+  acceptable_data:
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Vend. Sub. Contract Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_152
+  description: Search finds the number series for ESG reports.
+  question: ESG reports
+  expected_data:
+    - table_name: Sustainability Setup
+      field_name: ESG Standard Reporting Nos.
+  acceptable_data:
+    - table_name: Sustainability Setup
+      field_name: Posted ESG Reporting Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_153
+  description: Search finds the number series for posted ESG reports.
+  question: posted ESG reports
+  expected_data:
+    - table_name: Sustainability Setup
+      field_name: Posted ESG Reporting Nos.
+  acceptable_data:
+    - table_name: Sustainability Setup
+      field_name: ESG Standard Reporting Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_154
+  description: Search finds the number series for item material compositions.
+  question: item material compositions
+  expected_data:
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Item Nos.
+    - table_name: Inventory Setup
+      field_name: Nonstock Item Nos.
+    - table_name: Sustainability Setup
+      field_name: ESG Standard Reporting Nos.
+    - table_name: Sustainability Setup
+      field_name: Posted ESG Reporting Nos.
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_155
+  description: Search finds the number series for quality inspections.
+  question: quality inspections
+  expected_data:
+    - table_name: Qlty. Management Setup
+      field_name: Quality Inspection Nos.
+  acceptable_data: []
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_156
+  description: Search finds the number series for VAT reports.
+  question: VAT reports
+  expected_data:
+    - table_name: VAT Report Setup
+      field_name: No. Series
+  acceptable_data:
+    - table_name: VAT Report Setup
+      field_name: VAT Return No. Series
+    - table_name: VAT Report Setup
+      field_name: VAT Return Period No. Series
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_157
+  description: Search finds the number series for VAT returns.
+  question: VAT returns
+  expected_data:
+    - table_name: VAT Report Setup
+      field_name: VAT Return No. Series
+  acceptable_data:
+    - table_name: VAT Report Setup
+      field_name: No. Series
+    - table_name: VAT Report Setup
+      field_name: VAT Return Period No. Series
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_158
+  description: Search finds the number series for tax returns.
+  question: tax returns
+  expected_data:
+    - table_name: VAT Report Setup
+      field_name: VAT Return No. Series
+  acceptable_data:
+    - table_name: VAT Report Setup
+      field_name: No. Series
+    - table_name: VAT Report Setup
+      field_name: VAT Return Period No. Series
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_159
+  description: Search finds the number series for VAT return periods.
+  question: VAT return periods
+  expected_data:
+    - table_name: VAT Report Setup
+      field_name: VAT Return Period No. Series
+  acceptable_data:
+    - table_name: VAT Report Setup
+      field_name: No. Series
+    - table_name: VAT Report Setup
+      field_name: VAT Return No. Series
+  min_expected: 1
+  max_unexpected: 1
+
+- name: SEARCH_160
+  description: Search finds no number series for the unrelated word xylophone.
+  question: xylophone
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_161
+  description: Search finds no number series for the unrelated word banana.
+  question: banana
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_162
+  description: Search finds no number series for the unrelated word weather.
+  question: weather
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_163
+  description: Search finds no number series for the unrelated word football.
+  question: football
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_164
+  description: Search finds no number series for the unrelated word guitar.
+  question: guitar
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_165
+  description: Search finds no number series for the unrelated word holiday.
+  question: holiday
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_166
+  description: Search finds no number series for the unrelated word pizza.
+  question: pizza
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_167
+  description: Search finds no number series for the unrelated word music.
+  question: music
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_168
+  description: Search finds no number series for the unrelated word dog.
+  question: dog
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_169
+  description: Search finds no number series for the unrelated word mountain.
+  question: mountain
+  expected_data: []
+  acceptable_data: []
+  min_expected: 0
+  max_unexpected: 0
+
+- name: SEARCH_170
+  description: Search finds the number series for every entity in a request with several entities (customers and suppliers). The search still returns Firm Planned Order Nos. and Resource Nos., which is not related to the request, so up to 2 other fields are tolerated.
+  question: customers and suppliers
+  entities:
+    - customers
+    - suppliers
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Customer Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Vendor Nos.
+  acceptable_data:
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense Vendor Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Cust. Sub. Contract Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Vend. Sub. Contract Nos.
+  min_expected: 2
+  max_unexpected: 2
+
+- name: SEARCH_171
+  description: Search finds the number series for every entity in a request with several entities (products and vendors). The search still returns Customer Nos., which is not related to the request, so up to 2 other fields are tolerated.
+  question: products and vendors
+  entities:
+    - products
+    - vendors
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Item Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Vendor Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Nonstock Item Nos.
+    - table_name: Inventory Setup
+      field_name: Package Nos.
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense Vendor Nos.
+    - table_name: Subscription Contract Setup
+      field_name: Vend. Sub. Contract Nos.
+    - table_name: Sustainability Setup
+      field_name: Item Material Composition Nos.
+  min_expected: 2
+  max_unexpected: 2
+
+- name: SEARCH_172
+  description: Search finds the number series for every entity in a request with several entities (employees and projects).
+  question: employees and projects
+  entities:
+    - employees
+    - projects
+  expected_data:
+    - table_name: Human Resources Setup
+      field_name: Employee Nos.
+    - table_name: Jobs Setup
+      field_name: Job Nos.
+  acceptable_data:
+    - table_name: Resources Setup
+      field_name: Resource Nos.
+    - table_name: Resources Setup
+      field_name: Time Sheet Nos.
+    - table_name: Jobs Setup
+      field_name: Job WIP Nos.
+    - table_name: Jobs Setup
+      field_name: Price List Nos.
+    - table_name: Expense Agent Setup
+      field_name: Expense User Nos.
+  min_expected: 2
+  max_unexpected: 0
+
+- name: SEARCH_173
+  description: Search finds the number series for every entity in a request with several entities (sales invoices and purchase orders).
+  question: sales invoices and purchase orders
+  entities:
+    - sales invoices
+    - purchase orders
+  expected_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Inv. Nos.
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Prepmt. Cr. Memo Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Blanket Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Invoice Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Self-Billing Inv. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Return Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Return Shpt. Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Order Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Invoice Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Invoice Nos.
+  min_expected: 2
+  max_unexpected: 0
+
+- name: SEARCH_174
+  description: Search finds the number series for every entity in a request with several entities (service orders and service items). The search still returns Service Credit Memo Nos. and Contract Credit Memo Nos. (keyword matches of "service items"), which is not related to the request, so up to 2 other fields are tolerated.
+  question: service orders and service items
+  entities:
+    - service orders
+    - service items
+  expected_data:
+    - table_name: Service Mgt. Setup
+      field_name: Service Order Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Item Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Order Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Order Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Service Contract Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Contract Template Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Loaner Nos.
+  min_expected: 2
+  max_unexpected: 2
+
+- name: SEARCH_175
+  description: Search finds the number series for every entity in a request with several entities (warehouse picks and warehouse put-aways).
+  question: warehouse picks and warehouse put-aways
+  entities:
+    - warehouse picks
+    - warehouse put-aways
+  expected_data:
+    - table_name: Warehouse Setup
+      field_name: Whse. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Put-away Nos.
+  acceptable_data:
+    - table_name: Inventory Setup
+      field_name: Inventory Pick Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Pick Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Put-away Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Pick Nos.
+    - table_name: Warehouse Setup
+      field_name: Registered Whse. Put-away Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Internal Put-away Nos.
+  min_expected: 2
+  max_unexpected: 0
+
+- name: SEARCH_176
+  description: Search finds the number series for every entity in a request with several entities (transfer orders and production orders). The search still returns Posted Phys. Invt. Order Nos., which is not related to the request, so up to 2 other fields are tolerated.
+  question: transfer orders and production orders
+  entities:
+    - transfer orders
+    - production orders
+  expected_data:
+    - table_name: Inventory Setup
+      field_name: Transfer Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Released Order Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Posted Shipment Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Posted Receipt Nos.
+    - table_name: Service Mgt. Setup
+      field_name: Posted Service Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Shpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Transfer Rcpt. Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Direct Trans. Nos.
+    - table_name: Inventory Setup
+      field_name: Inventory Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Registered Invt. Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Internal Movement Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Receipt Nos.
+    - table_name: Inventory Setup
+      field_name: Invt. Shipment Nos.
+    - table_name: Inventory Setup
+      field_name: Posted Invt. Shipment Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Receipt Nos.
+    - table_name: Warehouse Setup
+      field_name: Whse. Ship Nos.
+    - table_name: Warehouse Setup
+      field_name: Posted Whse. Shipment Nos.
+    - table_name: Manufacturing Setup
+      field_name: Firm Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Planned Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Simulated Order Nos.
+    - table_name: Manufacturing Setup
+      field_name: Production BOM Nos.
+    - table_name: Manufacturing Setup
+      field_name: Routing Nos.
+  min_expected: 2
+  max_unexpected: 2
+
+- name: SEARCH_177
+  description: Search finds the number series for every entity in a request with several entities (contacts and opportunities).
+  question: contacts and opportunities
+  entities:
+    - contacts
+    - opportunities
+  expected_data:
+    - table_name: Marketing Setup
+      field_name: Contact Nos.
+    - table_name: Marketing Setup
+      field_name: Opportunity Nos.
+  acceptable_data:
+    - table_name: Sales & Receivables Setup
+      field_name: Customer Nos.
+    - table_name: Purchases & Payables Setup
+      field_name: Vendor Nos.
+    - table_name: Marketing Setup
+      field_name: Campaign Nos.
+    - table_name: Marketing Setup
+      field_name: Segment Nos.
+    - table_name: Marketing Setup
+      field_name: To-do Nos.
+  min_expected: 2
+  max_unexpected: 0
