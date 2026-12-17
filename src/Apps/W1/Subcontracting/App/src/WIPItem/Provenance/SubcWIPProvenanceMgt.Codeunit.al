@@ -971,13 +971,15 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         if ProductionLine.IsTemporary() or not IsAssessmentComplete() then
             exit;
         Header.Get(ProductionLine.Status, ProductionLine."Prod. Order No.");
-        OtherLine.SetRange(Status, ProductionLine.Status);
-        OtherLine.SetRange("Prod. Order No.", ProductionLine."Prod. Order No.");
-        OtherLine.SetRange("Routing No.", ProductionLine."Routing No.");
-        OtherLine.SetRange("Routing Reference No.", ProductionLine."Routing Reference No.");
-        OtherLine.SetFilter("Line No.", '<>%1', ProductionLine."Line No.");
-        // DeleteRelations removes every routing number at this reference if no sibling retains the routing.
-        DeletesRoutingFamily := DeleteRelations and OtherLine.IsEmpty();
+        if DeleteRelations then begin
+            // DeleteRelations removes every routing number at this reference if no sibling retains the routing.
+            OtherLine.SetRange(Status, ProductionLine.Status);
+            OtherLine.SetRange("Prod. Order No.", ProductionLine."Prod. Order No.");
+            OtherLine.SetRange("Routing No.", ProductionLine."Routing No.");
+            OtherLine.SetRange("Routing Reference No.", ProductionLine."Routing Reference No.");
+            OtherLine.SetFilter("Line No.", '<>%1', ProductionLine."Line No.");
+            DeletesRoutingFamily := OtherLine.IsEmpty();
+        end;
         State.SetRange("Root ID", Header."Subc. WIP Provenance Root");
         if State.FindSet() then
             repeat

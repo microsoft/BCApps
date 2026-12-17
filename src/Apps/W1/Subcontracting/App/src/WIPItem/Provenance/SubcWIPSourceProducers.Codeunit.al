@@ -65,7 +65,7 @@ codeunit 20583 "Subc. WIP Source Producers"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", OnBeforePurchCopySourcePreflight, '', false, false)]
-    local procedure BeforeCopyDocument(FromDocType: Enum "Purchase Document Type From"; FromDocumentNo: Code[20]; FromDocOccurrenceNo: Integer; FromDocVersionNo: Integer; MoveNegLines: Boolean)
+    local procedure BeforeCopyDocument(FromDocumentType: Enum "Purchase Document Type From"; FromDocumentNo: Code[20]; FromDocumentOccurrenceNo: Integer; FromDocumentVersionNo: Integer; MoveNegativeLines: Boolean)
     var
         PurchaseLine: Record "Purchase Line";
         ArchiveLine: Record "Purchase Line Archive";
@@ -77,57 +77,57 @@ codeunit 20583 "Subc. WIP Source Producers"
     begin
         if not Manager.IsAssessmentComplete() then
             exit;
-        case FromDocType of
-            FromDocType::Quote, FromDocType::Order, FromDocType::Invoice, FromDocType::"Credit Memo",
-            FromDocType::"Blanket Order", FromDocType::"Return Order":
+        case FromDocumentType of
+            FromDocumentType::Quote, FromDocumentType::Order, FromDocumentType::Invoice, FromDocumentType::"Credit Memo",
+            FromDocumentType::"Blanket Order", FromDocumentType::"Return Order":
                 begin
-                    PurchaseLine.SetRange("Document Type", CopyDocumentMgt.GetPurchaseDocumentType(FromDocType));
+                    PurchaseLine.SetRange("Document Type", CopyDocumentMgt.GetPurchaseDocumentType(FromDocumentType));
                     PurchaseLine.SetRange("Document No.", FromDocumentNo);
-                    if MoveNegLines then
+                    if MoveNegativeLines then
                         PurchaseLine.SetFilter(Quantity, '<=0');
                     if PurchaseLine.FindSet() then
                         repeat
                             Manager.AssertCopySource(Database::"Purchase Line", PurchaseLine.SystemId);
                         until PurchaseLine.Next() = 0;
                 end;
-            FromDocType::"Arch. Quote", FromDocType::"Arch. Order", FromDocType::"Arch. Blanket Order", FromDocType::"Arch. Return Order":
+            FromDocumentType::"Arch. Quote", FromDocumentType::"Arch. Order", FromDocumentType::"Arch. Blanket Order", FromDocumentType::"Arch. Return Order":
                 begin
-                    ArchiveLine.SetRange("Document Type", ArchiveDocumentType(FromDocType));
+                    ArchiveLine.SetRange("Document Type", ArchiveDocumentType(FromDocumentType));
                     ArchiveLine.SetRange("Document No.", FromDocumentNo);
-                    ArchiveLine.SetRange("Doc. No. Occurrence", FromDocOccurrenceNo);
-                    ArchiveLine.SetRange("Version No.", FromDocVersionNo);
-                    if MoveNegLines then
+                    ArchiveLine.SetRange("Doc. No. Occurrence", FromDocumentOccurrenceNo);
+                    ArchiveLine.SetRange("Version No.", FromDocumentVersionNo);
+                    if MoveNegativeLines then
                         ArchiveLine.SetFilter(Quantity, '<=0');
                     if ArchiveLine.FindSet() then
                         repeat
                             Manager.AssertCopySource(Database::"Purchase Line Archive", ArchiveLine.SystemId);
                         until ArchiveLine.Next() = 0;
                 end;
-            FromDocType::"Posted Receipt":
+            FromDocumentType::"Posted Receipt":
                 begin
                     Receipt.SetRange("Document No.", FromDocumentNo);
-                    if MoveNegLines then
+                    if MoveNegativeLines then
                         Receipt.SetFilter(Quantity, '<=0');
                     AssertReceiptSelection(Receipt);
                 end;
-            FromDocType::"Posted Invoice":
+            FromDocumentType::"Posted Invoice":
                 begin
                     InvoiceLine.SetRange("Document No.", FromDocumentNo);
-                    if MoveNegLines then
+                    if MoveNegativeLines then
                         InvoiceLine.SetFilter(Quantity, '<=0');
                     AssertPostedSelection(InvoiceLine);
                 end;
-            FromDocType::"Posted Credit Memo":
+            FromDocumentType::"Posted Credit Memo":
                 begin
                     CreditLine.SetRange("Document No.", FromDocumentNo);
-                    if MoveNegLines then
+                    if MoveNegativeLines then
                         CreditLine.SetFilter(Quantity, '<=0');
                     AssertPostedSelection(CreditLine);
                 end;
-            FromDocType::"Posted Return Shipment":
+            FromDocumentType::"Posted Return Shipment":
                 begin
                     ReturnLine.SetRange("Document No.", FromDocumentNo);
-                    if MoveNegLines then
+                    if MoveNegativeLines then
                         ReturnLine.SetFilter(Quantity, '<=0');
                     AssertPostedSelection(ReturnLine);
                 end;
@@ -179,19 +179,19 @@ codeunit 20583 "Subc. WIP Source Producers"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", OnBeforePurchLineCopyWithSource, '', false, false)]
-    local procedure BeforeSourceLineCopy(FromDocType: Enum "Purchase Document Type From"; FromPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
+    local procedure BeforeSourceLineCopy(FromDocumentType: Enum "Purchase Document Type From"; FromPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
     begin
-        if IsPostedSource(FromDocType) then begin
-            AssertPostedSourceType(FromDocType, SourceTableID);
+        if IsPostedSource(FromDocumentType) then begin
+            AssertPostedSourceType(FromDocumentType, SourceTableID);
             Manager.AssertPostedCopySource(SourceTableID, SourceSystemId, FromPurchaseLine);
         end else
             Manager.AssertCopySource(Database::"Purchase Line", FromPurchaseLine.SystemId);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Copy Document Mgt.", OnAfterPurchLineCopyWithSource, '', false, false)]
-    local procedure AfterSourceLineCopy(FromDocType: Enum "Purchase Document Type From"; ToPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
+    local procedure AfterSourceLineCopy(FromDocumentType: Enum "Purchase Document Type From"; ToPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
     begin
-        if IsPostedSource(FromDocType) and (SourceTableID <> 0) then
+        if IsPostedSource(FromDocumentType) and (SourceTableID <> 0) then
             Manager.RegisterPostedDescendant(SourceTableID, SourceSystemId, Database::"Purchase Line", ToPurchaseLine.SystemId);
     end;
 

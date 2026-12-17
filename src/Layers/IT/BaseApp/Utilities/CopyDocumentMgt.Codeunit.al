@@ -10215,17 +10215,17 @@ codeunit 6620 "Copy Document Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforePurchCopySourcePreflight(FromDocType: Enum "Purchase Document Type From"; FromDocumentNo: Code[20]; FromDocOccurrenceNo: Integer; FromDocVersionNo: Integer; ToPurchaseHeader: Record "Purchase Header"; IncludeHeader: Boolean; RecalculateLines: Boolean; MoveNegLines: Boolean; CreateToHeader: Boolean)
+    local procedure OnBeforePurchCopySourcePreflight(FromDocumentType: Enum "Purchase Document Type From"; FromDocumentNo: Code[20]; FromDocumentOccurrenceNo: Integer; FromDocumentVersionNo: Integer; ToPurchaseHeader: Record "Purchase Header"; IncludeHeader: Boolean; RecalculateLines: Boolean; MoveNegativeLines: Boolean; CreateToHeader: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforePurchLineCopyWithSource(FromDocType: Enum "Purchase Document Type From"; FromPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
+    local procedure OnBeforePurchLineCopyWithSource(FromDocumentType: Enum "Purchase Document Type From"; FromPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterPurchLineCopyWithSource(FromDocType: Enum "Purchase Document Type From"; FromPurchaseLine: Record "Purchase Line"; ToPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
+    local procedure OnAfterPurchLineCopyWithSource(FromDocumentType: Enum "Purchase Document Type From"; FromPurchaseLine: Record "Purchase Line"; ToPurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceSystemId: Guid)
     begin
     end;
 

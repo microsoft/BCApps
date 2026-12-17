@@ -194,11 +194,18 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
     var
         Journal: Record "Item Journal Line";
     begin
-        if Journal.FindSet() then
-            repeat
-                if Journal."WIP Item" or (Journal."WIP Quantity" <> 0) then
-                    Error(LegacyWIPJournalErr, Journal."Journal Template Name", Journal."Journal Batch Name", Journal."Line No.");
-            until Journal.Next() = 0;
+        FilterLegacyWIPJournals(Journal);
+        if Journal.FindFirst() then
+            Error(LegacyWIPJournalErr, Journal."Journal Template Name", Journal."Journal Batch Name", Journal."Line No.");
+    end;
+
+    local procedure FilterLegacyWIPJournals(var Journal: Record "Item Journal Line")
+    begin
+        // Cross-column filters match any legacy marker, including a partial reference.
+        Journal.FilterGroup(-1);
+        Journal.SetRange("WIP Item", true);
+        Journal.SetFilter("WIP Quantity", '<>0');
+        Journal.FilterGroup(0);
     end;
 
     local procedure TransientLegacyDataExists(): Boolean
@@ -206,24 +213,23 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         Journal: Record "Item Journal Line";
         Requisition: Record "Requisition Line";
     begin
-        if Journal.FindSet() then
-            repeat
-                if Journal."WIP Item" or (Journal."WIP Quantity" <> 0) or
-                   (Journal."Subcontr. Purch. Order No." <> '') or (Journal."Subcontr. Purch. Order Line" <> 0) or
-                   (Journal."Prod. Order No." <> '') or (Journal."Prod. Order Line No." <> 0)
-                then
-                    exit(true);
-            until Journal.Next() = 0;
-        if Requisition.FindSet() then
-            repeat
-                if Requisition."WIP Item" or (Requisition."Standard Task Code" <> '') or
-                   ((Requisition."Base UM Qty/Pricelist UM Qty" <> 0) and (Requisition."Base UM Qty/Pricelist UM Qty" <> 1)) or
-                   ((Requisition."Pricelist UM Qty/Base UM Qty" <> 0) and (Requisition."Pricelist UM Qty/Base UM Qty" <> 1)) or
-                   (Requisition."UoM for Pricelist" <> '') or (Requisition."Pricelist Cost" <> 0)
-                then
-                    exit(true);
-            until Requisition.Next() = 0;
-        exit(false);
+        FilterLegacyWIPJournals(Journal);
+        Journal.FilterGroup(-1);
+        Journal.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        Journal.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        Journal.SetFilter("Prod. Order No.", '<>%1', '');
+        Journal.SetFilter("Prod. Order Line No.", '<>0');
+        if not Journal.IsEmpty() then
+            exit(true);
+
+        Requisition.FilterGroup(-1);
+        Requisition.SetRange("WIP Item", true);
+        Requisition.SetFilter("Standard Task Code", '<>%1', '');
+        Requisition.SetFilter("Base UM Qty/Pricelist UM Qty", '<>0&<>1');
+        Requisition.SetFilter("Pricelist UM Qty/Base UM Qty", '<>0&<>1');
+        Requisition.SetFilter("UoM for Pricelist", '<>%1', '');
+        Requisition.SetFilter("Pricelist Cost", '<>0');
+        exit(not Requisition.IsEmpty());
     end;
 
     internal procedure ReceiptAssessmentCandidatesExist(): Boolean
@@ -231,15 +237,14 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         Receipt: Record "Purch. Rcpt. Line";
     begin
         Receipt.SetRange(Type, Receipt.Type::Item);
-        if Receipt.FindSet() then
-            repeat
-                if (Receipt."Prod. Order No." <> '') or (Receipt."Prod. Order Line No." <> 0) or
-                   (Receipt."Routing Reference No." <> 0) or (Receipt."Routing No." <> '') or
-                   (Receipt."Operation No." <> '') or (Receipt."Work Center No." <> '')
-                then
-                    exit(true);
-            until Receipt.Next() = 0;
-        exit(false);
+        Receipt.FilterGroup(-1);
+        Receipt.SetFilter("Prod. Order No.", '<>%1', '');
+        Receipt.SetFilter("Prod. Order Line No.", '<>0');
+        Receipt.SetFilter("Routing Reference No.", '<>0');
+        Receipt.SetFilter("Routing No.", '<>%1', '');
+        Receipt.SetFilter("Operation No.", '<>%1', '');
+        Receipt.SetFilter("Work Center No.", '<>%1', '');
+        exit(not Receipt.IsEmpty());
     end;
 
     internal procedure MigrateData()
@@ -327,34 +332,33 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Order);
         PurchaseLine.SetFilter("Prod. Order No.", '<>%1', '');
         PurchaseLine.SetFilter("Operation No.", '<>%1', '');
-        if PurchaseLine.FindSet() then
-            repeat
-                if PurchaseLine."WIP Item" or (PurchaseLine."Pricelist Cost" <> 0) or
-                   (PurchaseLine."UoM for Pricelist" <> '') or
-                   ((PurchaseLine."Base UM Qty/Pricelist UM Qty" <> 0) and (PurchaseLine."Base UM Qty/Pricelist UM Qty" <> 1)) or
-                   ((PurchaseLine."Pricelist UM Qty/Base UM Qty" <> 0) and (PurchaseLine."Pricelist UM Qty/Base UM Qty" <> 1))
-                then
-                    exit(true);
-            until PurchaseLine.Next() = 0;
         // Witness-owned purchases are already covered by the original ledger/transfer predicates.
-        exit(false);
+        PurchaseLine.FilterGroup(-1);
+        PurchaseLine.SetRange("WIP Item", true);
+        PurchaseLine.SetFilter("Pricelist Cost", '<>0');
+        PurchaseLine.SetFilter("UoM for Pricelist", '<>%1', '');
+        PurchaseLine.SetFilter("Base UM Qty/Pricelist UM Qty", '<>0&<>1');
+        PurchaseLine.SetFilter("Pricelist UM Qty/Base UM Qty", '<>0&<>1');
+        exit(not PurchaseLine.IsEmpty());
     end;
 
     local procedure SubcontractingTransferOrdersExist(): Boolean
     var
         TransferLine: Record "Transfer Line";
     begin
-        if TransferLine.FindSet() then
-            repeat
-                if (TransferLine."Subcontr. Purch. Order No." <> '') or (TransferLine."Subcontr. Purch. Order Line" <> 0) or
-                   (TransferLine."Prod. Order No." <> '') or (TransferLine."Prod. Order Line No." <> 0) or
-                   (TransferLine."Prod. Order Comp. Line No." <> 0) or (TransferLine."Routing No." <> '') or
-                   (TransferLine."Routing Reference No." <> 0) or (TransferLine."Work Center No." <> '') or
-                   (TransferLine."Operation No." <> '') or TransferLine."Return Order" or TransferLine."WIP Item"
-                then
-                    exit(true);
-            until TransferLine.Next() = 0;
-        exit(false);
+        TransferLine.FilterGroup(-1);
+        TransferLine.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        TransferLine.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        TransferLine.SetFilter("Prod. Order No.", '<>%1', '');
+        TransferLine.SetFilter("Prod. Order Line No.", '<>0');
+        TransferLine.SetFilter("Prod. Order Comp. Line No.", '<>0');
+        TransferLine.SetFilter("Routing No.", '<>%1', '');
+        TransferLine.SetFilter("Routing Reference No.", '<>0');
+        TransferLine.SetFilter("Work Center No.", '<>%1', '');
+        TransferLine.SetFilter("Operation No.", '<>%1', '');
+        TransferLine.SetRange("Return Order", true);
+        TransferLine.SetRange("WIP Item", true);
+        exit(not TransferLine.IsEmpty());
     end;
 
     local procedure Task2HistoryExists(): Boolean
@@ -364,36 +368,42 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
         Archive: Record "Purchase Line Archive";
         ArchiveHeader: Record "Purchase Header Archive";
     begin
-        if Shipment.FindSet() then
-            repeat
-                if (Shipment."Subcontr. Purch. Order No." <> '') or (Shipment."Subcontr. Purch. Order Line" <> 0) or
-                   (Shipment."Prod. Order No." <> '') or (Shipment."Prod. Order Line No." <> 0) or
-                   (Shipment."Prod. Order Comp. Line No." <> 0) or (Shipment."Routing No." <> '') or
-                   (Shipment."Routing Reference No." <> 0) or (Shipment."Work Center No." <> '') or
-                   (Shipment."Operation No." <> '') or Shipment."Return Order" or Shipment."WIP Item"
-                then
-                    exit(true);
-            until Shipment.Next() = 0;
-        if Receipt.FindSet() then
-            repeat
-                if (Receipt."Subcontr. Purch. Order No." <> '') or (Receipt."Subcontr. Purch. Order Line" <> 0) or
-                   (Receipt."Prod. Order No." <> '') or (Receipt."Prod. Order Line No." <> 0) or
-                   (Receipt."Prod. Order Comp. Line No." <> 0) or Receipt."Return Order"
-                then
-                    exit(true);
-            until Receipt.Next() = 0;
+        Shipment.FilterGroup(-1);
+        Shipment.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        Shipment.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        Shipment.SetFilter("Prod. Order No.", '<>%1', '');
+        Shipment.SetFilter("Prod. Order Line No.", '<>0');
+        Shipment.SetFilter("Prod. Order Comp. Line No.", '<>0');
+        Shipment.SetFilter("Routing No.", '<>%1', '');
+        Shipment.SetFilter("Routing Reference No.", '<>0');
+        Shipment.SetFilter("Work Center No.", '<>%1', '');
+        Shipment.SetFilter("Operation No.", '<>%1', '');
+        Shipment.SetRange("Return Order", true);
+        Shipment.SetRange("WIP Item", true);
+        if not Shipment.IsEmpty() then
+            exit(true);
+
+        Receipt.FilterGroup(-1);
+        Receipt.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        Receipt.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        Receipt.SetFilter("Prod. Order No.", '<>%1', '');
+        Receipt.SetFilter("Prod. Order Line No.", '<>0');
+        Receipt.SetFilter("Prod. Order Comp. Line No.", '<>0');
+        Receipt.SetRange("Return Order", true);
+        if not Receipt.IsEmpty() then
+            exit(true);
+
         Archive.SetRange("Document Type", Archive."Document Type"::Order);
         Archive.SetFilter("Prod. Order No.", '<>%1', '');
         Archive.SetFilter("Operation No.", '<>%1', '');
-        if Archive.FindSet() then
-            repeat
-                if Archive."WIP Item" or (Archive."Pricelist Cost" <> 0) or
-                   (Archive."UoM for Pricelist" <> '') or
-                   ((Archive."Base UM Qty/Pricelist UM Qty" <> 0) and (Archive."Base UM Qty/Pricelist UM Qty" <> 1)) or
-                   ((Archive."Pricelist UM Qty/Base UM Qty" <> 0) and (Archive."Pricelist UM Qty/Base UM Qty" <> 1))
-                then
-                    exit(true);
-            until Archive.Next() = 0;
+        Archive.FilterGroup(-1);
+        Archive.SetRange("WIP Item", true);
+        Archive.SetFilter("Pricelist Cost", '<>0');
+        Archive.SetFilter("UoM for Pricelist", '<>%1', '');
+        Archive.SetFilter("Base UM Qty/Pricelist UM Qty", '<>0&<>1');
+        Archive.SetFilter("Pricelist UM Qty/Base UM Qty", '<>0&<>1');
+        if not Archive.IsEmpty() then
+            exit(true);
         ArchiveHeader.SetFilter("Subcontracting Location Code", '<>%1', '');
         exit(not ArchiveHeader.IsEmpty());
     end;
@@ -413,32 +423,24 @@ codeunit 99008501 "Legacy Subc. Feature Handler"
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
-        if ItemLedgerEntry.FindSet() then
-            repeat
-                if (ItemLedgerEntry."Subcontr. Purch. Order No." <> '') or
-                   (ItemLedgerEntry."Subcontr. Purch. Order Line" <> 0) or
-                   (ItemLedgerEntry."Prod. Order No." <> '') or
-                   (ItemLedgerEntry."Prod. Order Line No." <> 0)
-                then
-                    exit(true);
-            until ItemLedgerEntry.Next() = 0;
-        exit(false);
+        ItemLedgerEntry.FilterGroup(-1);
+        ItemLedgerEntry.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        ItemLedgerEntry.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        ItemLedgerEntry.SetFilter("Prod. Order No.", '<>%1', '');
+        ItemLedgerEntry.SetFilter("Prod. Order Line No.", '<>0');
+        exit(not ItemLedgerEntry.IsEmpty());
     end;
 
     local procedure LegacyCapacityHistoryExists(): Boolean
     var
         CapacityLedgerEntry: Record "Capacity Ledger Entry";
     begin
-        if CapacityLedgerEntry.FindSet() then
-            repeat
-                if (CapacityLedgerEntry."Subcontractor No." <> '') or
-                   (CapacityLedgerEntry."Subcontr. Purch. Order No." <> '') or
-                   (CapacityLedgerEntry."Subcontr. Purch. Order Line" <> 0) or
-                   (CapacityLedgerEntry."WIP Item Qty." <> 0)
-                then
-                    exit(true);
-            until CapacityLedgerEntry.Next() = 0;
-        exit(false);
+        CapacityLedgerEntry.FilterGroup(-1);
+        CapacityLedgerEntry.SetFilter("Subcontractor No.", '<>%1', '');
+        CapacityLedgerEntry.SetFilter("Subcontr. Purch. Order No.", '<>%1', '');
+        CapacityLedgerEntry.SetFilter("Subcontr. Purch. Order Line", '<>0');
+        CapacityLedgerEntry.SetFilter("WIP Item Qty.", '<>0');
+        exit(not CapacityLedgerEntry.IsEmpty());
     end;
 
     local procedure SubcontractingPricesExist(): Boolean
