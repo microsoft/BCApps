@@ -2489,7 +2489,7 @@ codeunit 137080 "SCM Planning And Manufacturing"
             StockkeepingUnit.Modify(true);
         end;
 
-        // [GIVEN] Create a Demand Forecast.        
+        // [GIVEN] Create a Demand Forecast.
         LibraryManufacturing.CreateProductionForecastName(ProductionForecastName);
 
         // [GIVEN] Create a Forecast Entry.
@@ -4556,7 +4556,7 @@ codeunit 137080 "SCM Planning And Manufacturing"
             CheckProdOrderStatus.No().Invoke();
     end;
 
-    [ModalPageHandler]
+    [PageHandler]
     [Scope('OnPrem')]
     procedure SalesOrderPlanningPageHandler(var SalesOrderPlanning: TestPage "Sales Order Planning")
     begin

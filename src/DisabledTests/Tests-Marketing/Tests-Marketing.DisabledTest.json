@@ -2,771 +2,925 @@
   {
     "codeunitId": 134626,
     "codeunitName": "Person and Company Contacts",
-    "method": "UpdateQuotesOnlyUpdatesForCorrectContact"
+    "method": "UpdateQuotesOnlyUpdatesForCorrectContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134640,
     "codeunitName": "Sales E2E",
-    "method": "SalesFromContactToPayment"
+    "method": "SalesFromContactToPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134640,
     "codeunitName": "Sales E2E",
-    "method": "TestCustomerLastStatementNo"
+    "method": "TestCustomerLastStatementNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134837,
     "codeunitName": "Test Contact Lookup",
-    "method": "BillToContactLookupOnSalesDocTest"
+    "method": "BillToContactLookupOnSalesDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134837,
     "codeunitName": "Test Contact Lookup",
-    "method": "CheckBillToContactWhenUpdateBillToContactToAnotherContact"
+    "method": "CheckBillToContactWhenUpdateBillToContactToAnotherContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134837,
     "codeunitName": "Test Contact Lookup",
-    "method": "CheckBillToContactWhenUpdateBillToContactToCompanyContact"
+    "method": "CheckBillToContactWhenUpdateBillToContactToCompanyContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134837,
     "codeunitName": "Test Contact Lookup",
-    "method": "CheckSelllToContactWhenUpdateSellToContactToAnotherContact"
+    "method": "CheckSelllToContactWhenUpdateSellToContactToAnotherContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134837,
     "codeunitName": "Test Contact Lookup",
-    "method": "CheckSelllToContactWhenUpdateSellToContactToCompanyContact"
+    "method": "CheckSelllToContactWhenUpdateSellToContactToCompanyContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134837,
     "codeunitName": "Test Contact Lookup",
-    "method": "SellToContactLookupOnSalesDocTest"
+    "method": "SellToContactLookupOnSalesDocTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134837,
     "codeunitName": "Test Contact Lookup",
-    "method": "ShipToAddressWhenSetBlankSellToContactOnSalesDocument"
+    "method": "ShipToAddressWhenSetBlankSellToContactOnSalesDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 134837,
     "codeunitName": "Test Contact Lookup",
-    "method": "ShipToAddressWhenSetNonBlankSellToContactOnSalesDocument"
+    "method": "ShipToAddressWhenSetNonBlankSellToContactOnSalesDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136200,
     "codeunitName": "Marketing Campaign Segments",
-    "method": "CampaignEntryCreatedWhenPostSalesOrderWithActivatedCampaign"
+    "method": "CampaignEntryCreatedWhenPostSalesOrderWithActivatedCampaign",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136200,
     "codeunitName": "Marketing Campaign Segments",
-    "method": "CampaignEntryNotCreatedWhenPostSalesOrderWithActivatedCampaignOutsidePostingDate"
+    "method": "CampaignEntryNotCreatedWhenPostSalesOrderWithActivatedCampaignOutsidePostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136200,
     "codeunitName": "Marketing Campaign Segments",
-    "method": "CampaignEntryNotCreatedWhenPostSalesOrderWithDeactivatedCampaign"
+    "method": "CampaignEntryNotCreatedWhenPostSalesOrderWithDeactivatedCampaign",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136200,
     "codeunitName": "Marketing Campaign Segments",
-    "method": "CampaignSalesPriceActivation"
+    "method": "CampaignSalesPriceActivation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136200,
     "codeunitName": "Marketing Campaign Segments",
-    "method": "CampaignSalesPriceDeactivation"
+    "method": "CampaignSalesPriceDeactivation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136200,
     "codeunitName": "Marketing Campaign Segments",
-    "method": "CreateCampaignFromCardDetails"
+    "method": "CreateCampaignFromCardDetails",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136200,
     "codeunitName": "Marketing Campaign Segments",
-    "method": "InteractionTemplateVerificationWhenPostSalesOrderWithActivatedCampaign"
+    "method": "InteractionTemplateVerificationWhenPostSalesOrderWithActivatedCampaign",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136200,
     "codeunitName": "Marketing Campaign Segments",
-    "method": "UT_CampaignEntryNotCreatedIfInteractionLogEntryAlreadyExist"
+    "method": "UT_CampaignEntryNotCreatedIfInteractionLogEntryAlreadyExist",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136201,
     "codeunitName": "Marketing Contacts",
-    "method": "CreateDuplicateContactFromBankAcc"
+    "method": "CreateDuplicateContactFromBankAcc",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136201,
     "codeunitName": "Marketing Contacts",
-    "method": "CreateDuplicateContactFromCustomer"
+    "method": "CreateDuplicateContactFromCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136201,
     "codeunitName": "Marketing Contacts",
-    "method": "CreateDuplicateContactFromVendor"
+    "method": "CreateDuplicateContactFromVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136201,
     "codeunitName": "Marketing Contacts",
-    "method": "DrillDownOnToDosContactName"
+    "method": "DrillDownOnToDosContactName",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136201,
     "codeunitName": "Marketing Contacts",
-    "method": "TaskListPageHasFixedSystemTaskTypeFilterAsOrganiserOrContactAttendee"
+    "method": "TaskListPageHasFixedSystemTaskTypeFilterAsOrganiserOrContactAttendee",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136201,
     "codeunitName": "Marketing Contacts",
-    "method": "VerifyOneRecordIsCreatedForNonMeetingTaskCreatedFromTaskListForContact"
+    "method": "VerifyOneRecordIsCreatedForNonMeetingTaskCreatedFromTaskListForContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchiveDocumentOnMakeOrder"
+    "method": "ArchiveDocumentOnMakeOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchiveDocumentOnShipOrder"
+    "method": "ArchiveDocumentOnShipOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchivedSalesOrderReport"
+    "method": "ArchivedSalesOrderReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchivedSalesQuoteReport"
+    "method": "ArchivedSalesQuoteReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchivedSalesQuoteReportWithVAT"
+    "method": "ArchivedSalesQuoteReportWithVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchivedSalesReturnOrderReport"
+    "method": "ArchivedSalesReturnOrderReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchivedSalesReturnOrderReportWithVAT"
+    "method": "ArchivedSalesReturnOrderReportWithVAT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchiveOrder"
+    "method": "ArchiveOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchiveOrderTwice"
+    "method": "ArchiveOrderTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchiveQuote"
+    "method": "ArchiveQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchiveQuoteOnMakeInvoice"
+    "method": "ArchiveQuoteOnMakeInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchiveQuoteTwice"
+    "method": "ArchiveQuoteTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchiveReturnOrder"
+    "method": "ArchiveReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "ArchiveReturnOrderTwice"
+    "method": "ArchiveReturnOrderTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "CheckCommentsOrder"
+    "method": "CheckCommentsOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "CheckCommentsQuote"
+    "method": "CheckCommentsQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "CheckCommentsReturnOrder"
+    "method": "CheckCommentsReturnOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "InteractionLogEntryQuote"
+    "method": "InteractionLogEntryQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "NoArchiveDocumentOnMakeOrder"
+    "method": "NoArchiveDocumentOnMakeOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "NoArchiveDocumentOnShipOrder"
+    "method": "NoArchiveDocumentOnShipOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "PostedSalesInvoicePrintReportWithInteractionLogEntryAccRecPerm"
+    "method": "PostedSalesInvoicePrintReportWithInteractionLogEntryAccRecPerm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "PostedSalesInvoicePrintReportWithInteractionLogEntrySalesDocPostPerm"
+    "method": "PostedSalesInvoicePrintReportWithInteractionLogEntrySalesDocPostPerm",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "RestoreOrderFromOrder"
+    "method": "RestoreOrderFromOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "RestoreQuoteFromQuote"
+    "method": "RestoreQuoteFromQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "RestoreReturnOrderFromOrder"
+    "method": "RestoreReturnOrderFromOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "RestoreSalesOrderWithDifferentLocation"
+    "method": "RestoreSalesOrderWithDifferentLocation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136202,
     "codeunitName": "Marketing Document Logging",
-    "method": "VerifyArchivedSalesOrderReportExecutedWithDifferentDocNoOccurence"
+    "method": "VerifyArchivedSalesOrderReportExecutedWithDifferentDocNoOccurence",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "AssignActivityOnContact"
+    "method": "AssignActivityOnContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "CanceledRecurringTask"
+    "method": "CanceledRecurringTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "CanceledTaskRecurringFalse"
+    "method": "CanceledTaskRecurringFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "ClosedRecurringTask"
+    "method": "ClosedRecurringTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "ClosedTaskRecurringFalse"
+    "method": "ClosedTaskRecurringFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "DeleteTaskTeamTypeBlank"
+    "method": "DeleteTaskTeamTypeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "NonRecurringTaskTypeBlank"
+    "method": "NonRecurringTaskTypeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "NonRecurringTaskTypeMeeting"
+    "method": "NonRecurringTaskTypeMeeting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "NonRecurringTaskTypePhoneCall"
+    "method": "NonRecurringTaskTypePhoneCall",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "PageMakePhoneCallCanChangeDateTimeOfInteraction"
+    "method": "PageMakePhoneCallCanChangeDateTimeOfInteraction",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "ReassignTaskTypeBlank"
+    "method": "ReassignTaskTypeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "ReassignTaskTypeMeeting"
+    "method": "ReassignTaskTypeMeeting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "ReassignTaskTypePhoneCall"
+    "method": "ReassignTaskTypePhoneCall",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "ReassignTeamTaskTypeBlank"
+    "method": "ReassignTeamTaskTypeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "ReassignTeamTaskTypeMeeting"
+    "method": "ReassignTeamTaskTypeMeeting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "ReassignTeamTaskTypePhoneCall"
+    "method": "ReassignTeamTaskTypePhoneCall",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "RecurringTaskTypeBlank"
+    "method": "RecurringTaskTypeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "RecurringTaskTypeMeeting"
+    "method": "RecurringTaskTypeMeeting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "RecurringTaskTypePhoneCall"
+    "method": "RecurringTaskTypePhoneCall",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "TaskSegmentTypeBlank"
+    "method": "TaskSegmentTypeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "TaskSegmentTypePhoneCall"
+    "method": "TaskSegmentTypePhoneCall",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "TaskTeamTypeBlank"
+    "method": "TaskTeamTypeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "TaskWithoutEMailTeam"
+    "method": "TaskWithoutEMailTeam",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "TeamTaskSegmentTypeBlank"
+    "method": "TeamTaskSegmentTypeBlank",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "TeamTaskSegmentTypeMeeting"
+    "method": "TeamTaskSegmentTypeMeeting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136203,
     "codeunitName": "Marketing Task Management",
-    "method": "TeamTaskSegmentTypePhoneCall"
+    "method": "TeamTaskSegmentTypePhoneCall",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136204,
     "codeunitName": "Marketing Quotations Contacts",
-    "method": "CreatingSalesQuoteOpportunityForPersonAndNoCustomer"
+    "method": "CreatingSalesQuoteOpportunityForPersonAndNoCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136206,
     "codeunitName": "Marketing Profiling",
-    "method": "QuestionnairesClassificationMethodPercentageOfValue"
+    "method": "QuestionnairesClassificationMethodPercentageOfValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136206,
     "codeunitName": "Marketing Profiling",
-    "method": "QuestionnairesVendorPurchaseLCY"
+    "method": "QuestionnairesVendorPurchaseLCY",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136207,
     "codeunitName": "Marketing Batch Jobs",
-    "method": "CanceledTeamTask"
+    "method": "CanceledTeamTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136207,
     "codeunitName": "Marketing Batch Jobs",
-    "method": "DeleteTask"
+    "method": "DeleteTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136207,
     "codeunitName": "Marketing Batch Jobs",
-    "method": "GenerateDuplicateConactSearchString"
+    "method": "GenerateDuplicateConactSearchString",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "CommentsForMakePhoneCallPage"
+    "method": "CommentsForMakePhoneCallPage",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "ContactInteractionSubformShowDocument"
+    "method": "ContactInteractionSubformShowDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "ContactInteractionSubformShowDocumentFromTitle"
+    "method": "ContactInteractionSubformShowDocumentFromTitle",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "CreateInteractionFromInteractionLogEntriesPageWithComments"
+    "method": "CreateInteractionFromInteractionLogEntriesPageWithComments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "CreateInteractionLogWithCommentsForOpportunity"
+    "method": "CreateInteractionLogWithCommentsForOpportunity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "CreateInteractionLogWithCommentsForTask"
+    "method": "CreateInteractionLogWithCommentsForTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "EmailDraftInteractionLogEntryFromPurchOrder"
+    "method": "EmailDraftInteractionLogEntryFromPurchOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "EmailDraftInteractionLogEntryFromSalesOrder"
+    "method": "EmailDraftInteractionLogEntryFromSalesOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "LogDocumentNoEmail"
+    "method": "LogDocumentNoEmail",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "SalesOrderShowInteractionLogEntriesBasicAppArea"
+    "method": "SalesOrderShowInteractionLogEntriesBasicAppArea",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "SalesOrderShowInteractionLogEntriesSuiteAppArea"
+    "method": "SalesOrderShowInteractionLogEntriesSuiteAppArea",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "SalesQuoteShowInteractionLogEntriesBasicAppArea"
+    "method": "SalesQuoteShowInteractionLogEntriesBasicAppArea",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136208,
     "codeunitName": "Marketing Interaction",
-    "method": "SalesQuoteShowInteractionLogEntriesSuiteAppArea"
+    "method": "SalesQuoteShowInteractionLogEntriesSuiteAppArea",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "AssignSalesQuoteToOpportunity"
+    "method": "AssignSalesQuoteToOpportunity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "CloseOpportunityOnSalesQuoteToOrder"
+    "method": "CloseOpportunityOnSalesQuoteToOrder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "CloseOpportunityWithWon"
+    "method": "CloseOpportunityWithWon",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "CreateOpportunityTask"
+    "method": "CreateOpportunityTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "DeleteCloseOpportunity"
+    "method": "DeleteCloseOpportunity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "DeleteOpenOpportunity"
+    "method": "DeleteOpenOpportunity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "DeleteOpportunityTask"
+    "method": "DeleteOpportunityTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "FirstStageActivationOfOpportunityCreatedFromSegmentCountTasks"
+    "method": "FirstStageActivationOfOpportunityCreatedFromSegmentCountTasks",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "MakeOrderFromQuote"
+    "method": "MakeOrderFromQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "ModifyOpportunityTask"
+    "method": "ModifyOpportunityTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "OpportunityAssignSalesQuoteEnabledDisabled"
+    "method": "OpportunityAssignSalesQuoteEnabledDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "OpportunityAssignSalesQuoteWithCustTemplateWithNewCustomer"
+    "method": "OpportunityAssignSalesQuoteWithCustTemplateWithNewCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "OpportunityAssignSalesQuoteWithCustTemplateWithNoNewCustomer"
+    "method": "OpportunityAssignSalesQuoteWithCustTemplateWithNoNewCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "OpportunityAssignSalesQuoteWithCustTemplateWithNoNewCustomerWhenTemplateSelectionCancel"
+    "method": "OpportunityAssignSalesQuoteWithCustTemplateWithNoNewCustomerWhenTemplateSelectionCancel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "OpportunityAssignSalesQuoteWithNoCustTemplateWithNoNewCustomer"
+    "method": "OpportunityAssignSalesQuoteWithNoCustTemplateWithNoNewCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "OpportunityStatisticsFactBox"
+    "method": "OpportunityStatisticsFactBox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "OpportunityWOSalesQuote"
+    "method": "OpportunityWOSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "SalesCycleProbabilityAdd"
+    "method": "SalesCycleProbabilityAdd",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "SalesCycleProbabilityChances"
+    "method": "SalesCycleProbabilityChances",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "SalesCycleProbabilityCompleted"
+    "method": "SalesCycleProbabilityCompleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "SalesCycleStageWithOnlyOneActivityStepOfTypePhoneCallCreatesOnlyOneTask"
+    "method": "SalesCycleStageWithOnlyOneActivityStepOfTypePhoneCallCreatesOnlyOneTask",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "SalesCycleStatisticsFactBox"
+    "method": "SalesCycleStatisticsFactBox",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "SalesQuoteToCloseOpportunity"
+    "method": "SalesQuoteToCloseOpportunity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "SameOpportunityAssignToNewSalesQuote"
+    "method": "SameOpportunityAssignToNewSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "StatisticsCloseOpportunity"
+    "method": "StatisticsCloseOpportunity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "StatisticsOpenOpportunity"
+    "method": "StatisticsOpenOpportunity",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "UpdateOpportunitySalesCycle"
+    "method": "UpdateOpportunitySalesCycle",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "UpdateOpportunityTwice"
+    "method": "UpdateOpportunityTwice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "UpdateOpportunityWOSalesQuote"
+    "method": "UpdateOpportunityWOSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "UpdateOppotunityPageFieldSalesCycleDescription"
+    "method": "UpdateOppotunityPageFieldSalesCycleDescription",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136209,
     "codeunitName": "Marketing Opportunity Mgmt",
-    "method": "VerifySalesCycleStageDescOnOppEntry"
+    "method": "VerifySalesCycleStageDescOnOppEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136210,
     "codeunitName": "Contact Employee",
-    "method": "LinkContactFromBusinessRelationInSalesDocument"
+    "method": "LinkContactFromBusinessRelationInSalesDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "CheckContactNumberOnTaskMatrix"
+    "method": "CheckContactNumberOnTaskMatrix",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "TaskWithCampaign"
+    "method": "TaskWithCampaign",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "TaskWithIncludeClosedTrue"
+    "method": "TaskWithIncludeClosedTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "TaskWithSalesperson"
+    "method": "TaskWithSalesperson",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "TaskWithStatusCompleted"
+    "method": "TaskWithStatusCompleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "TaskWithStatusInProgress"
+    "method": "TaskWithStatusInProgress",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "TaskWithStatusNotStarted"
+    "method": "TaskWithStatusNotStarted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "TaskWithStatusPostponed"
+    "method": "TaskWithStatusPostponed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "TaskWithStatusWaiting"
+    "method": "TaskWithStatusWaiting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136211,
     "codeunitName": "Marketing Matrix Management",
-    "method": "TaskWithTeam"
+    "method": "TaskWithTeam",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136212,
     "codeunitName": "Marketing Contacts Search II",
-    "method": "CompanyContactDuplicatesFalse"
+    "method": "CompanyContactDuplicatesFalse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136212,
     "codeunitName": "Marketing Contacts Search II",
-    "method": "CompanyContactDuplicatesTrue"
+    "method": "CompanyContactDuplicatesTrue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136214,
     "codeunitName": "Marketing Campaign Pricing",
-    "method": "CampaignSalesLineDiscountDateChangeError"
+    "method": "CampaignSalesLineDiscountDateChangeError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136214,
     "codeunitName": "Marketing Campaign Pricing",
-    "method": "CampaignSalesPriceDateChangeError"
+    "method": "CampaignSalesPriceDateChangeError",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136214,
     "codeunitName": "Marketing Campaign Pricing",
-    "method": "ChangeDateOnSalesPriceAndLineDiscount"
+    "method": "ChangeDateOnSalesPriceAndLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136214,
     "codeunitName": "Marketing Campaign Pricing",
-    "method": "ChangeDateOnSalesPricesAndLineDiscount"
+    "method": "ChangeDateOnSalesPricesAndLineDiscount",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136214,
     "codeunitName": "Marketing Campaign Pricing",
-    "method": "SalesPricesItemNoCanBeValidatedInCaseOfBlankedItemFilter"
+    "method": "SalesPricesItemNoCanBeValidatedInCaseOfBlankedItemFilter",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136216,
     "codeunitName": "Marketing Cues",
-    "method": "ContactsDuplicate"
+    "method": "ContactsDuplicate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136901,
     "codeunitName": "Marketing Reports",
-    "method": "ContactListReport"
+    "method": "ContactListReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136901,
     "codeunitName": "Marketing Reports",
-    "method": "ContactPersonSummary"
+    "method": "ContactPersonSummary",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136901,
     "codeunitName": "Marketing Reports",
-    "method": "OpportunityListReport"
+    "method": "OpportunityListReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136901,
     "codeunitName": "Marketing Reports",
-    "method": "SalesCycleAnalysisReport"
+    "method": "SalesCycleAnalysisReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136901,
     "codeunitName": "Marketing Reports",
-    "method": "SalespersonOpportunitiesReport"
+    "method": "SalespersonOpportunitiesReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136901,
     "codeunitName": "Marketing Reports",
-    "method": "SalespersonTasksReport"
+    "method": "SalespersonTasksReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 136901,
     "codeunitName": "Marketing Reports",
-    "method": "TeamTasksReport"
+    "method": "TeamTasksReport",
+    "scope": "BCApps"
   }
 ]

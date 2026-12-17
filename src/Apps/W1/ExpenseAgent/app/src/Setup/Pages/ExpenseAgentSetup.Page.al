@@ -68,12 +68,14 @@ page 6996 "Expense Agent Setup"
                 }
                 field("Allow Prepayment-Cash Advance"; Rec."Allow Prepayment-Cash Advance")
                 {
+                    Visible = false;
                 }
                 field("Allow Grp. of Trans. in Report"; Rec."Allow Grp. of Trans. in Report")
                 {
                 }
                 field("Allow VAT Reclaim"; Rec."Allow VAT Reclaim")
                 {
+                    ApplicationArea = VAT;
                 }
                 field("Expense Report Grouping"; Rec."Expense Report Grouping")
                 {
@@ -98,6 +100,7 @@ page 6996 "Expense Agent Setup"
                 }
                 field("Default VAT Bus. Posting Group"; Rec."Default VAT Bus. Posting Group")
                 {
+                    ApplicationArea = VAT;
                 }
                 field("Payment Methods Applied"; Rec."Payment Methods Applied")
                 {
@@ -226,6 +229,29 @@ page 6996 "Expense Agent Setup"
                 }
             }
 #endif
+            group("Corporate Card")
+            {
+                Caption = 'Corporate Card';
+
+                field("Require Corporate Card"; Rec."Require Corporate Card")
+                {
+                }
+                field("Corp Card Default Provider"; Rec."Corp Card Default Provider")
+                {
+                }
+                field("Corp Card Create Mode"; Rec."Corp Card Create Mode")
+                {
+                }
+                field("Corp Card Auto Create Draft"; Rec."Corp Card Auto Create Draft")
+                {
+                }
+                field("Corp Card Date Match Window"; Rec."Corp Card Date Match Window")
+                {
+                }
+                field("Corp Card Amount Tolerance"; Rec."Corp Card Amount Tolerance")
+                {
+                }
+            }
             group("Rule & Controls")
             {
                 field("Receipt No. Mandatory"; Rec."Receipt No. Mandatory")
@@ -277,6 +303,9 @@ page 6996 "Expense Agent Setup"
                 {
                 }
                 field("Display Anti-Corruption attestation"; Rec."Enable Anti-Corp. Statement")
+                {
+                }
+                field("Allow No Receipt"; Rec."Allow No Receipt")
                 {
                 }
                 field("Management Rules Applied"; Rec."Management Rules Applied")
@@ -403,6 +432,9 @@ page 6996 "Expense Agent Setup"
                 field("Percentage For Partial Day"; Rec."Percentage For Partial Day")
                 {
                 }
+                field("Partial Day Rounding Precision"; Rec."Partial Day Rounding Precision")
+                {
+                }
                 field("Reduction for Breakfast %"; Rec."Reduction for Breakfast %")
                 {
                 }
@@ -498,7 +530,7 @@ page 6996 "Expense Agent Setup"
                 }
                 action("Expense VAT Posting Setup")
                 {
-                    ApplicationArea = Basic, Suite;
+                    ApplicationArea = VAT;
                     Caption = 'Expense VAT Posting Setup';
                     Image = VATPostingSetup;
                     RunObject = Page "VAT Posting Setup";
@@ -523,6 +555,35 @@ page 6996 "Expense Agent Setup"
                     trigger OnAction()
                     begin
                         Rec.CreateDefaultSettings();
+                    end;
+                }
+                action("Apply Corp Card Default Settings")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Apply corp card default settings';
+                    Image = SetupPayment;
+                    ToolTip = 'Applies corporate card defaults, including provider setup, data exchange mapping, user card links, the corporate card settlement bank account, and corporate card setup values.';
+
+                    trigger OnAction()
+                    var
+                        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
+                    begin
+                        CreateCorpCardSetup.CreateDefaults();
+                    end;
+                }
+                action("Create Corp Card CSV Sample Scenario")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Create corp card samples';
+                    Image = Import;
+                    Visible = SampleCreationVisible;
+                    ToolTip = 'Open corporate card providers to create and post a CSV or XML sample scenario for one provider at a time.';
+
+                    trigger OnAction()
+                    begin
+                        Page.RunModal(Page::"EA Corp Card Providers");
+                        Rec.Get();
+                        CurrPage.Update(false);
                     end;
                 }
             }
@@ -570,11 +631,13 @@ page 6996 "Expense Agent Setup"
     trigger OnOpenPage()
     var
         AgentSystemPermissions: Codeunit "Agent System Permissions";
+        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
         FeatureTelemetry: Codeunit "Feature Telemetry";
     begin
         if not AgentSystemPermissions.CurrentUserHasCanManageAllAgentsPermission() then
             Error(NotAuthorizedToViewSetupErr);
 
+        SampleCreationVisible := CreateCorpCardSetup.IsSampleCreationAllowed();
         FeatureTelemetry.LogUptake('0000UBT', Rec.GetFeatureName(), Enum::"Feature Uptake Status"::Discovered);
 
         if not Rec.Get() then begin
@@ -584,6 +647,7 @@ page 6996 "Expense Agent Setup"
     end;
 
     var
+        SampleCreationVisible: Boolean;
         NotAuthorizedToViewSetupErr: Label 'You do not have permission to view the Expense Agent setup. Contact your administrator to be granted agent management rights.';
 #if not CLEAN29
         ActivatePolicyEvalQst: Label 'You are about to activate automated policy evaluation. By doing this, you acknowledge that this feature will consume additional AI credits. Continue?';

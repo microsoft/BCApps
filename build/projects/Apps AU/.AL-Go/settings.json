@@ -1,5 +1,5 @@
 {
-    "$schema":  "https://raw.githubusercontent.com/microsoft/AL-Go/a946346885b3c762fcbadb265823e70150c3e2f1/Actions/.Modules/settings.schema.json",
+    "$schema":  "https://raw.githubusercontent.com/microsoft/AL-Go/da51dc4cc0dfc1b0eea35ab154cfb29196022220/Actions/.Modules/settings.schema.json",
     "projectName":  "Apps AU",
     "country":  "AU",
     "appFolders":  [
