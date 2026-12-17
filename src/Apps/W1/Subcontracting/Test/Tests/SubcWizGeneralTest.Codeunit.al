@@ -259,6 +259,7 @@ codeunit 140003 "Subc. Wiz. General Test"
     [HandlerFunctions('HandleProductionDefinitionWizard')]
     procedure TestCreateProdOrderWizardRoutingPresentBOMFromSetupScenario()
     var
+        ProdOrderComponent: Record "Prod. Order Component";
         TempProdOrderComponent: Record "Prod. Order Component" temporary;
         TempProdOrderRoutingLine: Record "Prod. Order Routing Line" temporary;
         ProdOrder: Record "Production Order";
@@ -295,6 +296,16 @@ codeunit 140003 "Subc. Wiz. General Test"
         ProdOrderCheckLib.VerifyProdOrder(PurchLine, ProdOrder);
         ProdOrderCheckLib.VerifyProdOrderComponentsMatchTempRecords(ProdOrder, TempProdOrderComponent);
         ProdOrderCheckLib.VerifyProdOrderRoutingLinesMatchTempRecords(ProdOrder, TempProdOrderRoutingLine);
+
+        // [WHEN] Consignment is removed after the wizard closes, despite the missing routing link.
+        PurchLine.Get(PurchLine.RecordId());
+        TempProdOrderComponent.FindFirst();
+        FindReleasedComponent(ProdOrderComponent, PurchLine, TempProdOrderComponent."Item No.");
+        ProdOrderComponent.Validate("Component Supply Method", "Component Supply Method"::Empty);
+        ProdOrderComponent.Modify(true);
+
+        // [THEN] The component returns to the purchase location.
+        VerifyComponentLocation(PurchLine, TempProdOrderComponent."Item No.", PurchLine."Location Code");
     end;
 
     [Test]
@@ -654,6 +665,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         SetRoutingWorkCenterVendor(RoutingLine[2], WorkCenterVendor."No.");
         Commit();
         PurchaseLine.CreateSubcontractingProductionOrder();
+        PurchaseLine.Get(PurchaseLine.RecordId());
         VerifyComponentLocation(PurchaseLine, ComponentItemNo[1], PurchaseLine."Location Code");
 
         // [WHEN] C1 changes from Empty to Consignment after the wizard subscriber has been unbound.
@@ -699,12 +711,67 @@ codeunit 140003 "Subc. Wiz. General Test"
         PurchaseLine.CreateSubcontractingProductionOrder();
 
         // [WHEN] Both components change from Empty to Consignment after the wizard closes.
+        PurchaseLine.Get(PurchaseLine.RecordId());
         SetComponentSupplyMethod(PurchaseLine, ComponentItemNo[1], "Component Supply Method"::"Consignment at Vendor");
         SetComponentSupplyMethod(PurchaseLine, ComponentItemNo[2], "Component Supply Method"::"Consignment at Vendor");
 
         // [THEN] C1 uses B, while C2 still uses W's vendor A despite sharing W.
         VerifyComponentLocation(PurchaseLine, ComponentItemNo[1], PurchaseVendor."Subc. Location Code");
         VerifyComponentLocation(PurchaseLine, ComponentItemNo[2], WorkCenterVendor."Subc. Location Code");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
+    procedure InvoicedOperationKeepsPurchaseVendorForConsignment()
+    var
+        Location: Record Location;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseVendor: Record Vendor;
+        RoutingLine: array[2] of Record "Routing Line";
+        WorkCenterVendor: Record Vendor;
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The selected operation retains its purchase vendor after full invoicing deletes the order.
+        Initialize();
+
+        // [GIVEN] P buys intermediate operation O1 from B; both work centers use A.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::Empty);
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        PurchaseVendor.Get(PurchaseLine."Buy-from Vendor No.");
+        SubcontractingMgmtLibrary.CreateSubcontractor(WorkCenterVendor);
+        SetRoutingWorkCenterVendor(RoutingLine[1], WorkCenterVendor."No.");
+        SetRoutingWorkCenterVendor(RoutingLine[2], WorkCenterVendor."No.");
+        Location.Get(PurchaseLine."Location Code");
+        LibraryInventory.UpdateInventoryPostingSetup(Location);
+        Location.Get(PurchaseVendor."Subc. Location Code");
+        LibraryInventory.UpdateInventoryPostingSetup(Location);
+        Commit();
+        PurchaseLine.CreateSubcontractingProductionOrder();
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        Assert.AreEqual(RoutingLine[1]."Operation No.", PurchaseLine."Operation No.", 'The purchase must be for the intermediate operation.');
+        SetManualComponentFlushing(PurchaseLine, ComponentItemNo[1]);
+        SetManualComponentFlushing(PurchaseLine, ComponentItemNo[2]);
+
+        // [GIVEN] P has been received and fully invoiced, leaving the production order released.
+        SubSetupLibrary.EnsureGeneralPostingSetupIsValid(PurchaseLine."Gen. Bus. Posting Group", PurchaseLine."Gen. Prod. Posting Group");
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+        PurchaseHeader.Validate("Vendor Invoice No.", PurchaseHeader."No.");
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VerifyPurchaseOrderDeleted(PurchaseLine);
+
+        // [WHEN] Both unconsumed components change to consignment without a live purchase line.
+        SetComponentSupplyMethod(PurchaseLine, ComponentItemNo[1], "Component Supply Method"::"Consignment at Vendor");
+        SetComponentSupplyMethod(PurchaseLine, ComponentItemNo[2], "Component Supply Method"::"Consignment at Vendor");
+
+        // [THEN] Only O1 uses B's location. O2 still uses A's location.
+        VerifyReleasedComponentLocation(PurchaseLine."Prod. Order No.", ComponentItemNo[1], PurchaseVendor."Subc. Location Code");
+        VerifyReleasedComponentLocation(PurchaseLine."Prod. Order No.", ComponentItemNo[2], WorkCenterVendor."Subc. Location Code");
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -961,19 +1028,32 @@ codeunit 140003 "Subc. Wiz. General Test"
         PurchaseLine.Get(PurchaseLine.RecordId());
     end;
 
-    local procedure SetComponentSupplyMethod(PurchaseLine: Record "Purchase Line"; ComponentItemNo: Code[20]; SupplyMethod: Enum "Component Supply Method")
-    var
-        ProdOrderComponent: Record "Prod. Order Component";
+    local procedure FindReleasedComponent(var ProdOrderComponent: Record "Prod. Order Component"; PurchaseLine: Record "Purchase Line"; ComponentItemNo: Code[20])
     begin
-        PurchaseLine.Get(PurchaseLine.RecordId());
         ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
         ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
         ProdOrderComponent.SetRange("Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
         ProdOrderComponent.SetRange("Item No.", ComponentItemNo);
         Assert.RecordCount(ProdOrderComponent, 1);
         ProdOrderComponent.FindFirst();
+    end;
+
+    local procedure SetComponentSupplyMethod(PurchaseLine: Record "Purchase Line"; ComponentItemNo: Code[20]; SupplyMethod: Enum "Component Supply Method")
+    var
+        ProdOrderComponent: Record "Prod. Order Component";
+    begin
+        FindReleasedComponent(ProdOrderComponent, PurchaseLine, ComponentItemNo);
         Assert.AreEqual("Component Supply Method"::Empty, ProdOrderComponent."Component Supply Method", 'The regression must start from Empty.');
         ProdOrderComponent.Validate("Component Supply Method", SupplyMethod);
+        ProdOrderComponent.Modify(true);
+    end;
+
+    local procedure SetManualComponentFlushing(PurchaseLine: Record "Purchase Line"; ComponentItemNo: Code[20])
+    var
+        ProdOrderComponent: Record "Prod. Order Component";
+    begin
+        FindReleasedComponent(ProdOrderComponent, PurchaseLine, ComponentItemNo);
+        ProdOrderComponent.Validate("Flushing Method", "Flushing Method"::Manual);
         ProdOrderComponent.Modify(true);
     end;
 
@@ -1007,12 +1087,26 @@ codeunit 140003 "Subc. Wiz. General Test"
     end;
 
     local procedure VerifyComponentLocation(PurchaseLine: Record "Purchase Line"; ComponentItemNo: Code[20]; LocationCode: Code[10])
+    begin
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        VerifyReleasedComponentLocation(PurchaseLine."Prod. Order No.", ComponentItemNo, LocationCode);
+    end;
+
+    local procedure VerifyPurchaseOrderDeleted(PurchaseLine: Record "Purchase Line")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PostedOrderLine: Record "Purchase Line";
+    begin
+        Assert.IsFalse(PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No."), 'The invoiced purchase order must be deleted.');
+        Assert.IsFalse(PostedOrderLine.Get(PurchaseLine.RecordId()), 'The linked purchase line must no longer exist.');
+    end;
+
+    local procedure VerifyReleasedComponentLocation(ProdOrderNo: Code[20]; ComponentItemNo: Code[20]; LocationCode: Code[10])
     var
         ProdOrderComponent: Record "Prod. Order Component";
     begin
-        PurchaseLine.Get(PurchaseLine.RecordId());
         ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
-        ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        ProdOrderComponent.SetRange("Prod. Order No.", ProdOrderNo);
         ProdOrderComponent.SetRange("Item No.", ComponentItemNo);
         Assert.RecordCount(ProdOrderComponent, 1);
         ProdOrderComponent.FindFirst();

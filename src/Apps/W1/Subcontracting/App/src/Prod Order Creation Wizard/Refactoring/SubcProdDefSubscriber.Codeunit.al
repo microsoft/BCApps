@@ -200,11 +200,12 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     begin
         GetManufacturingSetup();
         Vendor.SetLoadFields("Subc. Work Center No.");
-        if Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No.") and (Vendor."Subc. Work Center No." <> '') then begin
-            TempRoutingLine."No." := Vendor."Subc. Work Center No.";
-            TempRoutingLine.Validate("No.");
-            TempRoutingLine.Validate("Work Center No.", Vendor."Subc. Work Center No.");
-        end;
+        if Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No.") then
+            if Vendor."Subc. Work Center No." <> '' then begin
+                TempRoutingLine."No." := Vendor."Subc. Work Center No.";
+                TempRoutingLine.Validate("No.");
+                TempRoutingLine.Validate("Work Center No.", Vendor."Subc. Work Center No.");
+            end;
         TempRoutingLine."Routing Link Code" := ManufacturingSetup."Subc. Rtng. Link Purch Prov";
     end;
 
@@ -292,9 +293,15 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         if ProdOrderComponent."Routing Link Code" = '' then
             exit(false);
         TempRoutingLine.Copy(TempWizardRoutingLine, true);
-        TempRoutingLine.SetRange(Type, "Capacity Type Routing"::"Work Center");
         TempRoutingLine.SetRange("Routing Link Code", ProdOrderComponent."Routing Link Code");
-        if not TempRoutingLine.FindFirst() then
+        if not TempRoutingLine.FindFirst() then begin
+            // A setup-generated BOM can use the purchase link even when the item's routing has no such operation.
+            GetManufacturingSetup();
+            if ProdOrderComponent."Routing Link Code" = ManufacturingSetup."Subc. Rtng. Link Purch Prov" then
+                exit(Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No."));
+            exit(false);
+        end;
+        if TempRoutingLine.Type <> "Capacity Type Routing"::"Work Center" then
             exit(false);
         if TempRoutingLine."Vendor No. Subc. Price" <> '' then
             exit(Vendor.Get(TempRoutingLine."Vendor No. Subc. Price"));

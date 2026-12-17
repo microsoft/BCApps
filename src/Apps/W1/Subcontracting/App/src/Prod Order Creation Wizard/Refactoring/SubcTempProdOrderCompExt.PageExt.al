@@ -32,9 +32,11 @@ pageextension 20564 SubcTempProdOrderCompExt extends "Temp Prod. Order Comp. Lis
                         Rec."Routing Link Code" := ManufacturingSetup."Subc. Rtng. Link Purch Prov";
                     end;
 
-                    if Rec."Component Supply Method" in [Rec."Component Supply Method"::"Transfer to Vendor", Rec."Component Supply Method"::Empty] then
-                        SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(Rec, Rec."Subc. Original Location Code")
-                    else
+                    if Rec."Component Supply Method" in [Rec."Component Supply Method"::"Transfer to Vendor", Rec."Component Supply Method"::Empty] then begin
+                        SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(Rec, Rec."Subc. Original Location Code");
+                        // Routing refresh restores the saved bin, which may predate a change to the flushing method.
+                        Rec."Subc. Orig. Bin Code" := Rec."Bin Code";
+                    end else
                         OnValidateOnAfterSubcontractingTypeChangedToNonTransfer(Rec);
                 end;
             }

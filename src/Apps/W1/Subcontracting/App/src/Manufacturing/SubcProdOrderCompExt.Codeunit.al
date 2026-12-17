@@ -435,7 +435,7 @@ codeunit 20524 "Subc. Prod. Order Comp. Ext."
             ProdOrderRoutingLine.SetRange("Routing No.", ProdOrderLine."Routing No.");
             ProdOrderRoutingLine.SetRange("Routing Reference No.", ProdOrderLine."Routing Reference No.");
             ProdOrderRoutingLine.SetRange("Routing Link Code", ProdOrderComponent."Routing Link Code");
-            ProdOrderRoutingLine.SetLoadFields("Starting Date", "Starting Time", Type, "No.");
+            ProdOrderRoutingLine.SetLoadFields("Starting Date", "Starting Time", Type, "No.", "Vendor No. Subc. Price");
             if ProdOrderRoutingLine.FindFirst() then begin
                 ProdOrderComponent."Due Date" := ProdOrderRoutingLine."Starting Date";
                 ProdOrderComponent."Due Time" := ProdOrderRoutingLine."Starting Time";
