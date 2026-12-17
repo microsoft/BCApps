@@ -107,6 +107,11 @@ Cancellation also requires an Open, unreported expense. It removes only the
 generated declaration, clears its metadata, and recomputes the automatic
 exemption. Both actions use the existing updated-entity action result.
 
+An expense that is **Receipt not needed** can still be declared lost. The
+declaration switches it to **Lost Receipt** and is kept while it stays current,
+also when the expense is added to a report. Cancelling it restores
+**Receipt not needed**.
+
 Changing category, currency, date, amount, description, or reason makes a
 declaration stale. If proof is still required, the **Lost Receipt** type and
 old PDF remain until the user regenerates with fresh confirmation or cancels.
