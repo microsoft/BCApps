@@ -780,7 +780,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardNumberAllowsOnlyProviderConfiguredDigits()
+    procedure IdentificationCardDigitsAllowOnlyProviderConfiguredDigits()
     begin
         // [SCENARIO] Card identification requires exactly the provider's configured four, five, or six digits.
         Initialize();
@@ -788,13 +788,13 @@ codeunit 148364 EACorpCardSelectionTests
         // [GIVEN] The provider is configured with each supported identification length.
         // [WHEN] Identification values at, below, and above each limit are validated.
         // [THEN] Only values with exactly the configured number of digits are accepted.
-        CheckMaskedCardDigitCount(Enum::"EA Corp Card ID Length"::"4", 4, '0001');
-        CheckMaskedCardDigitCount(Enum::"EA Corp Card ID Length"::"5", 5, '00001');
-        CheckMaskedCardDigitCount(Enum::"EA Corp Card ID Length"::"6", 6, '000001');
+        CheckIdentificationCardDigitsCount(Enum::"EA Corp Card ID Length"::"4", 4, '0001');
+        CheckIdentificationCardDigitsCount(Enum::"EA Corp Card ID Length"::"5", 5, '00001');
+        CheckIdentificationCardDigitsCount(Enum::"EA Corp Card ID Length"::"6", 6, '000001');
     end;
 
     [Test]
-    procedure MaskedCardNumberRejectsSymbolsAndSpaces()
+    procedure IdentificationCardDigitsRejectSymbolsAndSpaces()
     var
         CorpCard: Record "EA Corp Card";
         InvalidValues: List of [Text];
@@ -820,7 +820,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardNumberRejectsFullNumberWithoutDisclosure()
+    procedure IdentificationCardDigitsRejectFullNumberWithoutDisclosure()
     var
         CorpCard: Record "EA Corp Card";
     begin
@@ -839,7 +839,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardNumberCannotBeCleared()
+    procedure IdentificationCardDigitsCannotBeCleared()
     var
         CorpCard: Record "EA Corp Card";
     begin
@@ -857,7 +857,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardNumberIsRequiredOnRecordWrites()
+    procedure IdentificationCardDigitsAreRequiredOnRecordWrites()
     var
         CorpCard: Record "EA Corp Card";
     begin
@@ -973,7 +973,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardDigitCountAppliesOnModify()
+    procedure IdentificationCardDigitsCountAppliesOnModify()
     var
         CorpCard: Record "EA Corp Card";
         InvalidValues: List of [Text];
@@ -994,7 +994,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardDigitCountAppliesOnInsert()
+    procedure IdentificationCardDigitsCountAppliesOnInsert()
     var
         CorpCard: Record "EA Corp Card";
         InvalidValues: List of [Text];
@@ -1017,7 +1017,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure ChangingCardProviderChecksMaskedCardDigits()
+    procedure ChangingCardProviderChecksIdentificationCardDigits()
     var
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
@@ -1109,19 +1109,19 @@ codeunit 148364 EACorpCardSelectionTests
         Assert.ExpectedError('CORPCARDCSV');
     end;
 
-    local procedure CheckMaskedCardDigitCount(IdentificationLength: Enum "EA Corp Card ID Length"; RequiredDigits: Integer; CardSuffix: Text[6])
+    local procedure CheckIdentificationCardDigitsCount(IdentificationLength: Enum "EA Corp Card ID Length"; RequiredDigits: Integer; CardSuffix: Text[6])
     begin
-        ValidateMaskedCardDigitCount(IdentificationLength, CardSuffix);
+        ValidateIdentificationCardDigitsCount(IdentificationLength, CardSuffix);
 
         // Configure the provider inside each expected-error call because the error rolls its changes back.
-        asserterror ValidateMaskedCardDigitCount(IdentificationLength, CopyStr(CardSuffix, 1, StrLen(CardSuffix) - 1));
+        asserterror ValidateIdentificationCardDigitsCount(IdentificationLength, CopyStr(CardSuffix, 1, StrLen(CardSuffix) - 1));
         Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
 
-        asserterror ValidateMaskedCardDigitCount(IdentificationLength, '0' + CardSuffix);
+        asserterror ValidateIdentificationCardDigitsCount(IdentificationLength, '0' + CardSuffix);
         Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
     end;
 
-    local procedure ValidateMaskedCardDigitCount(IdentificationLength: Enum "EA Corp Card ID Length"; CardSuffix: Text[30])
+    local procedure ValidateIdentificationCardDigitsCount(IdentificationLength: Enum "EA Corp Card ID Length"; CardSuffix: Text)
     var
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
