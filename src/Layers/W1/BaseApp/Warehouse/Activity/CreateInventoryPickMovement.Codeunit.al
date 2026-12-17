@@ -1222,7 +1222,7 @@ codeunit 7322 "Create Inventory Pick/Movement"
         Item: Record Item;
         WarehouseActivityLine: Record "Warehouse Activity Line";
         TempReservationEntryBuffer: Record "Reservation Entry Buffer" temporary;
-        ItemTrackingSetup: Record "Item Tracking Setup";
+        TempItemTrackingSetup: Record "Item Tracking Setup";
         WarehouseAvailabilityMgt: Codeunit "Warehouse Availability Mgt.";
         AvailableQtyBase: Decimal;
         ReservedQtyBase: Decimal;
@@ -1231,14 +1231,14 @@ codeunit 7322 "Create Inventory Pick/Movement"
         Item.Get(NewWarehouseActivityLine."Item No.");
         Item.SetRange("Location Filter", NewWarehouseActivityLine."Location Code");
         Item.SetRange("Variant Filter", NewWarehouseActivityLine."Variant Code");
-        ItemTrackingSetup.CopyTrackingFromWhseActivityLine(NewWarehouseActivityLine);
-        ItemTrackingSetup.SetTrackingFilterForItem(Item);
+        TempItemTrackingSetup.CopyTrackingFromWhseActivityLine(NewWarehouseActivityLine);
+        TempItemTrackingSetup.SetTrackingFilterForItem(Item);
         Item.CalcFields(Inventory, "Reserved Qty. on Inventory");
         AvailableQtyBase :=
             Item.Inventory - Abs(Item."Reserved Qty. on Inventory") -
             WarehouseAvailabilityMgt.CalcQtyOnBlockedItemTracking(
                 NewWarehouseActivityLine."Location Code", NewWarehouseActivityLine."Item No.",
-                NewWarehouseActivityLine."Variant Code", ItemTrackingSetup);
+                NewWarehouseActivityLine."Variant Code", TempItemTrackingSetup);
 
         WarehouseActivityLine.SetCurrentKey(
             "Item No.", "Location Code", "Activity Type", "Bin Type Code",
@@ -1276,7 +1276,7 @@ codeunit 7322 "Create Inventory Pick/Movement"
         if TempReservationEntryBuffer.FindSet() then
             repeat
                 ReservedQtyBase :=
-                    CalcReservedTrackingQtyOnShelf(NewWarehouseActivityLine, TempReservationEntryBuffer, ItemTrackingSetup);
+                    CalcReservedTrackingQtyOnShelf(NewWarehouseActivityLine, TempReservationEntryBuffer, TempItemTrackingSetup);
                 AvailableQtyBase -=
                     TempReservationEntryBuffer."Quantity (Base)" - Minimum(TempReservationEntryBuffer."Quantity (Base)", ReservedQtyBase);
             until TempReservationEntryBuffer.Next() = 0;
@@ -1292,7 +1292,7 @@ codeunit 7322 "Create Inventory Pick/Movement"
         if TempReservationEntryBuffer.Find() then
             QtyOnPickBase := TempReservationEntryBuffer."Quantity (Base)";
         ReservedQtyBase :=
-            CalcReservedTrackingQtyOnShelf(NewWarehouseActivityLine, TempReservationEntryBuffer, ItemTrackingSetup);
+            CalcReservedTrackingQtyOnShelf(NewWarehouseActivityLine, TempReservationEntryBuffer, TempItemTrackingSetup);
         exit(AvailableQtyBase + ReservedQtyBase - Minimum(ReservedQtyBase, QtyOnPickBase));
     end;
 
