@@ -24,19 +24,25 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
                   tabledata "Subc. WIP Provenance Setup" = RIM,
                   tabledata "Production Order" = RM;
 
+    internal procedure AuthorizeLegacyCapture(GenerationID: Guid)
+    begin
+        AuthorizedGenerationID := GenerationID;
+        AuthorizedCompany := CompanyName();
+    end;
+
     [CommitBehavior(CommitBehavior::Error)]
     internal procedure BeginMigration(GenerationID: Guid)
     var
         Setup: Record "Subc. WIP Provenance Setup";
-        LegacyCaptureAuthorized: Boolean;
+        Authorized: Boolean;
     begin
-        // The owner freezes all original buffers before this first persistence step.
+        // Consume the country migrator's approval on this instance before any persistence.
+        Authorized := (AuthorizedGenerationID = GenerationID) and (AuthorizedCompany = CompanyName());
+        Clear(AuthorizedGenerationID);
+        Clear(AuthorizedCompany);
         if IsNullGuid(GenerationID) then
             Error(GenerationErr);
-        // The optional country migrator must assert its locked legacy-enabled orchestration.
-        // No subscriber means refusal, not authorization inferred from missing country fields.
-        OnBeginMigrationOnBeforeCheckLegacyCaptureAuthorization(GenerationID, LegacyCaptureAuthorized);
-        if not LegacyCaptureAuthorized then
+        if not Authorized then
             Error(AuthorizationErr);
         Setup.LockTable();
         if Setup.Get('') then begin
@@ -1972,7 +1978,9 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
 
     local procedure GetProductionOrder(Expected: Record "Production Order"; var Actual: Record "Production Order")
     begin
-        if IsNullGuid(Expected.SystemId) or not Actual.GetBySystemId(Expected.SystemId) then
+        if IsNullGuid(Expected.SystemId) then
+            Error(IdentityErr, Database::"Production Order", Expected.SystemId);
+        if not Actual.GetBySystemId(Expected.SystemId) then
             Error(IdentityErr, Database::"Production Order", Expected.SystemId);
         if (Expected.Status <> Actual.Status) or (Expected."No." <> Actual."No.") then
             Error(IdentityErr, Database::"Production Order", Expected.SystemId);
@@ -2076,7 +2084,9 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         CurrentLine: Record "Prod. Order Line";
         CurrentRouting: Record "Prod. Order Routing Line";
     begin
-        if not CurrentLine.GetBySystemId(ProdOrderLine.SystemId) or not CurrentRouting.GetBySystemId(RoutingLine.SystemId) then
+        if not CurrentLine.GetBySystemId(ProdOrderLine.SystemId) then
+            Error(IdentityErr, Candidate."Table ID", Candidate."Record SystemId");
+        if not CurrentRouting.GetBySystemId(RoutingLine.SystemId) then
             Error(IdentityErr, Candidate."Table ID", Candidate."Record SystemId");
         AssertEqual(ProdOrderLine, CurrentLine);
         AssertEqual(RoutingLine, CurrentRouting);
@@ -2448,12 +2458,9 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
             InitializeRoot(Rec);
     end;
 
-    [IntegrationEvent(false, false)]
-    local procedure OnBeginMigrationOnBeforeCheckLegacyCaptureAuthorization(RequestedGenerationID: Guid; var LegacyCaptureAuthorized: Boolean)
-    begin
-    end;
-
     var
+        AuthorizedGenerationID: Guid;
+        AuthorizedCompany: Text;
         CaptureGenerationID: Guid;
         CaptureCompany: Text;
         TransferSourceErr: Label 'The selected transfer source operation %3 does not match the routing context for record %1/%2.', Comment = '%1 = Table ID, %2 = Record SystemId, %3 = Source Operation No.';

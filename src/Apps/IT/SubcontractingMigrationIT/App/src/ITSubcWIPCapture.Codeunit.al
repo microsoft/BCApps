@@ -19,7 +19,6 @@ using Microsoft.Purchases.History;
 codeunit 149952 "IT Subc. WIP Capture"
 {
     Access = Internal;
-    EventSubscriberInstance = Manual;
     Permissions = tabledata "Purch. Rcpt. Line" = r,
                   tabledata "Purchase Header" = r,
                   tabledata "Purchase Line" = r,
@@ -168,7 +167,7 @@ codeunit 149952 "IT Subc. WIP Capture"
                 TempOriginalOperations := Operations;
                 TempOriginalOperations.Insert(false, true);
                 if (Operations."Generation ID" <> GenerationID) or (Operations."Policy Version" <> 1) then
-                    Error(CoverageErr);
+                    RaiseVerificationError(CoverageErr);
                 TempExpectedOperations := Operations;
                 TempExpectedOperations.Insert(false, true);
             until Operations.Next() = 0;
@@ -182,7 +181,7 @@ codeunit 149952 "IT Subc. WIP Capture"
             repeat
                 if not TempExpectedRecords.Get(TempOriginalCertificates."Table ID", TempOriginalCertificates."Record SystemId") then begin
                     if (TempOriginalCertificates."Generation ID" <> GenerationID) or (TempOriginalCertificates."Policy Version" <> 1) then
-                        Error(CoverageErr);
+                        RaiseVerificationError(CoverageErr);
                     TempExpectedRecords := TempOriginalCertificates;
                     TempExpectedRecords.Insert(false, true);
                 end;
@@ -283,6 +282,8 @@ codeunit 149952 "IT Subc. WIP Capture"
 
     [CommitBehavior(CommitBehavior::Error)]
     internal procedure BeginPersistence()
+    var
+        Setup: Record "Manufacturing Setup";
     begin
         RequireFrozen();
         if Started then
@@ -291,9 +292,11 @@ codeunit 149952 "IT Subc. WIP Capture"
             // An unchanged retry verifies the same closed generation; it cannot start or extend capture.
             Manager.VerifyMigration(GenerationID, TempExpectedRecords, TempExpectedOperations, TempExpectedRoots, TempExpectedTombstones)
         else begin
-            Authorizing := true;
+            Setup.LockTable();
+            Setup.Get();
+            if Setup."Legacy Subcontracting" then
+                Manager.AuthorizeLegacyCapture(GenerationID);
             Manager.BeginMigration(GenerationID);
-            Authorizing := false;
         end;
         Started := true;
     end;
@@ -466,7 +469,7 @@ codeunit 149952 "IT Subc. WIP Capture"
             repeat
                 if IsReceiptCandidate(Receipts) then
                     if not TempExpectedRecords.Get(Database::"Purch. Rcpt. Line", Receipts.SystemId) then
-                        Error(CoverageErr);
+                        RaiseVerificationError(CoverageErr);
             until Receipts.Next() = 0;
         VerifyUnchanged(TempOriginalReceipts);
         if Task2Planned then begin
@@ -1340,7 +1343,7 @@ codeunit 149952 "IT Subc. WIP Capture"
         TempRetained.Copy(TempOriginalCertificates, true);
         if TempRetained.Get(TempCertificate."Table ID", TempCertificate."Record SystemId") then begin
             if (TempRetained."Policy Version" <> 1) or (TempRetained."Generation ID" <> GenerationID) then
-                Error(CoverageErr);
+                RaiseVerificationError(CoverageErr);
             if SameIdentity(TempRetained, TempCertificate) and not RetainedReceiptContradicts(TempRetained) and
                (TempCertificate."Evidence State" = TempRetained."Evidence State")
             then
@@ -1507,7 +1510,7 @@ codeunit 149952 "IT Subc. WIP Capture"
                 then
                     exit(PlanRoot(TempHeader));
         until TempHeader.Next() = 0;
-        Error(CoverageErr);
+        RaiseVerificationError(CoverageErr);
     end;
 
     local procedure MatchesOriginalProductionItem(Certificate: Record "Subc. WIP Record Provenance"; ProductionLine: Record "Prod. Order Line"; CreatedAt: DateTime): Boolean
@@ -2113,37 +2116,41 @@ codeunit 149952 "IT Subc. WIP Capture"
         Actual: RecordRef;
         ExpectedField: FieldRef;
         ActualField: FieldRef;
-        VerificationError: ErrorInfo;
         FieldIndex: Integer;
     begin
         Expected.GetTable(Original);
         Expected.Reset();
         Actual.Open(Expected.Number);
         if Actual.Count() <> Expected.Count() then
-            Error(CoverageErr);
+            RaiseVerificationError(CoverageErr);
         if Expected.FindSet() then
             repeat
                 if not Actual.Get(Expected.RecordId) then
-                    Error(CoverageErr);
+                    RaiseVerificationError(CoverageErr);
                 if Format(Actual.Field(Actual.SystemIdNo).Value, 0, 9) <>
                    Format(Expected.Field(Expected.SystemIdNo).Value, 0, 9)
                 then
-                    Error(CoverageErr);
+                    RaiseVerificationError(CoverageErr);
                 for FieldIndex := 1 to Expected.FieldCount do begin
                     ExpectedField := Expected.FieldIndex(FieldIndex);
                     if (ExpectedField.Class = FieldClass::Normal) and (ExpectedField.Number < 2000000000) then begin
                         ActualField := Actual.Field(ExpectedField.Number);
-                        if Format(ExpectedField.Value, 0, 9) <> Format(ActualField.Value, 0, 9) then begin
-                            VerificationError := ErrorInfo.Create(
-                                StrSubstNo(OriginalChangedErr, Expected.RecordId, ExpectedField.Name), false);
-                            VerificationError.ErrorType := ErrorType::Internal;
-                            VerificationError.DataClassification := DataClassification::CustomerContent;
-                            Error(VerificationError);
-                        end;
+                        if Format(ExpectedField.Value, 0, 9) <> Format(ActualField.Value, 0, 9) then
+                            RaiseVerificationError(StrSubstNo(OriginalChangedErr, Expected.RecordId, ExpectedField.Name));
                     end;
                 end;
             until Expected.Next() = 0;
         Actual.Close();
+    end;
+
+    local procedure RaiseVerificationError(Diagnostic: Text)
+    var
+        VerificationError: ErrorInfo;
+    begin
+        VerificationError := ErrorInfo.Create(Diagnostic, false);
+        VerificationError.ErrorType := ErrorType::Internal;
+        VerificationError.DataClassification := DataClassification::CustomerContent;
+        Error(VerificationError);
     end;
 
     local procedure RequireFrozen()
@@ -2157,18 +2164,6 @@ codeunit 149952 "IT Subc. WIP Capture"
         RequireFrozen();
         if not Started then
             Error(LifecycleErr);
-    end;
-
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subc. WIP Provenance Mgt.", OnBeginMigrationOnBeforeCheckLegacyCaptureAuthorization, '', false, false)]
-    local procedure AuthorizeCapture(RequestedGenerationID: Guid; var LegacyCaptureAuthorized: Boolean)
-    var
-        Setup: Record "Manufacturing Setup";
-    begin
-        RequireFrozen();
-        Setup.LockTable();
-        Setup.Get();
-        if Authorizing and not Started and (RequestedGenerationID = GenerationID) and Setup."Legacy Subcontracting" then
-            LegacyCaptureAuthorized := true;
     end;
 
     var
@@ -2211,7 +2206,6 @@ codeunit 149952 "IT Subc. WIP Capture"
         CaptureCompany: Text;
         Frozen: Boolean;
         Started: Boolean;
-        Authorizing: Boolean;
         AlreadyComplete: Boolean;
         RoutingActivity: Dictionary of [Guid, Boolean];
         LifecycleErr: Label 'Original WIP capture requires a fresh locked legacy-enabled migration attempt.';

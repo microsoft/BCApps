@@ -70,7 +70,6 @@ codeunit 149951 "IT Subc. Migration"
         WIPCapture.PlanTransientMappings();
         if UIAllowed then
             UpdateProgressPhase();
-        BindSubscription(WIPCapture);
         WIPCapture.BeginPersistence();
         MigrateVendors();
         MigrateSubcontractorPrices();
@@ -105,7 +104,6 @@ codeunit 149951 "IT Subc. Migration"
         VerifyCapturedExpectations();
         VerifyMigration();
         WIPCapture.Complete();
-        UnbindSubscription(WIPCapture);
         if UIAllowed then begin
             UpdateProgressPhase();
             StartProgressPhase(FinalizingPhaseLbl, FinalizingProgressEntityLbl, 1);
@@ -3060,18 +3058,23 @@ codeunit 149951 "IT Subc. Migration"
                 TempOriginalArchiveHeader.Insert(false, true);
                 TempExpectedArchiveHeader := Header;
                 RegisterPreservedFields(Header);
-                TempChild.Reset();
-                TempChild.SetRange("Document Type", Header."Document Type");
-                TempChild.SetRange("Document No.", Header."No.");
-                TempChild.SetRange("Doc. No. Occurrence", Header."Doc. No. Occurrence");
-                TempChild.SetRange("Version No.", Header."Version No.");
-                TempChild.SetFilter("Prod. Order No.", '<>%1', '');
-                TempChild.SetFilter("Operation No.", '<>%1', '');
                 LegacyHeader := Header."Subcontracting Location Code" <> '';
-                if (Header."Document Type" = Header."Document Type"::Order) and TempChild.FindSet() then
-                    repeat
-                        LegacyHeader := LegacyHeader or HasLegacyPurchaseEvidence(TempChild);
-                    until TempChild.Next() = 0;
+                if not LegacyHeader and (Header."Document Type" = Header."Document Type"::Order) then begin
+                    TempChild.Reset();
+                    TempChild.SetRange("Document Type", Header."Document Type");
+                    TempChild.SetRange("Document No.", Header."No.");
+                    TempChild.SetRange("Doc. No. Occurrence", Header."Doc. No. Occurrence");
+                    TempChild.SetRange("Version No.", Header."Version No.");
+                    TempChild.SetFilter("Prod. Order No.", '<>%1', '');
+                    TempChild.SetFilter("Operation No.", '<>%1', '');
+                    if TempChild.FindSet() then
+                        repeat
+                            if HasLegacyPurchaseEvidence(TempChild) then begin
+                                LegacyHeader := true;
+                                break;
+                            end;
+                        until TempChild.Next() = 0;
+                end;
                 if LegacyHeader then begin
                     TempExpectedArchiveHeader."Subc. Location Code" := Header."Subcontracting Location Code";
                     MarkMapped(Header, Header.FieldNo("Subc. Location Code"));

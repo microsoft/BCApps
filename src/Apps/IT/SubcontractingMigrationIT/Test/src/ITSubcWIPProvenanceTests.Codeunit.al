@@ -584,9 +584,18 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [SCENARIO 658782] W1 never guesses that a country legacy migration is authorized.
         Initialize();
 
-        // [GIVEN] The actual test authorizer has been unbound by initialization.
+        // [GIVEN] The original manager has already started the capture.
+        VerifyCapturing();
 
-        // [WHEN] Another manager requests capture without a legacy-enabled authorizer.
+        // [WHEN] The same manager tries to reuse its approval.
+        Commit();
+        asserterror Manager.BeginMigration(GenerationID);
+
+        // [THEN] The approval was consumed by the first call.
+        VerifyError('authorize');
+        VerifyCapturing();
+
+        // [WHEN] Another manager requests capture without its own approval.
         Commit();
         asserterror OtherManager.BeginMigration(GenerationID);
 
@@ -4692,7 +4701,6 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     var
         Setup: Record "Subc. WIP Provenance Setup";
         Ledger: Record "Subcontractor WIP Ledger Entry";
-        Authorization: Codeunit "IT Subc. WIP Provenance Tests";
     begin
         LibrarySetupStorage.Restore();
         Clear(LibrarySetupStorage);
@@ -4705,10 +4713,8 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Setup.SetRange("Primary Key", '');
         Setup.DeleteAll(false);
         GenerationID := CreateGuid();
-        Authorization.SetAuthorizedGeneration(GenerationID);
-        BindSubscription(Authorization);
+        Manager.AuthorizeLegacyCapture(GenerationID);
         Manager.BeginMigration(GenerationID);
-        UnbindSubscription(Authorization);
     end;
 
     local procedure CreateLifecycleOrder(var ProductionOrder: Record "Production Order"; var ProductionLine: Record "Prod. Order Line"; var RoutingLine: Record "Prod. Order Routing Line")
@@ -5842,11 +5848,6 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         exit(ProductionOrder."Subc. WIP Provenance Root");
     end;
 
-    internal procedure SetAuthorizedGeneration(Value: Guid)
-    begin
-        AuthorizedGeneration := Value;
-    end;
-
     local procedure VerifyCapturing()
     var
         Setup: Record "Subc. WIP Provenance Setup";
@@ -6053,12 +6054,6 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         end;
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subc. WIP Provenance Mgt.", OnBeginMigrationOnBeforeCheckLegacyCaptureAuthorization, '', false, false)]
-    local procedure AuthorizeLegacyCapture(RequestedGenerationID: Guid; var LegacyCaptureAuthorized: Boolean)
-    begin
-        LegacyCaptureAuthorized := RequestedGenerationID = AuthorizedGeneration;
-    end;
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Status Management", OnAfterChangeStatusOnProdOrder, '', false, false)]
     local procedure SuppressStatusCommit(var ToProdOrder: Record "Production Order"; var SuppressCommit: Boolean)
     begin
@@ -6113,7 +6108,6 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         JournalBoundaryReachedErr: Label 'Transfer journal passed early guards.';
         ContactAdministratorTok: Label 'Contact your %1 administrator', Comment = '%1 = configured product name', Locked = true;
         GenerationID: Guid;
-        AuthorizedGeneration: Guid;
         InitialWIPCount: Integer;
         InitialTransferCount: Integer;
 }

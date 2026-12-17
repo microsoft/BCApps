@@ -1737,7 +1737,6 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Capture.CaptureOriginals();
         ParentCertificate."Evidence Code" := 'CORRUPTED';
         ParentCertificate.Modify(false);
-        BindSubscription(Capture);
 
         // [WHEN] The frozen attempt verifies the completed generation.
         Commit();
@@ -1745,7 +1744,6 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] The corrupt persisted certificate cannot become its own expectation.
         VerifyRejectedCapture('conflict');
-        UnbindSubscription(Capture);
     end;
 
     [Test]
@@ -1793,7 +1791,6 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreateCapturedNonWIPReceipt(Receipt, Source, Output, ParentCertificate);
         Capture.CaptureOriginals();
         Source.Delete(false);
-        BindSubscription(Capture);
 
         // [WHEN] The frozen attempt verifies live targets.
         Commit();
@@ -1801,7 +1798,6 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] Newly missing live identity remains an error.
         VerifyRejectedCapture('identity mismatch');
-        UnbindSubscription(Capture);
     end;
 
     [Test]
@@ -1822,7 +1818,6 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreateCapturedNonWIPReceipt(Receipt, Source, Output, ParentCertificate);
         Capture.CaptureOriginals();
         Receipt.Delete(false);
-        BindSubscription(Capture);
 
         // [WHEN] The frozen attempt verifies receipt identity.
         Commit();
@@ -1830,7 +1825,6 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [THEN] A receipt is never an allowed purchase-source tombstone.
         VerifyRejectedCapture('identity mismatch');
-        UnbindSubscription(Capture);
     end;
 
     [Test]

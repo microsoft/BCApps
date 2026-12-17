@@ -119,7 +119,9 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
     var
         Original: Record "Prod. Order Line";
     begin
-        if not Rec.IsTemporary() and Original.GetBySystemId(Rec.SystemId) then
+        if Rec.IsTemporary() then
+            exit;
+        if Original.GetBySystemId(Rec.SystemId) then
             Manager.AssertProductionLineIdentity(Rec, Original);
     end;
 
@@ -142,7 +144,9 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
     var
         Original: Record "Prod. Order Routing Line";
     begin
-        if not Rec.IsTemporary() and Original.GetBySystemId(Rec.SystemId) then
+        if Rec.IsTemporary() then
+            exit;
+        if Original.GetBySystemId(Rec.SystemId) then
             Manager.AssertProductionRoutingIdentity(Rec, Original);
     end;
 
