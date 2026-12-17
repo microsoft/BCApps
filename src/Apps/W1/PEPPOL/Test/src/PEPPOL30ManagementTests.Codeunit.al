@@ -372,6 +372,81 @@ codeunit 139235 "PEPPOL30 Management Tests"
     end;
 
     [Test]
+    procedure GeneratePDFAttachmentForPostedServiceInvoice()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        AdditionalDocumentReferenceID: Text;
+        EmbeddedDocumentBinaryObject: Text;
+        MimeCode: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665743] A PDF is generated for the PEPPOL additional document reference of a posted service invoice
+        Initialize();
+
+        // [GIVEN] Report selection for service invoices is set to report "Service - Invoice"
+        SetReportSelection("Report Selection Usage"::"SM.Invoice", Report::"Service - Invoice");
+
+        // [GIVEN] Posted service invoice
+        CreatePostServiceInvoice(ServiceInvoiceHeader);
+
+        // [WHEN] Generate the PDF attachment for the posted service invoice converted to a sales header
+        GeneratePDFAttachmentForPostedDocument(ServiceInvoiceHeader, AdditionalDocumentReferenceID, MimeCode, EmbeddedDocumentBinaryObject);
+
+        // [THEN] The PDF of the posted service invoice is embedded
+        VerifyPDFAttachment(ServiceInvoiceHeader."No.", AdditionalDocumentReferenceID, MimeCode, EmbeddedDocumentBinaryObject);
+    end;
+
+    [Test]
+    procedure GeneratePDFAttachmentForPostedServiceCrMemo()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        AdditionalDocumentReferenceID: Text;
+        EmbeddedDocumentBinaryObject: Text;
+        MimeCode: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665743] A PDF is generated for the PEPPOL additional document reference of a posted service credit memo
+        Initialize();
+
+        // [GIVEN] Report selection for service credit memos is set to report "Service - Credit Memo"
+        SetReportSelection("Report Selection Usage"::"SM.Credit Memo", Report::"Service - Credit Memo");
+
+        // [GIVEN] Posted service credit memo
+        CreatePostServiceCrMemo(ServiceCrMemoHeader);
+
+        // [WHEN] Generate the PDF attachment for the posted service credit memo converted to a sales header
+        GeneratePDFAttachmentForPostedDocument(ServiceCrMemoHeader, AdditionalDocumentReferenceID, MimeCode, EmbeddedDocumentBinaryObject);
+
+        // [THEN] The PDF of the posted service credit memo is embedded
+        VerifyPDFAttachment(ServiceCrMemoHeader."No.", AdditionalDocumentReferenceID, MimeCode, EmbeddedDocumentBinaryObject);
+    end;
+
+    [Test]
+    procedure GeneratePDFAttachmentForPostedSalesInvoice()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        AdditionalDocumentReferenceID: Text;
+        EmbeddedDocumentBinaryObject: Text;
+        MimeCode: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665743] A PDF is generated for the PEPPOL additional document reference of a posted sales invoice
+        Initialize();
+
+        // [GIVEN] Report selection for sales invoices is set to report "Standard Sales - Invoice"
+        SetReportSelection("Report Selection Usage"::"S.Invoice", Report::"Standard Sales - Invoice");
+
+        // [GIVEN] Posted sales invoice
+        SalesInvoiceHeader.Get(CreatePostSalesInvoice());
+
+        // [WHEN] Generate the PDF attachment for the posted sales invoice converted to a sales header
+        GeneratePDFAttachmentForPostedDocument(SalesInvoiceHeader, AdditionalDocumentReferenceID, MimeCode, EmbeddedDocumentBinaryObject);
+
+        // [THEN] The PDF of the posted sales invoice is embedded
+        VerifyPDFAttachment(SalesInvoiceHeader."No.", AdditionalDocumentReferenceID, MimeCode, EmbeddedDocumentBinaryObject);
+    end;
+
+    [Test]
     procedure GetAccountingSupplierPartyInfo()
     var
         CompanyInfo: Record "Company Information";
@@ -5075,6 +5150,47 @@ codeunit 139235 "PEPPOL30 Management Tests"
         FirstPart := LibraryUtility.GenerateRandomNumericText(12);
         CheckDigit := Format(StrCheckSum(FirstPart, '131313131313'));
         exit(CopyStr(FirstPart + CheckDigit, 1, 13));
+    end;
+
+    local procedure SetReportSelection(ReportUsage: Enum "Report Selection Usage"; ReportID: Integer)
+    var
+        ReportSelections: Record "Report Selections";
+    begin
+        ReportSelections.SetRange(Usage, ReportUsage);
+        ReportSelections.DeleteAll();
+        ReportSelections.Init();
+        ReportSelections.Usage := ReportUsage;
+        ReportSelections.Sequence := '1';
+        ReportSelections."Report ID" := ReportID;
+        ReportSelections.Insert();
+    end;
+
+    local procedure GeneratePDFAttachmentForPostedDocument(PostedDocument: Variant; var AdditionalDocumentReferenceID: Text; var MimeCode: Text; var EmbeddedDocumentBinaryObject: Text)
+    var
+        SalesHeader: Record "Sales Header";
+        PEPPOL30Common: Codeunit "PEPPOL30 Common";
+        PostedDocumentRecRef: RecordRef;
+        PEPPOLAttachmentProvider: Interface "PEPPOL Attachment Provider";
+        AdditionalDocRefDocumentType: Text;
+        Filename: Text;
+        URI: Text;
+    begin
+        PostedDocumentRecRef.GetTable(PostedDocument);
+        PEPPOL30Common.ConvertPostedHeaderToSalesHeader(PostedDocumentRecRef, SalesHeader);
+        PEPPOLAttachmentProvider := GetFormat();
+        PEPPOLAttachmentProvider.GeneratePDFAttachmentAsAdditionalDocRef(
+          SalesHeader, AdditionalDocumentReferenceID, AdditionalDocRefDocumentType, URI, Filename, MimeCode, EmbeddedDocumentBinaryObject);
+    end;
+
+    local procedure VerifyPDFAttachment(PostedDocumentNo: Code[20]; AdditionalDocumentReferenceID: Text; MimeCode: Text; EmbeddedDocumentBinaryObject: Text)
+    var
+        NotBase64PDFErr: Label 'Embedded document must be a Base64 encoded PDF. Actual start: %1', Comment = '%1 - first characters of the embedded document';
+    begin
+        Assert.AreEqual('application/pdf', MimeCode, 'MimeCode of the generated PDF attachment.');
+        Assert.AreEqual(PostedDocumentNo, AdditionalDocumentReferenceID, 'AdditionalDocumentReferenceID of the generated PDF attachment.');
+        Assert.IsTrue(
+          EmbeddedDocumentBinaryObject.StartsWith('JVBER'),
+          StrSubstNo(NotBase64PDFErr, CopyStr(EmbeddedDocumentBinaryObject, 1, 20)));
     end;
 
     local procedure CreatePostServiceInvoice(var ServiceInvoiceHeader: Record "Service Invoice Header")
