@@ -313,7 +313,7 @@ page 10058 "Transmission IRIS"
             {
                 Caption = 'Request Status by UTID';
                 Image = Status;
-                ToolTip = 'Request the status of the transmission from the IRS using Unique Transmission ID. Use this action when the Receipt ID is not available, for example, when a pre-receipt validation error (such as XML Schema Validation Error) was returned and the Receipt ID was not saved to the transmission record.';
+                ToolTip = 'Request the status of the transmission from the IRS using Unique Transmission ID. Use this action when the Receipt ID is not available, for example, after a pre-receipt validation error. An unconfirmed correction can be restored to its previous accepted filing state only after independent IRS confirmation that its recorded unique transmission ID was not received and will not be processed.';
 
                 trigger OnAction()
                 var
@@ -332,6 +332,7 @@ page 10058 "Transmission IRIS"
 
                     Sleep(500);
                     ProcessDialog.Close();
+                    ProcessTransmission.ConfirmUnreceivedCorrection(Rec, TransmissionLog);
                 end;
             }
             action(TransmissionHistory)

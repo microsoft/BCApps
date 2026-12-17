@@ -139,8 +139,10 @@ codeunit 10031 "IRS 1099 Form Document"
         IRS1099FormDocLineDetail: Record "IRS 1099 Form Doc. Line Detail";
         IRS1099FormDocHeader: Record "IRS 1099 Form Doc. Header";
     begin
+        IRS1099FormDocLineDetail.SetLoadFields("Document ID");
         IRS1099FormDocLineDetail.SetRange("Vendor Ledger Entry No.", EntryNo);
         if IRS1099FormDocLineDetail.FindFirst() then begin
+            IRS1099FormDocHeader.SetLoadFields("Period No.", "Vendor No.", "Form No.");
             IRS1099FormDocHeader.Get(IRS1099FormDocLineDetail."Document ID");
             Error(CannotChangeIRSDataInEntryConnectedToFormDocumentErr, IRS1099FormDocHeader."Period No.", IRS1099FormDocHeader."Vendor No.", IRS1099FormDocHeader."Form No.");
         end;

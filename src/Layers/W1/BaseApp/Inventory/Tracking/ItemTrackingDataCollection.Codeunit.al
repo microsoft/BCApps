@@ -633,9 +633,9 @@ codeunit 6501 "Item Tracking Data Collection"
         if QtyToAddBase <= 0 then
             exit;
 
-        LastReservEntryNo -= 1;
         TempGlobalReservEntry.Init();
         TempGlobalReservEntry."Entry No." := LastReservEntryNo;
+        LastReservEntryNo -= 1;
         TempGlobalReservEntry."Reservation Status" := TempGlobalReservEntry."Reservation Status"::Prospect;
         TempGlobalReservEntry.Positive := false;
         TempGlobalReservEntry."Item No." := WhseActivLine."Item No.";
@@ -1975,4 +1975,3 @@ codeunit 6501 "Item Tracking Data Collection"
     begin
     end;
 }
-
