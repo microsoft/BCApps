@@ -1856,7 +1856,7 @@ codeunit 22 "Item Jnl.-Post Line"
                 OldItemLedgEntry.TestField("Lot No.", ItemLedgEntry."Lot No.");
         end;
 
-        OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry, OldItemLedgEntry, ItemTrackingCode);
+        OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry, OldItemLedgEntry, ItemTrackingCode, SkipTrackingValidation);
     end;
 
     local procedure UpdateOldItemLedgerEntryRemainingQuantity(var OldItemLedgerEntry: Record "Item Ledger Entry"; AppliedQty: Decimal)
@@ -4105,6 +4105,7 @@ codeunit 22 "Item Jnl.-Post Line"
             exit(false);
         CheckedItemLedgerEntries.Add(ItemLedgerEntryNo, true);
 
+        ItemLedgerEntry.SetLoadFields("Item No.", SystemId, SystemCreatedAt);
         if not ItemLedgerEntry.Get(ItemLedgerEntryNo) then
             exit(false);
         if ItemLedgerEntry."Item No." <> ItemNo then
@@ -4706,6 +4707,7 @@ codeunit 22 "Item Jnl.-Post Line"
         ItemTrackingMgt.RetrieveAppliedExpirationDate(NewItemLedgEntry);
         if SkipRetrieveItemTracking and SkipTrackingCodeForLinkedApplication then begin
             NewItemLedgEntry.CopyTrackingFromItemJnlLine(ItemJnlLine);
+            NewItemLedgEntry.UpdateItemTracking();
             NewItemLedgEntry."Warranty Date" := ItemJnlLine."Warranty Date";
             NewItemLedgEntry."Expiration Date" := ItemJnlLine."Item Expiration Date";
         end;
@@ -5879,7 +5881,6 @@ codeunit 22 "Item Jnl.-Post Line"
     /// <returns>True if created split item journal line needs to be posted, otherwise false.</returns>
     procedure SetupTempSplitItemJnlLine(ItemJnlLine2: Record "Item Journal Line"; SignFactor: Integer; var NonDistrQuantity: Decimal; var NonDistrAmount: Decimal; var NonDistrAmountACY: Decimal; var NonDistrDiscountAmount: Decimal; Invoice: Boolean): Boolean
     var
-        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
         FloatingFactor: Decimal;
         PostItemJnlLine: Boolean;
         IsHandled: Boolean;
@@ -5940,15 +5941,9 @@ codeunit 22 "Item Jnl.-Post Line"
         if TempTrackingSpecification.Correction or CheckDropShipmentForSetupTempSplitItemJnlLine(TempSplitItemJnlLine) or IsServUndoConsumption then
             TempSplitItemJnlLine."Applies-to Entry" := TempTrackingSpecification."Item Ledger Entry No."
         else
-            if (TempTrackingSpecification."Appl.-to Item Entry" <> 0) or
-               not ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
-                   ItemJnlLine2."Item No.", ItemJnlLine2."Applies-to Entry")
-            then
+            if KeepSpecifiedApplication(TempTrackingSpecification."Appl.-to Item Entry", ItemJnlLine2."Item No.", ItemJnlLine2."Applies-to Entry") then
                 TempSplitItemJnlLine."Applies-to Entry" := TempTrackingSpecification."Appl.-to Item Entry";
-        if (TempTrackingSpecification."Appl.-from Item Entry" <> 0) or
-           not ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(
-               ItemJnlLine2."Item No.", ItemJnlLine2."Applies-from Entry")
-        then
+        if KeepSpecifiedApplication(TempTrackingSpecification."Appl.-from Item Entry", ItemJnlLine2."Item No.", ItemJnlLine2."Applies-from Entry") then
             TempSplitItemJnlLine."Applies-from Entry" := TempTrackingSpecification."Appl.-from Item Entry";
 
         OnBeforeInsertSetupTempSplitItemJnlLine(TempTrackingSpecification, TempSplitItemJnlLine, PostItemJnlLine, ItemJnlLine2, SignFactor, FloatingFactor);
@@ -5956,6 +5951,15 @@ codeunit 22 "Item Jnl.-Post Line"
         TempSplitItemJnlLine.Insert();
 
         exit(PostItemJnlLine);
+    end;
+
+    local procedure KeepSpecifiedApplication(SpecifiedItemEntryNo: Integer; ItemNo: Code[20]; JournalAppliesToEntry: Integer): Boolean
+    var
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+    begin
+        if SpecifiedItemEntryNo <> 0 then
+            exit(true);
+        exit(not ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(ItemNo, JournalAppliesToEntry));
     end;
 
     local procedure PostInvtBuffer(var ValueEntry: Record "Value Entry")
@@ -7046,7 +7050,7 @@ codeunit 22 "Item Jnl.-Post Line"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry: Record "Item Ledger Entry"; OldItemLedgEntry: Record "Item Ledger Entry"; ItemTrackingCode: Record "Item Tracking Code")
+    local procedure OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry: Record "Item Ledger Entry"; OldItemLedgEntry: Record "Item Ledger Entry"; ItemTrackingCode: Record "Item Tracking Code"; SkipTrackingValidation: Boolean)
     begin
     end;
 

@@ -23,6 +23,7 @@ codeunit 148365 EACorpCardSelectionUITests
     var
         CorpCardProvider: Record "EA Corp Card Provider";
         CorpCardProviders: TestPage "EA Corp Card Providers";
+        ExpenseAgentSetup: TestPage "Expense Agent Setup";
     begin
         // [SCENARIO] Sample creation is available for an enabled CSV provider.
         // [GIVEN] An enabled CSV corporate card provider.
@@ -37,6 +38,30 @@ codeunit 148365 EACorpCardSelectionUITests
         Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Visible(), 'The CSV provider must expose sample creation.');
         Assert.IsTrue(CorpCardProviders.CreateSampleScenario.Enabled(), 'The enabled CSV provider must allow sample creation.');
         CorpCardProviders.Close();
+        ExpenseAgentSetup.OpenView();
+        Assert.IsTrue(ExpenseAgentSetup."Create Corp Card CSV Sample Scenario".Visible(), 'Evaluation companies must expose the sample action on setup.');
+        ExpenseAgentSetup.Close();
+    end;
+
+    [Test]
+    procedure SampleActionsAreHiddenInNonEvaluationCompany()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+        CorpCardProviders: TestPage "EA Corp Card Providers";
+        ExpenseAgentSetup: TestPage "Expense Agent Setup";
+    begin
+        // [SCENARIO] Non-evaluation companies cannot see sample creation on either entry page.
+        Initialize();
+        CorpCardTestLib.SetEvaluationCompany(false);
+        CorpCardProvider.Get('CORPCARDCSV');
+        CorpCardProviders.OpenView();
+        CorpCardProviders.GoToRecord(CorpCardProvider);
+
+        Assert.IsFalse(CorpCardProviders.CreateSampleScenario.Visible(), 'Sample creation must be hidden for non-evaluation companies, including in sandboxes.');
+        CorpCardProviders.Close();
+        ExpenseAgentSetup.OpenView();
+        Assert.IsFalse(ExpenseAgentSetup."Create Corp Card CSV Sample Scenario".Visible(), 'The setup sample action must be hidden for non-evaluation companies.');
+        ExpenseAgentSetup.Close();
     end;
 
     [Test]
@@ -1047,6 +1072,7 @@ codeunit 148365 EACorpCardSelectionUITests
 
     local procedure Initialize()
     begin
+        CorpCardTestLib.SetEvaluationCompany(true);
         CorpCardTestLib.InitializeCorpCardData();
     end;
 }
