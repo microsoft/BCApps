@@ -1133,7 +1133,7 @@ codeunit 148364 EACorpCardSelectionTests
         CorpCardProvider.Modify(true);
         CorpCard.Init();
         CorpCard."Provider Code" := 'CORPCARDCSV';
-        CorpCard.Validate("Masked Card No.", CardSuffix);
+        CorpCard.Validate("Masked Card No.", CopyStr(CardSuffix, 1, MaxStrLen(CorpCard."Masked Card No.")));
     end;
 
     [Test]
