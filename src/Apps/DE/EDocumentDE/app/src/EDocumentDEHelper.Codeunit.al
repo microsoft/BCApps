@@ -7,6 +7,7 @@ namespace Microsoft.eServices.EDocument.Formats;
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Processing.Import;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Reporting;
@@ -49,6 +50,125 @@ codeunit 11038 "E-Document DE Helper"
     procedure HasRoutingNo(SourceDocumentHeader: RecordRef): Boolean
     begin
         exit(GetBuyerRoutingNo(SourceDocumentHeader) <> '');
+    end;
+
+    // Called after the routing-number event. Only replace the generic PEPPOL presence check
+    // when the German format has evaluated the buyer identifiers itself.
+    internal procedure CheckBuyerIdentifiers(SourceDocumentHeader: RecordRef): Boolean
+    var
+        SalesHeader: Record "Sales Header";
+        ServiceHeader: Record "Service Header";
+        SalesLine: Record "Sales Line";
+        ServiceLine: Record "Service Line";
+        Lines: RecordRef;
+        Categories: List of [Code[10]];
+        BuyerNo: Code[20];
+        VATRegistrationNo: Text[20];
+        MissingVATIDErr: Label 'Specify the buyer VAT Registration No. on the document for customer %1. Tax category K requires it (BR-IC-02/03/04).', Comment = '%1 = Bill-to customer number';
+        MissingReverseChargeIDErr: Label 'Specify the buyer VAT Registration No. on the document or enable a Registration Number for customer %1. Tax category AE requires one of these identifiers (BR-AE-02/03/04).', Comment = '%1 = Bill-to customer number';
+    begin
+        case SourceDocumentHeader.Number() of
+            Database::"Sales Header":
+                begin
+                    SourceDocumentHeader.SetTable(SalesHeader);
+                    if not (SalesHeader."Document Type" in ["Sales Document Type"::Invoice, "Sales Document Type"::Order, "Sales Document Type"::"Credit Memo"]) then
+                        exit(false);
+                    Lines.Open(Database::"Sales Line");
+                    Lines.Field(SalesLine.FieldNo("Document Type")).SetRange(SalesHeader."Document Type");
+                end;
+            Database::"Sales Invoice Header":
+                Lines.Open(Database::"Sales Invoice Line");
+            Database::"Sales Cr.Memo Header":
+                Lines.Open(Database::"Sales Cr.Memo Line");
+            Database::"Service Header":
+                begin
+                    SourceDocumentHeader.SetTable(ServiceHeader);
+                    if not (ServiceHeader."Document Type" in [ServiceHeader."Document Type"::Invoice, ServiceHeader."Document Type"::Order, ServiceHeader."Document Type"::"Credit Memo"]) then
+                        exit(false);
+                    Lines.Open(Database::"Service Line");
+                    Lines.Field(ServiceLine.FieldNo("Document Type")).SetRange(ServiceHeader."Document Type");
+                end;
+            Database::"Service Invoice Header":
+                Lines.Open(Database::"Service Invoice Line");
+            Database::"Service Cr.Memo Header":
+                Lines.Open(Database::"Service Cr.Memo Line");
+            else
+                exit(false);
+        end;
+
+        BuyerNo := SourceDocumentHeader.Field(SalesHeader.FieldNo("Bill-to Customer No.")).Value();
+        VATRegistrationNo := SourceDocumentHeader.Field(SalesHeader.FieldNo("VAT Registration No.")).Value();
+        CollectBuyerTaxCategories(Lines, SourceDocumentHeader.Field(SalesHeader.FieldNo("No.")).Value(), Categories);
+
+        // A GLN is not a substitute for BT-48. K takes precedence over AE in mixed documents.
+        if Categories.Contains('K') then begin
+            if VATRegistrationNo = '' then
+                Error(MissingVATIDErr, BuyerNo);
+            exit(true);
+        end;
+        if Categories.Contains('AE') then begin
+            if VATRegistrationNo = '' then
+                if GetBuyerLegalRegistration(BuyerNo) = '' then
+                    Error(MissingReverseChargeIDErr, BuyerNo);
+            exit(true);
+        end;
+
+        // Keep the existing check for empty documents and categories outside this change.
+        exit((Categories.Count() = 1) and (Categories.Contains('S') or Categories.Contains('O')));
+    end;
+
+    local procedure CollectBuyerTaxCategories(var Lines: RecordRef; DocumentNo: Code[20]; var Categories: List of [Code[10]])
+    var
+        SalesLine: Record "Sales Line";
+        HasLineCategory: Boolean;
+        TaxCategory: Code[10];
+    begin
+        // Sales and service documents share these field numbers. Service lines use VAT Posting Setup.
+        Lines.Field(SalesLine.FieldNo("Document No.")).SetRange(DocumentNo);
+        Lines.Field(SalesLine.FieldNo(Type)).SetFilter('<>0');
+        Lines.Field(SalesLine.FieldNo("No.")).SetFilter('<>%1', '');
+        Lines.Field(SalesLine.FieldNo(Quantity)).SetFilter('<>0');
+        Lines.SetLoadFields(SalesLine.FieldNo("VAT Bus. Posting Group"), SalesLine.FieldNo("VAT Prod. Posting Group"));
+        HasLineCategory := Lines.Number() in [Database::"Sales Line", Database::"Sales Invoice Line", Database::"Sales Cr.Memo Line"];
+        if HasLineCategory then
+            Lines.AddLoadFields(SalesLine.FieldNo("Tax Category"));
+        if Lines.FindSet() then
+            repeat
+                if HasLineCategory then
+                    TaxCategory := Lines.Field(SalesLine.FieldNo("Tax Category")).Value();
+                AddBuyerTaxCategory(Categories, TaxCategory, Lines.Field(SalesLine.FieldNo("VAT Bus. Posting Group")).Value(),
+                    Lines.Field(SalesLine.FieldNo("VAT Prod. Posting Group")).Value());
+            until Lines.Next() = 0;
+    end;
+
+    internal procedure AddBuyerTaxCategory(var Categories: List of [Code[10]]; TaxCategory: Code[10]; VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20])
+    begin
+        TaxCategory := ResolveTaxCategory(TaxCategory, VATBusPostingGroup, VATProdPostingGroup);
+        if not Categories.Contains(TaxCategory) then
+            Categories.Add(TaxCategory);
+    end;
+
+    internal procedure ResolveTaxCategory(TaxCategory: Code[10]; VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20]): Code[10]
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        if TaxCategory <> '' then
+            exit(TaxCategory);
+        VATPostingSetup.SetLoadFields("Tax Category");
+        if VATPostingSetup.Get(VATBusPostingGroup, VATProdPostingGroup) then
+            exit(VATPostingSetup."Tax Category");
+        exit('');
+    end;
+
+    internal procedure GetBuyerLegalRegistration(BuyerNo: Code[20]): Text[50]
+    var
+        Customer: Record Customer;
+    begin
+        Customer.SetLoadFields("Use Reg. No. in E-Document", "Registration Number");
+        if Customer.Get(BuyerNo) then
+            if Customer."Use Reg. No. in E-Document" then
+                exit(Customer."Registration Number");
+        exit('');
     end;
 
     /// <summary>

@@ -7,9 +7,11 @@ namespace Microsoft.eServices.EDocument.Formats;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
 using Microsoft.eServices.EDocument;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using Microsoft.Sales.Setup;
 using System.IO;
 using System.Reflection;
@@ -499,6 +501,25 @@ codeunit 13925 "Library - E-Doc DE"
         Customer.Validate("Preferred Bank Account Code", CustomerBankAccount.Code);
         Customer.Modify(true);
         exit(Customer."No.");
+    end;
+
+    procedure SetBuyerTestCategory(SalesHeader: Record "Sales Header"; Category: Code[10])
+    var
+        SalesLine: Record "Sales Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        VATProductPostingGroup: Record "VAT Product Posting Group";
+    begin
+        LibrarySales.FindFirstSalesLine(SalesLine, SalesHeader);
+        LibraryERM.CreateVATProductPostingGroup(VATProductPostingGroup);
+        LibraryERM.CreateVATPostingSetup(VATPostingSetup, SalesLine."VAT Bus. Posting Group", VATProductPostingGroup.Code);
+        VATPostingSetup."VAT Identifier" := LibraryUtility.GenerateGUID();
+        VATPostingSetup.Validate("Tax Category", Category);
+        VATPostingSetup.Validate("VAT %", 0);
+        VATPostingSetup.Validate("Sales VAT Account", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Modify(true);
+        SalesLine.Validate("VAT Prod. Posting Group", VATProductPostingGroup.Code);
+        SalesLine.Validate("Tax Category", Category);
+        SalesLine.Modify(true);
     end;
 
     procedure CreateValidRoutingNo(): Text[50]
