@@ -415,17 +415,11 @@ codeunit 10520 GovTalkMessageManagement
     var
         VATReportArchive: Record "VAT Report Archive";
         TempBlob: Codeunit "Temp Blob";
-        XmlDoc: DotNet XmlDocument;
         ArchiveXmlDoc: DotNet XmlDocument;
         BlobOutStream: OutStream;
         MemoryStream: DotNet MemoryStream;
     begin
-        XmlDoc := GovTalkMessageXMLNode.ParentNode;
-        // The original document is still sent to the gateway, so the sender credentials are removed from a copy.
-        ArchiveXmlDoc := ArchiveXmlDoc.XmlDocument();
-        ArchiveXmlDoc.PreserveWhitespace := XmlDoc.PreserveWhitespace;
-        ArchiveXmlDoc.LoadXml(XmlDoc.OuterXml);
-        RemoveSenderCredentials(ArchiveXmlDoc);
+        CreateMessageForArchive(GovTalkMessageXMLNode, ArchiveXmlDoc);
         MemoryStream := MemoryStream.MemoryStream();
         ArchiveXmlDoc.Save(MemoryStream);
         TempBlob.CreateOutStream(BlobOutStream);
@@ -437,6 +431,19 @@ codeunit 10520 GovTalkMessageManagement
         else
             VATReportArchive.ArchiveResponseMessage(
                 VATReportHeader."VAT Report Config. Code".AsInteger(), VATReportHeader."No.", TempBlob, XMLPartID);
+    end;
+
+    [NonDebuggable]
+    internal procedure CreateMessageForArchive(GovTalkMessageXMLNode: DotNet XmlNode; var ArchiveXmlDoc: DotNet XmlDocument)
+    var
+        XmlDoc: DotNet XmlDocument;
+    begin
+        // The original document is still sent to the gateway, so the sender credentials are removed from a copy.
+        XmlDoc := GovTalkMessageXMLNode.ParentNode;
+        ArchiveXmlDoc := ArchiveXmlDoc.XmlDocument();
+        ArchiveXmlDoc.PreserveWhitespace := XmlDoc.PreserveWhitespace;
+        ArchiveXmlDoc.LoadXml(XmlDoc.OuterXml);
+        RemoveSenderCredentials(ArchiveXmlDoc);
     end;
 
     [NonDebuggable]

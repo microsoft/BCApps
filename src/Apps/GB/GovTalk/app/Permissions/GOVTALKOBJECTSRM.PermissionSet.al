@@ -10,5 +10,5 @@ permissionset 10525 "GovTalk - Objects RM"
     Assignable = false;
     Permissions = tabledata "GovTalk Message" = RM,
                   tabledata "GovTalk Msg. Parts" = RM,
-                  tabledata "Gov Talk Setup" = R;
+                  tabledata "Gov Talk Setup" = Rim;
 }
