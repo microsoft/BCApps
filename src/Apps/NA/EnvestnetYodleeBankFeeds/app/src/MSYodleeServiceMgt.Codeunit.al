@@ -248,7 +248,6 @@ codeunit 1450 "MS - Yodlee Service Mgt."
     local procedure TryAuthenticate(var CobrandToken: Text; var ConsumerToken: Text; var ErrorText: Text): Boolean;
     var
         MSYodleeBankServiceSetup: Record "MS - Yodlee Bank Service Setup";
-        MSYodleeBankSession: Record "MS - Yodlee Bank Session";
         CobrandTokenExpired: Boolean;
         ConsumerTokenExpired: Boolean;
         CobrandTokenLastDateUpdated: DateTime;
@@ -263,7 +262,7 @@ codeunit 1450 "MS - Yodlee Service Mgt."
         MSYodleeBankServiceSetup.GET();
         StoreConsumerName(MSYodleeBankServiceSetup."Consumer Name");
 
-        CobrandToken := MSYodleeBankSession.GetCobrandSessionToken();
+        CobrandToken := MSYodleeBankServiceSetup.GetCobrandSessionToken();
         if CobrandToken = '' then begin
             CobrandTokenExpired := true;
             CobrandTokenLastDateUpdated := CURRENTDATETIME();
@@ -290,7 +289,7 @@ codeunit 1450 "MS - Yodlee Service Mgt."
 
         if (not Failure) and (not Disabled) then begin
             if not CobrandTokenExpired then
-                ConsumerToken := MSYodleeBankSession.GeConsumerSessionToken()
+                ConsumerToken := MSYodleeBankServiceSetup.GetConsumerSessionToken()
             else
                 ConsumerToken := '';
             if ConsumerToken = '' then begin
@@ -312,11 +311,15 @@ codeunit 1450 "MS - Yodlee Service Mgt."
             end;
         end;
 
-        if CobrandTokenExpired then
-            MSYodleeBankSession.UpdateSessionTokens(CobrandToken, CobrandTokenLastDateUpdated, ConsumerToken, ConsumerTokenLastDateUpdated)
-        else
-            if ConsumerTokenExpired then
-                MSYodleeBankSession.UpdateConsumerSessionToken(ConsumerToken, ConsumerTokenLastDateUpdated);
+        if CobrandTokenExpired then begin
+            MSYodleeBankServiceSetup.SetCobrandSessionToken(CobrandToken, CobrandTokenLastDateUpdated);
+            MSYodleeBankServiceSetup.SetConsumerSessionToken(ConsumerToken, ConsumerTokenLastDateUpdated);
+            Commit();
+        end else
+            if ConsumerTokenExpired then begin
+                MSYodleeBankServiceSetup.SetConsumerSessionToken(ConsumerToken, ConsumerTokenLastDateUpdated);
+                Commit();
+            end;
 
         if Failure then
             exit(false);
@@ -1477,7 +1480,7 @@ codeunit 1450 "MS - Yodlee Service Mgt."
 
     local procedure GetResponseValue(XPath: Text; var Response: Text; var ErrorText: Text): Boolean;
     var
-        MSYodleeBankSession: Record "MS - Yodlee Bank Session";
+        MSYodleeBankServiceSetup: Record "MS - Yodlee Bank Service Setup";
         TempBlob: Codeunit "Temp Blob";
         Success: Boolean;
     begin
@@ -1485,7 +1488,8 @@ codeunit 1450 "MS - Yodlee Service Mgt."
         if Success then
             exit(true);
         if ErrorText = StaleCredentialsErr then
-            MSYodleeBankSession.ResetSessionTokens();
+            if MSYodleeBankServiceSetup.Get() then
+                MSYodleeBankServiceSetup.ResetSessionTokens();
         exit(false);
     end;
 
@@ -3048,17 +3052,27 @@ codeunit 1450 "MS - Yodlee Service Mgt."
     var
         MSYodleeBankServiceSetup: Record "MS - Yodlee Bank Service Setup";
         MSYodleeBankAccLink: Record "MS - Yodlee Bank Acc. Link";
+#if not CLEAN30
+#pragma warning disable AL0432
         MSYodleeBankSession: Record "MS - Yodlee Bank Session";
+#pragma warning restore AL0432
+#endif
     begin
         if SetupCompanyName <> CompanyName() then begin
             MSYodleeBankServiceSetup.ChangeCompany(SetupCompanyName);
             MSYodleeBankAccLink.ChangeCompany(SetupCompanyName);
+#if not CLEAN30
             MSYodleeBankSession.ChangeCompany(SetupCompanyName);
-        end;
+#endif
+        end else
+            if MSYodleeBankServiceSetup.Get() then
+                MSYodleeBankServiceSetup.DeleteSessionTokens();
 
         MSYodleeBankServiceSetup.DeleteAll();
         MSYodleeBankAccLink.DeleteAll();
+#if not CLEAN30
         MSYodleeBankSession.DeleteAll();
+#endif
     end;
 
     internal procedure EnableHttpRequestForYodlee(ErrorInfo: ErrorInfo)
