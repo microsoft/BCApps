@@ -86,6 +86,7 @@ codeunit 9665 "Composite Layout Lookup Helper"
     internal procedure SetPartLookupScope(var ReportLayoutList: Record "Report Layout List"; ReportID: Integer; AssignmentCompany: Text; Subtype: Enum "Report Layout Subtype")
     var
         PreviousFilterGroup: Integer;
+        UserView: Text;
     begin
         PreviousFilterGroup := ReportLayoutList.FilterGroup();
         ReportLayoutList.FilterGroup(2);
@@ -95,14 +96,18 @@ codeunit 9665 "Composite Layout Lookup Helper"
             ReportLayoutList.SetFilter("Report ID", '%1|%2', this.GetTenantReportDefaultsReportID(), ReportID);
         ReportLayoutList.SetRange("Layout Subtype", Subtype);
         ReportLayoutList.SetRange("Layout Format", ReportLayoutList."Layout Format"::Word);
-        ReportLayoutList.FilterGroup(PreviousFilterGroup);
+        ReportLayoutList.FilterGroup(0);
+        UserView := ReportLayoutList.GetView(false);
+        ReportLayoutList.SetView('');
         ReportLayoutList.MarkedOnly(false);
         ReportLayoutList.ClearMarks();
         if ReportLayoutList.FindSet() then
             repeat
                 ReportLayoutList.Mark(this.IsPartInScope(ReportLayoutList, ReportID, AssignmentCompany, Subtype));
             until ReportLayoutList.Next() = 0;
+        ReportLayoutList.SetView(UserView);
         ReportLayoutList.MarkedOnly(true);
+        ReportLayoutList.FilterGroup(PreviousFilterGroup);
     end;
 
     /// <summary>
@@ -169,10 +174,17 @@ codeunit 9665 "Composite Layout Lookup Helper"
             exit(TenantLayout.Next() = 0);
         end;
 
-        this.SetPartLookupScope(ReportLayoutList, ReportID, AssignmentCompany, Subtype);
+        if ReportID = 0 then
+            ReportLayoutList.SetRange("Report ID", this.GetTenantReportDefaultsReportID())
+        else
+            ReportLayoutList.SetFilter("Report ID", '%1|%2', this.GetTenantReportDefaultsReportID(), ReportID);
         ReportLayoutList.SetRange(Name, CopyStr(this.DecodeLayoutName(Composite), 1, MaxStrLen(ReportLayoutList.Name)));
         ReportLayoutList.SetRange("Application ID", this.DecodeAppId(Composite));
-        exit(ReportLayoutList.FindFirst());
+        ReportLayoutList.SetRange("Layout Subtype", Subtype);
+        ReportLayoutList.SetRange("Layout Format", ReportLayoutList."Layout Format"::Word);
+        if not ReportLayoutList.FindFirst() then
+            exit(false);
+        exit(this.IsPartInScope(ReportLayoutList, ReportID, AssignmentCompany, Subtype));
     end;
 
     /// <summary>

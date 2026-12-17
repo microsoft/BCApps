@@ -1562,6 +1562,23 @@ codeunit 134619 "Composite Layout Tests"
 
     [Test]
     [Scope('OnPrem')]
+    procedure PartLookupRefreshPreservesEligibilityOutsideUserFilters()
+    var
+        Part: Record "Report Layout List";
+    begin
+        Initialize();
+        CreatePart('FilteredScopeTheme', Enum::"Report Layout Subtype"::Theme);
+        CreatePart('OtherScopeTheme', Enum::"Report Layout Subtype"::Theme);
+        LookupHelper.SetPartLookupScope(Part, BodyReportID, '', Enum::"Report Layout Subtype"::Theme);
+        Part.SetRange(Name, 'FilteredScopeTheme');
+        LookupHelper.SetPartLookupScope(Part, BodyReportID, '', Enum::"Report Layout Subtype"::Theme);
+        Assert.AreEqual('FilteredScopeTheme', Part.GetFilter(Name), 'Refreshing eligibility must preserve the user view.');
+        Part.SetRange(Name, 'OtherScopeTheme');
+        Assert.IsFalse(Part.IsEmpty(), 'Removing a user filter must reveal other eligible parts after a refresh.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure ResolutionFailureIsDisplayedWithoutPoisoningTheNextRow()
     var
         HeaderDisplay, HeaderSource, ThemeDisplay, ThemeSource: Text;
@@ -1680,6 +1697,23 @@ codeunit 134619 "Composite Layout Tests"
 
     [Test]
     [Scope('OnPrem')]
+    procedure SharedPartCleanupClearsOwnedFixtureAssignments()
+    var
+        Part: Record "Report Layout List";
+        Composite: Text;
+    begin
+        Initialize();
+        Composite := CreatePart('CleanupAssignedHF', Enum::"Report Layout Subtype"::HeaderFooter);
+        FindLayout(PartsReportID, 'CleanupAssignedHF', Part);
+        InsertCfg(0, '', '', Composite, '');
+        InsertCfg(0, '', ThisCompany(), Composite, '');
+        Assert.AreEqual(2, LookupHelper.CountPartAssignments(Part), 'Both fixture assignments must exist before cleanup.');
+        ClearSharedTestParts();
+        Assert.AreEqual(0, LookupHelper.CountPartAssignments(Part), 'Cleanup must not leave assignments to deleted fixtures.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure NotificationEmailBodyUsesSharedDefaultTheme()
     var
         BodyLayout: Record "Report Layout List";
@@ -1691,9 +1725,15 @@ codeunit 134619 "Composite Layout Tests"
     begin
         Initialize();
         Evaluate(BaseAppId, '437dbf0e-84ff-417a-965d-ed2bb9650972');
-        BodyLayout.Get(Report::"Notification Email", 'WordBody', BaseAppId);
+        BodyLayout.SetRange("Report ID", Report::"Notification Email");
+        BodyLayout.SetRange(Name, 'WordBody');
+        BodyLayout.SetRange("Application ID", BaseAppId);
+        BodyLayout.FindFirst();
         Assert.AreEqual(BodyLayout."Layout Subtype"::Body, BodyLayout."Layout Subtype", 'Notification email must ship a genuine Body layout.');
-        ThemeLayout.Get(PartsReportID, 'DefaultTheme', BaseAppId);
+        ThemeLayout.SetRange("Report ID", PartsReportID);
+        ThemeLayout.SetRange(Name, 'DefaultTheme');
+        ThemeLayout.SetRange("Application ID", BaseAppId);
+        ThemeLayout.FindFirst();
         InsertCfg(0, '', '', CreatePart('EmailInheritedHF', Enum::"Report Layout Subtype"::HeaderFooter), '');
         InsertCfg(0, '', ThisCompany(), CreatePart('EmailCompanyHF', Enum::"Report Layout Subtype"::HeaderFooter), '');
 
@@ -1770,12 +1810,19 @@ codeunit 134619 "Composite Layout Tests"
     local procedure ClearSharedTestParts()
     var
         TenantLayout: Record "Tenant Report Layout";
+        Part: Record "Report Layout List";
         ReportLayoutsImpl: Codeunit "Report Layouts Impl.";
     begin
         TenantLayout.SetRange("Report ID", 2000000001);
         TenantLayout.SetRange(Description, TestLayoutDescriptionTok);
-        while TenantLayout.FindFirst() do
+        while TenantLayout.FindFirst() do begin
+            Part.Init();
+            Part."Report ID" := TenantLayout."Report ID";
+            Part.Name := TenantLayout.Name;
+            Part."Layout Subtype" := TenantLayout."Layout Subtype";
+            LookupHelper.ClearPartAssignments(Part);
             ReportLayoutsImpl.DeleteReportLayout(TenantLayout);
+        end;
     end;
 
     local procedure ClearTestReportLayouts()
