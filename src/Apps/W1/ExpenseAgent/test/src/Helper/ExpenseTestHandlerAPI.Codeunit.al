@@ -289,6 +289,7 @@ codeunit 148307 "Expense Test Handler API"
     /// <summary>
     /// Explicitly provisions and enables Expense Agent setup for E2E tests, and returns the identity
     /// that the Expense Agent service must use to call Business Central.
+    /// The defaults are the ones the setup wizard applies; country VAT rates are optional and are not seeded here.
     /// Example: curl.exe -X POST "http://localhost:7047/Navision_NAV/ODataV4/ExpenseTestHandler_Configure?company=4d77b30a-3dc5-f011-9c12-7ced8d9e45e7" -u username:password -H "Content-Type: application/json" -H "Accept: application/json" -d "{}"
     /// </summary>
     /// <returns>
@@ -298,7 +299,6 @@ codeunit 148307 "Expense Test Handler API"
     [ServiceEnabled]
     procedure Configure(): Text
     var
-        ExpenseAgentSetup: Record "Expense Agent Setup";
         CreateExpenseAgentSetup: Codeunit "Create Expense Agent Setup";
         CreateExpenseGLAccount: Codeunit "Create Expense GL Account";
         LibraryExpense: Codeunit "Library - Expense";
@@ -309,8 +309,7 @@ codeunit 148307 "Expense Test Handler API"
         if not ExpenseAgentSetupIsComplete() then begin
             CreateExpenseAgentSetup.Run();
             CreateExpenseGLAccount.Run();
-            ExpenseAgentSetup.Get();
-            ExpenseAgentSetup.CreateDefaultSettings();
+            ApplyWizardDefaults();
             LibraryExpense.EnsureExpenseAgentEnabled();
         end;
         // Outside the setup block, so databases set up before the Entra application was enabled here get it too.
@@ -321,6 +320,52 @@ codeunit 148307 "Expense Test Handler API"
         Response.Add('serviceIdentity', ServiceIdentity);
         Response.WriteTo(ResponseText);
         exit(ResponseText);
+    end;
+
+    /// <summary>
+    /// Applies all default settings, as the "Apply default settings" action on the Expense Management Setup page does.
+    /// This includes the country VAT rates, which Configure does not seed. Errors are not handled, so the caller
+    /// receives the original error.
+    /// Example: curl.exe -X POST "http://localhost:7047/Navision_NAV/ODataV4/ExpenseTestHandler_ApplyDefaultSettings?company=4d77b30a-3dc5-f011-9c12-7ced8d9e45e7" -u username:password -H "Content-Type: application/json" -H "Accept: application/json" -d "{}"
+    /// </summary>
+    /// <returns>A JSON object with the completion status and whether the country VAT rates are applied (vatRatesApplied).</returns>
+    [ServiceEnabled]
+    procedure ApplyDefaultSettings(): Text
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        Response: JsonObject;
+        ResponseText: Text;
+    begin
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.CreateDefaultSettings();
+
+        ExpenseAgentSetup.Get();
+        Response.Add('status', 'Apply default settings completed');
+        Response.Add('vatRatesApplied', ExpenseAgentSetup."VAT Rates Applied");
+        Response.WriteTo(ResponseText);
+        exit(ResponseText);
+    end;
+
+    local procedure ApplyWizardDefaults()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // Same defaults and order as the setup wizard; defaults that are already applied are kept, as the wizard locks them.
+        ExpenseAgentSetup.Get();
+        if not ExpenseAgentSetup."No. Series Applied" then
+            ExpenseAgentSetup.CreateNoSeriesDefaults()
+        else
+            ExpenseAgentSetup.EnsureExpenseVendorNoSeries();
+        if not ExpenseAgentSetup."Payment Methods Applied" then
+            ExpenseAgentSetup.CreatePaymentMethodsDefaults();
+        if not ExpenseAgentSetup."Posting Groups Applied" then
+            ExpenseAgentSetup.CreatePostingGroupsDefaults();
+        if not ExpenseAgentSetup."Exp. Categories Applied" then
+            ExpenseAgentSetup.CreateExpenseCategoriesDefaults();
+        if not ExpenseAgentSetup."Exp. Locations Applied" then
+            ExpenseAgentSetup.CreateExpenseLocationsDefaults();
+        if not ExpenseAgentSetup."Management Rules Applied" then
+            ExpenseAgentSetup.CreateManagementRulesDefaults();
     end;
 
     /// <summary>
@@ -423,8 +468,7 @@ codeunit 148307 "Expense Test Handler API"
             ExpenseAgentSetup."Posting Groups Applied" and
             ExpenseAgentSetup."Exp. Categories Applied" and
             ExpenseAgentSetup."Exp. Locations Applied" and
-            ExpenseAgentSetup."Management Rules Applied" and
-            ExpenseAgentSetup."VAT Rates Applied");
+            ExpenseAgentSetup."Management Rules Applied");
     end;
 
     /// <summary>
