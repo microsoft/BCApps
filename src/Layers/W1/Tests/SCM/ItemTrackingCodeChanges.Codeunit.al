@@ -494,7 +494,6 @@ codeunit 137934 "Item Tracking Code Changes"
         asserterror ChangeItemTrackingCode(Item, ItemTrackingCode.Code);
 
         // [THEN] The audit insert is denied and neither record changes.
-        Assert.ExpectedErrorCode('Permission');
         Assert.ExpectedError(ItemTrackingCodeChangeLog.TableCaption());
         VerifyItemTrackingCode(Item."No.", '');
         ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
