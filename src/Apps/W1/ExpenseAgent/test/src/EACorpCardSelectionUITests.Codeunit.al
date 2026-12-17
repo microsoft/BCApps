@@ -741,6 +741,46 @@ codeunit 148365 EACorpCardSelectionUITests
     end;
 
     [Test]
+    procedure NewCorporateCardProviderChangeToManualOnlySeries()
+    var
+        CorpCard: Record "EA Corp Card";
+        NoSeries: Record "No. Series";
+        CorporateCard: TestPage "EA Corp Card Card";
+    begin
+        // [SCENARIO] Switching an unsaved card to a manual-only provider clears the generated identifier and allows manual entry.
+        Initialize();
+
+        // [GIVEN] A new card has an automatic CSV identifier and the XML provider allows only manual numbering.
+        SetDefaultCardProvider('CORPCARDCSV');
+        CorpCardTestLib.SetProviderCardNoSeries('CORPCARDCSV', 'CSV0001', 'CSV9999');
+        NoSeries.Get(CorpCardTestLib.SetProviderCardNoSeries('CORPCARDXML', 'XML0001', 'XML9999'));
+        NoSeries."Default Nos." := false;
+        NoSeries."Manual Nos." := true;
+        NoSeries.Modify(true);
+        CorporateCard.OpenNew();
+        CorporateCard."Provider Code".AssertEquals('CORPCARDCSV');
+        CorporateCard."Card Id".AssertEquals('CSV0001');
+
+        // [WHEN] The provider is changed before the card is saved.
+        CorporateCard."Provider Code".SetValue('CORPCARDXML');
+
+        // [THEN] The generated identifier and its number series are cleared without requiring automatic numbering.
+        CorporateCard."Card Id".AssertEquals('');
+        CorporateCard."No. Series".AssertEquals('');
+
+        // [WHEN] A manual identifier and identification digits are entered and the card is saved.
+        CorporateCard."Card Id".SetValue('MANUAL-CARD');
+        CorporateCard."Masked Card No.".SetValue('0001');
+        CorporateCard.Close();
+
+        // [THEN] The manual card belongs to the XML provider without retaining the abandoned automatic identifier.
+        CorpCard.Get('MANUAL-CARD');
+        CorpCard.TestField("Provider Code", 'CORPCARDXML');
+        CorpCard.TestField("No. Series", '');
+        Assert.IsFalse(CorpCard.Get('CSV0001'), 'Switching to a manual-only provider must not create a card with the abandoned automatic identifier.');
+    end;
+
+    [Test]
     procedure NewCorporateCardAllowsManualOnlyNumberSeries()
     var
         CorpCard: Record "EA Corp Card";

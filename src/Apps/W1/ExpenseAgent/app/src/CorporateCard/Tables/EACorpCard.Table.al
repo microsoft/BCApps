@@ -260,8 +260,9 @@ table 7421 "EA Corp Card"
 
         if "Provider Code" <> '' then begin
             CorpCardProvider.Get("Provider Code");
-            if NoSeries.AreRelated(CorpCardProvider."Corp Card ID No. Series", "No. Series") then
-                exit;
+            if NoSeries.IsAutomatic(CorpCardProvider."Corp Card ID No. Series") then
+                if NoSeries.AreRelated(CorpCardProvider."Corp Card ID No. Series", "No. Series") then
+                    exit;
         end;
 
         "Card Id" := '';
