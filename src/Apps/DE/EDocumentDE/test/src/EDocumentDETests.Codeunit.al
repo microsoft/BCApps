@@ -248,13 +248,33 @@ codeunit 13926 "E-Document DE Tests"
         Customer: Record Customer;
         RoutingNo: Text[50];
     begin
-        // [SCENARIO] Turning on Leitweg-ID validation keeps a valid Leitweg-ID, and a valid Leitweg-ID can still be entered.
+        // [SCENARIO] Turning on Leitweg-ID validation keeps a valid Leitweg-ID already entered on the customer.
 
         // [GIVEN] Customer with a valid Leitweg-ID
-        CreateCustomerWithRoutingNo(Customer, LibraryEDocDE.CreateValidRoutingNo());
+        RoutingNo := LibraryEDocDE.CreateValidRoutingNo();
+        CreateCustomerWithRoutingNo(Customer, RoutingNo);
 
-        // [WHEN] Leitweg-ID validation is turned on and another valid Leitweg-ID is entered
+        // [WHEN] Leitweg-ID validation is turned on
         Customer.Validate("Validate Leitweg-ID", true);
+
+        // [THEN] Validation is on and the Leitweg-ID is kept
+        Assert.IsTrue(Customer."Validate Leitweg-ID", 'Leitweg-ID validation should be on.');
+        Assert.AreEqual(RoutingNo, Customer."E-Invoice Routing No.", 'A valid Leitweg-ID should be kept when Leitweg-ID validation is turned on.');
+    end;
+
+    [Test]
+    procedure CustomerAcceptsValidLeitwegIDWhenValidationIsOn()
+    var
+        Customer: Record Customer;
+        RoutingNo: Text[50];
+    begin
+        // [SCENARIO] With Leitweg-ID validation, a valid Leitweg-ID can be entered on the customer.
+
+        // [GIVEN] Customer with Leitweg-ID validation
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("Validate Leitweg-ID", true);
+
+        // [WHEN] A valid Leitweg-ID is entered
         RoutingNo := LibraryEDocDE.CreateValidRoutingNo();
         Customer.Validate("E-Invoice Routing No.", RoutingNo);
 
