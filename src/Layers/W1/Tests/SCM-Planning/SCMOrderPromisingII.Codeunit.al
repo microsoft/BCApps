@@ -40,6 +40,7 @@ codeunit 137157 "SCM Order Promising II"
         EarliestAvailDateErr: Label 'Incorrect earliest availability date';
         PlannedDeliveryDateShippingTimeErr: Label 'Planned Delivery Date must include shipping time from service order';
         StartNewCalculationQst: Label 'Do you want to start a new calculation? The dates shown in this window will be replaced.';
+        RestartNotCompletedErr: Label 'The new calculation was not completed. Run Available-to-Promise or Capable-to-Promise again before you accept the dates.';
         UnexpectedErrorErr: Label 'Declining the restart must not show an error.';
 
     [Test]
@@ -1749,6 +1750,45 @@ codeunit 137157 "SCM Order Promising II"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('OrderPromisingLinesFailedRestartModalPageHandler,StartNewCalculationConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure FailedCapableToPromiseRestartKeepsReservationCleanupOnClose()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        RequisitionLine: Record "Requisition Line";
+        CalculatedDate: Date;
+        Quantity: Integer;
+    begin
+        // [FEATURE] [Capable to Promise] [Reservation] [UI]
+        // [SCENARIO 662891] When a restarted Capable-to-Promise fails, closing the window without Accept still cancels the reservations of the previous calculation.
+        Initialize();
+
+        // [GIVEN] Item with Reserve = Never, lead time calculation and inventory that covers only part of the sales order.
+        CreateItemWithLeadTimeCalculation(Item);
+        Item.Validate(Reserve, Item.Reserve::Never);
+        Item.Modify(true);
+        Quantity := LibraryRandom.RandInt(10);
+        CreateAndPostItemJournalLine(Item."No.", LocationBlue.Code, Quantity);
+        CalculatedDate := GetEarliestDeliveryDate(Item, LocationBlue.Code, false);
+        CreateSalesOrder(
+          SalesHeader, SalesLine, CalculatedDate, CalcDate('<' + Format(LibraryRandom.RandInt(5)) + 'D>', CalculatedDate),
+          Item."No.", LocationBlue.Code, 2 * Quantity);
+
+        // [WHEN] Run Capable-to-Promise, make the order promising setup incomplete, run Capable-to-Promise again, confirm the restart and close the window without Accept.
+        LibraryVariableStorage.Enqueue(SalesLine."Document No.");
+        LibraryVariableStorage.Enqueue(SalesLine."Line No.");
+        OpenOrderPromisingFromSalesLine(SalesLine);
+
+        // [THEN] The restarted calculation fails, Accept is blocked and closing the window removes the reservations and requisition lines of the first calculation.
+        VerifySalesLineReservations(SalesLine."Document No.", SalesLine."Line No.", false);
+        RequisitionLine.SetRange("Order Promising ID", SalesHeader."No.");
+        Assert.RecordIsEmpty(RequisitionLine);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -1774,6 +1814,7 @@ codeunit 137157 "SCM Order Promising II"
 
         LibrarySetupStorage.Save(DATABASE::"Manufacturing Setup");
         LibrarySetupStorage.Save(DATABASE::"Company Information");
+        LibrarySetupStorage.Save(DATABASE::"Order Promising Setup");
 
         isInitialized := true;
         Commit();
@@ -2182,6 +2223,19 @@ codeunit 137157 "SCM Order Promising II"
         SalesOrder.SalesLines.OrderPromising.Invoke();
     end;
 
+    local procedure VerifySalesLineReservations(DocumentNo: Code[20]; LineNo: Integer; ReservationsExist: Boolean)
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        ReservationEntry.SetSourceFilter(
+          DATABASE::"Sales Line", "Sales Document Type"::Order.AsInteger(), DocumentNo, LineNo, true);
+        ReservationEntry.SetRange("Reservation Status", ReservationEntry."Reservation Status"::Reservation);
+        if ReservationsExist then
+            Assert.RecordIsNotEmpty(ReservationEntry)
+        else
+            Assert.RecordIsEmpty(ReservationEntry);
+    end;
+
     local procedure UpdateBaseCalendarOnLocation(var Location: Record Location; NonWorkingDate: Date)
     var
         BaseCalendar: Record "Base Calendar";
@@ -2414,6 +2468,33 @@ codeunit 137157 "SCM Order Promising II"
         OrderPromisingLines.First();
         OrderPromisingLines."Earliest Shipment Date".AssertEquals(EarliestShipmentDate);
         OrderPromisingLines."Planned Delivery Date".AssertEquals(PlannedDeliveryDate);
+        OrderPromisingLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure OrderPromisingLinesFailedRestartModalPageHandler(var OrderPromisingLines: TestPage "Order Promising Lines")
+    var
+        OrderPromisingSetup: Record "Order Promising Setup";
+        DocumentNo: Code[20];
+        LineNo: Integer;
+    begin
+        OrderPromisingLines.CapableToPromise.Invoke();
+        DocumentNo := CopyStr(LibraryVariableStorage.DequeueText(), 1, MaxStrLen(DocumentNo));
+        LineNo := LibraryVariableStorage.DequeueInteger();
+        VerifySalesLineReservations(DocumentNo, LineNo, true);
+
+        OrderPromisingSetup.Get();
+        OrderPromisingSetup."Order Promising Template" := '';
+        OrderPromisingSetup.Modify();
+
+        LibraryVariableStorage.Enqueue(true);
+        asserterror OrderPromisingLines.CapableToPromise.Invoke();
+        Assert.ExpectedTestFieldError(OrderPromisingSetup.FieldCaption("Order Promising Template"), '');
+        VerifySalesLineReservations(DocumentNo, LineNo, true);
+
+        asserterror OrderPromisingLines.AcceptButton.Invoke();
+        Assert.ExpectedError(RestartNotCompletedErr);
+
         OrderPromisingLines.OK().Invoke();
     end;
 

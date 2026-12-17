@@ -135,8 +135,7 @@ page 99000959 "Order Promising Lines"
 
                     trigger OnAction()
                     begin
-                        CheckCalculationDone();
-                        AvailabilityMgt.CalcAvailableToPromise(Rec);
+                        RunCalculation(false);
                     end;
                 }
                 action(CapableToPromise)
@@ -148,8 +147,7 @@ page 99000959 "Order Promising Lines"
 
                     trigger OnAction()
                     begin
-                        CheckCalculationDone();
-                        AvailabilityMgt.CalcCapableToPromise(Rec, CrntSourceID);
+                        RunCalculation(true);
                     end;
                 }
             }
@@ -168,6 +166,8 @@ page 99000959 "Order Promising Lines"
                 var
                     ReqLine: Record "Requisition Line";
                 begin
+                    if RestartPending then
+                        Error(RestartNotCompletedErr);
                     Accepted := true;
                     AvailabilityMgt.UpdateSource(Rec);
                     ReqLine.SetCurrentKey("Order Promising ID", "Order Promising Line ID", "Order Promising Line No.");
@@ -212,8 +212,9 @@ page 99000959 "Order Promising Lines"
     begin
         OrderPromisingCalculationDone := false;
         Accepted := false;
+        RestartPending := false;
         InitialSourceType := CrntSourceType;
-        LoadSourceLines();
+        LoadSourceLines(AvailabilityMgt);
     end;
 
     var
@@ -224,37 +225,57 @@ page 99000959 "Order Promising Lines"
         InitialSourceType: Enum "Order Promising Line Source Type";
         AcceptButtonEnable: Boolean;
         OrderPromisingCalculationDone: Boolean;
+        RestartPending: Boolean;
         StartNewCalculationQst: Label 'Do you want to start a new calculation? The dates shown in this window will be replaced.';
+        RestartNotCompletedErr: Label 'The new calculation was not completed. Run Available-to-Promise or Capable-to-Promise again before you accept the dates.';
 
     procedure SetSource(SourceType: Enum "Order Promising Line Source Type")
     begin
         CrntSourceType := SourceType;
     end;
 
-    local procedure CheckCalculationDone()
+    local procedure RunCalculation(UseCapableToPromise: Boolean)
     begin
-        if OrderPromisingCalculationDone then begin
-            if not Confirm(StartNewCalculationQst, false) then
-                Error('');
-            RestartOrderPromising();
+        if not OrderPromisingCalculationDone then begin
+            OrderPromisingCalculationDone := true;
+            Calculate(AvailabilityMgt, UseCapableToPromise);
+            exit;
         end;
-        OrderPromisingCalculationDone := true;
+
+        if not Confirm(StartNewCalculationQst, false) then
+            Error('');
+        RestartOrderPromising(UseCapableToPromise);
     end;
 
-    local procedure RestartOrderPromising()
+    local procedure RestartOrderPromising(UseCapableToPromise: Boolean)
+    var
+        NewAvailabilityMgt: Codeunit AvailabilityManagement;
     begin
         // Same result as closing the page without accepting and opening it again for the same source.
+        // The current AvailabilityMgt keeps tracking the previous reservations until the new calculation succeeds,
+        // because an error rolls back the database cleanup but not the page and codeunit state.
+        RestartPending := true;
         CleanUpNotAcceptedResults();
-        Clear(AvailabilityMgt);
         CrntSourceType := InitialSourceType;
         AcceptButtonEnable := true;
-        LoadSourceLines();
+        LoadSourceLines(NewAvailabilityMgt);
+        Calculate(NewAvailabilityMgt, UseCapableToPromise);
+        AvailabilityMgt := NewAvailabilityMgt;
+        RestartPending := false;
     end;
 
-    local procedure LoadSourceLines()
+    local procedure Calculate(var CalcAvailabilityMgt: Codeunit AvailabilityManagement; UseCapableToPromise: Boolean)
+    begin
+        if UseCapableToPromise then
+            CalcAvailabilityMgt.CalcCapableToPromise(Rec, CrntSourceID)
+        else
+            CalcAvailabilityMgt.CalcAvailableToPromise(Rec);
+    end;
+
+    local procedure LoadSourceLines(var SourceAvailabilityMgt: Codeunit AvailabilityManagement)
     begin
         if Rec.GetFilter("Source ID") <> '' then
-            OnOpenPageOnSetSource(Rec, CrntSourceType, CrntSourceID, AvailabilityMgt, AcceptButtonEnable);
+            OnOpenPageOnSetSource(Rec, CrntSourceType, CrntSourceID, SourceAvailabilityMgt, AcceptButtonEnable);
     end;
 
     local procedure CleanUpNotAcceptedResults()
