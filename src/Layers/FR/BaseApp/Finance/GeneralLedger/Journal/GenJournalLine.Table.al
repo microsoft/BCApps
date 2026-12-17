@@ -464,14 +464,8 @@ table 81 "Gen. Journal Line"
                     UpdateSource();
                     Clear("Balance Account Id");
                     CreateDimFromDefaultDim(FieldNo("Bal. Account No."));
-                    if not ("Account Type" in ["Account Type"::Customer, "Account Type"::Vendor, "Account Type"::Employee]) then begin
-                        "Recipient Bank Account Code" := '';
-#if not CLEAN30
-#pragma warning disable AL0432
-                        "Recipient Bank Account" := '';
-#pragma warning restore AL0432
-#endif
-                    end;
+                    if not ("Account Type" in ["Account Type"::Customer, "Account Type"::Vendor, "Account Type"::Employee]) then
+                        ClearRecipientBankAccount();
                     if xRec."Bal. Account No." <> '' then begin
                         ClearBalancePostingGroups();
                         "Bal. Tax Area Code" := '';
@@ -6924,19 +6918,23 @@ table 81 "Gen. Journal Line"
 #pragma warning restore AL0432
 #endif
 
+    local procedure ClearRecipientBankAccount()
+    begin
+        "Recipient Bank Account Code" := '';
+#if not CLEAN30
+#pragma warning disable AL0432
+        "Recipient Bank Account" := '';
+#pragma warning restore AL0432
+#endif
+    end;
+
     local procedure CleanLine()
     begin
         UpdateLineBalance();
         UpdateSource();
         CreateDimFromDefaultDim(0);
-        if not ("Bal. Account Type" in ["Bal. Account Type"::Customer, "Bal. Account Type"::Vendor, "Bal. Account Type"::Employee]) then begin
-            "Recipient Bank Account Code" := '';
-#if not CLEAN30
-#pragma warning disable AL0432
-            "Recipient Bank Account" := '';
-#pragma warning restore AL0432
-#endif
-        end;
+        if not ("Bal. Account Type" in ["Bal. Account Type"::Customer, "Bal. Account Type"::Vendor, "Bal. Account Type"::Employee]) then
+            ClearRecipientBankAccount();
         if xRec."Account No." <> '' then begin
             ClearPostingGroups();
             "Tax Area Code" := '';
