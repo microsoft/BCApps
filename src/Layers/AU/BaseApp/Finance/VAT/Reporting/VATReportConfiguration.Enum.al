@@ -30,6 +30,8 @@ enum 740 "VAT Report Configuration"
     /// </summary>
     value(2; "Intrastat Report") { Caption = 'Intrastat Report'; }
 #if not CLEANSCHEMA33
+// Retain the published BAS value until the schema cutover, including in clean builds.
+#pragma warning disable AS0105
     value(3; "BAS Report")
     {
         Caption = 'BAS Report';
@@ -37,6 +39,7 @@ enum 740 "VAT Report Configuration"
         ObsoleteReason = 'Use the AU-local BAS Report AU value after the report type upgrade.';
         ObsoleteTag = '30.0';
     }
+#pragma warning restore AS0105
 #endif
 }
 #if CLEANSCHEMA33
