@@ -468,36 +468,37 @@ codeunit 10520 GovTalkMessageManagement
     [NonDebuggable]
     local procedure RemoveSenderCredentialsFromArchivedSubmission(var VATReportArchive: Record "VAT Report Archive"): Boolean
     var
-        XmlDoc: DotNet XmlDocument;
-        MemoryStream: DotNet MemoryStream;
+        ArchivedXmlDocument: XmlDocument;
+        SenderDetailsNodeList: XmlNodeList;
+        SenderDetailsNode: XmlNode;
+        NamespaceManager: XmlNamespaceManager;
+        ReadOptions: XmlReadOptions;
         BlobInStream: InStream;
         BlobOutStream: OutStream;
     begin
         if not VATReportArchive."Submission Message BLOB".HasValue() then
             exit(false);
 
+        // This runs during upgrade, so failures are handled through return values instead of errors.
         // Archived submissions of other VAT reporting apps, such as Making Tax Digital, are not GovTalk XML and are skipped.
         VATReportArchive."Submission Message BLOB".CreateInStream(BlobInStream);
-        if not TryLoadXmlDocument(BlobInStream, XmlDoc) then
-            exit(false);
-        if not RemoveSenderCredentials(XmlDoc) then
+        ReadOptions.PreserveWhitespace(true);
+        if not XmlDocument.ReadFrom(BlobInStream, ReadOptions, ArchivedXmlDocument) then
             exit(false);
 
-        MemoryStream := MemoryStream.MemoryStream();
-        XmlDoc.Save(MemoryStream);
+        NamespaceManager.NameTable(ArchivedXmlDocument.NameTable());
+        NamespaceManager.AddNamespace('x', GovTalkNameSpaceTxt);
+        if not ArchivedXmlDocument.SelectNodes('/x:GovTalkMessage/x:Header/x:SenderDetails', NamespaceManager, SenderDetailsNodeList) then
+            exit(false);
+        if SenderDetailsNodeList.Count() = 0 then
+            exit(false);
+        foreach SenderDetailsNode in SenderDetailsNodeList do
+            if not SenderDetailsNode.Remove() then
+                exit(false);
+
         Clear(VATReportArchive."Submission Message BLOB");
         VATReportArchive."Submission Message BLOB".CreateOutStream(BlobOutStream);
-        MemoryStream.WriteTo(BlobOutStream);
-        MemoryStream.Close();
-        exit(true);
-    end;
-
-    [TryFunction]
-    local procedure TryLoadXmlDocument(var XmlInStream: InStream; var XmlDoc: DotNet XmlDocument)
-    begin
-        XmlDoc := XmlDoc.XmlDocument();
-        XmlDoc.PreserveWhitespace := true;
-        XmlDoc.Load(XmlInStream);
+        exit(ArchivedXmlDocument.WriteTo(BlobOutStream));
     end;
 
     [Scope('OnPrem')]
