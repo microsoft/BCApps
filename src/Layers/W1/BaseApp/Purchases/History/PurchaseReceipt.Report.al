@@ -251,6 +251,13 @@ report 408 "Purchase - Receipt"
                     {
                         IncludeCaption = true;
                     }
+                    column(BuyFromVendorNo_PurchRcptHeader; "Purch. Rcpt. Header"."Buy-from Vendor No.")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(PurchaserTextCaption; PurchaserTextCaptionLbl)
+                    {
+                    }
                     dataitem(DimensionLoop1; "Integer")
                     {
                         DataItemLinkReference = "Purch. Rcpt. Header";
@@ -667,6 +674,7 @@ report 408 "Purchase - Receipt"
         PostedByCaptionLbl: Label 'Posted By';
         ShipmentMethodDescCaptionLbl: Label 'Shipment Method';
         PurchaseLineNoCaptionLbl: Label 'Item No.';
+        PurchaserTextCaptionLbl: Label 'Purchaser';
 
     protected var
         CompanyInfo: Record "Company Information";
