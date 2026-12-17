@@ -1,0 +1,2543 @@
+// ------------------------------------------------------------------------------------------------
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License. See License.txt in the project root for license information.
+// ------------------------------------------------------------------------------------------------
+namespace Microsoft.Finance.GeneralLedger.Setup.Test;
+
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Purchases.Archive;
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
+using Microsoft.Purchases.Payables;
+using Microsoft.Sales.Archive;
+using Microsoft.Sales.Document;
+using Microsoft.Sales.History;
+using Microsoft.Sales.Receivables;
+using Microsoft.Service.Archive;
+using Microsoft.Service.Document;
+using Microsoft.Service.History;
+using Microsoft.Service.Posting;
+using Microsoft.Service.Test;
+using Microsoft.Utilities;
+
+// [FEATURE] [Payment Discount] [Context]
+codeunit 134936 "ERM Payment Discount Context"
+{
+    Subtype = Test;
+    TestPermissions = NonRestrictive;
+
+    var
+        Assert: Codeunit Assert;
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryJournals: Codeunit "Library - Journals";
+        LibrarySales: Codeunit "Library - Sales";
+        LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryService: Codeunit "Library - Service";
+
+    [Test]
+    procedure PaymentDiscountContextRetainsCapturedSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Applying a captured context restores discount settings without overwriting unrelated setup.
+        // [GIVEN] A conditional-document context captured with VAT exclusion and a two-percent VAT tolerance.
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        GLSetup."VAT Tolerance %" := 2;
+        ContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, PaymentDiscountContext.Method::"Conditional Document", PaymentDiscountContext.Combination::" ");
+
+        GLSetup."Pmt. Disc. Excl. VAT" := false;
+        GLSetup."Adjust for Payment Disc." := true;
+        GLSetup."VAT Tolerance %" := 0;
+        GLSetup."LCY Code" := 'EUR';
+
+        // [WHEN] The captured context is applied after the setup values have changed.
+        PaymentDiscountContextMgt.ApplyToSetup(ContextID, GLSetup);
+
+        // [THEN] The captured settings and method are restored, but the current local currency is preserved.
+        PaymentDiscountContext.Get(ContextID);
+        Assert.AreEqual(PaymentDiscountContext.Method::"Conditional Document", PaymentDiscountContext.Method, 'The captured method must be persisted.');
+        Assert.AreEqual(PaymentDiscountContext.Combination::" ", PaymentDiscountContext.Combination, 'A legacy blank combination must remain distinct.');
+        Assert.IsTrue(GLSetup."Pmt. Disc. Excl. VAT", 'Later setup changes must not change the captured VAT exclusion.');
+        Assert.IsFalse(GLSetup."Adjust for Payment Disc.", 'Later setup changes must not change captured VAT adjustment.');
+        Assert.AreEqual(2, GLSetup."VAT Tolerance %", 'Later setup changes must not change the captured VAT tolerance.');
+        Assert.AreEqual('EUR', GLSetup."LCY Code", 'Applying discount context must preserve unrelated setup fields.');
+    end;
+
+    [Test]
+    procedure JournalPaymentDiscountUsesCapturedBaseWithoutChangingLegacyJournals()
+    var
+        GLSetup: Record "General Ledger Setup";
+        CapturedGLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        BlankContextID: Guid;
+    begin
+        // [SCENARIO] Journal posting uses captured VAT exclusion while journals without context retain the live setup.
+        // [GIVEN] Live setup includes VAT in the discount base, but a captured context excludes VAT.
+        GLSetup.Get();
+        GLSetup."Pmt. Disc. Excl. VAT" := false;
+        GLSetup.Modify(true);
+        CapturedGLSetup := GLSetup;
+        CapturedGLSetup."Pmt. Disc. Excl. VAT" := true;
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(CapturedGLSetup);
+
+        // [WHEN] Equivalent customer invoices are posted with and without the captured context.
+        // [THEN] The captured-context discount is 10, while the legacy discount remains 12.
+        PostCustomerJournalAndCheckDiscount(ContextID, 10);
+        PostCustomerJournalAndCheckDiscount(BlankContextID, 12);
+    end;
+
+    local procedure PostCustomerJournalAndCheckDiscount(ContextID: Guid; ExpectedDiscount: Decimal)
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        DocumentNo: Code[20];
+    begin
+        // [GIVEN] A customer journal invoice for 120 has a base amount of 100 and a ten-percent payment discount.
+        LibraryJournals.CreateGenJournalLineWithBatch(
+            GenJournalLine, GenJournalLine."Document Type"::Invoice,
+            GenJournalLine."Account Type"::Customer, LibrarySales.CreateCustomerNo(), 120);
+        GenJournalLine.Validate("Bal. Account Type", GenJournalLine."Bal. Account Type"::"G/L Account");
+        GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNo());
+        GenJournalLine."Sales/Purch. (LCY)" := 100;
+        GenJournalLine."Payment Discount %" := 10;
+        GenJournalLine."Pmt. Discount Date" := WorkDate();
+        GenJournalLine."Payment Discount Context ID" := ContextID;
+        GenJournalLine.Modify(true);
+        DocumentNo := GenJournalLine."Document No.";
+
+        // [WHEN] The journal is posted with the requested context.
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        // [THEN] The customer ledger entry retains the context and the expected possible payment discount.
+        CustLedgerEntry.SetRange("Document No.", DocumentNo);
+        CustLedgerEntry.FindFirst();
+        CustLedgerEntry.TestField("Payment Discount Context ID", ContextID);
+        CustLedgerEntry.TestField("Original Pmt. Disc. Possible", ExpectedDiscount);
+    end;
+
+    [Test]
+    procedure DocumentDiscountValidationRetainsCapturedVATTolerance()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] Discount validation uses captured VAT tolerance, while newly created documents use current setup.
+        // [GIVEN] Sales, purchase and service documents captured a two-percent VAT tolerance before setup changed.
+        GLSetup.Get();
+        GLSetup."VAT Tolerance %" := 2;
+        GLSetup.Modify(true);
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        SalesHeader.Modify(true);
+        PurchaseHeader.Modify(true);
+        ServiceHeader.Modify(true);
+
+        GLSetup."VAT Tolerance %" := 5;
+        GLSetup.Modify(true);
+
+        // [WHEN] Payment discounts are validated on the existing documents and on new documents.
+        SalesHeader.Validate("Payment Discount %", 10);
+        PurchaseHeader.Validate("Payment Discount %", 10);
+        ServiceHeader.Validate("Payment Discount %", 10);
+
+        // [THEN] Existing documents retain two percent, while new documents below use five percent.
+        SalesHeader.TestField("VAT Base Discount %", 2);
+        PurchaseHeader.TestField("VAT Base Discount %", 2);
+        ServiceHeader.TestField("VAT Base Discount %", 2);
+
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        SalesHeader.Validate("Payment Discount %", 10);
+        PurchaseHeader.Validate("Payment Discount %", 10);
+        ServiceHeader.Validate("Payment Discount %", 10);
+        SalesHeader.TestField("VAT Base Discount %", 5);
+        PurchaseHeader.TestField("VAT Base Discount %", 5);
+        ServiceHeader.TestField("VAT Base Discount %", 5);
+    end;
+
+    [Test]
+    procedure PaymentDiscountContextsRemainIndependent()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        FirstContextID: Guid;
+        SecondContextID: Guid;
+    begin
+        // [SCENARIO] Creating another payment discount context does not alter an earlier snapshot.
+        // [GIVEN] A conditional-ledger context was captured without VAT exclusion.
+        FirstContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, PaymentDiscountContext.Method::"Conditional Ledger", PaymentDiscountContext.Combination::" ");
+
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+
+        // [WHEN] A second context captures an invoice-line method, a discount combination and VAT exclusion.
+        SecondContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, PaymentDiscountContext.Method::"Deduct on Invoice Lines", PaymentDiscountContext.Combination::"Line * Invoice * Payment");
+
+        // [THEN] The contexts have distinct identities and retain their own method, combination and VAT settings.
+        Assert.AreNotEqual(FirstContextID, SecondContextID, 'Creating a context must not reuse an existing snapshot.');
+        PaymentDiscountContext.Get(FirstContextID);
+        Assert.AreEqual(PaymentDiscountContext.Method::"Conditional Ledger", PaymentDiscountContext.Method, 'Creating another context must not change the original method.');
+        Assert.IsFalse(PaymentDiscountContext."Pmt. Disc. Excl. VAT", 'Creating another context must not change the original VAT settings.');
+        PaymentDiscountContext.Get(SecondContextID);
+        Assert.AreEqual(PaymentDiscountContext.Method::"Deduct on Invoice Lines", PaymentDiscountContext.Method, 'A new context must capture the requested method.');
+        Assert.AreEqual(PaymentDiscountContext.Combination::"Line * Invoice * Payment", PaymentDiscountContext.Combination, 'A new context must capture the requested combination.');
+        Assert.IsTrue(PaymentDiscountContext."Pmt. Disc. Excl. VAT", 'A new context must capture its own VAT settings.');
+    end;
+
+    [Test]
+    procedure PaymentDiscountContextCannotBeModified()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] A captured context is immutable even when table triggers are bypassed.
+        // [GIVEN] A committed conditional-ledger context has a blank combination and zero VAT tolerance.
+        ContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, PaymentDiscountContext.Method::"Conditional Ledger", PaymentDiscountContext.Combination::" ");
+        Commit();
+
+        // [WHEN] Changes to the method, combination and VAT tolerance are attempted with and without triggers.
+        PaymentDiscountContext.Get(ContextID);
+        PaymentDiscountContext.Method := PaymentDiscountContext.Method::"Conditional Document";
+        asserterror PaymentDiscountContext.Modify(false);
+
+        // [THEN] Every change is rejected and the captured values remain unchanged.
+        Assert.ExpectedError('cannot be changed');
+
+        PaymentDiscountContext.Get(ContextID);
+        PaymentDiscountContext.Combination := PaymentDiscountContext.Combination::"Line + Invoice + Payment";
+        asserterror PaymentDiscountContext.Modify(true);
+        Assert.ExpectedError('cannot be changed');
+
+        PaymentDiscountContext.Get(ContextID);
+        PaymentDiscountContext."VAT Tolerance %" := 5;
+        asserterror PaymentDiscountContext.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+
+        PaymentDiscountContext.Get(ContextID);
+        Assert.AreEqual(PaymentDiscountContext.Method::"Conditional Ledger", PaymentDiscountContext.Method, 'A failed modification must preserve the captured method.');
+        Assert.AreEqual(PaymentDiscountContext.Combination::" ", PaymentDiscountContext.Combination, 'A failed modification must preserve the captured combination.');
+        Assert.AreEqual(0, PaymentDiscountContext."VAT Tolerance %", 'A failed modification must preserve the captured VAT settings.');
+    end;
+
+    [Test]
+    procedure PaymentDiscountContextCannotBeRenamed()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        NewContextID: Guid;
+    begin
+        // [SCENARIO] A captured context cannot be moved to another identity.
+        // [GIVEN] A committed context and an unused replacement identity.
+        ContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, PaymentDiscountContext.Method::"Conditional Ledger", PaymentDiscountContext.Combination::" ");
+        NewContextID := CreateGuid();
+        Commit();
+
+        PaymentDiscountContext.Get(ContextID);
+
+        // [WHEN] The captured context is renamed.
+        asserterror PaymentDiscountContext.Rename(NewContextID);
+
+        // [THEN] The rename is rejected and only the original context exists.
+        Assert.ExpectedError('cannot be changed');
+
+        Assert.IsTrue(PaymentDiscountContext.Get(ContextID), 'A failed rename must preserve the captured context.');
+        Assert.IsFalse(PaymentDiscountContext.Get(NewContextID), 'A failed rename must not create another context.');
+    end;
+
+    [Test]
+    procedure MissingPaymentDiscountContextFailsExplicitly()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] An unknown context fails with initialization guidance rather than using current setup.
+        // [GIVEN] A context identity that has not been captured.
+        // [WHEN] The unknown context is applied to general ledger setup.
+        asserterror PaymentDiscountContextMgt.ApplyToSetup(CreateGuid(), GLSetup);
+
+        // [THEN] The error requests explicit context initialization or migration.
+        Assert.ExpectedError('Complete the document context initialization or migration');
+    end;
+
+    [Test]
+    procedure InvoiceLineDiscountContextRequiresCombination()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] Invoice-line discount deduction requires an explicit discount combination.
+        // [GIVEN] The invoice-line method is requested with a blank combination.
+        // [WHEN] A payment discount context is created with those settings.
+        asserterror PaymentDiscountContextMgt.CreateContext(
+            GLSetup, PaymentDiscountContext.Method::"Deduct on Invoice Lines", PaymentDiscountContext.Combination::" ");
+
+        // [THEN] The error asks the user to choose a combination.
+        Assert.ExpectedError('Choose a discount combination');
+    end;
+
+    [Test]
+    procedure LegacyHeaderInitializationRetainsFirstSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        ServiceHeader: Record "Service Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        SalesContextID: Guid;
+        PurchaseContextID: Guid;
+        ServiceContextID: Guid;
+    begin
+        // [SCENARIO] Reinitializing legacy document headers preserves the first snapshot and document discounts.
+        // [GIVEN] Sales, purchase and service headers have distinct discounts and contexts captured from the same setup.
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        GLSetup."VAT Tolerance %" := 2;
+        SalesHeader."Payment Discount %" := 3;
+        PurchaseHeader."Payment Discount %" := 4;
+        ServiceHeader."Payment Discount %" := 5;
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        SalesContextID := SalesHeader."Payment Discount Context ID";
+        PurchaseContextID := PurchaseHeader."Payment Discount Context ID";
+        ServiceContextID := ServiceHeader."Payment Discount Context ID";
+
+        GLSetup."Pmt. Disc. Excl. VAT" := false;
+        GLSetup."Adjust for Payment Disc." := true;
+        GLSetup."VAT Tolerance %" := 5;
+
+        // [WHEN] All three headers are initialized again after discount-related setup changes.
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+
+        // [THEN] Context identities, captured settings and each document's payment discount remain unchanged.
+        Assert.AreEqual(SalesContextID, SalesHeader."Payment Discount Context ID", 'Legacy sales initialization must not refresh an existing context.');
+        Assert.AreEqual(PurchaseContextID, PurchaseHeader."Payment Discount Context ID", 'Legacy purchase initialization must not refresh an existing context.');
+        Assert.AreEqual(ServiceContextID, ServiceHeader."Payment Discount Context ID", 'Legacy service initialization must not refresh an existing context.');
+        PaymentDiscountContextMgt.ApplySalesHeaderToSetup(SalesHeader, GLSetup);
+        GLSetup.TestField("Pmt. Disc. Excl. VAT", true);
+        GLSetup.TestField("Adjust for Payment Disc.", false);
+        GLSetup.TestField("VAT Tolerance %", 2);
+        Clear(GLSetup);
+        PaymentDiscountContextMgt.ApplyPurchaseHeaderToSetup(PurchaseHeader, GLSetup);
+        GLSetup.TestField("Pmt. Disc. Excl. VAT", true);
+        GLSetup.TestField("VAT Tolerance %", 2);
+        Clear(GLSetup);
+        PaymentDiscountContextMgt.ApplyServiceHeaderToSetup(ServiceHeader, GLSetup);
+        GLSetup.TestField("Pmt. Disc. Excl. VAT", true);
+        GLSetup.TestField("VAT Tolerance %", 2);
+        SalesHeader.TestField("Payment Discount %", 3);
+        PurchaseHeader.TestField("Payment Discount %", 4);
+        ServiceHeader.TestField("Payment Discount %", 5);
+    end;
+
+    [Test]
+    procedure SalesContextIsInitializedOnceWithoutChangingDocumentDiscounts()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Explicit sales initialization cannot replace an existing context or recalculate document discounts.
+        // [GIVEN] A sales header has discounts and a conditional-ledger context captured at two-percent VAT tolerance.
+        SalesHeader."Payment Discount %" := 3;
+        SalesHeader."VAT Base Discount %" := 1;
+        GLSetup."VAT Tolerance %" := 2;
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        ContextID := SalesHeader."Payment Discount Context ID";
+
+        GLSetup."VAT Tolerance %" := 5;
+
+        // [WHEN] Initialization requests another method and combination, then the header context is applied.
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        PaymentDiscountContextMgt.ApplySalesHeaderToSetup(SalesHeader, GLSetup);
+
+        // [THEN] The original context, VAT tolerance, method and document discount percentages are preserved.
+        Assert.AreEqual(ContextID, SalesHeader."Payment Discount Context ID", 'Repeated initialization must not replace the sales context.');
+        Assert.AreEqual(2, GLSetup."VAT Tolerance %", 'Sales preparation must apply the original setup, not current setup.');
+        SalesHeader.TestField("Payment Discount %", 3);
+        SalesHeader.TestField("VAT Base Discount %", 1);
+        VerifyContextMethod(ContextID, "Payment Discount Method"::"Conditional Ledger");
+    end;
+
+    [Test]
+    procedure PurchaseContextIsInitializedOnceWithoutChangingDocumentDiscounts()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Explicit purchase initialization cannot replace an existing context or recalculate document discounts.
+        // [GIVEN] A purchase header has discounts and a conditional-document context captured at two-percent VAT tolerance.
+        PurchaseHeader."Payment Discount %" := 3;
+        PurchaseHeader."VAT Base Discount %" := 1;
+        GLSetup."VAT Tolerance %" := 2;
+        PaymentDiscountContextMgt.InitializePurchaseHeader(
+            PurchaseHeader, GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" ");
+        ContextID := PurchaseHeader."Payment Discount Context ID";
+
+        GLSetup."VAT Tolerance %" := 5;
+
+        // [WHEN] Initialization requests another method and combination, then the header context is applied.
+        PaymentDiscountContextMgt.InitializePurchaseHeader(
+            PurchaseHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::"Line + Invoice + Payment");
+        PaymentDiscountContextMgt.ApplyPurchaseHeaderToSetup(PurchaseHeader, GLSetup);
+
+        // [THEN] The original context, VAT tolerance, method and document discount percentages are preserved.
+        Assert.AreEqual(ContextID, PurchaseHeader."Payment Discount Context ID", 'Repeated initialization must not replace the purchase context.');
+        Assert.AreEqual(2, GLSetup."VAT Tolerance %", 'Purchase preparation must apply the original setup, not current setup.');
+        PurchaseHeader.TestField("Payment Discount %", 3);
+        PurchaseHeader.TestField("VAT Base Discount %", 1);
+        VerifyContextMethod(ContextID, "Payment Discount Method"::"Conditional Document");
+    end;
+
+    [Test]
+    procedure ServiceContextIsInitializedOnceWithoutChangingDocumentDiscounts()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Explicit service initialization cannot replace an existing context or recalculate document discounts.
+        // [GIVEN] A service header has discounts and a conditional-ledger context captured at two-percent VAT tolerance.
+        ServiceHeader."Payment Discount %" := 3;
+        ServiceHeader."VAT Base Discount %" := 1;
+        GLSetup."VAT Tolerance %" := 2;
+        PaymentDiscountContextMgt.InitializeServiceHeader(
+            ServiceHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        ContextID := ServiceHeader."Payment Discount Context ID";
+
+        GLSetup."VAT Tolerance %" := 5;
+
+        // [WHEN] Initialization requests another method and combination, then the header context is applied.
+        PaymentDiscountContextMgt.InitializeServiceHeader(
+            ServiceHeader, GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::"Line + Invoice + Payment");
+        PaymentDiscountContextMgt.ApplyServiceHeaderToSetup(ServiceHeader, GLSetup);
+
+        // [THEN] The original context, VAT tolerance, method and document discount percentages are preserved.
+        Assert.AreEqual(ContextID, ServiceHeader."Payment Discount Context ID", 'Repeated initialization must not replace the service context.');
+        Assert.AreEqual(2, GLSetup."VAT Tolerance %", 'Service preparation must apply the original setup, not current setup.');
+        ServiceHeader.TestField("Payment Discount %", 3);
+        ServiceHeader.TestField("VAT Base Discount %", 1);
+        VerifyContextMethod(ContextID, "Payment Discount Method"::"Conditional Ledger");
+    end;
+
+    [Test]
+    procedure TransferredContextIsPreservedBeforeFirstInsert()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        TransferredSalesHeader: Record "Sales Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] A context explicitly transferred to an unsaved sales header survives initialization and insertion.
+        // [GIVEN] A new header receives a context captured before the VAT tolerance changes.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        GLSetup."VAT Tolerance %" := 2;
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        SalesHeader.Modify(true);
+        TransferredSalesHeader.TransferFields(SalesHeader);
+        TransferredSalesHeader."No." := NewDocumentNo();
+        GLSetup."VAT Tolerance %" := 5;
+
+        // [WHEN] The transferred header is initialized with different settings and inserted for the first time.
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            TransferredSalesHeader, GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" ");
+        TransferredSalesHeader.Insert(false);
+
+        // [THEN] The saved header retains the transferred identity and original two-percent VAT tolerance.
+        TransferredSalesHeader.Get(TransferredSalesHeader."Document Type", TransferredSalesHeader."No.");
+        Assert.AreEqual(SalesHeader."Payment Discount Context ID", TransferredSalesHeader."Payment Discount Context ID", 'Initialization and insertion must preserve an explicitly transferred context.');
+        PaymentDiscountContextMgt.ApplySalesHeaderToSetup(TransferredSalesHeader, GLSetup);
+        Assert.AreEqual(2, GLSetup."VAT Tolerance %", 'A transferred context must retain the original setup.');
+    end;
+
+    [Test]
+    procedure PersistedDocumentContextReferencesCannotBeChanged()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        ServiceHeader: Record "Service Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ReplacementContextID: Guid;
+    begin
+        // [SCENARIO] Persisted sales, purchase and service headers cannot replace or clear their captured contexts.
+        // [GIVEN] Committed headers have captured contexts and another valid context is available.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, '');
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Order, '');
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        PaymentDiscountContextMgt.InitializePurchaseHeader(
+            PurchaseHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        PaymentDiscountContextMgt.InitializeServiceHeader(
+            ServiceHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        ReplacementContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" ");
+        SalesHeader.Modify(true);
+        PurchaseHeader.Modify(true);
+        ServiceHeader.Modify(true);
+        Commit();
+
+        // [WHEN] Validation and direct modification attempt to replace or clear the saved context references.
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        asserterror SalesHeader.Validate("Payment Discount Context ID", ReplacementContextID);
+
+        // [THEN] Every attempt is rejected, including modifications that bypass table triggers.
+        Assert.ExpectedError('cannot be changed');
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        asserterror PurchaseHeader.Validate("Payment Discount Context ID", ReplacementContextID);
+        Assert.ExpectedError('cannot be changed');
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        asserterror ServiceHeader.Validate("Payment Discount Context ID", ReplacementContextID);
+        Assert.ExpectedError('cannot be changed');
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader."Payment Discount Context ID" := ReplacementContextID;
+        asserterror SalesHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Clear(PurchaseHeader."Payment Discount Context ID");
+        asserterror PurchaseHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        ServiceHeader."Payment Discount Context ID" := ReplacementContextID;
+        asserterror ServiceHeader.Modify(true);
+        Assert.ExpectedError('cannot be changed');
+    end;
+
+    [Test]
+    procedure StaleHeaderCannotReplaceOrReinitializePersistedContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        StaleSalesHeader: Record "Sales Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] A stale sales buffer cannot overwrite or reinitialize a context saved by another buffer.
+        // [GIVEN] A stale header has no context, but its persisted counterpart has since been initialized.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        StaleSalesHeader := SalesHeader;
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        SalesHeader.Modify(true);
+        Commit();
+
+        // [WHEN] The stale buffer is saved or passed to either context initialization overload.
+        asserterror StaleSalesHeader.Modify(false);
+
+        // [THEN] Each path rejects the stale context instead of replacing the persisted snapshot.
+        Assert.ExpectedError('cannot be changed');
+        asserterror PaymentDiscountContextMgt.InitializeSalesHeader(
+            StaleSalesHeader, GLSetup, "Payment Discount Method"::"Conditional Document", "Discount Combination"::" ");
+        Assert.ExpectedError('cannot be changed');
+        asserterror PaymentDiscountContextMgt.InitializeSalesHeader(StaleSalesHeader, GLSetup);
+        Assert.ExpectedError('cannot be changed');
+    end;
+
+    [Test]
+    procedure DocumentPreparationRequiresExplicitInitialization()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PurchaseHeader: Record "Purchase Header";
+        ServiceHeader: Record "Service Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] Document preparation never silently creates or substitutes a missing payment discount context.
+        // [GIVEN] Sales, purchase and service headers have no captured context.
+        // [WHEN] Preparation is requested, or sales initialization receives an unknown context identity.
+        asserterror PaymentDiscountContextMgt.ApplySalesHeaderToSetup(SalesHeader, GLSetup);
+
+        // [THEN] Every path requests explicit initialization or migration.
+        Assert.ExpectedError('Complete the document context initialization or migration');
+        asserterror PaymentDiscountContextMgt.ApplyPurchaseHeaderToSetup(PurchaseHeader, GLSetup);
+        Assert.ExpectedError('Complete the document context initialization or migration');
+        asserterror PaymentDiscountContextMgt.ApplyServiceHeaderToSetup(ServiceHeader, GLSetup);
+        Assert.ExpectedError('Complete the document context initialization or migration');
+
+        SalesHeader."Payment Discount Context ID" := CreateGuid();
+        asserterror PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        Assert.ExpectedError('Complete the document context initialization or migration');
+    end;
+
+    [Test]
+    procedure PaymentDiscountContextCannotBeDeleted()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Captured contexts remain available to documents even when deletion bypasses table triggers.
+        // [GIVEN] A committed payment discount context.
+        ContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        Commit();
+
+        PaymentDiscountContext.Get(ContextID);
+
+        // [WHEN] The context is deleted without running its table trigger.
+        asserterror PaymentDiscountContext.Delete(false);
+
+        // [THEN] Deletion is rejected and the original context still exists.
+        Assert.ExpectedError('cannot be changed');
+        Assert.IsTrue(PaymentDiscountContext.Get(ContextID), 'A captured context must remain available to every document referencing it.');
+    end;
+
+    [Test]
+    procedure SalesCopyPreservesEquivalentTargetContext()
+    begin
+        // [SCENARIO] Copying a sales document with equivalent settings retains the target snapshot identity.
+        // [GIVEN] Source and target have different context identities but equivalent captured settings.
+        // [WHEN] The source document is copied without recalculating lines.
+        // [THEN] Source line amounts are copied and the target keeps its own context.
+        VerifySalesCopyContext(false, false, false);
+    end;
+
+    [Test]
+    procedure PurchaseCopyPreservesEquivalentTargetContext()
+    begin
+        // [SCENARIO] Copying a purchase document with equivalent settings retains the target snapshot identity.
+        // [GIVEN] Source and target have different context identities but equivalent captured settings.
+        // [WHEN] The source document is copied without recalculating lines.
+        // [THEN] Source line amounts are copied and the target keeps its own context.
+        VerifyPurchaseCopyContext(false, false, false);
+    end;
+
+    [Test]
+    procedure SalesCopyContextMismatchRequiresExplicitRecalculation()
+    begin
+        // [SCENARIO] Copying sales lines between incompatible contexts requires explicit recalculation.
+        // [GIVEN] Source and target have different captured VAT tolerances.
+        // [WHEN] Copying is attempted without recalculation and retried with recalculation enabled.
+        // [THEN] The first attempt preserves the target, and the retry copies lines without replacing its context.
+        VerifySalesCopyContext(true, false, false);
+    end;
+
+    [Test]
+    procedure PurchaseCopyContextMismatchRequiresExplicitRecalculation()
+    begin
+        // [SCENARIO] Copying purchase lines between incompatible contexts requires explicit recalculation.
+        // [GIVEN] Source and target have different captured VAT tolerances.
+        // [WHEN] Copying is attempted without recalculation and retried with recalculation enabled.
+        // [THEN] The first attempt preserves the target, and the retry copies lines without replacing its context.
+        VerifyPurchaseCopyContext(true, false, false);
+    end;
+
+    [Test]
+    procedure CopyContextMismatchRejectsSystemCreatedLines()
+    begin
+        // [SCENARIO] Recalculation cannot bypass context incompatibility for system-created document lines.
+        // [GIVEN] Sales and purchase sources contain system-created lines and incompatible captured settings.
+        // [WHEN] Each source is copied first without recalculation and then with recalculation enabled.
+        // [THEN] Both copy paths reject the source rather than copying lines that cannot be recalculated.
+        VerifySalesCopyContext(true, true, false);
+        VerifyPurchaseCopyContext(true, true, false);
+    end;
+
+    [Test]
+    procedure CopyMethodAndCombinationChangesRequireRecalculation()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TargetContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        DifferentMethod: Enum "Payment Discount Method";
+        DifferentCombination: Enum "Discount Combination";
+        DifferentMethodContextID: Guid;
+        DifferentCombinationContextID: Guid;
+    begin
+        // [SCENARIO] A different payment discount method or combination requires explicit copy recalculation.
+        // [GIVEN] Source contexts differ from the target by method or combination, but not by captured setup.
+        GLSetup.Get();
+        TargetContext.Get(PaymentDiscountContextMgt.CreateLegacyContext(GLSetup));
+        if TargetContext.Method = TargetContext.Method::"Conditional Ledger" then
+            DifferentMethod := DifferentMethod::"Conditional Document"
+        else
+            DifferentMethod := DifferentMethod::"Conditional Ledger";
+        if TargetContext.Combination = TargetContext.Combination::"Line + Invoice + Payment" then
+            DifferentCombination := DifferentCombination::"Line * Invoice * Payment"
+        else
+            DifferentCombination := DifferentCombination::"Line + Invoice + Payment";
+        DifferentMethodContextID := PaymentDiscountContextMgt.CreateContext(GLSetup, DifferentMethod, TargetContext.Combination);
+        DifferentCombinationContextID := PaymentDiscountContextMgt.CreateContext(GLSetup, TargetContext.Method, DifferentCombination);
+        Commit();
+
+        // [WHEN] Compatibility is checked without recalculation and then with recalculation enabled.
+        asserterror PaymentDiscountContextMgt.CheckCopyContext(DifferentMethodContextID, TargetContext.ID, false);
+
+        // [THEN] Both differences are rejected without recalculation and accepted through the explicit recalculation path.
+        Assert.ExpectedError('incompatible payment discount contexts');
+        asserterror PaymentDiscountContextMgt.CheckCopyContext(DifferentCombinationContextID, TargetContext.ID, false);
+        Assert.ExpectedError('incompatible payment discount contexts');
+        Assert.IsTrue(PaymentDiscountContextMgt.CheckCopyContext(DifferentMethodContextID, TargetContext.ID, true), 'Changing methods requires the explicit recalculation path.');
+        Assert.IsTrue(PaymentDiscountContextMgt.CheckCopyContext(DifferentCombinationContextID, TargetContext.ID, true), 'Changing combinations requires the explicit recalculation path.');
+    end;
+
+    [Test]
+    procedure CopyDoesNotUseLiveSetupInsteadOfCapturedSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Matching context identities do not permit copying when captured settings differ from live setup.
+        // [GIVEN] A context captures a VAT tolerance different from the persisted general ledger setup.
+        GLSetup.Get();
+        ChangeVATTolerance(GLSetup);
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        Commit();
+
+        // [WHEN] Copy compatibility is checked with and without recalculation.
+        asserterror PaymentDiscountContextMgt.CheckCopyContext(ContextID, ContextID, true);
+
+        // [THEN] Both paths report setup drift instead of silently substituting current settings.
+        Assert.ExpectedError('current payment discount setup differs');
+        asserterror PaymentDiscountContextMgt.CheckCopyContext(ContextID, ContextID, false);
+        Assert.ExpectedError('current payment discount setup differs');
+    end;
+
+    [Test]
+    procedure CopyRequiresKnownSourceAndTargetContexts()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        EmptyContextID: Guid;
+    begin
+        // [SCENARIO] Legacy-to-legacy copying is allowed, but context-aware copying requires known contexts at both ends.
+        // [GIVEN] One captured context and empty or unknown context identities.
+        GLSetup.Get();
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        Commit();
+
+        // [WHEN] Copy compatibility is checked for the legacy pair and for each missing-context combination.
+        // [THEN] Only the legacy pair retains the old path; every incomplete context-aware pair requests initialization.
+        Assert.IsFalse(PaymentDiscountContextMgt.CheckCopyContext(EmptyContextID, EmptyContextID, false), 'Legacy documents without context must retain the existing copy path.');
+        asserterror PaymentDiscountContextMgt.CheckCopyContext(EmptyContextID, ContextID, true);
+        Assert.ExpectedError('Complete the document context initialization or migration');
+        asserterror PaymentDiscountContextMgt.CheckCopyContext(ContextID, EmptyContextID, true);
+        Assert.ExpectedError('Complete the document context initialization or migration');
+        asserterror PaymentDiscountContextMgt.CheckCopyContext(CreateGuid(), ContextID, true);
+        Assert.ExpectedError('Complete the document context initialization or migration');
+    end;
+
+    [Test]
+    procedure ArchiveCopyPreservesEquivalentTargetContexts()
+    begin
+        // [SCENARIO] Copying archived sales and purchase documents preserves an equivalent target context.
+        // [GIVEN] Archived sources and current targets have distinct context identities with equivalent settings.
+        // [WHEN] Archived document lines are copied without recalculation.
+        // [THEN] Line amounts are copied while each target keeps its own snapshot identity.
+        VerifySalesCopyContext(false, false, true);
+        VerifyPurchaseCopyContext(false, false, true);
+    end;
+
+    [Test]
+    procedure ArchiveCopyRequiresExplicitContextRecalculation()
+    begin
+        // [SCENARIO] Incompatible archived contexts require explicit line recalculation before copying.
+        // [GIVEN] Archived sales and purchase sources have different captured VAT tolerances from their targets.
+        // [WHEN] Copying is attempted without recalculation and retried with recalculation enabled.
+        // [THEN] The first attempts preserve the targets, and the retries copy lines while retaining target contexts.
+        VerifySalesCopyContext(true, false, true);
+        VerifyPurchaseCopyContext(true, false, true);
+    end;
+
+    [Test]
+    procedure ArchiveCopyRejectsUnrecalculatedSystemCreatedLines()
+    begin
+        // [SCENARIO] Archived system-created lines cannot bypass the recalculation requirement for incompatible contexts.
+        // [GIVEN] Archived sales and purchase sources have system-created lines and incompatible captured settings.
+        // [WHEN] Copying is attempted without recalculation and retried with recalculation enabled.
+        // [THEN] Both attempts fail rather than copying lines that cannot be recalculated.
+        VerifySalesCopyContext(true, true, true);
+        VerifyPurchaseCopyContext(true, true, true);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmRestoreHandler,RestoreMessageHandler')]
+    procedure SalesArchiveRestorePreservesContextAndAmounts()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesHeaderArchive: Record "Sales Header Archive";
+        ArchiveManagement: Codeunit ArchiveManagement;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Restoring a sales archive preserves its captured context and restores archived line amounts.
+        // [GIVEN] A context-aware sales order was archived at amount 100 before its line price changed to 200.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        SalesHeader.Validate("Prices Including VAT", false);
+        SalesHeader.Validate("Payment Discount %", 0);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        ArchiveManagement.StoreSalesDocument(SalesHeader, false);
+        SalesHeaderArchive.SetRange("Document Type", SalesHeader."Document Type");
+        SalesHeaderArchive.SetRange("No.", SalesHeader."No.");
+        SalesHeaderArchive.FindLast();
+        SalesHeaderArchive.TestField("Payment Discount Context ID", ContextID);
+        SalesLine.Validate("Unit Price", 200);
+        SalesLine.Modify(true);
+
+        // [WHEN] The archived version is restored.
+        ArchiveManagement.RestoreSalesDocument(SalesHeaderArchive);
+
+        // [THEN] The order retains the captured context and its line amount returns to 100.
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", SalesLine."Line No.");
+        SalesLine.TestField(Amount, 100);
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmRestoreHandler,RestoreMessageHandler')]
+    procedure ServiceArchiveRestorePreservesCapturedContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceHeaderArchive: Record "Service Header Archive";
+        ServiceDocumentArchiveMgmt: Codeunit "Service Document Archive Mgmt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Restoring a service archive retains its captured context and restores document discount values.
+        // [GIVEN] A context-aware service order was archived before its payment discount changed from zero to one percent.
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        ServiceHeader.Validate("Payment Discount %", 0);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ContextID := ServiceHeader."Payment Discount Context ID";
+        ServiceHeader.Modify(true);
+        ServiceDocumentArchiveMgmt.ArchServiceDocumentNoConfirm(ServiceHeader);
+        ServiceHeaderArchive.SetRange("Document Type", ServiceHeader."Document Type");
+        ServiceHeaderArchive.SetRange("No.", ServiceHeader."No.");
+        ServiceHeaderArchive.FindLast();
+        ServiceHeaderArchive.TestField("Payment Discount Context ID", ContextID);
+        ServiceHeader.Validate("Payment Discount %", 1);
+        ServiceHeader.Modify(true);
+
+        // [WHEN] The archived version is restored.
+        ServiceDocumentArchiveMgmt.RestoreServiceDocument(ServiceHeaderArchive);
+
+        // [THEN] The order retains the archived context and its payment discount returns to zero.
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        ServiceHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceHeader.TestField("Payment Discount %", 0);
+    end;
+
+    [Test]
+    procedure ArchiveReferencesCannotBeReplacedOrStampedLater()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeaderArchive: Record "Sales Header Archive";
+        PurchaseHeaderArchive: Record "Purchase Header Archive";
+        ServiceHeaderArchive: Record "Service Header Archive";
+        LegacySalesHeaderArchive: Record "Sales Header Archive";
+        LegacyPurchaseHeaderArchive: Record "Purchase Header Archive";
+        LegacyServiceHeaderArchive: Record "Service Header Archive";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        OtherContextID: Guid;
+        EmptyContextID: Guid;
+    begin
+        // [SCENARIO] Archived context references are immutable and legacy archives cannot be backfilled.
+        // [GIVEN] Sales, purchase and service archives exist both with and without captured contexts.
+        GLSetup.Get();
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        OtherContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        CreateSalesArchive(SalesHeaderArchive, ContextID);
+        CreatePurchaseArchive(PurchaseHeaderArchive, ContextID);
+        CreateServiceArchive(ServiceHeaderArchive, ContextID);
+        CreateSalesArchive(LegacySalesHeaderArchive, EmptyContextID);
+        CreatePurchaseArchive(LegacyPurchaseHeaderArchive, EmptyContextID);
+        CreateServiceArchive(LegacyServiceHeaderArchive, EmptyContextID);
+        Commit();
+
+        // [WHEN] Contexts are replaced, cleared or backfilled through validation, renaming or direct modification.
+        asserterror SalesHeaderArchive.Validate("Payment Discount Context ID", OtherContextID);
+
+        // [THEN] All context changes are rejected, but unrelated archive maintenance remains allowed.
+        Assert.ExpectedError('cannot be changed');
+        SalesHeaderArchive."Payment Discount Context ID" := OtherContextID;
+        asserterror SalesHeaderArchive.Rename(SalesHeaderArchive."Document Type", SalesHeaderArchive."No.", SalesHeaderArchive."Doc. No. Occurrence", SalesHeaderArchive."Version No." + 1);
+        Assert.ExpectedError('cannot be changed');
+        PurchaseHeaderArchive."Payment Discount Context ID" := OtherContextID;
+        asserterror PurchaseHeaderArchive.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        Clear(ServiceHeaderArchive."Payment Discount Context ID");
+        asserterror ServiceHeaderArchive.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacySalesHeaderArchive."Payment Discount Context ID" := ContextID;
+        asserterror LegacySalesHeaderArchive.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyPurchaseHeaderArchive."Payment Discount Context ID" := ContextID;
+        asserterror LegacyPurchaseHeaderArchive.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyServiceHeaderArchive."Payment Discount Context ID" := ContextID;
+        asserterror LegacyServiceHeaderArchive.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+
+        SalesHeaderArchive.FindFirst();
+        SalesHeaderArchive."Interaction Exist" := true;
+        SalesHeaderArchive.Modify(false);
+        SalesHeaderArchive.Delete(false);
+    end;
+
+    [Test]
+    procedure SalesRestoreRejectsUnknownAndIncompatibleArchivesBeforeChanges()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesHeaderArchive: Record "Sales Header Archive";
+        ArchiveManagement: Codeunit ArchiveManagement;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        IncompatibleArchiveVersionNo: Integer;
+    begin
+        // [SCENARIO] Invalid archive contexts are rejected before modifying the current sales document.
+        // [GIVEN] An existing target has one archive with incompatible settings and another with no context.
+        GLSetup.Get();
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        SalesHeader."Posting Description" := 'Existing target';
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        ArchiveManagement.StoreSalesDocument(SalesHeader, false);
+        SalesHeaderArchive.SetRange("Document Type", SalesHeader."Document Type");
+        SalesHeaderArchive.SetRange("No.", SalesHeader."No.");
+        SalesHeaderArchive.SetRange("Doc. No. Occurrence", SalesHeader."Doc. No. Occurrence");
+        SalesHeaderArchive.FindLast();
+
+        // Clone a complete archive to deliberately introduce historical contexts that normal archiving would reject.
+        SalesHeaderArchive."Version No." += 1;
+        IncompatibleArchiveVersionNo := SalesHeaderArchive."Version No.";
+        ChangeVATTolerance(GLSetup);
+        SalesHeaderArchive."Payment Discount Context ID" := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        SalesHeaderArchive.Insert(false);
+        SalesHeaderArchive."Version No." += 1;
+        Clear(SalesHeaderArchive."Payment Discount Context ID");
+        SalesHeaderArchive.Insert(false);
+        Commit();
+
+        // [WHEN] Restoration is attempted from each invalid archive.
+        asserterror ArchiveManagement.RestoreSalesDocument(SalesHeaderArchive);
+
+        // [THEN] Both restores fail and the target retains its posting description and original context.
+        Assert.ExpectedError('Complete the document context initialization or migration');
+        SalesHeaderArchive.Get(SalesHeader."Document Type", SalesHeader."No.", SalesHeader."Doc. No. Occurrence", IncompatibleArchiveVersionNo);
+        asserterror ArchiveManagement.RestoreSalesDocument(SalesHeaderArchive);
+        Assert.ExpectedError('incompatible payment discount contexts');
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.TestField("Posting Description", 'Existing target');
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    [Test]
+    procedure RestoreRejectsSetupDriftAndAllowsLegacyDocuments()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        OtherContextID: Guid;
+        EmptyContextID: Guid;
+    begin
+        // [SCENARIO] Restore accepts legacy and equivalent contexts but rejects captured settings that differ from live setup.
+        // [GIVEN] Legacy blank references and contexts created from equivalent or changed setup.
+        // [WHEN] Restore compatibility is checked for each combination.
+        PaymentDiscountContextMgt.CheckRestoreContext(EmptyContextID, EmptyContextID);
+        GLSetup.Get();
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        OtherContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        PaymentDiscountContextMgt.CheckRestoreContext(ContextID, OtherContextID);
+        ChangeVATTolerance(GLSetup);
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        Commit();
+
+        asserterror PaymentDiscountContextMgt.CheckRestoreContext(ContextID, ContextID);
+
+        // [THEN] The legacy and equivalent checks succeed, while setup drift raises an explicit error.
+        Assert.ExpectedError('current payment discount setup differs');
+    end;
+
+    [Test]
+    procedure DirectSalesPostingPreservesCapturedContext()
+    begin
+        // [SCENARIO] Direct sales invoice and credit memo posting propagate captured contexts without changing amounts.
+        // [GIVEN] Each sales document has a captured context and a line amount of 100.
+        // [WHEN] The invoice and credit memo are posted.
+        // [THEN] Posted documents and customer ledger entries retain the source context and document amounts remain 100.
+        VerifySalesPostingContext("Sales Document Type"::Invoice);
+        VerifySalesPostingContext("Sales Document Type"::"Credit Memo");
+    end;
+
+    [Test]
+    procedure PartialSalesOrderPostingRetainsOriginalContext()
+    begin
+        // [SCENARIO] Successive partial sales order postings retain the original captured context.
+        // [GIVEN] A two-unit order has a captured context and only one unit is initially selected for posting.
+        // [WHEN] Both portions are posted with an intervening initialization attempt using changed setup values.
+        // [THEN] Separate posted documents retain the original context and each invoice amount is 100.
+        VerifySalesPostingContext("Sales Document Type"::Order);
+    end;
+
+    [Test]
+    procedure PartialSalesReturnPostingRetainsOriginalContext()
+    begin
+        // [SCENARIO] Successive partial sales return postings retain the original captured context.
+        // [GIVEN] A two-unit return order has a captured context and only one unit is initially selected for posting.
+        // [WHEN] Both portions are posted with an intervening initialization attempt using changed setup values.
+        // [THEN] Separate posted returns retain the original context and each credit memo amount is 100.
+        VerifySalesPostingContext("Sales Document Type"::"Return Order");
+    end;
+
+    [Test]
+    procedure SeparateSalesShipmentAndInvoiceRetainContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        ShipmentNo: Code[20];
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] Separately shipping and invoicing a sales order preserves the same captured context.
+        // [GIVEN] A two-unit order has a captured context and one unit is selected for shipment.
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, 2);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        SalesLine.Validate("Qty. to Ship", 1);
+        SalesLine.Modify(true);
+
+        // [WHEN] One unit is shipped and then invoiced in a separate posting.
+        ShipmentNo := LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", SalesLine."Line No.");
+        SalesLine.Validate("Qty. to Invoice", 1);
+        SalesLine.Modify(true);
+        InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, false, true);
+
+        // [THEN] Shipment, invoice and remaining order retain the original context, and the invoice amount is 100.
+        SalesShipmentHeader.Get(ShipmentNo);
+        SalesShipmentHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesInvoiceHeader.Get(InvoiceNo);
+        SalesInvoiceHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesInvoiceHeader.CalcFields(Amount);
+        SalesInvoiceHeader.TestField(Amount, 100);
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    [Test]
+    procedure SalesPostingRejectsSetupDriftBeforeChanges()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Sales posting rejects changed discount setup before allocating posting numbers or invoicing lines.
+        // [GIVEN] An invoice has a captured context and amount 100, but the persisted VAT tolerance has since changed.
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        Commit();
+        ChangeVATTolerance(GLSetup);
+        GLSetup.Modify(true);
+
+        // [WHEN] The invoice is posted with captured settings that differ from live setup.
+        asserterror LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] Posting reports setup drift and leaves the source context, number, quantity and amount unchanged.
+        Assert.ExpectedError('current payment discount setup differs');
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesHeader.TestField("Posting No.", '');
+        SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", SalesLine."Line No.");
+        SalesLine.TestField("Quantity Invoiced", 0);
+        SalesLine.TestField(Amount, 100);
+        SalesInvoiceHeader.SetRange("Pre-Assigned No.", SalesHeader."No.");
+        Assert.IsTrue(SalesInvoiceHeader.IsEmpty(), 'Rejected posting must not create a posted invoice.');
+    end;
+
+    [Test]
+    procedure SalesPostingRequiresExactTransferredContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        OtherContextID: Guid;
+        EmptyContextID: Guid;
+    begin
+        // [SCENARIO] Sales posting must receive the exact persisted context identity, not merely equivalent settings.
+        // [GIVEN] A saved invoice has a captured context and another context has equivalent settings.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, '');
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        SalesHeader.Modify(true);
+        OtherContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        Commit();
+
+        // [WHEN] The posting check receives an equivalent replacement identity or an empty identity.
+        asserterror PaymentDiscountContextMgt.CheckSalesPostingContext(SalesHeader, OtherContextID);
+
+        // [THEN] Both mismatches are rejected as attempts to change the captured context.
+        Assert.ExpectedError('cannot be changed');
+        asserterror PaymentDiscountContextMgt.CheckSalesPostingContext(SalesHeader, EmptyContextID);
+        Assert.ExpectedError('cannot be changed');
+    end;
+
+    [Test]
+    procedure SalesPostingDoesNotInitializeLegacyContext()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        PostedDocumentNo: Code[20];
+    begin
+        // [SCENARIO] Posting a legacy sales invoice does not fabricate a historical context from current setup.
+        // [GIVEN] A sales invoice has no captured context.
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+
+        // [WHEN] The legacy invoice is posted.
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] The posted invoice still has no context.
+        SalesInvoiceHeader.Get(PostedDocumentNo);
+        Assert.IsTrue(IsNullGuid(SalesInvoiceHeader."Payment Discount Context ID"), 'Legacy posting must not invent a historical context from current setup.');
+    end;
+
+    [Test]
+    procedure PostedSalesContextsCannotBeChangedOrBackfilled()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        ReturnReceiptHeader: Record "Return Receipt Header";
+        LegacySalesInvoiceHeader: Record "Sales Invoice Header";
+        LegacySalesShipmentHeader: Record "Sales Shipment Header";
+        LegacySalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        LegacyReturnReceiptHeader: Record "Return Receipt Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        OtherContextID: Guid;
+        EmptyContextID: Guid;
+    begin
+        // [SCENARIO] Posted sales contexts are immutable and legacy posted documents cannot be backfilled.
+        // [GIVEN] Posted invoices, shipments, credit memos and return receipts exist with captured or blank contexts.
+        GLSetup.Get();
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        OtherContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        CreatePostedSalesHeaders(SalesInvoiceHeader, SalesShipmentHeader, SalesCrMemoHeader, ReturnReceiptHeader, ContextID);
+        CreatePostedSalesHeaders(LegacySalesInvoiceHeader, LegacySalesShipmentHeader, LegacySalesCrMemoHeader, LegacyReturnReceiptHeader, EmptyContextID);
+        Commit();
+
+        // [WHEN] Context references are replaced, cleared, backfilled or inserted with an unknown identity.
+        asserterror SalesInvoiceHeader.Validate("Payment Discount Context ID", OtherContextID);
+
+        // [THEN] All invalid context changes fail, while unrelated print-count changes and deletion remain possible.
+        Assert.ExpectedError('cannot be changed');
+        SalesInvoiceHeader."Payment Discount Context ID" := OtherContextID;
+        asserterror SalesInvoiceHeader.Rename(NewDocumentNo());
+        Assert.ExpectedError('cannot be changed');
+        SalesShipmentHeader."Payment Discount Context ID" := OtherContextID;
+        asserterror SalesShipmentHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        Clear(SalesCrMemoHeader."Payment Discount Context ID");
+        asserterror SalesCrMemoHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        ReturnReceiptHeader."Payment Discount Context ID" := OtherContextID;
+        asserterror ReturnReceiptHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacySalesInvoiceHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacySalesInvoiceHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacySalesShipmentHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacySalesShipmentHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacySalesCrMemoHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacySalesCrMemoHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyReturnReceiptHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacyReturnReceiptHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacySalesInvoiceHeader."No." := NewDocumentNo();
+        LegacySalesInvoiceHeader."Payment Discount Context ID" := CreateGuid();
+        asserterror LegacySalesInvoiceHeader.Insert(false);
+        Assert.ExpectedError('Complete the document context initialization or migration');
+
+        ReturnReceiptHeader.Get(ReturnReceiptHeader."No.");
+        ReturnReceiptHeader."No. Printed" := 1;
+        ReturnReceiptHeader.Modify(false);
+        ReturnReceiptHeader.Delete(false);
+    end;
+
+    [Test]
+    procedure PostedSalesCopyCannotInitializeLegacyTarget()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        ToSalesHeader: Record "Sales Header";
+        ToSalesLine: Record "Sales Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+        PostedDocumentNo: Code[20];
+    begin
+        // [SCENARIO] Copying a posted sales invoice cannot silently initialize a legacy target.
+        // [GIVEN] A context-aware posted invoice and a legacy target invoice with an existing line.
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        SalesHeader.Modify(true);
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        LibrarySales.CreateSalesHeader(ToSalesHeader, ToSalesHeader."Document Type"::Invoice, SalesHeader."Sell-to Customer No.");
+        LibrarySales.CreateSalesLine(ToSalesLine, ToSalesHeader, ToSalesLine.Type::" ", '', 0);
+        ToSalesLine.Description := 'Existing target line';
+        ToSalesLine.Modify(true);
+        Commit();
+
+        // [WHEN] The posted invoice is copied with recalculation enabled.
+        CopyDocumentMgt.SetProperties(true, true, false, false, true, false, false);
+        asserterror CopyDocumentMgt.CopySalesDoc("Sales Document Type From"::"Posted Invoice", PostedDocumentNo, ToSalesHeader);
+
+        // [THEN] The unsupported historical-source path is rejected without initializing or clearing the target.
+        Assert.ExpectedError('historical-source calculation path is integrated');
+
+        ToSalesHeader.Get(ToSalesHeader."Document Type", ToSalesHeader."No.");
+        Assert.IsTrue(IsNullGuid(ToSalesHeader."Payment Discount Context ID"), 'Copying must not initialize a legacy target implicitly.');
+        ToSalesLine.Get(ToSalesHeader."Document Type", ToSalesHeader."No.", ToSalesLine."Line No.");
+        ToSalesLine.TestField(Description, 'Existing target line');
+    end;
+
+    [Test]
+    procedure DirectPurchasePostingPreservesCapturedContext()
+    begin
+        // [SCENARIO] Direct purchase invoice and credit memo posting propagate captured contexts without changing amounts.
+        // [GIVEN] Each purchase document has a captured context and a line amount of 100.
+        // [WHEN] The invoice and credit memo are posted.
+        // [THEN] Posted documents and vendor ledger entries retain the source context and document amounts remain 100.
+        VerifyPurchasePostingContext("Purchase Document Type"::Invoice);
+        VerifyPurchasePostingContext("Purchase Document Type"::"Credit Memo");
+    end;
+
+    [Test]
+    procedure PartialPurchaseOrderPostingRetainsOriginalContext()
+    begin
+        // [SCENARIO] Successive partial purchase order postings retain the original captured context.
+        // [GIVEN] A two-unit order has a captured context and only one unit is initially selected for posting.
+        // [WHEN] Both portions are posted with an intervening initialization attempt using changed setup values.
+        // [THEN] Separate receipts and invoices retain the original context and each invoice amount is 100.
+        VerifyPurchasePostingContext("Purchase Document Type"::Order);
+    end;
+
+    [Test]
+    procedure PartialPurchaseReturnPostingRetainsOriginalContext()
+    begin
+        // [SCENARIO] Successive partial purchase return postings retain the original captured context.
+        // [GIVEN] A two-unit return order has a captured context and only one unit is initially selected for posting.
+        // [WHEN] Both portions are posted with an intervening initialization attempt using changed setup values.
+        // [THEN] Separate return shipments and credit memos retain the original context and each credit memo amount is 100.
+        VerifyPurchasePostingContext("Purchase Document Type"::"Return Order");
+    end;
+
+    [Test]
+    procedure SeparatePurchaseReceiptAndInvoiceRetainContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        ReceiptNo: Code[20];
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] Separately receiving and invoicing a purchase order preserves the same captured context.
+        // [GIVEN] A two-unit order has a captured context and one unit is selected for receipt.
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, 2);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        ContextID := PurchaseHeader."Payment Discount Context ID";
+        PurchaseHeader.Modify(true);
+        PurchaseLine.Validate("Qty. to Receive", 1);
+        PurchaseLine.Modify(true);
+
+        // [WHEN] One unit is received and then invoiced in a separate posting.
+        ReceiptNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", PurchaseLine."Line No.");
+        PurchaseLine.Validate("Qty. to Invoice", 1);
+        PurchaseLine.Modify(true);
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+
+        // [THEN] Receipt, invoice and remaining order retain the original context, and the invoice amount is 100.
+        PurchRcptHeader.Get(ReceiptNo);
+        PurchRcptHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchInvHeader.Get(InvoiceNo);
+        PurchInvHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchInvHeader.CalcFields(Amount);
+        PurchInvHeader.TestField(Amount, 100);
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    [Test]
+    procedure PurchasePostingRejectsSetupDriftBeforeChanges()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Purchase posting rejects changed discount setup before allocating posting numbers or invoicing lines.
+        // [GIVEN] An invoice has a captured context and amount 100, but the persisted VAT tolerance has since changed.
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        ContextID := PurchaseHeader."Payment Discount Context ID";
+        PurchaseHeader.Modify(true);
+        Commit();
+        ChangeVATTolerance(GLSetup);
+        GLSetup.Modify(true);
+
+        // [WHEN] The invoice is posted with captured settings that differ from live setup.
+        asserterror LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] Posting reports setup drift and leaves the source context, number, quantity and amount unchanged.
+        Assert.ExpectedError('current payment discount setup differs');
+
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchaseHeader.TestField("Posting No.", '');
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Quantity Invoiced", 0);
+        PurchaseLine.TestField(Amount, 100);
+        PurchInvHeader.SetRange("Pre-Assigned No.", PurchaseHeader."No.");
+        Assert.IsTrue(PurchInvHeader.IsEmpty(), 'Rejected posting must not create a posted invoice.');
+    end;
+
+    [Test]
+    procedure PurchasePostingRequiresExactTransferredContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        OtherContextID: Guid;
+        EmptyContextID: Guid;
+    begin
+        // [SCENARIO] Purchase posting must receive the exact persisted context identity, not merely equivalent settings.
+        // [GIVEN] A saved invoice has a captured context and another context has equivalent settings.
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, '');
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PurchaseHeader.Modify(true);
+        OtherContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        Commit();
+
+        // [WHEN] The posting check receives an equivalent replacement identity or an empty identity.
+        asserterror PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchaseHeader, OtherContextID);
+
+        // [THEN] Both mismatches are rejected as attempts to change the captured context.
+        Assert.ExpectedError('cannot be changed');
+        asserterror PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchaseHeader, EmptyContextID);
+        Assert.ExpectedError('cannot be changed');
+    end;
+
+    [Test]
+    procedure PurchasePostingRejectsStaleContextBeforeChanges()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        StalePurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] A stale purchase header cannot bypass a context saved after the buffer was read.
+        // [GIVEN] A stale invoice buffer has no context, while its persisted header has since captured one.
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        StalePurchaseHeader := PurchaseHeader;
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        ContextID := PurchaseHeader."Payment Discount Context ID";
+        PurchaseHeader.Modify(true);
+        Commit();
+
+        // [WHEN] The stale invoice buffer is posted.
+        asserterror LibraryPurchase.PostPurchaseDocument(StalePurchaseHeader, true, true);
+
+        // [THEN] The mismatch is rejected without changing the saved context, posting number or invoiced quantity.
+        Assert.ExpectedError('cannot be changed');
+
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchaseHeader.TestField("Posting No.", '');
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Quantity Invoiced", 0);
+    end;
+
+    [Test]
+    procedure PurchasePostingDoesNotInitializeLegacyContext()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PostedDocumentNo: Code[20];
+    begin
+        // [SCENARIO] Posting a legacy purchase invoice does not fabricate a historical context from current setup.
+        // [GIVEN] A purchase invoice has no captured context.
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+
+        // [WHEN] The legacy invoice is posted.
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] The posted invoice still has no context.
+        PurchInvHeader.Get(PostedDocumentNo);
+        Assert.IsTrue(IsNullGuid(PurchInvHeader."Payment Discount Context ID"), 'Legacy posting must not invent a historical context from current setup.');
+    end;
+
+    [Test]
+    procedure PostedPurchaseContextsCannotBeChangedOrBackfilled()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        ReturnShipmentHeader: Record "Return Shipment Header";
+        LegacyPurchInvHeader: Record "Purch. Inv. Header";
+        LegacyPurchRcptHeader: Record "Purch. Rcpt. Header";
+        LegacyPurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        LegacyReturnShipmentHeader: Record "Return Shipment Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        OtherContextID: Guid;
+        EmptyContextID: Guid;
+    begin
+        // [SCENARIO] Posted purchase contexts are immutable and legacy posted documents cannot be backfilled.
+        // [GIVEN] Posted invoices, receipts, credit memos and return shipments exist with captured or blank contexts.
+        GLSetup.Get();
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        OtherContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        CreatePostedPurchaseHeaders(PurchInvHeader, PurchRcptHeader, PurchCrMemoHeader, ReturnShipmentHeader, ContextID);
+        CreatePostedPurchaseHeaders(LegacyPurchInvHeader, LegacyPurchRcptHeader, LegacyPurchCrMemoHeader, LegacyReturnShipmentHeader, EmptyContextID);
+        Commit();
+
+        // [WHEN] Context references are replaced, cleared, backfilled or inserted with an unknown identity.
+        asserterror PurchInvHeader.Validate("Payment Discount Context ID", OtherContextID);
+
+        // [THEN] All invalid context changes fail, while unrelated print-count changes and deletion remain possible.
+        Assert.ExpectedError('cannot be changed');
+        PurchInvHeader."Payment Discount Context ID" := OtherContextID;
+        asserterror PurchInvHeader.Rename(NewDocumentNo());
+        Assert.ExpectedError('cannot be changed');
+        PurchRcptHeader."Payment Discount Context ID" := OtherContextID;
+        asserterror PurchRcptHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        Clear(PurchCrMemoHeader."Payment Discount Context ID");
+        asserterror PurchCrMemoHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        ReturnShipmentHeader."Payment Discount Context ID" := OtherContextID;
+        asserterror ReturnShipmentHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyPurchInvHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacyPurchInvHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyPurchRcptHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacyPurchRcptHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyPurchCrMemoHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacyPurchCrMemoHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyReturnShipmentHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacyReturnShipmentHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyPurchInvHeader."No." := NewDocumentNo();
+        LegacyPurchInvHeader."Payment Discount Context ID" := CreateGuid();
+        asserterror LegacyPurchInvHeader.Insert(false);
+        Assert.ExpectedError('Complete the document context initialization or migration');
+
+        ReturnShipmentHeader.Get(ReturnShipmentHeader."No.");
+        ReturnShipmentHeader."No. Printed" := 1;
+        ReturnShipmentHeader.Modify(false);
+        ReturnShipmentHeader.Delete(false);
+    end;
+
+    [Test]
+    procedure PostedPurchaseCopyCannotInitializeLegacyTarget()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ToPurchaseHeader: Record "Purchase Header";
+        ToPurchaseLine: Record "Purchase Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+        PostedDocumentNo: Code[20];
+    begin
+        // [SCENARIO] Copying a posted purchase invoice cannot silently initialize a legacy target.
+        // [GIVEN] A context-aware posted invoice and a legacy target invoice with an existing line.
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PurchaseHeader.Modify(true);
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        LibraryPurchase.CreatePurchHeader(ToPurchaseHeader, ToPurchaseHeader."Document Type"::Invoice, PurchaseHeader."Buy-from Vendor No.");
+        LibraryPurchase.CreatePurchaseLine(ToPurchaseLine, ToPurchaseHeader, ToPurchaseLine.Type::" ", '', 0);
+        ToPurchaseLine.Description := 'Existing target line';
+        ToPurchaseLine.Modify(true);
+        Commit();
+
+        // [WHEN] The posted invoice is copied with recalculation enabled.
+        CopyDocumentMgt.SetProperties(true, true, false, false, true, false, false);
+        asserterror CopyDocumentMgt.CopyPurchDoc("Purchase Document Type From"::"Posted Invoice", PostedDocumentNo, ToPurchaseHeader);
+
+        // [THEN] The unsupported historical-source path is rejected without initializing or clearing the target.
+        Assert.ExpectedError('historical-source calculation path is integrated');
+
+        ToPurchaseHeader.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.");
+        Assert.IsTrue(IsNullGuid(ToPurchaseHeader."Payment Discount Context ID"), 'Copying must not initialize a legacy target implicitly.');
+        ToPurchaseLine.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.", ToPurchaseLine."Line No.");
+        ToPurchaseLine.TestField(Description, 'Existing target line');
+    end;
+
+    [Test]
+    procedure DirectServicePostingPreservesCapturedContext()
+    begin
+        // [SCENARIO] Direct service invoice and credit memo posting propagate captured contexts without changing amounts.
+        // [GIVEN] Each service document has a captured context and a line amount of 100.
+        // [WHEN] The invoice and credit memo are posted.
+        // [THEN] Posted documents and customer ledger entries retain the source context and document amounts remain 100.
+        VerifyServicePostingContext("Service Document Type"::Invoice);
+        VerifyServicePostingContext("Service Document Type"::"Credit Memo");
+    end;
+
+    [Test]
+    procedure PartialServiceOrderPostingRetainsOriginalContext()
+    begin
+        // [SCENARIO] Successive partial service order postings retain the original captured context.
+        // [GIVEN] A two-unit order has a captured context and only one unit is initially selected for posting.
+        // [WHEN] Both portions are posted with an intervening initialization attempt using changed setup values.
+        // [THEN] Separate shipments and invoices retain the original context and each invoice amount is 100.
+        VerifyServicePostingContext("Service Document Type"::Order);
+    end;
+
+    [Test]
+    procedure SeparateServiceShipmentAndInvoiceRetainContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        ServiceShipmentHeader: Record "Service Shipment Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        ShipmentNo: Code[20];
+    begin
+        // [SCENARIO] Separately shipping and invoicing a service order preserves the same captured context.
+        // [GIVEN] A two-unit service order has a captured context and one unit is selected for shipment.
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Order, 2);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ContextID := ServiceHeader."Payment Discount Context ID";
+        ServiceHeader.Modify(true);
+        ServiceLine.Validate("Qty. to Ship", 1);
+        ServiceLine.Modify(true);
+
+        // [WHEN] One unit is shipped and then invoiced in a separate posting.
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, false);
+        ShipmentNo := ServiceHeader."Last Shipping No.";
+
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        ServiceHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", ServiceLine."Line No.");
+        ServiceLine.Validate("Qty. to Invoice", 1);
+        ServiceLine.Modify(true);
+        LibraryService.PostServiceOrder(ServiceHeader, false, false, true);
+
+        // [THEN] Shipment, invoice and remaining order retain the original context, and the invoice amount is 100.
+        ServiceShipmentHeader.Get(ShipmentNo);
+        ServiceShipmentHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceInvoiceHeader.Get(ServiceHeader."Last Posting No.");
+        ServiceInvoiceHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceInvoiceHeader.CalcFields(Amount);
+        ServiceInvoiceHeader.TestField(Amount, 100);
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        ServiceHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    [Test]
+    procedure PartialServiceConsumptionRetainsOriginalContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        ServiceShipmentHeader: Record "Service Shipment Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Partial service consumption preserves the captured context without invoicing consumed quantities.
+        // [GIVEN] A two-unit service order has a captured context and one unit is selected for shipment and consumption.
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Order, 2);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ContextID := ServiceHeader."Payment Discount Context ID";
+        ServiceHeader.Modify(true);
+        ServiceLine.Validate("Qty. to Ship", 1);
+        ServiceLine.Validate("Qty. to Consume", 1);
+        ServiceLine.Modify(true);
+
+        // [WHEN] One unit is shipped and consumed without invoicing.
+        LibraryService.PostServiceOrder(ServiceHeader, true, true, false);
+
+        // [THEN] Shipment and order retain the context, with one unit consumed and none invoiced.
+        ServiceShipmentHeader.Get(ServiceHeader."Last Shipping No.");
+        ServiceShipmentHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        ServiceHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", ServiceLine."Line No.");
+        ServiceLine.TestField("Quantity Consumed", 1);
+        ServiceLine.TestField("Quantity Invoiced", 0);
+    end;
+
+    [Test]
+    procedure ServicePostingRejectsSetupDriftBeforeChanges()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Service posting rejects changed discount setup before allocating document numbers or invoicing lines.
+        // [GIVEN] An invoice has a captured context and amount 100, but the persisted VAT tolerance has since changed.
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ContextID := ServiceHeader."Payment Discount Context ID";
+        ServiceHeader.Modify(true);
+        Commit();
+        ChangeVATTolerance(GLSetup);
+        GLSetup.Modify(true);
+
+        // [WHEN] The service invoice is posted with captured settings that differ from live setup.
+        asserterror LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        // [THEN] Posting reports setup drift and leaves the source context, numbers, quantity and amount unchanged.
+        Assert.ExpectedError('current payment discount setup differs');
+
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        ServiceHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceHeader.TestField("Posting No.", '');
+        ServiceHeader.TestField("Shipping No.", '');
+        ServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", ServiceLine."Line No.");
+        ServiceLine.TestField("Quantity Invoiced", 0);
+        ServiceLine.TestField(Amount, 100);
+        ServiceInvoiceHeader.SetRange("Pre-Assigned No.", ServiceHeader."No.");
+        Assert.IsTrue(ServiceInvoiceHeader.IsEmpty(), 'Rejected posting must not create a posted invoice.');
+    end;
+
+    [Test]
+    procedure ServicePostingRequiresExactTransferredContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        OtherContextID: Guid;
+        EmptyContextID: Guid;
+    begin
+        // [SCENARIO] Service posting must receive the exact persisted context identity, not merely equivalent settings.
+        // [GIVEN] A saved service invoice has a captured context and another context has equivalent settings.
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, '');
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ServiceHeader.Modify(true);
+        OtherContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        Commit();
+
+        // [WHEN] The posting check receives an equivalent replacement identity or an empty identity.
+        asserterror PaymentDiscountContextMgt.CheckServicePostingContext(ServiceHeader, OtherContextID);
+
+        // [THEN] Both mismatches are rejected as attempts to change the captured context.
+        Assert.ExpectedError('cannot be changed');
+        asserterror PaymentDiscountContextMgt.CheckServicePostingContext(ServiceHeader, EmptyContextID);
+        Assert.ExpectedError('cannot be changed');
+    end;
+
+    [Test]
+    procedure ServicePostingRejectsStaleContextBeforeChanges()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        StaleServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        TempServiceLine: Record "Service Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ServicePost: Codeunit "Service-Post";
+        ContextID: Guid;
+        Ship: Boolean;
+        Consume: Boolean;
+        Invoice: Boolean;
+    begin
+        // [SCENARIO] Service posting with explicit lines rejects a stale header context before modifying the document.
+        // [GIVEN] A stale invoice buffer has no context, while its persisted header has since captured one.
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+        StaleServiceHeader := ServiceHeader;
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ContextID := ServiceHeader."Payment Discount Context ID";
+        ServiceHeader.Modify(true);
+        Commit();
+        Ship := true;
+        Invoice := true;
+
+        // [WHEN] The stale header is posted through the explicit-lines entry point.
+        asserterror ServicePost.PostWithLines(StaleServiceHeader, TempServiceLine, Ship, Consume, Invoice);
+
+        // [THEN] The mismatch is rejected without changing the saved context, posting number or invoiced quantity.
+        Assert.ExpectedError('cannot be changed');
+
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        ServiceHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceHeader.TestField("Posting No.", '');
+        ServiceLine.Get(ServiceHeader."Document Type", ServiceHeader."No.", ServiceLine."Line No.");
+        ServiceLine.TestField("Quantity Invoiced", 0);
+    end;
+
+    [Test]
+    procedure ServicePostingChecksTemporarySourceAgainstPersistence()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        TempServiceHeader: Record "Service Header" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        OtherContextID: Guid;
+    begin
+        // [SCENARIO] A temporary service header cannot hide a mismatch with the persisted document context.
+        // [GIVEN] A temporary buffer matches a saved invoice, and another context has equivalent settings.
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, '');
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ServiceHeader.Modify(true);
+        OtherContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        TempServiceHeader := ServiceHeader;
+        PaymentDiscountContextMgt.CheckServicePostingContext(TempServiceHeader, ServiceHeader."Payment Discount Context ID");
+        Commit();
+
+        // [WHEN] Both the temporary buffer and transferred identity are changed to the other context.
+        TempServiceHeader."Payment Discount Context ID" := OtherContextID;
+        asserterror PaymentDiscountContextMgt.CheckServicePostingContext(TempServiceHeader, OtherContextID);
+
+        // [THEN] The check rejects the mismatch against persistence despite the temporary values agreeing.
+        Assert.ExpectedError('cannot be changed');
+    end;
+
+    [Test]
+    procedure ServicePostingDoesNotInitializeLegacyContext()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+    begin
+        // [SCENARIO] Posting a legacy service invoice does not fabricate a historical context from current setup.
+        // [GIVEN] A service invoice has no captured context.
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Invoice, 1);
+
+        // [WHEN] The legacy invoice is posted.
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        // [THEN] The posted service invoice still has no context.
+        ServiceInvoiceHeader.SetRange("Pre-Assigned No.", ServiceHeader."No.");
+        ServiceInvoiceHeader.FindFirst();
+        Assert.IsTrue(IsNullGuid(ServiceInvoiceHeader."Payment Discount Context ID"), 'Legacy posting must not invent a historical context from current setup.');
+    end;
+
+    [Test]
+    procedure PostedServiceContextsCannotBeChangedOrBackfilled()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceShipmentHeader: Record "Service Shipment Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        LegacyServiceInvoiceHeader: Record "Service Invoice Header";
+        LegacyServiceShipmentHeader: Record "Service Shipment Header";
+        LegacyServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        OtherContextID: Guid;
+        EmptyContextID: Guid;
+    begin
+        // [SCENARIO] Posted service contexts are immutable and legacy posted documents cannot be backfilled.
+        // [GIVEN] Posted service invoices, shipments and credit memos exist with captured or blank contexts.
+        GLSetup.Get();
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        OtherContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        CreatePostedServiceHeaders(ServiceInvoiceHeader, ServiceShipmentHeader, ServiceCrMemoHeader, ContextID);
+        CreatePostedServiceHeaders(LegacyServiceInvoiceHeader, LegacyServiceShipmentHeader, LegacyServiceCrMemoHeader, EmptyContextID);
+        Commit();
+
+        // [WHEN] Context references are replaced, cleared, backfilled or inserted with an unknown identity.
+        asserterror ServiceInvoiceHeader.Validate("Payment Discount Context ID", OtherContextID);
+
+        // [THEN] All invalid context changes fail, while unrelated print-count changes and deletion remain possible.
+        Assert.ExpectedError('cannot be changed');
+        ServiceInvoiceHeader."Payment Discount Context ID" := OtherContextID;
+        asserterror ServiceInvoiceHeader.Rename(NewDocumentNo());
+        Assert.ExpectedError('cannot be changed');
+        ServiceShipmentHeader."Payment Discount Context ID" := OtherContextID;
+        asserterror ServiceShipmentHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        Clear(ServiceCrMemoHeader."Payment Discount Context ID");
+        asserterror ServiceCrMemoHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyServiceInvoiceHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacyServiceInvoiceHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyServiceShipmentHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacyServiceShipmentHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyServiceCrMemoHeader."Payment Discount Context ID" := ContextID;
+        asserterror LegacyServiceCrMemoHeader.Modify(false);
+        Assert.ExpectedError('cannot be changed');
+        LegacyServiceInvoiceHeader."No." := NewDocumentNo();
+        LegacyServiceInvoiceHeader."Payment Discount Context ID" := CreateGuid();
+        asserterror LegacyServiceInvoiceHeader.Insert(false);
+        Assert.ExpectedError('Complete the document context initialization or migration');
+
+        ServiceCrMemoHeader.Get(ServiceCrMemoHeader."No.");
+        ServiceCrMemoHeader."No. Printed" := 1;
+        ServiceCrMemoHeader.Modify(false);
+        ServiceCrMemoHeader.Delete(false);
+    end;
+
+    local procedure CreateSalesArchive(var SalesHeaderArchive: Record "Sales Header Archive"; ContextID: Guid)
+    var
+        SalesHeader: Record "Sales Header";
+        ArchiveManagement: Codeunit ArchiveManagement;
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        SalesHeader."Payment Discount Context ID" := ContextID;
+        SalesHeader.Modify(true);
+        ArchiveManagement.StoreSalesDocument(SalesHeader, false);
+        SalesHeaderArchive.SetRange("Document Type", SalesHeader."Document Type");
+        SalesHeaderArchive.SetRange("No.", SalesHeader."No.");
+        SalesHeaderArchive.SetRange("Doc. No. Occurrence", SalesHeader."Doc. No. Occurrence");
+        SalesHeaderArchive.FindLast();
+        SalesHeaderArchive.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    local procedure CreatePurchaseArchive(var PurchaseHeaderArchive: Record "Purchase Header Archive"; ContextID: Guid)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        ArchiveManagement: Codeunit ArchiveManagement;
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, '');
+        PurchaseHeader."Payment Discount Context ID" := ContextID;
+        PurchaseHeader.Modify(true);
+        ArchiveManagement.StorePurchDocument(PurchaseHeader, false);
+        PurchaseHeaderArchive.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseHeaderArchive.SetRange("No.", PurchaseHeader."No.");
+        PurchaseHeaderArchive.SetRange("Doc. No. Occurrence", PurchaseHeader."Doc. No. Occurrence");
+        PurchaseHeaderArchive.FindLast();
+        PurchaseHeaderArchive.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    local procedure CreateServiceArchive(var ServiceHeaderArchive: Record "Service Header Archive"; ContextID: Guid)
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceDocumentArchiveMgmt: Codeunit "Service Document Archive Mgmt.";
+    begin
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Order, '');
+        ServiceHeader."Payment Discount Context ID" := ContextID;
+        ServiceHeader.Modify(true);
+        ServiceDocumentArchiveMgmt.ArchServiceDocumentNoConfirm(ServiceHeader);
+        ServiceHeaderArchive.SetRange("Document Type", ServiceHeader."Document Type");
+        ServiceHeaderArchive.SetRange("No.", ServiceHeader."No.");
+        ServiceHeaderArchive.SetRange("Doc. No. Occurrence", ServiceHeader."Doc. No. Occurrence");
+        ServiceHeaderArchive.FindLast();
+        ServiceHeaderArchive.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    local procedure CreatePostedServiceHeaders(var ServiceInvoiceHeader: Record "Service Invoice Header"; var ServiceShipmentHeader: Record "Service Shipment Header"; var ServiceCrMemoHeader: Record "Service Cr.Memo Header"; ContextID: Guid)
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+    begin
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::Order, 1);
+        ServiceHeader."Payment Discount Context ID" := ContextID;
+        ServiceHeader.Modify(true);
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        ServiceInvoiceHeader.Get(ServiceHeader."Last Posting No.");
+        ServiceShipmentHeader.Get(ServiceHeader."Last Shipping No.");
+        ServiceInvoiceHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceShipmentHeader.TestField("Payment Discount Context ID", ContextID);
+
+        Clear(ServiceHeader);
+        Clear(ServiceLine);
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, ServiceHeader."Document Type"::"Credit Memo", 1);
+        ServiceHeader."Payment Discount Context ID" := ContextID;
+        ServiceHeader.Modify(true);
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        ServiceCrMemoHeader.SetRange("Pre-Assigned No.", ServiceHeader."No.");
+        ServiceCrMemoHeader.FindFirst();
+        ServiceCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    local procedure CreateServicePostingDocument(var ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; DocumentType: Enum "Service Document Type"; Quantity: Decimal)
+    var
+        ServiceItemLine: Record "Service Item Line";
+    begin
+        LibraryService.CreateServiceHeader(ServiceHeader, DocumentType, LibrarySales.CreateCustomerNo());
+        ServiceHeader.Validate("Prices Including VAT", false);
+        ServiceHeader.Validate("Payment Discount %", 0);
+        ServiceHeader.Validate("External Document No.", NewDocumentNo());
+        ServiceHeader.Modify(true);
+        if DocumentType = DocumentType::Order then
+            LibraryService.CreateServiceItemLine(ServiceItemLine, ServiceHeader, '');
+        LibraryService.CreateServiceLineWithQuantity(
+            ServiceLine, ServiceHeader, ServiceLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), Quantity);
+        if DocumentType = DocumentType::Order then
+            ServiceLine.Validate("Service Item Line No.", ServiceItemLine."Line No.");
+        ServiceLine.Validate("Unit Price", 100);
+        ServiceLine.Modify(true);
+    end;
+
+    local procedure VerifyServicePostingContext(DocumentType: Enum "Service Document Type")
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        PostedDocumentNo: Code[20];
+        SecondPostedDocumentNo: Code[20];
+        Quantity: Decimal;
+    begin
+        // [GIVEN] A service document has a captured context, with two units for the partial-order posting flow.
+        Quantity := 1;
+        if DocumentType = DocumentType::Order then
+            Quantity := 2;
+        CreateServicePostingDocument(ServiceHeader, ServiceLine, DocumentType, Quantity);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ContextID := ServiceHeader."Payment Discount Context ID";
+        ServiceHeader.Modify(true);
+        if DocumentType = DocumentType::Order then begin
+            ServiceLine.Validate("Qty. to Ship", 1);
+            ServiceLine.Validate("Qty. to Invoice", 1);
+            ServiceLine.Modify(true);
+        end;
+
+        // [WHEN] The selected quantity is shipped and invoiced.
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        // [THEN] Posted documents and ledger entries retain the context and amount for the posted unit.
+        PostedDocumentNo := VerifyPostedServiceContext(ServiceHeader, ContextID);
+        if DocumentType <> DocumentType::Order then
+            exit;
+
+        ServiceHeader.Get(DocumentType, ServiceHeader."No.");
+        ServiceHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceLine.Get(DocumentType, ServiceHeader."No.", ServiceLine."Line No.");
+        ServiceLine.TestField("Quantity Invoiced", 1);
+        ServiceLine.Validate("Qty. to Ship", 1);
+        ServiceLine.Validate("Qty. to Invoice", 1);
+        ServiceLine.Modify(true);
+        ChangeVATTolerance(GLSetup);
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ServiceHeader.TestField("Payment Discount Context ID", ContextID);
+
+        // [WHEN] The remaining unit is posted after changed setup values are supplied to initialization.
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+
+        // [THEN] A separate invoice retains the original snapshot and the same per-unit amount.
+        SecondPostedDocumentNo := VerifyPostedServiceContext(ServiceHeader, ContextID);
+        Assert.AreNotEqual(PostedDocumentNo, SecondPostedDocumentNo, 'Partial posting must create separate posted documents using the same snapshot.');
+    end;
+
+    local procedure VerifyPostedServiceContext(ServiceHeader: Record "Service Header"; ContextID: Guid): Code[20]
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        ServiceShipmentHeader: Record "Service Shipment Header";
+    begin
+        if ServiceHeader."Document Type" = ServiceHeader."Document Type"::"Credit Memo" then begin
+            ServiceCrMemoHeader.SetRange("Pre-Assigned No.", ServiceHeader."No.");
+            ServiceCrMemoHeader.FindFirst();
+            ServiceCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+            ServiceCrMemoHeader.CalcFields(Amount);
+            ServiceCrMemoHeader.TestField(Amount, 100);
+            VerifyCustomerLedgerContext(ServiceCrMemoHeader."No.", ContextID);
+            exit(ServiceCrMemoHeader."No.");
+        end;
+        if ServiceHeader."Document Type" = ServiceHeader."Document Type"::Order then
+            ServiceInvoiceHeader.Get(ServiceHeader."Last Posting No.")
+        else begin
+            ServiceInvoiceHeader.SetRange("Pre-Assigned No.", ServiceHeader."No.");
+            ServiceInvoiceHeader.FindFirst();
+        end;
+        ServiceInvoiceHeader.TestField("Payment Discount Context ID", ContextID);
+        ServiceInvoiceHeader.CalcFields(Amount);
+        ServiceInvoiceHeader.TestField(Amount, 100);
+        if ServiceHeader."Document Type" = ServiceHeader."Document Type"::Order then begin
+            ServiceShipmentHeader.Get(ServiceHeader."Last Shipping No.");
+            ServiceShipmentHeader.TestField("Payment Discount Context ID", ContextID);
+        end;
+        VerifyCustomerLedgerContext(ServiceInvoiceHeader."No.", ContextID);
+        exit(ServiceInvoiceHeader."No.");
+    end;
+
+    local procedure CreatePostedPurchaseHeaders(var PurchInvHeader: Record "Purch. Inv. Header"; var PurchRcptHeader: Record "Purch. Rcpt. Header"; var PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr."; var ReturnShipmentHeader: Record "Return Shipment Header"; ContextID: Guid)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::Order, 1);
+        PurchaseHeader."Payment Discount Context ID" := ContextID;
+        PurchaseHeader.Modify(true);
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        PurchRcptHeader.SetRange("Order No.", PurchaseHeader."No.");
+        PurchRcptHeader.FindLast();
+        PurchInvHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchRcptHeader.TestField("Payment Discount Context ID", ContextID);
+
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, PurchaseHeader."Document Type"::"Return Order", 1);
+        PurchaseHeader."Payment Discount Context ID" := ContextID;
+        PurchaseHeader.Modify(true);
+        PurchCrMemoHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+        ReturnShipmentHeader.SetRange("Return Order No.", PurchaseHeader."No.");
+        ReturnShipmentHeader.FindLast();
+        PurchCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+        ReturnShipmentHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    local procedure CreatePurchasePostingDocument(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; DocumentType: Enum "Purchase Document Type"; Quantity: Decimal)
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, DocumentType, LibraryPurchase.CreateVendorNo());
+        PurchaseHeader.Validate("Prices Including VAT", false);
+        PurchaseHeader.Validate("Payment Discount %", 0);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithPurchSetup(), Quantity);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+    end;
+
+    local procedure VerifyPurchasePostingContext(DocumentType: Enum "Purchase Document Type")
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        PostedDocumentNo: Code[20];
+        SecondPostedDocumentNo: Code[20];
+        Quantity: Decimal;
+        PartialPosting: Boolean;
+    begin
+        // [GIVEN] A purchase document has a captured context, with two units for partial order or return posting.
+        PartialPosting := DocumentType in [DocumentType::Order, DocumentType::"Return Order"];
+        Quantity := 1;
+        if PartialPosting then
+            Quantity := 2;
+        CreatePurchasePostingDocument(PurchaseHeader, PurchaseLine, DocumentType, Quantity);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        ContextID := PurchaseHeader."Payment Discount Context ID";
+        PurchaseHeader.Modify(true);
+        if PartialPosting then begin
+            if DocumentType = DocumentType::Order then
+                PurchaseLine.Validate("Qty. to Receive", 1)
+            else
+                PurchaseLine.Validate("Return Qty. to Ship", 1);
+            PurchaseLine.Validate("Qty. to Invoice", 1);
+            PurchaseLine.Modify(true);
+        end;
+
+        // [WHEN] The selected quantity is received or returned and invoiced.
+        PostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] Posted documents and vendor ledger entries retain the context and amount for the posted unit.
+        VerifyPostedPurchaseContext(PurchaseHeader, PostedDocumentNo, ContextID);
+        if not PartialPosting then
+            exit;
+
+        PurchaseHeader.Get(DocumentType, PurchaseHeader."No.");
+        PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+        PurchaseLine.Get(DocumentType, PurchaseHeader."No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Quantity Invoiced", 1);
+        if DocumentType = DocumentType::Order then
+            PurchaseLine.Validate("Qty. to Receive", 1)
+        else
+            PurchaseLine.Validate("Return Qty. to Ship", 1);
+        PurchaseLine.Validate("Qty. to Invoice", 1);
+        PurchaseLine.Modify(true);
+        ChangeVATTolerance(GLSetup);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+        if DocumentType = DocumentType::Order then
+            PurchaseHeader.Validate("Vendor Invoice No.", NewDocumentNo())
+        else
+            PurchaseHeader.Validate("Vendor Cr. Memo No.", NewDocumentNo());
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] The remaining unit is posted after changed setup values are supplied to initialization.
+        SecondPostedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] Separate posted documents retain the original snapshot and the same per-unit amount.
+        Assert.AreNotEqual(PostedDocumentNo, SecondPostedDocumentNo, 'Partial posting must create separate posted documents using the same snapshot.');
+        VerifyPostedPurchaseContext(PurchaseHeader, SecondPostedDocumentNo, ContextID);
+    end;
+
+    local procedure VerifyPostedPurchaseContext(PurchaseHeader: Record "Purchase Header"; PostedDocumentNo: Code[20]; ContextID: Guid)
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr.";
+        PurchRcptHeader: Record "Purch. Rcpt. Header";
+        ReturnShipmentHeader: Record "Return Shipment Header";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        case PurchaseHeader."Document Type" of
+            PurchaseHeader."Document Type"::Invoice, PurchaseHeader."Document Type"::Order:
+                begin
+                    PurchInvHeader.Get(PostedDocumentNo);
+                    PurchInvHeader.TestField("Payment Discount Context ID", ContextID);
+                    PurchInvHeader.CalcFields(Amount);
+                    PurchInvHeader.TestField(Amount, 100);
+                end;
+            PurchaseHeader."Document Type"::"Credit Memo", PurchaseHeader."Document Type"::"Return Order":
+                begin
+                    PurchCrMemoHeader.Get(PostedDocumentNo);
+                    PurchCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+                    PurchCrMemoHeader.CalcFields(Amount);
+                    PurchCrMemoHeader.TestField(Amount, 100);
+                end;
+        end;
+        if PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::Order then begin
+            PurchRcptHeader.SetRange("Order No.", PurchaseHeader."No.");
+            PurchRcptHeader.FindLast();
+            PurchRcptHeader.TestField("Payment Discount Context ID", ContextID);
+        end;
+        if PurchaseHeader."Document Type" = PurchaseHeader."Document Type"::"Return Order" then begin
+            ReturnShipmentHeader.SetRange("Return Order No.", PurchaseHeader."No.");
+            ReturnShipmentHeader.FindLast();
+            ReturnShipmentHeader.TestField("Payment Discount Context ID", ContextID);
+        end;
+        VendorLedgerEntry.SetRange("Document No.", PostedDocumentNo);
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    local procedure CreatePostedSalesHeaders(var SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesShipmentHeader: Record "Sales Shipment Header"; var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var ReturnReceiptHeader: Record "Return Receipt Header"; ContextID: Guid)
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::Order, 1);
+        SalesHeader."Payment Discount Context ID" := ContextID;
+        SalesHeader.Modify(true);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        SalesShipmentHeader.SetRange("Order No.", SalesHeader."No.");
+        SalesShipmentHeader.FindLast();
+        SalesInvoiceHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesShipmentHeader.TestField("Payment Discount Context ID", ContextID);
+
+        CreateSalesPostingDocument(SalesHeader, SalesLine, SalesHeader."Document Type"::"Return Order", 1);
+        SalesHeader."Payment Discount Context ID" := ContextID;
+        SalesHeader.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        ReturnReceiptHeader.SetRange("Return Order No.", SalesHeader."No.");
+        ReturnReceiptHeader.FindLast();
+        SalesCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+        ReturnReceiptHeader.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    local procedure CreateSalesPostingDocument(var SalesHeader: Record "Sales Header"; var SalesLine: Record "Sales Line"; DocumentType: Enum "Sales Document Type"; Quantity: Decimal)
+    begin
+        LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, LibrarySales.CreateCustomerNo());
+        SalesHeader.Validate("Prices Including VAT", false);
+        SalesHeader.Validate("Payment Discount %", 0);
+        SalesHeader.Validate("External Document No.", NewDocumentNo());
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), Quantity);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+    end;
+
+    local procedure VerifySalesPostingContext(DocumentType: Enum "Sales Document Type")
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+        PostedDocumentNo: Code[20];
+        SecondPostedDocumentNo: Code[20];
+        Quantity: Decimal;
+        PartialPosting: Boolean;
+    begin
+        // [GIVEN] A sales document has a captured context, with two units for partial order or return posting.
+        PartialPosting := DocumentType in [DocumentType::Order, DocumentType::"Return Order"];
+        Quantity := 1;
+        if PartialPosting then
+            Quantity := 2;
+        CreateSalesPostingDocument(SalesHeader, SalesLine, DocumentType, Quantity);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        ContextID := SalesHeader."Payment Discount Context ID";
+        SalesHeader.Modify(true);
+        if PartialPosting then begin
+            if DocumentType = DocumentType::Order then
+                SalesLine.Validate("Qty. to Ship", 1)
+            else
+                SalesLine.Validate("Return Qty. to Receive", 1);
+            SalesLine.Validate("Qty. to Invoice", 1);
+            SalesLine.Modify(true);
+        end;
+
+        // [WHEN] The selected quantity is shipped or received as a return and invoiced.
+        PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] Posted documents and customer ledger entries retain the context and amount for the posted unit.
+        VerifyPostedSalesContext(SalesHeader, PostedDocumentNo, ContextID);
+        if not PartialPosting then
+            exit;
+
+        SalesHeader.Get(DocumentType, SalesHeader."No.");
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+        SalesLine.Get(DocumentType, SalesHeader."No.", SalesLine."Line No.");
+        SalesLine.TestField("Quantity Invoiced", 1);
+        ChangeVATTolerance(GLSetup);
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        SalesHeader.TestField("Payment Discount Context ID", ContextID);
+
+        // [WHEN] The remaining unit is posted after changed setup values are supplied to initialization.
+        SecondPostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] Separate posted documents retain the original snapshot and the same per-unit amount.
+        Assert.AreNotEqual(PostedDocumentNo, SecondPostedDocumentNo, 'Partial posting must create separate posted documents using the same snapshot.');
+        VerifyPostedSalesContext(SalesHeader, SecondPostedDocumentNo, ContextID);
+    end;
+
+    local procedure VerifyPostedSalesContext(SalesHeader: Record "Sales Header"; PostedDocumentNo: Code[20]; ContextID: Guid)
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesShipmentHeader: Record "Sales Shipment Header";
+        ReturnReceiptHeader: Record "Return Receipt Header";
+    begin
+        case SalesHeader."Document Type" of
+            SalesHeader."Document Type"::Invoice, SalesHeader."Document Type"::Order:
+                begin
+                    SalesInvoiceHeader.Get(PostedDocumentNo);
+                    SalesInvoiceHeader.TestField("Payment Discount Context ID", ContextID);
+                    SalesInvoiceHeader.CalcFields(Amount);
+                    SalesInvoiceHeader.TestField(Amount, 100);
+                end;
+            SalesHeader."Document Type"::"Credit Memo", SalesHeader."Document Type"::"Return Order":
+                begin
+                    SalesCrMemoHeader.Get(PostedDocumentNo);
+                    SalesCrMemoHeader.TestField("Payment Discount Context ID", ContextID);
+                    SalesCrMemoHeader.CalcFields(Amount);
+                    SalesCrMemoHeader.TestField(Amount, 100);
+                end;
+        end;
+        if SalesHeader."Document Type" = SalesHeader."Document Type"::Order then begin
+            SalesShipmentHeader.SetRange("Order No.", SalesHeader."No.");
+            SalesShipmentHeader.FindLast();
+            SalesShipmentHeader.TestField("Payment Discount Context ID", ContextID);
+        end;
+        if SalesHeader."Document Type" = SalesHeader."Document Type"::"Return Order" then begin
+            ReturnReceiptHeader.SetRange("Return Order No.", SalesHeader."No.");
+            ReturnReceiptHeader.FindLast();
+            ReturnReceiptHeader.TestField("Payment Discount Context ID", ContextID);
+        end;
+        VerifyCustomerLedgerContext(PostedDocumentNo, ContextID);
+    end;
+
+    local procedure VerifyCustomerLedgerContext(PostedDocumentNo: Code[20]; ContextID: Guid)
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+    begin
+        CustLedgerEntry.SetRange("Document No.", PostedDocumentNo);
+        CustLedgerEntry.FindFirst();
+        CustLedgerEntry.TestField("Payment Discount Context ID", ContextID);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfirmRestoreHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := true;
+    end;
+
+    [MessageHandler]
+    procedure RestoreMessageHandler(Message: Text[1024])
+    begin
+    end;
+
+    local procedure VerifySalesCopyContext(DifferentContext: Boolean; SystemCreatedLine: Boolean; FromArchive: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        FromSalesHeader: Record "Sales Header";
+        ToSalesHeader: Record "Sales Header";
+        FromSalesLine: Record "Sales Line";
+        ToSalesLine: Record "Sales Line";
+        SalesHeaderArchive: Record "Sales Header Archive";
+        ArchiveManagement: Codeunit ArchiveManagement;
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        FromDocType: Enum "Sales Document Type From";
+        ContextID: Guid;
+    begin
+        // [GIVEN] Sales source and target contexts are equivalent or incompatible, with optional archived and system-created lines.
+        FromDocType := FromDocType::Invoice;
+        FromSalesHeader."Document Type" := FromSalesHeader."Document Type"::Invoice;
+        if FromArchive then begin
+            FromDocType := FromDocType::"Arch. Order";
+            FromSalesHeader."Document Type" := FromSalesHeader."Document Type"::Order;
+        end;
+        LibrarySales.CreateSalesHeader(FromSalesHeader, FromSalesHeader."Document Type", LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesHeader(ToSalesHeader, ToSalesHeader."Document Type"::Invoice, FromSalesHeader."Sell-to Customer No.");
+        FromSalesHeader.Validate("Prices Including VAT", false);
+        FromSalesHeader.Validate("Payment Discount %", 0);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializeSalesHeader(ToSalesHeader, GLSetup);
+        ContextID := ToSalesHeader."Payment Discount Context ID";
+        if DifferentContext then
+            ChangeVATTolerance(GLSetup);
+        PaymentDiscountContextMgt.InitializeSalesHeader(FromSalesHeader, GLSetup);
+        FromSalesHeader.Modify(true);
+        ToSalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(FromSalesLine, FromSalesHeader, FromSalesLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithSalesSetup(), 1);
+        FromSalesLine.Validate("Unit Price", 100);
+        FromSalesLine."System-Created Entry" := SystemCreatedLine;
+        FromSalesLine.Modify(true);
+        if FromArchive then begin
+            ArchiveManagement.StoreSalesDocument(FromSalesHeader, false);
+            SalesHeaderArchive.SetRange("Document Type", FromSalesHeader."Document Type");
+            SalesHeaderArchive.SetRange("No.", FromSalesHeader."No.");
+            SalesHeaderArchive.FindLast();
+            SalesHeaderArchive.TestField("Payment Discount Context ID", FromSalesHeader."Payment Discount Context ID");
+            CopyDocumentMgt.SetArchDocVal(SalesHeaderArchive."Doc. No. Occurrence", SalesHeaderArchive."Version No.");
+        end;
+        if DifferentContext then begin
+            LibrarySales.CreateSalesLine(ToSalesLine, ToSalesHeader, ToSalesLine.Type::" ", '', 0);
+            ToSalesLine.Description := 'Existing target line';
+            ToSalesLine.Modify(true);
+        end;
+        Commit();
+
+        // [WHEN] Copying is configured without line recalculation.
+        CopyDocumentMgt.SetProperties(true, false, false, false, true, false, false);
+        if DifferentContext then begin
+            asserterror CopyDocumentMgt.CopySalesDoc(FromDocType, FromSalesHeader."No.", ToSalesHeader);
+
+            // [THEN] An incompatible source is rejected without changing the target context or its existing line.
+            Assert.ExpectedError('incompatible payment discount contexts');
+            ToSalesHeader.Get(ToSalesHeader."Document Type", ToSalesHeader."No.");
+            ToSalesHeader.TestField("Payment Discount Context ID", ContextID);
+            ToSalesLine.Get(ToSalesHeader."Document Type", ToSalesHeader."No.", ToSalesLine."Line No.");
+            ToSalesLine.TestField(Description, 'Existing target line');
+            ToSalesLine.Delete(false);
+            CopyDocumentMgt.SetProperties(true, true, false, false, true, false, false);
+        end;
+
+        if SystemCreatedLine then begin
+            // [WHEN] Recalculation is enabled for incompatible system-created lines.
+            asserterror CopyDocumentMgt.CopySalesDoc(FromDocType, FromSalesHeader."No.", ToSalesHeader);
+
+            // [THEN] Copying is still rejected because those lines cannot be recalculated.
+            Assert.ExpectedError('system-created lines that cannot be recalculated');
+            exit;
+        end;
+
+        // [WHEN] Recalculable lines are copied using the required recalculation setting.
+        CopyDocumentMgt.CopySalesDoc(FromDocType, FromSalesHeader."No.", ToSalesHeader);
+
+        // [THEN] The target retains its snapshot identity and receives the source account and amount.
+        ToSalesHeader.Get(ToSalesHeader."Document Type", ToSalesHeader."No.");
+        ToSalesHeader.TestField("Payment Discount Context ID", ContextID);
+        Assert.AreNotEqual(FromSalesHeader."Payment Discount Context ID", ContextID, 'Copying must retain the target snapshot rather than the source GUID.');
+        ToSalesLine.Reset();
+        ToSalesLine.SetRange("Document Type", ToSalesHeader."Document Type");
+        ToSalesLine.SetRange("Document No.", ToSalesHeader."No.");
+        ToSalesLine.SetRange(Type, ToSalesLine.Type::"G/L Account");
+        ToSalesLine.FindFirst();
+        ToSalesLine.TestField("No.", FromSalesLine."No.");
+        ToSalesLine.TestField(Amount, 100);
+    end;
+
+    local procedure VerifyPurchaseCopyContext(DifferentContext: Boolean; SystemCreatedLine: Boolean; FromArchive: Boolean)
+    var
+        GLSetup: Record "General Ledger Setup";
+        FromPurchaseHeader: Record "Purchase Header";
+        ToPurchaseHeader: Record "Purchase Header";
+        FromPurchaseLine: Record "Purchase Line";
+        ToPurchaseLine: Record "Purchase Line";
+        PurchaseHeaderArchive: Record "Purchase Header Archive";
+        ArchiveManagement: Codeunit ArchiveManagement;
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        FromDocType: Enum "Purchase Document Type From";
+        ContextID: Guid;
+    begin
+        // [GIVEN] Purchase source and target contexts are equivalent or incompatible, with optional archived and system-created lines.
+        FromDocType := FromDocType::Invoice;
+        FromPurchaseHeader."Document Type" := FromPurchaseHeader."Document Type"::Invoice;
+        if FromArchive then begin
+            FromDocType := FromDocType::"Arch. Order";
+            FromPurchaseHeader."Document Type" := FromPurchaseHeader."Document Type"::Order;
+        end;
+        LibraryPurchase.CreatePurchHeader(FromPurchaseHeader, FromPurchaseHeader."Document Type", LibraryPurchase.CreateVendorNo());
+        LibraryPurchase.CreatePurchHeader(ToPurchaseHeader, ToPurchaseHeader."Document Type"::Invoice, FromPurchaseHeader."Buy-from Vendor No.");
+        FromPurchaseHeader.Validate("Prices Including VAT", false);
+        FromPurchaseHeader.Validate("Payment Discount %", 0);
+        GLSetup.Get();
+        PaymentDiscountContextMgt.InitializePurchaseHeader(ToPurchaseHeader, GLSetup);
+        ContextID := ToPurchaseHeader."Payment Discount Context ID";
+        if DifferentContext then
+            ChangeVATTolerance(GLSetup);
+        PaymentDiscountContextMgt.InitializePurchaseHeader(FromPurchaseHeader, GLSetup);
+        FromPurchaseHeader.Modify(true);
+        ToPurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(FromPurchaseLine, FromPurchaseHeader, FromPurchaseLine.Type::"G/L Account", LibraryERM.CreateGLAccountWithPurchSetup(), 1);
+        FromPurchaseLine.Validate("Direct Unit Cost", 100);
+        FromPurchaseLine."System-Created Entry" := SystemCreatedLine;
+        FromPurchaseLine.Modify(true);
+        if FromArchive then begin
+            ArchiveManagement.StorePurchDocument(FromPurchaseHeader, false);
+            PurchaseHeaderArchive.SetRange("Document Type", FromPurchaseHeader."Document Type");
+            PurchaseHeaderArchive.SetRange("No.", FromPurchaseHeader."No.");
+            PurchaseHeaderArchive.FindLast();
+            PurchaseHeaderArchive.TestField("Payment Discount Context ID", FromPurchaseHeader."Payment Discount Context ID");
+            CopyDocumentMgt.SetArchDocVal(PurchaseHeaderArchive."Doc. No. Occurrence", PurchaseHeaderArchive."Version No.");
+        end;
+        if DifferentContext then begin
+            LibraryPurchase.CreatePurchaseLine(ToPurchaseLine, ToPurchaseHeader, ToPurchaseLine.Type::" ", '', 0);
+            ToPurchaseLine.Description := 'Existing target line';
+            ToPurchaseLine.Modify(true);
+        end;
+        Commit();
+
+        // [WHEN] Copying is configured without line recalculation.
+        CopyDocumentMgt.SetProperties(true, false, false, false, true, false, false);
+        if DifferentContext then begin
+            asserterror CopyDocumentMgt.CopyPurchDoc(FromDocType, FromPurchaseHeader."No.", ToPurchaseHeader);
+
+            // [THEN] An incompatible source is rejected without changing the target context or its existing line.
+            Assert.ExpectedError('incompatible payment discount contexts');
+            ToPurchaseHeader.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.");
+            ToPurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+            ToPurchaseLine.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.", ToPurchaseLine."Line No.");
+            ToPurchaseLine.TestField(Description, 'Existing target line');
+            ToPurchaseLine.Delete(false);
+            CopyDocumentMgt.SetProperties(true, true, false, false, true, false, false);
+        end;
+
+        if SystemCreatedLine then begin
+            // [WHEN] Recalculation is enabled for incompatible system-created lines.
+            asserterror CopyDocumentMgt.CopyPurchDoc(FromDocType, FromPurchaseHeader."No.", ToPurchaseHeader);
+
+            // [THEN] Copying is still rejected because those lines cannot be recalculated.
+            Assert.ExpectedError('system-created lines that cannot be recalculated');
+            exit;
+        end;
+
+        // [WHEN] Recalculable lines are copied using the required recalculation setting.
+        CopyDocumentMgt.CopyPurchDoc(FromDocType, FromPurchaseHeader."No.", ToPurchaseHeader);
+
+        // [THEN] The target retains its snapshot identity and receives the source account and amount.
+        ToPurchaseHeader.Get(ToPurchaseHeader."Document Type", ToPurchaseHeader."No.");
+        ToPurchaseHeader.TestField("Payment Discount Context ID", ContextID);
+        Assert.AreNotEqual(FromPurchaseHeader."Payment Discount Context ID", ContextID, 'Copying must retain the target snapshot rather than the source GUID.');
+        ToPurchaseLine.Reset();
+        ToPurchaseLine.SetRange("Document Type", ToPurchaseHeader."Document Type");
+        ToPurchaseLine.SetRange("Document No.", ToPurchaseHeader."No.");
+        ToPurchaseLine.SetRange(Type, ToPurchaseLine.Type::"G/L Account");
+        ToPurchaseLine.FindFirst();
+        ToPurchaseLine.TestField("No.", FromPurchaseLine."No.");
+        ToPurchaseLine.TestField(Amount, 100);
+    end;
+
+    local procedure ChangeVATTolerance(var GLSetup: Record "General Ledger Setup")
+    begin
+        if GLSetup."VAT Tolerance %" = 0 then
+            GLSetup."VAT Tolerance %" := 1
+        else
+            GLSetup."VAT Tolerance %" := 0;
+    end;
+
+    local procedure VerifyContextMethod(ContextID: Guid; ExpectedMethod: Enum "Payment Discount Method")
+    var
+        PaymentDiscountContext: Record "Payment Discount Context";
+    begin
+        PaymentDiscountContext.Get(ContextID);
+        PaymentDiscountContext.TestField(Method, ExpectedMethod);
+        PaymentDiscountContext.TestField(Combination, "Discount Combination"::" ");
+    end;
+
+    local procedure NewDocumentNo(): Code[20]
+    begin
+        exit(CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, 20));
+    end;
+}

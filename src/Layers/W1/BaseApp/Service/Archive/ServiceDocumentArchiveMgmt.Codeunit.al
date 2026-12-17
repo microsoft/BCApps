@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Service.Archive;
 
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Service.Comment;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
@@ -101,6 +102,7 @@ codeunit 6041 "Service Document Archive Mgmt."
         ServiceOrderAllocatArchive: Record "Service Order Allocat. Archive";
         ServiceLineArchive: Record "Service Line Archive";
         RecordLinkManagement: Codeunit "Record Link Management";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -122,6 +124,7 @@ codeunit 6041 "Service Document Archive Mgmt."
         ServiceHeaderArchive."No. of Unallocated Items" := ServiceHeader."No. of Unallocated Items";
         RecordLinkManagement.CopyLinks(ServiceHeader, ServiceHeaderArchive);
         OnBeforeServiceHeaderArchiveInsert(ServiceHeaderArchive, ServiceHeader);
+        PaymentDiscountContextMgt.CheckServiceArchiveContext(ServiceHeader, ServiceHeaderArchive);
         ServiceHeaderArchive.Insert();
         OnAfterServiceHeaderArchiveInsert(ServiceHeaderArchive, ServiceHeader);
 
@@ -181,6 +184,8 @@ codeunit 6041 "Service Document Archive Mgmt."
         ConfirmManagement: Codeunit "Confirm Management";
         RecordLinkManagement: Codeunit "Record Link Management";
         ReleaseServiceDocument: Codeunit "Release Service Document";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        PaymentDiscountContextID: Guid;
         RestoreDocument: Boolean;
         IsHandled: Boolean;
         DoCheck, SkipDeletingLinks, ShowMessage : Boolean;
@@ -193,6 +198,8 @@ codeunit 6041 "Service Document Archive Mgmt."
             Error(ServiceDocumentDoNotExistErr, ServiceHeaderArchive."Document Type", ServiceHeaderArchive."No.");
 
         ServiceHeader.TestField("Release Status", ServiceHeader."Release Status"::Open);
+        PaymentDiscountContextMgt.CheckRestoreContext(ServiceHeaderArchive."Payment Discount Context ID", ServiceHeader."Payment Discount Context ID");
+        PaymentDiscountContextID := ServiceHeader."Payment Discount Context ID";
 
         DoCheck := true;
         RestoreDocument := false;
@@ -231,11 +238,13 @@ codeunit 6041 "Service Document Archive Mgmt."
             ServiceHeader.SetHideValidationDialog(true);
             ServiceHeader."Document Type" := ServiceHeaderArchive."Document Type";
             ServiceHeader."No." := ServiceHeaderArchive."No.";
+            ServiceHeader."Payment Discount Context ID" := PaymentDiscountContextID;
             OnBeforeServiceHeaderInsert(ServiceHeader, ServiceHeaderArchive);
             ServiceHeader.Insert(true);
             OnRestoreServiceDocumentOnAfterServiceHeaderInsert(ServiceHeader, ServiceHeaderArchive);
             ServiceHeaderArchive.CalcFields("Work Description");
             ServiceHeader.TransferFields(ServiceHeaderArchive);
+            ServiceHeader."Payment Discount Context ID" := PaymentDiscountContextID;
             ServiceHeader.Status := ServiceHeader.Status::Pending;
             OnRestoreServiceDocumentOnBeforeServiceHeaderValidateFields(ServiceHeader, ServiceHeaderArchive);
             if ServiceHeaderArchive."Contact No." <> '' then

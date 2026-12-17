@@ -72,10 +72,11 @@ codeunit 10789 "Service Posting Subscr. ES"
         GeneralLedgerSetup: Record "General Ledger Setup";
         PaymentTerms: Record "Payment Terms";
         DueDateAdjust: Codeunit "Due Date-Adjust";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
     begin
-        GeneralLedgerSetup.GetRecordOnce();
+        GeneralLedgerSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
         if (ServiceHeader."Document Type" <> ServiceHeader."Document Type"::"Credit Memo") or
-           (GeneralLedgerSetup."Payment Discount Type" = GeneralLedgerSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines")
+           GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines()
         then
             if (ServiceHeader."Payment Terms Code" <> '') and (ServiceHeader."Document Date" <> 0D) then begin
                 PaymentTerms.Get(ServiceHeader."Payment Terms Code");
@@ -236,10 +237,11 @@ codeunit 10789 "Service Posting Subscr. ES"
         PaymentTerms: Record "Payment Terms";
         GeneralLedgerSetup: Record "General Ledger Setup";
         AdjustDueDate: Codeunit "Due Date-Adjust";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
     begin
-        GeneralLedgerSetup.GetRecordOnce();
+        GeneralLedgerSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(ServiceHeader);
         if (ServiceHeader."Document Type" <> ServiceHeader."Document Type"::"Credit Memo") or
-           (GeneralLedgerSetup."Payment Discount Type" = GeneralLedgerSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines")
+           GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines()
         then
             if (ServiceHeader."Payment Terms Code" <> '') and (ServiceHeader."Document Date" <> 0D) then begin
                 PaymentTerms.Get(ServiceHeader."Payment Terms Code");

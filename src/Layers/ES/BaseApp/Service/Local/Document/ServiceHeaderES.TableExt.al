@@ -248,10 +248,11 @@ tableextension 10790 "Service Header ES" extends "Service Header"
         GeneralLedgerSetup: Record "General Ledger Setup";
         PaymentTerms: Record "Payment Terms";
         AdjustDueDate: Codeunit "Due Date-Adjust";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
     begin
-        GeneralLedgerSetup.GetRecordOnce();
+        GeneralLedgerSetup := PaymentDiscountContextMgt.GetServiceDiscountSetup(Rec);
         if ("Document Type" <> "Document Type"::"Credit Memo") or
-           (GeneralLedgerSetup."Payment Discount Type" = GeneralLedgerSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines")
+           GeneralLedgerSetup.ShouldCalculatePaymentDiscountOnLines()
         then
             if ("Payment Terms Code" <> '') and ("Document Date" <> 0D) then begin
                 PaymentTerms.Get("Payment Terms Code");

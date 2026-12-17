@@ -128,6 +128,7 @@ codeunit 90 "Purch.-Post"
             exit;
 
         GetPurchaseHeader(PurchaseHeader2);
+        PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchaseHeader2);
 
         if not GuiAllowed() then
             LockTimeout(false);
@@ -421,6 +422,7 @@ codeunit 90 "Purch.-Post"
         ApplicationAreaMgmt: Codeunit "Application Area Mgmt.";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
         InvoicePostingInterface: Interface "Invoice Posting";
         IsInterfaceInitialized: Boolean;
         Window: Dialog;
@@ -6750,6 +6752,7 @@ codeunit 90 "Purch.-Post"
             PurchRcptHeader."Source Code" := SrcCode;
             PurchRcptHeader."User ID" := CopyStr(UserId(), 1, MaxStrLen(PurchRcptHeader."User ID"));
             OnBeforePurchRcptHeaderInsert(PurchRcptHeader, PurchHeader, SuppressCommit, TempWhseRcptHeader, WhseReceive, TempWhseShptHeader, WhseShip);
+            PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchHeader, PurchRcptHeader."Payment Discount Context ID");
             PurchRcptHeader.Insert(true);
             OnAfterPurchRcptHeaderInsert(PurchRcptHeader, PurchHeader, SuppressCommit, PreviewMode);
 
@@ -6876,6 +6879,7 @@ codeunit 90 "Purch.-Post"
             ReturnShptHeader."Source Code" := SrcCode;
             ReturnShptHeader."User ID" := CopyStr(UserId(), 1, MaxStrLen(ReturnShptHeader."User ID"));
             OnBeforeReturnShptHeaderInsert(ReturnShptHeader, PurchHeader, SuppressCommit, TempWhseRcptHeader, WhseReceive, TempWhseShptHeader, WhseShip);
+            PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchHeader, ReturnShptHeader."Payment Discount Context ID");
             ReturnShptHeader.Insert(true);
             OnAfterReturnShptHeaderInsert(ReturnShptHeader, PurchHeader, SuppressCommit);
 
@@ -7033,6 +7037,7 @@ codeunit 90 "Purch.-Post"
         if PurchHeader."Remit-to Code" <> '' then
             PurchInvHeader."Remit-to Code" := PurchHeader."Remit-to Code";
 
+        PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchHeader, PurchInvHeader."Payment Discount Context ID");
         PurchInvHeader.Insert(true);
         OnAfterPurchInvHeaderInsert(PurchInvHeader, PurchHeader, PreviewMode);
 
@@ -7084,6 +7089,7 @@ codeunit 90 "Purch.-Post"
         PurchCrMemoHdr."No. Printed" := 0;
         PurchCrMemoHdr."Draft Cr. Memo SystemId" := PurchCrMemoHdr.SystemId;
         OnBeforePurchCrMemoHeaderInsert(PurchCrMemoHdr, PurchHeader, SuppressCommit);
+        PaymentDiscountContextMgt.CheckPurchasePostingContext(PurchHeader, PurchCrMemoHdr."Payment Discount Context ID");
         PurchCrMemoHdr.Insert(true);
         OnAfterPurchCrMemoHeaderInsert(PurchCrMemoHdr, PurchHeader, SuppressCommit, PreviewMode);
 

@@ -707,6 +707,8 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -716,11 +718,11 @@ table 38 "Purchase Header"
 
                 if not (CurrFieldNo in [0, FieldNo("Posting Date"), FieldNo("Document Date")]) then
                     TestStatusOpen();
-                GLSetup.Get();
-                if "Payment Discount %" < GLSetup."VAT Tolerance %" then
+                DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
+                if "Payment Discount %" < DiscountGLSetup."VAT Tolerance %" then
                     "VAT Base Discount %" := "Payment Discount %"
                 else
-                    "VAT Base Discount %" := GLSetup."VAT Tolerance %";
+                    "VAT Base Discount %" := DiscountGLSetup."VAT Tolerance %";
                 Validate("VAT Base Discount %");
             end;
         }
@@ -1883,10 +1885,12 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
-                GLSetup.Get();
-                if "VAT Base Discount %" > GLSetup."VAT Tolerance %" then begin
+                DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
+                if "VAT Base Discount %" > DiscountGLSetup."VAT Tolerance %" then begin
                     if GetHideValidationDialog() or not GuiAllowed then
                         Confirmed := true
                     else begin
@@ -1898,8 +1902,8 @@ table 38 "Purchase Header"
                                 Text007 +
                                 Text008, false,
                                 FieldCaption("VAT Base Discount %"),
-                                GLSetup.FieldCaption("VAT Tolerance %"),
-                                GLSetup.TableCaption());
+                                DiscountGLSetup.FieldCaption("VAT Tolerance %"),
+                                DiscountGLSetup.TableCaption());
                     end;
 
                     if not Confirmed then
@@ -2173,6 +2177,8 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                DiscountGLSetup: Record "General Ledger Setup";
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -2182,11 +2188,11 @@ table 38 "Purchase Header"
 
                 if not (CurrFieldNo in [0, FieldNo("Posting Date"), FieldNo("Document Date")]) then
                     TestStatusOpen();
-                GLSetup.Get();
-                if "Payment Discount %" < GLSetup."VAT Tolerance %" then
+                DiscountGLSetup := PaymentDiscountContextMgt.GetPurchaseDiscountSetup(Rec);
+                if "Payment Discount %" < DiscountGLSetup."VAT Tolerance %" then
                     "VAT Base Discount %" := "Payment Discount %"
                 else
-                    "VAT Base Discount %" := GLSetup."VAT Tolerance %";
+                    "VAT Base Discount %" := DiscountGLSetup."VAT Tolerance %";
                 Validate("VAT Base Discount %");
             end;
         }
@@ -2313,6 +2319,21 @@ table 38 "Purchase Header"
             Caption = 'Ship-to Phone No.';
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
+        }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = CustomerContent;
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the immutable payment discount context captured explicitly for this document.';
+
+            trigger OnValidate()
+            var
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+            begin
+                PaymentDiscountContextMgt.CheckContextChange("Payment Discount Context ID", xRec."Payment Discount Context ID");
+            end;
         }
         field(300; "A. Rcd. Not Inv. Ex. VAT (LCY)"; Decimal)
         {

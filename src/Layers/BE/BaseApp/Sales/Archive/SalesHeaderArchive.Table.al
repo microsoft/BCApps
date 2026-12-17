@@ -1183,6 +1183,21 @@ table 5107 "Sales Header Archive"
             ExtendedDatatype = PhoneNo;
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
         }
+        field(211; "Payment Discount Context ID"; Guid)
+        {
+            Caption = 'Payment Discount Context ID';
+            DataClassification = CustomerContent;
+            Editable = false;
+            TableRelation = "Payment Discount Context".ID;
+            ToolTip = 'Specifies the original payment discount context captured for the archived document.';
+
+            trigger OnValidate()
+            var
+                PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+            begin
+                PaymentDiscountContextMgt.CheckArchivedContextChange("Payment Discount Context ID", xRec."Payment Discount Context ID");
+            end;
+        }
         /// <summary>
         /// Specifies the unique identifier for the combination of dimension values assigned to this document.
         /// </summary>

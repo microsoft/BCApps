@@ -73,6 +73,761 @@ codeunit 144076 "ERM Payment Discount"
         IsInitialize: Boolean;
 
     [Test]
+    procedure CopyContextCompatibilityIncludesOriginalESOptions()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        TargetContextID: Guid;
+        DifferentTypeContextID: Guid;
+        DifferentFormulaContextID: Guid;
+    begin
+        // [SCENARIO] Copy compatibility includes the original Spanish discount type and formula, not just the shared method.
+        // [GIVEN] Source contexts differ from the target only in the captured Spanish discount type or calculation formula.
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Full Amount";
+        TargetContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Pmt. Disc. Excl. VAT";
+        DifferentTypeContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Full Amount";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.";
+        DifferentFormulaContextID := PaymentDiscountContextMgt.CreateContext(
+            GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+        Commit();
+
+        // [WHEN] Copy compatibility is checked without recalculation for each differing Spanish option.
+        asserterror PaymentDiscountContextMgt.CheckCopyContext(DifferentTypeContextID, TargetContextID, false);
+
+        // [THEN] Both differences are rejected as incompatible payment discount contexts.
+        Assert.ExpectedError('incompatible payment discount contexts');
+        asserterror PaymentDiscountContextMgt.CheckCopyContext(DifferentFormulaContextID, TargetContextID, false);
+        Assert.ExpectedError('incompatible payment discount contexts');
+    end;
+
+    [Test]
+    procedure LegacyESConditionalContextsPreserveIndependentSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        // [SCENARIO] Legacy Spanish conditional modes retain their original options independently of the shared VAT flags.
+        // [GIVEN] VAT exclusion and adjustment are both enabled, with full-amount, VAT-exclusive and adjustment modes.
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        GLSetup."Adjust for Payment Disc." := true;
+        GLSetup."VAT Tolerance %" := 2;
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.";
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Full Amount";
+
+        // [WHEN] Each legacy setup is captured through document initialization and applied back to setup.
+        // [THEN] Conditional-ledger contexts preserve the original Spanish formula and independent VAT settings.
+        VerifyLegacyESContext(GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::"Line + Invoice * Payment");
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Pmt. Disc. Excl. VAT";
+        VerifyLegacyESContext(GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::"Line + Invoice * Payment");
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Adjust for Payment Disc.";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::" ";
+        VerifyLegacyESContext(GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+    end;
+
+    [Test]
+    procedure LegacyESLineContextsMapEachCombination()
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        // [SCENARIO] Every Spanish invoice-line discount formula maps to its corresponding shared discount combination.
+        // [GIVEN] Invoice-line payment discounts are enabled with each of the four Spanish formulas.
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+
+        // [WHEN] Each legacy setup is captured through document initialization and applied back to setup.
+        // [THEN] The shared method deducts on invoice lines and the mapped combination preserves the original formula.
+        VerifyLegacyESContext(GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice + Payment");
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.";
+        VerifyLegacyESContext(GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice * Payment");
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.";
+        VerifyLegacyESContext(GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line * Invoice + Payment");
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.";
+        VerifyLegacyESContext(GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line * Invoice * Payment");
+    end;
+
+    [Test]
+    procedure LegacyESLineInitializationRejectsBlankCombination()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] Legacy Spanish invoice-line initialization requires an explicit discount combination.
+        // [GIVEN] Invoice-line payment discounts are enabled with a blank calculation formula.
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+
+        // [WHEN] The sales header is initialized from that setup.
+        asserterror PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+
+        // [THEN] Initialization requests a combination and leaves the header without a context.
+        Assert.ExpectedError('Choose a discount combination');
+        Assert.IsTrue(IsNullGuid(SalesHeader."Payment Discount Context ID"), 'Failed legacy initialization must not mark the document as initialized.');
+    end;
+
+    [Test]
+    procedure LegacyESReinitializationDoesNotResolveChangedSetup()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] Reinitialization preserves a valid Spanish snapshot even if later setup is incomplete.
+        // [GIVEN] A service header captured an invoice-line formula before the setup formula was cleared.
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.";
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ContextID := ServiceHeader."Payment Discount Context ID";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::" ";
+
+        // [WHEN] The already-initialized header is initialized again with the incomplete setup.
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+
+        // [THEN] Its identity, method, combination and original discount calculations remain unchanged.
+        Assert.AreEqual(ContextID, ServiceHeader."Payment Discount Context ID", 'Invalid later setup must not replace or re-resolve an initialized context.');
+        PaymentDiscountContext.Get(ContextID);
+        PaymentDiscountContext.TestField(Method, PaymentDiscountContext.Method::"Deduct on Invoice Lines");
+        PaymentDiscountContext.TestField(Combination, PaymentDiscountContext.Combination::"Line + Invoice * Payment");
+        PaymentDiscountContextMgt.ApplyServiceHeaderToSetup(ServiceHeader, GLSetup);
+        VerifyESDiscountFormula(GLSetup, 12, 4.4);
+    end;
+
+    [Test]
+    procedure LegacyESContextRejectsUnknownOptions()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] Legacy Spanish context creation rejects unsupported discount type and formula values.
+        // [GIVEN] A discount type or calculation formula contains an unknown option value.
+        GLSetup."Payment Discount Type" := 99;
+
+        // [WHEN] A legacy context is created for each unsupported option.
+        asserterror PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+
+        // [THEN] Each failure identifies the unsupported setup field.
+        Assert.ExpectedError(GLSetup.FieldCaption("Payment Discount Type"));
+
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Full Amount";
+        GLSetup."Discount Calculation" := 99;
+        asserterror PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        Assert.ExpectedError(GLSetup.FieldCaption("Discount Calculation"));
+    end;
+
+    local procedure VerifyLegacyESContext(OriginalGLSetup: Record "General Ledger Setup"; ExpectedMethod: Enum "Payment Discount Method"; ExpectedCombination: Enum "Discount Combination")
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [WHEN] A sales header captures the legacy Spanish setup.
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, OriginalGLSetup);
+
+        // [THEN] The context has the expected shared mapping and restores every original Spanish and VAT option.
+        PaymentDiscountContext.Get(SalesHeader."Payment Discount Context ID");
+        PaymentDiscountContext.TestField(Method, ExpectedMethod);
+        PaymentDiscountContext.TestField(Combination, ExpectedCombination);
+        PaymentDiscountContextMgt.ApplySalesHeaderToSetup(SalesHeader, GLSetup);
+        GLSetup.TestField("Payment Discount Type", OriginalGLSetup."Payment Discount Type");
+        GLSetup.TestField("Discount Calculation", OriginalGLSetup."Discount Calculation");
+        GLSetup.TestField("Pmt. Disc. Excl. VAT", OriginalGLSetup."Pmt. Disc. Excl. VAT");
+        GLSetup.TestField("Adjust for Payment Disc.", OriginalGLSetup."Adjust for Payment Disc.");
+        GLSetup.TestField("VAT Tolerance %", OriginalGLSetup."VAT Tolerance %");
+    end;
+
+    [Test]
+    procedure SalesContextRetainsLegacyESCalculationInputs()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] Applying a sales context restores the original Spanish calculation inputs after setup changes.
+        // [GIVEN] An invoice-line context captured a Spanish formula and the independent VAT-exclusion flag.
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.";
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        PaymentDiscountContextMgt.InitializeSalesHeader(
+            SalesHeader, GLSetup, "Payment Discount Method"::"Deduct on Invoice Lines", "Discount Combination"::"Line + Invoice * Payment");
+
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Full Amount";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::" ";
+        GLSetup."Pmt. Disc. Excl. VAT" := false;
+
+        // [WHEN] The captured sales context is applied over the changed setup.
+        PaymentDiscountContextMgt.ApplySalesHeaderToSetup(SalesHeader, GLSetup);
+
+        // [THEN] The original type, formula, VAT flag and resulting invoice and payment discounts are restored.
+        GLSetup.TestField("Payment Discount Type", GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines");
+        GLSetup.TestField("Discount Calculation", GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.");
+        Assert.IsTrue(GLSetup."Pmt. Disc. Excl. VAT", 'The ES option must not normalize the separately captured legacy Boolean.');
+        VerifyESDiscountFormula(GLSetup, 12, 4.4);
+    end;
+
+    [Test]
+    procedure PurchaseContextRetainsLegacyESBlankCombination()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        Remainder: Decimal;
+    begin
+        // [SCENARIO] A captured legacy blank formula keeps conditional Spanish purchase discounts distinct from invoice-line deductions.
+        // [GIVEN] A purchase context captured VAT adjustment mode and a blank formula before setup changed to invoice-line mode.
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Adjust for Payment Disc.";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::" ";
+        PaymentDiscountContextMgt.InitializePurchaseHeader(
+            PurchaseHeader, GLSetup, "Payment Discount Method"::"Conditional Ledger", "Discount Combination"::" ");
+
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+
+        // [WHEN] The captured purchase context is applied over the changed setup.
+        PaymentDiscountContextMgt.ApplyPurchaseHeaderToSetup(PurchaseHeader, GLSetup);
+
+        // [THEN] VAT adjustment remains valid, the blank formula yields invoice discount 10, and no line payment discount is deducted.
+        GLSetup.CheckVATPaymentDiscountAdjustment();
+        GLSetup.TestField("Discount Calculation", GLSetup."Discount Calculation"::" ");
+        Assert.AreEqual(10, GLSetup.CalculateInvoiceDiscount(100, 20, 10, 0.01, Remainder), 'A captured legacy blank must retain the sequential invoice-discount base.');
+        Assert.AreEqual(0, GLSetup.CalculateLinePaymentDiscount(100, 20, 10, 5, Remainder), 'Conditional mode must not become an immediate deduction after setup changes.');
+    end;
+
+    [Test]
+    procedure VATInvoiceDiscountUsesCapturedDocumentContext()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+        ContextID: Guid;
+    begin
+        // [SCENARIO] VAT buffers use their captured Spanish formula, while legacy buffers use live setup and unknown contexts fail.
+        // [GIVEN] A captured invoice-line formula is assigned across VAT groups before live setup changes to full-amount mode.
+        Initialize();
+        LibraryERM.CreateCurrency(Currency);
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+        ContextID := PaymentDiscountContextMgt.CreateLegacyContext(GLSetup);
+        CreateDiscountVATAmountLine(TempVATAmountLine, 'A', 100, 20);
+        CreateDiscountVATAmountLine(TempVATAmountLine, 'B', 100, 20);
+        TempVATAmountLine.SetRange("VAT Identifier", 'A');
+        TempVATAmountLine.SetPaymentDiscountContext(ContextID);
+        TempVATAmountLine.SetRange("VAT Identifier", 'B');
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Payment Discount Context ID", ContextID);
+        TempVATAmountLine.Reset();
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+
+        // [WHEN] Invoice discounts are calculated for captured, legacy and unknown-context VAT buffers.
+        TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+
+        // [THEN] The captured discount is 12, the legacy discount is 10, and an unknown context raises an error.
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Invoice Discount Amount", 12);
+
+        TempVATAmountLine.DeleteAll();
+        CreateDiscountVATAmountLine(TempVATAmountLine, 'A', 100, 20);
+        TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Invoice Discount Amount", 10);
+
+        TempVATAmountLine.SetPaymentDiscountContext(CreateGuid());
+        asserterror TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+        Assert.ExpectedError('does not exist');
+    end;
+
+    [Test]
+    procedure SalesDocumentDiscountUsesCapturedContextAfterSetupChange()
+    var
+        GLSetup: Record "General Ledger Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        ItemJnlLine: Record "Item Journal Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] Sales discount calculation retains captured invoice-line behavior after live Spanish setup changes.
+        // [GIVEN] A sales invoice captured invoice-line calculation with a five-percent discount on an item priced at 100.
+        Initialize();
+        SetupPaymentDiscountOnLines();
+        GLSetup.Get();
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        PaymentDiscountContextMgt.InitializeSalesHeader(SalesHeader, GLSetup);
+        SalesHeader.Validate("Payment Discount %", 5);
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        ItemJnlLine.CopyFromSalesHeader(SalesHeader);
+        ItemJnlLine.TestField("Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
+
+        // [WHEN] Discount calculation runs after live setup changes to full-amount mode.
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+        CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
+
+        // [THEN] The payment discount remains 5 and both item journal and VAT buffers carry the document context.
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        SalesLine.TestField("Pmt. Discount Amount", 5);
+        SalesLine.CalcVATAmountLines(0, SalesHeader, SalesLine, TempVATAmountLine);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Payment Discount Context ID", SalesHeader."Payment Discount Context ID");
+    end;
+
+    [Test]
+    procedure PurchaseDocumentDiscountUsesCapturedContextAfterSetupChange()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        ItemJnlLine: Record "Item Journal Line";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] Purchase discount calculation retains captured invoice-line behavior after live Spanish setup changes.
+        // [GIVEN] A purchase invoice captured invoice-line calculation with a five-percent discount on an item costing 100.
+        Initialize();
+        SetupPaymentDiscountOnLines();
+        GLSetup.Get();
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, LibraryPurchase.CreateVendorNo());
+        PaymentDiscountContextMgt.InitializePurchaseHeader(PurchaseHeader, GLSetup);
+        PurchaseHeader.Validate("Payment Discount %", 5);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+        ItemJnlLine.CopyFromPurchHeader(PurchaseHeader);
+        ItemJnlLine.TestField("Payment Discount Context ID", PurchaseHeader."Payment Discount Context ID");
+
+        // [WHEN] Discount calculation runs after live setup changes to full-amount mode.
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+        CODEUNIT.Run(CODEUNIT::"Purch.-Calc.Discount", PurchaseLine);
+
+        // [THEN] The payment discount remains 5 and both item journal and VAT buffers carry the document context.
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Pmt. Discount Amount", 5);
+        PurchaseLine.CalcVATAmountLines(0, PurchaseHeader, PurchaseLine, TempVATAmountLine);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Payment Discount Context ID", PurchaseHeader."Payment Discount Context ID");
+    end;
+
+    [Test]
+    procedure ServiceDocumentDiscountUsesCapturedContextAfterSetupChange()
+    var
+        GLSetup: Record "General Ledger Setup";
+        ServiceHeader: Record "Service Header";
+        ServiceLine: Record "Service Line";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] Service discount calculation retains captured invoice-line behavior after live Spanish setup changes.
+        // [GIVEN] A service invoice captured invoice-line calculation with a five-percent discount on an item priced at 100.
+        Initialize();
+        SetupPaymentDiscountOnLines();
+        GLSetup.Get();
+        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        PaymentDiscountContextMgt.InitializeServiceHeader(ServiceHeader, GLSetup);
+        ServiceHeader.Validate("Payment Discount %", 5);
+        ServiceHeader.Modify(true);
+        LibraryService.CreateServiceLine(ServiceLine, ServiceHeader, ServiceLine.Type::Item, LibraryInventory.CreateItemNo());
+        ServiceLine.Validate(Quantity, 1);
+        ServiceLine.Validate("Unit Price", 100);
+        ServiceLine.Modify(true);
+
+        // [WHEN] Discount calculation runs after live setup changes to full-amount mode.
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+        CODEUNIT.Run(CODEUNIT::"Service-Calc. Discount", ServiceLine);
+
+        // [THEN] The payment discount remains 5 and the VAT buffer carries the document context.
+        ServiceLine.Get(ServiceLine."Document Type", ServiceLine."Document No.", ServiceLine."Line No.");
+        ServiceLine.TestField("Pmt. Discount Amount", 5);
+        ServiceLine.CalcVATAmountLines(0, ServiceHeader, ServiceLine, TempVATAmountLine, false);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Payment Discount Context ID", ServiceHeader."Payment Discount Context ID");
+    end;
+
+    [Test]
+    procedure ESContextWithoutCapturedLegacyOptionsFailsExplicitly()
+    var
+        GLSetup: Record "General Ledger Setup";
+        PaymentDiscountContext: Record "Payment Discount Context";
+        PaymentDiscountContextMgt: Codeunit "Payment Discount Context Mgt.";
+    begin
+        // [SCENARIO] A context without original Spanish options cannot silently reconstruct them from current setup.
+        // [GIVEN] A context record exists without captured Spanish discount settings.
+        PaymentDiscountContext.ID := CreateGuid();
+        PaymentDiscountContext.Insert(false);
+
+        // [WHEN] The incomplete context is applied to general ledger setup.
+        asserterror PaymentDiscountContextMgt.ApplyToSetup(PaymentDiscountContext.ID, GLSetup);
+
+        // [THEN] The error explicitly identifies the missing original Spanish setup.
+        Assert.ExpectedError('does not contain the original Spanish discount setup');
+    end;
+
+    [Test]
+    procedure PaymentDiscountPolicyUsesESValidation()
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        // [SCENARIO] Spanish validation follows the local discount mode while VAT-adjustment decisions retain the independent legacy flags.
+        // [GIVEN] VAT-adjustment and invoice-line modes are evaluated with VAT adjustment enabled and disabled.
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Adjust for Payment Disc.";
+
+        // [WHEN] Posting validation, VAT-adjustment validation and adjustment decisions are evaluated for each setup.
+        GLSetup.CheckVATPaymentDiscountAdjustment();
+        asserterror GLSetup.CheckPaymentDiscountPosting();
+
+        // [THEN] Each mode accepts only its matching validation, and VAT adjustment also requires the Boolean flags.
+        Assert.ExpectedError(GLSetup.FieldCaption("Payment Discount Type"));
+
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup.CheckPaymentDiscountPosting();
+        asserterror GLSetup.CheckVATPaymentDiscountAdjustment();
+        Assert.ExpectedError(GLSetup.FieldCaption("Payment Discount Type"));
+        Assert.IsFalse(GLSetup.ShouldAdjustVATForPaymentDiscount(), 'The ES calculation mode must not replace the legacy VAT adjustment flags.');
+        GLSetup."Adjust for Payment Disc." := true;
+        Assert.IsTrue(GLSetup.ShouldAdjustVATForPaymentDiscount(), 'ES must retain the legacy VAT-inclusive adjustment check.');
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        Assert.IsFalse(GLSetup.ShouldAdjustVATForPaymentDiscount(), 'VAT-exclusive payment discounts must not adjust VAT.');
+    end;
+
+    [Test]
+    procedure PaymentDiscountPolicyUsesESFormulas()
+    var
+        GLSetup: Record "General Ledger Setup";
+    begin
+        // [SCENARIO] The Spanish policy preserves each supported combination of line, invoice and payment discounts.
+        // [GIVEN] Invoice-line payment discounts are enabled with each of the four Spanish calculation formulas.
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+
+        // [WHEN] Invoice and payment discounts are calculated for each formula.
+        // [THEN] Invoice discounts are 12 or 10 and payment discounts are 6, 4.4, 6 or 4.5 as defined by each combination.
+        VerifyESDiscountFormula(GLSetup, 12, 6);
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc.";
+        VerifyESDiscountFormula(GLSetup, 12, 4.4);
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. + Payment Disc.";
+        VerifyESDiscountFormula(GLSetup, 10, 6);
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc.";
+        VerifyESDiscountFormula(GLSetup, 10, 4.5);
+    end;
+
+    local procedure VerifyESDiscountFormula(GLSetup: Record "General Ledger Setup"; ExpectedInvoiceDiscount: Decimal; ExpectedPaymentDiscount: Decimal)
+    var
+        InvoiceDiscount: Decimal;
+        Remainder: Decimal;
+    begin
+        // [WHEN] The captured formula calculates invoice and payment discounts on amount 100 with line discount 20.
+        InvoiceDiscount := GLSetup.CalculateInvoiceDiscount(100, 20, 10, 0.00001, Remainder);
+
+        // [THEN] The results match the formula-specific amounts without leaving rounding remainders.
+        Assert.AreEqual(ExpectedInvoiceDiscount, InvoiceDiscount, 'Unexpected ES invoice discount formula.');
+        Assert.AreEqual(0, Remainder, 'The invoice discount must not leave a remainder for these amounts.');
+        Assert.AreEqual(ExpectedPaymentDiscount, GLSetup.CalculateLinePaymentDiscount(100, 20, InvoiceDiscount, 5, Remainder), 'Unexpected ES payment discount formula.');
+        Assert.AreEqual(0, Remainder, 'The payment discount must not leave a remainder for these amounts.');
+    end;
+
+    [Test]
+    procedure PaymentDiscountPolicyPreservesESAmounts()
+    var
+        GLSetup: Record "General Ledger Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        Remainder: Decimal;
+    begin
+        // [SCENARIO] Spanish payment discount amounts retain sign, currency conversion and local fallback behavior.
+        // [GIVEN] Positive and negative lines, a foreign-currency journal and a preexisting rounding remainder.
+        // [WHEN] Line amounts, journal discount bases and inactive or incomplete line-discount calculations are evaluated.
+        // [THEN] Discounts reduce signed line amounts, missing sales/purchase bases stay zero, and inactive calculation preserves the remainder.
+        Assert.AreEqual(98, GLSetup.CalculateLineAmountForVAT(100, 2), 'ES must deduct the invoice-line payment discount.');
+        Assert.AreEqual(-98, GLSetup.CalculateLineAmountForVAT(-100, -2), 'ES must preserve the sign on credit lines.');
+        GenJournalLine.Amount := 120;
+        GenJournalLine."Amount (LCY)" := 240;
+        GenJournalLine."Sales/Purch. (LCY)" := 200;
+        Assert.AreEqual(120, GLSetup.CalculatePaymentDiscountBase(GenJournalLine, -40), 'The VAT-inclusive base must use the journal amount.');
+        GLSetup."Pmt. Disc. Excl. VAT" := true;
+        Assert.AreEqual(100, GLSetup.CalculatePaymentDiscountBase(GenJournalLine, -40), 'ES must retain currency conversion.');
+        GenJournalLine."Sales/Purch. (LCY)" := 0;
+        Assert.AreEqual(0, GLSetup.CalculatePaymentDiscountBase(GenJournalLine, -40), 'ES must not introduce the W1 journal VAT fallback.');
+
+        Remainder := 0.003;
+        Assert.AreEqual(0, GLSetup.CalculateLinePaymentDiscount(100, 20, 10, 5, Remainder), 'Payment discounts must not be calculated on lines in Full Amount mode.');
+        Assert.AreEqual(0.003, Remainder, 'An inactive line-payment calculation must preserve the remainder.');
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        asserterror GLSetup.CalculateLinePaymentDiscount(0, 0, 0, 5, Remainder);
+        Assert.ExpectedError(GLSetup.FieldCaption("Discount Calculation"));
+    end;
+
+    [Test]
+    procedure PaymentDiscountPolicyPreservesESRemainders()
+    var
+        GLSetup: Record "General Ledger Setup";
+        Remainder: Decimal;
+        Sign: Integer;
+    begin
+        // [SCENARIO] Spanish invoice and payment discount rounding carries remainders across positive and negative lines.
+        // [GIVEN] Invoice-line mode uses the additive formula and successive line amounts of 0.05.
+        GLSetup."Payment Discount Type" := GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines";
+        GLSetup."Discount Calculation" := GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.";
+
+        // [WHEN] Invoice and payment discounts are calculated across successive lines and a zero-amount line.
+        // [THEN] Successive lines consume rounding remainders, while zero-amount lines leave the remainder untouched.
+        for Sign := -1 to 1 do
+            if Sign <> 0 then begin
+                Remainder := 0;
+                Assert.AreEqual(Sign * 0.01, GLSetup.CalculateLinePaymentDiscount(Sign * 0.05, 0, 0, 10, Remainder), 'The first line must retain payment discount rounding.');
+                Assert.AreEqual(-Sign * 0.005, Remainder, 'The first line must retain its rounding remainder.');
+                Assert.AreEqual(0, GLSetup.CalculateLinePaymentDiscount(Sign * 0.05, 0, 0, 10, Remainder), 'The second line must consume the previous rounding remainder.');
+                Assert.AreEqual(0, Remainder, 'No rounding remainder should remain.');
+                Assert.AreEqual(Sign * 0.01, GLSetup.CalculateInvoiceDiscount(Sign * 0.05, 0, 10, 0.01, Remainder), 'Purchases must retain invoice discount rounding to 0.01.');
+                Assert.AreEqual(-Sign * 0.005, Remainder, 'The invoice discount must retain its rounding remainder.');
+                Assert.AreEqual(0, GLSetup.CalculateInvoiceDiscount(Sign * 0.05, 0, 10, 0.01, Remainder), 'The next invoice line must consume the rounding remainder.');
+                Assert.AreEqual(0, Remainder, 'No invoice discount remainder should remain.');
+                Remainder := Sign * 0.003;
+                Assert.AreEqual(0, GLSetup.CalculateLinePaymentDiscount(0, 20, 10, 5, Remainder), 'A zero line amount must not produce a payment discount.');
+                Assert.AreEqual(Sign * 0.003, Remainder, 'A zero line amount must retain the payment discount remainder.');
+            end;
+    end;
+
+    [Test]
+    procedure VATInvoiceDiscountPreservesESCombinations()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+        DiscountCalculation: Integer;
+        Sign: Integer;
+        ExpectedInvoiceDiscount: Decimal;
+    begin
+        // [SCENARIO] VAT buffers preserve all ES invoice-discount bases, including the legacy blank combination.
+        // [GIVEN] Each Spanish formula is tested with both document signs and currency rounding precision of 0.01.
+        Initialize();
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("Amount Rounding Precision", 0.01);
+        Currency.Modify(true);
+        for DiscountCalculation := GLSetup."Discount Calculation"::" " to GLSetup."Discount Calculation"::"Line Disc. * Inv. Disc. * Payment Disc." do begin
+            UpdateGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Calc. Pmt. Disc. on Lines", DiscountCalculation);
+            ExpectedInvoiceDiscount := 10;
+            if DiscountCalculation in [
+                GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. + Payment Disc.",
+                GLSetup."Discount Calculation"::"Line Disc. + Inv. Disc. * Payment Disc."]
+            then
+                ExpectedInvoiceDiscount := 12;
+
+            for Sign := -1 to 1 do
+                if Sign <> 0 then begin
+                    TempVATAmountLine.DeleteAll();
+                    CreateDiscountVATAmountLine(TempVATAmountLine, 'A', Sign * 100, Sign * 20);
+
+                    // [WHEN] A ten-percent invoice discount is applied to the VAT buffer.
+                    TempVATAmountLine.SetInvoiceDiscountPercent(10, Currency.Code, false, false, 0);
+
+                    // [THEN] Discount, VAT base, VAT amount and gross amount reflect the formula's expected base.
+                    TempVATAmountLine.FindFirst();
+                    TempVATAmountLine.TestField("Invoice Discount Amount", Sign * ExpectedInvoiceDiscount);
+                    TempVATAmountLine.TestField("VAT Base", Sign * (100 - ExpectedInvoiceDiscount));
+                    TempVATAmountLine.TestField("VAT Amount", Sign * (20 - ExpectedInvoiceDiscount * 0.2));
+                    TempVATAmountLine.TestField("Amount Including VAT", Sign * (120 - ExpectedInvoiceDiscount * 1.2));
+                end;
+        end;
+    end;
+
+    [Test]
+    procedure VATInvoiceDiscountPreservesCurrencyAndGroupRounding()
+    var
+        GLSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line" temporary;
+        Currency: Record Currency;
+        PerVATIdentifier: Integer;
+        Sign: Integer;
+    begin
+        // [SCENARIO] Currency rounding remainders cross VAT groups only when discount calculation permits it.
+        // [GIVEN] Two VAT groups each have amount 1.25, with both document signs and currency rounding precision of 0.05.
+        Initialize();
+        RollBackGeneralLedgerSetup(GLSetup."Payment Discount Type"::"Full Amount", GLSetup."Discount Calculation"::" ");
+        LibraryERM.CreateCurrency(Currency);
+        Currency.Validate("Amount Rounding Precision", 0.05);
+        Currency.Modify(true);
+        for PerVATIdentifier := 0 to 1 do
+            for Sign := -1 to 1 do
+                if Sign <> 0 then begin
+                    TempVATAmountLine.DeleteAll();
+                    CreateDiscountVATAmountLine(TempVATAmountLine, 'A', Sign * 1.25, 0);
+                    CreateDiscountVATAmountLine(TempVATAmountLine, 'B', Sign * 1.25, 0);
+
+                    // [WHEN] A two-percent invoice discount is calculated globally or separately per VAT identifier.
+                    TempVATAmountLine.SetInvoiceDiscountPercent(2, Currency.Code, false, PerVATIdentifier = 1, 0);
+
+                    // [THEN] Only per-identifier calculation rounds both groups to 0.05; global calculation carries the remainder.
+                    TempVATAmountLine.FindFirst();
+                    TempVATAmountLine.TestField("Invoice Discount Amount", Sign * 0.05);
+                    TempVATAmountLine.Next();
+                    TempVATAmountLine.TestField("Invoice Discount Amount", Sign * PerVATIdentifier * 0.05);
+                end;
+    end;
+
+    local procedure CreateDiscountVATAmountLine(var TempVATAmountLine: Record "VAT Amount Line" temporary; VATIdentifier: Code[20]; LineAmount: Decimal; LineDiscountAmount: Decimal)
+    begin
+        TempVATAmountLine.Init();
+        TempVATAmountLine."VAT Identifier" := VATIdentifier;
+        TempVATAmountLine."VAT Calculation Type" := TempVATAmountLine."VAT Calculation Type"::"Normal VAT";
+        TempVATAmountLine.Positive := LineAmount > 0;
+        TempVATAmountLine."VAT %" := 20;
+        TempVATAmountLine."Line Amount" := LineAmount;
+        TempVATAmountLine."Line Discount Amount" := LineDiscountAmount;
+        TempVATAmountLine."Inv. Disc. Base Amount" := LineAmount;
+        TempVATAmountLine.Insert();
+    end;
+
+    [Test]
+    procedure SalesInvoiceLineDiscountDoesNotRemainAvailableOnPayment()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] An invoice-line payment discount reduces the posted payable amount without a second settlement discount.
+        // [GIVEN] A sales invoice has a two-percent payment discount deducted from a line priced at 100 with twenty-percent VAT.
+        Initialize();
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        SetupPaymentDiscountOnLines();
+        LibrarySales.CreateSalesHeader(
+          SalesHeader, SalesHeader."Document Type"::Invoice,
+          LibrarySales.CreateCustomerWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        SalesHeader.Validate("Prices Including VAT", false);
+        SalesHeader.Validate("Payment Discount %", 2);
+        SalesHeader.Modify(true);
+        LibrarySales.CreateSalesLine(
+          SalesLine, SalesHeader, SalesLine.Type::"G/L Account",
+          LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Sale), 1);
+        SalesLine.Validate("Unit Price", 100);
+        SalesLine.Modify(true);
+        CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
+
+        // [WHEN] The invoice is posted with its payment discount already deducted on the line.
+        InvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // [THEN] Net and gross amounts are 98 and 117.6, and no further payment discount remains on the customer entry.
+        SalesInvoiceLine.SetRange("Document No.", InvoiceNo);
+        SalesInvoiceLine.SetRange("No.", SalesLine."No.");
+        SalesInvoiceLine.FindFirst();
+        SalesInvoiceLine.TestField("Pmt. Discount Amount", 2);
+        SalesInvoiceLine.TestField(Amount, 98);
+        SalesInvoiceLine.TestField("VAT Base Amount", 98);
+        SalesInvoiceLine.TestField("Amount Including VAT", 117.6);
+        LibraryERM.FindCustomerLedgerEntry(CustLedgerEntry, CustLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        CustLedgerEntry.CalcFields(Amount, "Remaining Amount");
+        CustLedgerEntry.TestField(Amount, 117.6);
+        CustLedgerEntry.TestField("Remaining Amount", 117.6);
+        CustLedgerEntry.TestField("Original Pmt. Disc. Possible", 0);
+        CustLedgerEntry.TestField("Remaining Pmt. Disc. Possible", 0);
+    end;
+
+    [Test]
+    procedure PurchInvoiceLineDiscountDoesNotRemainAvailableOnPayment()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseInvoiceLine: Record "Purch. Inv. Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] An invoice-line payment discount reduces the posted purchase payable without a second settlement discount.
+        // [GIVEN] A purchase invoice has a two-percent payment discount deducted from a line costing 100 with twenty-percent VAT.
+        Initialize();
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        SetupPaymentDiscountOnLines();
+        LibraryPurchase.CreatePurchHeader(
+          PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+          LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Prices Including VAT", false);
+        PurchaseHeader.Validate("Payment Discount %", 2);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(
+          PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account",
+          LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+        CODEUNIT.Run(CODEUNIT::"Purch.-Calc.Discount", PurchaseLine);
+
+        // [WHEN] The invoice is posted with its payment discount already deducted on the line.
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        // [THEN] Net and gross amounts are 98 and 117.6, and no further payment discount remains on the vendor entry.
+        PurchaseInvoiceLine.SetRange("Document No.", InvoiceNo);
+        PurchaseInvoiceLine.SetRange("No.", PurchaseLine."No.");
+        PurchaseInvoiceLine.FindFirst();
+        PurchaseInvoiceLine.TestField("Pmt. Discount Amount", 2);
+        PurchaseInvoiceLine.TestField(Amount, 98);
+        PurchaseInvoiceLine.TestField("VAT Base Amount", 98);
+        PurchaseInvoiceLine.TestField("Amount Including VAT", 117.6);
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice, InvoiceNo);
+        VendorLedgerEntry.CalcFields(Amount, "Remaining Amount");
+        VendorLedgerEntry.TestField(Amount, -117.6);
+        VendorLedgerEntry.TestField("Remaining Amount", -117.6);
+        VendorLedgerEntry.TestField("Original Pmt. Disc. Possible", 0);
+        VendorLedgerEntry.TestField("Remaining Pmt. Disc. Possible", 0);
+    end;
+
+    [Test]
+    procedure SalesDiscountPostingUsesLocalFields()
+    var
+        SalesSetup: Record "Sales & Receivables Setup";
+        DiscountPosting: Integer;
+        DiscountFlags: Integer;
+    begin
+        // [SCENARIO] Spanish sales discount posting uses the three local flags independently of the shared posting option.
+        // [GIVEN] Every shared discount posting option is combined with every combination of local posting flags.
+        for DiscountPosting := SalesSetup."Discount Posting"::"No Discounts" to SalesSetup."Discount Posting"::"All Discounts" do begin
+            SalesSetup."Discount Posting" := DiscountPosting;
+            for DiscountFlags := 0 to 7 do begin
+                SalesSetup."Post Invoice Discount" := (DiscountFlags mod 2) = 1;
+                SalesSetup."Post Line Discount" := ((DiscountFlags div 2) mod 2) = 1;
+                SalesSetup."Post Payment Discount" := (DiscountFlags div 4) = 1;
+
+                // [WHEN] Invoice, line and payment discount posting decisions are evaluated.
+                // [THEN] Each decision matches its Spanish setup flag rather than the shared option.
+                Assert.AreEqual(SalesSetup."Post Invoice Discount", SalesSetup.ShouldPostInvoiceDiscount(), 'Invoice discount posting must use the current ES setup record.');
+                Assert.AreEqual(SalesSetup."Post Line Discount", SalesSetup.ShouldPostLineDiscount(), 'Line discount posting must use the current ES setup record.');
+                Assert.AreEqual(SalesSetup."Post Payment Discount", SalesSetup.ShouldPostPaymentDiscount(), 'Payment discount posting must use the current ES setup record.');
+            end;
+        end;
+    end;
+
+    [Test]
+    procedure PurchaseDiscountPostingUsesLocalFields()
+    var
+        PurchSetup: Record "Purchases & Payables Setup";
+        DiscountPosting: Integer;
+        DiscountFlags: Integer;
+    begin
+        // [SCENARIO] Spanish purchase discount posting uses the three local flags independently of the shared posting option.
+        // [GIVEN] Every shared discount posting option is combined with every combination of local posting flags.
+        for DiscountPosting := PurchSetup."Discount Posting"::"No Discounts" to PurchSetup."Discount Posting"::"All Discounts" do begin
+            PurchSetup."Discount Posting" := DiscountPosting;
+            for DiscountFlags := 0 to 7 do begin
+                PurchSetup."Post Invoice Discount" := (DiscountFlags mod 2) = 1;
+                PurchSetup."Post Line Discount" := ((DiscountFlags div 2) mod 2) = 1;
+                PurchSetup."Post Payment Discount" := (DiscountFlags div 4) = 1;
+
+                // [WHEN] Invoice, line and payment discount posting decisions are evaluated.
+                // [THEN] Each decision matches its Spanish setup flag rather than the shared option.
+                Assert.AreEqual(PurchSetup."Post Invoice Discount", PurchSetup.ShouldPostInvoiceDiscount(), 'Invoice discount posting must use the current ES setup record.');
+                Assert.AreEqual(PurchSetup."Post Line Discount", PurchSetup.ShouldPostLineDiscount(), 'Line discount posting must use the current ES setup record.');
+                Assert.AreEqual(PurchSetup."Post Payment Discount", PurchSetup.ShouldPostPaymentDiscount(), 'Payment discount posting must use the current ES setup record.');
+            end;
+        end;
+    end;
+
+    [Test]
     [HandlerFunctions('ConfirmHandler,SalesDocumentTestRequestPageHandler')]
     [Scope('OnPrem')]
     procedure PaymentDiscountOnSalesOrderTestReport()
