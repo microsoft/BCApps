@@ -21,7 +21,6 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
         DeliveryRemindersMgt.CheckEnabled();
         if ReplacePostingDate then
             DeliveryReminderHeader."Posting Date" := PostingDate;
-        // Test Header
         CheckDeliveryReminderHeader();
 
         DeliveryReminderLine.Reset();
@@ -53,7 +52,6 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
         else
             DocumentNo := DeliveryReminderHeader."No.";
 
-        // Checking Lines
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
         LineCount := 0;
@@ -70,7 +68,7 @@ codeunit 11800 "Issue Purch. Deliv. Rem."
                 LineCount := LineCount + 1;
                 Window.Update(2, LineCount);
             until DeliveryReminderLine.Next() = 0;
-        // Issuing
+
         IssuedDeliveryReminderHeader.Init();
         IssuedDeliveryReminderHeader.TransferFields(DeliveryReminderHeader);
         IssuedDeliveryReminderHeader."No." := DocumentNo;

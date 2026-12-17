@@ -44,14 +44,14 @@ codeunit 148860 "Delivery Reminder Code Tests"
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
-    procedure SetupRequiresMatchingReminderTermAndLevel()
+    procedure SetupRequiresLevelForReminderTerm()
     var
         ReminderTerm: Record "Purch. Deliv. Rem. Term";
         ReminderLevel: Record "Purch. Deliv. Rem. Level";
         Management: Codeunit "Delivery Reminders Mgt.";
-        LibraryUtility: Codeunit "Library - Utility";
+        IsSetupComplete: Boolean;
     begin
-        // [SCENARIO] Setup requires a saved reminder term and a level belonging to that term.
+        // [SCENARIO] A reminder term without a level does not complete setup.
         DRTestLibrary.Initialize();
 
         // [GIVEN] Both number series are configured and a reminder term has no level.
@@ -59,28 +59,84 @@ codeunit 148860 "Delivery Reminder Code Tests"
         ReminderLevel.DeleteAll();
 
         // [WHEN] Check setup before saving a matching level.
-        // [THEN] A term without a level does not complete setup.
-        Assert.IsFalse(Management.IsSetupComplete(), FalseValueMsg);
+        IsSetupComplete := Management.IsSetupComplete();
 
-        // [GIVEN] A level referencing a different, nonexistent term.
+        // [THEN] A term without a level does not complete setup.
+        Assert.IsFalse(IsSetupComplete, FalseValueMsg);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure SetupRejectsUnmatchedReminderLevel()
+    var
+        ReminderTerm: Record "Purch. Deliv. Rem. Term";
+        ReminderLevel: Record "Purch. Deliv. Rem. Level";
+        Management: Codeunit "Delivery Reminders Mgt.";
+        LibraryUtility: Codeunit "Library - Utility";
+        IsSetupComplete: Boolean;
+    begin
+        // [SCENARIO] A reminder level must belong to a saved term to complete setup.
+        DRTestLibrary.Initialize();
+
+        // [GIVEN] Both number series, a reminder term and a level referencing a different, nonexistent term.
+        CreateCompletedReminderSetup(ReminderTerm, ReminderLevel);
+        ReminderLevel.DeleteAll();
         ReminderLevel."Reminder Terms Code" := LibraryUtility.GenerateGUID();
         ReminderLevel.Insert();
 
         // [WHEN] Check setup with the unmatched level.
-        // [THEN] The unrelated level does not complete setup.
-        Assert.IsFalse(Management.IsSetupComplete(), FalseValueMsg);
+        IsSetupComplete := Management.IsSetupComplete();
 
-        // [WHEN] Associate the saved level with the existing term.
-        ReminderLevel.Rename(ReminderTerm.Code, ReminderLevel."No.");
+        // [THEN] The unrelated level does not complete setup.
+        Assert.IsFalse(IsSetupComplete, FalseValueMsg);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure SetupAcceptsMatchingReminderTermAndLevel()
+    var
+        ReminderTerm: Record "Purch. Deliv. Rem. Term";
+        ReminderLevel: Record "Purch. Deliv. Rem. Level";
+        Management: Codeunit "Delivery Reminders Mgt.";
+        IsSetupComplete: Boolean;
+    begin
+        // [SCENARIO] Both number series and a saved matching term and level complete setup.
+        DRTestLibrary.Initialize();
+
+        // [GIVEN] Both number series and a reminder level belonging to a saved term.
+        CreateCompletedReminderSetup(ReminderTerm, ReminderLevel);
+
+        // [WHEN] Check setup with the matching term and level.
+        IsSetupComplete := Management.IsSetupComplete();
 
         // [THEN] Setup is complete with the saved matching term and level.
-        Assert.IsTrue(Management.IsSetupComplete(), TrueValueMsg);
+        Assert.IsTrue(IsSetupComplete, TrueValueMsg);
+    end;
 
-        // [WHEN] Remove the term, leaving only its level.
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [Scope('OnPrem')]
+    procedure SetupRequiresTermForReminderLevel()
+    var
+        ReminderTerm: Record "Purch. Deliv. Rem. Term";
+        ReminderLevel: Record "Purch. Deliv. Rem. Level";
+        Management: Codeunit "Delivery Reminders Mgt.";
+        IsSetupComplete: Boolean;
+    begin
+        // [SCENARIO] A reminder level without its term does not complete setup.
+        DRTestLibrary.Initialize();
+
+        // [GIVEN] Both number series and a reminder level whose term has been removed.
+        CreateCompletedReminderSetup(ReminderTerm, ReminderLevel);
         ReminderTerm.DeleteAll();
 
+        // [WHEN] Check setup with the orphaned level.
+        IsSetupComplete := Management.IsSetupComplete();
+
         // [THEN] A level without its term does not complete setup.
-        Assert.IsFalse(Management.IsSetupComplete(), FalseValueMsg);
+        Assert.IsFalse(IsSetupComplete, FalseValueMsg);
     end;
 
     [Test]

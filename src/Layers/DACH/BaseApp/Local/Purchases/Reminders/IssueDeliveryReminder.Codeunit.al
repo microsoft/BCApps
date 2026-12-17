@@ -25,7 +25,6 @@ codeunit 5005270 "Issue Delivery Reminder"
         DeliveryRemindersMgt.CheckLegacyEnabled();
         if ReplacePostingDate then
             DeliveryReminderHeader."Posting Date" := PostingDate;
-        // Test Header
         CheckDeliveryReminderHeader();
 
         DeliveryReminderLine.Reset();
@@ -53,7 +52,6 @@ codeunit 5005270 "Issue Delivery Reminder"
         else
             DocumentNo := DeliveryReminderHeader."No.";
 
-        // Checking Lines
         DeliveryReminderLine.Reset();
         DeliveryReminderLine.SetRange("Document No.", DeliveryReminderHeader."No.");
         LineCount := 0;
@@ -70,7 +68,7 @@ codeunit 5005270 "Issue Delivery Reminder"
                 LineCount := LineCount + 1;
                 Window.Update(2, LineCount);
             until DeliveryReminderLine.Next() = 0;
-        // Issuing
+
         SourceCodeSetup.Get('');
         SourceCode := SourceCodeSetup."Delivery Reminder";
 

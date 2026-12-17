@@ -38,6 +38,40 @@ codeunit 11808 "DR Purch. Report Selection"
         end;
     end;
 
+    [EventSubscriber(ObjectType::Page, Page::"Vendor Report Selections", 'OnMapTableUsageValueToPageValueOnCaseElse', '', false, false)]
+    local procedure OnMapVendorUsageValueToPageValue(var ReportUsage: Enum "Report Selection Usage Vendor"; Rec: Record "Custom Report Selection")
+    begin
+        case Rec.Usage of
+            Rec.Usage::"Delivery Reminder Test DR":
+                ReportUsage := ReportUsage::"Delivery Reminder Test DR";
+            Rec.Usage::"Issued Delivery Reminder DR":
+                ReportUsage := ReportUsage::"Issued Delivery Reminder DR";
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Vendor Report Selections", 'OnValidateUsage2OnCaseElse', '', false, false)]
+    local procedure OnValidateVendorUsage(var CustomReportSelection: Record "Custom Report Selection"; ReportUsage: Enum "Report Selection Usage Vendor")
+    begin
+        case ReportUsage of
+            ReportUsage::"Delivery Reminder Test DR":
+                CustomReportSelection.Usage := CustomReportSelection.Usage::"Delivery Reminder Test DR";
+            ReportUsage::"Issued Delivery Reminder DR":
+                CustomReportSelection.Usage := CustomReportSelection.Usage::"Issued Delivery Reminder DR";
+        end;
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Vendor Report Selections", 'OnAfterFilterVendorUsageReportSelections', '', false, false)]
+    local procedure OnAfterFilterVendorUsageReportSelections(var ReportSelections: Record "Report Selections")
+    var
+        UsageFilter: Text;
+    begin
+        UsageFilter := StrSubstNo('%1|%2',
+            Enum::"Report Selection Usage"::"Delivery Reminder Test DR", Enum::"Report Selection Usage"::"Issued Delivery Reminder DR");
+        if ReportSelections.GetFilter(Usage) <> '' then
+            UsageFilter := StrSubstNo('(%1)|%2', ReportSelections.GetFilter(Usage), UsageFilter);
+        ReportSelections.SetFilter(Usage, UsageFilter);
+    end;
+
     var
         DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
 }

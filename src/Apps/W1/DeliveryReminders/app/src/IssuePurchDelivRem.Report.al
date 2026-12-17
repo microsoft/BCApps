@@ -97,13 +97,14 @@ report 11803 "Issue Purch. Deliv. Rem."
         Commit();
 
         "Delivery Reminder Header".MarkedOnly := true;
-        if (NoOfRecords <> 1) and "Delivery Reminder Header".Find('-') then
-            if Confirm(
-                 NotEnoughSpaceErr +
-                 ViewDeliveryRemindersQst,
-                 true)
-            then
-                PAGE.RunModal(0, "Delivery Reminder Header");
+        if NoOfRecords <> 1 then
+            if "Delivery Reminder Header".Find('-') then
+                if Confirm(
+                     NotEnoughSpaceErr +
+                     ViewDeliveryRemindersQst,
+                     true)
+                then
+                    PAGE.RunModal(0, "Delivery Reminder Header");
     end;
 
     trigger OnPreReport()

@@ -15,6 +15,7 @@ page 11806 "Purch. Del. Rem. Ledg. Entries"
     InsertAllowed = false;
     PageType = List;
     SourceTable = "Purch. Del. Rem. Ledger Entry";
+    SourceTableView = sorting("Entry No.") order(descending);
 
     layout
     {

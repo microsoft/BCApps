@@ -124,7 +124,7 @@ page 11801 "Purch. Deliv. Rem. Sub."
                 action(InsertExtTexts)
                 {
                     ApplicationArea = Basic, Suite;
-                    Caption = 'Insert &Ext. Texts';
+                    Caption = 'Insert &extended texts';
                     Image = Text;
                     ToolTip = 'Insert the extended item description that is set up for the item that is being processed on the line.';
 

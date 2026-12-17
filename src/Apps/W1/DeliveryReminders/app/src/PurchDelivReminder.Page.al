@@ -136,7 +136,7 @@ page 11800 "Purch. Deliv. Reminder"
             action("Delivery Reminder")
             {
                 ApplicationArea = Basic, Suite;
-                Caption = 'Create Delivery Reminder';
+                Caption = 'Create delivery reminder';
                 Image = ReceiptReminder;
                 RunObject = Page "Purch. Deliv. Reminder";
                 RunPageMode = Create;
@@ -152,7 +152,7 @@ page 11800 "Purch. Deliv. Reminder"
                 action(CreateDeliveryReminder)
                 {
                     ApplicationArea = Basic, Suite;
-                    Caption = '&Create Delivery Reminder';
+                    Caption = '&Create delivery reminder';
                     Ellipsis = true;
                     Image = CreateReminders;
                     ToolTip = 'Create a reminder to a vendor about late delivery.';
@@ -165,7 +165,7 @@ page 11800 "Purch. Deliv. Reminder"
                 action(SuggestReminderLines)
                 {
                     ApplicationArea = Basic, Suite;
-                    Caption = 'Suggest Reminder Lines';
+                    Caption = 'Suggest reminder lines';
                     Image = SuggestReminderLines;
                     ToolTip = 'Create reminder lines in existing reminders for any late deliveries based on information in the Delivery Reminder window.';
 
@@ -178,7 +178,7 @@ page 11800 "Purch. Deliv. Reminder"
                 action("Update Reminder Text")
                 {
                     ApplicationArea = Basic, Suite;
-                    Caption = 'Update Reminder Text';
+                    Caption = 'Update reminder text';
                     Image = RefreshText;
                     ToolTip = 'Replace the beginning and ending text that has been defined for the related reminder level with those from a different level.';
 
@@ -224,7 +224,7 @@ page 11800 "Purch. Deliv. Reminder"
                         REPORT.RunModal(REPORT::"Issue Purch. Deliv. Rem.", true, true, DeliveryReminderHeader);
                         if not DeliveryReminderHeader.Get(Rec."No.") then begin
                             FeatureTelemetry.LogUptake('0001Q0S', DeliverTok, Enum::"Feature Uptake Status"::"Used");
-                            FeatureTelemetry.LogUsage('0001Q0T', DeliverTok, 'Delivery Reminders set up');
+                            FeatureTelemetry.LogUsage('0001Q0T', DeliverTok, 'DACH delivery reminder set up');
                         end;
                     end;
                 }
@@ -232,9 +232,9 @@ page 11800 "Purch. Deliv. Reminder"
         }
         area(Promoted)
         {
-            group(Category_New)
+            group(Category_Home)
             {
-                Caption = 'New';
+                Caption = 'Home';
 
                 actionref("Delivery Reminder_Promoted"; "Delivery Reminder")
                 {
@@ -262,7 +262,8 @@ page 11800 "Purch. Deliv. Reminder"
         DeliveryRemindersMgt: Codeunit "Delivery Reminders Mgt.";
         CreateDeliveryReminderMgt: Codeunit "Create Purch. Deliv. Rem.";
         PrintDocumentProfessional: Codeunit "DR Print Document";
-        DeliverTok: Label 'Delivery Reminders', Locked = true;
+        // Keep the legacy feature name for telemetry continuity.
+        DeliverTok: Label 'DACH Delivery Reminder', Locked = true;
 
     trigger OnOpenPage()
     begin

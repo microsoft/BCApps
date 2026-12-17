@@ -156,8 +156,9 @@ table 11800 "Purch. Deliv. Rem. Header"
                     DeliveryReminderTerms.Get("Reminder Terms Code");
                     DeliveryReminderLevel.SetRange("Reminder Terms Code", "Reminder Terms Code");
                     DeliveryReminderLevel.SetRange("No.", 1, "Reminder Level");
-                    if DeliveryReminderLevel.FindLast() and ("Document Date" <> 0D) then
-                        "Due Date" := CalcDate(DeliveryReminderLevel."Due Date Calculation", "Document Date");
+                    if "Document Date" <> 0D then
+                        if DeliveryReminderLevel.FindLast() then
+                            "Due Date" := CalcDate(DeliveryReminderLevel."Due Date Calculation", "Document Date");
                 end;
             end;
         }

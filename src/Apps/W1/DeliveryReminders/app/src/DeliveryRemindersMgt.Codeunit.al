@@ -31,7 +31,8 @@ codeunit 11820 "Delivery Reminders Mgt."
         FeatureKeyIdTok: Label 'DeliveryReminders', Locked = true;
         SourceCodeTok: Label 'DELREM', Locked = true;
         SourceCodeDescriptionLbl: Label 'Delivery Reminder';
-        DeliverTok: Label 'Delivery Reminders', Locked = true;
+        // Keep the legacy feature name for telemetry continuity.
+        DeliverTok: Label 'DACH Delivery Reminder', Locked = true;
 
     internal procedure LogSetupUptake()
     var
