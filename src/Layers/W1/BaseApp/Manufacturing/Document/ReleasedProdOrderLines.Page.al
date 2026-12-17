@@ -35,6 +35,7 @@ page 99000832 "Released Prod. Order Lines"
                 field("Line No."; Rec."Line No.")
                 {
                     ApplicationArea = Manufacturing;
+                    Editable = false;
                     Visible = false;
                 }
                 field("Item No."; Rec."Item No.")
