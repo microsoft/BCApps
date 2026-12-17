@@ -15,6 +15,7 @@ using Microsoft.eServices.EDocument.Processing.Interfaces;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
+using System.IO;
 using System.Utilities;
 
 codeunit 6140 "E-Doc. Import"
@@ -191,18 +192,26 @@ codeunit 6140 "E-Doc. Import"
     internal procedure UploadDocument(var EDocument: Record "E-Document")
     var
         EDocumentService: Record "E-Document Service";
-        EDocLog: Record "E-Document Log";
-        TempBlob: Codeunit "Temp Blob";
-        OutStr: OutStream;
         InStr: InStream;
         FileName: Text;
-        EDocumentServiceStatus: Enum "E-Document Service Status";
     begin
         if Page.RunModal(Page::"E-Document Services", EDocumentService) <> Action::LookupOK then
             exit;
 
         if not UploadIntoStream('', '', '', FileName, InStr) then
             exit;
+
+        UploadDocument(EDocument, EDocumentService, FileName, InStr);
+    end;
+
+    internal procedure UploadDocument(var EDocument: Record "E-Document"; EDocumentService: Record "E-Document Service"; FileName: Text; InStr: InStream)
+    var
+        EDocLog: Record "E-Document Log";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+        EDocumentServiceStatus: Enum "E-Document Service Status";
+    begin
+        ClearImplementationsChosenForSourceDocument(EDocument);
 
         EDocument.Direction := EDocument.Direction::Incoming;
         EDocument."Document Type" := Enum::"E-Document Type"::None;
@@ -222,9 +231,80 @@ codeunit 6140 "E-Doc. Import"
             EDocumentProcessing.ModifyServiceStatus(EDocument, EDocumentService, EDocumentServiceStatus);
         end;
 
-        EDocLog := EDocumentLog.InsertLog(EDocument, EDocumentService, TempBlob, EDocumentServiceStatus);
+        EDocumentLog.SetFields(EDocument, EDocumentService);
+        EDocumentLog.SetBlob(CopyStr(FileName, 1, 256), GetFileFormatFromFileName(FileName), TempBlob);
+        EDocLog := EDocumentLog.InsertLog(EDocumentServiceStatus);
         EDocument."Unstructured Data Entry No." := EDocLog."E-Doc. Data Storage Entry No.";
         EDocument.Modify();
+    end;
+
+    /// <summary>
+    /// Clears the implementations that were chosen automatically for the current source document, so that they are chosen again for the document that replaces it.
+    /// Implementations that were set explicitly are kept.
+    /// </summary>
+    local procedure ClearImplementationsChosenForSourceDocument(var EDocument: Record "E-Document")
+    var
+        IStructureReceivedEDocument: Interface IStructureReceivedEDocument;
+        IStructuredDataType: Interface IStructuredDataType;
+    begin
+        if not IsStructureDataImplChosenForSourceDocument(EDocument) then
+            exit;
+
+        // The structure implementation can also decide how the document is read into a draft
+        IStructureReceivedEDocument := EDocument."Structure Data Impl.";
+        if IStructureReceivedEDocument is IStructuredDataType then begin
+            IStructuredDataType := IStructureReceivedEDocument as IStructuredDataType;
+            if EDocument."Read into Draft Impl." = IStructuredDataType.GetReadIntoDraftImpl() then
+                EDocument."Read into Draft Impl." := "E-Doc. Read into Draft"::Unspecified;
+        end;
+
+        EDocument."Structure Data Impl." := "Structure Received E-Doc."::Unspecified;
+    end;
+
+    local procedure IsStructureDataImplChosenForSourceDocument(EDocument: Record "E-Document"): Boolean
+    var
+        EDocumentDataStorage: Record "E-Doc. Data Storage";
+        IFileFormat: Interface IEDocFileFormat;
+        PreferredStructureDataImpl: Enum "Structure Received E-Doc.";
+    begin
+        if EDocument."Structure Data Impl." = "Structure Received E-Doc."::Unspecified then
+            exit(false);
+        if not EDocumentDataStorage.Get(EDocument."Unstructured Data Entry No.") then
+            exit(false);
+
+        // Earlier versions stored uploaded files without their file format
+        if EDocumentDataStorage."File Format" = EDocumentDataStorage."File Format"::Unspecified then
+            EDocumentDataStorage."File Format" := GetFileFormatFromFileName(EDocument."File Name");
+        IFileFormat := EDocumentDataStorage."File Format";
+        PreferredStructureDataImpl := IFileFormat.PreferredStructureDataImplementation();
+        if EDocument."Structure Data Impl." = PreferredStructureDataImpl then
+            exit(true);
+        exit(EDocument."Structure Data Impl." = GetStructureDataImplementation(EDocument, EDocumentDataStorage, PreferredStructureDataImpl));
+    end;
+
+    internal procedure GetFileFormatFromFileName(FileName: Text): Enum "E-Doc. File Format"
+    var
+        FileManagement: Codeunit "File Management";
+    begin
+        case LowerCase(FileManagement.GetExtension(FileName)) of
+            'xml':
+                exit(Enum::"E-Doc. File Format"::XML);
+            'pdf':
+                exit(Enum::"E-Doc. File Format"::PDF);
+            'json':
+                exit(Enum::"E-Doc. File Format"::JSON);
+            else
+                exit(Enum::"E-Doc. File Format"::Unspecified);
+        end;
+    end;
+
+    internal procedure GetStructureDataImplementation(EDocument: Record "E-Document"; EDocumentDataStorage: Record "E-Doc. Data Storage"; PreferredStructureDataImpl: Enum "Structure Received E-Doc."): Enum "Structure Received E-Doc."
+    var
+        StructureDataImpl: Enum "Structure Received E-Doc.";
+    begin
+        StructureDataImpl := PreferredStructureDataImpl;
+        OnAfterGetStructureDataImplementation(EDocument, EDocumentDataStorage, StructureDataImpl);
+        exit(StructureDataImpl);
     end;
 
     internal procedure V1_GetBasicInfo(var EDocument: Record "E-Document")
@@ -927,6 +1007,19 @@ codeunit 6140 "E-Doc. Import"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterProcessIncomingEDocument(EDocument: Record "E-Document"; EDocImportParameters: Record "E-Doc. Import Parameters"; StartState: Enum "Import E-Doc. Proc. Status"; DesiredEndState: Enum "Import E-Doc. Proc. Status")
+    begin
+    end;
+
+    /// <summary>
+    /// Raised when Import Process Version 2.0 structures a received file for which no structure implementation was set,
+    /// and when the source document is replaced, to find out whether its structure implementation was chosen by a subscriber.
+    /// Subscribers can inspect the received file and choose the implementation, for example to read an invoice embedded in a PDF.
+    /// </summary>
+    /// <param name="EDocument">The e-document being structured.</param>
+    /// <param name="EDocumentDataStorage">The data storage entry with the received file.</param>
+    /// <param name="StructureDataImpl">The preferred implementation of the file format; set it to use another one.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetStructureDataImplementation(EDocument: Record "E-Document"; EDocumentDataStorage: Record "E-Doc. Data Storage"; var StructureDataImpl: Enum "Structure Received E-Doc.")
     begin
     end;
 

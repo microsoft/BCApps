@@ -332,6 +332,8 @@ codeunit 8060 "Create Billing Documents"
             UsageDataBilling.SetRange("Subscription Contract Line No.", CustomerContractLine."Line No.");
             UsageDataBilling.SetRange("Document Type", Enum::"Usage Based Billing Doc. Type"::None);
             UsageDataBilling.SetRange("Document No.", '');
+            UsageDataBilling.SetFilter("Charge Start Date", '>=%1', TempBillingLine."Billing from");
+            UsageDataBilling.SetFilter("Charge End Date", '<=%1', CalcDate('<1D>', TempBillingLine."Billing to"));
             if UsageDataBilling.FindSet() then begin
                 BillingLineNoByTempEntryNo.Get(TempBillingLine."Entry No.", BillingLineNo);
                 repeat
@@ -479,6 +481,8 @@ codeunit 8060 "Create Billing Documents"
         UsageDataBilling.SetRange("Subscription Contract Line No.", ServiceCommitment."Subscription Contract Line No.");
         UsageDataBilling.SetRange("Document Type", Enum::"Usage Based Billing Doc. Type"::None);
         UsageDataBilling.SetRange("Document No.", '');
+        UsageDataBilling.SetFilter("Charge Start Date", '>=%1', TempBillingLine."Billing from");
+        UsageDataBilling.SetFilter("Charge End Date", '<=%1', CalcDate('<1D>', TempBillingLine."Billing to"));
         if UsageDataBilling.FindSet() then begin
             BillingLineNoByTempEntryNo.Get(TempBillingLine."Entry No.", BillingLineNo);
             repeat
@@ -710,10 +714,12 @@ codeunit 8060 "Create Billing Documents"
         PurchaseHeader.Insert(true);
         PurchaseHeader.SetHideValidationDialog(true);
         PurchaseHeader."Recurring Billing" := true;
+        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(true);
         PurchaseHeader.Validate("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
         PurchaseHeader.Validate("Buy-from Vendor No.", VendorContract."Buy-from Vendor No.");
         if PurchaseHeader."Pay-to Vendor No." <> VendorContract."Pay-to Vendor No." then
             PurchaseHeader.Validate("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
+        DocumentChangeManagement.SetSkipContractPurchaseHeaderModifyCheck(false);
         OldPurchaseHeader := PurchaseHeader;
         PurchaseHeader.TransferFields(VendorContract, false);
         PurchaseHeader."Recurring Billing" := true;
