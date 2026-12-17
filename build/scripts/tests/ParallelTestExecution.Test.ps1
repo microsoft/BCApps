@@ -1132,7 +1132,7 @@ Describe "RunTestsInBcContainer Disabled routing" {
         $script:calls[0].Runner | Should -Be '149960'
         $script:calls[1].Runner | Should -Be '130450'
         $script:calls[2].Runner | Should -Be '50001'
-        $params.testRunnerCodeunitId | Should -BeNullOrEmpty
+        $params.ContainsKey('testRunnerCodeunitId') | Should -BeFalse
     }
 
     It "does not rerun function-isolated migration tests in the explicit Disabled phase" {
