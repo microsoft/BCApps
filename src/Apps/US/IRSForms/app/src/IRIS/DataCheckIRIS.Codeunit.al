@@ -140,6 +140,7 @@ codeunit 10044 "Data Check IRIS"
         VendorsByFormNo: Dictionary of [Code[20], List of [Code[20]]];
         VendorNo: Text;
     begin
+        IRS1099FormDocHeader.SetLoadFields("Vendor No.", "Form No.");
         if not IRS1099FormDocHeader.FindSet() then
             exit;
 
@@ -280,7 +281,7 @@ codeunit 10044 "Data Check IRIS"
         ErrorMessageMgt.PopContext(ErrorContextElement);
     end;
 
-    procedure GetFormBoxListWithEmptyAmtXmlElemName(PeriodNo: Code[20]) FormBoxes: List of [Text]
+    procedure GetUnreportedFormBoxes(PeriodNo: Code[20]) FormBoxes: List of [Text]
     var
         IRS1099FormBox: Record "IRS 1099 Form Box";
         AmountXmlElementNames: Dictionary of [Text, Text];

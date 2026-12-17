@@ -185,6 +185,30 @@ codeunit 7447 "EA Corp Card Selection Mgt"
             ExpenseReportLine.Modify(true);
     end;
 
+    internal procedure GetCardExpenseUser(CardId: Code[50]; var ExpenseUserNo: Code[20]; var ExpenseUserFullName: Text[100]; var CardExpenseUserNos: Dictionary of [Code[50], Code[20]]; var CardExpenseUserNames: Dictionary of [Code[50], Text[100]])
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        Clear(ExpenseUserNo);
+        Clear(ExpenseUserFullName);
+        if CardId = '' then
+            exit;
+
+        if CardExpenseUserNos.Get(CardId, ExpenseUserNo) then begin
+            ExpenseUserFullName := CardExpenseUserNames.Get(CardId);
+            exit;
+        end;
+
+        CorpCard.SetLoadFields("Expense User No.");
+        CorpCard.SetAutoCalcFields("Expense User Full Name");
+        if CorpCard.Get(CardId) then begin
+            ExpenseUserNo := CorpCard."Expense User No.";
+            ExpenseUserFullName := CorpCard."Expense User Full Name";
+        end;
+        CardExpenseUserNos.Add(CardId, ExpenseUserNo);
+        CardExpenseUserNames.Add(CardId, ExpenseUserFullName);
+    end;
+
     internal procedure GetCardDisplay(CardId: Code[50]): Text[150]
     var
         CorpCard: Record "EA Corp Card";
@@ -203,7 +227,7 @@ codeunit 7447 "EA Corp Card Selection Mgt"
         if CardId = '' then
             exit('');
         if not CardDisplays.Get(CardId, CardDisplay) then begin
-            // A card selected on an unsaved line is not in the report query yet.
+            // A newly selected card may not be in the preloaded display cache.
             CardDisplay := GetCardDisplay(CardId);
             CardDisplays.Add(CardId, CardDisplay);
         end;
@@ -251,10 +275,10 @@ codeunit 7447 "EA Corp Card Selection Mgt"
     internal procedure GetCardDisplay(CorpCard: Record "EA Corp Card"; ProviderShortName: Text[4]): Text[150]
     begin
         if CorpCard."Provider Code" = '' then
-            exit(CorpCard.GetLastFourDigits());
+            exit(CorpCard.GetIdentificationDigits());
         if ProviderShortName = '' then
             ProviderShortName := CopyStr(CorpCard."Provider Code", 1, MaxStrLen(ProviderShortName));
-        exit(CopyStr(StrSubstNo(CardDisplayLbl, ProviderShortName, CorpCard.GetLastFourDigits()), 1, 150));
+        exit(CopyStr(StrSubstNo(CardDisplayLbl, ProviderShortName, CorpCard.GetIdentificationDigits()), 1, 150));
     end;
 
     local procedure GetCreditCardPaymentRequiredError(SourceRecord: RecordRef): ErrorInfo
@@ -305,5 +329,5 @@ codeunit 7447 "EA Corp Card Selection Mgt"
         OpenExpenseReportLbl: Label 'Open expense report';
         CardNotValidOnDateErr: Label 'Corporate card %1 is not valid on expense date %2.', Comment = '%1 = corporate card identifier, %2 = expense date';
         LinkedReportLineCannotDeleteErr: Label 'Expense report %1 line %2 cannot be deleted because it is linked to corporate card transaction %3.', Comment = '%1 = expense report number, %2 = report line number, %3 = corporate card transaction entry number';
-        CardDisplayLbl: Label '%1 %2', Locked = true, Comment = '%1 = card provider short name, %2 = card last four digits';
+        CardDisplayLbl: Label '%1 %2', Locked = true, Comment = '%1 = card provider short name, %2 = card identification digits';
 }

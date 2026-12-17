@@ -64,12 +64,18 @@ pageextension 18719 "Purchase Order Statistics" extends "Purchase Order Statisti
         TDSStatistics.GetPartialPurchaseRcptStatisticsAmount(Rec, PartialRcptTDSAmount);
         Calculated := true;
         TDSStatsManagement.ClearSessionVariable();
+        OnAfterGetTDSAmount(Rec, TDSAmount);
     end;
 
     local procedure FormatLine()
     begin
         if not Calculated then
             GetTDSAmount();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetTDSAmount(PurchaseHeader: Record "Purchase Header"; var TDSAmount: Decimal)
+    begin
     end;
 
     var
