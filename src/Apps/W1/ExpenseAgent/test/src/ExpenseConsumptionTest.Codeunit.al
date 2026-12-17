@@ -247,6 +247,27 @@ codeunit 148299 "Expense Consumption Test"
     end;
 
     [Test]
+    procedure EntraConsumptionRequiresConsumptionId()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUserConsAPI: Page "Expense User Cons. API";
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Entra consumption requires the caller's idempotency ID
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUserConsAPI.SetRecord(ExpenseUser);
+
+        asserterror ExpenseUserConsAPI.LogEntraUserAIConsumption(
+            EmptyGuid, CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}', EmptyGuid, '', '', '',
+            Enum::"Expense Agent Cons. Source"::Expense, EmptyGuid, 'PROCESS EXPENSE');
+
+        Assert.ExpectedError('Consumption ID must be provided.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
     procedure EntraConsumptionRejectsInvalidUsagePayload()
     var
         ExpenseUser: Record "Expense User";

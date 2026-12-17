@@ -119,12 +119,11 @@ codeunit 6969 "Expense Consumption Handler"
     var
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
         SourceTrialConsumption: Record "Expense Agent Env. Consumption";
-        ConsumptionKeyId: Guid;
         IsTrial: Boolean;
     begin
-        ConsumptionKeyId := ConsumptionSourceSystemId;
-        if IsNullGuid(ConsumptionKeyId) then
-            ConsumptionKeyId := ConsumptionId;
+        ExpenseAgentEnvConsumption.ReadIsolation := IsolationLevel::UpdLock;
+        if ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId) then
+            exit(ConsumptionId);
 
         IsTrial := TrialQuotaAvailable();
         if not IsTrial and not IsNullGuid(ConsumptionSourceSystemId) then begin
@@ -134,15 +133,25 @@ codeunit 6969 "Expense Consumption Handler"
             IsTrial := not SourceTrialConsumption.IsEmpty();
         end;
 
-        GetOrCreateConsumption(ExpenseAgentEnvConsumption,
-            MakeUniqueId(ConsumptionSourceType, ConsumptionKeyId, Operation),
-            ConsumptionSourceType, ConsumptionSourceSystemId, Operation, ExpenseUserNo, IsTrial);
+        ExpenseAgentEnvConsumption.Init();
+        ExpenseAgentEnvConsumption.SystemId := ConsumptionId;
+        ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(ConsumptionId, 0, 9);
+        ExpenseAgentEnvConsumption."Expense User No." := ExpenseUserNo;
+        ExpenseAgentEnvConsumption."Consumption Source Type" := ConsumptionSourceType;
+        ExpenseAgentEnvConsumption."Consumption Source System ID" := ConsumptionSourceSystemId;
+        ExpenseAgentEnvConsumption."Consumption Source Operation" := Operation;
+        ExpenseAgentEnvConsumption."Is Feature Trial" := IsTrial;
+        if not ExpenseAgentEnvConsumption.Insert(false, true) then begin
+            // A concurrent request may have inserted this consumption after the lookup.
+            ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId);
+            exit(ConsumptionId);
+        end;
 
         if ExpenseAgentEnvConsumption."Is Feature Trial" then
             IncrementTrialForSource(ExpenseAgentEnvConsumption);
 
         QuotaProvider.LogEntraUserAIConsumption(
-            ConsumptionId, ConsumptionSessionId, InteractionId, CorrelationId, ConsumptionUsagePayload,
+            ExpenseAgentEnvConsumption.SystemId, ConsumptionSessionId, InteractionId, CorrelationId, ConsumptionUsagePayload,
             ConsumptionEntraPrincipalId, ConsumptionEntraPrincipalDisplayName, Metadata, Description,
             ExpenseAgentEnvConsumption."Is Feature Trial");
 

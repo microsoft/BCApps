@@ -287,28 +287,31 @@ the existing `consumptionSourceType`, `consumptionSourceSystemId`, and
 Leave both principal fields empty to request platform identity lookup, or
 provide both. The capability is always Expense Agent, and the task ID is zero.
 
-The server creates or reuses the environment consumption companion record
-using the source type, source ID, and operation, and returns its SystemId.
-The source ID can be empty. In that case, the companion key uses
-`consumptionId` instead, while the stored source ID remains empty.
-It determines trial status on the server and preserves that status on retries.
+The server stores the caller's nonempty `consumptionId` as the environment
+consumption companion record's SystemId and returns that GUID. The companion's
+unique ID field also contains the formatted consumption ID. The source fields
+describe the consumed work, but don't identify retries. The source ID can be
+empty.
+
+Reuse `consumptionId` when retrying the same usage. If that SystemId already
+exists, the action returns the same GUID without incrementing trial usage or
+reporting to the platform again. Different consumption IDs create separate
+companion records, even when the source fields are identical or empty.
+
+The server determines trial status for new companion entries.
 New companion entries also inherit trial status from any existing trial entry
 with the same source type and nonempty source ID, even after trial quota runs
 out. Paid-only sources and empty source IDs don't confer trial status.
 This action counts the first companion entry for each source type and nonempty
 source ID against the existing 50-record limit, regardless of operation.
 Further companion entries for the same source don't increment the trial.
-For trial usage with an empty source ID, each distinct consumption increments
-the count. Retries reuse the companion record ID, so trial reporting remains
-idempotent. Usage is handed to the
-platform with the stored trial flag, including trial usage.
+For trial usage with an empty source ID, each new consumption ID increments
+the count. New usage is handed to the platform with the stored trial flag,
+including trial usage.
 The older consumption actions retain their existing trial behavior, including
 the `PE:` exclusion.
 
-Reuse `consumptionId` when retrying the same platform usage, and retain the
-same source fields. The supplied consumption ID is independent of the returned
-companion record ID. A successful response confirms platform handoff, not
-persistence or billing.
+A successful response confirms platform handoff, not persistence or billing.
 
 # Reserved codeunit IDs
 
