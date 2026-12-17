@@ -14,7 +14,8 @@
   {
     "codeunitId": 134401,
     "codeunitName": "ERM KPI Web Service",
-    "method": "LastUpdatedEntryResetOnDeletingService"
+    "method": "LastUpdatedEntryResetOnDeletingService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 134401,
@@ -37,7 +38,8 @@
   {
     "codeunitId": 134401,
     "codeunitName": "ERM KPI Web Service",
-    "method": "TestDeleteWebService"
+    "method": "TestDeleteWebService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 134401,
@@ -96,7 +98,8 @@
   {
     "codeunitId": 134401,
     "codeunitName": "ERM KPI Web Service",
-    "method": "TestPublishWebService"
+    "method": "TestPublishWebService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 134401,
@@ -449,78 +452,86 @@
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestUrlsAreSet"
+    "method": "TestUrlsAreSet",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithNoTenantService"
+    "method": "TestPublishedAppServiceWithNoTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService"
+    "method": "TestPublishedAppServiceWithMatchingPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestNonPublishedAppServiceWithMatchingPublishedTenantService"
+    "method": "TestNonPublishedAppServiceWithMatchingPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingNonPublishedTenantService"
+    "method": "TestPublishedAppServiceWithMatchingNonPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingLessIDNonPublishedTenantService"
+    "method": "TestPublishedAppServiceWithMatchingLessIDNonPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithMatchingLessIDPublishedTenantService"
+    "method": "TestPublishedAppServiceWithMatchingLessIDPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestDisallowedAppServiceObject"
+    "method": "TestDisallowedAppServiceObject",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedTenantService"
+    "method": "TestPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithPublishedTenantService"
+    "method": "TestPublishedAppServiceWithPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestPublishedAppServiceWithNonPublishedTenantService"
+    "method": "TestPublishedAppServiceWithNonPublishedTenantService",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestAllTenantsDefault",
-    "scope": "BCApps"
+    "method": "TestModifyUnselectAllTenants",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestModifyUnselectAllTenants"
+    "method": "TestModifyUnselectAllTenantsExistingTenantRecord",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139002,
     "codeunitName": "Web Services Tests",
-    "method": "TestModifyUnselectAllTenantsExistingTenantRecord"
-  },
-  {
-    "codeunitId": 139002,
-    "codeunitName": "Web Services Tests",
-    "method": "TestModifySelectAllTenants"
+    "method": "TestModifySelectAllTenants",
+    "scope": "NAV"
   },
   {
     "codeunitId": 139088,
