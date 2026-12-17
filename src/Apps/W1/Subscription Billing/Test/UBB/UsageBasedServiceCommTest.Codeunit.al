@@ -1,6 +1,8 @@
 namespace Microsoft.SubscriptionBilling;
 
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Inventory.Item;
+using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 
 codeunit 139895 "Usage Based Service Comm. Test"
@@ -19,6 +21,7 @@ codeunit 139895 "Usage Based Service Comm. Test"
         ServiceCommitmentPackage: Record "Subscription Package";
         ServiceCommitmentTemplate: Record "Sub. Package Line Template";
         ContractTestLibrary: Codeunit "Contract Test Library";
+        LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
         LibrarySales: Codeunit "Library - Sales";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
@@ -319,9 +322,19 @@ codeunit 139895 "Usage Based Service Comm. Test"
     end;
 
     local procedure SetupSalesServiceCommitmentAndCreateSalesDocument()
+    var
+        Customer: Record Customer;
+        VATPostingSetup: Record "VAT Posting Setup";
     begin
         ContractTestLibrary.SetupSalesServiceCommitmentItemAndAssignToServiceCommitmentPackage(Item, Enum::"Item Service Commitment Type"::"Sales with Service Commitment", ServiceCommitmentPackage.Code);
-        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        // Use an existing VAT Posting Setup for the item and the customer, so the sales line can be created on every localization (e.g. US and CA)
+        LibraryERM.FindVATPostingSetupInvt(VATPostingSetup);
+        Item.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        Customer.Modify(true);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, Customer."No.");
         LibrarySales.CreateSalesLineWithShipmentDate(SalesLine, SalesHeader, Enum::"Sales Line Type"::Item, Item."No.", WorkDate(), LibraryRandom.RandInt(100));
     end;
 

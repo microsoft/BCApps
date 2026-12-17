@@ -810,6 +810,7 @@ codeunit 139692 "Contract Renewal Test"
                                                          ReferenceDate, // Billing Date
                                                          ReferenceDate); // Billing To Date
         // Create + post an invoice
+        ContractTestLibrary.DeleteGeneralJournalPaymentLines();
         BillingProposal.CreateBillingDocument(Enum::"Service Partner"::Customer, CustomerContract."No.", WorkDate(), WorkDate(),
                                               true, // PostDocument
                                               false); // OpenDocument
