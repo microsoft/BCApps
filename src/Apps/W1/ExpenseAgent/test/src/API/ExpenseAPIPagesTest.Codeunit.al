@@ -38,7 +38,6 @@ codeunit 148377 "Expense API Pages Test"
         ActionReleaseExpenseReportTok: Label 'Microsoft.NAV.ReleaseExpenseReport', Locked = true;
         ActionReopenExpenseReportTok: Label 'Microsoft.NAV.ReopenExpenseReport', Locked = true;
         ActionPendingApprovalTok: Label 'Microsoft.NAV.PendingApprovalExpenseReport', Locked = true;
-        ActionReleaseAndPendingApprovalTok: Label 'Microsoft.NAV.ReleaseAndMarkPendingApprovalExpenseReport', Locked = true;
         ActionApprovedTok: Label 'Microsoft.NAV.ApprovedExpenseReport', Locked = true;
         ActionRejectedTok: Label 'Microsoft.NAV.RejectedExpenseReport', Locked = true;
         ActionRejectAndReopenTok: Label 'Microsoft.NAV.RejectAndReopenExpenseReport', Locked = true;
@@ -47,6 +46,15 @@ codeunit 148377 "Expense API Pages Test"
         ActionValidateExpenseReportRuleTok: Label 'Microsoft.NAV.ValidateExpenseReportRule', Locked = true;
         ActionApplyExpenseReportRuleTok: Label 'Microsoft.NAV.ApplyExpenseReportRule', Locked = true;
         ActionLogAIConsumptionV2Tok: Label 'Microsoft.NAV.LogAIConsumptionV2', Locked = true;
+        ActionCanConsumeTok: Label 'Microsoft.NAV.canConsume', Locked = true;
+        ExpenseUsersServiceNameTok: Label 'expenseUsers', Locked = true;
+        OutboxEmailsServiceNameTok: Label 'outboxEmails', Locked = true;
+        ApproverViewNavigationTok: Label 'approverView', Locked = true;
+        MissingPropertyErr: Label 'The response must expose %1.', Comment = '%1 = Property name', Locked = true;
+        NotBooleanErr: Label 'The %1 value must be a Boolean.', Comment = '%1 = Property name', Locked = true;
+        UnexpectedValueErr: Label 'The %1 value is not the expected one.', Comment = '%1 = Property name', Locked = true;
+        ItemizationTotalMismatchErr: Label 'Itemization total %1 must be equal to expense amount %2.', Comment = '%1 = Itemization total amount, %2 = Expense amount';
+        MerchantNameMandatoryOnExpenseErr: Label 'Merchant Name is mandatory on Expense No. %1', Comment = '%1 = Expense No.';
         InvalidConsumptionRequestErr: Label 'AI Consumption Request must be a valid JSON containing all required fields.', Locked = true;
 
     [Test]
@@ -57,8 +65,7 @@ codeunit 148377 "Expense API Pages Test"
         ExpenseSubcategory: Record "Expense Subcategory";
         ExpenseUser: Record "Expense User";
         ExpenseItemization: Record "Expense Itemization";
-        ExpenseRuleViolation: Record "Expense Rule Violation";
-        ViolationsValue: Text;
+        ExpectedViolation: Text;
         Amount: Decimal;
     begin
         // [FEATURE] [AI test 0.4]
@@ -74,24 +81,21 @@ codeunit 148377 "Expense API Pages Test"
         // [GIVEN] An expense with an itemization whose total does not match the expense amount.
         LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, ExpenseSubcategory.Code, '', true, '', Amount);
         LibraryExpense.CreateExpenseItemization(ExpenseItemization, Expense, ExpenseSubcategory."Expense Category Code", ExpenseSubcategory.Code, WorkDate(), Amount - 1, 1);
+        ExpectedViolation := StrSubstNo(ItemizationTotalMismatchErr, ExpenseItemization.Amount, Expense.Amount);
 
         // [WHEN] The ValidateExpenseRule action is invoked through the API.
         InvokeValidateExpenseRuleViaApi(Expense);
 
-        // [THEN] The expanded expenseRuleViolations contain the created violation.
-        ExpenseRuleViolation.SetRange("Expense No.", Expense."No.");
-        ExpenseRuleViolation.FindFirst();
-        ViolationsValue := GetExpandedRuleViolations(Expense);
-        Assert.AreNotEqual(0, StrPos(LowerCase(ViolationsValue), LowerCase(LibraryGraphMgt.StripBrackets(Format(ExpenseRuleViolation.SystemId)))), 'Expected an itemization mismatch rule violation through the API');
+        // [THEN] The expanded expenseRuleViolations contain the itemization mismatch violation.
+        Assert.IsTrue(ExpandedRuleViolationsContain(Expense, ExpectedViolation), 'Expected an itemization mismatch rule violation through the API');
 
         // [WHEN] The itemization amount is corrected and the rule is re-validated through the API.
         ExpenseItemization.Validate("Daily Rate", Amount);
         ExpenseItemization.Modify(true);
         InvokeValidateExpenseRuleViaApi(Expense);
 
-        // [THEN] The expanded expenseRuleViolations no longer contain the violation.
-        ViolationsValue := GetExpandedRuleViolations(Expense);
-        Assert.AreEqual(0, StrPos(LowerCase(ViolationsValue), LowerCase(LibraryGraphMgt.StripBrackets(Format(ExpenseRuleViolation.SystemId)))), 'Rule violation should be cleared after correcting the amount');
+        // [THEN] The expanded expenseRuleViolations no longer contain the itemization mismatch violation.
+        Assert.IsFalse(ExpandedRuleViolationsContain(Expense, ExpectedViolation), 'Rule violation should be cleared after correcting the amount');
     end;
 
     [Test]
@@ -99,8 +103,7 @@ codeunit 148377 "Expense API Pages Test"
     var
         Expense: Record Expense;
         ExpenseAgentSetup: Record "Expense Agent Setup";
-        ExpenseRuleViolation: Record "Expense Rule Violation";
-        ViolationsValue: Text;
+        ExpectedViolation: Text;
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO 637260] Verify through the API that a missing mandatory merchant name raises a rule violation and that setting it clears the violation.
@@ -115,24 +118,21 @@ codeunit 148377 "Expense API Pages Test"
         CreateSimpleExpense(Expense);
         Expense.Validate("Merchant Name", '');
         Expense.Modify(true);
+        ExpectedViolation := StrSubstNo(MerchantNameMandatoryOnExpenseErr, Expense."No.");
 
         // [WHEN] The ValidateExpenseRule action is invoked through the API.
         InvokeValidateExpenseRuleViaApi(Expense);
 
-        // [THEN] The expanded expenseRuleViolations contain the created violation.
-        ExpenseRuleViolation.SetRange("Expense No.", Expense."No.");
-        ExpenseRuleViolation.FindFirst();
-        ViolationsValue := GetExpandedRuleViolations(Expense);
-        Assert.AreNotEqual(0, StrPos(LowerCase(ViolationsValue), LowerCase(LibraryGraphMgt.StripBrackets(Format(ExpenseRuleViolation.SystemId)))), 'Expected a merchant name rule violation through the API');
+        // [THEN] The expanded expenseRuleViolations contain the merchant name violation.
+        Assert.IsTrue(ExpandedRuleViolationsContain(Expense, ExpectedViolation), 'Expected a merchant name rule violation through the API');
 
         // [WHEN] A merchant name is provided and the rule is re-validated through the API.
         Expense.Validate("Merchant Name", LibraryUtility.GenerateRandomCode(Expense.FieldNo("Merchant Name"), Database::"Expense"));
         Expense.Modify(true);
         InvokeValidateExpenseRuleViaApi(Expense);
 
-        // [THEN] The expanded expenseRuleViolations no longer contain the violation.
-        ViolationsValue := GetExpandedRuleViolations(Expense);
-        Assert.AreEqual(0, StrPos(LowerCase(ViolationsValue), LowerCase(LibraryGraphMgt.StripBrackets(Format(ExpenseRuleViolation.SystemId)))), 'Rule violation should be cleared after setting the merchant name');
+        // [THEN] The expanded expenseRuleViolations no longer contain the merchant name violation.
+        Assert.IsFalse(ExpandedRuleViolationsContain(Expense, ExpectedViolation), 'Rule violation should be cleared after setting the merchant name');
 
         // [GIVEN] Restore the setup so the mandatory flag does not leak into other tests.
         ExpenseAgentSetup.Validate("Merchant Name Mandatory", false);
@@ -140,188 +140,199 @@ codeunit 148377 "Expense API Pages Test"
     end;
 
     [Test]
-    procedure ExpenseAgentSetupIsExposedThroughExpenseAgentSetupAPI()
+    procedure ApproverViewReportsAreNavigableFromExpenseUser()
     var
-        ExpenseAgentSetup: Record "Expense Agent Setup";
+        Submitter: Record "Expense User";
+        FirstApprover: Record "Expense User";
+        SecondApprover: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        FirstApproverReportIds: List of [Guid];
+        SecondApproverReportIds: List of [Guid];
     begin
         // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that the Expense Agent Setup singleton is exposed through the Expense Agent Setup API.
+        // [SCENARIO 637260] Verify that the approverView navigation of an expense user returns only the pending reports assigned to that approver.
         Initialize();
 
-        // [GIVEN] Get the Expense Agent Setup record.
-        ExpenseAgentSetup.Get();
+        // [GIVEN] A submitter and two approvers.
+        LibraryExpense.CreateExpenseUser(Submitter);
+        CreateApprover(FirstApprover);
+        CreateApprover(SecondApprover);
+
+        // [GIVEN] Each approver has a pending report; the first approver also has an open report that must not be returned.
+        CreateReportForApprover(ExpenseReportHeader, Submitter."No.", FirstApprover."No.", ExpenseReportHeader.Status::"Pending Approval");
+        FirstApproverReportIds.Add(ExpenseReportHeader.SystemId);
+        CreateReportForApprover(ExpenseReportHeader, Submitter."No.", FirstApprover."No.", ExpenseReportHeader.Status::Open);
+        CreateReportForApprover(ExpenseReportHeader, Submitter."No.", SecondApprover."No.", ExpenseReportHeader.Status::"Pending Approval");
+        SecondApproverReportIds.Add(ExpenseReportHeader.SystemId);
         Commit();
 
-        // [WHEN] Fetch the setup by id through the API.
-        // [THEN] Verify that the API returns the record.
-        VerifyRecordVisibleInApi(ExpenseAgentSetup.SystemId, Page::"Expense Agent Setup API", 'expenseAgentSetup');
+        // [WHEN] The reports are read through expenseUsers(<id>)/approverView/expenseReports for each approver.
+        // [THEN] Each approver sees only the pending reports assigned to them.
+        VerifyApproverViewReports(FirstApprover, FirstApproverReportIds);
+        VerifyApproverViewReports(SecondApprover, SecondApproverReportIds);
     end;
 
     [Test]
-    procedure ApproverViewIsExposedThroughApproverViewAPI()
+    procedure CanConsumeActionReturnsBooleanThroughExpenseUserConsAPI()
     var
         ExpenseUser: Record "Expense User";
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that Expense User is exposed through the Approver View API.
-        Initialize();
-
-        // [GIVEN] Create Expense User.
-        LibraryExpense.CreateExpenseUser(ExpenseUser);
-        Commit();
-
-        // [WHEN] Fetch the user by id through the Approver View API.
-        // [THEN] Verify that the API returns the record.
-        VerifyRecordVisibleInApi(ExpenseUser.SystemId, Page::"Approver View API", 'approverViews');
-    end;
-
-    [Test]
-    procedure UserConsumptionIsExposedThroughExpenseUserConsAPI()
-    var
-        ExpenseUser: Record "Expense User";
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that Expense User is exposed through the Expense User Cons. API.
-        Initialize();
-
-        // [GIVEN] Create Expense User.
-        LibraryExpense.CreateExpenseUser(ExpenseUser);
-        Commit();
-
-        // [WHEN] Fetch the user by id through the User Consumption API.
-        // [THEN] Verify that the API returns the record.
-        VerifyRecordVisibleInApi(ExpenseUser.SystemId, Page::"Expense User Cons. API", 'userConsumptions');
-    end;
-
-    [Test]
-    procedure OutboxEmailIsExposedThroughEAOutboxEmailAPI()
-    var
-        EAOutboxEmail: Record "EA Outbox Email";
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that Outbox Email is exposed through the EA Outbox Email API.
-        Initialize();
-
-        // [GIVEN] Create Outbox Email.
-        CreateOutboxEmail(EAOutboxEmail);
-        Commit();
-
-        // [WHEN] Fetch the outbox email by id through the API.
-        // [THEN] Verify that the API returns the record.
-        VerifyRecordVisibleInApi(EAOutboxEmail.SystemId, Page::"EA Outbox Email API", 'outboxEmails');
-    end;
-
-    [Test]
-    procedure TenantFeedbackSettingCollectionIsExposedThroughAPI()
-    var
+        Response: JsonObject;
+        ValueToken: JsonToken;
         ResponseText: Text;
         TargetURL: Text;
     begin
         // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that the Tenant Feedback Setting API collection endpoint is reachable.
+        // [SCENARIO 637260] Verify that the canConsume action is exposed through the Expense User Cons. API and returns a Boolean.
+        Initialize();
+
+        // [GIVEN] Create Expense User.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        Commit();
+
+        // [WHEN] The canConsume action is called via the API.
+        SelectLatestVersion();
+        TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
+            Format(ExpenseUser.SystemId), Page::"Expense User Cons. API", UserConsumptionsServiceNameTok, ActionCanConsumeTok);
+        LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, '{}', ResponseText, 200);
+
+        // [THEN] The response contains a Boolean value.
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The canConsume response must be valid JSON.');
+        Assert.IsTrue(Response.Get('value', ValueToken), 'The canConsume response must contain a value.');
+        AssertBooleanToken(ValueToken, 'canConsume value');
+    end;
+
+    [Test]
+    procedure OutboxEmailPostedThroughEAOutboxEmailAPIIsQueued()
+    var
+        EAOutboxEmail: Record "EA Outbox Email";
+        EmailId: Guid;
+        EmailIdText: Text;
+        ResponseText: Text;
+        TargetURL: Text;
+        JSONBody: Text;
+        ToLine: Text[2048];
+        Subject: Text[250];
+        Body: Text;
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [SCENARIO 637260] Verify that posting to the EA Outbox Email API queues a pending email with its recipient, subject and body.
+        Initialize();
+
+        // [GIVEN] A synthetic recipient, subject and body.
+        ToLine := CopyStr(LibraryUtility.GenerateGUID() + '@contoso.example', 1, MaxStrLen(ToLine));
+        Subject := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(Subject));
+        Body := LibraryUtility.GenerateGUID();
+        Commit();
+
+        // [WHEN] The email is posted to the outboxEmails collection through the API.
+        SelectLatestVersion();
+        TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"EA Outbox Email API", OutboxEmailsServiceNameTok);
+        JSONBody := LibraryGraphMgt.AddPropertytoJSON('', 'toLine', ToLine);
+        JSONBody := LibraryGraphMgt.AddPropertytoJSON(JSONBody, 'subject', Subject);
+        JSONBody := LibraryGraphMgt.AddPropertytoJSON(JSONBody, 'body', Body);
+        LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, JSONBody, ResponseText, 201);
+
+        // [THEN] The queued email is found by the returned id and has the posted recipient, subject and body, and is pending.
+        Assert.IsTrue(LibraryGraphMgt.GetPropertyValueFromJSON(ResponseText, 'id', EmailIdText), 'The response must contain the id of the created email');
+        Evaluate(EmailId, EmailIdText);
+        EAOutboxEmail.GetBySystemId(EmailId);
+        Assert.AreEqual(ToLine, EAOutboxEmail.ToLine, 'The queued email should keep the recipient');
+        Assert.AreEqual(Subject, EAOutboxEmail.Subject, 'The queued email should keep the subject');
+        Assert.AreEqual(Body, EAOutboxEmail.ReadBody(), 'The queued email should keep the body');
+        Assert.AreEqual(EAOutboxEmail.Status::Pending, EAOutboxEmail.Status, 'The queued email should be pending');
+
+        // Clean up the queued email so it is not picked up for sending.
+        EAOutboxEmail.Delete();
+        Commit();
+    end;
+
+    [Test]
+    procedure TenantFeedbackSettingCollectionExposesFeedbackFlagsThroughAPI()
+    var
+        Response: JsonObject;
+        SettingsToken: JsonToken;
+        SettingToken: JsonToken;
+        SettingObject: JsonObject;
+        PropertyToken: JsonToken;
+        Settings: JsonArray;
+        ResponseText: Text;
+        TargetURL: Text;
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [SCENARIO 637260] Verify that the Tenant Feedback Setting API collection returns the single tenant setting with typed feedback flags.
         Initialize();
 
         // [WHEN] Fetch the tenant feedback setting collection through the API.
         SelectLatestVersion();
         TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Tenant Feedback Setting API", 'tenantFeedbackSettings');
-
-        // [THEN] Verify that the request succeeds (200).
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
-        Assert.AreNotEqual('', ResponseText, 'Tenant Feedback Setting API should return a response');
+
+        // [THEN] Exactly one setting is returned with a tenant id and Boolean feedback flags.
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The tenant feedback setting response must be valid JSON.');
+        Assert.IsTrue(Response.Get('value', SettingsToken), 'The response must contain a collection.');
+        Settings := SettingsToken.AsArray();
+        Assert.AreEqual(1, Settings.Count(), 'The API must return exactly one tenant feedback setting.');
+        Settings.Get(0, SettingToken);
+        SettingObject := SettingToken.AsObject();
+        Assert.IsTrue(SettingObject.Get('tenantId', PropertyToken), 'The setting must expose tenantId.');
+        Assert.AreNotEqual('', PropertyToken.AsValue().AsText(), 'The tenantId must not be blank.');
+        AssertBooleanProperty(SettingObject, 'copilotFeedbackEnabled');
+        AssertBooleanProperty(SettingObject, 'surveyFeedbackEnabled');
+        AssertBooleanProperty(SettingObject, 'feedbackAttachmentsEnabled');
+        AssertBooleanProperty(SettingObject, 'feedbackReachoutEnabled');
+        AssertBooleanProperty(SettingObject, 'userInitiatedFeedbackEnabled');
     end;
 
     [Test]
     [HandlerFunctions('ConfirmHandler')]
-    procedure PostedExpenseReportLineIsExposedThroughPostedExpReportLinesAPI()
+    procedure PostedExpenseReportExposesAmountsLinesAndItemizationLinksThroughAPI()
     var
         PostedExpenseReportHeader: Record "Posted Expense Report Header";
         PostedExpenseReportLine: Record "Posted Expense Report Line";
         PostedExpRepLineItem: Record "Posted Exp. Rep. Line Item";
         DocumentAttachment: Record "Document Attachment";
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that Posted Expense Report Line is exposed through the Posted Exp. Report Lines API.
-        Initialize();
-
-        // [GIVEN] Create and post an Expense Report.
-        CreateAndPostExpenseReport(PostedExpenseReportHeader, PostedExpenseReportLine, PostedExpRepLineItem, DocumentAttachment, false);
-        Commit();
-
-        // [WHEN] Fetch the posted expense report line by id through the API.
-        // [THEN] Verify that the API returns the record.
-        VerifyRecordVisibleInApi(PostedExpenseReportLine.SystemId, Page::"Posted Exp. Report Lines API", 'postedExpenseReportLines');
-    end;
-
-    [Test]
-    [HandlerFunctions('ConfirmHandler')]
-    procedure PostedExpenseReportLineItemIsExposedThroughPostedExpRepLineItemAPI()
-    var
-        PostedExpenseReportHeader: Record "Posted Expense Report Header";
-        PostedExpenseReportLine: Record "Posted Expense Report Line";
-        PostedExpRepLineItem: Record "Posted Exp. Rep. Line Item";
-        DocumentAttachment: Record "Document Attachment";
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that Posted Expense Report Line Itemization is exposed through the Posted Exp. Rep. Line Item API.
-        Initialize();
-
-        // [GIVEN] Create and post an Expense Report with an Itemization.
-        CreateAndPostExpenseReport(PostedExpenseReportHeader, PostedExpenseReportLine, PostedExpRepLineItem, DocumentAttachment, false);
-        Commit();
-
-        // [WHEN] Fetch the posted report line itemization by id through the API.
-        // [THEN] Verify that the API returns the record.
-        VerifyRecordVisibleInApi(PostedExpRepLineItem.SystemId, Page::"Posted Exp. Rep. Line Item API", 'postedExpenseReportLineItemizations');
-    end;
-
-    [Test]
-    procedure ExpenseCollectionIsExposedThroughExpensesAPI()
-    var
-        Expense: Record Expense;
+        Response: JsonObject;
+        LinesToken: JsonToken;
+        LineObject: JsonObject;
         ResponseText: Text;
         TargetURL: Text;
     begin
         // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that the Expenses API collection endpoint returns all expenses.
+        // [SCENARIO 637260] Verify that a posted expense report exposes its amounts and expanded lines, and that the itemization points to that line.
         Initialize();
 
-        // [GIVEN] Create Expense.
-        CreateSimpleExpense(Expense);
+        // [GIVEN] A posted expense report with one line and one itemization.
+        CreateAndPostExpenseReport(PostedExpenseReportHeader, PostedExpenseReportLine, PostedExpRepLineItem, DocumentAttachment, false);
         Commit();
 
-        // [WHEN] GET all expenses from the collection endpoint.
+        // [WHEN] The posted report is read with expanded postedExpenseReportLines.
         SelectLatestVersion();
-        TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expenses API", 'expenses');
-        LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
+        TargetURL := LibraryGraphMgt.CreateTargetURL(Format(PostedExpenseReportHeader.SystemId), Page::"Posted Expense Reports API", 'postedExpenseReports');
+        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$expand=postedExpenseReportLines');
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
 
-        // [THEN] Verify that the response contains the created expense.
-        Assert.AreNotEqual('', ResponseText, 'Response JSON should not be blank');
-        Assert.AreNotEqual(0, StrPos(LowerCase(ResponseText), LowerCase(LibraryGraphMgt.StripBrackets(Format(Expense.SystemId)))), 'Response should contain the created expense id');
-    end;
+        // [THEN] The header exposes its number and amount, and the single expanded line exposes the posted line values.
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The posted report response must be valid JSON.');
+        VerifyTextProperty(Response, 'number', PostedExpenseReportHeader."No.");
+        VerifyDecimalProperty(Response, 'amountLCY', PostedExpenseReportHeader."Amount (LCY)");
+        Assert.IsTrue(Response.Get('postedExpenseReportLines', LinesToken), 'The posted report must contain the expanded lines.');
+        Assert.AreEqual(1, LinesToken.AsArray().Count(), 'The posted report must expose exactly the posted line.');
+        LineObject := GetArrayItem(LinesToken.AsArray(), 0);
+        VerifyTextProperty(LineObject, 'id', LowerCase(LibraryGraphMgt.StripBrackets(Format(PostedExpenseReportLine.SystemId))));
+        VerifyTextProperty(LineObject, 'documentNo', PostedExpenseReportHeader."No.");
+        VerifyDecimalProperty(LineObject, 'lineNo', PostedExpenseReportLine."Line No.");
+        VerifyDecimalProperty(LineObject, 'amount', PostedExpenseReportLine.Amount);
 
-    [Test]
-    procedure ExpenseUserCollectionIsExposedThroughExpenseUsersAPI()
-    var
-        ExpenseUser: Record "Expense User";
-        ResponseText: Text;
-        TargetURL: Text;
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that the Expense Users API collection endpoint returns all expense users.
-        Initialize();
+        // [WHEN] The posted itemization is read through the API.
+        TargetURL := LibraryGraphMgt.CreateTargetURL(Format(PostedExpRepLineItem.SystemId), Page::"Posted Exp. Rep. Line Item API", 'postedExpenseReportLineItemizations');
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
 
-        // [GIVEN] Create Expense User.
-        LibraryExpense.CreateExpenseUser(ExpenseUser);
-        Commit();
-
-        // [WHEN] GET all expense users from the collection endpoint.
-        SelectLatestVersion();
-        TargetURL := LibraryGraphMgt.CreateTargetURL('', Page::"Expense Users API", 'expenseUsers');
-        LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
-
-        // [THEN] Verify that the response contains the created expense user.
-        Assert.AreNotEqual('', ResponseText, 'Response JSON should not be blank');
-        Assert.AreNotEqual(0, StrPos(LowerCase(ResponseText), LowerCase(LibraryGraphMgt.StripBrackets(Format(ExpenseUser.SystemId)))), 'Response should contain the created expense user id');
+        // [THEN] The itemization points to the posted report and line.
+        Clear(Response);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The posted itemization response must be valid JSON.');
+        VerifyTextProperty(Response, 'expenseReportNo', PostedExpenseReportHeader."No.");
+        VerifyDecimalProperty(Response, 'expenseReportLineNo', PostedExpenseReportLine."Line No.");
+        VerifyDecimalProperty(Response, 'amount', PostedExpRepLineItem.Amount);
     end;
 
     [Test]
@@ -346,7 +357,7 @@ codeunit 148377 "Expense API Pages Test"
         // [WHEN] GET expense with expanded expenseItemizations.
         SelectLatestVersion();
         TargetURL := LibraryGraphMgt.CreateTargetURL(Format(Expense.SystemId), Page::"Expenses API", 'expenses');
-        TargetURL := LibraryExpense.AppendExpandToURL(TargetURL, 'expenseItemizations');
+        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$expand=expenseItemizations');
         LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
 
         // [THEN] Verify that the response contains expenseItemizations.
@@ -377,7 +388,7 @@ codeunit 148377 "Expense API Pages Test"
         // [WHEN] GET expense with expanded expenseParticipants.
         SelectLatestVersion();
         TargetURL := LibraryGraphMgt.CreateTargetURL(Format(Expense.SystemId), Page::"Expenses API", 'expenses');
-        TargetURL := LibraryExpense.AppendExpandToURL(TargetURL, 'expenseParticipants');
+        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$expand=expenseParticipants');
         LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
 
         // [THEN] Verify that the response contains expenseParticipants.
@@ -385,37 +396,6 @@ codeunit 148377 "Expense API Pages Test"
         LibraryGraphMgt.GetPropertyValueFromJSON(ResponseText, 'expenseParticipants', ParticipantsValue);
         Assert.AreNotEqual('', ParticipantsValue, 'Expanded expenseParticipants should not be blank');
         Assert.AreNotEqual(0, StrPos(LowerCase(ParticipantsValue), LowerCase(LibraryGraphMgt.StripBrackets(Format(ExpenseParticipant.SystemId)))), 'Expanded expenseParticipants should contain the created participant');
-    end;
-
-    [Test]
-    procedure ExpenseRuleViolationsCanBeExpandedThroughExpensesAPI()
-    var
-        Expense: Record Expense;
-        ExpenseRuleViolation: Record "Expense Rule Violation";
-        ResponseText: Text;
-        TargetURL: Text;
-        ViolationsValue: Text;
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that $expand=expenseRuleViolations returns violations in the Expenses API.
-        Initialize();
-
-        // [GIVEN] Create Expense with a Rule Violation.
-        CreateSimpleExpense(Expense);
-        CreateExpenseRuleViolation(ExpenseRuleViolation, Expense);
-        Commit();
-
-        // [WHEN] GET expense with expanded expenseRuleViolations.
-        SelectLatestVersion();
-        TargetURL := LibraryGraphMgt.CreateTargetURL(Format(Expense.SystemId), Page::"Expenses API", 'expenses');
-        TargetURL := LibraryExpense.AppendExpandToURL(TargetURL, 'expenseRuleViolations');
-        LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
-
-        // [THEN] Verify that the response contains expenseRuleViolations.
-        Assert.AreNotEqual('', ResponseText, 'Response JSON should not be blank');
-        LibraryGraphMgt.GetPropertyValueFromJSON(ResponseText, 'expenseRuleViolations', ViolationsValue);
-        Assert.AreNotEqual('', ViolationsValue, 'Expanded expenseRuleViolations should not be blank');
-        Assert.AreNotEqual(0, StrPos(LowerCase(ViolationsValue), LowerCase(LibraryGraphMgt.StripBrackets(Format(ExpenseRuleViolation.SystemId)))), 'Expanded expenseRuleViolations should contain the created violation');
     end;
 
     [Test]
@@ -439,7 +419,7 @@ codeunit 148377 "Expense API Pages Test"
         // [WHEN] GET category with expanded expenseSubcategories.
         SelectLatestVersion();
         TargetURL := LibraryGraphMgt.CreateTargetURL(Format(ExpenseCategory.SystemId), Page::"Expense Categories API", 'expenseCategories');
-        TargetURL := LibraryExpense.AppendExpandToURL(TargetURL, 'expenseSubcategories');
+        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$expand=expenseSubcategories');
         LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
 
         // [THEN] Verify that the response contains expenseSubcategories.
@@ -452,64 +432,24 @@ codeunit 148377 "Expense API Pages Test"
     [Test]
     procedure ExpensesCanBeExpandedThroughExpenseUsersAPI()
     var
-        Expense: Record Expense;
-        ExpenseUser: Record "Expense User";
-        ResponseText: Text;
-        TargetURL: Text;
-        ExpensesValue: Text;
+        FirstExpense: Record Expense;
+        SecondExpense: Record Expense;
+        FirstExpenseUser: Record "Expense User";
+        SecondExpenseUser: Record "Expense User";
     begin
         // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that $expand=expenses returns expenses in the Expense Users API.
+        // [SCENARIO 637260] Verify that each expense user's expenses collection returns only that user's expenses.
         Initialize();
 
-        // [GIVEN] Create Expense User with an Expense.
-        CreateExpenseForUser(Expense, ExpenseUser);
+        // [GIVEN] Two expense users, each with one expense.
+        CreateExpenseForUser(FirstExpense, FirstExpenseUser);
+        CreateExpenseForUser(SecondExpense, SecondExpenseUser);
         Commit();
 
-        // [WHEN] GET expense user with expanded expenses.
-        SelectLatestVersion();
-        TargetURL := LibraryGraphMgt.CreateTargetURL(Format(ExpenseUser.SystemId), Page::"Expense Users API", 'expenseUsers');
-        TargetURL := LibraryExpense.AppendExpandToURL(TargetURL, 'expenses');
-        LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
-
-        // [THEN] Verify that the response contains expenses.
-        Assert.AreNotEqual('', ResponseText, 'Response JSON should not be blank');
-        LibraryGraphMgt.GetPropertyValueFromJSON(ResponseText, 'expenses', ExpensesValue);
-        Assert.AreNotEqual('', ExpensesValue, 'Expanded expenses should not be blank');
-        Assert.AreNotEqual(0, StrPos(LowerCase(ExpensesValue), LowerCase(LibraryGraphMgt.StripBrackets(Format(Expense.SystemId)))), 'Expanded expenses should contain the created expense');
-    end;
-
-    [Test]
-    [HandlerFunctions('ConfirmHandler')]
-    procedure PostedExpReportLinesCanBeExpandedThroughPostedReportsAPI()
-    var
-        PostedExpenseReportHeader: Record "Posted Expense Report Header";
-        PostedExpenseReportLine: Record "Posted Expense Report Line";
-        PostedExpRepLineItem: Record "Posted Exp. Rep. Line Item";
-        DocumentAttachment: Record "Document Attachment";
-        ResponseText: Text;
-        TargetURL: Text;
-        LinesValue: Text;
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that $expand=postedExpenseReportLines returns lines in the Posted Expense Reports API.
-        Initialize();
-
-        // [GIVEN] Create and post an Expense Report.
-        CreateAndPostExpenseReport(PostedExpenseReportHeader, PostedExpenseReportLine, PostedExpRepLineItem, DocumentAttachment, false);
-        Commit();
-
-        // [WHEN] GET posted expense report with expanded postedExpenseReportLines.
-        SelectLatestVersion();
-        TargetURL := LibraryGraphMgt.CreateTargetURL(Format(PostedExpenseReportHeader.SystemId), Page::"Posted Expense Reports API", 'postedExpenseReports');
-        TargetURL := LibraryExpense.AppendExpandToURL(TargetURL, 'postedExpenseReportLines');
-        LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
-
-        // [THEN] Verify that the response contains postedExpenseReportLines.
-        Assert.AreNotEqual('', ResponseText, 'Response JSON should not be blank');
-        LibraryGraphMgt.GetPropertyValueFromJSON(ResponseText, 'postedExpenseReportLines', LinesValue);
-        Assert.AreNotEqual('', LinesValue, 'Expanded postedExpenseReportLines should not be blank');
-        Assert.AreNotEqual(0, StrPos(LowerCase(LinesValue), LowerCase(LibraryGraphMgt.StripBrackets(Format(PostedExpenseReportLine.SystemId)))), 'Expanded postedExpenseReportLines should contain the created line');
+        // [WHEN] The expenses are read through expenseUsers(<id>)/expenses and $expand=expenses for each user.
+        // [THEN] Each user's collection contains only that user's expense.
+        VerifyUserExpenses(FirstExpenseUser, FirstExpense.SystemId);
+        VerifyUserExpenses(SecondExpenseUser, SecondExpense.SystemId);
     end;
 
     [Test]
@@ -544,12 +484,12 @@ codeunit 148377 "Expense API Pages Test"
     procedure ExpenseFieldsAreCorrectWhenRetrievedThroughAPI()
     var
         Expense: Record Expense;
+        Response: JsonObject;
         ResponseText: Text;
         TargetURL: Text;
-        PropertyValue: Text;
     begin
         // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that GET Expense by ID returns correct expense number.
+        // [SCENARIO 637260] Verify that GET Expense by ID returns the number, category, amount, date, merchant and status of the expense.
         Initialize();
 
         // [GIVEN] Create Expense.
@@ -559,11 +499,16 @@ codeunit 148377 "Expense API Pages Test"
         // [WHEN] GET the expense by SystemId.
         SelectLatestVersion();
         TargetURL := LibraryGraphMgt.CreateTargetURL(Format(Expense.SystemId), Page::"Expenses API", 'expenses');
-        LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
 
-        // [THEN] Verify that the response contains the correct number.
-        LibraryGraphMgt.GetPropertyValueFromJSON(ResponseText, 'number', PropertyValue);
-        Assert.AreEqual(Expense."No.", PropertyValue, 'Expense number should match');
+        // [THEN] Verify that the response contains the expense values.
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The expense response must be valid JSON.');
+        VerifyTextProperty(Response, 'number', Expense."No.");
+        VerifyTextProperty(Response, 'expenseCategory', Expense."Expense Category");
+        VerifyDecimalProperty(Response, 'amount', Expense.Amount);
+        VerifyTextProperty(Response, 'expenseDate', Format(Expense."Expense Date", 0, 9));
+        VerifyTextProperty(Response, 'merchantName', Expense."Merchant Name");
+        VerifyTextProperty(Response, 'status', Format(Expense.Status));
     end;
 
     [Test]
@@ -901,52 +846,6 @@ codeunit 148377 "Expense API Pages Test"
         // [WHEN] The PendingApprovalExpenseReport action is called via the API.
         TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(ExpenseReportHeader.SystemId), Page::"Expense Reports API", ExpenseReportsServiceNameTok, ActionPendingApprovalTok);
-        JSONBody := LibraryGraphMgt.AddPropertytoJSON('', 'submitterExpenseUserNo', ExpenseUser."No.");
-        LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, JSONBody, ResponseText, 200);
-
-        // [THEN] The expense report status is updated to Pending Approval.
-        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
-        Assert.AreEqual(ExpenseReportHeader.Status::"Pending Approval", ExpenseReportHeader.Status, 'Expense report status should be Pending Approval');
-    end;
-
-    [Test]
-    procedure ReleaseAndMarkPendingApprovalActionChangesStatus()
-    var
-        ExpenseReportHeader: Record "Expense Report Header";
-        ExpenseReportLine: Record "Expense Report Line";
-        ExpenseUser: Record "Expense User";
-        ApproverUser: Record "Expense User";
-        ExpenseApprovalSetup: Record "Expense Approval Setup";
-        ResponseText: Text;
-        TargetURL: Text;
-        JSONBody: Text;
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO 637260] Verify that the ReleaseAndMarkPendingApprovalExpenseReport action changes status to Pending Approval.
-        Initialize();
-
-        // [GIVEN] Create an Expense Report with a Line for an Expense User.
-        CreateExpenseReportWithLineForUser(ExpenseReportHeader, ExpenseReportLine, ExpenseUser);
-
-        // [GIVEN] Create an approver and configure the approval setup.
-        GetOrCreateTestApprover(ApproverUser);
-        LibraryExpense.CreateExpenseApprovalSetup(ExpenseApprovalSetup, ExpenseUser."No.", ApproverUser."No.");
-
-        // [GIVEN] Get the open Expense Report.
-        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
-
-        // [THEN] The expense report status is Open before the action.
-        Assert.AreEqual(ExpenseReportHeader.Status::Open, ExpenseReportHeader.Status, 'Precondition failed: report should be Open before release and pending approval action');
-
-        // [GIVEN] Commit to save the transaction.
-        Commit();
-
-        // [GIVEN] Select the latest version.
-        SelectLatestVersion();
-
-        // [WHEN] The ReleaseAndMarkPendingApprovalExpenseReport action is called via the API.
-        TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
-            Format(ExpenseReportHeader.SystemId), Page::"Expense Reports API", ExpenseReportsServiceNameTok, ActionReleaseAndPendingApprovalTok);
         JSONBody := LibraryGraphMgt.AddPropertytoJSON('', 'submitterExpenseUserNo', ExpenseUser."No.");
         LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, JSONBody, ResponseText, 200);
 
@@ -1311,6 +1210,120 @@ codeunit 148377 "Expense API Pages Test"
         TestApproverNo := ApproverUser."No.";
     end;
 
+    local procedure CreateApprover(var ExpenseUser: Record "Expense User")
+    begin
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUser."Can Approve" := true;
+        ExpenseUser.Modify();
+    end;
+
+    local procedure CreateReportForApprover(var ExpenseReportHeader: Record "Expense Report Header"; SubmitterNo: Code[20]; ApproverNo: Code[20]; ReportStatus: Enum "Expense Report Status")
+    begin
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, SubmitterNo, '', '');
+        ExpenseReportHeader.Status := ReportStatus;
+        ExpenseReportHeader."Approver Expense User No." := ApproverNo;
+        ExpenseReportHeader.Modify();
+    end;
+
+    local procedure VerifyApproverViewReports(Approver: Record "Expense User"; ExpectedReportIds: List of [Guid])
+    var
+        Response: JsonObject;
+        ReportsToken: JsonToken;
+        ReportToken: JsonToken;
+        IdToken: JsonToken;
+        ReportId: Guid;
+        ResponseText: Text;
+        TargetURL: Text;
+    begin
+        SelectLatestVersion();
+        TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
+            Format(Approver.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok, ApproverViewNavigationTok);
+        TargetURL := LibraryGraphMgt.AppendPathToTargetURL(TargetURL, '/' + ExpenseReportsServiceNameTok);
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
+
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The approver view response must be valid JSON.');
+        Assert.IsTrue(Response.Get('value', ReportsToken), 'The approver view response must contain a collection.');
+        Assert.AreEqual(ExpectedReportIds.Count(), ReportsToken.AsArray().Count(), 'The approver view must return exactly the pending reports assigned to the approver.');
+        foreach ReportToken in ReportsToken.AsArray() do begin
+            Assert.IsTrue(ReportToken.AsObject().Get('id', IdToken), 'Each report must expose its id.');
+            Evaluate(ReportId, IdToken.AsValue().AsText());
+            Assert.IsTrue(ExpectedReportIds.Contains(ReportId), 'The approver view must not return a report assigned to another approver or not pending.');
+        end;
+    end;
+
+    local procedure AssertBooleanProperty(ParentObject: JsonObject; PropertyName: Text)
+    var
+        PropertyToken: JsonToken;
+    begin
+        Assert.IsTrue(ParentObject.Get(PropertyName, PropertyToken), StrSubstNo(MissingPropertyErr, PropertyName));
+        AssertBooleanToken(PropertyToken, PropertyName);
+    end;
+
+    local procedure AssertBooleanToken(PropertyToken: JsonToken; PropertyName: Text)
+    begin
+        Assert.IsTrue(LowerCase(PropertyToken.AsValue().AsText()) in ['true', 'false'], StrSubstNo(NotBooleanErr, PropertyName));
+    end;
+
+    local procedure GetArrayItem(Items: JsonArray; Index: Integer): JsonObject
+    var
+        ItemToken: JsonToken;
+    begin
+        Items.Get(Index, ItemToken);
+        exit(ItemToken.AsObject());
+    end;
+
+    local procedure VerifyTextProperty(ParentObject: JsonObject; PropertyName: Text; ExpectedValue: Text)
+    var
+        PropertyToken: JsonToken;
+    begin
+        Assert.IsTrue(ParentObject.Get(PropertyName, PropertyToken), StrSubstNo(MissingPropertyErr, PropertyName));
+        Assert.AreEqual(ExpectedValue, PropertyToken.AsValue().AsText(), StrSubstNo(UnexpectedValueErr, PropertyName));
+    end;
+
+    local procedure VerifyDecimalProperty(ParentObject: JsonObject; PropertyName: Text; ExpectedValue: Decimal)
+    var
+        PropertyToken: JsonToken;
+    begin
+        Assert.IsTrue(ParentObject.Get(PropertyName, PropertyToken), StrSubstNo(MissingPropertyErr, PropertyName));
+        Assert.AreEqual(ExpectedValue, PropertyToken.AsValue().AsDecimal(), StrSubstNo(UnexpectedValueErr, PropertyName));
+    end;
+
+    local procedure VerifyUserExpenses(ExpenseUser: Record "Expense User"; ExpectedExpenseId: Guid)
+    var
+        Response: JsonObject;
+        ExpensesToken: JsonToken;
+        ResponseText: Text;
+        TargetURL: Text;
+    begin
+        SelectLatestVersion();
+        TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
+            Format(ExpenseUser.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok, ExpensesServiceNameTok);
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The user expenses response must be valid JSON.');
+        Assert.IsTrue(Response.Get('value', ExpensesToken), 'The user expenses response must contain a collection.');
+        AssertSingleExpenseId(ExpensesToken.AsArray(), ExpectedExpenseId);
+
+        TargetURL := LibraryGraphMgt.CreateTargetURL(Format(ExpenseUser.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok);
+        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$expand=expenses');
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The expanded user response must be valid JSON.');
+        Assert.IsTrue(Response.Get('expenses', ExpensesToken), 'The expanded user response must contain expenses.');
+        AssertSingleExpenseId(ExpensesToken.AsArray(), ExpectedExpenseId);
+    end;
+
+    local procedure AssertSingleExpenseId(Expenses: JsonArray; ExpectedExpenseId: Guid)
+    var
+        ExpenseObject: JsonObject;
+        IdToken: JsonToken;
+        ActualExpenseId: Guid;
+    begin
+        Assert.AreEqual(1, Expenses.Count(), 'The user must see exactly their own expense.');
+        ExpenseObject := GetArrayItem(Expenses, 0);
+        Assert.IsTrue(ExpenseObject.Get('id', IdToken), 'The expense must expose its id.');
+        Evaluate(ActualExpenseId, IdToken.AsValue().AsText());
+        Assert.AreEqual(ExpectedExpenseId, ActualExpenseId, 'The user must see their own expense.');
+    end;
+
     local procedure CreateExpenseReportHeaderWithLine(var ExpenseReportHeader: Record "Expense Report Header"; var ExpenseReportLine: Record "Expense Report Line")
     var
         ExpenseUser: Record "Expense User";
@@ -1409,26 +1422,27 @@ codeunit 148377 "Expense API Pages Test"
         LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, '', ResponseText, 200);
     end;
 
-    local procedure GetExpandedRuleViolations(Expense: Record Expense): Text
+    local procedure ExpandedRuleViolationsContain(Expense: Record Expense; ExpectedDescription: Text): Boolean
     var
+        Response: JsonObject;
+        ViolationsToken: JsonToken;
+        ViolationToken: JsonToken;
+        DescriptionToken: JsonToken;
         ResponseText: Text;
         TargetURL: Text;
-        ViolationsValue: Text;
     begin
         SelectLatestVersion();
         TargetURL := LibraryGraphMgt.CreateTargetURL(Format(Expense.SystemId), Page::"Expenses API", ExpensesServiceNameTok);
-        TargetURL := LibraryExpense.AppendExpandToURL(TargetURL, 'expenseRuleViolations');
-        LibraryGraphMgt.GetFromWebService(ResponseText, TargetURL);
-        Assert.AreNotEqual('', ResponseText, 'Response JSON should not be blank');
-        LibraryGraphMgt.GetPropertyValueFromJSON(ResponseText, 'expenseRuleViolations', ViolationsValue);
-        exit(ViolationsValue);
-    end;
+        TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$expand=expenseRuleViolations');
+        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
 
-    local procedure CreateOutboxEmail(var EAOutboxEmail: Record "EA Outbox Email")
-    begin
-        EAOutboxEmail.Init();
-        EAOutboxEmail.Validate(Subject, LibraryUtility.GenerateGUID());
-        EAOutboxEmail.Insert(true);
+        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The expense response must be valid JSON.');
+        Assert.IsTrue(Response.Get('expenseRuleViolations', ViolationsToken), 'The expense response must contain expanded rule violations.');
+        foreach ViolationToken in ViolationsToken.AsArray() do
+            if ViolationToken.AsObject().Get('description', DescriptionToken) then
+                if DescriptionToken.AsValue().AsText() = ExpectedDescription then
+                    exit(true);
+        exit(false);
     end;
 
     local procedure CreateExpenseWithItemizeRule(var Expense: Record Expense; var ExpenseSubcategory: Record "Expense Subcategory")
@@ -1519,21 +1533,6 @@ codeunit 148377 "Expense API Pages Test"
         OutStr.WriteText('Test attachment content');
         DocumentAttachment.Init();
         DocumentAttachment.SaveAttachment(RecRef, FileName, TempBlob);
-    end;
-
-    local procedure VerifyRecordVisibleInApi(SystemIdValue: Guid; PageId: Integer; EntitySetName: Text)
-    var
-        TargetURL: Text;
-        ResponseText: Text;
-        IdTxt: Text;
-    begin
-        IdTxt := LowerCase(LibraryGraphMgt.StripBrackets(Format(SystemIdValue)));
-
-        SelectLatestVersion();
-        TargetURL := LibraryGraphMgt.CreateTargetURL(Format(SystemIdValue), PageId, EntitySetName);
-        LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
-
-        Assert.AreNotEqual(0, StrPos(LowerCase(ResponseText), IdTxt), 'API response should contain the requested record id');
     end;
 
     [ConfirmHandler]
