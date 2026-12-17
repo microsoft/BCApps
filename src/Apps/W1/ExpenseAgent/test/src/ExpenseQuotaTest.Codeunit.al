@@ -144,6 +144,322 @@ codeunit 148298 "Expense Quota Test"
         Assert.AreEqual(0, ExpenseAgentQuotaMock.GetPaidQuotaCheckCount(), 'Paid quota should not be queried while trial quota is available.');
     end;
 
+    [Test]
+    procedure EntraConsumptionPreservesTrialOnRetryAndForwardsValues()
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        ConsumptionId: Guid;
+        ConsumptionSessionId: Guid;
+        InteractionId: Guid;
+        CorrelationId: Guid;
+        PrincipalId: Guid;
+        SourceId: Guid;
+        CompanionId: Guid;
+        RetryCompanionId: Guid;
+        ExpectedConsumption: JsonObject;
+        ActualConsumption: JsonObject;
+        ExpectedJson: Text;
+        ActualJson: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Entra consumption forwards all values and retains trial classification after exhaustion
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 1, true);
+        ConsumptionId := CreateGuid();
+        ConsumptionSessionId := CreateGuid();
+        InteractionId := CreateGuid();
+        CorrelationId := CreateGuid();
+        PrincipalId := CreateGuid();
+        SourceId := CreateGuid();
+
+        CompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            ConsumptionId, ConsumptionSessionId, InteractionId, CorrelationId, '{"tokens":1200}',
+            PrincipalId, 'Expense user', '{"operation":"process"}', 'Processed expense',
+            Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'The first expense should exhaust the trial quota.');
+
+        RetryCompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            ConsumptionId, ConsumptionSessionId, InteractionId, CorrelationId, '{"tokens":1200}',
+            PrincipalId, 'Expense user', '{"operation":"process"}', 'Processed expense',
+            Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+
+        Assert.AreEqual(CompanionId, RetryCompanionId, 'The retry should reuse the companion record.');
+        ExpenseAgentEnvConsumption.GetBySystemId(CompanionId);
+        Assert.AreEqual('QUOTA TEST', ExpenseAgentEnvConsumption."Expense User No.", 'The companion should retain the expense user.');
+        Assert.AreEqual(Enum::"Expense Agent Cons. Source"::Expense, ExpenseAgentEnvConsumption."Consumption Source Type", 'The companion should retain the source type.');
+        Assert.AreEqual(SourceId, ExpenseAgentEnvConsumption."Consumption Source System ID", 'The companion should retain the source ID.');
+        Assert.AreEqual('PROCESS EXPENSE', ExpenseAgentEnvConsumption."Consumption Source Operation", 'The companion should retain the operation.');
+        Assert.IsTrue(ExpenseAgentEnvConsumption."Is Feature Trial", 'The retry should retain trial classification.');
+        ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", SourceId);
+        Assert.AreEqual(1, ExpenseAgentEnvConsumption.Count(), 'The retry should not create another companion record.');
+        Assert.AreEqual(CompanionId, ExpenseAgentQuotaMock.GetLastTrialConsumptionId(), 'Trial reporting should use the companion ID.');
+        Assert.AreEqual(50, ExpenseAgentQuotaMock.GetLastTrialQuota(), 'The existing trial limit should be used.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'The retry should not consume additional trial quota.');
+        Assert.AreEqual(2, ExpenseAgentQuotaMock.GetEntraReportCount(), 'Both attempts should hand off to the V2 pipeline.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetPaidReportCount(), 'V1 reporting should not be used.');
+
+        ExpectedConsumption.Add('consumptionId', ConsumptionId);
+        ExpectedConsumption.Add('consumptionSessionId', ConsumptionSessionId);
+        ExpectedConsumption.Add('interactionId', InteractionId);
+        ExpectedConsumption.Add('correlationId', CorrelationId);
+        ExpectedConsumption.Add('consumptionUsagePayload', '{"tokens":1200}');
+        ExpectedConsumption.Add('consumptionEntraPrincipalId', PrincipalId);
+        ExpectedConsumption.Add('consumptionEntraPrincipalDisplayName', 'Expense user');
+        ExpectedConsumption.Add('metadata', '{"operation":"process"}');
+        ExpectedConsumption.Add('description', 'Processed expense');
+        ExpectedConsumption.Add('isFeatureTrial', true);
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        ExpectedConsumption.WriteTo(ExpectedJson);
+        ActualConsumption.WriteTo(ActualJson);
+        Assert.AreEqual(ExpectedJson, ActualJson, 'The V2 pipeline should receive all supplied values and the stored trial flag.');
+    end;
+
+    [Test]
+    procedure EntraPaidConsumptionRemainsPaidWhenTrialBecomesAvailable()
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        ConsumptionId: Guid;
+        SourceId: Guid;
+        CompanionId: Guid;
+        RetryCompanionId: Guid;
+        EmptyGuid: Guid;
+        ActualConsumption: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A paid Entra consumption remains paid when trial quota becomes available before retry
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 0, true);
+        ConsumptionId := CreateGuid();
+        SourceId := CreateGuid();
+        CompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            ConsumptionId, CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PE:MEALS', 'QUOTA TEST');
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsFalse(ActualConsumption.GetBoolean('isFeatureTrial'), 'A paid companion must not confer trial status on a new operation.');
+
+        ExpenseAgentQuotaMock.SetTrialQuota(1);
+        RetryCompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            ConsumptionId, CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+
+        Assert.AreEqual(CompanionId, RetryCompanionId, 'The retry should reuse the companion record.');
+        ExpenseAgentEnvConsumption.GetBySystemId(CompanionId);
+        Assert.IsFalse(ExpenseAgentEnvConsumption."Is Feature Trial", 'The companion should remain classified as paid.');
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsFalse(ActualConsumption.GetBoolean('isFeatureTrial'), 'The platform should receive the stored paid classification.');
+        Assert.AreEqual(3, ExpenseAgentQuotaMock.GetEntraReportCount(), 'Both operations and the retry should use V2 reporting.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Paid consumption should not increment the trial.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'Paid retries should not consume trial quota.');
+    end;
+
+    [Test]
+    procedure EntraFirstPolicyEvaluationIncrementsTrial()
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        CompanionId: Guid;
+        EmptyGuid: Guid;
+        ActualConsumption: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The first trial policy evaluation counts as usage for its source record
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 1, true);
+
+        CompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PE:MEALS', 'QUOTA TEST');
+
+        ExpenseAgentEnvConsumption.GetBySystemId(CompanionId);
+        Assert.IsTrue(ExpenseAgentEnvConsumption."Is Feature Trial", 'Policy evaluation should retain trial classification.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The first policy evaluation should increment the trial.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'The first policy evaluation should consume one trial unit.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetEntraReportCount(), 'Trial policy usage should still be handed off to V2.');
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsTrue(ActualConsumption.GetBoolean('isFeatureTrial'), 'The platform should receive the trial flag.');
+    end;
+
+    [Test]
+    procedure EntraConsumptionWithoutSourceIdUsesConsumptionIdForRetries()
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        ConsumptionId: Guid;
+        SessionId: Guid;
+        InteractionId: Guid;
+        FirstCompanionId: Guid;
+        RetryCompanionId: Guid;
+        SecondCompanionId: Guid;
+        EmptyGuid: Guid;
+        ActualConsumption: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Source-less consumption retries reuse their record without combining distinct consumptions
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 2, true);
+        ConsumptionId := CreateGuid();
+        SessionId := CreateGuid();
+        InteractionId := CreateGuid();
+
+        FirstCompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            ConsumptionId, SessionId, InteractionId, EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, EmptyGuid, 'PE:MEALS', 'QUOTA TEST');
+        RetryCompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            ConsumptionId, SessionId, InteractionId, EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, EmptyGuid, 'PE:MEALS', 'QUOTA TEST');
+        SecondCompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), SessionId, InteractionId, EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, EmptyGuid, 'PE:MEALS', 'QUOTA TEST');
+
+        Assert.AreEqual(FirstCompanionId, RetryCompanionId, 'Retrying the same consumption should reuse the companion record.');
+        Assert.AreNotEqual(FirstCompanionId, SecondCompanionId, 'Distinct source-less consumptions should have separate companion records.');
+        ExpenseAgentEnvConsumption.GetBySystemId(FirstCompanionId);
+        Assert.IsTrue(IsNullGuid(ExpenseAgentEnvConsumption."Consumption Source System ID"), 'The source ID should remain empty.');
+        ExpenseAgentEnvConsumption.GetBySystemId(SecondCompanionId);
+        Assert.IsTrue(IsNullGuid(ExpenseAgentEnvConsumption."Consumption Source System ID"), 'The fallback ID should not be stored as the source ID.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'Two distinct expenses should consume two trial units, regardless of retries.');
+        Assert.AreEqual(3, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Every source-less trial attempt should use trial reporting, including retries and policy evaluations.');
+
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), SessionId, InteractionId, EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, EmptyGuid, 'PE:MEALS', 'QUOTA TEST');
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsFalse(ActualConsumption.GetBoolean('isFeatureTrial'), 'A new source-less consumption must not inherit trial status after quota exhaustion.');
+        Assert.AreEqual(3, ExpenseAgentQuotaMock.GetTrialReportCount(), 'A new source-less paid consumption must not increment the trial.');
+    end;
+
+    [Test]
+    procedure FurtherOperationsForSameSourceDoNotIncrementTrial()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        SourceId: Guid;
+        FirstCompanionId: Guid;
+        SecondCompanionId: Guid;
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Entra consumption does not increment the trial when an older endpoint already recorded the source
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 1, true);
+        SourceId := CreateGuid();
+
+        FirstCompanionId := ExpenseConsumptionHandler.LogAIConsumption(
+            1, Enum::"Copilot Quota Usage Type"::"Autonomous Action", 'Processed expense', 'Processed expense',
+            Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The first expense processing entry should increment the trial.');
+
+        SecondCompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PE:MEALS', 'QUOTA TEST');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The new endpoint should not increment the trial when another companion entry exists.');
+        ExpenseConsumptionHandler.LogAIConsumption(
+            1, Enum::"Copilot Quota Usage Type"::"Autonomous Action", 'Processed expense', 'Processed expense',
+            Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+
+        Assert.AreNotEqual(FirstCompanionId, SecondCompanionId, 'Different operations should retain separate companion records.');
+        Assert.AreEqual(2, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The older endpoint should retain its existing idempotent trial reporting on retry.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'Only one trial unit should be consumed for the source.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetEntraReportCount(), 'Skipping a trial increment must not skip V2 usage reporting.');
+    end;
+
+    [Test]
+    procedure OlderEndpointPolicyEvaluationStillDoesNotIncrementTrial()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The older consumption endpoint retains the policy evaluation trial exclusion
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 1, true);
+
+        ExpenseConsumptionHandler.LogAIConsumption(
+            1, Enum::"Copilot Quota Usage Type"::"Autonomous Action", 'Evaluated policy', 'Evaluated policy',
+            Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PE:MEALS', 'QUOTA TEST');
+
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The older endpoint should not report trial usage for policy evaluation.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'The older endpoint should preserve trial quota for policy evaluation.');
+    end;
+
+    [Test]
+    procedure DifferentSourceTypesAndIdsIncrementTrialSeparately()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        SourceId: Guid;
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Trial deduplication requires both the same source type and the same nonempty source ID
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 4, true);
+        SourceId := CreateGuid();
+
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS', 'QUOTA TEST');
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::"Expense Report", SourceId, 'PROCESS', 'QUOTA TEST');
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PROCESS', 'QUOTA TEST');
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PE:MEALS', 'QUOTA TEST');
+
+        Assert.AreEqual(3, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Different source types or source IDs should increment the trial separately.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'Three distinct source records should consume three trial units, without counting another operation for the same source.');
+    end;
+
+    [Test]
+    procedure EntraNewOperationsInheritSourceTrialAfterQuotaExhaustion()
+    var
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        SourceId: Guid;
+        CompanionId: Guid;
+        EmptyGuid: Guid;
+        ActualConsumption: JsonObject;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Further operations inherit trial status only from the same source type and nonempty source ID
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 1, true);
+        SourceId := CreateGuid();
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PE:MEALS', 'QUOTA TEST');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'The first operation should exhaust trial quota.');
+
+        CompanionId := ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+
+        ExpenseAgentEnvConsumption.GetBySystemId(CompanionId);
+        Assert.IsTrue(ExpenseAgentEnvConsumption."Is Feature Trial", 'The new companion should inherit trial status from the source.');
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsTrue(ActualConsumption.GetBoolean('isFeatureTrial'), 'The platform should receive trial status after quota exhaustion.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetTrialReportCount(), 'Further operations for the source must not increment the trial.');
+
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::"Expense Report", SourceId, 'PROCESS EXPENSE', 'QUOTA TEST');
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsFalse(ActualConsumption.GetBoolean('isFeatureTrial'), 'A different source type must not inherit trial status.');
+
+        ExpenseConsumptionHandler.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}',
+            EmptyGuid, '', '', '', Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PROCESS EXPENSE', 'QUOTA TEST');
+        ActualConsumption := ExpenseAgentQuotaMock.GetLastEntraConsumption();
+        Assert.IsFalse(ActualConsumption.GetBoolean('isFeatureTrial'), 'A different source ID must not inherit trial status.');
+        Assert.AreEqual(4, ExpenseAgentQuotaMock.GetEntraReportCount(), 'Every operation should still be reported to the platform.');
+    end;
+
     local procedure InitializeQuotaProvider(
         var ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
         var ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";

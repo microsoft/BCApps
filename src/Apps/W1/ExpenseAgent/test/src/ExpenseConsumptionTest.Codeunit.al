@@ -247,6 +247,48 @@ codeunit 148299 "Expense Consumption Test"
     end;
 
     [Test]
+    procedure EntraConsumptionRejectsInvalidUsagePayload()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUserConsAPI: Page "Expense User Cons. API";
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Entra consumption rejects a usage payload that is not a JSON object
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUserConsAPI.SetRecord(ExpenseUser);
+
+        asserterror ExpenseUserConsAPI.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '[]', EmptyGuid, '', '', '',
+            Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PROCESS EXPENSE');
+
+        Assert.ExpectedError('Consumption Usage Payload must be a valid JSON object.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure EntraConsumptionRequiresDisplayNameForExplicitPrincipal()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUserConsAPI: Page "Expense User Cons. API";
+        EmptyGuid: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Entra consumption with an explicit principal requires its display name
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUserConsAPI.SetRecord(ExpenseUser);
+
+        asserterror ExpenseUserConsAPI.LogEntraUserAIConsumption(
+            CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}', CreateGuid(), '', '', '',
+            Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PROCESS EXPENSE');
+
+        Assert.ExpectedError('Consumption Entra Principal ID and Display Name must both be provided or both be empty.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
     procedure LoggingConsumptionCreatesEnvironmentConsumption()
     var
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";

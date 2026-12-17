@@ -272,6 +272,44 @@ the approver view, final and single-stage approval, active final alternates,
 policy override, and rejection of inactive approvers. These tests require
 the existing Business Central test environment.
 
+# Entra user consumption API
+
+POST `userConsumptions({expenseUserId})/Microsoft.NAV.logEntraUserAIConsumption`
+to report usage through the V2 consumption pipeline. Select this action only
+when the tenant's V2 consumption pipeline is active. Existing consumption
+actions remain unchanged.
+
+The action accepts `consumptionId`, `consumptionSessionId`, `interactionId`,
+`correlationId`, `consumptionUsagePayload`, `consumptionEntraPrincipalId`,
+`consumptionEntraPrincipalDisplayName`, `metadata`, and `description`, plus
+the existing `consumptionSourceType`, `consumptionSourceSystemId`, and
+`consumptionSourceOperationName` fields. The usage payload is JSON text.
+Leave both principal fields empty to request platform identity lookup, or
+provide both. The capability is always Expense Agent, and the task ID is zero.
+
+The server creates or reuses the environment consumption companion record
+using the source type, source ID, and operation, and returns its SystemId.
+The source ID can be empty. In that case, the companion key uses
+`consumptionId` instead, while the stored source ID remains empty.
+It determines trial status on the server and preserves that status on retries.
+New companion entries also inherit trial status from any existing trial entry
+with the same source type and nonempty source ID, even after trial quota runs
+out. Paid-only sources and empty source IDs don't confer trial status.
+This action counts the first companion entry for each source type and nonempty
+source ID against the existing 50-record limit, regardless of operation.
+Further companion entries for the same source don't increment the trial.
+For trial usage with an empty source ID, each distinct consumption increments
+the count. Retries reuse the companion record ID, so trial reporting remains
+idempotent. Usage is handed to the
+platform with the stored trial flag, including trial usage.
+The older consumption actions retain their existing trial behavior, including
+the `PE:` exclusion.
+
+Reuse `consumptionId` when retrying the same platform usage, and retain the
+same source fields. The supplied consumption ID is independent of the returned
+companion record ID. A successful response confirms platform handoff, not
+persistence or billing.
+
 # Reserved codeunit IDs
 
 Do not use codeunit IDs 6913-6921 or 6977 in the Expense Agent apps. They belong to the

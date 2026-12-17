@@ -57,4 +57,12 @@ codeunit 6923 "Expense Agent Quota Impl." implements "Expense Agent Quota"
             ActionsDescription,
             UniqueId);
     end;
+
+    procedure LogEntraUserAIConsumption(ConsumptionId: Guid; ConsumptionSessionId: Guid; InteractionId: Guid; CorrelationId: Guid; ConsumptionUsagePayload: Text; ConsumptionEntraPrincipalId: Guid; ConsumptionEntraPrincipalDisplayName: Text; Metadata: Text; Description: Text; IsFeatureTrial: Boolean)
+    begin
+        CopilotQuota.LogEntraUserAIConsumption(
+            Enum::"Copilot Capability"::"Expense Agent",
+            ConsumptionId, ConsumptionSessionId, InteractionId, CorrelationId, ConsumptionUsagePayload,
+            ConsumptionEntraPrincipalId, ConsumptionEntraPrincipalDisplayName, 0, Metadata, Description, IsFeatureTrial);
+    end;
 }
