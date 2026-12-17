@@ -119,6 +119,12 @@ if ($AppNamesToTest.Count -gt 0) {
 }
 
 $isRequiredDisabledRun = $parameters.ContainsKey("requiredTestIsolation") -and $parameters["requiredTestIsolation"] -eq "Disabled"
+if (-not $isRequiredDisabledRun -and $TestType -eq "IntegrationTest" -and
+    $parameters["extensionId"] -eq "24099a81-b0ad-4b04-9669-3b2f7def7736") {
+    # Each migration test needs an unassessed company, including tests that commit through posting.
+    $parameters["requiredTestIsolation"] = "Function"
+    $parameters["testRunnerCodeunitId"] = "149960"
+}
 # A failing app is retried once by the parallel dispatcher, on a different tenant (see
 # ParallelTestExecution.psm1). Retrying in place here would reuse the tenant the app just dirtied,
 # so the same residue could re-trigger the failure - hence a single attempt per dispatch.

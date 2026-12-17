@@ -1104,6 +1104,30 @@ Describe "RunTestsInBcContainer Disabled routing" {
         $script:calls.Count | Should -Be 2
         $script:calls[1].Isolation | Should -Be 'Disabled'
     }
+
+    It "runs IT migration integration tests with their function-isolation runner" {
+        . $script:runScript -parameters @{
+            appName = 'Subcontracting Migration for IT - Test'; tenant = 'default'
+            extensionId = '24099a81-b0ad-4b04-9669-3b2f7def7736'; testRunnerCodeunitId = '130450'
+        } -TestType 'IntegrationTest' -SkipAutomaticDisabledPass | Should -BeTrue
+
+        $script:calls.Count | Should -Be 1
+        $script:calls[0].Isolation | Should -Be 'Function'
+        $script:calls[0].Runner | Should -Be '149960'
+        $script:calls[0].Exclusions[0].Method | Should -Be 'Excluded'
+    }
+
+    It "does not rerun function-isolated migration tests in the explicit Disabled phase" {
+        . $script:runScript -parameters @{
+            appName = 'Subcontracting Migration for IT - Test'; tenant = 'default'
+            extensionId = '24099a81-b0ad-4b04-9669-3b2f7def7736'
+            requiredTestIsolation = 'Disabled'; testRunnerCodeunitId = '130451'
+        } -TestType 'IntegrationTest' -SkipAutomaticDisabledPass | Should -BeTrue
+
+        $script:calls.Count | Should -Be 1
+        $script:calls[0].Isolation | Should -Be 'Disabled'
+        $script:calls[0].Runner | Should -Be '130451'
+    }
 }
 
 Describe "ParallelTestExecution warmup dispatch" {

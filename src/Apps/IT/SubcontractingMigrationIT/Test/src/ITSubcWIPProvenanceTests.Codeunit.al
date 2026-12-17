@@ -32,6 +32,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 {
     Subtype = Test;
     TestType = IntegrationTest;
+    RequiredTestIsolation = Function;
     TestPermissions = Disabled;
     EventSubscriberInstance = Manual;
     ObsoleteState = Pending;
@@ -39,7 +40,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     ObsoleteTag = '30.0';
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PhysicalCertificateCannotBeCaptured()
     var
         Certificate: Record "Subc. WIP Record Provenance";
@@ -53,6 +54,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         OriginalCount := Certificate.Count();
 
         // [WHEN] C is passed to the capture boundary.
+        Commit();
         asserterror Manager.PersistCapturedRecord(Certificate);
 
         // [THEN] The boundary rejects C without writing any certificate.
@@ -62,7 +64,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PhysicalOperationCannotBeCaptured()
     var
         OperationState: Record "Subc. WIP Operation State";
@@ -76,6 +78,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         OriginalCount := OperationState.Count();
 
         // [WHEN] O is passed to operation capture.
+        Commit();
         asserterror Manager.PersistCapturedOperation(OperationState);
 
         // [THEN] No operation state is written.
@@ -85,7 +88,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PhysicalProductionRootCannotBeCaptured()
     var
         ProductionOrder: Record "Production Order";
@@ -99,6 +102,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         OriginalCount := ProductionOrder.Count();
 
         // [WHEN] P is passed as the original root expectation.
+        Commit();
         asserterror Manager.PersistCapturedRoot(GenerationID, ProductionOrder, CreateGuid());
 
         // [THEN] The physical buffer is rejected before production persistence.
@@ -108,7 +112,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PhysicalTombstoneCannotAuthorizeAbsence()
     var
         Certificate: Record "Subc. WIP Record Provenance";
@@ -123,6 +127,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         OriginalCount := Certificate.Count();
 
         // [WHEN] C is offered as a captured tombstone.
+        Commit();
         asserterror Manager.AssertCapturedTombstone(Certificate, TempExpectedRecords);
 
         // [THEN] The absence exception rejects C without changing provenance.
@@ -132,7 +137,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PhysicalDestinationCannotInheritProvenance()
     var
         Certificate: Record "Subc. WIP Record Provenance";
@@ -146,6 +151,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         OriginalCount := Certificate.Count();
 
         // [WHEN] Inheritance is requested with C.
+        Commit();
         asserterror Manager.RegisterInherited(Database::"Purchase Line", CreateGuid(), Certificate);
 
         // [THEN] The boundary rejects C before creating inherited provenance.
@@ -155,7 +161,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MismatchedGenerationCannotPersistCertificate()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -169,6 +175,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TempExpected."Generation ID" := CreateGuid();
 
         // [WHEN] The manager persists its typed original certificate.
+        Commit();
         asserterror Manager.PersistCapturedRecord(TempExpected);
 
         // [THEN] The mismatch is rejected without creating a certificate.
@@ -177,7 +184,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ConflictingCertificateCannotOverwriteOriginal()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -193,6 +200,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TempExpected."Evidence State" := TempExpected."Evidence State"::LegacyNonWIP;
 
         // [WHEN] The same identity is written with contradictory evidence.
+        Commit();
         asserterror Manager.PersistCapturedRecord(TempExpected);
 
         // [THEN] The original restrictive certificate survives.
@@ -202,7 +210,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure EqualCaptureWritesAreIdempotent()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -230,7 +238,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CapturedUnprovenCannotBecomeNative()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -249,6 +257,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PurchaseLine.GetBySystemId(TempExpected."Record SystemId");
 
         // [WHEN] A native producer attempts to finalize the captured row.
+        Commit();
         asserterror Manager.CertifyFreshPurchaseLine(PurchaseLine, ProdOrderLine, RoutingLine);
 
         // [THEN] The protected transition fails before any state change.
@@ -257,7 +266,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ExactRestrictionDoesNotPoisonAnotherFamilyOrRoot()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -277,12 +286,13 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Manager.AssertOperationCanUseWIP(CreateGuid(), 10000, 0, 'R', '10', '');
 
         // [THEN] Only the exact original operation is rejected.
+        Commit();
         asserterror Manager.AssertOperationCanUseWIP(RootID, 10000, 0, 'R', '10', '');
         VerifyError('legacy WIP');
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ActualPredecessorRestrictionRejectsUnusedTarget()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -298,6 +308,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CompleteCapture(TempEmptyRecords);
 
         // [WHEN] Target 20 explicitly uses source 10.
+        Commit();
         asserterror Manager.AssertOperationCanUseWIP(RootID, 10000, 70000, 'R', '20', '10');
 
         // [THEN] The dependency is rejected even with no native ledger balance.
@@ -305,7 +316,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure LineUncertaintyRestrictsOnlyItsProductionLine()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -324,12 +335,13 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Manager.AssertOperationCanUseWIP(RootID, 20000, 70000, 'R', '10', '');
 
         // [THEN] Line 10000 remains restricted at a different routing reference.
+        Commit();
         asserterror Manager.AssertOperationCanUseWIP(RootID, 10000, 80000, 'OTHER', '30', '');
         VerifyError('original compatibility');
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RootUncertaintyRestrictsEveryLineOnlyInThatRoot()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -348,12 +360,13 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Manager.AssertOperationCanUseWIP(CreateGuid(), 10000, 70000, 'R', '10', '');
 
         // [THEN] Every line of the original root is still restricted.
+        Commit();
         asserterror Manager.AssertOperationCanUseWIP(RootID, 30000, 0, 'R', '40', '');
         VerifyError('original compatibility');
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedInheritanceRetainsStateAndParent()
     var
         TempOriginal: Record "Subc. WIP Record Provenance" temporary;
@@ -382,7 +395,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure FreshNativeFirstWorkNeedsNoPreviousNativeLedger()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -414,7 +427,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PersistedIdentityMutationFailsLookup()
     var
         TempOriginal: Record "Subc. WIP Record Provenance" temporary;
@@ -434,6 +447,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PurchaseLine.Modify(false);
 
         // [WHEN] A consumer looks up the original certificate.
+        Commit();
         asserterror Manager.TryGetCertificate(Database::"Purchase Line", PurchaseLine.SystemId, Certificate);
 
         // [THEN] Identity corruption is not interpreted as Native or compatible.
@@ -441,7 +455,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure StatusTransferRetainsRootAndReusedNumberDoesNot()
     var
         ProductionOrder: Record "Production Order";
@@ -476,7 +490,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RoutingDeletionCannotDeleteExecutionTombstone()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -501,13 +515,14 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CompleteCapture(TempEmptyRecords);
 
         // [THEN] The persisted tombstone still rejects the same operation.
+        Commit();
         asserterror Manager.AssertOperationCanUseWIP(RootID, 10000, 70000, '', '10', '');
         VerifyError('legacy WIP');
         VerifyOperationRestriction(RootID, '');
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure EqualOperationWriteCannotClearExecutionFacts()
     var
         RootID: Guid;
@@ -523,6 +538,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TempOperations."Has Legacy WIP" := false;
 
         // [WHEN] The same original operation is persisted with its restriction cleared.
+        Commit();
         asserterror Manager.PersistCapturedOperation(TempOperations);
 
         // [THEN] Conflict handling retains the original durable restriction.
@@ -531,7 +547,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CorruptedCertificateFailsFrozenCompletion()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -549,6 +565,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Actual.Modify(false);
 
         // [WHEN] The manager verifies the original expected generation before completion.
+        Commit();
         asserterror CompleteCapture(TempExpected);
 
         // [THEN] The mismatch prevents the completed assessment boundary.
@@ -557,7 +574,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingLegacyAuthorizationFailsClosed()
     var
         OtherManager: Codeunit "Subc. WIP Provenance Mgt.";
@@ -569,6 +586,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [GIVEN] The actual test authorizer has been unbound by initialization.
 
         // [WHEN] Another manager requests capture without a legacy-enabled authorizer.
+        Commit();
         asserterror OtherManager.BeginMigration(GenerationID);
 
         // [THEN] Even the same generation does not substitute for authorization.
@@ -577,7 +595,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OrdinaryHistoryAndUnusedCapabilityRemainCompatible()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -623,7 +641,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingCertificateIsNotNative()
     var
         TempOriginal: Record "Subc. WIP Record Provenance" temporary;
@@ -640,6 +658,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [WHEN] A declared operating candidate is looked up and then consumed.
         Assert.IsFalse(Manager.TryGetCertificate(TempOriginal."Table ID", TempOriginal."Record SystemId", Certificate), 'Lookup must report absence.');
+        Commit();
         asserterror Manager.AssertRecordCanOperate(TempOriginal."Table ID", TempOriginal."Record SystemId", 'missing original');
 
         // [THEN] The operation errors rather than manufacturing a Native certificate.
@@ -648,7 +667,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure AssignedRootCannotBeClearedOrReplaced()
     var
         ProductionOrder: Record "Production Order";
@@ -668,6 +687,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Changed."Subc. WIP Provenance Root" := CreateGuid();
 
         // [WHEN] A caller tries to replace the assigned root.
+        Commit();
         asserterror Manager.AssertRootUnchanged(Changed, ProductionOrder);
 
         // [THEN] The proposed change is rejected without changing the persisted header.
@@ -676,7 +696,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CapturedRootCorruptionFailsIndependentVerification()
     var
         ProductionOrder: Record "Production Order";
@@ -704,6 +724,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [WHEN] An independent root expectation disagrees with the protected persisted identity.
         TempExpected."Subc. WIP Provenance Root" := CreateGuid();
         TempExpected.Modify(false);
+        Commit();
         asserterror Manager.VerifyCapturedRoots(GenerationID, TempExpected);
 
         // [THEN] Independent verification rejects the mismatch.
@@ -711,7 +732,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedSelectedTransferSourceCannotBecomeNative()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -733,6 +754,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '10', TransferLine);
 
         // [WHEN] The trusted transfer manager attempts to finalize T.
+        Commit();
         asserterror Manager.CertifyFreshTransferLine(TransferLine, ProdOrderLine, RoutingLine);
 
         // [THEN] The selected-source tombstone rejects it, not just routing-derived predecessor checks.
@@ -741,7 +763,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure TransferSelectionOutsidePredecessorsIsRejected()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -761,6 +783,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '10', TransferLine);
 
         // [WHEN] The manager validates the selected source against the actual routing context.
+        Commit();
         asserterror Manager.CertifyFreshTransferLine(TransferLine, ProdOrderLine, RoutingLine);
 
         // [THEN] Disagreement errors before Native finalization.
@@ -769,7 +792,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CertifiedTransferSelectionMutationFailsLookup()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -791,6 +814,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferLine.Modify(false);
 
         // [WHEN] A consumer reads the certificate by the unchanged real SystemId.
+        Commit();
         asserterror Manager.TryGetCertificate(Database::"Transfer Line", TransferLine.SystemId, Certificate);
 
         // [THEN] The selected source is part of immutable finalized identity.
@@ -799,7 +823,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure LegitimateTransferSelectionIsCertified()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -826,7 +850,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ProvisionalTransferSelectionCanChangeBeforeCertification()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -853,7 +877,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure InitialTransferWithoutSelectedSourceIsCertified()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -880,7 +904,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PostedTransferInheritanceRetainsSelectedSource()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -924,7 +948,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure TransferInheritanceCannotChangeParentSelection()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -948,6 +972,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         VerifyFreshTransfer(CopiedTransfer);
 
         // [WHEN] The copy attempts to retain T's incompatible selected-source fact.
+        Commit();
         asserterror Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, TempDestination);
 
         // [THEN] It rejects the incompatible identity; ASSERTERROR rolls back the transaction.
@@ -955,7 +980,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedOpenTransferCannotRelease()
     var
         TransferLine: Record "Transfer Line";
@@ -971,6 +996,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferHeader.Get(TransferLine."Document No.");
 
         // [WHEN] The real release API is called.
+        Commit();
         asserterror ReleaseTransfer.Release(TransferHeader);
 
         // [THEN] Release has not changed either header or line.
@@ -979,7 +1005,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedReleasedDirectTransferCannotPost()
     var
         TransferLine: Record "Transfer Line";
@@ -997,6 +1023,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferHeader.Modify(false);
 
         // [WHEN] Direct RunWithCheck is called, not its OnRun wrapper.
+        Commit();
         asserterror PostTransfer.RunWithCheck(TransferHeader);
 
         // [THEN] T remains Released with no posted quantity or native balances.
@@ -1005,7 +1032,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedOpenDirectTransferCannotPost()
     var
         TransferLine: Record "Transfer Line";
@@ -1021,6 +1048,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferHeader.Get(TransferLine."Document No.");
 
         // [WHEN] Direct posting would automatically release T.
+        Commit();
         asserterror PostTransfer.RunWithCheck(TransferHeader);
 
         // [THEN] T has not been released.
@@ -1029,7 +1057,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedTransferCannotShip()
     var
         TransferLine: Record "Transfer Line";
@@ -1045,6 +1073,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferHeader.Get(TransferLine."Document No.");
 
         // [WHEN] The real shipment codeunit runs.
+        Commit();
         asserterror PostShipment.Run(TransferHeader);
 
         // [THEN] No quantity, status or native WIP row changed.
@@ -1053,7 +1082,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedTransferCannotReceive()
     var
         TransferLine: Record "Transfer Line";
@@ -1069,6 +1098,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferHeader.Get(TransferLine."Document No.");
 
         // [WHEN] The real receipt codeunit runs.
+        Commit();
         asserterror PostReceipt.Run(TransferHeader);
 
         // [THEN] No quantity, status or native WIP row changed.
@@ -1077,7 +1107,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedFirstReservationCannotInsert()
     var
         TransferLine: Record "Transfer Line";
@@ -1094,6 +1124,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         OriginalCount := ReservationEntry.Count();
 
         // [WHEN] A caller attempts the very first reservation directly.
+        Commit();
         asserterror TransferReserve.CreateReservation(TransferLine, '', WorkDate(), 1, 1, ReservationEntry, "Transfer Direction"::Outbound);
 
         // [THEN] No first reservation was inserted.
@@ -1103,7 +1134,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedDirectTrackingCannotOpen()
     var
         TransferLine: Record "Transfer Line";
@@ -1119,6 +1150,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         OriginalCount := ReservationEntry.Count();
 
         // [WHEN] The real transfer table opens tracking.
+        Commit();
         asserterror TransferLine.OpenItemTrackingLines("Transfer Direction"::Outbound);
 
         // [THEN] No UI or tracking mutation is reached.
@@ -1127,7 +1159,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseShipmentRejectsSelectedTransfer()
     var
         TransferLine: Record "Transfer Line";
@@ -1144,6 +1176,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateWarehouseShipment(TransferLine, WarehouseLine, UnrelatedLine);
 
         // [WHEN] The real warehouse posting codeunit runs.
+        Commit();
         asserterror PostShipment.Run(WarehouseLine);
 
         // [THEN] Neither the selected nor unrelated line was posted.
@@ -1152,7 +1185,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptRejectsSelectedTransfer()
     var
         TransferLine: Record "Transfer Line";
@@ -1177,6 +1210,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         WarehouseLine.Insert(false);
 
         // [WHEN] The real warehouse receipt codeunit runs.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] W still has its unposted quantity.
@@ -1187,7 +1221,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedLowLevelOutputCannotPost()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -1215,6 +1249,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         JournalLine."Item No." := ProdOrderLine."Item No.";
 
         // [WHEN] Direct RunWithCheck is called.
+        Commit();
         asserterror PostLine.RunWithCheck(JournalLine);
 
         // [THEN] Provenance rejects before normal journal preparation and posting.
@@ -1223,7 +1258,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure NativeInitialReleaseRetainsStandardChecks()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -1253,6 +1288,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferHeader.Get(TransferLine."Document No.");
 
         // [WHEN] Release checks N's still-incomplete locations.
+        Commit();
         asserterror ReleaseTransfer.Release(TransferHeader);
 
         // [THEN] The normal location prerequisite, not missing old WIP, rejects N.
@@ -1263,7 +1299,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedShipmentUndoCannotReachLedgerBypass()
     var
         TransferLine: Record "Transfer Line";
@@ -1286,6 +1322,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         UndoShipment.SetHideDialog(true);
 
         // [WHEN] The real shipment undo codeunit runs.
+        Commit();
         asserterror UndoShipment.Run(Shipment);
 
         // [THEN] Reversal has not changed S or its source.
@@ -1296,7 +1333,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedDirectReserveTrackingCannotOpen()
     var
         TransferLine: Record "Transfer Line";
@@ -1310,6 +1347,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateRestrictedTransfer(TransferLine);
 
         // [WHEN] A caller skips the transfer table and directly opens tracking.
+        Commit();
         asserterror TransferReserve.CallItemTracking(TransferLine, "Transfer Direction"::Outbound, true);
 
         // [THEN] The guard runs before tracking initialization or UI.
@@ -1318,7 +1356,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedWIPCopyCannotCreateNativeLedger()
     var
         TransferLine: Record "Transfer Line";
@@ -1332,6 +1370,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateRestrictedTransfer(TransferLine);
 
         // [WHEN] A caller directly invokes the posted-line copy boundary.
+        Commit();
         asserterror Shipment.CopyFromTransferLine(TransferLine);
 
         // [THEN] The copy hook rejects before setting WIP or creating a ledger row.
@@ -1340,7 +1379,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure TransferCreationRejectsDeletedRestrictedPredecessor()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -1357,6 +1396,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateTransfer.SetTableView(PurchaseHeader);
 
         // [WHEN] The real transfer creation report preflights P.
+        Commit();
         asserterror CreateTransfer.RunModal();
 
         // [THEN] Restriction precedes quantities, location fallback and any transfer insertion.
@@ -1365,7 +1405,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ReturnCreationRejectsRestrictedSource()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -1382,6 +1422,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateReturn.SetTableView(PurchaseHeader);
 
         // [WHEN] The real return creation report runs.
+        Commit();
         asserterror CreateReturn.RunModal();
 
         // [THEN] No transfer is inserted or quantity recalculated.
@@ -1390,7 +1431,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CompatibleCreationRetainsStandardReportChecks()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -1407,6 +1448,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateTransfer.SetTableView(PurchaseHeader);
 
         // [WHEN] The real creation report checks P's unclassified purchase header.
+        Commit();
         asserterror CreateTransfer.RunModal();
 
         // [THEN] The standard subcontractor-work prerequisite, not provenance, rejects P.
@@ -1415,7 +1457,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedQuantityValidationCannotBypassBalance()
     var
         TransferLine: Record "Transfer Line";
@@ -1428,6 +1470,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateRestrictedTransfer(TransferLine);
 
         // [WHEN] The real transfer quantity validation invokes balance checks.
+        Commit();
         asserterror TransferLine.Validate("Qty. to Ship", 0);
 
         // [THEN] Provenance rejects before suppressing the ordinary balance check.
@@ -1438,7 +1481,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedDirectSplitJournalCannotPost()
     var
         TransferLine: Record "Transfer Line";
@@ -1456,6 +1499,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         JournalLine."Order Line No." := TransferLine."Line No.";
 
         // [WHEN] A caller skips RunWithCheck.
+        Commit();
         asserterror PostLine.PostSplitJnlLine(JournalLine, false);
 
         // [THEN] The typed preflight precedes split preparation or any posting.
@@ -1464,7 +1508,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedPurchaseRejectsBeforePostingChecks()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -1479,6 +1523,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         EnableNativeReports();
 
         // [WHEN] The real purchase posting codeunit runs.
+        Commit();
         asserterror PostPurchase.Run(PurchaseHeader);
 
         // [THEN] No quantity, document or native WIP ledger is produced.
@@ -1487,7 +1532,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UnrelatedWarehouseSelectionRetainsStandardChecks()
     var
         TransferLine: Record "Transfer Line";
@@ -1505,6 +1550,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         UnrelatedLine.SetRecFilter();
 
         // [WHEN] Warehouse posting runs for only the ordinary selection.
+        Commit();
         asserterror PostShipment.Run(UnrelatedLine);
 
         // [THEN] Standard UOM checks, not the unselected restriction, reject W.
@@ -1515,7 +1561,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UncertifiedTransferCannotReleaseInAssessedCompany()
     var
         ProdOrderLine: Record "Prod. Order Line";
@@ -1535,6 +1581,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         TransferHeader.Get(TransferLine."Document No.");
 
         // [WHEN] Release is called without a certificate.
+        Commit();
         asserterror ReleaseTransfer.Release(TransferHeader);
 
         // [THEN] Missing provenance fails closed before the header or quantities change.
@@ -1544,7 +1591,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OrdinaryDirectConstructionReachesJournalChecks()
     var
         Item: Record Item;
@@ -1569,6 +1616,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PostDirect.SetHideValidationDialog(true);
 
         // [WHEN] Actual posting constructs and submits its journal.
+        Commit();
         asserterror PostDirect.Run(TransferHeader);
         UnbindSubscription(Observer);
 
@@ -1581,7 +1629,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RoutedDirectConstructionUsesCertifiedSourceRouting()
     var
         ProdOrderLine: Record "Prod. Order Line";
@@ -1609,6 +1657,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PostDirect.SetHideValidationDialog(true);
 
         // [WHEN] The real direct producer constructs and submits its subcontracting journal.
+        Commit();
         asserterror PostDirect.Run(TransferHeader);
         UnbindSubscription(Observer);
 
@@ -1621,7 +1670,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ShipmentIgnoresUnselectedRestrictedSibling()
     var
         Header: Record "Transfer Header";
@@ -1637,6 +1686,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateSameHeaderSelection(Header, SelectedLine, RestrictedLine);
 
         // [WHEN] Shipment posting starts on the actual shared header.
+        Commit();
         asserterror PostShipment.Run(Header);
 
         // [THEN] Standard header checks, not B's unrelated restriction, are reached.
@@ -1646,7 +1696,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ReceiptIgnoresUnselectedRestrictedSibling()
     var
         Header: Record "Transfer Header";
@@ -1662,6 +1712,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateSameHeaderSelection(Header, SelectedLine, RestrictedLine);
 
         // [WHEN] Receipt posting starts on the actual shared header.
+        Commit();
         asserterror PostReceipt.Run(Header);
 
         // [THEN] Normal header validation remains available.
@@ -1671,7 +1722,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseIgnoresSameHeaderUnselectedRestrictedSibling()
     var
         Header: Record "Transfer Header";
@@ -1691,6 +1742,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         WarehouseLine.SetRecFilter();
 
         // [WHEN] Warehouse shipment starts for A.
+        Commit();
         asserterror PostShipment.Run(WarehouseLine);
 
         // [THEN] Standard warehouse UOM validation, not B's restriction, is reached before any commit.
@@ -1701,7 +1753,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ZeroSelectedNativeWIPStillRejectsBeforeShipment()
     var
         Header: Record "Transfer Header";
@@ -1719,6 +1771,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RestrictedLine.Modify(false);
 
         // [WHEN] The same header is shipped.
+        Commit();
         asserterror PostShipment.Run(Header);
 
         // [THEN] The actual WIP-producing row rejects before header validation or posting.
@@ -1727,7 +1780,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectPostingIgnoresDerivedRestrictedSibling()
     var
         Header: Record "Transfer Header";
@@ -1745,6 +1798,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RestrictedLine.Modify(false);
 
         // [WHEN] Direct posting starts.
+        Commit();
         asserterror PostDirect.Run(Header);
 
         // [THEN] Standard location checks are reached without treating the derived sibling as a source.
@@ -1754,7 +1808,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectPostingStillChecksZeroQuantitySource()
     var
         Header: Record "Transfer Header";
@@ -1772,6 +1826,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Header.Modify(false);
 
         // [WHEN] The real direct posting entry consumes the header.
+        Commit();
         asserterror PostDirect.Run(Header);
 
         // [THEN] B rejects before component/reservation mutation despite its zero selected quantity.
@@ -1780,7 +1835,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ZeroSelectedHistoricalCopiesDoNotCreateWIP()
     var
         Header: Record "Transfer Header";
@@ -1807,7 +1862,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UnselectedRestrictedPredecessorAllowsTransferRelease()
     var
         ProdOrderLine: Record "Prod. Order Line";
@@ -1827,6 +1882,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [WHEN] The real typed producer certifies T and release consumes it.
         Manager.CertifyFreshTransferLine(TransferLine, ProdOrderLine, RoutingLine);
         Header.Get(TransferLine."Document No.");
+        Commit();
         asserterror ReleaseTransfer.Release(Header);
 
         // [THEN] Exact selected identity remains Native and ordinary release validation is reached.
@@ -1837,7 +1893,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure SelectedRestrictedAlternativeCannotFinalize()
     var
         ProdOrderLine: Record "Prod. Order Line";
@@ -1853,6 +1909,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateFreshTransfer(ProdOrderLine, RoutingLine, '15', TransferLine);
 
         // [WHEN] Its actual selected source is finalized.
+        Commit();
         asserterror Manager.CertifyFreshTransferLine(TransferLine, ProdOrderLine, RoutingLine);
 
         // [THEN] The restriction is not hidden by compatible10.
@@ -1862,7 +1919,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ChangedCertifiedSelectionStillRejectsRelease()
     var
         ProdOrderLine: Record "Prod. Order Line";
@@ -1884,6 +1941,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Header.Get(TransferLine."Document No.");
 
         // [WHEN] The real release boundary consumes changed T.
+        Commit();
         asserterror ReleaseTransfer.Release(Header);
 
         // [THEN] Exact persisted identity still rejects before release.
@@ -1892,7 +1950,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectJournalCannotGuessMissingDocumentSource()
     var
         Header: Record "Transfer Header";
@@ -1914,6 +1972,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         JournalLine."Item No." := SelectedLine."Item No.";
 
         // [WHEN] The real low-level posting boundary consumes that incomplete buffer.
+        Commit();
         asserterror PostLine.RunWithCheck(JournalLine);
 
         // [THEN] Resolution fails closed rather than guessing an available sibling.
@@ -1922,7 +1981,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OutputJournalStillRequiresActualRoutingReference()
     var
         ProdOrderLine: Record "Prod. Order Line";
@@ -1945,6 +2004,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         JournalLine."Item No." := ProdOrderLine."Item No.";
 
         // [WHEN] Real output posting starts with the wrong standard routing identity.
+        Commit();
         asserterror PostLine.RunWithCheck(JournalLine);
 
         // [THEN] Strict output context rejects before posting.
@@ -1953,7 +2013,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure SelectedRestrictedSiblingStillRejectsShipment()
     var
         Header: Record "Transfer Header";
@@ -1972,6 +2032,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RestrictedLine.Modify(false);
 
         // [WHEN] Shipment posting consumes the shared header.
+        Commit();
         asserterror PostShipment.Run(Header);
 
         // [THEN] B still rejects before standard header checks or mutations.
@@ -1980,7 +2041,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptIgnoresSameHeaderUnselectedSibling()
     var
         Header: Record "Transfer Header";
@@ -2008,6 +2069,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         WarehouseLine.SetRecFilter();
 
         // [WHEN] The actual warehouse receipt entry runs.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] Standard UOM validation, not unselected B, rejects before warehouse work.
@@ -2017,7 +2079,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ITLegacyWIPSelectionRejectsBeforeShipment()
     var
         Header: Record "Transfer Header";
@@ -2034,6 +2096,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         SelectITLegacyWIP(RestrictedLine);
 
         // [WHEN] The effective IT shipment entry runs.
+        Commit();
         asserterror PostShipment.Run(Header);
 
         // [THEN] The selected old-WIP row rejects before header validation.
@@ -2042,7 +2105,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ITLegacyWIPSelectionRejectsBeforeWarehouseCommit()
     var
         Header: Record "Transfer Header";
@@ -2063,6 +2126,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         WarehouseLine.SetRecFilter();
 
         // [WHEN] The actual warehouse shipment entry runs.
+        Commit();
         asserterror PostShipment.Run(WarehouseLine);
 
         // [THEN] B rejects before even the standard warehouse UOM check or first commit.
@@ -2072,7 +2136,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseOpenReleasePreflightStillChecksWholeHeader()
     var
         Header: Record "Transfer Header";
@@ -2094,6 +2158,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         WarehouseLine.SetRecFilter();
 
         // [WHEN] Warehouse shipment starts, before it releases the source transfer.
+        Commit();
         asserterror PostShipment.Run(WarehouseLine);
 
         // [THEN] Whole-header release rejects before warehouse validation or commit.
@@ -2103,7 +2168,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ReceiptChecksActuallyConsumedDerivedSource()
     var
         Header: Record "Transfer Header";
@@ -2123,6 +2188,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RestrictedLine.Modify(false);
 
         // [WHEN] Receipt posting starts on A.
+        Commit();
         asserterror PostReceipt.Run(Header);
 
         // [THEN] B rejects before header validation and derived reservation/quantity write-down.
@@ -2131,7 +2197,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ReceiptDoesNotScanUnconsumedDerivedSuffix()
     var
         Header: Record "Transfer Header";
@@ -2156,6 +2222,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RestrictedLine.Modify(false);
 
         // [WHEN] Receipt posting preflights its real quantity-limited source selection.
+        Commit();
         asserterror PostReceipt.Run(Header);
 
         // [THEN] The unconsumed restricted suffix does not replace standard header validation.
@@ -2165,7 +2232,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DisabledNativeWIPStillChecksDerivedReceipt()
     var
         Header: Record "Transfer Header";
@@ -2193,6 +2260,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RestrictedLine.Modify(false);
 
         // [WHEN] The real receipt entry preflights its effective non-bypassed journal path.
+        Commit();
         asserterror PostReceipt.Run(Header);
 
         // [THEN] B rejects before header validation or any derived reservation/quantity write-down.
@@ -2201,7 +2269,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptIncreaseChecksEffectiveDerivedSource()
     var
         WarehouseHeader: Record "Warehouse Receipt Header";
@@ -2221,6 +2289,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RestrictedLine.SystemId);
 
         // [WHEN] The real warehouse receipt entry runs with its normal commit policy.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] E rejects before warehouse header/source quantities or its durable certificate change.
@@ -2229,7 +2298,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptDecreaseExcludesDerivedSuffix()
     var
         WarehouseHeader: Record "Warehouse Receipt Header";
@@ -2249,6 +2318,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RestrictedLine.SystemId);
 
         // [WHEN] The real warehouse entry projects its selected quantity without persisting it.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] All early guards return and ordinary posting-date validation is reached unchanged.
@@ -2257,7 +2327,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptIncreaseUsesRealSourceUOM()
     var
         WarehouseHeader: Record "Warehouse Receipt Header";
@@ -2278,6 +2348,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RestrictedLine.SystemId);
 
         // [WHEN] Warehouse receipt uses the same source-unit conversion as actual quantity validation.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] The additional two base units require E and reject before warehouse mutation.
@@ -2286,7 +2357,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptDecreaseUsesRealSourceUOM()
     var
         WarehouseHeader: Record "Warehouse Receipt Header";
@@ -2307,6 +2378,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RestrictedLine.SystemId);
 
         // [WHEN] The warehouse entry computes the actual selected source base quantity.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] E remains unconsumed and ordinary header validation is reached.
@@ -2315,7 +2387,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptUsesSummedDerivedTracking()
     var
         WarehouseHeader: Record "Warehouse Receipt Header";
@@ -2343,6 +2415,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RestrictedLine.SystemId);
 
         // [WHEN] The real warehouse entry uses the native tracking-derived source prefix.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] Summed handling2 exhausts D; E and all source/reservation records remain unchanged.
@@ -2353,7 +2426,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptChecksTrackingSelectedSuffix()
     var
         WarehouseHeader: Record "Warehouse Receipt Header";
@@ -2383,6 +2456,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RestrictedLine.SystemId);
 
         // [WHEN] The warehouse entry preflights its effective tracked prefix.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] E rejects before either the warehouse header or reservation/source state changes.
@@ -2393,7 +2467,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptProjectionRetainsSelectedRowFilter()
     var
         WarehouseHeader: Record "Warehouse Receipt Header";
@@ -2428,6 +2502,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RestrictedLine.SystemId);
 
         // [WHEN] Only the original row's retained selection view is posted.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] E's excluded warehouse row is not projected into selected work.
@@ -2437,7 +2512,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WarehouseReceiptKeepsActiveNativeWIPBypass()
     var
         WarehouseHeader: Record "Warehouse Receipt Header";
@@ -2461,6 +2536,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         ParentCertificate.Get(Database::"Transfer Line", ParentLine.SystemId);
 
         // [WHEN] The real warehouse receipt entry projects A's effective native work.
+        Commit();
         asserterror PostReceipt.Run(WarehouseLine);
 
         // [THEN] Native source certification remains mandatory but ordinary derived E is not falsely selected.
@@ -2470,7 +2546,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure WorksheetFinalizesActualInsertedPurchase()
     var
         PurchaseLine: Record "Purchase Line";
@@ -2493,7 +2569,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure NativeReceiptUsesInsertedIdentityAndPurchaseParent()
     var
         PurchaseLine: Record "Purchase Line";
@@ -2539,7 +2615,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectPurchasePostingFinalizesActualInsertedOrder()
     var
         Placeholder: Record "Purchase Line";
@@ -2594,7 +2670,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure InitialTransferReleaseFinalizesWithoutLedger()
     var
         ProductionLine: Record "Prod. Order Line";
@@ -2629,7 +2705,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ActualDirectPostingFinalizesAndCertificatesInsertedDescendant()
     var
         ProductionLine: Record "Prod. Order Line";
@@ -2695,7 +2771,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure SelectedTransferReleaseDoesNotScanUnselectedAlternative()
     var
         ProductionLine: Record "Prod. Order Line";
@@ -2726,7 +2802,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ArchiveStoreCertificatesAreOccurrenceAndVersionScoped()
     var
         PurchaseLine: Record "Purchase Line";
@@ -2767,7 +2843,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ActualArchiveRecalculationRetainsSourceParent()
     var
         PurchaseLine: Record "Purchase Line";
@@ -2807,7 +2883,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure IncludeHeaderRejectsUnprovenBeforeTargetDeletion()
     var
         SourceHeader: Record "Purchase Header";
@@ -2825,6 +2901,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CopyDocument.SetProperties(true, true, false, false, true, false, false);
 
         // [WHEN] The actual document copy attempts to replace T's lines.
+        Commit();
         asserterror CopyDocument.CopyPurchDoc("Purchase Document Type From"::Order, SourceHeader."No.", TargetHeader);
 
         // [THEN] There was no confirm, target deletion, commit or certificate laundering.
@@ -2834,7 +2911,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure NegativeMoveRejectsLegacyWIPBeforeSourceDeletion()
     var
         SourceHeader: Record "Purchase Header";
@@ -2857,6 +2934,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CopyDocument.SetProperties(true, true, true, false, true, false, false);
 
         // [WHEN] The actual negative-line copy/move is requested.
+        Commit();
         asserterror CopyDocument.CopyPurchDoc("Purchase Document Type From"::Order, SourceHeader."No.", TargetHeader);
 
         // [THEN] Clearing a flag cannot make captured history native.
@@ -2866,7 +2944,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure GetReceiptRejectsMissingProofBeforeAnyTargetLine()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -2891,6 +2969,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         GetReceipt.SetPurchHeader(TargetHeader);
 
         // [WHEN] The actual Get Receipt Lines API is invoked.
+        Commit();
         asserterror GetReceipt.CreateInvLines(Receipt);
 
         // [THEN] Missing proof fails before receipt/header/quantity checks or target insertion.
@@ -2899,7 +2978,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectPostedBufferCopyRequiresActualSource()
     var
         PurchaseLine: Record "Purchase Line";
@@ -2922,6 +3001,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateCopyTarget(TargetHeader, TargetLine);
 
         // [WHEN] The generic copy line API is misused as a posted receipt copy.
+        Commit();
         asserterror CopyDocument.CopyPurchDocLine(TargetHeader, TargetLine, SourceHeader, PurchaseLine,
             NextLineNo, LinesNotCopied, false, "Purchase Document Type From"::"Posted Receipt", CopyPostedDeferral, PurchaseLine."Line No.");
 
@@ -2931,7 +3011,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ProvenNonWIPLiveCopyRetainsImmutableParent()
     var
         SourceHeader: Record "Purchase Header";
@@ -2973,6 +3053,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         VerifyProjectionRecordUnchanged(OriginalCertificate);
 
         // [WHEN] The same physical target is presented with a conflicting parent.
+        Commit();
         asserterror Manager.RegisterPostedDescendant(Database::"Purchase Line", TargetLine.SystemId, Database::"Purchase Line", TargetLine.SystemId);
 
         // [THEN] A completed certificate cannot be reparented.
@@ -2981,7 +3062,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CapturedPurchaseCannotFinalizeAtActualPosting()
     var
         SourceHeader: Record "Purchase Header";
@@ -3003,6 +3084,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PostPurchase.SetSuppressCommit(true);
 
         // [WHEN] The actual posting preflight is invoked.
+        Commit();
         asserterror PostPurchase.Run(SourceHeader);
 
         // [THEN] U remains captured Unproven and nothing has posted.
@@ -3013,7 +3095,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ActualReleaseSourceUseSurvivesCancelingNativeBalance()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -3053,6 +3135,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [WHEN] The actual inverse entry point is called without a dialog.
         Receipt.SetRecFilter();
         UndoReceipt.SetHideDialog(true);
+        Commit();
         asserterror UndoReceipt.Run(Receipt);
 
         // [THEN] Zero native quantity cannot release the exact source dependency.
@@ -3062,7 +3145,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure NativeSourceUseDoesNotBlockAnotherOperationInverse()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -3095,6 +3178,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         // [WHEN] The actual inverse entry point processes R, not source 10.
         Receipt.SetRecFilter();
         UndoReceipt.SetHideDialog(true);
+        Commit();
         asserterror UndoReceipt.Run(Receipt);
 
         // [THEN] Standard validation is reached instead of an unrelated native-source dependency error.
@@ -3104,7 +3188,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ProvenNonWIPGetReceiptRetainsReceiptParent()
     var
         TempExpected: Record "Subc. WIP Record Provenance" temporary;
@@ -3142,7 +3226,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ArchiveHeaderClassificationUsesExactOccurrenceAndVersion()
     var
         PurchaseLine: Record "Purchase Line";
@@ -3178,7 +3262,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ArchivedLegacyWIPRejectsIncludeHeaderBeforeMutation()
     var
         SourceHeader: Record "Purchase Header";
@@ -3199,6 +3283,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CopyDocument.SetArchDocVal(SourceHeader."Doc. No. Occurrence", 1);
 
         // [WHEN] Standard archive document copy requests Include Header and recalculation.
+        Commit();
         asserterror CopyDocument.CopyPurchDoc("Purchase Document Type From"::"Arch. Order", SourceHeader."No.", TargetHeader);
 
         // [THEN] Source history fails before commit, target deletion or target draft creation.
@@ -3209,7 +3294,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RefreshRejectsProtectedLinesBeforeHeaderOrLineMutation()
     var
         ProductionOrder: Record "Production Order";
@@ -3224,6 +3309,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateLifecycleOrder(ProductionOrder, ProductionLine, RoutingLine);
 
         // [WHEN] The real refresh report is asked to rebuild lines.
+        Commit();
         asserterror RefreshLifecycleOrder(ProductionOrder, true, true, true);
 
         // [THEN] All original rows remain unchanged.
@@ -3232,7 +3318,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RoutingOnlyRefreshRecreatesExactVersionAndRetainsTombstone()
     var
         ProductionOrder: Record "Production Order";
@@ -3258,7 +3344,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure IncompatibleRoutingRefreshRejectsBeforeDeletion()
     var
         ProductionOrder: Record "Production Order";
@@ -3276,6 +3362,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         SourceRouting.Delete(false);
 
         // [WHEN] Actual routing-only refresh is attempted.
+        Commit();
         asserterror RefreshLifecycleOrder(ProductionOrder, false, true, false);
 
         // [THEN] No physical production data is deleted or updated.
@@ -3284,7 +3371,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectCalculateRejectsIncompatibleVersionBeforeMutation()
     var
         ProductionOrder: Record "Production Order";
@@ -3304,6 +3391,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         SourceRouting.Modify(false);
 
         // [WHEN] Direct calculation requests relation deletion and routing calculation.
+        Commit();
         asserterror CalculateProductionOrder.Calculate(ProductionLine, 1, true, false, true, false);
 
         // [THEN] Rejection precedes relation or production-row mutation.
@@ -3312,7 +3400,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectCreateLinesRejectsBeforeDeletion()
     var
         ProductionOrder: Record "Production Order";
@@ -3328,6 +3416,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateLifecycleOrder(ProductionOrder, ProductionLine, RoutingLine);
 
         // [WHEN] The actual direct Create Lines API is used.
+        Commit();
         asserterror CreateProductionLines.Copy(ProductionOrder, 1, '', false);
 
         // [THEN] The same header, line and routing survive.
@@ -3336,7 +3425,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ExactRecreationRetainsRestrictionAndRejectsChangedIdentity()
     var
         ProductionOrder: Record "Production Order";
@@ -3361,13 +3450,14 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         VerifyLifecycleRestriction(ProductionOrder, ProductionLine, Recreated);
         RoutingLine := Recreated;
         Recreated."Next Operation No." := '99';
+        Commit();
         asserterror Recreated.Modify(false);
         VerifyError('protected production topology');
         VerifyProjectionRecordUnchanged(RoutingLine);
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingProtectedTopologyRejectsAffectedButNotIndependentLine()
     var
         ProductionOrder: Record "Production Order";
@@ -3398,6 +3488,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         JournalLine."Output Quantity" := 1;
 
         // [WHEN] Actual direct journal processing addresses the affected line.
+        Commit();
         asserterror ItemJournalPostLine.RunWithCheck(JournalLine);
 
         // [THEN] Missing topology fails closed but independent work remains eligible.
@@ -3408,7 +3499,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure GeneralStatusTransferWithNumberChangeRetainsRoot()
     var
         ProductionOrder: Record "Production Order";
@@ -3442,7 +3533,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectReopenChecksTopologyBeforeDestinationInsertion()
     var
         ProductionOrder: Record "Production Order";
@@ -3464,6 +3555,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RoutingLine.Delete(false);
 
         // [WHEN] Direct reopen is called without a page or general status wrapper.
+        Commit();
         asserterror StatusManagement.ProcessProdOrderForReopen(ProductionOrder);
 
         // [THEN] The early topology error precedes standard reopen validation and insertion.
@@ -3474,7 +3566,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure HeaderRootCannotBeClearedOrRenamed()
     var
         ProductionOrder: Record "Production Order";
@@ -3492,17 +3584,19 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Clear(Changed."Subc. WIP Provenance Root");
 
         // [WHEN] Direct APIs attempt clearing or renaming.
+        Commit();
         asserterror Changed.Modify(false);
 
         // [THEN] Both identity changes fail without touching production rows.
         VerifyError('provenance root');
+        Commit();
         asserterror ProductionOrder.Rename(ProductionOrder.Status, LibraryUtility.GenerateGUID());
         VerifyError('provenance root');
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ReusedDeletedNumberReceivesFreshRoot()
     var
         ProductionOrder: Record "Production Order";
@@ -3531,7 +3625,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CompatibleDirectReopenPreservesRootWithoutBlanketRejection()
     var
         ProductionOrder: Record "Production Order";
@@ -3566,7 +3660,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PlannedFlushRejectsExactRestrictedWorkBeforeStatusInsert()
     var
         ProductionOrder: Record "Production Order";
@@ -3584,6 +3678,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         RoutingLine.Modify(false);
 
         // [WHEN] The actual general status API would flush that exact operation.
+        Commit();
         asserterror StatusManagement.ChangeProdOrderStatus(ProductionOrder, ProductionOrder.Status::Released, WorkDate(), false);
 
         // [THEN] The restriction is found before any destination insertion or output.
@@ -3592,7 +3687,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     [HandlerFunctions('CopyProductionRequest')]
     procedure ActualProductionCopyKeepsFreshDestinationRoot()
     var
@@ -3631,7 +3726,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ExactVersionRefreshIgnoresIncompatibleBaseRouting()
     var
         ProductionOrder: Record "Production Order";
@@ -3669,7 +3764,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectCalculateRecreatesCompatibleProtectedRouting()
     var
         ProductionOrder: Record "Production Order";
@@ -3697,7 +3792,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectLineRenameCannotMoveProtectedFamilyIdentity()
     var
         ProductionOrder: Record "Production Order";
@@ -3712,6 +3807,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateLifecycleOrder(ProductionOrder, ProductionLine, RoutingLine);
 
         // [WHEN] Direct Rename attempts a different line identity.
+        Commit();
         asserterror ProductionLine.Rename(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Line No." + 10000);
 
         // [THEN] The source identity and all physical production data remain intact.
@@ -3720,7 +3816,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure IndependentNewRootCanCreateLinesDirectly()
     var
         ProductionOrder: Record "Production Order";
@@ -3750,7 +3846,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UnrelatedFamilyForwardOutputSurvivesGeneralStatusChange()
     var
         ProductionOrder: Record "Production Order";
@@ -3796,7 +3892,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure NativeSourceUseTopologySurvivesActualStatusTransfer()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -3836,13 +3932,14 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Assert.IsFalse(State."Has Execution", 'Source selection alone must not manufacture execution.');
         VerifyCertifiedTransferSource(TransferLine.SystemId, '10');
         SourceRouting.Get(ProductionOrder.Status, ProductionOrder."No.", ProductionLine."Routing Reference No.", ProductionLine."Routing No.", '10');
+        Commit();
         asserterror SourceRouting.Rename(SourceRouting.Status, SourceRouting."Prod. Order No.", SourceRouting."Routing Reference No.", SourceRouting."Routing No.", '99');
         VerifyError('protected production topology');
         VerifyNoNativeBalances();
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure GeneralStatusRejectsActualNativeSourceInverseBeforeMutation()
     var
         TempEmptyRecords: Record "Subc. WIP Record Provenance" temporary;
@@ -3883,6 +3980,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         SourceRouting.Modify(false);
 
         // [WHEN] The real general status entry would reverse its exact used source operation.
+        Commit();
         asserterror StatusManagement.ChangeProdOrderStatus(ProductionOrder, ProductionOrder.Status::Finished, WorkDate(), false);
 
         // [THEN] Rejection precedes status insertion, deletion and output posting.
@@ -3894,7 +3992,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectCalculateCannotDeleteRoutingWithoutRebuildingIt()
     var
         ProductionOrder: Record "Production Order";
@@ -3910,6 +4008,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateLifecycleOrder(ProductionOrder, ProductionLine, RoutingLine);
 
         // [WHEN] Actual Calculate requests relation deletion without routing reconstruction.
+        Commit();
         asserterror CalculateProduction.Calculate(ProductionLine, 1, false, true, true, false);
 
         // [THEN] Rejection precedes routing or component deletion.
@@ -3918,7 +4017,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ReentrantActualStatusTransfersRetainBothRoots()
     var
         ProductionOrder: Record "Production Order";
@@ -3959,7 +4058,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure FailedTypedStatusInsertCannotReuseItsPermission()
     var
         ProductionOrder: Record "Production Order";
@@ -3982,11 +4081,13 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Destination."Subc. WIP Provenance Root" := CreateGuid();
 
         // [WHEN] The actual insert attempts to adopt an unauthorized root.
+        Commit();
         asserterror Destination.Insert(false);
 
         // [THEN] Neither correcting the failed buffer nor retrying can reuse its consumed permission.
         VerifyError('provenance root');
         Destination := ExpectedDestination;
+        Commit();
         asserterror Destination.Insert(false);
         VerifyError('provenance root');
         IndependentOrder := ProductionOrder;
@@ -3998,7 +4099,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure LostStatusDestinationIdentityCannotBecomeFreshWork()
     var
         ProductionOrder: Record "Production Order";
@@ -4020,6 +4121,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Destination.SystemId := CreateGuid();
 
         // [WHEN] The mismatched actual insert attempts to use the pending source relationship.
+        Commit();
         asserterror Destination.Insert(false);
 
         // [THEN] It is not silently made fresh, and the exact untouched context remains usable.
@@ -4030,7 +4132,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingTypedStatusContextRejectsActualTransferBeforeInsertion()
     var
         ProductionOrder: Record "Production Order";
@@ -4051,6 +4153,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         StatusManagement.SetPostingInfo(ProductionOrder.Status::Finished, WorkDate(), false);
 
         // [WHEN] The real public status transfer reaches its final read-only insertion boundary.
+        Commit();
         asserterror StatusManagement.TransProdOrder(ProductionOrder);
         UnbindSubscription(Observer);
 
@@ -4065,7 +4168,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure NativeSourceSelectionDoesNotFabricateEitherExecutionFact()
     var
         ProductionLine: Record "Prod. Order Line";
@@ -4092,7 +4195,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MachineCenterSourceSurvivesActualStatusTransferUnchanged()
     var
         ProductionOrder: Record "Production Order";
@@ -4136,7 +4239,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectCalculateProtectsOtherUnprovenLineAtSharedZeroReference()
     var
         ProductionOrder: Record "Production Order";
@@ -4154,6 +4257,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         CreateUncertainRoutingFootprint(ProductionOrder, ProductionLine, RoutingLine, AffectedLine, AffectedRouting, 0);
 
         // [WHEN] Actual Calculate would delete all routing numbers at A's reference.
+        Commit();
         asserterror CalculateProduction.Calculate(ProductionLine, 1, false, false, true, false);
 
         // [THEN] Rejection precedes deletion or modification of either line's topology.
@@ -4164,7 +4268,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectCalculateProtectsUnresolvedLineTombstoneBeforeDeletion()
     var
         ProductionOrder: Record "Production Order";
@@ -4183,6 +4287,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         AffectedLine.Delete(false);
 
         // [WHEN] Actual Calculate A would delete the routing reference with an unresolved owner.
+        Commit();
         asserterror CalculateProduction.Calculate(ProductionLine, 1, false, false, true, false);
 
         // [THEN] The missing-parent tombstone cannot be interpreted as independent fresh work.
@@ -4193,7 +4298,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectCalculateAllowsUnprovenLineAtIndependentReference()
     var
         ProductionOrder: Record "Production Order";
@@ -4221,7 +4326,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DirectCalculateHonorsSameRoutingRetainingSibling()
     var
         ProductionOrder: Record "Production Order";
@@ -4253,7 +4358,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PreparedOutputRedirectRejectsBeforeDimensionsOrReservations()
     var
         ProductionOrder: Record "Production Order";
@@ -4272,6 +4377,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         BindSubscription(Observer);
 
         // [WHEN] The actual status/flush path prepares the redirected journal.
+        Commit();
         asserterror StatusManagement.ChangeProdOrderStatus(ProductionOrder, ProductionOrder.Status::Released, WorkDate(), false);
         UnbindSubscription(Observer);
 
@@ -4282,7 +4388,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UnchangedPreparedOutputPostsNormally()
     var
         ProductionOrder: Record "Production Order";
@@ -4313,7 +4419,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PreparedActualInverseOfNativeSourceRejectsBeforeDimensions()
     var
         ProductionOrder: Record "Production Order";
@@ -4342,6 +4448,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         BindSubscription(Observer);
 
         // [WHEN] Direct actual flush prepares the correction on that same source identity.
+        Commit();
         asserterror StatusManagement.FlushProdOrder(ProductionOrder, ProductionOrder.Status::Released, WorkDate());
         UnbindSubscription(Observer);
 
@@ -4353,7 +4460,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ProtectedAutomaticOutputRejectsBeforeLateZeroCallback()
     var
         ProductionOrder: Record "Production Order";
@@ -4374,6 +4481,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         BindSubscription(Observer);
 
         // [WHEN] The actual general status entry encounters incompatible automatic work.
+        Commit();
         asserterror StatusManagement.ChangeProdOrderStatus(ProductionOrder, ProductionOrder.Status::Released, WorkDate(), false);
         UnbindSubscription(Observer);
 
@@ -4382,7 +4490,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ProtectedAutomaticOutputRejectsBeforeLateHandledRoutingCallback()
     var
         ProductionOrder: Record "Production Order";
@@ -4403,6 +4511,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         BindSubscription(Observer);
 
         // [WHEN] The actual general status entry encounters incompatible automatic work.
+        Commit();
         asserterror StatusManagement.ChangeProdOrderStatus(ProductionOrder, ProductionOrder.Status::Released, WorkDate(), false);
         UnbindSubscription(Observer);
 
@@ -4411,7 +4520,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure SupportedQuantityCallbackChangesOnlyActualCompatibleOutput()
     var
         ProductionOrder: Record "Production Order";
@@ -4447,7 +4556,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedDefaultFlushRejectsBeforeCallbacksOrMutation()
     var
         ProductionOrder: Record "Production Order";
@@ -4468,6 +4577,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         BindSubscription(Observer);
 
         // [WHEN] The actual status entry tries to perform the restricted work.
+        Commit();
         asserterror StatusManagement.ChangeProdOrderStatus(ProductionOrder, ProductionOrder.Status::Released, WorkDate(), false);
         UnbindSubscription(Observer);
 
@@ -4478,7 +4588,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ZeroDefaultLegacyAutomaticOutputRejectsBeforePromotionCallback()
     var
         ProductionOrder: Record "Production Order";
@@ -4498,6 +4608,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         BindSubscription(Observer);
 
         // [WHEN] The actual status entry evaluates the selected automatic operation.
+        Commit();
         asserterror StatusManagement.ChangeProdOrderStatus(ProductionOrder, ProductionOrder.Status::Released, WorkDate(), false);
         UnbindSubscription(Observer);
 
@@ -4506,7 +4617,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ZeroDefaultUnprovenDirectFlushRejectsBeforePromotionCallback()
     var
         ProductionOrder: Record "Production Order";
@@ -4532,6 +4643,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         BindSubscription(Observer);
 
         // [WHEN] The actual direct flush entry evaluates the unproven selected automatic operation.
+        Commit();
         asserterror StatusManagement.FlushProdOrder(ProductionOrder, ProductionOrder.Status::Released, WorkDate());
         UnbindSubscription(Observer);
 
@@ -4551,7 +4663,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         InitialWIPCount := Ledger.Count();
         TempOperations.Reset();
         TempOperations.DeleteAll();
-        // Only the singleton test footprint is reset; AutoRollback protects its original contents.
+        // Only the singleton test footprint is reset; function isolation protects its original contents.
         Setup.SetRange("Primary Key", '');
         Setup.DeleteAll(false);
         GenerationID := CreateGuid();
@@ -4846,15 +4958,10 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     local procedure RefreshLifecycleOrder(var ProductionOrder: Record "Production Order"; CalcLines: Boolean; CalcRoutings: Boolean; CalcComponents: Boolean)
     var
         SelectedHeader: Record "Production Order";
-        RefreshProduction: Report "Refresh Production Order";
     begin
         SelectedHeader := ProductionOrder;
         SelectedHeader.SetRecFilter();
-        RefreshProduction.InitializeRequest(1, CalcLines, CalcRoutings, CalcComponents, false);
-        RefreshProduction.SetTableView(SelectedHeader);
-        RefreshProduction.SetHideValidationDialog(true);
-        RefreshProduction.UseRequestPage(false);
-        RefreshProduction.RunModal();
+        LibraryManufacturing.RefreshProdOrder(SelectedHeader, false, CalcLines, CalcRoutings, CalcComponents, false);
         ProductionOrder.GetBySystemId(ProductionOrder.SystemId);
     end;
 

@@ -34,6 +34,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     EventSubscriberInstance = Manual;
     TestPermissions = Disabled;
     TestType = IntegrationTest;
+    RequiredTestIsolation = Function;
     ObsoleteState = Pending;
     ObsoleteReason = 'The legacy subcontracting feature is being deprecated.';
     ObsoleteTag = '30.0';
@@ -498,6 +499,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] The scoped phase converts I.
+        Commit();
         asserterror Migration.MigrateItemLedgerEntries();
 
         // [THEN] Frozen mapped verification rejects the value despite unchanged counts.
@@ -522,6 +524,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] The complete migration converts I.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Original protected verification rejects the operation with unchanged counts.
@@ -546,6 +549,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] The complete migration converts C.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Frozen mapped verification rejects the value despite unchanged counts.
@@ -570,6 +574,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] The scoped phase converts C.
+        Commit();
         asserterror Migration.MigrateCapacityLedgerEntries();
 
         // [THEN] Original output verification rejects the change with unchanged counts.
@@ -785,6 +790,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ProdOrderRoutingLine.Delete(false);
 
         // [WHEN] Authoritative migration tries to capture required classification.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] The exact purchase key is diagnosed before any destination/ledger/disable write.
@@ -799,7 +805,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OriginalLiveWIPReceiptHasExactOutputCertificate()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -822,7 +828,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OriginalLiveNonWIPNeedsNoCapacityPurchaseFields()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -845,7 +851,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UnchangedReceiptRetryVerifiesClosedGeneration()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -871,7 +877,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DeletedSourceReceiptRemainsUnproven()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -894,7 +900,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RecreatedAfterReceiptSourceIsNotOriginal()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -919,7 +925,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PartialReceiptIdentityIsAssessed()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -943,7 +949,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ReceiptWithoutMatchingOutputIsUnproven()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -967,7 +973,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CompetingReceiptCannotClaimFirstCapacityMatch()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -994,7 +1000,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CompetingReceiptWithZeroRegisterDoesNotProveSeparation()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1028,7 +1034,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CompetingReceiptCannotBorrowUnrelatedInventoryRegister()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1062,7 +1068,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ArchiveOnlyReceiptCannotAcquireOccurrenceProof()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1086,7 +1092,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ConflictingArchiveWIPPreventsNegativeCertificate()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1111,7 +1117,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DefaultFalseAndNewPrefixAreNotOwnershipProof()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1138,7 +1144,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure SignedCapacityCancellationRetainsExecution()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1169,7 +1175,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CorruptCapturedCertificateFailsWholeMigration()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1187,6 +1193,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] The whole migrator verifies its frozen expectations.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Completion is refused and legacy remains authoritative.
@@ -1195,7 +1202,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CorruptCapturedOperationFailsWholeMigration()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1213,6 +1220,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] Original expected operations are verified.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] The operation cannot verify against its corrupted persisted state.
@@ -1221,7 +1229,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CorruptCapturedRootFailsWholeMigration()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1239,6 +1247,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] The whole migrator checks the original incarnation.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] The changed root cannot cross a successful completion boundary.
@@ -1247,7 +1256,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CandidateInsertedAfterCaptureFailsCompletion()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1265,6 +1274,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] Capture persistence starts and the original source coverage is verified.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Independent candidate enumeration refuses completion.
@@ -1273,7 +1283,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UntouchedFamilyWithReferenceZeroIsUnused()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1300,7 +1310,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingReceiptOperationCapturesLineUncertainty()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1325,7 +1335,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingReceiptLineCapturesRootUncertainty()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1350,7 +1360,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ReusedProductionHeaderDoesNotAdoptOldExecution()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1387,7 +1397,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ZeroOutputDoesNotProveNonWIP()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1411,7 +1421,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingOriginalPurchaseHeaderIsUnproven()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1436,7 +1446,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingFinalInventoryOutputIsUnproven()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1462,7 +1472,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UnassociatedInventoryOutputRetainsLineUncertainty()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1493,7 +1503,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ConflictingOriginalCapacityOwnershipIsUnproven()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1517,7 +1527,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OrdinaryReceiptDoesNotReceiveCertificate()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1547,7 +1557,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure AlternateUOMFinishedOutputRemainsCompatible()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1571,7 +1581,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RetainedReceiptRejectsSurvivingParentVendorChange()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1591,6 +1601,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Source.Modify(false);
 
         // [WHEN] Original receipt proof is retained on retry.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] A surviving contradictory parent is rejected, not treated as absent evidence.
@@ -1598,7 +1609,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RetainedReceiptRejectsSurvivingHeaderVendorChange()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1620,6 +1631,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Header.Modify(false);
 
         // [WHEN] The retained receipt is reassessed.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Header evidence cannot contradict the retained compatibility certificate.
@@ -1627,7 +1639,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RetainedReceiptRejectsChangedCapacityWitnessVendor()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1647,6 +1659,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Output.Modify(false);
 
         // [WHEN] The prior receipt certificate is retained.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Available contradictory output evidence is not ignored.
@@ -1654,7 +1667,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RetainedReceiptRejectsChangedCapacityWitnessTuple()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1672,6 +1685,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Output.Modify(false);
 
         // [WHEN] The original receipt certificate is retained.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] The witness is contradictory rather than missing.
@@ -1679,7 +1693,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RetainedReceiptSurvivesMissingCertifiedParent()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1704,7 +1718,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure FrozenTombstoneCertificateCorruptionFails()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1726,6 +1740,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Capture);
 
         // [WHEN] The frozen attempt verifies the completed generation.
+        Commit();
         asserterror Capture.BeginPersistence();
 
         // [THEN] The corrupt persisted certificate cannot become its own expectation.
@@ -1734,7 +1749,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ContradictoryTombstoneStateCannotBeRetained()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1753,6 +1768,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ParentCertificate.Modify(false);
 
         // [WHEN] The retry freezes original tombstone expectations.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Retained contradictory state is not laundered into a valid tombstone.
@@ -1760,7 +1776,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ParentDeletedAfterCaptureIsNotTombstone()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1780,6 +1796,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Capture);
 
         // [WHEN] The frozen attempt verifies live targets.
+        Commit();
         asserterror Capture.BeginPersistence();
 
         // [THEN] Newly missing live identity remains an error.
@@ -1788,7 +1805,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ReceiptDeletedAfterCaptureIsNotTombstone()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1808,6 +1825,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Capture);
 
         // [WHEN] The frozen attempt verifies receipt identity.
+        Commit();
         asserterror Capture.BeginPersistence();
 
         // [THEN] A receipt is never an allowed purchase-source tombstone.
@@ -1816,7 +1834,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingReceiptBeforeRetryCannotBeTombstone()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1833,6 +1851,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Receipt.Delete(false);
 
         // [WHEN] Original retained certificates are verified.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Missing candidate identity is still rejected.
@@ -1840,7 +1859,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MissingParentAndReceiptCannotUseTombstoneException()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1858,6 +1877,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Receipt.Delete(false);
 
         // [WHEN] Original absence expectations are validated.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Missing receipt identity cannot be hidden behind its parent's tombstone.
@@ -1865,7 +1885,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RecreatedSourceDoesNotReplaceRetainedParent()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1896,7 +1916,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RetainedReceiptRejectsNonWitnessCapacityVendor()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1916,6 +1936,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         SecondOutput.Modify(false);
 
         // [WHEN] The retained receipt is assessed on retry.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] C2's ownership contradiction rejects the immutable retained certificate.
@@ -1923,7 +1944,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RetainedReceiptRejectsNonWitnessPurchaseOrder()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1943,6 +1964,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         SecondOutput.Modify(false);
 
         // [WHEN] The retained receipt is assessed on retry.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Contradictory purchase ownership is checked beyond the selected witness.
@@ -1950,7 +1972,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RetainedReceiptRejectsNonWitnessPurchaseLine()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1973,6 +1995,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         SecondOutput.Modify(false);
 
         // [WHEN] The retained receipt is assessed on retry.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] The complete applicable output set must retain the original purchase-line ownership.
@@ -1980,7 +2003,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CompatibleTwoOutputReceiptRetainsCertificate()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -2003,7 +2026,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RestrictedReceiptUndoRejectsBeforeDeletedSourceLookup()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -2023,6 +2046,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         UndoReceipt.SetHideDialog(true);
 
         // [WHEN] The real receipt undo entry is called.
+        Commit();
         asserterror UndoReceipt.Run(Receipt);
 
         // [THEN] Provenance rejects before capacity reversal or source lookup.
@@ -2033,7 +2057,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UnprovenReceiptDirectReopenRejects()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -2051,6 +2075,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Migration.RunMigration();
 
         // [WHEN] A caller skips OnRun and directly reopens the source.
+        Commit();
         asserterror UndoReceipt.UpdateOrderLine(Receipt);
 
         // [THEN] The uncertain certificate fails before a missing-PO lookup.
@@ -2061,7 +2086,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CompatibleNonWIPReceiptReopensItsSource()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -2090,7 +2115,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CompatibleNonWIPUndoStillChecksInvoicing()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -2111,6 +2136,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         UndoReceipt.SetHideDialog(true);
 
         // [WHEN] The real undo entry runs.
+        Commit();
         asserterror UndoReceipt.Run(Receipt);
 
         // [THEN] The standard invoicing prerequisite, not provenance, rejects R.
@@ -2121,7 +2147,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure UnrelatedReceiptRetainsStandardUndoChecks()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -2143,6 +2169,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         UndoReceipt.SetHideDialog(true);
 
         // [WHEN] The real receipt undo entry checks R.
+        Commit();
         asserterror UndoReceipt.Run(Receipt);
 
         // [THEN] Standard selection checks, not a missing certificate, reject R.
@@ -2334,7 +2361,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MigratedWIPShipmentUndoRejectsBeforeLedgerBypass()
     var
         Original: Record "Transfer Shipment Line";
@@ -2355,6 +2382,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         UndoShipment.SetHideDialog(true);
 
         // [WHEN] The real public shipment inverse is invoked.
+        Commit();
         asserterror UndoShipment.Run(Current);
 
         // [THEN] Durable original state rejects before the WIP ledger-check bypass.
@@ -2381,6 +2409,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] Scoped mapping verifies S.
+        Commit();
         asserterror Migration.MigrateTransferShipmentLines();
 
         // [THEN] Frozen mapped identity, not current values, is authoritative.
@@ -2405,6 +2434,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] The complete migrator verifies mapped and preserved dispositions.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] A same-count quantity change cannot hide behind correct references.
@@ -2414,7 +2444,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure CorruptedMappedCertificateIdentityFailsFrozenVerification()
     var
         Original: Record "Transfer Shipment Line";
@@ -2430,6 +2460,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] Complete migration verifies the frozen expected mapped certificate.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Mapped document values cannot legitimize the changed certificate identity.
@@ -2456,6 +2487,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Routing.DeleteAll(false);
 
         // [WHEN] Required historical classification is checked before any mapping.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] The complete archive identity diagnoses the rejected original.
@@ -2498,6 +2530,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         OtherRouting.Insert(false);
 
         // [WHEN] The migrator captures classification.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Ambiguity is diagnosed before WIP metadata is enabled.
@@ -2583,6 +2616,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Header.Modify(false);
 
         // [WHEN] The real public read-only precheck asserts compatibility.
+        Commit();
         asserterror FeatureHandler.AssertCanDisableLegacySubcontracting();
 
         // [THEN] It diagnoses the active header without conversion.
@@ -2591,6 +2625,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.ExpectedErrorCode('Dialog');
 
         // [WHEN] Scoped mapping independently reasserts the same policy.
+        Commit();
         asserterror Migration.MigrateTransferLines();
 
         // [THEN] The exact active header blocks before references or direction are changed.
@@ -2633,7 +2668,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MappedNonWIPTransferRetainsOriginalRestrictedOperationRoot()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -2668,6 +2703,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Migration.RunMigration();
 
         // [WHEN] The actual transfer release tries to operate on that same root/operation.
+        Commit();
         asserterror ReleaseTransfer.Release(Header);
 
         // [THEN] The original root restriction survives the planned physical reference transition.
@@ -2718,7 +2754,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure MigratedArchiveCannotBypassCopyGuardWithRecalculation()
     var
         Source: Record "Purchase Line";
@@ -2741,6 +2777,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CopyDocument.SetArchDocVal(1, 1);
 
         // [WHEN] The real archive copy requests Include Header and recalculation.
+        Commit();
         asserterror CopyDocument.CopyPurchDoc("Purchase Document Type From"::"Arch. Order", Source."Document No.", TargetHeader);
 
         // [THEN] The original certificate rejects before target deletion, posting or laundering.
@@ -2768,6 +2805,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         SetOutstandingWIP(Source, 0);
 
         // [WHEN] The purchase helper executes its conclusive prerequisite assertion.
+        Commit();
         asserterror Migration.MigratePurchaseLines();
 
         // [THEN] Operational metadata and legacy setup remain unchanged.
@@ -2795,6 +2833,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         SetOutstandingWIP(Source, 1);
 
         // [WHEN] The complete migration asserts prerequisites under locks.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] There is no classification/WIP write or balance reconstruction.
@@ -2827,6 +2866,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Transfer.Insert(false);
 
         // [WHEN] The complete migration asserts prerequisites.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] It does not enable operational flags or alter old work.
@@ -3047,7 +3087,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PreservedNativePurchaseWIPCorruptionRejects()
     var
         Source: Record "Purchase Line";
@@ -3063,6 +3103,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] The complete captured migration reaches persistence.
+        Commit();
         asserterror Migration.RunMigration();
         UnbindSubscription(HistoryTests);
 
@@ -3075,7 +3116,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PreservedNativeArchiveWIPCorruptionRejects()
     var
         Source: Record "Purchase Line";
@@ -3094,6 +3135,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] Complete migration starts persistence.
+        Commit();
         asserterror Migration.RunMigration();
         UnbindSubscription(HistoryTests);
 
@@ -3284,6 +3326,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CopyDocument.SetProperties(false, false, false, false, true, false, false);
 
         // [WHEN] A direct operating copy attempts to restore the new archive.
+        Commit();
         asserterror CopyDocument.CopyArchPurchLine(TargetHeader, TargetLine, ArchiveHeader, Archive, NextLineNo, LinesNotCopied, false);
 
         // [THEN] Restriction rejects before any target line is inserted.
@@ -3317,6 +3360,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(HistoryTests);
 
         // [WHEN] The real migration modifies A and its after-modify subscriber corrupts a protected field.
+        Commit();
         asserterror Migration.RunMigration();
         UnbindSubscription(HistoryTests);
 
@@ -3670,6 +3714,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(PriceTests);
 
         // [WHEN] The real scoped insert path raises the typed price callback.
+        Commit();
         asserterror Migration.MigrateSubcontractorPrices();
         UnbindSubscription(PriceTests);
 
@@ -3718,8 +3763,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableMigratesHistoricalItemOnly()
     var
         Original: Record "Item Ledger Entry";
@@ -3743,8 +3788,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableAssessesPartialReceiptOnly()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -3771,7 +3816,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('DeclinePublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableCancellationRetainsOriginalHistory()
     var
         Original: Record "Item Ledger Entry";
@@ -3784,6 +3829,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreateItemLedgerEntry(Original);
 
         // [WHEN] The actual public action's migration confirmation is declined.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] The flag, source values and assessment remain original.
@@ -3794,8 +3840,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [HandlerFunctions('AcceptDisableAndChangeUnrelatedSetup')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('AcceptDisableAndChangeUnrelatedSetup,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisablePreservesSetupChangedDuringConfirmation()
     var
         Original: Record "Item Ledger Entry";
@@ -3821,7 +3867,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptDisableAfterConcurrentFlagChange')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableRejectsAuthoritativeAlreadyDisabledState()
     var
         Original: Record "Item Ledger Entry";
@@ -3834,6 +3880,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreateItemLedgerEntry(Original);
 
         // [WHEN] The actual migration reacquires setup before any write.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] The second attempt rejects and does not convert or create a generation.
@@ -3845,7 +3892,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptDisableAndIntroduceWIPJournal')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableRechecksJournalPrerequisiteAfterConfirmation()
     var
         Original: Record "Item Ledger Entry";
@@ -3858,6 +3905,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         CreateItemLedgerEntry(Original);
 
         // [WHEN] The actual migration repeats prerequisites under its source locks.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] No mapping or assessment completion escapes the authoritative failure.
@@ -3869,7 +3917,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableMappedCorruptionRollsBack()
     var
         Original: Record "Item Ledger Entry";
@@ -3885,6 +3933,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public disable action reaches final frozen verification.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] The public flag and all original values are rolled back.
@@ -3897,7 +3946,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableProtectedCorruptionRollsBack()
     var
         Original: Record "Item Ledger Entry";
@@ -3913,6 +3962,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public disable action reaches final frozen verification.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] The independent Preserved snapshot rejects and rolls back.
@@ -3925,7 +3975,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableMissingRowRollsBack()
     var
         Original: Record "Item Ledger Entry";
@@ -3941,6 +3991,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public disable verifies the complete rowset.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] Counts reject and all history remains original.
@@ -3953,7 +4004,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableExtraRowRollsBack()
     var
         Original: Record "Item Ledger Entry";
@@ -3969,6 +4020,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public disable verifies the complete rowset.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] Counts reject and no manufactured ledger entry survives.
@@ -3981,7 +4033,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableSameCountDifferentKeyRollsBack()
     var
         Original: Record "Item Ledger Entry";
@@ -3997,6 +4049,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public disable verifies immutable membership.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] The missing original key rejects despite equal counts.
@@ -4009,7 +4062,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableSameKeyDifferentIncarnationRollsBack()
     var
         Original: Record "Item Ledger Entry";
@@ -4025,6 +4078,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public disable verifies original incarnations.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] Frozen SystemId rejects the replacement independently of field equality.
@@ -4036,7 +4090,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicPrecheckRejectsWIPJournalWithoutConfirmation()
     var
         Journal: Record "Item Journal Line";
@@ -4051,6 +4105,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Journal.Modify(false);
 
         // [WHEN] The actual setup Pre-Check action runs without a confirmation/message handler.
+        Commit();
         asserterror InvokePublicPrecheck();
 
         // [THEN] It reports the journal key, leaves legacy enabled and creates no assessment.
@@ -4061,7 +4116,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicPrecheckRejectsRequiredHistoricalClassification()
     var
         Source: Record "Purchase Line";
@@ -4078,6 +4133,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Routing.Delete(false);
 
         // [WHEN] The actual setup Pre-Check runs, without migration or success UI handlers.
+        Commit();
         asserterror InvokePublicPrecheck();
 
         // [THEN] Required classification rejects with P's original identity and no writes.
@@ -4090,7 +4146,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('PublicPrecheckPassedMessage')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicPrecheckForHistoryDoesNotConvert()
     var
         Original: Record "Item Ledger Entry";
@@ -4111,8 +4167,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableMixedCompanyPreservesUserWorkAndNativeParity()
     var
         ActiveSource: Record "Purchase Line";
@@ -4181,7 +4237,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicPrecheckRejectsUnresolvedPlanningWithoutSuccessUI()
     var
         Source: Record "Purchase Line";
@@ -4204,6 +4260,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Routing.Delete(false);
 
         // [WHEN] The actual setup Pre-Check runs, without success or migration UI handlers.
+        Commit();
         asserterror InvokePublicPrecheck();
 
         // [THEN] It identifies the exact planning component and leaves persisted work unchanged.
@@ -4216,7 +4273,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicPrecheckRejectsAmbiguousTransferWithoutSuccessUI()
     var
         Migrated: Record "Prod. Order Component";
@@ -4237,6 +4294,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Header.Modify(false);
 
         // [WHEN] The actual setup Pre-Check runs with no UI handlers.
+        Commit();
         asserterror InvokePublicPrecheck();
 
         // [THEN] It reports the active document, without mapping or generation.
@@ -4252,8 +4310,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ActualMigratedNonWIPShipmentUndoMatchesNativeStock()
     var
         MigratedTransfer: Record "Transfer Header";
@@ -4290,7 +4348,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableCertificateCorruptionRollsBack()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -4308,6 +4366,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public action runs complete frozen verification.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] Certificate conflict rolls back the flag, mappings and root assignment.
@@ -4320,7 +4379,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableOperationCorruptionRollsBack()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -4338,6 +4397,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public action checks operation equality and coverage.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] Operation conflict rolls back the flag, mappings and root assignment.
@@ -4350,7 +4410,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableRootCorruptionRollsBack()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -4368,6 +4428,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public action checks original incarnation/root equality.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] Root conflict rolls back the flag, mappings and original header.
@@ -4380,7 +4441,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableBackingValueCostCorruptionRollsBack()
     var
         Original: Record "Item Ledger Entry";
@@ -4396,6 +4457,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public action verifies all original normal fields and rowsets.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] Frozen backing costs reject and the original actual/expected costs survive.
@@ -4407,7 +4469,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ScopedItemPhaseRejectsBackingValueCostCorruption()
     var
         Original: Record "Item Ledger Entry";
@@ -4423,6 +4485,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The independently captured item-ledger phase runs.
+        Commit();
         asserterror Migration.MigrateItemLedgerEntries();
 
         // [THEN] Scoped completion cannot waive the backing Value Entry snapshot.
@@ -4435,7 +4498,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableRejectsManufacturedNativeWIPBalance()
     var
         Original: Record "Item Ledger Entry";
@@ -4451,6 +4514,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public disable verifies the original native ledger rowset.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] The extra balance rejects, rolls back and never completes assessment.
@@ -4463,7 +4527,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicDisableReservationCorruptionRollsBack()
     var
         Original: Record "Item Ledger Entry";
@@ -4483,6 +4547,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(Subscribers);
 
         // [WHEN] The actual public disable encounters a corrupted original reservation.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] Reservation and history quantities roll back independently of mapped destinations.
@@ -4497,7 +4562,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('ConfirmDisableThenLoseMigrationApp')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DisableRechecksMigrationAppAfterRealConfirmation()
     var
         Original: Record "Item Ledger Entry";
@@ -4511,6 +4576,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(DisablePrerequisiteSubscribers);
 
         // [WHEN] The real public migration confirmation removes migration-app availability.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] Authoritative prerequisites throw without another installation prompt or partial migration.
@@ -4524,7 +4590,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [HandlerFunctions('ConfirmDisableThenLoseSubcontractingApp')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DisableRechecksSubcontractingAppAfterRealConfirmation()
     var
         Original: Record "Item Ledger Entry";
@@ -4538,6 +4604,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         BindSubscription(DisablePrerequisiteSubscribers);
 
         // [WHEN] The real public migration confirmation removes primary-app availability.
+        Commit();
         asserterror InvokePublicDisable();
 
         // [THEN] The assertion rejects without install UI, a second attempt or partial data conversion.
@@ -4550,8 +4617,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure ActualManufacturingReceiptUndoMatchesNativeWithoutOrphans()
     var
         Worksheet: Record "Requisition Line";
@@ -4600,8 +4667,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OriginalOrdinaryReleasedOrderPostsOutputAfterPublicDisable()
     var
         Production: Record "Production Order";
@@ -4643,8 +4710,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OriginalOrdinaryBackwardOrderFinishesAfterPublicDisable()
     var
         Production: Record "Production Order";
@@ -4689,8 +4756,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     end;
 
     [Test]
-    [HandlerFunctions('AcceptPublicDisable')]
-    [TransactionModel(TransactionModel::AutoRollback)]
+    [HandlerFunctions('AcceptPublicDisable,RestartSessionHandler')]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure OrdinaryPostedHistoryDoesNotBecomeLegacyEvidence()
     var
         Production: Record "Production Order";
@@ -5022,20 +5089,13 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         RoutingHeader: Record "Routing Header";
         RoutingLine: Record "Routing Line";
         Production: Record "Production Order";
-        CalculateCalendar: Report "Calculate Work Center Calendar";
-        RefreshProduction: Report "Refresh Production Order";
-        Direction: Option Forward,Backward;
     begin
         LibraryManufacturing.CreateWorkCenter(WorkCenter);
         WorkCenter.Validate("Subcontractor No.", VendorNo);
         WorkCenter.Validate("Unit Cost Calculation", WorkCenter."Unit Cost Calculation"::Units);
         WorkCenter.Validate("Direct Unit Cost", 10);
         WorkCenter.Modify(true);
-        WorkCenter.SetRecFilter();
-        CalculateCalendar.InitializeRequest(CalcDate('<-1M>', WorkDate()), CalcDate('<1M>', WorkDate()));
-        CalculateCalendar.SetTableView(WorkCenter);
-        CalculateCalendar.UseRequestPage(false);
-        CalculateCalendar.RunModal();
+        LibraryManufacturing.CalculateWorkCenterCalendar(WorkCenter, CalcDate('<-1M>', WorkDate()), CalcDate('<1M>', WorkDate()));
         LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
         LibraryManufacturing.CreateRoutingLineSetup(RoutingLine, RoutingHeader, WorkCenter."No.", '10', 1, 1);
         LibraryManufacturing.UpdateRoutingStatus(RoutingHeader, RoutingHeader.Status::Certified);
@@ -5047,13 +5107,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Production.Validate("Location Code", LocationCode);
         Production.Validate("Due Date", WorkDate());
         Production.Modify(true);
-        Production.SetRecFilter();
-        // Invoke the same reports as the library wrappers without their unconditional Commit calls.
-        RefreshProduction.InitializeRequest(Direction::Backward, true, true, true, false);
-        RefreshProduction.SetHideValidationDialog(true);
-        RefreshProduction.SetTableView(Production);
-        RefreshProduction.UseRequestPage(false);
-        RefreshProduction.RunModal();
+        LibraryManufacturing.RefreshProdOrder(Production, false, true, true, true, false);
         ProductionLine.SetRange(Status, Production.Status);
         ProductionLine.SetRange("Prod. Order No.", Production."No.");
         ProductionLine.SetRange("Item No.", Item."No.");
@@ -5076,6 +5130,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     begin
         LibraryPurchase.CreateVendor(Vendor);
         LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        Vendor.Validate(Subcontractor, true);
         Vendor.Validate("Subcontracting Location Code", Location.Code);
         Vendor.Validate("Subcontractor Procurement", true);
         Vendor.Modify(true);
@@ -6326,7 +6381,10 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ProductionLine."Routing No." := RoutingHeader."No.";
         ProductionLine.Modify(false);
         Routing.Get("Production Order Status"::Finished, Source."Prod. Order No.", Source."Routing Reference No.", '', Source."Operation No.");
-        Routing.Rename(Routing.Status, Routing."Prod. Order No.", 0, RoutingHeader."No.", Routing."Operation No.");
+        Routing.Delete(false);
+        Routing."Routing Reference No." := 0;
+        Routing."Routing No." := RoutingHeader."No.";
+        Routing.Insert(false);
         Routing."WIP Item" := WIP;
         Routing.Modify(false);
         Source."Routing Reference No." := 0;
@@ -7507,6 +7565,12 @@ codeunit 149957 "IT Subc. History Migr. Tests"
             Replacement."Entry No." := Replacement.GetLastEntryNo() + 1;
         Clear(Replacement.SystemId);
         Replacement.Insert(false);
+    end;
+
+    [SessionSettingsHandler]
+    procedure RestartSessionHandler(var SessionSettings: SessionSettings): Boolean
+    begin
+        exit(false);
     end;
 
     [ConfirmHandler]

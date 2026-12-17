@@ -22,6 +22,7 @@ codeunit 149956 "IT Subc. Migration Tests"
     EventSubscriberInstance = Manual;
     TestPermissions = Disabled;
     TestType = IntegrationTest;
+    RequiredTestIsolation = Function;
 
     ObsoleteState = Pending;
     ObsoleteReason = 'The legacy subcontracting feature is being deprecated.';
@@ -361,6 +362,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         PurchaseLine.Modify(false);
 
         // [WHEN] Required historical classification is captured before migration writes.
+        Commit();
         asserterror ITSubcMigration.MigratePurchaseLines();
 
         // [THEN] The exact document is rejected and its original classification is unchanged.
@@ -1471,6 +1473,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         PurchaseHeader.Modify(false);
 
         // [WHEN] The subcontracting location precheck runs
+        Commit();
         asserterror ITSubcMigration.CheckSubcontractingLocations();
         Assert.ExpectedError(SubcontractingLocationsBlockedErr);
 
@@ -1523,6 +1526,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         Commit();
 
         // [WHEN] The subcontracting location precheck runs
+        Commit();
         asserterror ITSubcMigration.CheckSubcontractingLocations();
         Assert.ExpectedError(SubcontractingLocationsBlockedErr);
 
@@ -1599,6 +1603,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         Commit();
 
         // [WHEN] The subcontracting location precheck runs
+        Commit();
         asserterror ITSubcMigration.CheckSubcontractingLocations();
         Assert.ExpectedError(SubcontractingLocationsBlockedErr);
 
@@ -1649,6 +1654,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         Commit();
 
         // [WHEN] Legacy subcontracting is disabled
+        Commit();
         asserterror ITSubcMigration.StartDisableLegacySubcontracting(false);
 
         // [THEN] The precheck reports the incompatible location
@@ -1701,6 +1707,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         AssertLegacySubcontractingFlag(true);
 
         // [WHEN] StartDisableLegacySubcontracting is called with ShowDialog = true and the user cancels
+        Commit();
         asserterror ITSubcMigration.StartDisableLegacySubcontracting(true);
 
         // [THEN] The expected error is thrown
@@ -1748,13 +1755,13 @@ codeunit 149956 "IT Subc. Migration Tests"
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"IT Subc. Migration Tests");
+        ActivateLegacySubcontracting();
 
         if Initialized then
             exit;
 
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"IT Subc. Migration Tests");
         Initialized := true;
-        ActivateLegacySubcontracting();
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"IT Subc. Migration Tests");
     end;

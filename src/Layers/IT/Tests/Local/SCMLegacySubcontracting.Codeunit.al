@@ -863,6 +863,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
     end;
 
     [Test]
+    [HandlerFunctions('RestartSessionHandler')]
     procedure DisableRereadsStaleCallerAndPreservesUnrelatedSetup()
     var
         ManufacturingSetup: Record "Manufacturing Setup";
@@ -1043,6 +1044,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Entry.Delete(false);
     end;
 
     [Test]
@@ -1063,6 +1065,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Entry.Delete(false);
     end;
 
     [Test]
@@ -1083,6 +1086,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Entry.Delete(false);
     end;
 
     [Test]
@@ -1103,6 +1107,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Entry.Delete(false);
     end;
 
     [Test]
@@ -1125,6 +1130,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Entry.Delete(false);
     end;
 
     [Test]
@@ -1145,6 +1151,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Entry.Delete(false);
     end;
 
     [Test]
@@ -1165,6 +1172,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Entry.Delete(false);
     end;
 
     [Test]
@@ -1185,6 +1193,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires historical assessment.
         VerifyLegacyDataDetected();
+        Entry.Delete(false);
     end;
 
     [Test]
@@ -1238,6 +1247,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Line.Delete(false);
     end;
 
     [Test]
@@ -1264,6 +1274,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Line.Delete(false);
     end;
 
     [Test]
@@ -1289,6 +1300,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration, without current-location validation.
         VerifyLegacyDataDetected();
+        Header.Delete(false);
     end;
 
     [Test]
@@ -1310,6 +1322,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Line.Delete(false);
     end;
 
     [Test]
@@ -1368,8 +1381,8 @@ codeunit 137500 "SCM Legacy Subcontracting"
             ProductionLine."Routing No.", '10');
         ProductionLine.Status := ProductionLine.Status::Finished;
         ProductionLine.Insert(false);
-        Routing.Rename(Routing.Status::Finished, Routing."Prod. Order No.", Routing."Routing Reference No.",
-            Routing."Routing No.", Routing."Operation No.");
+        Routing.Status := Routing.Status::Finished;
+        Routing.Insert(false);
 
         // [WHEN] The retained Finished operation has old WIP capability.
         Routing."WIP Item" := true;
@@ -1377,6 +1390,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires assessment.
         VerifyLegacyDataDetected();
+        Routing.Delete(false);
     end;
 
     [Test]
@@ -1400,6 +1414,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires its snapshot mapping.
         VerifyLegacyDataDetected();
+        Component.Delete(false);
     end;
 
     [Test]
@@ -1423,6 +1438,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Vendor.Delete(false);
     end;
 
     [Test]
@@ -1448,6 +1464,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Header.Delete(false);
     end;
 
     [Test]
@@ -1475,6 +1492,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration without ordinary-default authority.
         VerifyLegacyDataDetected();
+        Line.Delete(false);
     end;
 
     [Test]
@@ -1503,6 +1521,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Journal.Delete(false);
     end;
 
     [Test]
@@ -1524,6 +1543,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
         Setup.Get();
 
         // [WHEN] The real public disable path reaches its final freshness gate.
+        Commit();
         asserterror Handler.SetLegacySubcontracting(Setup, false);
 
         // [THEN] It rejects rather than marking unconverted data complete.
@@ -1547,6 +1567,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [GIVEN] I has exclusive old history and the migration app is unavailable.
         SetLegacySubcontracting(true);
+        RefreshApplicationAreas();
         CreateDetectorItem(Entry);
         Entry."Subcontr. Purch. Order Line" := 10000;
         Entry.Modify(false);
@@ -1563,6 +1584,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
         VerifyLegacyStillEnabled();
         Entry.Get(Entry."Entry No.");
         Assert.AreEqual(10000, Entry."Subcontr. Purch. Order Line", 'Declined installation must preserve old history.');
+        Entry.Delete(false);
     end;
 
     [Test]
@@ -1584,6 +1606,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Routing.Delete(false);
     end;
 
     [Test]
@@ -1605,6 +1628,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        Routing.Delete(false);
     end;
 
     [Test]
@@ -1628,12 +1652,17 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
         // [THEN] The public detector requires migration.
         VerifyLegacyDataDetected();
+        WorkCenter.Delete(false);
     end;
 
     local procedure Initialize()
+    var
+        WorkCenter: Record "Work Center";
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"SCM Legacy Subcontracting");
         LibraryApplicationArea.EnablePremiumSetup();
+        // Earlier toggle fixtures leave work centers that now correctly count as legacy evidence.
+        WorkCenter.ModifyAll("Subcontractor No.", '');
 
         if Initialized then
             exit;
@@ -1933,6 +1962,12 @@ codeunit 137500 "SCM Legacy Subcontracting"
         ManufacturingSetup.Get();
         Assert.IsFalse(ManufacturingSetup."Legacy Subcontracting", 'The no-data disable should complete.');
         Assert.AreEqual(090000T, ManufacturingSetup."Normal Starting Time", 'The fresh unrelated setting must survive.');
+    end;
+
+    [SessionSettingsHandler]
+    procedure RestartSessionHandler(var SessionSettings: SessionSettings): Boolean
+    begin
+        exit(false);
     end;
 
     [ConfirmHandler]

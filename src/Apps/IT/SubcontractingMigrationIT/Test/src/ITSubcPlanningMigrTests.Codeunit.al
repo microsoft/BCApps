@@ -27,6 +27,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
     EventSubscriberInstance = Manual;
     TestPermissions = Disabled;
     TestType = IntegrationTest;
+    RequiredTestIsolation = Function;
     ObsoleteState = Pending;
     ObsoleteReason = 'The legacy subcontracting feature is being deprecated.';
     ObsoleteTag = '30.0';
@@ -113,6 +114,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         ProdOrderRoutingLine.Delete(false);
 
         // [WHEN] The shared precheck runs.
+        Commit();
         asserterror LegacySubcFeatureHandler.CheckCanDisableLegacySubcontracting();
 
         // [THEN] The actionable full worksheet/component identity is reported and legacy remains enabled.
@@ -140,6 +142,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         OtherRoutingLine.Insert(false);
 
         // [WHEN] The shared precheck runs.
+        Commit();
         asserterror LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
 
         // [THEN] Ambiguity fails before any write.
@@ -252,6 +255,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         OtherRoutingLine.Insert(false);
 
         // [WHEN] Required semantics are checked.
+        Commit();
         asserterror LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
 
         // [THEN] The unrelated production row cannot make this check pass.
@@ -379,6 +383,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         BindSubscription(PlanningTests);
 
         // [WHEN] The direct helper converts and verifies against its pre-write capture.
+        Commit();
         asserterror Migration.MigrateProdOrderComponentSupplyMethods();
 
         // [THEN] Counts still match, but the immutable derived expectation rejects the corruption.
@@ -401,6 +406,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         BindSubscription(PlanningTests);
 
         // [WHEN] Conversion writes the mapped method.
+        Commit();
         asserterror Migration.MigrateProdOrderComponentSupplyMethods();
 
         // [THEN] Original protected data, not a post-write snapshot, is the verification authority.
@@ -429,6 +435,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         BindSubscription(PlanningTests);
 
         // [WHEN] The scoped phase converts C2 and verifies both captured components.
+        Commit();
         asserterror Migration.MigrateProdOrderComponentSupplyMethods();
 
         // [THEN] Even Empty has a fixed original expectation.
@@ -452,6 +459,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         ManufacturingSetup.Modify(false);
 
         // [WHEN] Migration rereads setup under its own locks.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Conversion is rejected before any destination write.
@@ -568,6 +576,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         ProdOrderRoutingLine.Modify(false);
 
         // [WHEN] The public assertion checks the positively legacy-owned component.
+        Commit();
         asserterror LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
 
         // [THEN] Missing association remains an actionable error, without destination or flag writes.
@@ -575,6 +584,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         VerifyUnchanged("Component Supply Method"::Empty);
 
         // [WHEN] Direct migration repeats the authoritative pre-write checks.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] It also rejects unresolved positive legacy evidence before any conversion.
@@ -650,12 +660,14 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         Journal.Modify(false);
 
         // [WHEN] Both public precheck and integrated migration are attempted.
+        Commit();
         asserterror LegacySubcFeatureHandler.CheckCanDisableLegacySubcontracting();
 
         // [THEN] The exact row is reported.
         VerifyJournalError(Journal);
 
         // [WHEN] The authoritative entry is called independently.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Setup and old work remain unchanged.
@@ -678,12 +690,14 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         Journal.Modify(false);
 
         // [WHEN] The read-only public precheck runs.
+        Commit();
         asserterror LegacySubcFeatureHandler.CheckCanDisableLegacySubcontracting();
 
         // [THEN] It identifies the batch and line without modifying J.
         VerifyJournalError(Journal);
 
         // [WHEN] Direct migration runs.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] It fails atomically against the same source.
@@ -884,6 +898,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         BindSubscription(PlanningTests);
 
         // [WHEN] Integrated conversion reaches verification.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] The captured mapped expectation rejects the original wrong value.
@@ -909,6 +924,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         BindSubscription(PlanningTests);
 
         // [WHEN] Scoped mapping changes P.
+        Commit();
         asserterror Migration.MigratePlanningComponents();
 
         // [THEN] Original quantity is independently verified.
@@ -973,6 +989,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         Journal.Modify(false);
 
         // [WHEN] Integrated migration is attempted with empty native planning semantics.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] No earlier journal field or setup is changed.
@@ -1077,6 +1094,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         PlanningComponent.Modify(false);
 
         // [WHEN] The advisory precheck evaluates the whole expected state.
+        Commit();
         asserterror LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
 
         // [THEN] It refuses rather than clearing or moving the unapproved bin.
@@ -1106,6 +1124,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         BindSubscription(PlanningTests);
 
         // [WHEN] Integrated migration converts the method.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Verification rejects the protected-bin loss rather than healing it.
@@ -1299,6 +1318,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         RequisitionLine.Modify(false);
 
         // [WHEN] Authoritative migration checks the actual original operation.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] It identifies the exact worksheet row, retaining manual work and conflicting destinations.
@@ -1369,6 +1389,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         LineCount := PurchaseLine.Count();
 
         // [WHEN] The real worksheet purchase producer is called before header/line selection.
+        Commit();
         asserterror MakeOrder.InsertPurchOrderLine(RequisitionLine, PurchaseHeader);
 
         // [THEN] Its existing provenance preflight rejects the actual executed operation before mutation.
@@ -1403,12 +1424,14 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         Commit();
 
         // [WHEN] Read-only precheck assesses the missing old restoration semantics.
+        Commit();
         asserterror LegacySubcFeatureHandler.AssertCanDisableLegacySubcontracting();
 
         // [THEN] A populated new method/location cannot replace missing original evidence.
         VerifyPlanningError();
 
         // [WHEN] Direct migration repeats the shared policy.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] It also rejects before mapping planning WIP.
@@ -1463,6 +1486,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         Commit();
 
         // [WHEN] The real public advisory evaluates the independently owned component.
+        Commit();
         asserterror LegacySubcFeatureHandler.CheckCanDisableLegacySubcontracting();
 
         // [THEN] It identifies the exact component before changing setup or any mapped work.
@@ -1470,6 +1494,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         VerifyUnresolvedOwnedWorksheetUnchanged(RequisitionLine, Journal);
 
         // [WHEN] Authoritative migration independently repeats the shared eligibility and resolver.
+        Commit();
         asserterror Migration.RunMigration();
 
         // [THEN] Missing subcontractor semantics cannot silently complete migration.
@@ -1618,8 +1643,9 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         ProductionLine.Get(ProdOrderComponent.Status, ProdOrderComponent."Prod. Order No.", ProdOrderComponent."Prod. Order Line No.");
         ProductionLine."Routing Reference No." := 0;
         ProductionLine.Modify(false);
-        ProdOrderRoutingLine.Rename(ProdOrderRoutingLine.Status, ProdOrderRoutingLine."Prod. Order No.", 0,
-            ProdOrderRoutingLine."Routing No.", ProdOrderRoutingLine."Operation No.");
+        ProdOrderRoutingLine.Delete(false);
+        ProdOrderRoutingLine."Routing Reference No." := 0;
+        ProdOrderRoutingLine.Insert(false);
     end;
 
     local procedure VerifyBlockedJournal(Journal: Record "Item Journal Line"; WIPItem: Boolean; WIPQuantity: Decimal)

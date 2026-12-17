@@ -576,14 +576,13 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     begin
         if JournalLine."Order Type" = JournalLine."Order Type"::Transfer then
             AssertTransferJournal(JournalLine);
-        if (JournalLine."Document Type" = JournalLine."Document Type"::"Purchase Receipt") and
-           Receipt.Get(JournalLine."Document No.", JournalLine."Document Line No.")
-        then
-            if JournalLine.Correction or (JournalLine.Quantity < 0) or (JournalLine."Output Quantity" < 0) then
-                AssertReceiptCanReverse(Receipt)
-            else
-                if IsReceiptConsumerCandidate(Receipt) then
-                    AssertRecordCanOperate(Database::"Purch. Rcpt. Line", Receipt.SystemId, 'post purchase receipt journal');
+        if JournalLine."Document Type" = JournalLine."Document Type"::"Purchase Receipt" then
+            if Receipt.Get(JournalLine."Document No.", JournalLine."Document Line No.") then
+                if JournalLine.Correction or (JournalLine.Quantity < 0) or (JournalLine."Output Quantity" < 0) then
+                    AssertReceiptCanReverse(Receipt)
+                else
+                    if IsReceiptConsumerCandidate(Receipt) then
+                        AssertRecordCanOperate(Database::"Purch. Rcpt. Line", Receipt.SystemId, 'post purchase receipt journal');
         if JournalLine."Subc. Purch. Order No." <> '' then
             if PurchaseLine.Get(PurchaseLine."Document Type"::Order, JournalLine."Subc. Purch. Order No.", JournalLine."Subc. Purch. Order Line No.") then
                 AssertPurchaseCanOperate(PurchaseLine, 'post subcontracting journal')
