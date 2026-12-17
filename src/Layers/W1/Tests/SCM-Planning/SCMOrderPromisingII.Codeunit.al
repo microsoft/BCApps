@@ -41,6 +41,7 @@ codeunit 137157 "SCM Order Promising II"
         PlannedDeliveryDateShippingTimeErr: Label 'Planned Delivery Date must include shipping time from service order';
         StartNewCalculationQst: Label 'Do you want to start a new calculation? The dates shown in this window will be replaced.';
         RestartNotCompletedErr: Label 'The new calculation was not completed. Run Available-to-Promise or Capable-to-Promise again before you accept the dates.';
+        OrderPromisingLineCountErr: Label 'Incorrect number of Order Promising Lines after restarting the calculation.';
         UnexpectedErrorErr: Label 'Declining the restart must not show an error.';
 
     [Test]
@@ -1789,6 +1790,39 @@ codeunit 137157 "SCM Order Promising II"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('OrderPromisingLinesFilteredRestartModalPageHandler,StartNewCalculationConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure RestartWithPageFilterRebuildsAllSourceLines()
+    var
+        Item: array[2] of Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: array[2] of Record "Sales Line";
+        CalculatedDate: Date;
+    begin
+        // [FEATURE] [Capable to Promise] [Available to Promise] [UI]
+        // [SCENARIO 662891] Restarting the calculation while the page is filtered rebuilds every source line once, independently of the page filter.
+        Initialize();
+
+        // [GIVEN] Sales order with two lines for different items with lead time calculation.
+        CreateItemWithLeadTimeCalculation(Item[1]);
+        CreateItemWithLeadTimeCalculation(Item[2]);
+        CalculatedDate := GetEarliestDeliveryDate(Item[1], '', false);
+        CreateSalesOrder(
+          SalesHeader, SalesLine[1], CalculatedDate, CalcDate('<' + Format(LibraryRandom.RandInt(5)) + 'D>', CalculatedDate),
+          Item[1]."No.", '', LibraryRandom.RandDec(100, 2));
+        LibrarySales.CreateSalesLine(SalesLine[2], SalesHeader, SalesLine[2].Type::Item, Item[2]."No.", LibraryRandom.RandDec(100, 2));
+
+        // [WHEN] Open Order Promising Lines for the order, run Available-to-Promise, filter the page on the first item, run Capable-to-Promise and confirm the restart.
+        LibraryVariableStorage.Enqueue(Item[1]."No.");
+        LibraryVariableStorage.Enqueue(true);
+        OpenOrderPromisingFromSalesHeader(SalesHeader);
+
+        // [THEN] Without the filter, the page shows one calculated line per sales line and no stale copies.
+        Assert.AreEqual(2, LibraryVariableStorage.DequeueInteger(), OrderPromisingLineCountErr);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -2223,6 +2257,15 @@ codeunit 137157 "SCM Order Promising II"
         SalesOrder.SalesLines.OrderPromising.Invoke();
     end;
 
+    local procedure OpenOrderPromisingFromSalesHeader(SalesHeader: Record "Sales Header")
+    var
+        SalesOrder: TestPage "Sales Order";
+    begin
+        SalesOrder.OpenEdit();
+        SalesOrder.GoToRecord(SalesHeader);
+        SalesOrder.OrderPromising.Invoke();
+    end;
+
     local procedure VerifySalesLineReservations(DocumentNo: Code[20]; LineNo: Integer; ReservationsExist: Boolean)
     var
         ReservationEntry: Record "Reservation Entry";
@@ -2494,6 +2537,26 @@ codeunit 137157 "SCM Order Promising II"
 
         asserterror OrderPromisingLines.AcceptButton.Invoke();
         Assert.ExpectedError(RestartNotCompletedErr);
+
+        OrderPromisingLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure OrderPromisingLinesFilteredRestartModalPageHandler(var OrderPromisingLines: TestPage "Order Promising Lines")
+    var
+        LineCount: Integer;
+    begin
+        OrderPromisingLines.AvailableToPromise.Invoke();
+        OrderPromisingLines.Filter.SetFilter("Item No.", LibraryVariableStorage.DequeueText());
+        OrderPromisingLines.CapableToPromise.Invoke();
+
+        OrderPromisingLines.Filter.SetFilter("Item No.", '');
+        if OrderPromisingLines.First() then
+            repeat
+                LineCount += 1;
+                Assert.AreNotEqual(0D, OrderPromisingLines."Earliest Shipment Date".AsDate(), EarliestShipmentDateErr);
+            until not OrderPromisingLines.Next();
+        LibraryVariableStorage.Enqueue(LineCount);
 
         OrderPromisingLines.OK().Invoke();
     end;
