@@ -1936,9 +1936,10 @@ codeunit 137088 "SCM Order Planning - III"
         NewComponent.TestField("Item No.", NewChildNo);
         ChildLine.SetRange("Worksheet Template Name", NewParent."Worksheet Template Name");
         ChildLine.SetRange("Journal Batch Name", NewParent."Journal Batch Name");
-        ChildLine.SetRange("Related to Planning Line", NewParent."Line No.");
+        ChildLine.SetFilter("Line No.", '>%1', NewParent."Line No.");
         Assert.RecordCount(ChildLine, 1);
         ChildLine.FindFirst();
+        ChildLine.TestField("Related to Planning Line", NewParent."Line No.");
         ChildLine.TestField("No.", NewChildNo);
         NewComponent.TestField("Supplied-by Line No.", ChildLine."Line No.");
 
