@@ -57,6 +57,7 @@ codeunit 10978 "CII XML Builder"
         AddSupplyChainTradeTransaction(RootElement, EDocument, SourceDocumentHeader, SourceDocumentLines, CompanyInformation);
 
         XmlDoc.Add(RootElement);
+        OnBuildCIIDocumentOnAfterAddRootElement(XmlDoc, EDocument, SourceDocumentHeader, SourceDocumentLines);
 
         TempBlob.CreateOutStream(OutStr, TextEncoding::UTF8);
         XmlDoc.WriteTo(OutStr);
@@ -685,6 +686,11 @@ codeunit 10978 "CII XML Builder"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterAddExchangedDocumentContext(var RootElement: XmlElement; var SourceDocumentLines: RecordRef)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBuildCIIDocumentOnAfterAddRootElement(var XmlDoc: XmlDocument; var EDocument: Record "E-Document"; var SourceDocumentHeader: RecordRef; var SourceDocumentLines: RecordRef)
     begin
     end;
 
