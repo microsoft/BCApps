@@ -260,6 +260,7 @@ codeunit 80 "Sales-Post"
         TotalInvoiceAmountNegativeErr: Label 'The total amount for the invoice must be 0 or greater.';
         SendShipmentAlsoQst: Label 'You can take the same actions for the related Sales - Shipment document.\\Do you want to do that now?';
         SuppressCommit: Boolean;
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
         PostingPreviewNoTok: Label '***', Locked = true;
         PostingPreviewNoFormatTxt: Label '<Integer,6><Filler Character,0>', Comment = 'Previewed document numbers are displayed in the format ***000000', Locked = true;
         InvPickExistsErr: Label 'One or more related inventory picks must be registered before you can post the shipment.';
@@ -294,12 +295,49 @@ codeunit 80 "Sales-Post"
     /// <param name="SalesHeader2">The sales header of the document that is being posted.</param>
     internal procedure RunWithCheck(var SalesHeader2: Record "Sales Header")
     var
-        SalesHeader: Record "Sales Header";
         CustLedgEntry: Record "Cust. Ledger Entry";
-        TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary;
         DisableAggregateTableUpdate: Codeunit "Disable Aggregate Table Update";
-        UpdateAnalysisView: Codeunit "Update Analysis View";
-        UpdateItemAnalysisView: Codeunit "Update Item Analysis View";
+        Posted: Boolean;
+    begin
+        if IsIntercompanyPosting(SalesHeader2) then
+            Posted := PostDocument(SalesHeader2, CustLedgEntry, DisableAggregateTableUpdate)
+        else
+            Posted := PostDocumentAtomically(SalesHeader2, CustLedgEntry, DisableAggregateTableUpdate);
+        if Posted then
+            CompletePosting(SalesHeader2, CustLedgEntry);
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure PostDocumentAtomically(var SalesHeader: Record "Sales Header"; var CustLedgEntry: Record "Cust. Ledger Entry"; var DisableAggregateTableUpdate: Codeunit "Disable Aggregate Table Update"): Boolean
+    var
+        ScopeID: Guid;
+        Posted: Boolean;
+    begin
+        ScopeID := PostingTransactionMgt.BeginScope(Codeunit::"Sales-Post");
+        Posted := PostDocument(SalesHeader, CustLedgEntry, DisableAggregateTableUpdate);
+        PostingTransactionMgt.CompleteScope(ScopeID);
+        exit(Posted);
+    end;
+
+    local procedure IsIntercompanyPosting(SalesHeader: Record "Sales Header"): Boolean
+    var
+        SalesLine: Record "Sales Line";
+    begin
+        if SalesHeader."Send IC Document" or
+           (SalesHeader."Sell-to IC Partner Code" <> '') or (SalesHeader."Bill-to IC Partner Code" <> '') or
+           (SalesHeader."IC Direction" = SalesHeader."IC Direction"::Incoming)
+        then
+            exit(true);
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.SetFilter("IC Partner Code", '<>%1', '');
+        exit(not SalesLine.IsEmpty());
+    end;
+
+    local procedure PostDocument(var SalesHeader2: Record "Sales Header"; var CustLedgEntry: Record "Cust. Ledger Entry"; var DisableAggregateTableUpdate: Codeunit "Disable Aggregate Table Update"): Boolean
+    var
+        SalesHeader: Record "Sales Header";
+        TempDropShptPostBuffer: Record "Drop Shpt. Post. Buffer" temporary;
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
         EverythingInvoiced: Boolean;
         SavedPreviewMode: Boolean;
@@ -312,7 +350,7 @@ codeunit 80 "Sales-Post"
         IsHandled := false;
         OnBeforePostSalesDoc(SalesHeader2, SuppressCommit, PreviewMode, HideProgressWindow, IsHandled, CalledBy);
         if IsHandled then
-            exit;
+            exit(false);
 
         GetSalesHeader(SalesHeader2);
 
@@ -350,9 +388,12 @@ codeunit 80 "Sales-Post"
         OnRunOnBeforeCheckAndUpdate(SalesHeader);
         // Header
         CheckAndUpdate(SalesHeader);
+        TrackPostedDocuments();
 
+        PostingTransactionMgt.SetCurrentPhase(Codeunit::"Sales-Post", 'Posting');
         ProcessPosting(SalesHeader, SalesHeader2, TempDropShptPostBuffer, CustLedgEntry, EverythingInvoiced);
 
+        PostingTransactionMgt.SetCurrentPhase(Codeunit::"Sales-Post", 'Finalizing');
         UpdateLastPostingNos(SalesHeader);
 
         OnRunOnBeforeFinalizePosting(
@@ -375,8 +416,15 @@ codeunit 80 "Sales-Post"
         // no longer blocks the final commit.
         if DateOrderSeriesUsed and SuppressCommit then
             SuppressCommit := SavedSuppressCommit;
+        exit(true);
+    end;
 
-        if not (InvtPickPutaway or SuppressCommit or PreviewMode) then begin
+    local procedure CompletePosting(var SalesHeader2: Record "Sales Header"; var CustLedgEntry: Record "Cust. Ledger Entry")
+    var
+        UpdateAnalysisView: Codeunit "Update Analysis View";
+        UpdateItemAnalysisView: Codeunit "Update Item Analysis View";
+    begin
+        if not (InvtPickPutaway or SuppressCommit or PreviewMode or PostingTransactionMgt.IsActive()) then begin
             Commit();
             UpdateAnalysisView.UpdateAll(0, true);
             UpdateItemAnalysisView.UpdateAll(0, true);
@@ -390,9 +438,22 @@ codeunit 80 "Sales-Post"
         OnAfterPostSalesDocDropShipment(PurchRcptHeader."No.", SuppressCommit);
     end;
 
+    local procedure TrackPostedDocuments()
+    begin
+        if SalesShptHeader."No." <> '' then
+            PostingTransactionMgt.TrackRecord(SalesShptHeader, true);
+        if ReturnRcptHeader."No." <> '' then
+            PostingTransactionMgt.TrackRecord(ReturnRcptHeader, true);
+        if SalesInvHeader."No." <> '' then
+            PostingTransactionMgt.TrackRecord(SalesInvHeader, true);
+        if SalesCrMemoHeader."No." <> '' then
+            PostingTransactionMgt.TrackRecord(SalesCrMemoHeader, true);
+    end;
+
     /// <summary>
     /// A wrapper function to delegate to either a function that allows commit or a function that ignores commit
     /// </summary>
+    /// <remarks>The enclosing atomic document scope takes precedence over this legacy selector.</remarks>
     /// <param name="SalesHeader">The sales header of the document that is being posted.</param>
     /// <param name="SalesHeader2">An unmodified copy of the sales header.</param>
     /// <param name="TempDropShptPostBuffer">An internal temp table holding drop shipment information.</param>
@@ -417,7 +478,7 @@ codeunit 80 "Sales-Post"
     end;
 
     /// <summary>
-    /// A wrapper function to delegate to the ProcessPostingLines function in order to ignore commits
+    /// A legacy Ignore wrapper. It cannot relax an enclosing CommitBehavior::Error scope.
     /// </summary>
     /// <param name="SalesHeader">The sales header of the document that is being posted.</param>
     /// <param name="SalesHeader2">An unmodified copy of the sales header.</param>
@@ -711,7 +772,7 @@ codeunit 80 "Sales-Post"
         RefreshTempLines(SalesHeader, TempSalesLineGlobal);
         SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
         RestoreSalesHeader(SalesHeader, SalesHeaderCopy);
-        if not (PreviewMode or SuppressCommit) then
+        if not (PreviewMode or SuppressCommit or PostingTransactionMgt.IsActive()) then
             Commit();
     end;
 
@@ -778,7 +839,7 @@ codeunit 80 "Sales-Post"
 
         if not PreviewMode and ModifyHeader then begin
             SalesHeader.Modify();
-            if not SuppressCommit then
+            if not (SuppressCommit or PostingTransactionMgt.IsActive()) then
                 Commit();
         end;
 
@@ -2433,7 +2494,8 @@ codeunit 80 "Sales-Post"
         OnAfterReleaseSalesDoc(SalesHeader);
         if not (PreviewMode or SuppressCommit) then begin
             SalesHeader.Modify();
-            Commit();
+            if not PostingTransactionMgt.IsActive() then
+                Commit();
         end;
         IsHandled := false;
         OnReleaseSalesDocumentOnBeforeSetStatus(SalesHeader, IsHandled, SavedStatus, PreviewMode, SuppressCommit);
@@ -3167,6 +3229,7 @@ codeunit 80 "Sales-Post"
 
         OnDeleteAfterPostingOnBeforeDeleteSalesHeader(SalesHeader);
         SalesHeader.Delete();
+        PostingTransactionMgt.TrackRecord(SalesHeader, false);
 
         SalesLineReserve.DeleteInvoiceSpecFromHeader(SalesHeader);
         DeleteATOLinks(SalesHeader);
@@ -3299,7 +3362,7 @@ codeunit 80 "Sales-Post"
 
         ICInboxOutboxMgt.CheckPermissionToSendICTransaction(SalesHeader);
 
-        if not (InvtPickPutaway or SuppressCommit or PreviewMode) then
+        if not (InvtPickPutaway or SuppressCommit or PreviewMode or PostingTransactionMgt.IsActive()) then
             Commit();
 
         if GuiAllowed() and not HideProgressWindow then
@@ -6126,7 +6189,7 @@ codeunit 80 "Sales-Post"
 
         InvoicePostingInterface.SetHideProgressWindow(HideProgressWindow);
         InvoicePostingInterface.SetPreviewMode(PreviewMode);
-        InvoicePostingInterface.SetSuppressCommit(SuppressCommit);
+        InvoicePostingInterface.SetSuppressCommit(SuppressCommit or PostingTransactionMgt.IsActive());
     end;
 
     local procedure GetInvoicePostingParameters()
@@ -6588,7 +6651,7 @@ codeunit 80 "Sales-Post"
             if not HasQtyToAsm(SalesLine, AsmHeader) then
                 exit;
 
-            AsmPost.SetSuppressCommit(SuppressCommit);
+            AsmPost.SetSuppressCommit(SuppressCommit or PostingTransactionMgt.IsActive());
             AsmPost.SetPostingDate(true, SalesHeader."Posting Date");
             AsmPost.InitPostATO(AsmHeader);
 

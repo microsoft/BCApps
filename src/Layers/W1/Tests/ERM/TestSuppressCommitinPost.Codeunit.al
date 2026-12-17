@@ -2,6 +2,7 @@
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -9,6 +10,7 @@
     end;
 
     var
+        NestedPurchaseHeader: Record "Purchase Header";
         LibraryERM: Codeunit "Library - ERM";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryRandom: Codeunit "Library - Random";
@@ -18,7 +20,163 @@
         LibraryPlanning: Codeunit "Library - Planning";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         Assert: Codeunit Assert;
+        LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
+        TestPostingGuard: Boolean;
+        LegacyCommitOptOut: Boolean;
+        SalesCommitPhase: Option BeforeDocument,AfterLines,AfterFinalization,NestedPurchase,DeletePostedHeader;
+        CommitTestMarkerID: Guid;
+        CommitProhibitedErr: Label 'Commit is prohibited in the current scope.', Locked = true;
+        UnexpectedCommitFallbackErr: Label 'A subscriber commit was not rejected.';
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesRejectsEarlySubscriberCommit()
+    begin
+        VerifySalesCommitRejected(SalesCommitPhase::BeforeDocument, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesRejectsLineSubscriberCommit()
+    begin
+        VerifySalesCommitRejected(SalesCommitPhase::AfterLines, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesLegacyOptOutCannotWeakenGuard()
+    begin
+        VerifySalesCommitRejected(SalesCommitPhase::AfterLines, true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesRejectsLateSubscriberCommit()
+    begin
+        VerifySalesCommitRejected(SalesCommitPhase::AfterFinalization, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure NestedPurchaseCannotReleaseSalesGuard()
+    begin
+        VerifySalesCommitRejected(SalesCommitPhase::NestedPurchase, false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure SalesRejectsMissingPostedHeader()
+    begin
+        VerifySalesCommitRejected(SalesCommitPhase::DeletePostedHeader, false);
+    end;
+
+    local procedure VerifySalesCommitRejected(Phase: Option; LegacyOptOut: Boolean)
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        ActivityLog: Record "Activity Log";
+        GLSetup: Record "General Ledger Setup";
+        ErrorCallStack: Text;
+    begin
+        Initialize();
+        LibrarySales.CreateSalesInvoice(SalesHeader);
+        if Phase = SalesCommitPhase::NestedPurchase then begin
+            LibrarySetupStorage.Save(Database::"General Ledger Setup");
+            GLSetup.Get();
+            GLSetup."Use Concurrent Posting" := true;
+            GLSetup.Modify();
+            LibraryPurchase.CreatePurchaseInvoice(NestedPurchaseHeader);
+        end;
+        Commit();
+        TestPostingGuard := true;
+        LegacyCommitOptOut := LegacyOptOut;
+        SalesCommitPhase := Phase;
+        CommitTestMarkerID := CreateGuid();
+        BindSubscription(this);
+
+        asserterror LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        ErrorCallStack := GetLastErrorCallStack();
+        if Phase = SalesCommitPhase::DeletePostedHeader then
+            Assert.ExpectedError('RecordExistence')
+        else
+            Assert.ExpectedError(CommitProhibitedErr);
+        UnbindSubscription(this);
+
+        if Phase <> SalesCommitPhase::DeletePostedHeader then
+            Assert.IsTrue(StrPos(ErrorCallStack, 'AttemptUnexpectedCommit') > 0, 'Identify the committing subscriber.');
+        ActivityLog.SetRange(Context, CopyStr(Format(CommitTestMarkerID), 1, MaxStrLen(ActivityLog.Context)));
+        Assert.RecordIsEmpty(ActivityLog);
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesInvoiceHeader.SetRange("Sell-to Customer No.", SalesHeader."Sell-to Customer No.");
+        Assert.RecordIsEmpty(SalesInvoiceHeader);
+        CustLedgerEntry.SetRange("Customer No.", SalesHeader."Sell-to Customer No.");
+        Assert.RecordIsEmpty(CustLedgerEntry);
+        if Phase = SalesCommitPhase::NestedPurchase then begin
+            NestedPurchaseHeader.Get(NestedPurchaseHeader."Document Type", NestedPurchaseHeader."No.");
+            PurchInvHeader.SetRange("Buy-from Vendor No.", NestedPurchaseHeader."Buy-from Vendor No.");
+            Assert.RecordIsEmpty(PurchInvHeader);
+        end;
+
+        LibrarySales.PostSalesDocument(SalesHeader, true, true);
+        SalesInvoiceHeader.FindFirst();
+        LibrarySetupStorage.Restore();
+        Commit();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", OnBeforePostSalesDoc, '', false, false)]
+    local procedure CommitBeforeSalesDocument()
+    begin
+        if TestPostingGuard and (SalesCommitPhase = SalesCommitPhase::BeforeDocument) then
+            AttemptUnexpectedCommit();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", OnSetCommitBehavior, '', false, false)]
+    local procedure SetLegacySalesCommitBehavior(var ErrorOnCommit: Boolean)
+    begin
+        if TestPostingGuard and LegacyCommitOptOut then
+            ErrorOnCommit := false;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", OnRunOnBeforeMakeInventoryAdjustment, '', false, false)]
+    local procedure CommitAfterSalesLines()
+    begin
+        if TestPostingGuard and (SalesCommitPhase = SalesCommitPhase::AfterLines) then
+            AttemptUnexpectedCommit();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales-Post", OnAfterFinalizePosting, '', false, false)]
+    local procedure CommitAfterSalesFinalization(var SalesInvoiceHeader: Record "Sales Invoice Header")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchPost: Codeunit "Purch.-Post";
+    begin
+        if not TestPostingGuard then
+            exit;
+        if SalesCommitPhase = SalesCommitPhase::DeletePostedHeader then
+            SalesInvoiceHeader.Delete();
+        if SalesCommitPhase = SalesCommitPhase::NestedPurchase then begin
+            PurchaseHeader := NestedPurchaseHeader;
+            PurchaseHeader.Receive := true;
+            PurchaseHeader.Invoice := true;
+            PurchPost.Run(PurchaseHeader);
+            AttemptUnexpectedCommit();
+        end;
+        if SalesCommitPhase = SalesCommitPhase::AfterFinalization then
+            AttemptUnexpectedCommit();
+    end;
+
+    local procedure AttemptUnexpectedCommit()
+    var
+        ActivityLog: Record "Activity Log";
+    begin
+        ActivityLog.Context := CopyStr(Format(CommitTestMarkerID), 1, MaxStrLen(ActivityLog.Context));
+        ActivityLog.Insert();
+        Commit();
+        Error(UnexpectedCommitFallbackErr);
+    end;
 
     [Test]
     [Scope('OnPrem')]
@@ -719,6 +877,10 @@
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Test Suppress Commit in Post");
+        LibrarySetupStorage.Restore();
+        TestPostingGuard := false;
+        LegacyCommitOptOut := false;
+        Clear(NestedPurchaseHeader);
         if IsInitialized then
             exit;
 

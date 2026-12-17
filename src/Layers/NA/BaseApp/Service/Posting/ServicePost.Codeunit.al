@@ -7,6 +7,7 @@ namespace Microsoft.Service.Posting;
 using Microsoft.Finance.Analysis;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Preview;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.AuditCodes;
@@ -41,9 +42,7 @@ codeunit 5980 "Service-Post"
     var
         TempServiceLine: Record "Service Line" temporary;
     begin
-        OnBeforeRun(Rec);
-
-        PostWithLines(Rec, TempServiceLine, Ship, Consume, Invoice);
+        RunPosting(Rec, TempServiceLine, Ship, Consume, Invoice, true);
     end;
 
     var
@@ -84,18 +83,65 @@ codeunit 5980 "Service-Post"
         SuppressCommit: Boolean;
         NotSupportedDocumentTypeErr: Label 'Document type %1 is not supported.', Comment = '%1=Document Type e.g. Invoice';
         HideValidationDialog: Boolean;
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
 
     procedure PostWithLines(var PassedServHeader: Record "Service Header"; var PassedServLine: Record "Service Line"; var PassedShip: Boolean; var PassedConsume: Boolean; var PassedInvoice: Boolean)
+    begin
+        RunPosting(PassedServHeader, PassedServLine, PassedShip, PassedConsume, PassedInvoice, false);
+    end;
+
+    local procedure RunPosting(var PassedServHeader: Record "Service Header"; var PassedServLine: Record "Service Line"; var PassedShip: Boolean; var PassedConsume: Boolean; var PassedInvoice: Boolean; RunTrigger: Boolean)
     var
         ServiceHeader: Record "Service Header";
         UpdateAnalysisView: Codeunit "Update Analysis View";
         UpdateItemAnalysisView: Codeunit "Update Item Analysis View";
-        WhseServiceRelease: Codeunit "Whse.-Service Release";
         ServInvoiceNo: Code[20];
         ServCrMemoNo: Code[20];
         ServShipmentNo: Code[20];
         IsHandled: Boolean;
     begin
+        IsHandled := PostDocumentAtomically(
+            ServiceHeader, PassedServHeader, PassedServLine, PassedShip, PassedConsume, PassedInvoice,
+            ServShipmentNo, ServInvoiceNo, ServCrMemoNo, RunTrigger);
+        if not IsHandled then begin
+            if not (SuppressCommit or PreviewMode or PostingTransactionMgt.IsActive()) then
+                Commit();
+
+            OnAfterPostServiceDoc(ServiceHeader, ServShipmentNo, ServInvoiceNo, ServCrMemoNo, ServDocumentsMgt, SuppressCommit, PassedShip, PassedConsume, PassedInvoice, WhseShip, Invoice);
+
+            if GuiAllowed() then
+                Window.Close();
+
+            UpdateAnalysisView.UpdateAll(0, true);
+            UpdateItemAnalysisView.UpdateAll(0, true);
+
+            PassedServHeader := ServiceHeader;
+        end;
+
+        OnAfterPostWithLines(PassedServHeader, IsHandled);
+    end;
+
+    [CommitBehavior(CommitBehavior::Error)]
+    local procedure PostDocumentAtomically(var ServiceHeader: Record "Service Header"; var PassedServHeader: Record "Service Header"; var PassedServLine: Record "Service Line"; var PassedShip: Boolean; var PassedConsume: Boolean; var PassedInvoice: Boolean; var ServShipmentNo: Code[20]; var ServInvoiceNo: Code[20]; var ServCrMemoNo: Code[20]; RunTrigger: Boolean): Boolean
+    var
+        ScopeID: Guid;
+        IsHandled: Boolean;
+    begin
+        ScopeID := PostingTransactionMgt.BeginScope(Codeunit::"Service-Post");
+        IsHandled := PostDocument(
+            ServiceHeader, PassedServHeader, PassedServLine, PassedShip, PassedConsume, PassedInvoice,
+            ServShipmentNo, ServInvoiceNo, ServCrMemoNo, RunTrigger);
+        PostingTransactionMgt.CompleteScope(ScopeID);
+        exit(IsHandled);
+    end;
+
+    local procedure PostDocument(var ServiceHeader: Record "Service Header"; var PassedServHeader: Record "Service Header"; var PassedServLine: Record "Service Line"; var PassedShip: Boolean; var PassedConsume: Boolean; var PassedInvoice: Boolean; var ServShipmentNo: Code[20]; var ServInvoiceNo: Code[20]; var ServCrMemoNo: Code[20]; RunTrigger: Boolean): Boolean
+    var
+        WhseServiceRelease: Codeunit "Whse.-Service Release";
+        IsHandled: Boolean;
+    begin
+        if RunTrigger then
+            OnBeforeRun(PassedServHeader);
         IsHandled := false;
         OnBeforePostWithLines(PassedServHeader, PassedServLine, PassedShip, PassedConsume, PassedInvoice, PostingDateExists, HideValidationDialog, IsHandled, PreviewMode, ReplacePostingDate, PostingDate, ReplaceDocumentDate, SuppressCommit);
         if not IsHandled then begin
@@ -116,11 +162,8 @@ codeunit 5980 "Service-Post"
                 Window.Update(1, StrSubstNo('%1 %2', ServiceHeader."Document Type", ServiceHeader."No."));
             end;
 
-            if ServDocumentsMgt.SetNoSeries(ServiceHeader, PreviewMode) then begin
+            if ServDocumentsMgt.SetNoSeries(ServiceHeader, PreviewMode) then
                 ServiceHeader.Modify();
-                if not SuppressCommit and not PreviewMode then
-                    Commit();
-            end;
 
             if PreviewMode then
                 ServiceHeader.Consistent(false); // Safety net to prevent commits
@@ -130,6 +173,7 @@ codeunit 5980 "Service-Post"
 
             CollectWhseShipmentInformation(PassedServHeader);
 
+            PostingTransactionMgt.SetCurrentPhase(Codeunit::"Service-Post", 'Posting');
             ProcessPosting(
                 ServiceHeader,
                 PassedServHeader, PassedServLine,
@@ -138,28 +182,13 @@ codeunit 5980 "Service-Post"
 
             if WhseShip then
                 WhseServiceRelease.Release(ServiceHeader);
-
-            if not SuppressCommit then
-                Commit();
-
-            OnAfterPostServiceDoc(ServiceHeader, ServShipmentNo, ServInvoiceNo, ServCrMemoNo, ServDocumentsMgt, SuppressCommit, PassedShip, PassedConsume, PassedInvoice, WhseShip, Invoice);
-
-            if GuiAllowed() then
-                Window.Close();
-
-            UpdateAnalysisView.UpdateAll(0, true);
-            UpdateItemAnalysisView.UpdateAll(0, true);
-
-            PassedServHeader := ServiceHeader;
         end;
-
-        OnAfterPostWithLines(PassedServHeader, IsHandled);
+        exit(IsHandled);
     end;
 
     /// <summary>
-    /// A wrapper procedure to delegate to either a procedure that allows commit or a procedure that ignores commit.
-    /// By default, commits are suppressed during the critical posting window to prevent duplicate-key races
-    /// on G/L Entry (table 17). Subscribers can opt out by setting IgnoreCommit to false via OnSetCommitBehavior.
+    /// Retains the legacy Ignore selector for existing subscribers.
+    /// It cannot relax the enclosing atomic document's Error scope.
     /// </summary>
     /// <param name="ServiceHeader">The service header of the document that is being posted.</param>
     /// <param name="PassedServHeader">The original service header passed to PostWithLines.</param>
@@ -201,9 +230,7 @@ codeunit 5980 "Service-Post"
     end;
 
     /// <summary>
-    /// A wrapper procedure to delegate to PostDocumentLines in order to ignore commits.
-    /// While this procedure is on the call stack, the platform turns every Commit() into a no-op,
-    /// preventing intermittent duplicate-key errors on G/L Entry (table 17).
+    /// A legacy Ignore wrapper. It cannot relax an enclosing CommitBehavior::Error scope.
     /// </summary>
     /// <param name="ServiceHeader">The service header of the document that is being posted.</param>
     /// <param name="PassedServHeader">The original service header passed to PostWithLines.</param>
@@ -300,6 +327,7 @@ codeunit 5980 "Service-Post"
         ServDocumentsMgt.PostDocumentLines(Window);
         ServDocumentsMgt.CollectTrackingSpecification(TempTrackingSpecification);
 
+        PostingTransactionMgt.SetCurrentPhase(Codeunit::"Service-Post", 'Finalizing');
         ServDocumentsMgt.SetLastNos(ServiceHeader);
         ServiceHeader.Modify();
 

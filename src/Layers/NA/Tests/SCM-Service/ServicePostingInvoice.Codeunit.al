@@ -76,6 +76,8 @@ codeunit 136108 "Service Posting - Invoice"
         AmountInclVATNotRecalculatedErr: Label 'Amount Including VAT should be recalculated after applying Line Discount';
         TestRollbackAfterCommitErr: Label 'Test error to trigger rollback after Commit() call.', Locked = true;
         SetIgnoreCommitToFalse: Boolean;
+        ServiceCommitPhase: Option AfterFinalization,BeforeDocument,BeforeRun;
+        CommitProhibitedErr: Label 'Commit is prohibited in the current scope.', Locked = true;
         RaiseErrorAfterCommit: Boolean;
         CommitTestMarkerID: Guid;
 
@@ -3150,76 +3152,77 @@ codeunit 136108 "Service Posting - Invoice"
 
     [Test]
     [Scope('OnPrem')]
-    procedure PostServiceOrderCommitBySubscriberIsSuppressed()
-    var
-        ServiceHeader: Record "Service Header";
-        ServiceItemLine: Record "Service Item Line";
-        ServiceLine: Record "Service Line";
-        ServiceItem: Record "Service Item";
-        ActivityLog: Record "Activity Log";
-        Type: Option " ",Item,Resource,Both;
+    procedure PostServiceOrderCommitBySubscriberIsRejected()
     begin
-        // [FEATURE] [Service] [Posting] [CommitBehavior]
-        // [SCENARIO] When posting a service order, Commit() inside the guard is suppressed by default,
-        // so an error after the Commit() call rolls back all changes including the ActivityLog marker.
-
-        // [GIVEN] A service order with an item line.
-        Initialize();
-        CreateServiceOrder(ServiceHeader, ServiceItemLine, ServiceLine, ServiceItem, Type::Item);
-        ServiceLine.Validate("Qty. to Invoice", ServiceLine.Quantity);
-        ServiceLine.Modify(true);
-
-        // [GIVEN] The test hook is armed to insert a marker, call Commit(), then raise an error.
-        CommitTestMarkerID := CreateGuid();
-        RaiseErrorAfterCommit := true;
-
-        // [WHEN] Post the service order (Ship=true to allow posting a fresh order) — the error raised inside the guard triggers a rollback.
-        BindSubscription(this);
-        asserterror LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
-        UnbindSubscription(this);
-
-        // [THEN] The ActivityLog marker was rolled back (Commit was suppressed inside the guard).
-        ActivityLog.SetRange(Context, CopyStr(Format(CommitTestMarkerID), 1, MaxStrLen(ActivityLog.Context)));
-        Assert.RecordIsEmpty(ActivityLog);
+        VerifyServiceCommitRejected(false, ServiceCommitPhase::AfterFinalization);
     end;
 
     [Test]
     [Scope('OnPrem')]
-    procedure PostServiceOrderCommitBehaviorOptOutRestoresCommit()
+    procedure PostServiceOrderLegacyOptOutCannotWeakenGuard()
+    begin
+        VerifyServiceCommitRejected(true, ServiceCommitPhase::AfterFinalization);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PostServiceOrderRejectsEarlySubscriberCommit()
+    begin
+        VerifyServiceCommitRejected(false, ServiceCommitPhase::BeforeDocument);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure PostServiceOrderProtectsRunTrigger()
+    begin
+        VerifyServiceCommitRejected(false, ServiceCommitPhase::BeforeRun);
+    end;
+
+    local procedure VerifyServiceCommitRejected(LegacyOptOut: Boolean; Phase: Option)
     var
         ServiceHeader: Record "Service Header";
         ServiceItemLine: Record "Service Item Line";
         ServiceLine: Record "Service Line";
         ServiceItem: Record "Service Item";
         ActivityLog: Record "Activity Log";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        ServicePost: Codeunit "Service-Post";
         Type: Option " ",Item,Resource,Both;
+        ErrorCallStack: Text;
     begin
-        // [FEATURE] [Service] [Posting] [CommitBehavior]
-        // [SCENARIO] When a subscriber sets IgnoreCommit to false, Commit() inside the guard fires,
-        // so the ActivityLog marker persists even after the error triggers a rollback.
-
-        // [GIVEN] A service order with an item line.
         Initialize();
         CreateServiceOrder(ServiceHeader, ServiceItemLine, ServiceLine, ServiceItem, Type::Item);
         ServiceLine.Validate("Qty. to Invoice", ServiceLine.Quantity);
         ServiceLine.Modify(true);
+        Commit();
 
-        // [GIVEN] The subscriber opts out of commit suppression, and the hook is armed.
         CommitTestMarkerID := CreateGuid();
         RaiseErrorAfterCommit := true;
-        SetIgnoreCommitToFalse := true;
+        SetIgnoreCommitToFalse := LegacyOptOut;
+        ServiceCommitPhase := Phase;
 
-        // [WHEN] Post the service order (Ship=true to allow posting a fresh order) — the error raised inside the guard triggers a rollback.
         BindSubscription(this);
-        asserterror LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        if Phase = ServiceCommitPhase::BeforeRun then begin
+            ServicePost.SetPostingOptions(true, false, true);
+            asserterror ServicePost.Run(ServiceHeader);
+        end else
+            asserterror LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        ErrorCallStack := GetLastErrorCallStack();
+        Assert.ExpectedError(CommitProhibitedErr);
         UnbindSubscription(this);
 
-        // [THEN] The ActivityLog marker was NOT rolled back (Commit fired before the error).
+        Assert.IsTrue(StrPos(ErrorCallStack, 'AttemptUnexpectedCommit') > 0, 'Identify the committing subscriber.');
         ActivityLog.SetRange(Context, CopyStr(Format(CommitTestMarkerID), 1, MaxStrLen(ActivityLog.Context)));
-        Assert.RecordIsNotEmpty(ActivityLog);
+        Assert.RecordIsEmpty(ActivityLog);
+        ServiceHeader.Get(ServiceHeader."Document Type", ServiceHeader."No.");
+        ServiceInvoiceHeader.SetRange("Customer No.", ServiceHeader."Customer No.");
+        Assert.RecordIsEmpty(ServiceInvoiceHeader);
+        CustLedgerEntry.SetRange("Customer No.", ServiceHeader."Customer No.");
+        Assert.RecordIsEmpty(CustLedgerEntry);
 
-        // Cleanup
-        ActivityLog.DeleteAll();
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        ServiceInvoiceHeader.FindFirst();
     end;
 
     [Test]
@@ -3321,6 +3324,26 @@ codeunit 136108 "Service Posting - Invoice"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Service-Post", OnAfterFinalizePostingOnBeforeCommit, '', false, false)]
     local procedure OnAfterFinalizePostingOnBeforeCommitHandler(var ServiceHeader: Record "Service Header"; var ServiceLine: Record "Service Line"; var ServDocumentsMgt: Codeunit "Serv-Documents Mgt."; var PassedShip: Boolean; var PassedConsume: Boolean; var PassedInvoice: Boolean; ServInvoiceNo: Code[20]; ServCrMemoNo: Code[20]; ServShipmentNo: Code[20])
+    begin
+        if ServiceCommitPhase = ServiceCommitPhase::AfterFinalization then
+            AttemptUnexpectedCommit();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Service-Post", OnBeforePostWithLines, '', false, false)]
+    local procedure CommitBeforeServiceDocument()
+    begin
+        if ServiceCommitPhase = ServiceCommitPhase::BeforeDocument then
+            AttemptUnexpectedCommit();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Service-Post", OnBeforeRun, '', false, false)]
+    local procedure CommitInServiceRunTrigger()
+    begin
+        if ServiceCommitPhase = ServiceCommitPhase::BeforeRun then
+            AttemptUnexpectedCommit();
+    end;
+
+    local procedure AttemptUnexpectedCommit()
     var
         ActivityLog: Record "Activity Log";
     begin
@@ -3378,6 +3401,7 @@ codeunit 136108 "Service Posting - Invoice"
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"Service Posting - Invoice");
         LibrarySetupStorage.Restore();
         SetIgnoreCommitToFalse := false;
+        ServiceCommitPhase := ServiceCommitPhase::AfterFinalization;
         RaiseErrorAfterCommit := false;
         Clear(CommitTestMarkerID);
         if isInitialized then

@@ -8,6 +8,7 @@ using Microsoft.CRM.Team;
 using Microsoft.EServices.EDocument;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Journal;
+using Microsoft.Finance.GeneralLedger.Posting;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Finance.VAT.Calculation;
@@ -1184,6 +1185,7 @@ codeunit 5988 "Serv-Documents Mgt."
 
     local procedure FinalizeDeleteHeader(var PassedServHeader: Record "Service Header")
     var
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1192,6 +1194,7 @@ codeunit 5988 "Serv-Documents Mgt."
             exit;
 
         PassedServHeader.Delete();
+        PostingTransactionMgt.TrackRecord(PassedServHeader, false);
         ServITRMgt.DeleteInvoiceSpecFromHeader(ServHeader);
         OnFinalizeDeleteHeaderOnAfterDeleteInvoiceSpecFromHeader(ServHeader);
 
@@ -1236,6 +1239,7 @@ codeunit 5988 "Serv-Documents Mgt."
         ServiceShipmentHeader2: Record "Service Shipment Header";
         ServiceShipmentItemLine2: Record "Service Shipment Item Line";
         ServiceShipmentLine2: Record "Service Shipment Line";
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1249,6 +1253,7 @@ codeunit 5988 "Serv-Documents Mgt."
                 ServiceShipmentHeader2."Work Description" := PassedServHeader."Work Description";
                 OnFinalizeShipmentDocumentOnBeforeServiceShipmentHeaderInsert(ServiceShipmentHeader2, ServShptHeader, ServHeader);
                 ServiceShipmentHeader2.Insert();
+                PostingTransactionMgt.TrackRecord(ServiceShipmentHeader2, true);
             end;
             ServShptHeader.DeleteAll();
 
@@ -1280,6 +1285,7 @@ codeunit 5988 "Serv-Documents Mgt."
     var
         ServiceInvoiceHeader2: Record "Service Invoice Header";
         ServiceInvoiceLine2: Record "Service Invoice Line";
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1293,6 +1299,7 @@ codeunit 5988 "Serv-Documents Mgt."
                 ServiceInvoiceHeader2."Work Description" := PassedServHeader."Work Description";
                 OnFinalizeInvoiceDocumentOnBeforeServiceInvoiceHeaderInsert(ServiceInvoiceHeader2, ServInvHeader, ServHeader);
                 ServiceInvoiceHeader2.Insert();
+                PostingTransactionMgt.TrackRecord(ServiceInvoiceHeader2, true);
             end;
             ServInvHeader.DeleteAll();
 
@@ -1342,6 +1349,7 @@ codeunit 5988 "Serv-Documents Mgt."
     var
         PServCrMemoHeader: Record "Service Cr.Memo Header";
         PServCrMemoLine: Record "Service Cr.Memo Line";
+        PostingTransactionMgt: Codeunit "Posting Transaction Mgt.";
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1355,6 +1363,7 @@ codeunit 5988 "Serv-Documents Mgt."
                 PServCrMemoHeader."Work Description" := PassedServHeader."Work Description";
                 OnFinalizeCrMemoDocumentOnBeforeServiceCreditMemoHeaderInsert(PServCrMemoHeader, ServCrMemoHeader, ServHeader);
                 PServCrMemoHeader.Insert();
+                PostingTransactionMgt.TrackRecord(PServCrMemoHeader, true);
             end;
             ServCrMemoHeader.DeleteAll();
 
