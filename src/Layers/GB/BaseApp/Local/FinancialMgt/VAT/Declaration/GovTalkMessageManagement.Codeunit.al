@@ -35,6 +35,7 @@ codeunit 10520 GovTalkMessageManagement
         ECSLDeclarationNameSpaceTxt: Label 'http://www.govtalk.gov.uk/taxation/vat/europeansalesdeclaration/1', Locked = true;
         VATCoreNameSpaceTxt: Label 'http://www.govtalk.gov.uk/taxation/vat/core/1', Locked = true;
         InvalidGovTalkMessagePartIDErr: Label 'The XML part id is invalid.';
+        SenderDetailsXPathTxt: Label '/*[local-name()=''GovTalkMessage'']/*[local-name()=''Header'']/*[local-name()=''SenderDetails'']', Locked = true;
 
     [Scope('OnPrem')]
     [NonDebuggable]
@@ -159,6 +160,7 @@ codeunit 10520 GovTalkMessageManagement
     [Scope('OnPrem')]
     procedure SendHttpRequest(var GovTalkMessageXMLNode: DotNet XmlNode; SubmitURL: Text; var SubmitResponseXMLNode: DotNet XmlNode): Boolean
     var
+        GovTalkSetupMgt: Codeunit "GovTalk Setup";
         WebRequestHelper: Codeunit "Web Request Helper";
         HttpWebRequestMgt: Codeunit "Http Web Request Mgt.";
         XmlDoc: DotNet XmlDocument;
@@ -168,6 +170,8 @@ codeunit 10520 GovTalkMessageManagement
         HttpWebResponse: DotNet HttpWebResponse;
         ResponseInStream: InStream;
     begin
+        GovTalkSetupMgt.CheckEndpoint(SubmitURL);
+
         HttpWebRequest := HttpWebRequest.Create(SubmitURL);
         HttpWebRequest.Method := 'POST';
         HttpWebRequest.AllowAutoRedirect := true;
@@ -411,12 +415,18 @@ codeunit 10520 GovTalkMessageManagement
         VATReportArchive: Record "VAT Report Archive";
         TempBlob: Codeunit "Temp Blob";
         XmlDoc: DotNet XmlDocument;
+        ArchiveXmlDoc: DotNet XmlDocument;
         BlobOutStream: OutStream;
         MemoryStream: DotNet MemoryStream;
     begin
         XmlDoc := GovTalkMessageXMLNode.ParentNode;
+        // The original document is still sent to the gateway, so the sender credentials are removed from a copy.
+        ArchiveXmlDoc := ArchiveXmlDoc.XmlDocument();
+        ArchiveXmlDoc.PreserveWhitespace := XmlDoc.PreserveWhitespace;
+        ArchiveXmlDoc.LoadXml(XmlDoc.OuterXml);
+        RemoveSenderCredentials(ArchiveXmlDoc);
         MemoryStream := MemoryStream.MemoryStream();
-        XmlDoc.Save(MemoryStream);
+        ArchiveXmlDoc.Save(MemoryStream);
         TempBlob.CreateOutStream(BlobOutStream);
         MemoryStream.WriteTo(BlobOutStream);
         MemoryStream.Close();
@@ -426,6 +436,67 @@ codeunit 10520 GovTalkMessageManagement
         else
             VATReportArchive.ArchiveResponseMessage(
                 VATReportHeader."VAT Report Config. Code".AsInteger(), VATReportHeader."No.", TempBlob, XMLPartID);
+    end;
+
+    [NonDebuggable]
+    local procedure RemoveSenderCredentials(var XmlDoc: DotNet XmlDocument) Removed: Boolean
+    var
+        SenderDetailsXMLNode: DotNet XmlNode;
+    begin
+        SenderDetailsXMLNode := XmlDoc.SelectSingleNode(SenderDetailsXPathTxt);
+        while not IsNull(SenderDetailsXMLNode) do begin
+            SenderDetailsXMLNode.ParentNode.RemoveChild(SenderDetailsXMLNode);
+            Removed := true;
+            SenderDetailsXMLNode := XmlDoc.SelectSingleNode(SenderDetailsXPathTxt);
+        end;
+    end;
+
+    internal procedure RemoveSenderCredentialsFromArchive()
+    var
+        VATReportArchive: Record "VAT Report Archive";
+    begin
+        VATReportArchive.SetFilter("VAT Report Type", '%1|%2', VATReportArchive."VAT Report Type"::"VAT Return", VATReportArchive."VAT Report Type"::"EC Sales List");
+        VATReportArchive.SetAutoCalcFields("Submission Message BLOB");
+        if VATReportArchive.FindSet(true) then
+            repeat
+                if RemoveSenderCredentialsFromArchivedSubmission(VATReportArchive) then
+                    VATReportArchive.Modify();
+            until VATReportArchive.Next() = 0;
+    end;
+
+    [NonDebuggable]
+    local procedure RemoveSenderCredentialsFromArchivedSubmission(var VATReportArchive: Record "VAT Report Archive"): Boolean
+    var
+        XmlDoc: DotNet XmlDocument;
+        MemoryStream: DotNet MemoryStream;
+        BlobInStream: InStream;
+        BlobOutStream: OutStream;
+    begin
+        if not VATReportArchive."Submission Message BLOB".HasValue() then
+            exit(false);
+
+        // Archived submissions of other VAT reporting apps, such as Making Tax Digital, are not GovTalk XML and are skipped.
+        VATReportArchive."Submission Message BLOB".CreateInStream(BlobInStream);
+        if not TryLoadXmlDocument(BlobInStream, XmlDoc) then
+            exit(false);
+        if not RemoveSenderCredentials(XmlDoc) then
+            exit(false);
+
+        MemoryStream := MemoryStream.MemoryStream();
+        XmlDoc.Save(MemoryStream);
+        Clear(VATReportArchive."Submission Message BLOB");
+        VATReportArchive."Submission Message BLOB".CreateOutStream(BlobOutStream);
+        MemoryStream.WriteTo(BlobOutStream);
+        MemoryStream.Close();
+        exit(true);
+    end;
+
+    [TryFunction]
+    local procedure TryLoadXmlDocument(var XmlInStream: InStream; var XmlDoc: DotNet XmlDocument)
+    begin
+        XmlDoc := XmlDoc.XmlDocument();
+        XmlDoc.PreserveWhitespace := true;
+        XmlDoc.Load(XmlInStream);
     end;
 
     [Scope('OnPrem')]

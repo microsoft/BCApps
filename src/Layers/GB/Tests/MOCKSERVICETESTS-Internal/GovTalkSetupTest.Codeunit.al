@@ -17,6 +17,12 @@ codeunit 144523 "GovTalk Setup Test"
         ThirdPartyNoticeMsg: Label 'You are accessing a third-party website and service. You should review the third-party''''s terms and privacy policy.';
         NoVatNoMsg: Label 'GovTalk needs to know which company the documents are for. Before you can submit documents, you must enter your company''s VAT registration number on the Company Information page.';
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
+        GatewayURLTxt: Label 'https://transaction-engine.tax.service.gov.uk/submission', Locked = true;
+        GatewayPollURLTxt: Label 'https://transaction-engine.tax.service.gov.uk/poll', Locked = true;
+        TestGatewayURLTxt: Label 'https://test-transaction-engine.tax.service.gov.uk/submission', Locked = true;
+        LocalTestServiceURLTxt: Label 'http://localhost:5665/LTS/LTSPostServlet', Locked = true;
+        NotAllowedEndpointURLTxt: Label 'https://attacker.example/submission', Locked = true;
+        EndpointNotAllowedErr: Label 'The GovTalk endpoint %1 is not allowed.', Comment = '%1 - the endpoint URL';
 
     [Test]
     [Scope('OnPrem')]
@@ -114,11 +120,107 @@ codeunit 144523 "GovTalk Setup Test"
         Assert.AreEqual('PWD', GovTalkSetupRecord.GetPassword(), 'Password is not set correctly');
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure EndpointAcceptsHMRCTransactionEngine()
+    var
+        GovTalkSetup: Record "GovTalk Setup";
+    begin
+        // [SCENARIO] The endpoint can be set to the live or test HMRC Transaction Engine
+        Initialize();
+        GovTalkSetup.FindFirst();
+
+        GovTalkSetup.Validate(Endpoint, GatewayURLTxt);
+        GovTalkSetup.Validate(Endpoint, GatewayPollURLTxt);
+        GovTalkSetup.Validate(Endpoint, TestGatewayURLTxt);
+        GovTalkSetup.Validate(Endpoint, '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure EndpointRejectsNotAllowedUrls()
+    begin
+        // [SCENARIO] The endpoint cannot be set to a URL outside of the HMRC Transaction Engine
+        Initialize();
+
+        VerifyEndpointNotAllowed(NotAllowedEndpointURLTxt);
+        // [THEN] Plain HTTP is not allowed
+        VerifyEndpointNotAllowed('http://transaction-engine.tax.service.gov.uk/submission');
+        // [THEN] A host that only starts with the HMRC host name is not allowed
+        VerifyEndpointNotAllowed('https://transaction-engine.tax.service.gov.uk.attacker.example/submission');
+        // [THEN] Localhost is not allowed outside of the HMRC Local Test Service path
+        VerifyEndpointNotAllowed('http://localhost:8080/admin');
+        VerifyEndpointNotAllowed('http://localhost:5665/LTS/../admin');
+        // [THEN] A text that is not a URL is not allowed
+        VerifyEndpointNotAllowed('transaction-engine.tax.service.gov.uk/submission');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure EndpointAcceptsLocalTestServiceOnPrem()
+    var
+        GovTalkSetup: Record "GovTalk Setup";
+    begin
+        // [SCENARIO] The endpoint can be set to the HMRC Local Test Service on-premises
+        Initialize();
+        GovTalkSetup.FindFirst();
+
+        GovTalkSetup.Validate(Endpoint, LocalTestServiceURLTxt);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ResetNotAllowedEndpoints()
+    var
+        GovTalkSetup: Record "GovTalk Setup";
+        GovTalkSetupMgt: Codeunit "GovTalk Setup";
+    begin
+        // [SCENARIO] An endpoint outside of the HMRC Transaction Engine, stored before the validation existed, is reset to the default endpoint
+        Initialize();
+        GovTalkSetup.FindFirst();
+        GovTalkSetup.Endpoint := NotAllowedEndpointURLTxt;
+        GovTalkSetup.Modify();
+
+        GovTalkSetupMgt.ResetNotAllowedEndpoints();
+
+        GovTalkSetup.Get(GovTalkSetup.Id);
+        Assert.AreNotEqual(NotAllowedEndpointURLTxt, GovTalkSetup.Endpoint, 'The endpoint must be reset.');
+        Assert.IsTrue(GovTalkSetupMgt.IsEndpointAllowed(GovTalkSetup.Endpoint), 'The endpoint must be reset to an allowed endpoint.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ResetNotAllowedEndpointsKeepsAllowedEndpoint()
+    var
+        GovTalkSetup: Record "GovTalk Setup";
+        GovTalkSetupMgt: Codeunit "GovTalk Setup";
+    begin
+        // [SCENARIO] An allowed endpoint is not changed when not allowed endpoints are reset
+        Initialize();
+        GovTalkSetup.FindFirst();
+        GovTalkSetup.Endpoint := TestGatewayURLTxt;
+        GovTalkSetup.Modify();
+
+        GovTalkSetupMgt.ResetNotAllowedEndpoints();
+
+        GovTalkSetup.Get(GovTalkSetup.Id);
+        Assert.AreEqual(TestGatewayURLTxt, GovTalkSetup.Endpoint, 'An allowed endpoint must not be changed.');
+    end;
+
     [MessageHandler]
     [Scope('OnPrem')]
     procedure MessageHandler(Message: Text)
     begin
         Assert.AreEqual(LibraryVariableStorage.DequeueText(), Message, 'Invalid message text.');
+    end;
+
+    local procedure VerifyEndpointNotAllowed(EndpointUrl: Text)
+    var
+        GovTalkSetup: Record "GovTalk Setup";
+    begin
+        GovTalkSetup.FindFirst();
+        asserterror GovTalkSetup.Validate(Endpoint, CopyStr(EndpointUrl, 1, MaxStrLen(GovTalkSetup.Endpoint)));
+        Assert.ExpectedError(StrSubstNo(EndpointNotAllowedErr, EndpointUrl));
     end;
 
     local procedure Initialize()
