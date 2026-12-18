@@ -117,7 +117,7 @@ codeunit 144101 "Test SEPA CT v03"
 
         // verify
         VerifySEPACreditTransferFileForEmployee(FileName, TotalAmount, Employee, true, NoOfDocuments);
-        VerifyStandardEuroSEPAFields('.' + CopyStr(Employee.Address, 2), FormatIBAN(Employee.IBAN));
+        VerifyStandardEuroSEPAFields('.' + CopyStr(Employee.Address, 2), FormatIBAN(GetEmployeeIBAN(Employee)));
         VerifyGrouping();
     end;
 
@@ -1953,24 +1953,35 @@ codeunit 144101 "Test SEPA CT v03"
     local procedure CreateEmployeeWithBankAccount(var Employee: Record Employee; BankAccount: Record "Bank Account"; EmployeeName: Text)
     var
         PostCode: Record "Post Code";
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         Clear(Employee);
         LibraryHumanResource.CreateEmployeeWithBankAccount(Employee);
 
         Employee.Validate("Transaction Mode Code", BankAccount."No.");
-        Employee.Validate("Bank Account No.", BankAccount."No.");
         Employee.Validate("Country/Region Code", BankAccount."Country/Region Code");
         Employee.Modify(true);
 
         PostCode.FindFirst();
-        Employee.Validate(IBAN, 'GB 12 CPBK 08929965044991'); // hard coded due to IBAN validation
-        Employee.Validate("SWIFT Code",
-          LibraryUtility.GenerateRandomCode(Employee.FieldNo("SWIFT Code"), DATABASE::Employee));
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
+        EmployeeBankAccount.Validate("Bank Account No.", BankAccount."No.");
+        EmployeeBankAccount.Validate(IBAN, 'GB 12 CPBK 08929965044991'); // hard coded due to IBAN validation
+        EmployeeBankAccount.Validate("SWIFT Code",
+          LibraryUtility.GenerateRandomCode(EmployeeBankAccount.FieldNo("SWIFT Code"), DATABASE::"Employee Bank Account"));
+        EmployeeBankAccount.Modify(true);
 
         // add chars not allowed by EPC
         Employee."First Name" := CopyStr('&' + EmployeeName, 1, MaxStrLen(Employee."First Name"));
         Employee.Address := '@' + Employee.Address;
         Employee.Modify(true);
+    end;
+
+    local procedure GetEmployeeIBAN(Employee: Record Employee): Code[50]
+    var
+        EmployeeBankAccount: Record "Employee Bank Account";
+    begin
+        EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code");
+        exit(EmployeeBankAccount.IBAN);
     end;
 
     local procedure CreatePaymentHistory(var PaymentHistory: Record "Payment History"; ExportProtocolReportID: Integer)
@@ -2668,7 +2679,7 @@ codeunit 144101 "Test SEPA CT v03"
         PaymentHistoryCard.OpenView();
         PaymentHistoryCard.GotoRecord(PaymentHistory);
         PaymentHistoryCard."Payment File Errors"."Error Text".AssertEquals(
-          StrSubstNo(BlankIBANErr, PaymentHistoryLine.Bank));
+          StrSubstNo(BlankIBANErr, PaymentHistoryLine."Bank Account Code"));
         PaymentHistoryCard.Close();
     end;
 

@@ -55,6 +55,7 @@ codeunit 20112 "AMC Bank Exp. CT Pre-Map"
         CustomerBankAccount: Record "Customer Bank Account";
         BankExportImportSetup: Record "Bank Export/Import Setup";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         MessageID: Text[20];
         LineNo: Integer;
         SpecLineNo: Integer;
@@ -119,7 +120,7 @@ codeunit 20112 "AMC Bank Exp. CT Pre-Map"
                                 GenJournalLine."Account Type"::Customer:
                                     begin
                                         Customer.Get(GenJournalLine."Account No.");
-                                        if CustomerBankAccount.Get(Customer."No.", GenJournalLine."Recipient Bank Account") then begin
+                                        if CustomerBankAccount.Get(Customer."No.", GenJournalLine."Recipient Bank Account Code") then begin
                                             SetCustomerAsRecipient(Customer, CustomerBankAccount);
                                             PaymentExportData."AMC Recip. Bank Acc. Currency" := GeneralLedgerSetup.GetCurrencyCode(CustomerBankAccount."Currency Code");
                                         end;
@@ -132,7 +133,7 @@ codeunit 20112 "AMC Bank Exp. CT Pre-Map"
                                 GenJournalLine."Account Type"::Vendor:
                                     begin
                                         Vendor.Get(GenJournalLine."Account No.");
-                                        if VendorBankAccount.Get(Vendor."No.", GenJournalLine."Recipient Bank Account") then begin
+                                        if VendorBankAccount.Get(Vendor."No.", GenJournalLine."Recipient Bank Account Code") then begin
                                             SetVendorAsRecipient(Vendor, VendorBankAccount);
                                             PaymentExportData."AMC Recip. Bank Acc. Currency" := GeneralLedgerSetup.GetCurrencyCode(VendorBankAccount."Currency Code");
                                         end;
@@ -145,7 +146,8 @@ codeunit 20112 "AMC Bank Exp. CT Pre-Map"
                                 GenJournalLine."Account Type"::Employee:
                                     begin
                                         Employee.Get(GenJournalLine."Account No.");
-                                        SetEmployeeAsRecipient(Employee);
+                                        if EmployeeBankAccount.Get(Employee."No.", GenJournalLine."Recipient Bank Account Code") then
+                                            SetEmployeeAsRecipient(Employee, EmployeeBankAccount);
                                         PaymentExportData."AMC Recip. Bank Acc. Currency" := GeneralLedgerSetup.GetCurrencyCode(GenJournalLine."Currency Code");
                                     end;
                             end;
@@ -204,7 +206,7 @@ codeunit 20112 "AMC Bank Exp. CT Pre-Map"
                     CreditTransferEntry.CreateNew(CreditTransferRegister."No.", SpecLineNo,
                         GenJournalLine."Account Type", GenJournalLine."Account No.", TempCVLedgerEntryBuffer."Entry No.",
                         GenJournalLine."Posting Date", GenJournalLine."Currency Code", TempCVLedgerEntryBuffer."Amount to Apply", CopyStr(PaymentExportData."Payment Information ID", 1, 35),
-                        GenJournalLine."Recipient Bank Account", TempCVLedgerEntryBuffer."External Document No."); //V17.5
+                        GenJournalLine."Recipient Bank Account Code", TempCVLedgerEntryBuffer."External Document No."); //V17.5
 
                     //Update CreditTransferEntry with Data Exch. Entry No. and any discount for banktransspec
                     CreditTransferEntry.SetRange("Credit Transfer Register No.", CreditTransferRegister."No.");
@@ -224,7 +226,7 @@ codeunit 20112 "AMC Bank Exp. CT Pre-Map"
             CreditTransferEntry.CreateNew(CreditTransferRegister."No.", SpecLineNo,
                 GenJournalLine."Account Type", GenJournalLine."Account No.", GenJournalLine.GetAppliesToDocEntryNo(),
                 GenJournalLine."Posting Date", GenJournalLine."Currency Code", GenJournalLine.Amount, CopyStr(PaymentExportData."Payment Information ID", 1, 35),
-                GenJournalLine."Recipient Bank Account", GenJournalLine."Message to Recipient");
+                GenJournalLine."Recipient Bank Account Code", GenJournalLine."Message to Recipient");
 
             //Update CreditTransferEntry with Data Exch. Entry No. and any discount for banktransspec
             CreditTransferEntry.SetRange("Credit Transfer Register No.", CreditTransferRegister."No.");

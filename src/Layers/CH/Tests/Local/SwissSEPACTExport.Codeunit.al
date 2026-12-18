@@ -3632,7 +3632,7 @@ codeunit 144352 "Swiss SEPA CT Export"
           GenJournalLine."Account Type"::Vendor, CreateVendorWithBankAccount_ESR(), -LibraryRandom.RandDec(100, 2));
         CreateVendorBankAccountESR(VendorBankAccount, GenJournalLine."Account No.", PaymentFormGbl::ESR, GetESRAccountNo());
         GenJournalLine.Validate("Reference No.", GetReferenceNo()); // required for ESR
-        GenJournalLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJournalLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
         GenJournalLine.Modify(true);
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
@@ -3652,7 +3652,7 @@ codeunit 144352 "Swiss SEPA CT Export"
         LibraryJournals.CreateGenJournalLine(GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
           GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, CreateVendorWithBankAccount_DomesticSWIFT(),
           GenJournalLine."Bal. Account Type"::"Bank Account", GenJournalBatch."Bal. Account No.", LibraryRandom.RandIntInRange(10, 100));
-        GenJournalLine."Recipient Bank Account" := GetPrefferedBankAccountNo(GenJournalLine."Account No.");
+        GenJournalLine."Recipient Bank Account Code" := GetPrefferedBankAccountNo(GenJournalLine."Account No.");
         GenJournalLine."Reference No." := LibraryUtility.GenerateGUID();
         GenJournalLine.Modify();
     end;
@@ -3973,7 +3973,7 @@ codeunit 144352 "Swiss SEPA CT Export"
                 begin
                     Customer.Get(GenJournalLine."Account No.");
                     AccountName := Customer.Name;
-                    CustomerBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account");
+                    CustomerBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account Code");
                     GiroAccountNo := CustomerBankAccount."Giro Account No.";
                     IBAN := CustomerBankAccount.IBAN;
                     SWIFTCode := CustomerBankAccount."SWIFT Code";
@@ -3983,7 +3983,7 @@ codeunit 144352 "Swiss SEPA CT Export"
                 begin
                     Vendor.Get(GenJournalLine."Account No.");
                     AccountName := Vendor.Name;
-                    VendorBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account");
+                    VendorBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account Code");
                     GiroAccountNo := DelChr(VendorBankAccount."Giro Account No.", '=', '-');
                     ClearingNo := VendorBankAccount."Clearing No.";
                     IBAN := VendorBankAccount.IBAN;
@@ -4033,7 +4033,7 @@ codeunit 144352 "Swiss SEPA CT Export"
           GenJournalLine,
           StrSubstNo(
             FieldKeyBlankErr,
-            VendorBankAccount.TableCaption(), GenJournalLine."Recipient Bank Account", VendorBankAccountFieldCaption));
+            VendorBankAccount.TableCaption(), GenJournalLine."Recipient Bank Account Code", VendorBankAccountFieldCaption));
     end;
 
     local procedure VerifyPaymentJnlExportErrorForBlankedVendorBankField(GenJournalLine: Record "Gen. Journal Line")
@@ -4047,7 +4047,7 @@ codeunit 144352 "Swiss SEPA CT Export"
           GenJournalLine,
           StrSubstNo(
             FieldKeyBlank2Err,
-            VendorBankAccount.TableCaption(), GenJournalLine."Recipient Bank Account", VendorBankAccount.FieldCaption(VendorBankAccount."SWIFT Code"), VendorBankAccount.FieldCaption(VendorBankAccount."Clearing No.")));
+            VendorBankAccount.TableCaption(), GenJournalLine."Recipient Bank Account Code", VendorBankAccount.FieldCaption(VendorBankAccount."SWIFT Code"), VendorBankAccount.FieldCaption(VendorBankAccount."Clearing No.")));
     end;
 
     local procedure VerifyRecipienBankAccountOnPaymentLine(VendorNo: Code[20]; VendorBankAccCode: Code[20])
@@ -4056,7 +4056,7 @@ codeunit 144352 "Swiss SEPA CT Export"
     begin
         GenJournalLine.SetRange("Account No.", VendorNo);
         GenJournalLine.FindFirst();
-        GenJournalLine.TestField("Recipient Bank Account", VendorBankAccCode);
+        GenJournalLine.TestField("Recipient Bank Account Code", VendorBankAccCode);
     end;
 
     local procedure VerifySuggestedJournalLineDescriptionMessageToRecipient(Vendor: Record Vendor; ExternalDocNo: Code[35]; ExpectedDescription: Text[100])
@@ -4258,7 +4258,7 @@ codeunit 144352 "Swiss SEPA CT Export"
                             begin
                                 LibraryXMLRead.VerifyNodeAbsenceInSubtree('CdtrAgt', 'BIC');
                                 LibraryXMLRead.VerifyNodeValueInSubtree('CdtrAcct', 'IBAN', IBAN);
-                                VendorBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account");
+                                VendorBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account Code");
                                 VerifyXMLFileNmAddr(VendorBankAccount);
                             end;
                         PaymentType6::"BankAccNo and SWIFT":
@@ -4270,7 +4270,7 @@ codeunit 144352 "Swiss SEPA CT Export"
                             begin
                                 LibraryXMLRead.VerifyNodeAbsenceInSubtree('CdtrAgt', 'BIC');
                                 LibraryXMLRead.VerifyNodeValueInSubtree('CdtrAcct', 'Id', BankAccountNo);
-                                VendorBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account");
+                                VendorBankAccount.Get(GenJournalLine."Account No.", GenJournalLine."Recipient Bank Account Code");
                                 VerifyXMLFileNmAddr(VendorBankAccount);
                             end;
                         PaymentType6::"IBAN and BankAccNo":
@@ -4383,7 +4383,7 @@ codeunit 144352 "Swiss SEPA CT Export"
         VerifyPaymentJnlExportErrorTextIBAN(
           GenJournalLine,
           StrSubstNo(
-            IBANErr, GenJournalLine."Recipient Bank Account"));
+            IBANErr, GenJournalLine."Recipient Bank Account Code"));
     end;
 
     local procedure CreatePaymentJournalLine(GenJournalBatch: Record "Gen. Journal Batch"; VendorNo: Code[20]; BankAccountNo: Code[20])

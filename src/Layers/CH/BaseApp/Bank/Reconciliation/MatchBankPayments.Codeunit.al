@@ -2176,14 +2176,19 @@ codeunit 1255 "Match Bank Payments"
     end;
 
     local procedure IsEmployeeBankAccountMatching(ValueFromBankStatement: Text; Employee: Record Employee): Boolean
+    var
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         ValueFromBankStatement := BankAccountNoWithoutSpecialChars(ValueFromBankStatement);
         if ValueFromBankStatement = '' then
             exit(false);
 
-        if Employee."Bank Account No." <> '' then
-            if BankAccountNoWithoutSpecialChars(Employee."Bank Account No.") = ValueFromBankStatement then
-                exit(true);
+        EmployeeBankAccount.SetRange("Employee No.", Employee."No.");
+        if EmployeeBankAccount.FindSet() then
+            repeat
+                if BankAccountNoWithoutSpecialChars(EmployeeBankAccount."Bank Account No.") = ValueFromBankStatement then
+                    exit(true);
+            until EmployeeBankAccount.Next() = 0;
 
         exit(false);
     end;

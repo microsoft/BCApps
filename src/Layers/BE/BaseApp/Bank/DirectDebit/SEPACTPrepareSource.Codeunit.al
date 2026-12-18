@@ -84,7 +84,12 @@ codeunit 1222 "SEPA CT-Prepare Source"
                 TempGenJnlLine."Bal. Account No." := PmtJnlLineToExport."Bank Account";
                 TempGenJnlLine."Currency Code" := PmtJnlLineToExport."Currency Code";
                 TempGenJnlLine."Posting Date" := PmtJnlLineToExport."Posting Date";
-                TempGenJnlLine."Recipient Bank Account" := PmtJnlLineToExport."Beneficiary Bank Account";
+                TempGenJnlLine."Recipient Bank Account Code" := PmtJnlLineToExport."Beneficiary Bank Account";
+#if not CLEAN30
+#pragma warning disable AL0432
+                TempGenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
                 TempGenJnlLine."Message to Recipient" := PmtJnlLineToExport."Payment Message";
                 TempGenJnlLine.Insert();
             until PmtJnlLineToExport.Next() = 0;

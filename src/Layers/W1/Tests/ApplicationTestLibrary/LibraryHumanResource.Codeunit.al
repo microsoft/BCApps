@@ -55,17 +55,45 @@ codeunit 131901 "Library - Human Resource"
     procedure CreateEmployeeWithBankAccount(var Employee: Record Employee)
     var
         EmployeePostingGroup: Record "Employee Posting Group";
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         CreateEmployee(Employee);
-        Employee."Bank Account No." := LibraryUtility.GenerateGUID();
-        Employee.IBAN := LibraryUtility.GenerateGUID();
-        Employee."SWIFT Code" := LibraryUtility.GenerateGUID();
-        Employee."Bank Branch No." := LibraryUtility.GenerateGUID();
         EmployeePostingGroup.Init();
         EmployeePostingGroup.Validate(Code, LibraryUtility.GenerateGUID());
         EmployeePostingGroup.Validate("Payables Account", LibraryERM.CreateGLAccountNoWithDirectPosting());
         EmployeePostingGroup.Insert(true);
         Employee.Validate("Employee Posting Group", EmployeePostingGroup.Code);
+        Employee.Modify(true);
+        CreateEmployeeBankAccountWithCode(EmployeeBankAccount, Employee."No.", Employee."No.");
+        Employee.Find();
+    end;
+
+    /// <summary>
+    /// Creates an employee bank account with random bank details and makes it the preferred bank account of the employee.
+    /// </summary>
+    procedure CreateEmployeeBankAccount(var EmployeeBankAccount: Record "Employee Bank Account"; EmployeeNo: Code[20])
+    begin
+        CreateEmployeeBankAccountWithCode(
+          EmployeeBankAccount, EmployeeNo, LibraryUtility.GenerateRandomCode(EmployeeBankAccount.FieldNo(Code), Database::"Employee Bank Account"));
+    end;
+
+    /// <summary>
+    /// Creates an employee bank account with the specified code and random bank details and makes it the preferred bank account of the employee.
+    /// </summary>
+    procedure CreateEmployeeBankAccountWithCode(var EmployeeBankAccount: Record "Employee Bank Account"; EmployeeNo: Code[20]; BankAccountCode: Code[20])
+    var
+        Employee: Record Employee;
+    begin
+        EmployeeBankAccount.Init();
+        EmployeeBankAccount.Validate("Employee No.", EmployeeNo);
+        EmployeeBankAccount.Validate(Code, BankAccountCode);
+        EmployeeBankAccount."Bank Account No." := LibraryUtility.GenerateGUID();
+        EmployeeBankAccount.IBAN := LibraryUtility.GenerateGUID();
+        EmployeeBankAccount."SWIFT Code" := LibraryUtility.GenerateGUID();
+        EmployeeBankAccount."Bank Branch No." := LibraryUtility.GenerateGUID();
+        EmployeeBankAccount.Insert(true);
+        Employee.Get(EmployeeNo);
+        Employee.Validate("Preferred Bank Account Code", EmployeeBankAccount.Code);
         Employee.Modify(true);
     end;
 

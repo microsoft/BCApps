@@ -1608,7 +1608,7 @@ codeunit 134116 "ERM Suggest Employee Payment"
         GenJournalLine.SetRange("Account Type", GenJournalLine."Account Type"::Employee);
         GenJournalLine.SetRange("Account No.", EmployeeNo);
         GenJournalLine.FindFirst();
-        Assert.AreEqual(EmployeeNo, GenJournalLine."Recipient Bank Account", GenJournalLine.FieldCaption("Recipient Bank Account"));
+        Assert.AreEqual(EmployeeNo, GenJournalLine."Recipient Bank Account Code", GenJournalLine.FieldCaption("Recipient Bank Account Code"));
     end;
 
     [MessageHandler]

@@ -772,7 +772,12 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenJnlLine.CopyFromPurchHeaderPayment(PurchHeader);
 
         InitGenJnlLineAmountFieldsFromTotalLines(GenJnlLine, PurchHeader);
-        GenJnlLine."Recipient Bank Account" := PurchHeader."Vendor Bank Acc. Code";
+        GenJnlLine."Recipient Bank Account Code" := PurchHeader."Vendor Bank Acc. Code";
+#if not CLEAN30
+#pragma warning disable AL0432
+        GenJnlLine.SyncRecipientBankAccount();
+#pragma warning restore AL0432
+#endif
         GenJnlLine."Generate AutoInvoices" := PurchHeader."Generate Autoinvoices" or PurchHeader."Generate Autocredit Memo";
         GenJnlLine."AutoDoc. No." := InvoicePostingParameters."Auto Document No.";
         GenJnlLine."Purch. Invoice Type" := PurchHeader."Invoice Type";

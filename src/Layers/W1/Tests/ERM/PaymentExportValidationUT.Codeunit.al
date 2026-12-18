@@ -438,7 +438,7 @@ codeunit 132574 "Payment Export Validation UT"
         // Verify
         Assert.ExpectedError(HasErrorsErr);
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
-          StrSubstNo(EmptyPaymentDetailsErr, GenJnlLine.FieldCaption("Recipient Bank Account"), GenJnlLine.FieldCaption("Creditor No.")));
+          StrSubstNo(EmptyPaymentDetailsErr, GenJnlLine.FieldCaption("Recipient Bank Account Code"), GenJnlLine.FieldCaption("Creditor No.")));
     end;
 
     [Test]
@@ -552,10 +552,10 @@ codeunit 132574 "Payment Export Validation UT"
 
         // Exercise
         CreateVendorBankAccount(VendorBankAcc, Vendor."No.");
-        GenJnlLine.Validate("Recipient Bank Account", VendorBankAcc.Code);
+        GenJnlLine.Validate("Recipient Bank Account Code", VendorBankAcc.Code);
 
         // Verify
-        GenJnlLine.TestField("Recipient Bank Account", VendorBankAcc.Code);
+        GenJnlLine.TestField("Recipient Bank Account Code", VendorBankAcc.Code);
     end;
 
     [Test]
@@ -609,7 +609,7 @@ codeunit 132574 "Payment Export Validation UT"
 
         // Setup
         CreateVendorBankAccount(VendorBankAcc, Vendor."No.");
-        GenJnlLine."Recipient Bank Account" := VendorBankAcc.Code;
+        GenJnlLine."Recipient Bank Account Code" := VendorBankAcc.Code;
         GenJnlLine.Modify();
 
         // Pre-Exercise
@@ -625,7 +625,7 @@ codeunit 132574 "Payment Export Validation UT"
         // Verify
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
           StrSubstNo(SimultaneousPaymentDetailsErr,
-            GenJnlLine.FieldCaption("Recipient Bank Account"), GenJnlLine.FieldCaption("Creditor No.")));
+            GenJnlLine.FieldCaption("Recipient Bank Account Code"), GenJnlLine.FieldCaption("Creditor No.")));
     end;
 
     [Test]
@@ -666,7 +666,7 @@ codeunit 132574 "Payment Export Validation UT"
         // Verify
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
           StrSubstNo(SimultaneousPaymentDetailsErr,
-            GenJnlLine.FieldCaption("Recipient Bank Account"), GenJnlLine.FieldCaption("Creditor No.")));
+            GenJnlLine.FieldCaption("Recipient Bank Account Code"), GenJnlLine.FieldCaption("Creditor No.")));
     end;
 
     [Test]
@@ -688,7 +688,7 @@ codeunit 132574 "Payment Export Validation UT"
           GenJnlLine."Account Type"::Vendor, Vendor."No.", LibraryRandom.RandDec(1000, 2));
 
         // Setup
-        GenJnlLine."Recipient Bank Account" := '';
+        GenJnlLine."Recipient Bank Account Code" := '';
         GenJnlLine."Creditor No." := '';
         GenJnlLine."Payment Reference" := '';
         LibraryERM.CreatePaymentMethod(PaymentMethod);
@@ -707,7 +707,7 @@ codeunit 132574 "Payment Export Validation UT"
 
         // Verify
         LibraryPaymentExport.VerifyGenJnlLineErr(GenJnlLine,
-          StrSubstNo(EmptyPaymentDetailsErr, GenJnlLine.FieldCaption("Recipient Bank Account"), GenJnlLine.FieldCaption("Creditor No.")));
+          StrSubstNo(EmptyPaymentDetailsErr, GenJnlLine.FieldCaption("Recipient Bank Account Code"), GenJnlLine.FieldCaption("Creditor No.")));
     end;
 
     [Test]
@@ -1188,7 +1188,7 @@ codeunit 132574 "Payment Export Validation UT"
 
         // Setup
         CreateVendorBankAccount(VendorBankAcc, Vendor."No.");
-        GenJnlLine."Recipient Bank Account" := VendorBankAcc.Code;
+        GenJnlLine."Recipient Bank Account Code" := VendorBankAcc.Code;
         GenJnlLine.Modify();
         LibraryERM.PostGeneralJnlLine(GenJnlLine);
 
@@ -1269,7 +1269,7 @@ codeunit 132574 "Payment Export Validation UT"
         GenJnlLine.Validate("Payment Method Code", PaymentMethod.Code);
 
         // Setup
-        GenJnlLine."Recipient Bank Account" := '';
+        GenJnlLine."Recipient Bank Account Code" := '';
         GenJnlLine."Creditor No." := '';
         GenJnlLine."Payment Reference" := '';
         GenJnlLine.Modify();
@@ -1285,7 +1285,7 @@ codeunit 132574 "Payment Export Validation UT"
 
         // Verify
         Assert.ExpectedError(
-          StrSubstNo(EmptyPaymentDetailsErr, GenJnlLine.FieldCaption("Recipient Bank Account"), GenJnlLine.FieldCaption("Creditor No.")));
+          StrSubstNo(EmptyPaymentDetailsErr, GenJnlLine.FieldCaption("Recipient Bank Account Code"), GenJnlLine.FieldCaption("Creditor No.")));
     end;
 
     [Test]

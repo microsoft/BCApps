@@ -208,7 +208,7 @@ codeunit 144060 "ERM Test SEPA CT APC"
           GenJnlLine, GenJournalTemplate.Name, GenJournalBatch.Name,
           GenJnlLine."Document Type"::Payment, GenJnlLine."Account Type"::Vendor, Vendor."No.", 1);
 
-        GenJnlLine.Validate("Recipient Bank Account", VendorBankAccount.Code);
+        GenJnlLine.Validate("Recipient Bank Account Code", VendorBankAccount.Code);
         GenJnlLine.Validate("Currency Code", EURCode);
         GenJnlLine.Validate(Amount, DefaultLineAmount);
         GenJnlLine.Validate("Bal. Account Type", GenJnlLine."Bal. Account Type"::"Bank Account");

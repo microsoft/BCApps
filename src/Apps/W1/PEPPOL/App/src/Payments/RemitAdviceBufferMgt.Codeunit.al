@@ -50,7 +50,7 @@ codeunit 37207 "Remit. Advice Buffer Mgt."
         TempBuffer."Total Paid Amount" := TotalPaid;
         TempBuffer."Total Discount" := TotalDiscount;
         TempBuffer."Bank Payment Type" := AnchorGenJnlLine."Bank Payment Type";
-        TempBuffer."Recipient Bank Account" := AnchorGenJnlLine."Recipient Bank Account";
+        TempBuffer."Recipient Bank Account" := AnchorGenJnlLine."Recipient Bank Account Code";
         TempBuffer.Insert();
     end;
 

@@ -230,7 +230,7 @@ codeunit 161006 "Create Payment Order"
         GenJnlLine2.Validate("Bal. Account Type", GenJnlLine2."Bal. Account Type"::"Bank Account");
         GenJnlLine2.Validate("Bal. Account No.", XNBL);
         GenJnlLine2.Validate("Applies-to Bill No.", '1');
-        GenJnlLine2.Validate(GenJnlLine2."Recipient Bank Account", CarteraDoc2."Cust./Vendor Bank Acc. Code");
+        GenJnlLine2.Validate(GenJnlLine2."Recipient Bank Account Code", CarteraDoc2."Cust./Vendor Bank Acc. Code");
         GenJnlLine2.Validate(GenJnlLine2."Payment Method Code", CarteraDoc2."Payment Method Code");
 
         GJPostLine.SetFromSettlement(true);
