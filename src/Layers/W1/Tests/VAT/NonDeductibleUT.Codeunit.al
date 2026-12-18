@@ -30,6 +30,7 @@ codeunit 134282 "Non-Deductible UT"
         NonDeductibleVATRateRangeErr: Label 'must be between 0 and 100';
         NonDeductibleVATRateNotAllowedErr: Label 'must be zero when non-deductible VAT is not allowed';
         CapturedJournalDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on journal lines with deferrals.';
+        CapturedPurchaseDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on purchase lines with deferrals.';
 
     [Test]
     procedure NonDeductibleAmountsInPurchLineEndToEnd()
@@ -1044,6 +1045,372 @@ codeunit 134282 "Non-Deductible UT"
         Assert.ExpectedError(CapturedJournalDeferralsErr);
         GenJournalLine.TestField("Non-Deductible VAT %", 0);
         GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure PurchaseExplicitZeroSurvivesRecalculation()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Quantity, cost and discount validation preserve an explicit purchase-line zero.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 0);
+
+        PurchaseLine.Validate(Quantity, 2);
+        PurchaseLine.Validate("Direct Unit Cost", 200);
+        PurchaseLine.Validate("Line Discount %", 10);
+        PurchaseLine.Validate("Allow Invoice Disc.", true);
+        PurchaseLine.Validate("Inv. Discount Amount", 50);
+
+        PurchaseLine.TestField(Amount, 310);
+        PurchaseLine.TestField("Non-Deductible VAT %", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure PurchaseAutomaticRateRefreshesOnlyWithContext()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Recalculation preserves the captured default until VAT context is deliberately revalidated.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+
+        PurchaseLine.Validate(Quantity, 2);
+
+        PurchaseLine.TestField("Non-Deductible VAT %", 50);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 100);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 20);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+
+        PurchaseLine.Validate("VAT Prod. Posting Group");
+
+        PurchaseLine.TestField("Non-Deductible VAT %", 80);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 160);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 32);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure PurchaseAccountDefaultAndExplicitRateHaveSeparateIntent()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        GLAccount: Record "G/L Account";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Configured account zero, explicit zero and reset to a changed account default remain distinct.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        GLAccount.Get(PurchaseLine."No.");
+        GLAccount.Validate("Use Non-Ded. VAT Default", true);
+        GLAccount.Validate("Default Non-Deductible VAT %", 0);
+        GLAccount.Modify(true);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
+        PurchaseLine.TestField("Non-Deductible VAT %", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+
+        PurchaseLine.Validate("Non-Deductible VAT %", 0);
+        GLAccount.Validate("Default Non-Deductible VAT %", 60);
+        GLAccount.Modify(true);
+        PurchaseLine.Validate("VAT Prod. Posting Group");
+        PurchaseLine.TestField("Non-Deductible VAT %", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Explicit);
+
+        PurchaseLine.Validate("Non-Deductible VAT %", 25);
+        PurchaseLine."Non-Deductible VAT Diff." := 0.01;
+        NonDeductibleVAT.ResetNonDeductibleVATRate(PurchaseLine);
+        PurchaseLine.TestField("Non-Deductible VAT %", 60);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 12);
+        PurchaseLine.TestField("Non-Deductible VAT Diff.", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure PurchaseAccountChangeRefreshesOnlyAutomaticRate()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        GLAccount: Record "G/L Account";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        OriginalAccountNo: Code[20];
+    begin
+        // [SCENARIO] No. validation refreshes an automatic default but carries an explicit zero through record initialization.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        OriginalAccountNo := PurchaseLine."No.";
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
+        GLAccount.Get(LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase));
+        GLAccount.Validate("Use Non-Ded. VAT Default", true);
+        GLAccount.Validate("Default Non-Deductible VAT %", 60);
+        GLAccount.Modify(true);
+
+        PurchaseLine.Validate("No.", GLAccount."No.");
+
+        PurchaseLine.TestField("Non-Deductible VAT %", 60);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 0);
+        PurchaseLine.Validate("No.", OriginalAccountNo);
+        PurchaseLine.TestField("Non-Deductible VAT %", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure PurchaseCurrencyRecreationPreservesExplicitZero()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Changing document currency does not lose an explicit zero when purchase lines are recreated.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 0);
+        PurchaseLine.Modify(true);
+        PurchaseHeader.SetHideValidationDialog(true);
+
+        PurchaseHeader.Validate(
+            "Currency Code", LibraryERM.CreateCurrencyWithExchangeRate(PurchaseHeader."Posting Date", 2, 2));
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+
+        PurchaseLine.TestField("Currency Code", PurchaseHeader."Currency Code");
+        PurchaseLine.TestField("Non-Deductible VAT %", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure PurchaseCurrencyRecreationPreservesAutomaticSnapshots()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        OtherPurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Currency recreation retains multiple automatic snapshots without introducing a transient mixed-rate error.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
+        PurchaseLine.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(OtherPurchaseLine, PurchaseHeader, PurchaseLine.Type, PurchaseLine."No.", 1);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(OtherPurchaseLine);
+        OtherPurchaseLine.Modify(true);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+        PurchaseHeader.SetHideValidationDialog(true);
+
+        PurchaseHeader.Validate(
+            "Currency Code", LibraryERM.CreateCurrencyWithExchangeRate(PurchaseHeader."Posting Date", 2, 2));
+
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        Assert.RecordCount(PurchaseLine, 2);
+        PurchaseLine.FindSet();
+        repeat
+            PurchaseLine.TestField("Currency Code", PurchaseHeader."Currency Code");
+            PurchaseLine.TestField("Non-Deductible VAT %", 50);
+            PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+        until PurchaseLine.Next() = 0;
+    end;
+
+    [Test]
+    procedure UninitializedPurchaseRetainsLegacyRefresh()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        GLAccount: Record "G/L Account";
+    begin
+        // [SCENARIO] Deployment neither activates an account default nor treats an old zero as a captured override.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        GLAccount.Get(PurchaseLine."No.");
+        GLAccount.Validate("Use Non-Ded. VAT Default", true);
+        GLAccount.Validate("Default Non-Deductible VAT %", 60);
+        GLAccount.Modify(true);
+        PurchaseLine.Validate("Non-Deductible VAT %", 0);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+
+        PurchaseLine.Validate("VAT Prod. Posting Group");
+
+        PurchaseLine.TestField("Non-Deductible VAT %", 80);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Uninitialized);
+    end;
+
+    [Test]
+    procedure PurchaseAutomaticRateClearsDisallowedContext()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Refresh to a disallowed context clears both current and stale prepayment non-deductible amounts.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
+        PurchaseLine."Non-Deductible VAT Diff." := 0.01;
+        PurchaseLine."Prepmt. Non-Deduct. VAT Base" := 5;
+        PurchaseLine."Prepmt. Non-Deduct. VAT Amount" := 1;
+        VATPostingSetup.Validate("Allow Non-Deductible VAT", VATPostingSetup."Allow Non-Deductible VAT"::"Do Not Allow");
+        VATPostingSetup.Modify(true);
+
+        PurchaseLine.Validate("VAT Prod. Posting Group");
+
+        PurchaseLine.TestField("Non-Deductible VAT %", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Diff.", 0);
+        PurchaseLine.TestField("Prepmt. Non-Deduct. VAT Base", 0);
+        PurchaseLine.TestField("Prepmt. Non-Deduct. VAT Amount", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure PurchaseExplicitRateRejectsIneligibleContext()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] A VAT-context change cannot silently discard an explicit purchase-line rate.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 25);
+        VATPostingSetup.Validate("Allow Non-Deductible VAT", VATPostingSetup."Allow Non-Deductible VAT"::"Do Not Allow");
+        VATPostingSetup.Modify(true);
+
+        asserterror PurchaseLine.Validate("VAT Prod. Posting Group");
+
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+        PurchaseLine.TestField("Non-Deductible VAT %", 25);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure PurchaseClearingResetsCapturedIntent()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        AccountNo: Code[20];
+    begin
+        // [SCENARIO] Clearing No. or changing Type resets rate intent, while selecting another number remains opt-in.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        AccountNo := PurchaseLine."No.";
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 25);
+
+        PurchaseLine.Validate("No.", '');
+
+        PurchaseLine.TestField("Non-Deductible VAT %", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+
+        PurchaseLine.Validate("No.", AccountNo);
+        PurchaseLine.TestField("Non-Deductible VAT %", 50);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+        PurchaseLine.Validate(Type, PurchaseLine.Type::Item);
+        PurchaseLine.TestField("No.", '');
+        PurchaseLine.TestField("Non-Deductible VAT %", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure CapturedPurchaseRateKeepsMixedRateRestriction()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        OtherPurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Opting in cannot bypass the existing same-VAT-identifier rate restriction.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        LibraryPurchase.CreatePurchaseLine(OtherPurchaseLine, PurchaseHeader, PurchaseLine.Type, PurchaseLine."No.", 1);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
+
+        asserterror NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 25);
+
+        Assert.ExpectedError(
+            StrSubstNo(DifferentNonDedVATRatesSameVATIdentifierErr, VATPostingSetup."VAT Bus. Posting Group", VATPostingSetup."VAT Prod. Posting Group"));
+    end;
+
+    [Test]
+    procedure CapturedPurchaseRateRejectsDeferrals()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        DeferralTemplate: Record "Deferral Template";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] An explicit purchase-line zero cannot enter deferral posting before source-rate propagation is implemented.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 0);
+        LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
+
+        asserterror PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+
+        Assert.ExpectedError(CapturedPurchaseDeferralsErr);
+        PurchaseLine.TestField("Non-Deductible VAT %", 0);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure PurchaseItemRecalculationPreservesExplicitRate()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Item cost and discount recalculation use the captured rate without inferring an expense G/L default.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        PurchaseLine.Validate(Type, PurchaseLine.Type::Item);
+        PurchaseLine.Validate("No.", LibraryInventory.CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group"));
+        PurchaseLine.Validate(Quantity, 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 25);
+
+        PurchaseLine.Validate(Quantity, 3);
+        PurchaseLine.Validate("Direct Unit Cost", 200);
+        PurchaseLine.Validate("Line Discount %", 10);
+
+        PurchaseLine.TestField(Amount, 540);
+        PurchaseLine.TestField("Non-Deductible VAT %", 25);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 135);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 27);
+        PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    local procedure CreateFixedRatePurchaseContext(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; var VATPostingSetup: Record "VAT Posting Setup")
+    var
+        GLAccount: Record "G/L Account";
+        Vendor: Record Vendor;
+    begin
+        Initialize();
+        LibraryNonDeductibleVAT.CreateVATPostingSetupWithNonDeductibleDetail(VATPostingSetup, 20, 50);
+        GLAccount.Get(LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase));
+        Vendor.Get(LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        Vendor.Validate("Gen. Bus. Posting Group", GLAccount."Gen. Bus. Posting Group");
+        Vendor.Validate("VAT Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group");
+        Vendor.Validate("Prices Including VAT", false);
+        Vendor.Modify(true);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccount."No.", 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
     end;
 
     local procedure CreateFixedRateJournalContext(var GenJournalLine: Record "Gen. Journal Line"; var VATPostingSetup: Record "VAT Posting Setup")

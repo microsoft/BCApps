@@ -239,6 +239,43 @@ codeunit 6200 "Non-Deductible VAT"
     end;
 
     /// <summary>
+    /// Initializes a purchase-line rate without replacing a captured rate.
+    /// </summary>
+    /// <param name="PurchaseLine">Purchase line with its VAT posting context configured.</param>
+    procedure InitializeNonDeductibleVATRate(var PurchaseLine: Record "Purchase Line")
+    begin
+        NonDedVATImpl.InitializeNonDeductibleVATRate(PurchaseLine);
+    end;
+
+    /// <summary>
+    /// Refreshes a purchase-line default while retaining an explicit override.
+    /// </summary>
+    /// <param name="PurchaseLine">Purchase line with its VAT posting context configured.</param>
+    procedure RefreshNonDeductibleVATRate(var PurchaseLine: Record "Purchase Line")
+    begin
+        NonDedVATImpl.RefreshNonDeductibleVATRate(PurchaseLine);
+    end;
+
+    /// <summary>
+    /// Captures an explicit purchase-line rate, including zero, and recalculates amounts.
+    /// </summary>
+    /// <param name="PurchaseLine">Purchase line with its VAT posting context configured.</param>
+    /// <param name="NewNonDeductibleVATPct">Explicit rate to apply.</param>
+    procedure SetExplicitNonDeductibleVATRate(var PurchaseLine: Record "Purchase Line"; NewNonDeductibleVATPct: Decimal)
+    begin
+        NonDedVATImpl.SetExplicitNonDeductibleVATRate(PurchaseLine, NewNonDeductibleVATPct);
+    end;
+
+    /// <summary>
+    /// Clears a purchase-line override and applies the current default.
+    /// </summary>
+    /// <param name="PurchaseLine">Purchase line with its VAT posting context configured.</param>
+    procedure ResetNonDeductibleVATRate(var PurchaseLine: Record "Purchase Line")
+    begin
+        NonDedVATImpl.ResetNonDeductibleVATRate(PurchaseLine);
+    end;
+
+    /// <summary>
     /// Sets the non-deductible VAT percent in the purchase line
     /// </summary>
     /// <param name="PurchaseLine">The current purchase line</param>

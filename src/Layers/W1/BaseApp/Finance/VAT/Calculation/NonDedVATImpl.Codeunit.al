@@ -45,6 +45,7 @@ codeunit 6201 "Non-Ded. VAT Impl."
         UnsupportedNonDeductibleVATModeErr: Label 'The non-deductible VAT application mode %1 is not supported by fixed-rate resolution.', Comment = '%1 = non-deductible VAT application mode';
         UnsupportedNonDeductibleVATRateStateErr: Label 'The non-deductible VAT rate state %1 is not supported.', Comment = '%1 = non-deductible VAT rate state';
         CapturedJournalDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on journal lines with deferrals.';
+        CapturedPurchaseDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on purchase lines with deferrals.';
 
     procedure IsNonDeductibleVATEnabled(): Boolean
     var
@@ -376,8 +377,104 @@ codeunit 6201 "Non-Ded. VAT Impl."
         end;
     end;
 
+    procedure InitializeNonDeductibleVATRate(var PurchaseLine: Record "Purchase Line")
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DefaultGLAccount: Record "G/L Account";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        GetPurchaseLineRateContext(PurchaseLine, VATPostingSetup, NonDeductibleVATPct, RateState);
+        if RateState = RateState::Uninitialized then
+            GetPurchaseLineDefaultGLAccount(PurchaseLine, DefaultGLAccount);
+        InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, NonDeductibleVATPct, RateState);
+        ApplyPurchaseLineRate(PurchaseLine, NonDeductibleVATPct, RateState);
+    end;
+
+    procedure RefreshNonDeductibleVATRate(var PurchaseLine: Record "Purchase Line")
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DefaultGLAccount: Record "G/L Account";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        GetPurchaseLineRateContext(PurchaseLine, VATPostingSetup, NonDeductibleVATPct, RateState);
+        if RateState <> RateState::Explicit then
+            GetPurchaseLineDefaultGLAccount(PurchaseLine, DefaultGLAccount);
+        RefreshNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, NonDeductibleVATPct, RateState);
+        ApplyPurchaseLineRate(PurchaseLine, NonDeductibleVATPct, RateState);
+    end;
+
+    procedure SetExplicitNonDeductibleVATRate(var PurchaseLine: Record "Purchase Line"; NewNonDeductibleVATPct: Decimal)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        GetPurchaseLineRateContext(PurchaseLine, VATPostingSetup, NonDeductibleVATPct, RateState);
+        SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, NewNonDeductibleVATPct, NonDeductibleVATPct, RateState);
+        ApplyPurchaseLineRate(PurchaseLine, NonDeductibleVATPct, RateState);
+    end;
+
+    procedure ResetNonDeductibleVATRate(var PurchaseLine: Record "Purchase Line")
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DefaultGLAccount: Record "G/L Account";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        GetPurchaseLineRateContext(PurchaseLine, VATPostingSetup, NonDeductibleVATPct, RateState);
+        GetPurchaseLineDefaultGLAccount(PurchaseLine, DefaultGLAccount);
+        ResetNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, NonDeductibleVATPct, RateState);
+        ApplyPurchaseLineRate(PurchaseLine, NonDeductibleVATPct, RateState);
+    end;
+
+    local procedure GetPurchaseLineRateContext(PurchaseLine: Record "Purchase Line"; var VATPostingSetup: Record "VAT Posting Setup"; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        NonDeductibleVATPct := PurchaseLine."Non-Deductible VAT %";
+        RateState := PurchaseLine."Non-Ded. VAT Rate State";
+        Clear(VATPostingSetup);
+        if PurchaseLine.HasTypeToFillMandatoryFields() and (PurchaseLine."No." <> '') then
+            VATPostingSetup.Get(PurchaseLine."VAT Bus. Posting Group", PurchaseLine."VAT Prod. Posting Group");
+    end;
+
+    local procedure GetPurchaseLineDefaultGLAccount(PurchaseLine: Record "Purchase Line"; var DefaultGLAccount: Record "G/L Account")
+    begin
+        Clear(DefaultGLAccount);
+        if not IsNonDeductibleVATEnabled() then
+            exit;
+        if (PurchaseLine.Type = PurchaseLine.Type::"G/L Account") and (PurchaseLine."No." <> '') then
+            DefaultGLAccount.Get(PurchaseLine."No.");
+    end;
+
+    local procedure ApplyPurchaseLineRate(var PurchaseLine: Record "Purchase Line"; NonDeductibleVATPct: Decimal; RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        CheckPurchaseLineRateCalculation(PurchaseLine, NonDeductibleVATPct);
+        PurchaseLine."Non-Ded. VAT Rate State" := RateState;
+        PurchaseLine.Validate("Non-Deductible VAT %", NonDeductibleVATPct);
+        PurchaseLine."Non-Ded. VAT Rate State" := RateState;
+    end;
+
+    local procedure CheckPurchaseLineRateCalculation(PurchaseLine: Record "Purchase Line"; NonDeductibleVATPct: Decimal)
+    begin
+        if PurchaseLine."Deferral Code" <> '' then
+            Error(CapturedPurchaseDeferralsErr);
+        if NonDeductibleVATPct <> 0 then begin
+            if PurchaseLine."Prepayment %" <> 0 then
+                Error(PrepaymentsWithNDVATErr);
+            if not (PurchaseLine."VAT Calculation Type" in
+                    [PurchaseLine."VAT Calculation Type"::"Normal VAT", PurchaseLine."VAT Calculation Type"::"Reverse Charge VAT", PurchaseLine."VAT Calculation Type"::"Full VAT"])
+            then
+                Error(NonDeductibleVATRateNotAllowedErr);
+        end;
+    end;
+
     procedure SetNonDeductiblePct(var PurchaseLine: Record "Purchase Line")
     begin
+        if PurchaseLine."Non-Ded. VAT Rate State" <> PurchaseLine."Non-Ded. VAT Rate State"::Uninitialized then begin
+            RefreshNonDeductibleVATRate(PurchaseLine);
+            exit;
+        end;
         if not IsNonDeductibleVATEnabled() then
             exit;
         PurchaseLine.Validate("Non-Deductible VAT %", GetNonDeductibleVATPct(PurchaseLine));
@@ -765,8 +862,17 @@ codeunit 6201 "Non-Ded. VAT Impl."
 
     procedure CheckNonDeductibleVATPctIsAllowed(PurchaseLine: Record "Purchase Line")
     var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DefaultGLAccount: Record "G/L Account";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
         IsHandled: Boolean;
     begin
+        if PurchaseLine."Non-Ded. VAT Rate State" <> PurchaseLine."Non-Ded. VAT Rate State"::Uninitialized then begin
+            GetPurchaseLineRateContext(PurchaseLine, VATPostingSetup, NonDeductibleVATPct, RateState);
+            InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, NonDeductibleVATPct, RateState);
+            CheckPurchaseLineRateCalculation(PurchaseLine, NonDeductibleVATPct);
+        end;
         if not IsNonDeductibleVATEnabled() then
             exit;
         NonDeductibleVAT.OnBeforeCheckNonDeductibleVATPctIsAllowed(PurchaseLine, IsHandled);
@@ -954,6 +1060,13 @@ codeunit 6201 "Non-Ded. VAT Impl."
     begin
         PurchaseLine."Non-Deductible VAT Base" := 0;
         PurchaseLine."Non-Deductible VAT Amount" := 0;
+        if (PurchaseLine."Non-Ded. VAT Rate State" <> PurchaseLine."Non-Ded. VAT Rate State"::Uninitialized) and
+           (PurchaseLine."Non-Deductible VAT %" = 0)
+        then begin
+            PurchaseLine."Non-Deductible VAT Diff." := 0;
+            PurchaseLine."Prepmt. Non-Deduct. VAT Base" := 0;
+            PurchaseLine."Prepmt. Non-Deduct. VAT Amount" := 0;
+        end;
     end;
 
     procedure ClearNonDeductibleVAT(var InvoicePostingBuffer: Record "Invoice Posting Buffer")

@@ -2,7 +2,7 @@
 
 > Work package: WP03 of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation and opt-in journal integration; purchase integration and upgrades pending
+> Implementation: fixed-rate foundation and opt-in journal/purchase-line integration; posting propagation and upgrades pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -14,10 +14,12 @@ second independently editable deductible percentage.
 The first implementation slice provides the fixed-rate resolver, explicit
 rate-state operations, optional G/L-account default fields, and focused
 tests. The second slice adds persistent state and typed rate operations for
-both journal sides. Existing Uninitialized journal sides retain their legacy
-trigger behavior; the new contract is opt-in through the typed APIs. No
-account default is automatically applied by deployment, and no existing
-transaction is reclassified.
+both journal sides. The third adds purchase-line state, recalculation and
+context refresh, including currency-driven line recreation. Existing
+Uninitialized purchase lines and journal sides retain their legacy trigger
+behavior; the new contract is opt-in through the typed APIs. No account
+default is automatically applied by deployment, and no existing transaction
+is reclassified.
 
 This boundary is deliberate. Broad activation on purchase/journal lines
 requires the open-record upgrade and copy/generated-journal rules below.
@@ -61,8 +63,8 @@ The percentage alone cannot express initialization or override intent.
 
 This table describes the new contract's operations. For compatibility,
 ordinary triggers do not implicitly initialize persisted Uninitialized
-journal sides: they continue using the legacy lookup path until a caller
-deliberately invokes a new typed operation.
+journal sides or purchase lines: they continue using their legacy paths
+until a caller deliberately invokes a new typed operation.
 
 Explicit includes user/API overrides and authoritative values passed from
 source documents into posting journals. It does not mean only manual UI
@@ -76,8 +78,9 @@ assigning zero or assigning a value equal to today's setup.
 The scalar foundation exposes the state as a typed enum passed with the
 percentage. Journal fields 6214 `Non-Ded. VAT Rate State` and 6215
 `Bal. Non-Ded. VAT Rate State` persist each side independently. Their default
-is Uninitialized and they are not editable UI controls. Purchase-line state
-and propagation through copy/posting buffers remain pending.
+is Uninitialized and they are not editable UI controls. Purchase Line uses
+field 6214 `Non-Ded. VAT Rate State` with the same enum and default.
+Propagation through copy/posting buffers remains pending.
 
 ## 4. Fixed-rate default and validation rules
 
@@ -182,12 +185,49 @@ validating a deferral code on an initialized side raise an explicit error.
 Uninitialized legacy deferral journals are unchanged. Remove this guard only
 when source-rate propagation and deferral posting coverage are implemented.
 
-### 6.2 Remaining before broad activation
+### 6.2 Implemented: opt-in purchase lines
 
-Purchase VAT-product-group validation still calls `SetNonDeductiblePct`.
-Do not treat it as unconditional default initialization when integrating it.
+The four facade methods also have purchase-line overloads accepting
+`var PurchaseLine`; explicit assignment additionally takes the percentage.
+They update the record buffer and recalculate amounts, leaving database
+insertion/modification to the caller. A configured nonblank transactional
+line must have its VAT Posting Setup. Blank/comment lines resolve to a
+non-applicable zero context rather than looking up an unrelated setup.
 
-- Add persistent state to purchase lines and their relevant validations.
+Only a G/L Account line supplies its actual account as a default source.
+Item, resource, charge and FA lines do not infer an expense or acquisition
+account. Their eligible default remains VAT Posting Setup until a proven
+account-resolution integration is supplied.
+
+For initialized lines:
+
+- Quantity, direct-cost, line/invoice-discount and VAT amount recalculation
+  retain and validate the captured rate. They do not re-read a changed
+  setup/account percentage as a new default.
+- VAT-business/product-group validation refreshes Automatic defaults and
+  preserves/validates Explicit rates. Direct percentage validation records
+  Explicit intent, including a zero equal to the current default.
+- No. validation carries state through the existing `Init()` and applies
+  the new account/VAT context. FA selection preserves state before its
+  earlier VAT-group validation. Clearing No. or Type resets the erased
+  line's intent to Automatic zero; selecting a number again resolves defaults.
+- Zero clears non-deductible base, amount, difference and stale prepayment
+  non-deductible amounts. Changing the rate invalidates its old VAT difference.
+- Purchase Header line recreation carries rate and intent. A currency-only
+  recreation protects captured Automatic rates from the No./VAT-context
+  validation performed while rebuilding lines, then restores Automatic
+  state. Explicit overrides are retained; other header-context recreations
+  refresh Automatic defaults.
+
+Existing same-VAT-identifier mixed-rate checks and unsupported
+prepayment/unrealized-VAT restrictions remain in force. Initialized purchase
+lines are temporarily blocked from using deferrals, including explicit zero,
+for the same source-rate propagation reason as journals. No new UI activation,
+open-record classification, posted-copy semantics or posting-buffer support
+is implied by the purchase-line APIs.
+
+### 6.3 Remaining before broad activation
+
 - Transfer authoritative rates and state through invoice buffers and generated
   journals without rerunning current defaults; define posted-journal copying
   and integrate captured rates into deferral posting before removing its guard.
@@ -217,7 +257,7 @@ country-code switch is part of that contract.
 NO/IT percentage complementation is migration work, not runtime resolution.
 Approved new BE base semantics and NO W1 rounding remain unchanged.
 
-WP03 is not complete until purchase/generated-journal integration, safe
+WP03 is not complete until posting-buffer/generated-journal integration, safe
 upgrade behavior, focused integration coverage, propagation and user-owned
 AL validation are complete. This foundation alone is not permission to
 activate a country.
@@ -251,8 +291,21 @@ removal without losing the opposite side's override; rejection of an
 unsupported nonzero balancing Full VAT rate; and the temporary deferral guard
 for an initialized journal with an explicit zero.
 
-The user reported compiling and publishing the foundation Base App. The new
-journal slice adds schema and requires another user-owned compilation and
-publication, plus execution of the new integration cases. No AL build,
-analyzer or runtime result is claimed here. Keep this journal slice
-unstaged, uncommitted and unpushed on the existing PR branch.
+## 10. Purchase-line integration characterization
+
+Thirteen new methods in `Non-Deductible UT` cover actual purchase editing:
+explicit zero through quantity/cost/line and invoice discounts; Automatic
+snapshots versus VAT-context refresh; configured account zero, direct override
+and reset; No. changes; explicit-zero currency recreation; multiple Automatic
+snapshots through currency recreation; unchanged Uninitialized behavior;
+zero split/difference/prepayment cleanup; ineligible Explicit rates; line
+clearing; the retained mixed-rate restriction; the deferral guard; and a
+nonzero explicit rate through item quantity/cost/discount recalculation.
+
+The user reported compiling and publishing the foundation Base App and later
+reported that journal-slice CI was running without failures so far. Neither
+statement is a completed validation result for the new purchase slice.
+It adds schema and requires user-owned compilation/publication and execution
+of the new integration cases. No AL build, analyzer or runtime result is
+claimed here. Keep this purchase slice unstaged, uncommitted and unpushed on
+the existing PR branch.
