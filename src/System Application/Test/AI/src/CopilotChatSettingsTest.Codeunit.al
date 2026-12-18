@@ -207,6 +207,21 @@ codeunit 132692 "Copilot Chat Settings Test"
     end;
 
     [Test]
+    procedure SettingsCanBeOpenedOutsideOnline()
+    var
+        EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
+        CopilotChatSettings: TestPage "Copilot Chat Settings";
+        CopilotChatUserSettings: TestPage "Copilot Chat User Settings";
+    begin
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
+
+        CopilotChatSettings.OpenView();
+        CopilotChatSettings.Close();
+        CopilotChatUserSettings.OpenView();
+        CopilotChatUserSettings.Close();
+    end;
+
+    [Test]
     procedure SettingsCannotBeChangedOutsideOnline()
     begin
         // [SCENARIO] Changing the settings through the protected write path fails when not in Business Central online

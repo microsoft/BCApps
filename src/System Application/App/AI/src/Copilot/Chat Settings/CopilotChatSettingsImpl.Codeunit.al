@@ -238,11 +238,7 @@ codeunit 7791 "Copilot Chat Settings Impl."
     end;
 
     procedure CheckCanOpenSettings()
-    var
-        EnvironmentInformation: Codeunit "Environment Information";
     begin
-        if not EnvironmentInformation.IsSaaSInfrastructure() then
-            Error(NotSaaSErr);
         if not HasManageSettingsPermission() then
             Error(NoPermissionErr);
     end;
