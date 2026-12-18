@@ -26,6 +26,7 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Warehouse.Structure;
+using System.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 codeunit 139991 "Subc. Purch. Subcont. Test"
@@ -45,6 +46,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         LibraryERM: Codeunit "Library - ERM";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibraryInventory: Codeunit "Library - Inventory";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
         LibraryManufacturing: Codeunit "Library - Manufacturing";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryRandom: Codeunit "Library - Random";
@@ -1858,6 +1860,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
     end;
 
     [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
     [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
     procedure SubcSKUTransferPreservesManualOverride()
     var
@@ -1866,7 +1869,7 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         Destination: Code[10];
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] A component override survives a move to a location with a different SKU.
+        // [SCENARIO 659213] A planner with subcontracting edit permissions can transfer a component without losing a manual override.
         Initialize();
 
         // [GIVEN] The planner changes the component from Pick + Manual to Manual.
@@ -1874,11 +1877,15 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         Component.Validate("Flushing Method", "Flushing Method"::Manual);
         Component.Modify(true);
 
-        // [WHEN] The subcontractor transfer is created.
+        // [WHEN] The planner creates the transfer with Subcontract. - Edit through the premium manufacturing role.
+        LibraryLowerPermissions.StartLoggingNAVPermissions();
+        LibraryLowerPermissions.SetExactPermissionSet('D365 BUS PREMIUM');
         CreateOutboundSKUTransfer(PurchaseHeader);
+        LibraryLowerPermissions.StopLoggingNAVPermissions();
 
-        // [THEN] Manual overrides the destination SKU's Backward setting.
+        // [THEN] Manual overrides the destination SKU's Backward setting and the edit role grants the subscriber.
         VerifySKUTransfer(PurchaseHeader, Component, Destination, "Flushing Method"::Manual);
+        VerifyFlushingPreservationPermission();
     end;
 
     [Test]
@@ -2262,6 +2269,20 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         Assert.AreEqual(-1, ItemLedgerEntry.Quantity, 'Missing consumption.');
         ItemLedgerEntry.FindLast();
         Assert.AreEqual(1, ItemLedgerEntry.Quantity, 'Missing negative consumption correction.');
+    end;
+
+    local procedure VerifyFlushingPreservationPermission()
+    var
+        AggregatePermissionSet: Record "Aggregate Permission Set";
+        ExpandedPermission: Record "Expanded Permission";
+    begin
+        // The manufacturing role can mask a missing grant in the subcontracting role.
+        AggregatePermissionSet.SetRange("Role ID", 'Subcontract. - Edit');
+        AggregatePermissionSet.FindFirst();
+        Assert.IsTrue(
+            ExpandedPermission.Get(AggregatePermissionSet."App ID", AggregatePermissionSet."Role ID", ExpandedPermission."Object Type"::Codeunit, Codeunit::"Subc. Comp. Flush Preservation"),
+            'Subcontract. - Edit must include the flushing preservation subscriber.');
+        Assert.AreEqual(ExpandedPermission."Execute Permission"::Yes, ExpandedPermission."Execute Permission", 'The flushing preservation subscriber must be executable.');
     end;
 
     local procedure VerifySKUComponent(Component: Record "Prod. Order Component"; ExpectedLocation: Code[10]; ExpectedMethod: Enum "Flushing Method"; ExpectedConsumption: Decimal)

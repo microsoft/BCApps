@@ -6,7 +6,7 @@ namespace Microsoft.Manufacturing.Subcontracting;
 
 using Microsoft.Manufacturing.Document;
 
-codeunit 20581 "Subc. Comp. Flush Preservation"
+codeunit 20582 "Subc. Comp. Flush Preservation"
 {
     Access = Internal;
     EventSubscriberInstance = Manual;
