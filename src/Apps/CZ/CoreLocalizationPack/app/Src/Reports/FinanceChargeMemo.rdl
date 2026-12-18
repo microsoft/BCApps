@@ -4592,7 +4592,13 @@ Cstr(Fields!PageLbl.Value)</Value>
                                               <Paragraph>
                                                 <TextRuns>
                                                   <TextRun>
-                                                    <Value>=Sum(Fields!Amount_IssuedFinChargeMemoLine.Value)</Value>
+                                                    <Value>=Sum(
+    IIf(
+        Fields!DetailedInterestRatesEntry_IssuedFinChargeMemoLine.Value,
+        CDec(0),
+        Fields!Amount_IssuedFinChargeMemoLine.Value
+    )
+)</Value>
                                                     <Style>
                                                       <FontSize>9pt</FontSize>
                                                       <Format>=Fields!Amount_IssuedFinChargeMemoLineFormat.Value</Format>
@@ -4822,7 +4828,13 @@ Cstr(Fields!PageLbl.Value)</Value>
                                               <Paragraph>
                                                 <TextRuns>
                                                   <TextRun>
-                                                    <Value>=Sum(Fields!VATAmount_IssuedFinChargeMemoLine.Value)</Value>
+                                                    <Value>=Sum(
+    IIf(
+        Fields!DetailedInterestRatesEntry_IssuedFinChargeMemoLine.Value,
+        CDec(0),
+        Fields!VATAmount_IssuedFinChargeMemoLine.Value
+    )
+)</Value>
                                                     <Style>
                                                       <FontSize>9pt</FontSize>
                                                       <Format>=Fields!VATAmount_IssuedFinChargeMemoLineFormat.Value</Format>
@@ -5584,7 +5596,20 @@ Cstr(Fields!PageLbl.Value)</Value>
                                               <Paragraph>
                                                 <TextRuns>
                                                   <TextRun>
-                                                    <Value>=Sum(Fields!Amount_IssuedFinChargeMemoLine.Value) + Sum(Fields!VATAmount_IssuedFinChargeMemoLine.Value)</Value>
+                                                    <Value>=Sum(
+    IIf(
+        Fields!DetailedInterestRatesEntry_IssuedFinChargeMemoLine.Value,
+        CDec(0),
+        Fields!Amount_IssuedFinChargeMemoLine.Value
+    )
+)
++ Sum(
+    IIf(
+        Fields!DetailedInterestRatesEntry_IssuedFinChargeMemoLine.Value,
+        CDec(0),
+        Fields!VATAmount_IssuedFinChargeMemoLine.Value
+    )
+)</Value>
                                                     <Style>
                                                       <FontSize>9pt</FontSize>
                                                       <FontWeight>Bold</FontWeight>

@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.Subcontracting;
 
+using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Requisition;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Purchases.Document;
@@ -171,6 +172,7 @@ codeunit 20516 "Subc. Req. Wksh. Make Ord."
         PurchaseLineComp: Record "Purchase Line";
         SubcPurchaseOrderCreator: Codeunit "Subc. Purchase Order Creator";
         SubcNotificationMgmt: Codeunit "Subc. Notification Mgmt.";
+        ComponentPurchaseQuantity: Decimal;
         FoundPurchaseLineComp: Boolean;
         ShouldModifyPurchaseLine: Boolean;
         MissingComponentCount: Integer;
@@ -192,7 +194,7 @@ codeunit 20516 "Subc. Req. Wksh. Make Ord."
         ProdOrderComponent.SetRange("Prod. Order Line No.", RequisitionLine."Prod. Order Line No.");
         ProdOrderComponent.SetRange("Routing Link Code", ProdOrderRoutingLine."Routing Link Code");
         ProdOrderComponent.SetRange("Component Supply Method", "Component Supply Method"::"Vendor-Supplied");
-        ProdOrderComponent.SetLoadFields("Item No.", "Variant Code", "Routing Link Code", "Component Supply Method", "Remaining Quantity", "Due Date");
+        ProdOrderComponent.SetLoadFields("Item No.", "Variant Code", "Routing Link Code", "Component Supply Method", "Unit of Measure Code", "Remaining Quantity", "Remaining Qty. (Base)", "Due Date");
         if ProdOrderComponent.FindSet() then
             repeat
                 SetExactComponentPurchaseLineFilters(PurchaseLineComp, ProdOrderComponent, ProdOrderRoutingLine, PurchaseLine."Document No.");
@@ -209,8 +211,9 @@ codeunit 20516 "Subc. Req. Wksh. Make Ord."
                 end;
 
                 if FoundPurchaseLineComp then begin
-                    if PurchaseLineComp.Quantity <> ProdOrderComponent."Remaining Quantity" then begin
-                        PurchaseLineComp.Validate(Quantity, ProdOrderComponent."Remaining Quantity");
+                    ComponentPurchaseQuantity := GetComponentPurchaseQuantity(PurchaseLineComp, ProdOrderComponent);
+                    if PurchaseLineComp.Quantity <> ComponentPurchaseQuantity then begin
+                        PurchaseLineComp.Validate(Quantity, ComponentPurchaseQuantity);
                         ShouldModifyPurchaseLine := true;
                     end;
                     if SubcPurchaseOrderCreator.SetVendorSuppliedComponentPurchaseDates(PurchaseLineComp, ProdOrderComponent) then
@@ -223,6 +226,19 @@ codeunit 20516 "Subc. Req. Wksh. Make Ord."
         SubcNotificationMgmt.ShowComponentSynchronizationNotification(
             PurchaseLine."Document No.", MissingComponentCount,
             CountOrphanedComponentPurchaseLines(PurchaseLine."Document No.", ProdOrderRoutingLine));
+    end;
+
+    local procedure GetComponentPurchaseQuantity(PurchaseLineComp: Record "Purchase Line"; ProdOrderComponent: Record "Prod. Order Component"): Decimal
+    var
+        UnitofMeasureManagement: Codeunit "Unit of Measure Management";
+    begin
+        if PurchaseLineComp."Unit of Measure Code" = ProdOrderComponent."Unit of Measure Code" then
+            exit(ProdOrderComponent."Remaining Quantity");
+
+        exit(
+            UnitofMeasureManagement.RoundQty(
+                ProdOrderComponent."Remaining Qty. (Base)" / PurchaseLineComp."Qty. per Unit of Measure",
+                PurchaseLineComp."Qty. Rounding Precision", '>'));
     end;
 
     internal procedure SetExactComponentPurchaseLineFilters(var PurchaseLine: Record "Purchase Line"; ProdOrderComponent: Record "Prod. Order Component"; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; PurchaseDocumentNo: Code[20])

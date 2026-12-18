@@ -57,6 +57,12 @@ page 6951 "Expense Users"
                     DrillDown = false;
                     Editable = false;
                 }
+                field(ExpRepInterimApproverName; Rec."Exp. Rep. Interim Appr. Name")
+                {
+                    DrillDown = false;
+                    Editable = false;
+                    Visible = false;
+                }
                 field("Welcome Email Status"; Rec."Welcome Email Status")
                 {
                     ToolTip = 'Specifies whether a welcome email has been queued, sent, or failed for the expense user.';
@@ -157,6 +163,19 @@ page 6951 "Expense Users"
                 Visible = Rec."Can Approve";
                 ToolTip = 'Configure planned alternate approvers and their coverage dates.';
             }
+            action(CorporateCards)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Corporate Cards';
+                Image = Card;
+                AccessByPermission = tabledata "EA Corp Card" = R;
+                Enabled = Rec."No." <> '';
+                RunObject = Page "EA Corp Card Cards";
+                RunPageLink = "Expense User No." = field("No.");
+                RunPageView = sorting("Expense User No.");
+                RunPageMode = View;
+                ToolTip = 'Opens the Corporate Cards page filtered to this expense user.';
+            }
         }
         area(Promoted)
         {
@@ -174,6 +193,9 @@ page 6951 "Expense Users"
                 {
                 }
                 actionref(SendWelcomeEmail_Promoted; "Send Welcome Email")
+                {
+                }
+                actionref(CorporateCards_Promoted; CorporateCards)
                 {
                 }
 
