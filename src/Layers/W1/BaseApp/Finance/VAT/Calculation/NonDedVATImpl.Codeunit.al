@@ -6,6 +6,7 @@ namespace Microsoft.Finance.VAT.Calculation;
 
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.Deferral;
+using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.GeneralLedger.Setup;
@@ -39,6 +40,10 @@ codeunit 6201 "Non-Ded. VAT Impl."
         PrepaymentsWithNDVATErr: Label 'You cannot post prepayment that contains Non-Deductible VAT.';
         UnrealizedVATWithNDVATErr: Label 'You cannot post unrealized VAT that contains Non-Deductible VAT.';
         DifferentNonDedVATRatesSameVATIdentifierErr: Label 'You cannot set different Non-Deductible VAT % for the combinations of business and product groups with the same VAT identifier.\The following combination with the same VAT identifier has different Non-Deductible VAT %: business group %1, product group %2', Comment = '%1, %2 - codes';
+        InvalidNonDeductibleVATRateErr: Label 'The non-deductible VAT percentage %1 must be between 0 and 100.', Comment = '%1 = non-deductible VAT percentage';
+        NonDeductibleVATRateNotAllowedErr: Label 'The non-deductible VAT percentage must be zero when non-deductible VAT is not allowed for this transaction.';
+        UnsupportedNonDeductibleVATModeErr: Label 'The non-deductible VAT application mode %1 is not supported by fixed-rate resolution.', Comment = '%1 = non-deductible VAT application mode';
+        UnsupportedNonDeductibleVATRateStateErr: Label 'The non-deductible VAT rate state %1 is not supported.', Comment = '%1 = non-deductible VAT rate state';
 
     procedure IsNonDeductibleVATEnabled(): Boolean
     var
@@ -139,6 +144,93 @@ codeunit 6201 "Non-Ded. VAT Impl."
                 exit(GeneralPostingType::Purchase);
             DeferralDocType::Sales:
                 exit(GeneralPostingType::Sale);
+        end;
+    end;
+
+    procedure InitializeNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; DefaultGLAccount: Record "G/L Account"; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        case RateState of
+            RateState::Uninitialized:
+                ResetNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount, NonDeductibleVATPct, RateState);
+            RateState::Automatic, RateState::Explicit:
+                CheckNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, NonDeductibleVATPct);
+            else
+                Error(UnsupportedNonDeductibleVATRateStateErr, RateState);
+        end;
+    end;
+
+    procedure RefreshNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; DefaultGLAccount: Record "G/L Account"; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        case RateState of
+            RateState::Uninitialized, RateState::Automatic:
+                ResetNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount, NonDeductibleVATPct, RateState);
+            RateState::Explicit:
+                CheckNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, NonDeductibleVATPct);
+            else
+                Error(UnsupportedNonDeductibleVATRateStateErr, RateState);
+        end;
+    end;
+
+    procedure SetExplicitNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; NewNonDeductibleVATPct: Decimal; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        CheckNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, NewNonDeductibleVATPct);
+        NonDeductibleVATPct := NewNonDeductibleVATPct;
+        RateState := RateState::Explicit;
+    end;
+
+    procedure ResetNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; DefaultGLAccount: Record "G/L Account"; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    var
+        DefaultNonDeductibleVATPct: Decimal;
+    begin
+        DefaultNonDeductibleVATPct := GetDefaultNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount);
+        NonDeductibleVATPct := DefaultNonDeductibleVATPct;
+        RateState := RateState::Automatic;
+    end;
+
+    local procedure GetDefaultNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; DefaultGLAccount: Record "G/L Account") NonDeductibleVATPct: Decimal
+    begin
+        if not IsFixedNonDeductibleVATRateAllowed(VATPostingSetup, GeneralPostingType) then
+            exit(0);
+        if DefaultGLAccount."Use Non-Ded. VAT Default" then begin
+            DefaultGLAccount.TestField("No.");
+            DefaultGLAccount.TestField("Account Type", DefaultGLAccount."Account Type"::Posting);
+            NonDeductibleVATPct := DefaultGLAccount."Default Non-Deductible VAT %";
+        end else
+            NonDeductibleVATPct := VATPostingSetup."Non-Deductible VAT %";
+        CheckNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, NonDeductibleVATPct);
+    end;
+
+    local procedure CheckNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; NonDeductibleVATPct: Decimal)
+    begin
+        CheckNonDeductibleVATRateRange(NonDeductibleVATPct);
+        if not IsFixedNonDeductibleVATRateAllowed(VATPostingSetup, GeneralPostingType) then
+            if NonDeductibleVATPct <> 0 then
+                Error(NonDeductibleVATRateNotAllowedErr);
+        if (NonDeductibleVATPct <> 0) and (VATPostingSetup."Unrealized VAT Type" <> VATPostingSetup."Unrealized VAT Type"::" ") then
+            Error(UnrealizedVATWithNDVATErr);
+    end;
+
+    local procedure CheckNonDeductibleVATRateRange(NonDeductibleVATPct: Decimal)
+    begin
+        if (NonDeductibleVATPct < 0) or (NonDeductibleVATPct > 100) then
+            Error(InvalidNonDeductibleVATRateErr, NonDeductibleVATPct);
+    end;
+
+    local procedure IsFixedNonDeductibleVATRateAllowed(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"): Boolean
+    begin
+        if not IsNonDeductibleVATEnabled() then
+            exit(false);
+        if GeneralPostingType <> GeneralPostingType::Purchase then
+            exit(false);
+        if not (VATPostingSetup."VAT Calculation Type" in [VATPostingSetup."VAT Calculation Type"::"Normal VAT", VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT", VATPostingSetup."VAT Calculation Type"::"Full VAT"]) then
+            exit(false);
+        case VATPostingSetup."Allow Non-Deductible VAT" of
+            VATPostingSetup."Allow Non-Deductible VAT"::"Do Not Allow":
+                exit(false);
+            VATPostingSetup."Allow Non-Deductible VAT"::Allow:
+                exit(true);
+            else
+                Error(UnsupportedNonDeductibleVATModeErr, VATPostingSetup."Allow Non-Deductible VAT");
         end;
     end;
 

@@ -6,6 +6,7 @@ namespace Microsoft.Finance.VAT.Calculation;
 
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.Deferral;
+using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Finance.ReceivablesPayables;
@@ -142,6 +143,58 @@ codeunit 6200 "Non-Deductible VAT"
     procedure GetNonDeductibleVATBaseBothCurrencies(var NonDedVATBase: Decimal; var NonDedVATBaseACY: Decimal; VATEntry: Record "VAT Entry")
     begin
         NonDedVATImpl.GetNonDeductibleVATBaseBothCurrencies(NonDedVATBase, NonDedVATBaseACY, VATEntry);
+    end;
+
+    /// <summary>
+    /// Initializes a fixed non-deductible VAT rate without replacing a captured rate.
+    /// </summary>
+    /// <param name="VATPostingSetup">Retrieved VAT posting setup for the transaction.</param>
+    /// <param name="GeneralPostingType">Posting type of the transaction side.</param>
+    /// <param name="DefaultGLAccount">Resolved purchasing account, if an account default applies.</param>
+    /// <param name="NonDeductibleVATPct">Effective non-deductible VAT percentage.</param>
+    /// <param name="RateState">Initialization and override state of the percentage.</param>
+    procedure InitializeNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; DefaultGLAccount: Record "G/L Account"; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        NonDedVATImpl.InitializeNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount, NonDeductibleVATPct, RateState);
+    end;
+
+    /// <summary>
+    /// Refreshes a defaulted rate while preserving an explicit rate, including zero.
+    /// </summary>
+    /// <param name="VATPostingSetup">Retrieved VAT posting setup for the transaction.</param>
+    /// <param name="GeneralPostingType">Posting type of the transaction side.</param>
+    /// <param name="DefaultGLAccount">Resolved purchasing account, if an account default applies.</param>
+    /// <param name="NonDeductibleVATPct">Effective non-deductible VAT percentage.</param>
+    /// <param name="RateState">Initialization and override state of the percentage.</param>
+    procedure RefreshNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; DefaultGLAccount: Record "G/L Account"; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        NonDedVATImpl.RefreshNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount, NonDeductibleVATPct, RateState);
+    end;
+
+    /// <summary>
+    /// Validates and captures an explicitly supplied non-deductible VAT rate.
+    /// </summary>
+    /// <param name="VATPostingSetup">Retrieved VAT posting setup for the transaction.</param>
+    /// <param name="GeneralPostingType">Posting type of the transaction side.</param>
+    /// <param name="NewNonDeductibleVATPct">Explicit rate to apply, including zero.</param>
+    /// <param name="NonDeductibleVATPct">Effective non-deductible VAT percentage.</param>
+    /// <param name="RateState">Initialization and override state of the percentage.</param>
+    procedure SetExplicitNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; NewNonDeductibleVATPct: Decimal; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        NonDedVATImpl.SetExplicitNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, NewNonDeductibleVATPct, NonDeductibleVATPct, RateState);
+    end;
+
+    /// <summary>
+    /// Replaces a captured rate with the current default and clears explicit override intent.
+    /// </summary>
+    /// <param name="VATPostingSetup">Retrieved VAT posting setup for the transaction.</param>
+    /// <param name="GeneralPostingType">Posting type of the transaction side.</param>
+    /// <param name="DefaultGLAccount">Resolved purchasing account, if an account default applies.</param>
+    /// <param name="NonDeductibleVATPct">Effective non-deductible VAT percentage.</param>
+    /// <param name="RateState">Initialization and override state of the percentage.</param>
+    procedure ResetNonDeductibleVATRate(VATPostingSetup: Record "VAT Posting Setup"; GeneralPostingType: Enum "General Posting Type"; DefaultGLAccount: Record "G/L Account"; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        NonDedVATImpl.ResetNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount, NonDeductibleVATPct, RateState);
     end;
 
     /// <summary>

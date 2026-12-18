@@ -24,6 +24,10 @@ codeunit 134282 "Non-Deductible UT"
         AmountErrorLbl: Label '%1 must be %2.', Comment = '%1 = Amount Field Caption, %2 = Expected Amount';
         NonDeductibleVATAmountErr: Label 'Unexpected non-deductible VAT amount.';
         NonDeductibleVATRoundingErr: Label 'Unexpected non-deductible VAT rounding remainder.';
+        NonDeductibleVATRateErr: Label 'Unexpected non-deductible VAT rate.';
+        NonDeductibleVATRateStateErr: Label 'Unexpected non-deductible VAT rate state.';
+        NonDeductibleVATRateRangeErr: Label 'must be between 0 and 100';
+        NonDeductibleVATRateNotAllowedErr: Label 'must be zero when non-deductible VAT is not allowed';
 
     [Test]
     procedure NonDeductibleAmountsInPurchLineEndToEnd()
@@ -526,6 +530,215 @@ codeunit 134282 "Non-Deductible UT"
         Assert.AreEqual(0.005, Rounding, NonDeductibleVATRoundingErr);
         Assert.AreEqual(0, NonDeductibleVAT.GetNonDeductibleAmount(-0.01, 50, 0.01, Rounding), NonDeductibleVATAmountErr);
         Assert.AreEqual(0, Rounding, NonDeductibleVATRoundingErr);
+    end;
+
+    [Test]
+    procedure ExplicitZeroRateSurvivesInitializationAndRefresh()
+    var
+        VATPostingSetup: Record "VAT Posting Setup" temporary;
+        DefaultGLAccount: Record "G/L Account" temporary;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        Rate: Decimal;
+    begin
+        // [SCENARIO] An explicit zero takes precedence over both account and VAT setup defaults.
+        InitializeFixedRateContext(VATPostingSetup, DefaultGLAccount);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, 0, Rate, RateState);
+        DefaultGLAccount."Use Non-Ded. VAT Default" := true;
+        DefaultGLAccount."Default Non-Deductible VAT %" := 60;
+
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        NonDeductibleVAT.RefreshNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+
+        Assert.AreEqual(0, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Explicit, RateState, NonDeductibleVATRateStateErr);
+    end;
+
+    [Test]
+    procedure ConfiguredZeroAccountDefaultDiffersFromNoDefault()
+    var
+        VATPostingSetup: Record "VAT Posting Setup" temporary;
+        DefaultGLAccount: Record "G/L Account" temporary;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        Rate: Decimal;
+    begin
+        // [SCENARIO] Zero overrides VAT setup only when the account default is configured.
+        InitializeFixedRateContext(VATPostingSetup, DefaultGLAccount);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.AreEqual(50, Rate, NonDeductibleVATRateErr);
+
+        DefaultGLAccount."Use Non-Ded. VAT Default" := true;
+        NonDeductibleVAT.RefreshNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.AreEqual(0, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Automatic, RateState, NonDeductibleVATRateStateErr);
+
+        DefaultGLAccount."Use Non-Ded. VAT Default" := false;
+        DefaultGLAccount."Default Non-Deductible VAT %" := 60;
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.AreEqual(0, Rate, NonDeductibleVATRateErr);
+        NonDeductibleVAT.RefreshNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.AreEqual(50, Rate, NonDeductibleVATRateErr);
+    end;
+
+    [Test]
+    procedure AutomaticRateChangesOnlyOnExplicitRefresh()
+    var
+        VATPostingSetup: Record "VAT Posting Setup" temporary;
+        DefaultGLAccount: Record "G/L Account" temporary;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        Rate: Decimal;
+    begin
+        // [SCENARIO] Reinitialization retains a captured automatic rate until context is explicitly refreshed.
+        InitializeFixedRateContext(VATPostingSetup, DefaultGLAccount);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        DefaultGLAccount."Use Non-Ded. VAT Default" := true;
+        DefaultGLAccount."Default Non-Deductible VAT %" := 60;
+        VATPostingSetup."Non-Deductible VAT %" := 80;
+
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.AreEqual(50, Rate, NonDeductibleVATRateErr);
+        NonDeductibleVAT.RefreshNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.AreEqual(60, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Automatic, RateState, NonDeductibleVATRateStateErr);
+    end;
+
+    [Test]
+    procedure ResetRateReplacesExplicitValueWithCurrentDefault()
+    var
+        VATPostingSetup: Record "VAT Posting Setup" temporary;
+        DefaultGLAccount: Record "G/L Account" temporary;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        Rate: Decimal;
+    begin
+        // [SCENARIO] Returning to defaults is a deliberate operation, not a special percentage.
+        InitializeFixedRateContext(VATPostingSetup, DefaultGLAccount);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, 25, Rate, RateState);
+
+        NonDeductibleVAT.ResetNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+
+        Assert.AreEqual(50, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Automatic, RateState, NonDeductibleVATRateStateErr);
+    end;
+
+    [Test]
+    procedure ExplicitRateCannotBypassVATEligibility()
+    var
+        VATPostingSetup: Record "VAT Posting Setup" temporary;
+        DefaultGLAccount: Record "G/L Account" temporary;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        Rate: Decimal;
+    begin
+        // [SCENARIO] A captured override is rejected, not silently cleared, when its context no longer allows it.
+        InitializeFixedRateContext(VATPostingSetup, DefaultGLAccount);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, 25, Rate, RateState);
+        VATPostingSetup."Allow Non-Deductible VAT" := VATPostingSetup."Allow Non-Deductible VAT"::"Do Not Allow";
+
+        asserterror NonDeductibleVAT.RefreshNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+        Assert.AreEqual(25, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Explicit, RateState, NonDeductibleVATRateStateErr);
+
+        NonDeductibleVAT.ResetNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.AreEqual(0, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Automatic, RateState, NonDeductibleVATRateStateErr);
+        VATPostingSetup."Allow Non-Deductible VAT" := VATPostingSetup."Allow Non-Deductible VAT"::Allow;
+        asserterror NonDeductibleVAT.SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Sale, 25, Rate, RateState);
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+        VATPostingSetup."VAT Calculation Type" := VATPostingSetup."VAT Calculation Type"::"Sales Tax";
+        asserterror NonDeductibleVAT.SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, 25, Rate, RateState);
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+    end;
+
+    [Test]
+    procedure InvalidFixedRatesDoNotChangeCapturedState()
+    var
+        VATPostingSetup: Record "VAT Posting Setup" temporary;
+        DefaultGLAccount: Record "G/L Account" temporary;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        Rate: Decimal;
+    begin
+        // [SCENARIO] Invalid explicit or default percentages fail before either output changes.
+        InitializeFixedRateContext(VATPostingSetup, DefaultGLAccount);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, 100, Rate, RateState);
+
+        asserterror NonDeductibleVAT.SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, -1, Rate, RateState);
+        Assert.ExpectedError(NonDeductibleVATRateRangeErr);
+        asserterror NonDeductibleVAT.SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, 101, Rate, RateState);
+        Assert.ExpectedError(NonDeductibleVATRateRangeErr);
+        VATPostingSetup."Non-Deductible VAT %" := 101;
+        asserterror NonDeductibleVAT.ResetNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.ExpectedError(NonDeductibleVATRateRangeErr);
+        DefaultGLAccount."Use Non-Ded. VAT Default" := true;
+        DefaultGLAccount."Default Non-Deductible VAT %" := -1;
+        asserterror NonDeductibleVAT.ResetNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.ExpectedError(NonDeductibleVATRateRangeErr);
+
+        Assert.AreEqual(100, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Explicit, RateState, NonDeductibleVATRateStateErr);
+    end;
+
+    [Test]
+    procedure AccountDefaultCannotEnableUnrealizedNonDeductibleVAT()
+    var
+        VATPostingSetup: Record "VAT Posting Setup" temporary;
+        DefaultGLAccount: Record "G/L Account" temporary;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        Rate: Decimal;
+    begin
+        // [SCENARIO] An account default cannot bypass an unsupported unrealized-VAT combination.
+        InitializeFixedRateContext(VATPostingSetup, DefaultGLAccount);
+        VATPostingSetup."Non-Deductible VAT %" := 0;
+        VATPostingSetup."Unrealized VAT Type" := VATPostingSetup."Unrealized VAT Type"::Percentage;
+        DefaultGLAccount."Use Non-Ded. VAT Default" := true;
+        DefaultGLAccount."Default Non-Deductible VAT %" := 50;
+
+        asserterror NonDeductibleVAT.InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.ExpectedError('You cannot post unrealized VAT that contains Non-Deductible VAT.');
+        Assert.AreEqual(0, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Uninitialized, RateState, NonDeductibleVATRateStateErr);
+    end;
+
+    [Test]
+    procedure AccountDefaultCannotEnableDisabledNonDeductibleVAT()
+    var
+        VATPostingSetup: Record "VAT Posting Setup" temporary;
+        DefaultGLAccount: Record "G/L Account" temporary;
+        VATSetup: Record "VAT Setup";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        Rate: Decimal;
+    begin
+        // [SCENARIO] Configured defaults and explicit rates cannot activate the disabled feature.
+        InitializeFixedRateContext(VATPostingSetup, DefaultGLAccount);
+        VATSetup.Get();
+        VATSetup."Enable Non-Deductible VAT" := false;
+        VATSetup.Modify();
+        DefaultGLAccount."Use Non-Ded. VAT Default" := true;
+        DefaultGLAccount."Default Non-Deductible VAT %" := 60;
+
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, Rate, RateState);
+        Assert.AreEqual(0, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Automatic, RateState, NonDeductibleVATRateStateErr);
+        asserterror NonDeductibleVAT.SetExplicitNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, 25, Rate, RateState);
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+        Assert.AreEqual(0, Rate, NonDeductibleVATRateErr);
+        Assert.AreEqual(RateState::Automatic, RateState, NonDeductibleVATRateStateErr);
+    end;
+
+    local procedure InitializeFixedRateContext(var VATPostingSetup: Record "VAT Posting Setup"; var DefaultGLAccount: Record "G/L Account")
+    begin
+        Initialize();
+        VATPostingSetup."VAT Calculation Type" := VATPostingSetup."VAT Calculation Type"::"Normal VAT";
+        VATPostingSetup."Allow Non-Deductible VAT" := VATPostingSetup."Allow Non-Deductible VAT"::Allow;
+        VATPostingSetup."Non-Deductible VAT %" := 50;
+        DefaultGLAccount."No." := 'ND-DEFAULT';
+        DefaultGLAccount."Account Type" := DefaultGLAccount."Account Type"::Posting;
     end;
 
     local procedure Initialize()

@@ -199,10 +199,16 @@ Historical entries remain unchanged. This is not blanket accounting,
 statutory or external compatibility sign-off. Other contracts and the
 remaining D01/D04 review/validation gates below remain open.
 
+The subsequent WP03 fixed-rate design was approved in
+[CONTRACT.md](CONTRACT.md): explicit overrides, optional account defaults,
+three-state rate handling and deliberate refresh/reset. Transaction
+integration, existing-record upgrades and the remaining D02 policy gates
+are not closed by the additive foundation.
+
 | ID | Decision and direction/status | Required approving roles | Blocks |
 |---|---|---|---|
 | D01 | Design approved: W1 persisted base split for new BE entries; historical bases untouched. Exact statement presentation and external API compatibility approval remain open. | BE accounting/localization, shared VAT, compatibility | BE posting/reporting sign-off |
-| D02 | Rate precedence, explicit override state, account/balancing defaults, revalidation and programmatic creation. Zero must not mean absent. Decide BE VAT-difference restriction as a business rule, not accidental buffer behavior. | Shared VAT/accounting, BE/NO/IT/CZ maintainers | Shared resolver and migration mappings |
+| D02 | Fixed-rate precedence and Uninitialized/Automatic/Explicit state design approved in CONTRACT.md. Existing-record classification, transaction/balancing-side integration and BE VAT-difference policy remain open. Zero must not mean absent. | Shared VAT/accounting, BE/NO/IT/CZ maintainers | Transaction integration and migration mappings |
 | D03 | Mixed-rate identity and aggregation: choose rate-safe grouping/remainders without an unapproved public key change. | Shared VAT, posting and platform compatibility | BE mixed rates and shared aggregation |
 | D04 | Design approved: existing W1 non-deductible-first rounding for new NO entries; no deductible-first compatibility policy. Signed/currency/remainder and full-posting validation remain open. | Shared accounting, NO/IT/ES maintainers | NO cutover and shared rounding validation |
 | D05 | IT required VAT-book grouping, extra reverse-sale entries, numbering, account destinations and service/sales metadata. Confirm required results independently of local field storage. | IT accounting/VAT books/e-document, shared posting | IT fixtures, remapping and rollout |

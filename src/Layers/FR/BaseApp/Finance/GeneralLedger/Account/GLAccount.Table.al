@@ -1081,6 +1081,32 @@ table 15 "G/L Account"
             TableRelation = "Deferral Template"."Deferral Code";
         }
         /// <summary>
+        /// Default non-deductible VAT percentage for eligible purchase transactions.
+        /// </summary>
+        field(6200; "Default Non-Deductible VAT %"; Decimal)
+        {
+            Caption = 'Default Non-Deductible VAT %';
+            ToolTip = 'Specifies the non-deductible VAT percentage to use when the non-deductible VAT default is enabled for this account.';
+            AutoFormatType = 0;
+            DecimalPlaces = 0 : 5;
+            MinValue = 0;
+            MaxValue = 100;
+        }
+        /// <summary>
+        /// Distinguishes a configured account default, including zero, from no default.
+        /// </summary>
+        field(6201; "Use Non-Ded. VAT Default"; Boolean)
+        {
+            Caption = 'Use Non-Deductible VAT Default';
+            ToolTip = 'Specifies whether the account supplies a default non-deductible VAT percentage, including zero, instead of the VAT posting setup percentage.';
+
+            trigger OnValidate()
+            begin
+                if "Use Non-Ded. VAT Default" then
+                    TestField("Account Type", "Account Type"::Posting);
+            end;
+        }
+        /// <summary>
         /// API-compatible account type field that mirrors the Account Type field for external integrations.
         /// </summary>
         field(9000; "API Account Type"; Enum "G/L Account Type")

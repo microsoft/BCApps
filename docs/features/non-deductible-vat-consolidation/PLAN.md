@@ -264,7 +264,7 @@ information, rather than restart the retired country calculation engine.
 | ID | Decision | Direction / status | Blocks |
 |---|---|---|---|
 | D01 | BE VAT-entry base | User approved W1 split for new entries; historical entries unchanged. Statement/API compatibility sign-off remains open | BE posting and reporting |
-| D02 | Rate precedence and overrides | Generic account defaults and explicit-zero/initialization contract, no mandatory BE runtime resolver | Shared resolver and field migration |
+| D02 | Rate precedence and overrides | Approved fixed-rate precedence and three-state contract in CONTRACT.md; transaction integration/upgrades and BE VAT-difference policy remain open | Transaction integration and field migration |
 | D03 | Mixed-rate grouping | Design safe grouping before relaxing validation | BE cutover and potentially NO setup migration |
 | D04 | NO rounding | User approved W1 non-deductible-first rounding for new entries; signed/currency/remainder validation remains open | NO cutover validation |
 | D05 | IT integration | Canonical fields plus required VAT-book and reverse-charge integration; assess prepayments | IT rollout |
@@ -358,6 +358,11 @@ Exit: reviewers can distinguish a regression from an approved representation
 change without relying on calculations from the new implementation.
 
 ### WP03 - Implement the canonical contract and rate resolution
+
+Approved design: [CONTRACT.md](CONTRACT.md). The first implementation slice
+adds fixed-rate resolution and explicit state operations without switching
+existing transaction callers. Persistent transaction state, open-record
+upgrades and integration remain required before WP03 is complete.
 
 - Specify meanings of the existing standard fields, signed split amounts,
   source-currency/LCY/ACY values, and original base.
