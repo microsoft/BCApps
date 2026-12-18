@@ -1,0 +1,32 @@
+{
+  "id": "afb77181-fe15-4f8d-b142-771be8cda4aa",
+  "name": "Delivery Reminders",
+  "publisher": "Microsoft",
+  "version": "30.0.0.0",
+  "brief": "Delivery reminders for purchase orders",
+  "description": "Create and issue delivery reminders for outstanding purchase orders.",
+  "privacyStatement": "https://go.microsoft.com/fwlink/?LinkId=724009",
+  "EULA": "https://go.microsoft.com/fwlink/?linkid=2009120",
+  "help": "https://learn.microsoft.com/dynamics365/business-central/",
+  "contextSensitiveHelpUrl": "https://learn.microsoft.com/dynamics365/business-central/",
+  "url": "https://go.microsoft.com/fwlink/?linkid=2204541",
+  "logo": "ExtensionLogo.png",
+  "dependencies": [],
+  "internalsVisibleTo": [
+    {
+      "id": "c050b870-8952-4464-aa35-f3e3eaa786bc",
+      "name": "Delivery Reminders Tests",
+      "publisher": "Microsoft"
+    }
+  ],
+  "platform": "30.0.0.0",
+  "application": "30.0.0.0",
+  "idRanges": [{"from": 11800, "to": 11849}],
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  },
+  "features": ["NoImplicitWith", "TranslationFile"],
+  "target": "Cloud"
+}

@@ -1,3 +1,4 @@
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,6 +10,9 @@ using System.Privacy;
 
 codeunit 5005274 "DR Data Class. Eval. Data"
 {
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Data Class. Eval. Data Country", 'OnAfterClassifyCountrySpecificTables', '', false, false)]
     local procedure ClassifyDeliveryReminderTables()
     var
@@ -53,3 +57,4 @@ codeunit 5005274 "DR Data Class. Eval. Data"
         DataClassificationEvalData.SetTableFieldsToNormal(DATABASE::"Delivery Reminder Text");
     end;
 }
+#endif

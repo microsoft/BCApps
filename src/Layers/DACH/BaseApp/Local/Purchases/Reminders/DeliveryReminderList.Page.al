@@ -1,4 +1,5 @@
-﻿// ------------------------------------------------------------------------------------------------
+#if not CLEAN30
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -8,7 +9,10 @@ using Microsoft.Purchases.Vendor;
 
 page 5005272 "Delivery Reminder List"
 {
-    ApplicationArea = Basic, Suite;
+    ObsoleteState = Pending;
+    ObsoleteReason = 'Moved to the Delivery Reminders app.';
+    ObsoleteTag = '30.0';
+    ApplicationArea = LegacyDeliveryReminders;
     Caption = 'Delivery Reminder';
     CardPageID = "Delivery Reminder";
     Editable = false;
@@ -103,5 +107,13 @@ page 5005272 "Delivery Reminder List"
         {
         }
     }
-}
 
+    var
+        DeliveryRemindersMgt: Codeunit "Deliv. Reminders Feature Mgt.";
+
+    trigger OnOpenPage()
+    begin
+        DeliveryRemindersMgt.CheckLegacyEnabled();
+    end;
+}
+#endif

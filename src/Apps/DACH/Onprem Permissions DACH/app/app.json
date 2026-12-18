@@ -11,7 +11,14 @@
   "url": "https://go.microsoft.com/fwlink/?LinkId=724011",
   "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2115702",
   "logo": "ExtensionLogo.png",
-  "dependencies": [],
+  "dependencies": [
+    {
+      "id": "afb77181-fe15-4f8d-b142-771be8cda4aa",
+      "name": "Delivery Reminders",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    }
+  ],
   "screenshots": [],
   "platform": "30.0.0.0",
   "resourceExposurePolicy": {
