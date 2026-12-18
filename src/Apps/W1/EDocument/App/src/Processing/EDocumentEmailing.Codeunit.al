@@ -151,16 +151,22 @@ codeunit 6188 "E-Document Emailing"
     var
         DataCompression: Codeunit "Data Compression";
         TempBlob: Codeunit "Temp Blob";
+        CreateZip: Boolean;
     begin
         if GlobalTempBlobList.IsEmpty() then
             exit(TempBlob);
 
-        AttachmentFileName := CreateAttachmentName(DocNo, DocName);
-        if (GlobalTempBlobList.Count() = 1) and (DocumentSendingProfile."E-Mail Attachment" = Enum::"Document Sending Profile Attachment Type"::"E-Document")
-        then begin
-            GlobalTempBlobList.Get(1, TempBlob);
+        // The extension of the outer attachment must be known before the attachment name is created
+        CreateZip := not ((GlobalTempBlobList.Count() = 1) and (DocumentSendingProfile."E-Mail Attachment" = Enum::"Document Sending Profile Attachment Type"::"E-Document"));
+        if CreateZip then
+            AttachmentFileExtension := ZipFileTypeTok
+        else
             AttachmentFileExtension := GlobalExtensionList.Get(1);
-        end else begin
+
+        AttachmentFileName := CreateAttachmentName(DocNo, DocName, ReportUsage, RecordVariant, AttachmentFileExtension);
+        if not CreateZip then
+            GlobalTempBlobList.Get(1, TempBlob)
+        else begin
             CreateZipArchiveWithEDocAttachments(DataCompression, GlobalTempBlobList, AttachmentFileName);
 
             if DocumentSendingProfile."E-Mail Attachment" = Enum::"Document Sending Profile Attachment Type"::"PDF & E-Document" then
@@ -168,15 +174,73 @@ codeunit 6188 "E-Document Emailing"
 
             DataCompression.SaveZipArchive(TempBlob);
             DataCompression.CloseZipArchive();
-            AttachmentFileExtension := ZipFileTypeTok;
         end;
         exit(TempBlob);
     end;
 
-    local procedure CreateAttachmentName(PostedDocNo: Code[20]; EmailDocName: Text[250]): Text[250]
+    local procedure CreateAttachmentName(PostedDocNo: Code[20]; EmailDocName: Text[250]; ReportUsage: Enum "Report Selection Usage"; RecordVariant: Variant; OuterFileExtension: Text): Text[250]
+    var
+        DefaultName: Text[250];
+        AttachmentName: Text;
     begin
-        exit(StrSubstNo(EDocumentAttachmentNameTok, EmailDocName, PostedDocNo));
+        DefaultName := CopyStr(StrSubstNo(EDocumentAttachmentNameTok, EmailDocName, PostedDocNo), 1, MaxStrLen(DefaultName));
+        AttachmentName := DefaultName;
+
+        OnCreateAttachmentNameOnBeforeNormalizeAttachmentName(RecordVariant, ReportUsage, PostedDocNo, EmailDocName, OuterFileExtension, AttachmentName);
+
+        exit(NormalizeAttachmentName(AttachmentName, DefaultName, OuterFileExtension));
     end;
 
+    local procedure NormalizeAttachmentName(AttachmentName: Text; DefaultName: Text[250]; OuterFileExtension: Text): Text[250]
+    var
+        FileManagement: Codeunit "File Management";
+    begin
+        AttachmentName := DelChr(AttachmentName, '<>', ' ');
+        AttachmentName := RemoveTrailingExtension(AttachmentName, OuterFileExtension);
+        AttachmentName := DelChr(FileManagement.GetSafeFileName(AttachmentName), '<>', ' ');
 
+        // Leave room for the extension and the "_n" suffix of ZIP entries
+        if (AttachmentName = '') or (StrLen(AttachmentName) > MaxStrLen(DefaultName) - 10) then
+            exit(DefaultName);
+
+        exit(CopyStr(AttachmentName, 1, MaxStrLen(DefaultName)));
+    end;
+
+    local procedure RemoveTrailingExtension(AttachmentName: Text; OuterFileExtension: Text): Text
+    var
+        FileExtension: Text;
+    begin
+        if EndsWithExtension(AttachmentName, OuterFileExtension) then
+            exit(CopyStr(AttachmentName, 1, StrLen(AttachmentName) - StrLen(OuterFileExtension)));
+
+        foreach FileExtension in GlobalExtensionList do
+            if EndsWithExtension(AttachmentName, FileExtension) then
+                exit(CopyStr(AttachmentName, 1, StrLen(AttachmentName) - StrLen(FileExtension)));
+
+        exit(AttachmentName);
+    end;
+
+    local procedure EndsWithExtension(AttachmentName: Text; FileExtension: Text): Boolean
+    begin
+        if (FileExtension = '') or (StrLen(AttachmentName) <= StrLen(FileExtension)) then
+            exit(false);
+        exit(LowerCase(CopyStr(AttachmentName, StrLen(AttachmentName) - StrLen(FileExtension) + 1)) = LowerCase(FileExtension));
+    end;
+
+    /// <summary>
+    /// Raised when the file name of the e-mail attachment for an e-document is created.
+    /// Subscribers can change the base name. The extension is not part of the name, it is appended afterwards.
+    /// After the event the name is trimmed, a trailing extension is removed, characters that are invalid in file names
+    /// are removed, and the default name is used if the result is empty or too long.
+    /// </summary>
+    /// <param name="RecordVariant">The posted document that is sent.</param>
+    /// <param name="ReportUsage">Report selection usage of the document.</param>
+    /// <param name="PostedDocNo">Document number.</param>
+    /// <param name="EmailDocName">Document type text, for example "Sales Invoice".</param>
+    /// <param name="OuterFileExtension">Extension that is appended to the name, including the dot. Informational, do not append it.</param>
+    /// <param name="AttachmentName">Base name without extension. Defaults to the document type text followed by the document number.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnCreateAttachmentNameOnBeforeNormalizeAttachmentName(RecordVariant: Variant; ReportUsage: Enum "Report Selection Usage"; PostedDocNo: Code[20]; EmailDocName: Text[250]; OuterFileExtension: Text; var AttachmentName: Text)
+    begin
+    end;
 }

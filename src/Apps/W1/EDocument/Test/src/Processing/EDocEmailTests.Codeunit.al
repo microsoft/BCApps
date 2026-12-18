@@ -184,6 +184,137 @@ codeunit 139746 "E-Doc. Email Tests"
         UnbindSubscription(EDocImplState);
     end;
 
+    [Test]
+    [HandlerFunctions('SelectSendingOptionsHandler')]
+    procedure AttachmentNameCanBeChangedBySubscriber()
+    var
+        EDocEmailNameSubscriber: Codeunit "E-Doc. Email Name Subscriber";
+        AttachmentName: Text;
+    begin
+        // [FEATURE] [E-Document] [Processing]
+        // [SCENARIO] A subscriber of OnCreateAttachmentNameOnBeforeNormalizeAttachmentName changes the base name of the e-mail attachment.
+        // [GIVEN] A subscriber that returns the name 'Custom Name'
+        EDocEmailNameSubscriber.SetAttachmentName('Custom Name');
+
+        // [WHEN] The posted sales invoice is sent by e-mail with the e-document as attachment
+        AttachmentName := SendPostedSalesInvoiceWithEDocumentAttachment(EDocEmailNameSubscriber);
+
+        // [THEN] The attachment name is the name of the subscriber, followed by the extension of the e-document
+        Assert.AreEqual('Custom Name' + EDocumentService.GetDefaultFileExtension(), AttachmentName, 'The attachment name was not changed by the subscriber.');
+        Assert.AreEqual(EDocumentService.GetDefaultFileExtension(), EDocEmailNameSubscriber.GetCapturedOuterFileExtension(), 'The event did not receive the extension of the attachment.');
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectSendingOptionsHandler')]
+    procedure AttachmentNameFallsBackToDefaultWhenSubscriberReturnsEmptyName()
+    var
+        EDocEmailNameSubscriber: Codeunit "E-Doc. Email Name Subscriber";
+        AttachmentName: Text;
+    begin
+        // [FEATURE] [E-Document] [Processing]
+        // [SCENARIO] An empty name returned by a subscriber is replaced by the default name.
+        // [GIVEN] A subscriber that returns an empty name
+        EDocEmailNameSubscriber.SetAttachmentName('  ');
+
+        // [WHEN] The posted sales invoice is sent by e-mail with the e-document as attachment
+        AttachmentName := SendPostedSalesInvoiceWithEDocumentAttachment(EDocEmailNameSubscriber);
+
+        // [THEN] The attachment name is the default name, followed by the extension of the e-document
+        Assert.AreNotEqual('', EDocEmailNameSubscriber.GetCapturedDefaultName(), 'The event did not receive a default name.');
+        Assert.AreEqual(EDocEmailNameSubscriber.GetCapturedDefaultName() + EDocumentService.GetDefaultFileExtension(), AttachmentName, 'The attachment name did not fall back to the default name.');
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectSendingOptionsHandler')]
+    procedure AttachmentNameExtensionIsNotDuplicated()
+    var
+        EDocEmailNameSubscriber: Codeunit "E-Doc. Email Name Subscriber";
+        AttachmentName: Text;
+    begin
+        // [FEATURE] [E-Document] [Processing]
+        // [SCENARIO] An extension that a subscriber appends to the name is not added a second time.
+        // [GIVEN] A subscriber that returns a name that already ends with the extension of the e-document
+        EDocEmailNameSubscriber.SetAttachmentName('Custom Name' + UpperCase(EDocumentService.GetDefaultFileExtension()));
+
+        // [WHEN] The posted sales invoice is sent by e-mail with the e-document as attachment
+        AttachmentName := SendPostedSalesInvoiceWithEDocumentAttachment(EDocEmailNameSubscriber);
+
+        // [THEN] The attachment name has the extension once
+        Assert.AreEqual('Custom Name' + EDocumentService.GetDefaultFileExtension(), AttachmentName, 'The extension was added twice or changed.');
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectSendingOptionsHandler')]
+    procedure AttachmentNameInvalidFileNameCharactersAreRemoved()
+    var
+        EDocEmailNameSubscriber: Codeunit "E-Doc. Email Name Subscriber";
+        AttachmentName: Text;
+    begin
+        // [FEATURE] [E-Document] [Processing]
+        // [SCENARIO] Characters that are not allowed in file names are removed from the name of a subscriber.
+        // [GIVEN] A subscriber that returns a name with a slash
+        EDocEmailNameSubscriber.SetAttachmentName('Custom/Name');
+
+        // [WHEN] The posted sales invoice is sent by e-mail with the e-document as attachment
+        AttachmentName := SendPostedSalesInvoiceWithEDocumentAttachment(EDocEmailNameSubscriber);
+
+        // [THEN] The slash is removed from the attachment name
+        Assert.AreEqual('CustomName' + EDocumentService.GetDefaultFileExtension(), AttachmentName, 'Invalid file name characters were not removed.');
+    end;
+
+    local procedure SendPostedSalesInvoiceWithEDocumentAttachment(var EDocEmailNameSubscriber: Codeunit "E-Doc. Email Name Subscriber"): Text
+    var
+        SalesHeader: Record "Sales Header";
+        SentEmails: Record "Sent Email";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        DocumentSendingProfile: Record "Document Sending Profile";
+        EmailMessage: Codeunit "Email Message";
+        PostedSalesInvoicePage: TestPage "Posted Sales Invoice";
+    begin
+        EDocument.DeleteAll();
+        EDocumentServiceStatus.DeleteAll();
+        EDocumentService.DeleteAll();
+        DocumentSendingProfile.DeleteAll();
+        BindSubscription(EDocImplState);
+
+        LibraryEDoc.SetupStandardVAT();
+        LibraryEDoc.SetupStandardSalesScenario(Customer, EDocumentService, Enum::"E-Document Format"::Mock, Enum::"Service Integration"::Mock);
+        LibraryEDoc.SetupStandardPurchaseScenario(Vendor, EDocumentService, Enum::"E-Document Format"::Mock, Enum::"Service Integration"::Mock);
+        EDocumentService.Modify();
+
+        DocumentSendingProfile.FindLast();
+        DocumentSendingProfile."Electronic Document" := DocumentSendingProfile."Electronic Document"::No;
+        DocumentSendingProfile.Modify();
+
+        EmailConnectorMock.Initialize();
+        EmailConnectorMock.AddAccount(TempAccount);
+        EmailScenario.SetDefaultEmailAccount(TempAccount);
+
+        Customer."E-Mail" := 'Test123@example.com';
+        Customer.Modify();
+
+        LibraryEDoc.CreateSalesHeaderWithItem(Customer, SalesHeader, Enum::"Sales Document Type"::Invoice);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, false, true));
+        PostedSalesInvoicePage.OpenView();
+        PostedSalesInvoicePage.GoToRecord(SalesInvoiceHeader);
+
+        DocumentSendingProfile.FindLast();
+        DocumentSendingProfile."Electronic Document" := DocumentSendingProfile."Electronic Document"::"Extended E-Document Service Flow";
+        DocumentSendingProfile."E-Mail" := DocumentSendingProfile."E-Mail"::"Yes (Use Default Settings)";
+        DocumentSendingProfile."E-Mail Attachment" := DocumentSendingProfile."E-Mail Attachment"::"E-Document";
+        DocumentSendingProfile.Modify();
+
+        BindSubscription(EDocEmailNameSubscriber);
+        PostedSalesInvoicePage.SendCustom.Invoke();
+        UnbindSubscription(EDocEmailNameSubscriber);
+
+        SentEmails.FindLast();
+        EmailMessage.Get(SentEmails.GetMessageId());
+        EmailMessage.Attachments_First();
+        UnbindSubscription(EDocImplState);
+        exit(EmailMessage.Attachments_GetName());
+    end;
+
     [ModalPageHandler]
     procedure PostAndSendConfirmationHandler(var PostAndSendConfirmation: TestPage "Post and Send Confirmation")
     begin
