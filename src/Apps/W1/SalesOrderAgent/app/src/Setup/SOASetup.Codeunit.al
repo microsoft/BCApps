@@ -277,6 +277,11 @@ codeunit 4400 "SOA Setup"
         exit(15);
     end;
 
+    internal procedure GetUnattendedPeriodDays(): Integer
+    begin
+        exit(14);
+    end;
+
     internal procedure UpdateAgent(var AgentSetupBuffer: Record "Agent Setup Buffer"; var TempSOASetup: Record "SOA Setup" temporary; Schedule: Boolean)
     var
         ExistingSOASetup: Record "SOA Setup";
@@ -1129,10 +1134,11 @@ codeunit 4400 "SOA Setup"
             exit;
         end;
 
+        // Show the date the emails are counted from. "Last Sync At" can be later, for example when the daily limit stopped retrieval.
         if EmailsCount < SOAEmailSetup.GetMaxNoOfEmails() then
-            ConfirmMessage := StrSubstNo(NewEmailsSinceDeactivationLbl, Format(EmailsCount), Format(TempSOASetup."Last Sync At"))
+            ConfirmMessage := StrSubstNo(NewEmailsSinceDeactivationLbl, Format(EmailsCount), Format(TempSOASetup."Earliest Sync At"))
         else
-            ConfirmMessage := StrSubstNo(NewEmailsSinceDeactivationLbl, Format(EmailsCount) + '+', Format(TempSOASetup."Last Sync At"));
+            ConfirmMessage := StrSubstNo(NewEmailsSinceDeactivationLbl, Format(EmailsCount) + '+', Format(TempSOASetup."Earliest Sync At"));
 
         if Confirm(ConfirmMessage, true) then
             TempSOASetup."Earliest Sync At" := TempSOASetup."Activated At"
