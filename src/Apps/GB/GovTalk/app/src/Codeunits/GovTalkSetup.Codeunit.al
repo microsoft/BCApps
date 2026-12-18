@@ -63,7 +63,10 @@ codeunit 10575 "Gov Talk Setup"
         // Only the password of the stored setup is changed, so this can't be used to change the endpoint or the user name.
         StoredGovTalkSetup.Get(GovTalkSetup.Id);
         StoredGovTalkSetup.SavePassword(PasswordValue);
+#pragma warning disable AA0214
+        // SavePassword changes the Password field of the record.
         StoredGovTalkSetup.Modify();
+#pragma warning restore AA0214
         GovTalkSetup.Get(GovTalkSetup.Id);
     end;
 
