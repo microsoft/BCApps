@@ -469,6 +469,34 @@ codeunit 134413 "Test Doc. Exch. Service Setup"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandlerTrue')]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupPageOpensForTeamMember()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        DocExchServiceSetupCard: TestPage "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] A read-only user can open the setup page without the redirect URL being repaired
+        // Init
+        AzureKeyVaultTestLibrary.ClearSecrets();
+        DocExchServiceSetup.DeleteAll(true);
+        DocExchServiceSetup.Init();
+        DocExchServiceSetup.SetURLsToDefault(false);
+        DocExchServiceSetup."Redirect URL" := '';
+        DocExchServiceSetup.Insert(true);
+        LibraryLowerPermissions.SetTeamMember();
+
+        // Execute
+        DocExchServiceSetupCard.OpenView();
+        DocExchServiceSetupCard.Close();
+
+        // Verify
+        DocExchServiceSetup.Get();
+        Assert.AreEqual('', DocExchServiceSetup."Redirect URL", 'Redirect URL must not be modified for a read-only user.');
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure TestDocExchServiceMgtCheckConnectionWhenDisabled()
     var

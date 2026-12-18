@@ -20,7 +20,8 @@ using System.Xml;
 codeunit 1410 "Doc. Exch. Service Mgt."
 {
     Permissions = TableData "Sales Invoice Header" = rm,
-                  TableData "Sales Cr.Memo Header" = rm;
+                  TableData "Sales Cr.Memo Header" = rm,
+                  TableData "Doc. Exch. Service Setup" = rm;
 
     trigger OnRun()
     begin
