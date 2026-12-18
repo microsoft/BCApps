@@ -445,7 +445,9 @@ codeunit 144030 "GovTalkMessage Management Test"
         // [GIVEN] A GovTalk VAT return message with sender details
         Initialize();
         CreateVATReportHeaderForVATReturn(VATReportHeader);
-        GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true);
+        Assert.IsTrue(
+          GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true),
+          'The GovTalk message must be created.');
 
         // [WHEN] The GovTalk message is sent to an endpoint that is not an HMRC endpoint
         asserterror GovTalkMessageManagement.SendHttpRequest(GovTalkRequestXMLNode, NotAllowedEndpointURLTxt, SubmitResponseXMLNode);
@@ -472,7 +474,9 @@ codeunit 144030 "GovTalkMessage Management Test"
         // [GIVEN] A GovTalk VAT return message with sender details
         Initialize();
         CreateVATReportHeaderForVATReturn(VATReportHeader);
-        GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true);
+        Assert.IsTrue(
+          GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true),
+          'The GovTalk message must be created.');
 
         // [WHEN] The message is prepared for the archive
         GovTalkMessageManagement.CreateMessageForArchive(GovTalkRequestXMLNode, ArchiveXmlDoc);
@@ -515,7 +519,9 @@ codeunit 144030 "GovTalkMessage Management Test"
         // [GIVEN] A GovTalk VAT return message with sender details
         Initialize();
         CreateVATReportHeaderForVATReturn(VATReportHeader);
-        GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true);
+        Assert.IsTrue(
+          GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true),
+          'The GovTalk message must be created.');
 
         // [WHEN] The submission is archived
         GovTalkMessageManagement.ArchiveXMLMessage(VATReportHeader, GovTalkRequestXMLNode, 0, DummyGuid);
@@ -539,12 +545,15 @@ codeunit 144030 "GovTalkMessage Management Test"
     end;
 #endif
     local procedure Initialize()
+    var
+        GovTalkSetupToCheck: Record "Gov Talk Setup";
     begin
         if BindSubscription(this) then;
-        if not Initialized then begin
-            SetupGovTalkParameters();
-            Initialized := true;
-        end;
+        // Tests that use asserterror roll back the setup that was created in them, so it is created again when it is missing.
+        if Initialized and not GovTalkSetupToCheck.IsEmpty() then
+            exit;
+        SetupGovTalkParameters();
+        Initialized := true;
     end;
 
     local procedure CreateVATReportHeaderForVATReturn(var VATReportHeader: Record "VAT Report Header")
