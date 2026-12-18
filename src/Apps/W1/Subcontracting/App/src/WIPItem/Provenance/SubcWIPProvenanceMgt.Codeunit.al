@@ -126,15 +126,15 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     end;
 
     [CommitBehavior(CommitBehavior::Error)]
-    internal procedure CompleteMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary)
+    internal procedure CompleteMigration(GenerationID: Guid; var TempExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var TempExpectedOperations: Record "Subc. WIP Operation State" temporary; var TempExpectedRoots: Record "Production Order" temporary)
     var
         TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary;
     begin
-        CompleteMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, TempExpectedTombstones);
+        CompleteMigration(GenerationID, TempExpectedRecords, TempExpectedOperations, TempExpectedRoots, TempExpectedTombstones);
     end;
 
     [CommitBehavior(CommitBehavior::Error)]
-    internal procedure CompleteMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary; var TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary)
+    internal procedure CompleteMigration(GenerationID: Guid; var TempExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var TempExpectedOperations: Record "Subc. WIP Operation State" temporary; var TempExpectedRoots: Record "Production Order" temporary; var TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary)
     var
         Setup: Record "Subc. WIP Provenance Setup";
     begin
@@ -145,7 +145,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
             Error(CaptureClosedErr);
         if Setup.State = Setup.State::Capturing then
             RequireCapture(GenerationID);
-        VerifyMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, TempExpectedTombstones);
+        VerifyMigration(GenerationID, TempExpectedRecords, TempExpectedOperations, TempExpectedRoots, TempExpectedTombstones);
         if Setup.State = Setup.State::Complete then
             exit;
         Setup.State := Setup.State::Complete;
@@ -155,14 +155,14 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         Clear(CaptureCompany);
     end;
 
-    internal procedure VerifyMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary)
+    internal procedure VerifyMigration(GenerationID: Guid; var TempExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var TempExpectedOperations: Record "Subc. WIP Operation State" temporary; var TempExpectedRoots: Record "Production Order" temporary)
     var
         TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary;
     begin
-        VerifyMigration(GenerationID, ExpectedRecords, ExpectedOperations, ExpectedRoots, TempExpectedTombstones);
+        VerifyMigration(GenerationID, TempExpectedRecords, TempExpectedOperations, TempExpectedRoots, TempExpectedTombstones);
     end;
 
-    internal procedure VerifyMigration(GenerationID: Guid; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var ExpectedOperations: Record "Subc. WIP Operation State" temporary; var ExpectedRoots: Record "Production Order" temporary; var TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary)
+    internal procedure VerifyMigration(GenerationID: Guid; var TempExpectedRecords: Record "Subc. WIP Record Provenance" temporary; var TempExpectedOperations: Record "Subc. WIP Operation State" temporary; var TempExpectedRoots: Record "Production Order" temporary; var TempExpectedTombstones: Record "Subc. WIP Record Provenance" temporary)
     var
         TempExpectedRecord: Record "Subc. WIP Record Provenance" temporary;
         TempExpectedOperation: Record "Subc. WIP Operation State" temporary;
@@ -173,19 +173,19 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     begin
         Setup.Get('');
         AssertGeneration(Setup."Generation ID", Setup."Policy Version", GenerationID);
-        RequireTemporary(ExpectedRecords.IsTemporary() and ExpectedOperations.IsTemporary());
+        RequireTemporary(TempExpectedRecords.IsTemporary() and TempExpectedOperations.IsTemporary());
         RequireTemporary(TempExpectedTombstones.IsTemporary());
         TempTombstone.Copy(TempExpectedTombstones, true);
         TempTombstone.Reset();
         if TempTombstone.FindSet() then
             repeat
-                if not ExpectedRecords.Get(TempTombstone."Table ID", TempTombstone."Record SystemId") then
+                if not TempExpectedRecords.Get(TempTombstone."Table ID", TempTombstone."Record SystemId") then
                     Error(CoverageErr);
-                AssertEqual(TempTombstone, ExpectedRecords);
+                AssertEqual(TempTombstone, TempExpectedRecords);
                 AssertGeneration(TempTombstone."Generation ID", TempTombstone."Policy Version", GenerationID);
-                AssertCapturedTombstone(TempTombstone, ExpectedRecords);
+                AssertCapturedTombstone(TempTombstone, TempExpectedRecords);
             until TempTombstone.Next() = 0;
-        TempExpectedRecord.Copy(ExpectedRecords, true);
+        TempExpectedRecord.Copy(TempExpectedRecords, true);
         TempExpectedRecord.Reset();
         ActualRecord.SetRange("Generation ID", GenerationID);
         if TempExpectedRecord.Count() <> ActualRecord.Count() then
@@ -199,7 +199,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
                 if not TempTombstone.Get(TempExpectedRecord."Table ID", TempExpectedRecord."Record SystemId") then
                     AssertRecordIdentity(ActualRecord);
             until TempExpectedRecord.Next() = 0;
-        TempExpectedOperation.Copy(ExpectedOperations, true);
+        TempExpectedOperation.Copy(TempExpectedOperations, true);
         TempExpectedOperation.Reset();
         ActualOperation.SetRange("Generation ID", GenerationID);
         if TempExpectedOperation.Count() <> ActualOperation.Count() then
@@ -214,17 +214,17 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
                     Error(CoverageErr);
                 AssertEqual(TempExpectedOperation, ActualOperation);
             until TempExpectedOperation.Next() = 0;
-        VerifyCapturedRoots(GenerationID, ExpectedRoots);
+        VerifyCapturedRoots(GenerationID, TempExpectedRoots);
     end;
 
-    internal procedure AssertCapturedTombstone(var TempTombstone: Record "Subc. WIP Record Provenance"; var ExpectedRecords: Record "Subc. WIP Record Provenance" temporary)
+    internal procedure AssertCapturedTombstone(var TempTombstone: Record "Subc. WIP Record Provenance"; var TempExpectedRecords: Record "Subc. WIP Record Provenance" temporary)
     var
         TempChild: Record "Subc. WIP Record Provenance" temporary;
         Source: Record "Purchase Line";
         Receipt: Record "Purch. Rcpt. Line";
     begin
         // The sole absence exception is a frozen purchase-parent certificate anchored by a live certified receipt.
-        RequireTemporary(TempTombstone.IsTemporary() and ExpectedRecords.IsTemporary());
+        RequireTemporary(TempTombstone.IsTemporary() and TempExpectedRecords.IsTemporary());
         AssertCertificateShape(TempTombstone);
         Source."Document Type" := Source."Document Type"::Order;
         if (TempTombstone."Table ID" <> Database::"Purchase Line") or
@@ -234,7 +234,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
            Source.GetBySystemId(TempTombstone."Record SystemId")
         then
             Error(CoverageErr);
-        TempChild.Copy(ExpectedRecords, true);
+        TempChild.Copy(TempExpectedRecords, true);
         TempChild.Reset();
         TempChild.SetRange("Table ID", Database::"Purch. Rcpt. Line");
         TempChild.SetRange("Parent Table ID", TempTombstone."Table ID");
@@ -256,7 +256,7 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
         Error(CoverageErr);
     end;
 
-    internal procedure VerifyCapturedRoots(GenerationID: Guid; var ExpectedRoots: Record "Production Order" temporary)
+    internal procedure VerifyCapturedRoots(GenerationID: Guid; var TempExpectedRoots: Record "Production Order" temporary)
     var
         TempExpected: Record "Production Order" temporary;
         Actual: Record "Production Order";
@@ -264,8 +264,8 @@ codeunit 20581 "Subc. WIP Provenance Mgt."
     begin
         Setup.Get('');
         AssertGeneration(Setup."Generation ID", Setup."Policy Version", GenerationID);
-        RequireTemporary(ExpectedRoots.IsTemporary());
-        TempExpected.Copy(ExpectedRoots, true);
+        RequireTemporary(TempExpectedRoots.IsTemporary());
+        TempExpected.Copy(TempExpectedRoots, true);
         TempExpected.Reset();
         if TempExpected.FindSet() then
             repeat

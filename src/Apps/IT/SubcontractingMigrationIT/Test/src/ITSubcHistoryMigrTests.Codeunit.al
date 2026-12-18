@@ -664,21 +664,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [GIVEN] N has native WIP metadata but no legacy source members.
         LibraryPurchase.CreateVendor(Vendor);
-        ShipmentHeader."No." := LibraryUtility.GenerateGUID();
-        ShipmentHeader."Subc. Source Type" := "Transfer Source Type"::Subcontracting;
-        ShipmentHeader."Source ID" := Vendor."No.";
-        ShipmentHeader.Insert(false);
-        Original."Document No." := ShipmentHeader."No.";
-        Original."Line No." := 10000;
-        Original."Subc. Purch. Order No." := 'NATIVE-PO';
-        Original."Subc. Purch. Order Line No." := 20000;
-        Original."Subc. Prod. Order No." := 'NATIVE-PRODUCTION';
-        Original."Subc. Prod. Order Line No." := 30000;
-        Original."Subc. Operation No." := '40';
-        Original."Subc. Return Order" := true;
-        Original."Transfer WIP Item" := true;
-        Original.Quantity := 5;
-        Original.Insert(false);
+        CreateNativeShipmentHistory(Original, Vendor."No.");
 
         // [WHEN] The complete captured migration runs.
         Migration.RunMigration();
@@ -686,7 +672,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         // [THEN] Native references, flags, header source and quantities are not reset.
         Current.Get(Original."Document No.", Original."Line No.");
         VerifyNewOnlyShipment(Original, Current);
-        ShipmentHeader.Get(ShipmentHeader."No.");
+        ShipmentHeader.Get(Original."Document No.");
         VerifyNativeShipmentHeader(ShipmentHeader, Vendor."No.");
         VerifyLedgerCounts();
         RestorePremiumSetup();
@@ -6811,6 +6797,28 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Original.Quantity := -3;
         Original."Quantity (Base)" := -3;
         Original."Dimension Set ID" := CreateDimensionSet();
+        Original.Insert(false);
+    end;
+
+    local procedure CreateNativeShipmentHistory(var Original: Record "Transfer Shipment Line"; VendorNo: Code[20])
+    var
+        ShipmentHeader: Record "Transfer Shipment Header";
+    begin
+        // Seed only the surviving posted records. Posting would also create the source and ledger evidence this case excludes.
+        ShipmentHeader."No." := LibraryUtility.GenerateGUID();
+        ShipmentHeader."Subc. Source Type" := "Transfer Source Type"::Subcontracting;
+        ShipmentHeader."Source ID" := VendorNo;
+        ShipmentHeader.Insert(false);
+        Original."Document No." := ShipmentHeader."No.";
+        Original."Line No." := 10000;
+        Original."Subc. Purch. Order No." := 'NATIVE-PO';
+        Original."Subc. Purch. Order Line No." := 20000;
+        Original."Subc. Prod. Order No." := 'NATIVE-PRODUCTION';
+        Original."Subc. Prod. Order Line No." := 30000;
+        Original."Subc. Operation No." := '40';
+        Original."Subc. Return Order" := true;
+        Original."Transfer WIP Item" := true;
+        Original.Quantity := 5;
         Original.Insert(false);
     end;
 
