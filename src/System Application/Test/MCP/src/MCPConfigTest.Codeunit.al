@@ -516,6 +516,29 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfigurationTool.GetBySystemId(SharedSystemId), 'API tool with the same SystemId was deleted');
     end;
 
+    [Test]
+    procedure TestAgentListShowsUnresolvedAgentWithoutDescription()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        // [GIVEN] A configuration with Agent Tools enabled and an agent that cannot be resolved
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAgents(ConfigId, true);
+        InsertConfigurationAgent(ConfigId, CreateGuid(), 'Configured agent');
+        MCPConfiguration.GetBySystemId(ConfigId);
+
+        // [WHEN] The configuration card is opened
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+
+        // [THEN] The agent is listed without a description
+        Assert.IsTrue(MCPConfigCard.AgentList.First(), 'The configured agent is not listed');
+        Assert.AreEqual('Configured agent', MCPConfigCard.AgentList."Agent Name".Value, 'Agent name mismatch');
+        Assert.AreEqual('', MCPConfigCard.AgentList.Description.Value, 'An unresolved agent should have no description');
+    end;
+
     #endregion
 
     #region Tools
