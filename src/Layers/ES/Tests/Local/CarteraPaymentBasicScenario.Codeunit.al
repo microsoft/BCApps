@@ -1657,12 +1657,13 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         Currency.Get(
             LibraryERM.CreateCurrencyWithExchangeRate(
                 WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)));
-        CreateVendorWithAllowMultiplePostingGroups(Vendor, VendorPostingGroup.Code);
+        CreateVendorWithAllowMultiplePostingGroupsAndNewPaymentMethod(Vendor, VendorPostingGroup.Code);
         Vendor.Validate("Currency Code", Currency.Code);
         Vendor.Modify(true);
 
-        // [GIVEN] A posted purchase invoice with PG1 that is in Cartera.
-        LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, "Purchase Document Type"::Invoice, Vendor."No.", '', 1, '', 0D);
+        // [GIVEN] A posted foreign currency purchase invoice with PG1 that is in Cartera.
+        LibraryPurchase.CreateFCYPurchaseDocumentWithItem(
+            PurchaseHeader, PurchaseLine, "Purchase Document Type"::Invoice, Vendor."No.", '', 1, '', 0D, Currency.Code);
         PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(100, 200, 2));
         PurchaseLine.Modify(true);
         InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
@@ -2537,6 +2538,35 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         PaymentMethod.SetRange("Invoices to Cartera", true);
         PaymentMethod.SetRange("Bal. Account No.", '');
         PaymentMethod.FindFirst();
+    end;
+
+    local procedure CreateVendorWithAllowMultiplePostingGroupsAndNewPaymentMethod(var Vendor: Record Vendor; VendorPostingGroup: Code[20])
+    var
+        PaymentMethod: Record "Payment Method";
+        PaymentTerms: Record "Payment Terms";
+    begin
+        LibraryERM.CreatePaymentTerms(PaymentTerms);
+        PaymentTerms.Validate("VAT distribution", PaymentTerms."VAT distribution"::Proportional);
+        PaymentTerms.Validate("Max. No. of Days till Due Date", 31);
+        PaymentTerms.Modify(true);
+        LibraryCarteraPayables.CreateMultipleInstallments(PaymentTerms.Code, 1);
+
+        CreateInvoicesToCarteraTransferPaymentMethod(PaymentMethod);
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Allow Multiple Posting Groups", true);
+        Vendor.Validate("Vendor Posting Group", VendorPostingGroup);
+        Vendor.Validate("Payment Terms Code", PaymentTerms.Code);
+        Vendor.Validate("Payment Method Code", PaymentMethod.Code);
+        Vendor.Modify(true);
+    end;
+
+    local procedure CreateInvoicesToCarteraTransferPaymentMethod(var PaymentMethod: Record "Payment Method")
+    begin
+        LibraryERM.CreatePaymentMethod(PaymentMethod);
+        PaymentMethod.Validate("Create Bills", false);
+        PaymentMethod.Validate("Invoices to Cartera", true);
+        PaymentMethod.Validate("Bill Type", PaymentMethod."Bill Type"::Transfer);
+        PaymentMethod.Modify(true);
     end;
 
     local procedure CreatePaymentOrder(var PaymentOrder: Record "Payment Order")
