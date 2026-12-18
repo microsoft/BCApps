@@ -274,6 +274,11 @@ the existing Business Central test environment.
 
 # Entra user consumption API
 
+The `expenseCapabilities` collection always includes `CONSUMPTIONV2`
+(capability ordinal 18) with `isEnabled: true`. It advertises support for the
+V2 consumption reporting and principal-specific quota actions, not pipeline
+activation or available quota.
+
 POST `userConsumptions({expenseUserId})/Microsoft.NAV.logEntraUserAIConsumption`
 to report usage through the V2 consumption pipeline. Select this action only
 when the tenant's V2 consumption pipeline is active. Existing consumption
