@@ -1650,6 +1650,130 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
 
     [Test]
     [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
+    procedure SubcSKUCancelRestoresMethodBeforeRecreation()
+    var
+        Component: Record "Prod. Order Component";
+        PurchaseHeader: Record "Purchase Header";
+        DestinationSKU: Record "Stockkeeping Unit";
+        Destination: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659213] Cancelling an unshipped transfer restores the source method so recreation uses the updated SKU.
+        Initialize();
+
+        // [GIVEN] Component C adopted Backward when transferred from the Pick + Manual location.
+        CreateSKUTransferOrderFixture(PurchaseHeader, Component, Destination, "Flushing Method"::"Pick + Manual");
+        CreateOutboundSKUTransfer(PurchaseHeader);
+        VerifySKUTransfer(PurchaseHeader, Component, Destination, "Flushing Method"::Backward);
+
+        // [WHEN] The unshipped transfer is cancelled.
+        DeleteOutboundSKUTransfer(PurchaseHeader, Component);
+
+        // [THEN] C returns to the source with its original method.
+        VerifySKUComponent(Component, Component."Location Code", "Flushing Method"::"Pick + Manual", 0);
+
+        // [WHEN] The planner corrects the destination SKU and recreates the transfer.
+        DestinationSKU.Get(Destination, Component."Item No.", Component."Variant Code");
+        DestinationSKU.Validate("Flushing Method", "Flushing Method"::Manual);
+        DestinationSKU.Modify(true);
+        CreateOutboundSKUTransfer(PurchaseHeader);
+
+        // [THEN] C adopts Manual rather than retaining the cancelled transfer's Backward method.
+        VerifySKUTransfer(PurchaseHeader, Component, Destination, "Flushing Method"::Manual);
+
+        // [WHEN] The replacement transfer is cancelled.
+        DeleteOutboundSKUTransfer(PurchaseHeader, Component);
+
+        // [THEN] An automatically applied Manual method can also be undone.
+        VerifySKUComponent(Component, Component."Location Code", "Flushing Method"::"Pick + Manual", 0);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
+    procedure SubcSKUCancelPreservesOverrideMatchingDestination()
+    var
+        Component: Record "Prod. Order Component";
+        PurchaseHeader: Record "Purchase Header";
+        Destination: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659213] Cancellation must not undo a manual choice that matches the destination SKU.
+        Initialize();
+
+        // [GIVEN] The planner chose Backward for C before creating the transfer.
+        CreateSKUTransferOrderFixture(PurchaseHeader, Component, Destination, "Flushing Method"::"Pick + Manual");
+        Component.Validate("Flushing Method", "Flushing Method"::Backward);
+        Component.Modify(true);
+        CreateOutboundSKUTransfer(PurchaseHeader);
+        VerifySKUTransfer(PurchaseHeader, Component, Destination, "Flushing Method"::Backward);
+
+        // [WHEN] The transfer is deleted before shipment.
+        DeleteOutboundSKUTransfer(PurchaseHeader, Component);
+
+        // [THEN] C retains the planner's choice at the source.
+        VerifySKUComponent(Component, Component."Location Code", "Flushing Method"::Backward, 0);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
+    procedure SubcSKUCancelPreservesLaterEdit()
+    var
+        Component: Record "Prod. Order Component";
+        PurchaseHeader: Record "Purchase Header";
+        Source, Destination: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659213] A change made after transfer creation takes precedence over the original method.
+        Initialize();
+
+        // [GIVEN] The planner changes C from the adopted Backward method to Manual.
+        CreateSKUTransferOrderFixture(PurchaseHeader, Component, Destination, "Flushing Method"::"Pick + Manual");
+        Source := Component."Location Code";
+        CreateOutboundSKUTransfer(PurchaseHeader);
+        VerifySKUTransfer(PurchaseHeader, Component, Destination, "Flushing Method"::Backward);
+        Component.GetBySystemId(Component.SystemId);
+        Component.Validate("Flushing Method", "Flushing Method"::Manual);
+        Component.Modify(true);
+
+        // [WHEN] The transfer is deleted before shipment.
+        DeleteOutboundSKUTransfer(PurchaseHeader, Component);
+
+        // [THEN] C retains Manual at the source.
+        VerifySKUComponent(Component, Source, "Flushing Method"::Manual, 0);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
+    procedure SubcSKUCancelPreservesMethodAfterConsumption()
+    var
+        Component: Record "Prod. Order Component";
+        PurchaseHeader: Record "Purchase Header";
+        Destination: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659213] Consumption posted after transfer creation prevents restoring the old method.
+        Initialize();
+
+        // [GIVEN] One unit of C is consumed from existing subcontractor stock before shipment.
+        CreateSKUTransferOrderFixture(PurchaseHeader, Component, Destination, "Flushing Method"::Manual);
+        CreateAndPostItemInventory(Component."Item No.", Destination, 1);
+        CreateOutboundSKUTransfer(PurchaseHeader);
+        VerifySKUTransfer(PurchaseHeader, Component, Destination, "Flushing Method"::Backward);
+        PostSKUConsumption(Component, 1);
+
+        // [WHEN] The unshipped transfer is cancelled.
+        DeleteOutboundSKUTransfer(PurchaseHeader, Component);
+
+        // [THEN] C retains the adopted method and the posted consumption.
+        VerifySKUComponent(Component, Component."Location Code", "Flushing Method"::Backward, 1);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
     procedure SubcSKUTransferRecognizesSourceSKUDefault()
     var
         ComponentItem: Record Item;
@@ -2151,9 +2275,17 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         Assert.AreEqual(ExpectedMethod, Component."Flushing Method", 'Unexpected component flushing method at the transfer location.');
     end;
 
-    local procedure VerifySKUTransfer(PurchaseHeader: Record "Purchase Header"; Component: Record "Prod. Order Component"; Destination: Code[10]; ExpectedMethod: Enum "Flushing Method")
+    local procedure DeleteOutboundSKUTransfer(PurchaseHeader: Record "Purchase Header"; Component: Record "Prod. Order Component")
     var
+        TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
+    begin
+        FindSKUTransferLine(TransferLine, PurchaseHeader, Component);
+        TransferHeader.Get(TransferLine."Document No.");
+        TransferHeader.Delete(true);
+    end;
+
+    local procedure FindSKUTransferLine(var TransferLine: Record "Transfer Line"; PurchaseHeader: Record "Purchase Header"; Component: Record "Prod. Order Component")
     begin
         TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
         TransferLine.SetRange("Subc. Prod. Order No.", Component."Prod. Order No.");
@@ -2161,6 +2293,13 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         TransferLine.SetRange("Subc. Prod. Ord. Comp Line No.", Component."Line No.");
         Assert.RecordCount(TransferLine, 1);
         TransferLine.FindFirst();
+    end;
+
+    local procedure VerifySKUTransfer(PurchaseHeader: Record "Purchase Header"; Component: Record "Prod. Order Component"; Destination: Code[10]; ExpectedMethod: Enum "Flushing Method")
+    var
+        TransferLine: Record "Transfer Line";
+    begin
+        FindSKUTransferLine(TransferLine, PurchaseHeader, Component);
         Assert.AreEqual(Component."Location Code", TransferLine."Transfer-from Code", 'Unexpected transfer source.');
         Assert.AreEqual(Destination, TransferLine."Transfer-to Code", 'Unexpected transfer destination.');
         Assert.AreEqual(Component."Variant Code", TransferLine."Variant Code", 'Unexpected transfer variant.');

@@ -286,10 +286,10 @@ report 20501 "Subc. Create Transf. Order"
                         SubcTransferManagement.TransferReservationEntryFromProdOrderCompToTransferOrder(TransferLine, ProdOrderComponent);
                         if TransferHeader."Transfer-to Code" <> ProdOrderComponent."Location Code" then
                             if Item."Order Tracking Policy" = Item."Order Tracking Policy"::None then
-                                SubcontractingManagement.ValidateOutboundTransferLocation(ProdOrderComponent, TransferHeader."Transfer-to Code")
+                                SubcontractingManagement.ValidateOutboundTransferLocation(ProdOrderComponent, TransferLine)
                             else begin
                                 BindSubscription(SubcProdOrdCompRes);
-                                SubcontractingManagement.ValidateOutboundTransferLocation(ProdOrderComponent, TransferHeader."Transfer-to Code");
+                                SubcontractingManagement.ValidateOutboundTransferLocation(ProdOrderComponent, TransferLine);
                                 UnbindSubscription(SubcProdOrdCompRes);
                             end;
                         ProdOrderComponent.Modify();

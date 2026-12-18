@@ -11,6 +11,7 @@ using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Planning;
 using Microsoft.Inventory.Requisition;
+using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Routing;
@@ -67,17 +68,39 @@ codeunit 20505 "Subcontracting Management"
         end;
     end;
 
-    internal procedure ValidateOutboundTransferLocation(var ProdOrderComponent: Record "Prod. Order Component"; NewLocationCode: Code[10])
+    internal procedure ValidateOutboundTransferLocation(var ProdOrderComponent: Record "Prod. Order Component"; var TransferLine: Record "Transfer Line")
+    var
+        OriginalFlushingMethod: Enum "Flushing Method";
     begin
-        if CanApplyDestinationFlushingMethod(ProdOrderComponent, NewLocationCode) then
-            ProdOrderComponent.Validate("Location Code", NewLocationCode)
-        else
-            ValidateProdOrderCompLocationPreservingFlushingMethod(ProdOrderComponent, NewLocationCode);
+        if not CanApplyDestinationFlushingMethod(ProdOrderComponent, TransferLine."Transfer-to Code") then begin
+            ValidateProdOrderCompLocationPreservingFlushingMethod(ProdOrderComponent, TransferLine."Transfer-to Code");
+            exit;
+        end;
+
+        OriginalFlushingMethod := ProdOrderComponent."Flushing Method";
+        ProdOrderComponent.Validate("Location Code", TransferLine."Transfer-to Code");
+        if ProdOrderComponent."Flushing Method" <> OriginalFlushingMethod then begin
+            TransferLine."Subc. Original Flushing Method" := OriginalFlushingMethod;
+            TransferLine."Subc. Applied Flushing Method" := ProdOrderComponent."Flushing Method";
+            TransferLine.Modify();
+        end;
+    end;
+
+    internal procedure RestoreOutboundFlushingMethod(var ProdOrderComponent: Record "Prod. Order Component"; TransferLine: Record "Transfer Line")
+    begin
+        // Equal values mean no automatic change was recorded, including on pre-upgrade lines.
+        if TransferLine."Subc. Original Flushing Method" = TransferLine."Subc. Applied Flushing Method" then
+            exit;
+        if (ProdOrderComponent."Location Code" <> TransferLine."Transfer-to Code") or
+           (ProdOrderComponent."Flushing Method" <> TransferLine."Subc. Applied Flushing Method")
+        then
+            exit;
+        if not HasConsumptionHistory(ProdOrderComponent) then
+            ProdOrderComponent.Validate("Flushing Method", TransferLine."Subc. Original Flushing Method");
     end;
 
     local procedure CanApplyDestinationFlushingMethod(ProdOrderComponent: Record "Prod. Order Component"; NewLocationCode: Code[10]): Boolean
     var
-        ItemLedgerEntry: Record "Item Ledger Entry";
         SourceSKU: Record "Stockkeeping Unit";
         PlanningGetParameters: Codeunit "Planning-Get Parameters";
     begin
@@ -88,6 +111,13 @@ codeunit 20505 "Subcontracting Management"
         if ProdOrderComponent."Flushing Method" <> SourceSKU."Flushing Method" then
             exit(false);
 
+        exit(not HasConsumptionHistory(ProdOrderComponent));
+    end;
+
+    local procedure HasConsumptionHistory(ProdOrderComponent: Record "Prod. Order Component"): Boolean
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
         // Match the component's flushing validation: even reversed consumption counts as history.
         ItemLedgerEntry.SetRange("Order Type", ItemLedgerEntry."Order Type"::Production);
         ItemLedgerEntry.SetRange("Order No.", ProdOrderComponent."Prod. Order No.");
@@ -96,7 +126,7 @@ codeunit 20505 "Subcontracting Management"
         ItemLedgerEntry.SetRange("Prod. Order Comp. Line No.", ProdOrderComponent."Line No.");
         if ProdOrderComponent."Line No." = 0 then
             ItemLedgerEntry.SetRange("Item No.", ProdOrderComponent."Item No.");
-        exit(ItemLedgerEntry.IsEmpty());
+        exit(not ItemLedgerEntry.IsEmpty());
     end;
 
     internal procedure ValidateProdOrderCompLocationPreservingFlushingMethod(var ProdOrderComponent: Record "Prod. Order Component"; NewLocationCode: Code[10])
