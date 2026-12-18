@@ -264,10 +264,37 @@ zero and callers that assign a deferral code without field validation.
 Posted-journal/document copying and historical corrections are not activated
 by this transfer contract.
 
-### 6.4 Remaining before broad activation
+### 6.4 Implemented: posted-journal snapshot round trip
 
-- Define posted-journal copying and integrate captured rates into deferral
-  posting before removing its guard.
+`Posted Gen. Journal Line.InsertFromGenJournalLine` archives each captured
+journal side as Explicit, retaining its percentage (including zero) and
+the existing rounded numeric values. The source journal's intent is unchanged.
+Matching field IDs carry state (`6250`/`6251`) and balancing percentage,
+transaction-currency and LCY splits (`6209`-`6213`) through `TransferFields`.
+The existing main-side ACY and VAT-difference fields remain unchanged.
+
+The archive gate is per side. Uninitialized main-side fields retain their
+existing projection; Uninitialized balancing sides leave the five new
+numeric archive fields zero, as those fields were not previously stored.
+Existing posted records remain Uninitialized; no upgrade infers intent from
+their percentages or classifies historical zero values.
+
+The standard posted-journal copy path freezes either captured state as
+Explicit immediately after transfer, before posting-date or reverse-sign
+validation. An unchanged copy retains the numeric snapshots. Date/sign
+options keep standard amount/currency recalculation using the captured
+percentage, not today's setup/account default. Copied Explicit rates remain
+authoritative during subsequent VAT-context validation.
+
+This is the ordinary posted-journal copy contract, not exact historical
+ledger reversal. It does not restore old exchange rates or blindly reapply
+old LCY splits after changing the posting date. Historical corrections,
+purchase-document copying and deferral source-rate propagation remain
+separate work.
+
+### 6.5 Remaining before broad activation
+
+- Integrate captured rates into deferral posting before removing its guard.
 - Define reporting-date refresh with dated mode.
 - Preserve original splits for historical correction/reversal. Define
   ordinary new-document copying separately from historical correction.
@@ -352,7 +379,22 @@ cleanup at both boundaries; and the source-preparation deferral guard.
 
 These are source integration cases, not a claim that full document posting
 or container tests have run. The user owns compilation, publication and
-runtime validation. The new buffer field is on a Temporary table; no new
-posted storage or upgrade classification is introduced. No AL build,
-analyzer or runtime result is claimed here. Keep this posting slice unstaged,
-uncommitted and unpushed on the existing PR branch.
+runtime validation. The buffer field is on a Temporary table; that slice
+introduces no posted storage or upgrade classification. No AL build,
+analyzer or runtime result is claimed here.
+
+## 12. Posted-journal round-trip characterization
+
+Six new methods in `ERM Posted Gen. Journal Line` cover authoritative
+archiving of both sides with retained LCY/ACY splits and VAT difference;
+captured balancing zero beside an Uninitialized main side; the unchanged
+legacy archive projection; public posting/copy-back of main zero and a
+balancing Automatic snapshot despite changed setup/account defaults;
+freezing supplied Automatic snapshots before date replacement and sign
+reversal, including balancing zero; and legacy copying/revalidation without
+acquiring captured intent.
+
+Three cases exercise the archive API directly; three use real general-journal
+posting and the public copy path with the existing modal-page infrastructure.
+These cases are added source, not executed results. The user owns compilation,
+publication and runtime validation.

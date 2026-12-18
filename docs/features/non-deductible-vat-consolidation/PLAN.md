@@ -369,10 +369,16 @@ carry captured rates as authoritative Explicit values, retaining zero and
 rounded splits without refreshing defaults. A minimum captured/legacy buffer
 partition prevents loss of intent; different captured rates cannot merge.
 This does not implement WP04's general mixed-rate grouping.
+Posted-journal archiving and ordinary copy-back now retain both captured
+sides as Explicit snapshots, including zero and balancing numeric splits.
+Date/sign copy options retain standard recalculation at the captured rate;
+this is not exact historical ledger reversal. Six focused archive/post/copy
+cases are added for user-owned validation.
 Uninitialized transactions retain legacy behavior. Safe open-record upgrades,
-posted-copy semantics, broad activation and user-owned AL validation remain
-required before WP03 is complete. Deferrals remain guarded for initialized
-transactions until their source-rate propagation is implemented.
+purchase-document copy policies, historical corrections, broad activation
+and user-owned AL validation remain required before WP03 is complete.
+Deferrals remain guarded for initialized transactions until their source-rate
+propagation is implemented.
 
 - Specify meanings of the existing standard fields, signed split amounts,
   source-currency/LCY/ACY values, and original base.
