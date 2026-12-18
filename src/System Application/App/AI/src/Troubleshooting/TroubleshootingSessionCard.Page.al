@@ -69,40 +69,72 @@ page 7786 "Troubleshooting Session Card"
                 Caption = 'Report Details';
                 field(Details; DetailsText)
                 {
-                    Caption = 'Details (JSON)';
-                    ToolTip = 'Specifies the saved report as JSON, including conversation history, the latest response, and coverage limitations.';
-                    ExtendedDatatype = RichContent;
+                    Caption = 'Conversation';
+                    ToolTip = 'Specifies the saved questions, answers, and sources in order, followed by any report limitations.';
                     MultiLine = true;
                 }
             }
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(DownloadReportJson)
+            {
+                Caption = 'Download report JSON';
+                Image = Export;
+                ToolTip = 'Downloads the original saved report as a JSON file for diagnostics.';
+                Enabled = HasReportDetails;
+
+                trigger OnAction()
+                var
+                    DetailsStream: InStream;
+                    FileName: Text;
+                begin
+                    Rec.CalcFields(Details);
+                    if not Rec.Details.HasValue() then
+                        Error(NoReportErr);
+
+                    Rec.Details.CreateInStream(DetailsStream);
+                    FileName := ReportFileNameLbl;
+                    DownloadFromStream(DetailsStream, '', '', '', FileName);
+                end;
+            }
+        }
+    }
+
     trigger OnAfterGetCurrRecord()
     var
+        ReportFormatter: Codeunit "Troubleshooting Formatter";
         DetailsContent: BigText;
         DetailsStream: InStream;
         ReportJson: Text;
     begin
         Clear(DetailsText);
         Clear(OwnerName);
+        HasReportDetails := false;
         if IsNullGuid(Rec."Troubleshooting Id") then
             exit;
 
         OwnerName := SessionLookup.GetOwnerName(Rec."Owner User Security Id");
         Rec.CalcFields(Details);
-        if not Rec.Details.HasValue() then
+        HasReportDetails := Rec.Details.HasValue();
+        if not HasReportDetails then
             exit;
 
         Rec.Details.CreateInStream(DetailsStream, TextEncoding::UTF8);
         DetailsContent.Read(DetailsStream);
         DetailsContent.GetSubText(ReportJson, 1);
-        // Encode report content so customer text is displayed, never interpreted as markup.
-        DetailsText := '<pre>' + ReportJson.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;').Replace('"', '&quot;') + '</pre>';
+        DetailsText := ReportFormatter.FormatConversation(ReportJson);
     end;
 
     var
         SessionLookup: Codeunit "Troubleshooting Session Lookup";
         DetailsText: Text;
+        HasReportDetails: Boolean;
         OwnerName: Text;
+        NoReportErr: Label 'No saved report is available to download.';
+        ReportFileNameLbl: Label 'Troubleshooting-report.json', Locked = true;
 }

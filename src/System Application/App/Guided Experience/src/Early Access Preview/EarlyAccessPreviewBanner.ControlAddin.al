@@ -7,7 +7,7 @@ namespace System.Environment.Configuration;
 
 controladdin EarlyAccessPreviewBanner
 {
-    Images = 'Resources/EarlyAccessPreview/EAPBanner.png';
+    Images = 'Resources/EarlyAccessPreview/Images/EAPBanner.png';
     VerticalStretch = false;
     HorizontalStretch = true;
     RequestedHeight = 150;

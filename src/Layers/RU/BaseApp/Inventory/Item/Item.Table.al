@@ -355,7 +355,7 @@ table 27 Item
                           FieldCaption("Costing Method"), "Costing Method");
                 end;
 
-                TestNoEntriesExist(FieldCaption("Costing Method"));
+                TestNoEntriesExist(CopyStr(FieldCaption("Costing Method"), 1, 100));
 
                 ItemCostMgt.UpdateUnitCost(Rec, '', '', 0, 0, false, false, true, FieldNo("Costing Method"));
             end;
@@ -1860,8 +1860,9 @@ table 27 Item
 
             trigger OnValidate()
             var
+                ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+                ItemTrackingChangeLogger: Codeunit "Item Tracking Change Logger";
                 EmptyDateFormula: DateFormula;
-                IsHandled: Boolean;
             begin
                 if "Item Tracking Code" <> '' then
                     TestField(Type, Type::Inventory);
@@ -1874,14 +1875,16 @@ table 27 Item
                 if not ItemTrackingCode2.Get(xRec."Item Tracking Code") then
                     Clear(ItemTrackingCode2);
 
-                IsHandled := false;
-                OnValidateItemTrackingCodeOnBeforeTestNoEntriesExist(Rec, xRec, CurrFieldNo, IsHandled);
-                if ItemTrackingCode.IsSpecificTrackingChanged(ItemTrackingCode2) then
-                    if not IsHandled then
-                        TestNoEntriesExist(FieldCaption("Item Tracking Code"));
-
-                if ItemTrackingCode.IsWarehouseTrackingChanged(ItemTrackingCode2) then
-                    TestNoWhseEntriesExist(FieldCaption("Item Tracking Code"));
+                if ItemTrackingCodeChangeMgt.ShouldUseAdvancedValidation(Rec, ItemTrackingCode, ItemTrackingCode2) then begin
+                    ItemTrackingChangeLogger.TestPermission("No.");
+                    if (CurrFieldNo <> 0) and GuiAllowed() then
+                        if not Confirm(ItemTrackingCodeChangeQst, false) then
+                            Error('');
+                    ItemTrackingCodeChangeMgt.ValidateItemTrackingCodeChangeAdvanced(Rec, ItemTrackingCode, ItemTrackingCode2);
+                    if not IsTemporary() then
+                        ItemTrackingChangeLogger.LogChange("No.", xRec."Item Tracking Code", "Item Tracking Code");
+                end else
+                    ValidateItemTrackingCodeChangeBasic(ItemTrackingCode, ItemTrackingCode2);
 
                 if "Costing Method" = "Costing Method"::Specific then begin
                     TestNoEntriesExist(FieldCaption("Item Tracking Code"));
@@ -2584,6 +2587,7 @@ table 27 Item
 
     trigger OnDelete()
     var
+        Item: Record Item;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -2598,8 +2602,11 @@ table 27 Item
 
         MoveEntries.MoveItemEntries(Rec);
 
-        if not "Cost is Adjusted" then
-            RunCostAdjustment(Rec);
+        if not "Cost is Adjusted" then begin
+            Item.Copy(Rec);
+            RunCostAdjustment(Item);
+            Rec.Get(Item."No.");
+        end;
 
         DeleteRelatedData();
 
@@ -2761,6 +2768,7 @@ table 27 Item
 #pragma warning disable AA0470
         OpenDocumentTrackingErr: Label 'You cannot change "Item Tracking Code" because there is at least one open document that includes this item with specified tracking: Source Type = %1, Document No. = %2.';
 #pragma warning restore AA0470
+        ItemTrackingCodeChangeQst: Label 'Existing posted entries for this item keep their original tracking information; their history is not rewritten to match the new code. If you later reverse, undo, apply, or return against those older entries, you may need to enter or clear tracking manually in Item Tracking Lines and check the cost before posting. If Exact Cost Reversing Mandatory is enabled, you may need to temporarily disable it. Do you want to change the Item Tracking Code?';
         SelectItemErr: Label 'You must select an existing item.';
         CreateNewItemTxt: Label 'Create a new item card for %1.', Comment = '%1 is the name to be used to create the customer. ';
         ItemNotRegisteredTxt: Label 'This item is not registered. To continue, choose one of the following options:';
@@ -2977,6 +2985,20 @@ table 27 Item
             if PurchaseLine.FindFirst() then
                 Error(Text008, CurrentFieldName, PurchaseLine."Document Type");
         end;
+    end;
+
+    local procedure ValidateItemTrackingCodeChangeBasic(NewItemTrackingCode: Record "Item Tracking Code"; PreviousItemTrackingCode: Record "Item Tracking Code")
+    var
+        IsHandled: Boolean;
+    begin
+        IsHandled := false;
+        OnValidateItemTrackingCodeOnBeforeTestNoEntriesExist(Rec, xRec, CurrFieldNo, IsHandled);
+        if NewItemTrackingCode.IsSpecificTrackingChanged(PreviousItemTrackingCode) then
+            if not IsHandled then
+                TestNoEntriesExist(CopyStr(FieldCaption("Item Tracking Code"), 1, 100));
+
+        if NewItemTrackingCode.IsWarehouseTrackingChanged(PreviousItemTrackingCode) then
+            TestNoWhseEntriesExist(FieldCaption("Item Tracking Code"));
     end;
 
     procedure TestNoWhseEntriesExist(CurrentFieldName: Text)
