@@ -52,9 +52,13 @@ codeunit 11038 "E-Document DE Helper"
         exit(GetBuyerRoutingNo(SourceDocumentHeader) <> '');
     end;
 
-    // Called after the routing-number event. Only replace the generic PEPPOL presence check
-    // when the German format has evaluated the buyer identifiers itself.
-    internal procedure CheckBuyerIdentifiers(SourceDocumentHeader: RecordRef): Boolean
+    /// <summary>
+    /// Computes the default for the PEPPOL buyer check before the format publishes its override event.
+    /// </summary>
+    /// <param name="SourceDocumentHeader">Source sales or service document.</param>
+    /// <param name="BuyerIdentifierError">Category error to raise only if the final decision requires a check.</param>
+    /// <returns>True when the routing number or the category rules allow skipping the generic check.</returns>
+    internal procedure ShouldSkipCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; var BuyerIdentifierError: Text): Boolean
     var
         SalesHeader: Record "Sales Header";
         ServiceHeader: Record "Service Header";
@@ -67,6 +71,10 @@ codeunit 11038 "E-Document DE Helper"
         MissingVATIDErr: Label 'Specify the buyer VAT Registration No. on the document for customer %1. Tax category K requires it (BR-IC-02/03/04).', Comment = '%1 = Bill-to customer number';
         MissingReverseChargeIDErr: Label 'Specify the buyer VAT Registration No. on the document or enable a Registration Number for customer %1. Tax category AE requires one of these identifiers (BR-AE-02/03/04).', Comment = '%1 = Bill-to customer number';
     begin
+        Clear(BuyerIdentifierError);
+        if this.HasRoutingNo(SourceDocumentHeader) then
+            exit(true);
+
         case SourceDocumentHeader.Number() of
             Database::"Sales Header":
                 begin
@@ -98,19 +106,19 @@ codeunit 11038 "E-Document DE Helper"
 
         BuyerNo := SourceDocumentHeader.Field(SalesHeader.FieldNo("Bill-to Customer No.")).Value();
         VATRegistrationNo := SourceDocumentHeader.Field(SalesHeader.FieldNo("VAT Registration No.")).Value();
-        CollectBuyerTaxCategories(Lines, SourceDocumentHeader.Field(SalesHeader.FieldNo("No.")).Value(), Categories);
+        this.CollectBuyerTaxCategories(Lines, SourceDocumentHeader.Field(SalesHeader.FieldNo("No.")).Value(), Categories);
 
         // A GLN is not a substitute for BT-48. K takes precedence over AE in mixed documents.
         if Categories.Contains('K') then begin
             if VATRegistrationNo = '' then
-                Error(MissingVATIDErr, BuyerNo);
-            exit(true);
+                BuyerIdentifierError := StrSubstNo(MissingVATIDErr, BuyerNo);
+            exit(BuyerIdentifierError = '');
         end;
         if Categories.Contains('AE') then begin
             if VATRegistrationNo = '' then
-                if GetBuyerLegalRegistration(BuyerNo) = '' then
-                    Error(MissingReverseChargeIDErr, BuyerNo);
-            exit(true);
+                if this.GetBuyerLegalRegistration(BuyerNo) = '' then
+                    BuyerIdentifierError := StrSubstNo(MissingReverseChargeIDErr, BuyerNo);
+            exit(BuyerIdentifierError = '');
         end;
 
         // Keep the existing check for empty documents and categories outside this change.
@@ -136,14 +144,14 @@ codeunit 11038 "E-Document DE Helper"
             repeat
                 if HasLineCategory then
                     TaxCategory := Lines.Field(SalesLine.FieldNo("Tax Category")).Value();
-                AddBuyerTaxCategory(Categories, TaxCategory, Lines.Field(SalesLine.FieldNo("VAT Bus. Posting Group")).Value(),
+                this.AddBuyerTaxCategory(Categories, TaxCategory, Lines.Field(SalesLine.FieldNo("VAT Bus. Posting Group")).Value(),
                     Lines.Field(SalesLine.FieldNo("VAT Prod. Posting Group")).Value());
             until Lines.Next() = 0;
     end;
 
     internal procedure AddBuyerTaxCategory(var Categories: List of [Code[10]]; TaxCategory: Code[10]; VATBusPostingGroup: Code[20]; VATProdPostingGroup: Code[20])
     begin
-        TaxCategory := ResolveTaxCategory(TaxCategory, VATBusPostingGroup, VATProdPostingGroup);
+        TaxCategory := this.ResolveTaxCategory(TaxCategory, VATBusPostingGroup, VATProdPostingGroup);
         if not Categories.Contains(TaxCategory) then
             Categories.Add(TaxCategory);
     end;

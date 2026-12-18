@@ -519,13 +519,13 @@ codeunit 13925 "Library - E-Doc DE"
         VATPostingSetup: Record "VAT Posting Setup";
         VATProductPostingGroup: Record "VAT Product Posting Group";
     begin
-        LibrarySales.FindFirstSalesLine(SalesLine, SalesHeader);
-        LibraryERM.CreateVATProductPostingGroup(VATProductPostingGroup);
-        LibraryERM.CreateVATPostingSetup(VATPostingSetup, SalesLine."VAT Bus. Posting Group", VATProductPostingGroup.Code);
-        VATPostingSetup."VAT Identifier" := LibraryUtility.GenerateGUID();
+        this.LibrarySales.FindFirstSalesLine(SalesLine, SalesHeader);
+        this.LibraryERM.CreateVATProductPostingGroup(VATProductPostingGroup);
+        this.LibraryERM.CreateVATPostingSetup(VATPostingSetup, SalesLine."VAT Bus. Posting Group", VATProductPostingGroup.Code);
+        VATPostingSetup."VAT Identifier" := this.LibraryUtility.GenerateGUID();
         VATPostingSetup.Validate("Tax Category", Category);
         VATPostingSetup.Validate("VAT %", 0);
-        VATPostingSetup.Validate("Sales VAT Account", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Validate("Sales VAT Account", this.LibraryERM.CreateGLAccountNo());
         VATPostingSetup.Modify(true);
         SalesLine.Validate("VAT Prod. Posting Group", VATProductPostingGroup.Code);
         SalesLine.Validate("Tax Category", Category);

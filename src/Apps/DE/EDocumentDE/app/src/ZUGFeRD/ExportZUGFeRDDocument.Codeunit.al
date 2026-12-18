@@ -672,7 +672,7 @@ codeunit 13917 "Export ZUGFeRD Document"
                 CustomerRegistrationNo := Customer."Registration Number";
         end;
         if (VATRegistrationNo = '') and BuyerTaxCategories.Contains('AE') then
-            CustomerRegistrationNo := EDocumentDEHelper.GetBuyerLegalRegistration(CustomerNo);
+            CustomerRegistrationNo := this.EDocumentDEHelper.GetBuyerLegalRegistration(CustomerNo);
 
         // Buyer e-mail (BT-58) and buyer electronic address (BT-49), resolved once for the source document
         EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(RecordVariant), EDocumentService, CustomerEmail, BuyerEndpointID, BuyerEndpointSchemeID);
@@ -1189,11 +1189,11 @@ codeunit 13917 "Export ZUGFeRD Document"
         SupplyChainTradeTransactionElement := XmlElement.Create('SupplyChainTradeTransaction', XmlNamespaceRSM);
         if SalesInvoiceLine.FindSet() then
             repeat
-                EDocumentDEHelper.AddBuyerTaxCategory(BuyerTaxCategories, SalesInvoiceLine."Tax Category", SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group");
+                this.EDocumentDEHelper.AddBuyerTaxCategory(BuyerTaxCategories, SalesInvoiceLine."Tax Category", SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group");
                 if not IsItemChargeAllowanceCharge(SalesInvoiceLine."Line No.") then
                     InsertInvoiceLine(SupplyChainTradeTransactionElement, SalesInvoiceLine, Currency, CurrencyCode, SalesInvoiceHeader."Prices Including VAT");
             until SalesInvoiceLine.Next() = 0;
-        InsertApplicableHeaderTradeAgreement(SupplyChainTradeTransactionElement, SalesInvoiceHeader, BuyerTaxCategories);
+        this.InsertApplicableHeaderTradeAgreement(SupplyChainTradeTransactionElement, SalesInvoiceHeader, BuyerTaxCategories);
         InsertApplicableHeaderTradeDelivery(SupplyChainTradeTransactionElement, SalesInvoiceHeader);
         InsertApplicableHeaderTradeSettlement(SupplyChainTradeTransactionElement, SalesInvoiceHeader, SalesInvoiceLine, CurrencyCode, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
 
@@ -1350,11 +1350,11 @@ codeunit 13917 "Export ZUGFeRD Document"
         SupplyChainTradeTransactionElement := XmlElement.Create('SupplyChainTradeTransaction', XmlNamespaceRSM);
         if SalesCrMemoLine.FindSet() then
             repeat
-                EDocumentDEHelper.AddBuyerTaxCategory(BuyerTaxCategories, SalesCrMemoLine."Tax Category", SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group");
+                this.EDocumentDEHelper.AddBuyerTaxCategory(BuyerTaxCategories, SalesCrMemoLine."Tax Category", SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group");
                 if not IsItemChargeAllowanceCharge(SalesCrMemoLine."Line No.") then
                     InsertCrMemoLine(SupplyChainTradeTransactionElement, SalesCrMemoLine, Currency, CurrencyCode, SalesCrMemoHeader."Prices Including VAT");
             until SalesCrMemoLine.Next() = 0;
-        InsertApplicableHeaderTradeAgreement(SupplyChainTradeTransactionElement, SalesCrMemoHeader, BuyerTaxCategories);
+        this.InsertApplicableHeaderTradeAgreement(SupplyChainTradeTransactionElement, SalesCrMemoHeader, BuyerTaxCategories);
         InsertApplicableHeaderTradeDelivery(SupplyChainTradeTransactionElement, SalesCrMemoHeader);
         InsertApplicableHeaderTradeSettlement(SupplyChainTradeTransactionElement, SalesCrMemoHeader, SalesCrMemoLine, CurrencyCode, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount, ReferencedInvoiceNo);
 
@@ -2340,7 +2340,7 @@ codeunit 13917 "Export ZUGFeRD Document"
 
     local procedure GetTaxCategoryID(TaxCategory: Code[10]; VATBusPostingGroup: Code[20]; VATProductPostingGroup: Code[20]): Text[10];
     begin
-        exit(EDocumentDEHelper.ResolveTaxCategory(TaxCategory, VATBusPostingGroup, VATProductPostingGroup));
+        exit(this.EDocumentDEHelper.ResolveTaxCategory(TaxCategory, VATBusPostingGroup, VATProductPostingGroup));
     end;
 
     procedure SetEDocumentService(NewEDocumentService: Record "E-Document Service")
