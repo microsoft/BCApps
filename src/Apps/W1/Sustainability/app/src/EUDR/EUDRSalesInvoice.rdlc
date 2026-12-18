@@ -8071,6 +8071,18 @@ End Function
         <Field Name="EUDRCertificateNo_EUDRLot_Lbl">
           <DataField>EUDRCertificateNo_EUDRLot_Lbl</DataField>
         </Field>
+        <Field Name="DDSReferenceNo_EUDRLot">
+          <DataField>DDSReferenceNo_EUDRLot</DataField>
+        </Field>
+        <Field Name="DDSReferenceNo_EUDRLot_Lbl">
+          <DataField>DDSReferenceNo_EUDRLot_Lbl</DataField>
+        </Field>
+        <Field Name="DDSVerificationNo_EUDRLot">
+          <DataField>DDSVerificationNo_EUDRLot</DataField>
+        </Field>
+        <Field Name="DDSVerificationNo_EUDRLot_Lbl">
+          <DataField>DDSVerificationNo_EUDRLot_Lbl</DataField>
+        </Field>
         <Field Name="WorkDescriptionLineNumber">
           <DataField>WorkDescriptionLineNumber</DataField>
         </Field>
