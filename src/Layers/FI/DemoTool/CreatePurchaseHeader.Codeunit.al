@@ -86,12 +86,13 @@ codeunit 101038 "Create Purchase Header"
             "Purchase Header"."Message Type" := "Message Type";
             "Purchase Header"."Invoice Message" := "Invoice Message";
 #pragma warning restore AL0432
-        end else
+        end else begin
 #endif
-        begin
             "Purchase Header"."Bank Message Type" := "Message Type";
             "Purchase Header"."Payment Message" := "Invoice Message";
+#if not CLEAN30
         end;
+#endif
         //-JK MSFI NAVISION 4.0 FI
         case "Document Type" of
             1:

@@ -356,10 +356,10 @@ report 32000006 "Export Ref. Payment -  LMP"
 
     procedure CreateMessageLines(MsgType: Text[1]; InvMsg: Text[250]; InvMsg2: Text[250]; LineType: Text[1])
     var
+        Feature: Codeunit "FI Banking Payment Feature";
         Len: Integer;
         Msg1: Text[175];
         Msg2: Text[175];
-        Feature: Codeunit "FI Banking Payment Feature";
     begin
         Feature.EnsureLegacyProcessingAllowed();
         Spare11 := TextSpaceFormat(' ', 20, 1, ' ');

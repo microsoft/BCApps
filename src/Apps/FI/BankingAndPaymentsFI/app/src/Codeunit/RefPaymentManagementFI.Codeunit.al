@@ -25,7 +25,7 @@ codeunit 13526 "Ref. Payment Management FI"
     var
         GLSetup: Record "General Ledger Setup";
         RefPmtImport: Record "Ref. Payment - Imported FI";
-        RefPmtImportTemp: Record "Ref. Payment - Imported FI" temporary;
+        TempRefPmtImport: Record "Ref. Payment - Imported FI" temporary;
         BankAcc: Record "Bank Account";
         CustLedgEntry: Record "Cust. Ledger Entry";
         GenJnlLine: Record "Gen. Journal Line";
@@ -33,6 +33,7 @@ codeunit 13526 "Ref. Payment Management FI"
         GenJnlTemplate: Record "Gen. Journal Template";
         VendLedgEntry: Record "Vendor Ledger Entry";
         NoSeriesBatch: Codeunit "No. Series - Batch";
+        BankNosCheck: Codeunit "Bank Nos Check FI";
 #if not CLEAN30
         Feature: Codeunit "Banking Payments Feature FI";
 #endif
@@ -40,8 +41,8 @@ codeunit 13526 "Ref. Payment Management FI"
         LineNro: Integer;
         LastDocNro: Code[20];
         AccCode: Code[20];
-        Text1090001: Label 'Non-applied entries in the system!';
-        Text1090005: Label 'When applying one payment to multiple invoices the system does not support disregarding of payment discount at full payment.';
+        Text1090001Lbl: Label 'Non-applied entries in the system!';
+        Text1090005Lbl: Label 'When applying one payment to multiple invoices the system does not support disregarding of payment discount at full payment.';
 
     [Scope('OnPrem')]
     procedure SetLines(RefPaymentImported: Record "Ref. Payment - Imported FI"; JnlBatchName: Code[20]; JnlTemplateName: Code[20])
@@ -86,12 +87,14 @@ codeunit 13526 "Ref. Payment Management FI"
                 GenJnlLine.SetRange("Applies-to Doc. No.", RefPaymentImported."Document No.");
                 GenJnlLine.SetRange("Payment Reference No.", RefPaymentImported."Reference No.");
                 GenJnlLine.SetRange(Comment, RefPaymentImported."Filing Code");
-                RefPmtImportTemp.SetRange("Account No.", RefPaymentImported."Account No.");
-                RefPmtImportTemp.SetRange("Filing Code", RefPaymentImported."Filing Code");
-                if (CustLedgEntry.FindFirst() or (not RefPmtImportTemp.FindFirst())) and (not GenJnlLine.FindFirst()) then begin
+                TempRefPmtImport.SetRange("Account No.", RefPaymentImported."Account No.");
+                TempRefPmtImport.SetRange("Filing Code", RefPaymentImported."Filing Code");
+                if (CustLedgEntry.FindFirst() or (not TempRefPmtImport.FindFirst())) and (not GenJnlLine.FindFirst()) then begin
                     GenJnlLine.Init();
-                    GenJnlLine."Journal Template Name" := JnlTemplateName;
-                    GenJnlLine.Validate("Journal Batch Name", JnlBatchName);
+                    BankNosCheck.CheckTextLength(JnlTemplateName, MaxStrLen(GenJnlLine."Journal Template Name"));
+                    BankNosCheck.CheckTextLength(JnlBatchName, MaxStrLen(GenJnlLine."Journal Batch Name"));
+                    GenJnlLine."Journal Template Name" := CopyStr(JnlTemplateName, 1, MaxStrLen(GenJnlLine."Journal Template Name"));
+                    GenJnlLine.Validate("Journal Batch Name", CopyStr(JnlBatchName, 1, MaxStrLen(GenJnlLine."Journal Batch Name")));
                     GenJnlLine."Line No." := LineNro;
                     GenJnlLine.Validate("Posting Date", RefPaymentImported."Banks Posting Date");
                     GenJnlLine.Validate("Account Type", 1);
@@ -159,7 +162,7 @@ codeunit 13526 "Ref. Payment Management FI"
             until RefPmtImport.Next() = 0;
 
         if NoMatchLines then
-            Message(Text1090001);
+            Message(Text1090001Lbl);
 
         RefPmtImport.Reset();
         SetLines(RefPmtImport, JnlBatchName, JnlTemplateName);
@@ -369,7 +372,7 @@ codeunit 13526 "Ref. Payment Management FI"
             if CustLedgEntry.FindFirst() and (CustLedgEntry."Applies-to ID" <> '') then
                 if CountEntries > 1 then begin
                     if CustLedgEntry."Disreg. Full Payment Discount" then
-                        Error(Text1090005);
+                        Error(Text1090005Lbl);
                 end else begin
                     CustLedgerEntryPmt.Reset();
                     CustLedgerEntryPmt.SetCurrentKey("Customer No.", "Applies-to ID", Open, Positive, "Due Date");
@@ -408,8 +411,8 @@ codeunit 13526 "Ref. Payment Management FI"
     begin
         if RefPmtImport.FindSet() then
             repeat
-                RefPmtImportTemp := RefPmtImport;
-                RefPmtImportTemp.Insert();
+                TempRefPmtImport := RefPmtImport;
+                TempRefPmtImport.Insert();
             until RefPmtImport.Next() = 0;
     end;
 

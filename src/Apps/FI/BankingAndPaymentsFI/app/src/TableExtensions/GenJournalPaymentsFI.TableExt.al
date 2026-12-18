@@ -52,12 +52,12 @@ tableextension 13536 "Gen. Journal Payments FI" extends "Gen. Journal Line"
 #endif
                 if ("Payment Message" <> '') and ("Bank Message Type" = "Bank Message Type"::"Reference No") then begin
                     if StrLen("Payment Message") > 20 then
-                        Error(Text1090006, FieldCaption("Payment Message"), 20);
-                    BankNosCheck.InvReferenceCheck("Payment Message");
+                        Error(Text1090006Lbl, FieldCaption("Payment Message"), 20);
+                    BankNosCheck.InvReferenceCheck(CopyStr("Payment Message", 1, 20));
                 end;
                 if "Bank Message Type" = "Bank Message Type"::Message then
                     if StrLen("Payment Message") > 70 then
-                        Error(Text1090006, FieldCaption("Payment Message"), 70);
+                        Error(Text1090006Lbl, FieldCaption("Payment Message"), 70);
             end;
         }
         field(13514; "Payment Message 2"; Text[250])
@@ -73,7 +73,7 @@ tableextension 13536 "Gen. Journal Payments FI" extends "Gen. Journal Line"
 #endif
                 if "Bank Message Type" = "Bank Message Type"::"Long Message" then
                     if StrLen("Payment Message" + "Payment Message 2") > 420 then
-                        Error(Text1090008, FieldCaption("Payment Message"), FieldCaption("Payment Message 2"), 420);
+                        Error(Text1090008Lbl, FieldCaption("Payment Message"), FieldCaption("Payment Message 2"), 420);
             end;
         }
         field(13515; "Planned Payment Date"; Date)
@@ -90,9 +90,9 @@ tableextension 13536 "Gen. Journal Payments FI" extends "Gen. Journal Line"
 
     var
         BankNosCheck: Codeunit "Bank Nos Check FI";
-        Text1090006: Label '%1 cannot exceed %2 characters.';
-        Text1090008: Label 'The combined length of %1 and %2 cannot exceed %3 characters.';
 #if not CLEAN30
         Feature: Codeunit "Banking Payments Feature FI";
 #endif
+        Text1090006Lbl: Label '%1 cannot exceed %2 characters.', Comment = '%1 = field caption, %2 = maximum length';
+        Text1090008Lbl: Label 'The combined length of %1 and %2 cannot exceed %3 characters.', Comment = '%1 = first field caption, %2 = second field caption, %3 = maximum combined length';
 }

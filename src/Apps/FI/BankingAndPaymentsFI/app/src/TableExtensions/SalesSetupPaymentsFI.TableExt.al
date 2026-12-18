@@ -49,10 +49,10 @@ tableextension 13555 "Sales Setup Payments FI" extends "Sales & Receivables Setu
                     if not NoSeries.GetNoSeriesLine(NoSeriesLine, "Payment Reference Nos.", WorkDate(), true) then begin
                         NoSeriesLine.SetRange("Starting Date");
                         if not NoSeriesLine.FindFirst() then
-                            Error(Text1090000, "Payment Reference Nos.", WorkDate());
+                            Error(Text1090000Lbl, "Payment Reference Nos.", WorkDate());
                     end else
                         if not Evaluate(TestNo, NoSeriesLine."Starting No.") then
-                            Error(Text1090001, "Payment Reference Nos.");
+                            Error(Text1090001Lbl, "Payment Reference Nos.");
                 end;
             end;
         }
@@ -70,10 +70,10 @@ tableextension 13555 "Sales Setup Payments FI" extends "Sales & Receivables Setu
 
     var
         NoSeriesLine: Record "No. Series Line";
-        TestNo: Decimal;
-        Text1090000: Label 'You cannot assign new numbers from the number series %1 on %2.';
-        Text1090001: Label 'Illegal characters in No. Series %1; only numbers between 0-9 allowed.';
 #if not CLEAN30
         Feature: Codeunit "Banking Payments Feature FI";
 #endif
+        TestNo: Decimal;
+        Text1090000Lbl: Label 'You cannot assign new numbers from the number series %1 on %2.', Comment = '%1 = number series code, %2 = field caption';
+        Text1090001Lbl: Label 'Illegal characters in No. Series %1; only numbers between 0-9 allowed.', Comment = '%1 = number series code';
 }

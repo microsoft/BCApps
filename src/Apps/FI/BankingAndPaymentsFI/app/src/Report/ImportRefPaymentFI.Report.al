@@ -49,15 +49,15 @@ report 13530 "Import Ref. Payment FI"
             begin
                 if FindSet() then
                     repeat
-                        RefPmtImportTemp := BankPayments;
-                        RefPmtImportTemp.Insert();
+                        TempRefPmtImport := BankPayments;
+                        TempRefPmtImport.Insert();
                     until Next() = 0;
-                MatchPayments.GetRefPmtImportTemp(RefPmtImportTemp);
-                if BankAccCode = '' then
-                    Error(Text1090000);
-                FileSetup.SetFilter("No.", BankAccCode);
+                MatchPayments.GetRefPmtImportTemp(TempRefPmtImport);
+                if SelectedBankAccountCode = '' then
+                    Error(Text1090000Lbl);
+                FileSetup.SetFilter("No.", SelectedBankAccountCode);
                 if not FileSetup.FindFirst() then
-                    Error(Text1090002, BankAccCode);
+                    Error(Text1090002Lbl, SelectedBankAccountCode);
 
                 if FileName = '' then begin
                     FileName := FileMgt.UploadFile(OpenRefFileTxt, '');
@@ -99,7 +99,7 @@ report 13530 "Import Ref. Payment FI"
                         if (LineCode = '3') or (LineCode = '5') then begin
                             LineAccountNo := CopyStr(Line, 2, 14);
                             if CheckAccount then
-                                BankAccCode := SelectBankAccount(LineAccountNo);
+                                SelectedBankAccountCode := SelectBankAccount(LineAccountNo);
 
                             LineReference := CopyStr(Line, 44, 20);
                             ClearReferenceZeros(LineReference);
@@ -136,7 +136,7 @@ report 13530 "Import Ref. Payment FI"
                             "Delivery Method" := CopyStr(Line, 89, 1);
                             "Feedback Code" := CopyStr(Line, 90, 1);
                             Amount := LineAmount / 100;
-                            "Bank Account Code" := BankAccCode;
+                            "Bank Account Code" := SelectedBankAccountCode;
                             "Batch No." := BatchNo;
                             Insert();
                             LineNo := LineNo + 1;
@@ -179,7 +179,7 @@ report 13530 "Import Ref. Payment FI"
                 group(Options)
                 {
                     Caption = 'Options';
-                    field(BankAccCode; BankAccCode)
+                    field(BankAccCode; SelectedBankAccountCode)
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Bank Account';
@@ -203,7 +203,7 @@ report 13530 "Import Ref. Payment FI"
         BankAccount: Record "Bank Account";
         FileSetup: Record "Reference File Setup FI";
         RefPmtImport: Record "Ref. Payment - Imported FI";
-        RefPmtImportTemp: Record "Ref. Payment - Imported FI" temporary;
+        TempRefPmtImport: Record "Ref. Payment - Imported FI" temporary;
         TempBlob: Codeunit "Temp Blob";
         BankAccFormat: Codeunit "Bank Nos Check FI";
         MatchPayments: Codeunit "Ref. Payment Management FI";
@@ -218,9 +218,9 @@ report 13530 "Import Ref. Payment FI"
         LineReference: Text[20];
         RefCounter: Integer;
         RefStartPos: Integer;
-        BankAccCode: Code[20];
-        Text1090000: Label 'Select Bank Account Code.';
-        Text1090002: Label 'Set Transfer File settings for Bank Account %1.';
+        SelectedBankAccountCode: Code[20];
+        Text1090000Lbl: Label 'Select Bank Account Code.';
+        Text1090002Lbl: Label 'Set Transfer File settings for Bank Account %1.', Comment = '%1 = bank account number';
         CheckAccount: Boolean;
         BackUp: Code[10];
         BatchName: Code[20];
@@ -239,9 +239,11 @@ report 13530 "Import Ref. Payment FI"
         CheckAccount := false;
         if BankAccount.FindSet() then
             repeat
-                BankAccFormat.ConvertBankAcc(BankAccount."Bank Account No.", BankAccount."No.");
-                if LineBankAcctNo = BankAccount."Bank Account No." then
-                    AccountCode := BankAccount."No.";
+                BankAccFormat.ConvertBankAccountNumber(BankAccount."Bank Account No.", BankAccount."No.");
+                if LineBankAcctNo = BankAccount."Bank Account No." then begin
+                    BankAccFormat.CheckTextLength(BankAccount."No.", MaxStrLen(AccountCode));
+                    AccountCode := CopyStr(BankAccount."No.", 1, MaxStrLen(AccountCode));
+                end;
             until BankAccount.Next() = 0;
     end;
 
@@ -255,7 +257,7 @@ report 13530 "Import Ref. Payment FI"
             end;
             RefCounter := RefCounter + 1;
         until RefCounter = 20;
-        ReferenceNum := CopyStr(ReferenceNum, RefStartPos);
+        ReferenceNum := CopyStr(ReferenceNum, RefStartPos, MaxStrLen(ReferenceNum));
     end;
 
     [Scope('OnPrem')]

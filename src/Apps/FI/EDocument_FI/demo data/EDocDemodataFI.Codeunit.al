@@ -9,7 +9,9 @@ using Microsoft.DemoData.Finance;
 using Microsoft.DemoTool;
 using Microsoft.eServices.EDocument.DemoData;
 using Microsoft.Purchases.Document;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 13439 "EDoc. Demodata FI"
 {
@@ -39,12 +41,13 @@ codeunit 13439 "EDoc. Demodata FI"
             PurchaseHeader.Validate("Message Type", PurchaseHeader."Message Type"::Message);
             PurchaseHeader.Validate("Invoice Message", PurchaseHeader."No.");
 #pragma warning restore AL0432
-        end else
+        end else begin
 #endif
-        begin
             PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
             PurchaseHeader.Validate("Payment Message", PurchaseHeader."No.");
+#if not CLEAN30
         end;
+#endif
         PurchaseHeader.Modify(true);
     end;
 

@@ -16,31 +16,17 @@ pageextension 13561 "Payables Activities FI" extends "Acc. Payables Activities"
             cuegroup("Banking and Payments FI")
             {
                 Caption = 'Banking and Payments';
-#if not CLEAN30
-                Visible = FeatureEnabled;
-#endif
                 actions
                 {
                     action("Edit Bank Payment to send FI")
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Edit Bank Payment to send';
-                        RunObject = Page "Bank Payments to send FI";
+                        RunObject = Codeunit "Bank Payments Navigation FI";
                         ToolTip = 'View and edit the payments that will be registered to the vendors.';
                     }
                 }
             }
         }
     }
-#if not CLEAN30
-    trigger OnOpenPage()
-    var
-        Feature: Codeunit "Banking Payments Feature FI";
-    begin
-        FeatureEnabled := Feature.IsEnabled();
-    end;
-
-    var
-        FeatureEnabled: Boolean;
-#endif
 }

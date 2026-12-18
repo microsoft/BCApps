@@ -26,9 +26,8 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
-#if not CLEAN30
+using Microsoft.Utilities;
 using System.Environment.Configuration;
-#endif
 using System.IO;
 using System.TestLibraries.Utilities;
 
@@ -51,7 +50,7 @@ codeunit 148239 "Banking FI Flow Tests"
         FileManagement: Codeunit "File Management";
         Payments: Codeunit "Ref. Payment Management FI";
         MultipleInvoicesErr: Label 'When applying one payment to multiple invoices the system does not support disregarding of payment discount at full payment.';
-        ChangeVendorQuestion: Label 'If you change the vendor, the existing link to the vendor ledger entry will be deleted. \Are you sure that you want to change the vendor?';
+        ChangeVendorQuestionLbl: Label 'If you change the vendor, the existing link to the vendor ledger entry will be deleted. \Are you sure that you want to change the vendor?';
 
     [Test]
     [HandlerFunctions('ImportRequestPage')]
@@ -76,7 +75,7 @@ codeunit 148239 "Banking FI Flow Tests"
         RunImport(FileName, BankAccount."No.", JournalBatch);
 
         // [THEN] FI history retains the payment data and receipt "R" applies to "I".
-        VerifyImportedPayment(BankAccount, CustomerLedgerEntry, true);
+        VerifyImportedPayment(BankAccount, CustomerLedgerEntry, true, CustomerLedgerEntry."Payment Reference No.");
         VerifyReceipt(JournalBatch, CustomerLedgerEntry, BankAccount."No.");
         LibraryVariableStorage.AssertEmpty();
         Erase(FileName);
@@ -125,6 +124,7 @@ codeunit 148239 "Banking FI Flow Tests"
         JournalLine: Record "Gen. Journal Line";
         FileName: Text;
         JournalCount: Integer;
+        UnmatchedReference: Code[20];
     begin
         // [FEATURE] [AI test 0.3]
         // [SCENARIO] Unmatched payment "P" stays unposted and cannot create an unrelated receipt.
@@ -132,10 +132,9 @@ codeunit 148239 "Banking FI Flow Tests"
 
         // [GIVEN] An invoice "I" exists but its reference differs from payment "P".
         CreateInvoice(CustomerLedgerEntry, false);
-        CustomerLedgerEntry."Payment Reference No." := '1030232';
-        CustomerLedgerEntry.Modify();
         CreateImportSetup(BankAccount, JournalBatch);
-        FileName := CreateReferenceFile('1030229');
+        UnmatchedReference := CreateUnmatchedOriginalReference();
+        FileName := CreateReferenceFile(UnmatchedReference);
         JournalCount := JournalLine.Count();
         Commit();
 
@@ -143,7 +142,7 @@ codeunit 148239 "Banking FI Flow Tests"
         RunImport(FileName, BankAccount."No.", JournalBatch);
 
         // [THEN] Payment "P" is retained unmatched and no journal anywhere has been added.
-        VerifyImportedPayment(BankAccount, CustomerLedgerEntry, false);
+        VerifyImportedPayment(BankAccount, CustomerLedgerEntry, false, UnmatchedReference);
         VerifyNoReceipt(JournalBatch, JournalCount);
         Assert.AreEqual('Non-applied entries in the system!', LibraryVariableStorage.DequeueText(), 'Unexpected unmatched-payment message.');
         LibraryVariableStorage.AssertEmpty();
@@ -1419,7 +1418,7 @@ codeunit 148239 "Banking FI Flow Tests"
 
         // [GIVEN] Vendor "V" has the longest supported name and a genuinely posted purchase invoice.
         CreateSuggestionSetup(BankAccount, Vendor, '');
-        Vendor.Validate(Name, LibraryUtility.GenerateRandomText(MaxStrLen(Vendor.Name)));
+        Vendor.Validate(Name, CopyStr(LibraryUtility.GenerateRandomText(MaxStrLen(Vendor.Name)), 1, MaxStrLen(Vendor.Name)));
         Vendor.Modify(true);
         PostSuggestionPurchaseInvoice(VendorLedgerEntry, Vendor, false);
         Commit();
@@ -1802,6 +1801,8 @@ codeunit 148239 "Banking FI Flow Tests"
         BankingFeature: Codeunit "Banking Payments Feature FI";
 #endif
     begin
+        UnbindSubscription(LibraryFileMgtHandler);
+        LibrarySetupStorage.Restore();
         // Functional cutover fixture only: no DataTransfer/migration coverage is claimed.
         // Do not bind the manual feature override: raw BaseApp and app gates must agree.
         LibraryBanking.SetCompletedFeatureFixture();
@@ -1910,7 +1911,7 @@ codeunit 148239 "Banking FI Flow Tests"
 
     local procedure VerifyVendorChangeQuestion()
     begin
-        Assert.AreEqual(ChangeVendorQuestion, LibraryVariableStorage.DequeueText(), 'The vendor-change question must not be confused with a resend confirmation.');
+        Assert.AreEqual(ChangeVendorQuestionLbl, LibraryVariableStorage.DequeueText(), 'The vendor-change question must not be confused with a resend confirmation.');
     end;
 
     local procedure CreateOriginalFourImportInvoices(var InvoiceEntries: array[4] of Record "Cust. Ledger Entry")
@@ -2019,9 +2020,11 @@ codeunit 148239 "Banking FI Flow Tests"
     local procedure CreateUnmatchedOriginalReference() ReferenceNo: Code[20]
     var
         CustomerLedgerEntry: Record "Cust. Ledger Entry";
+        ReferenceBase: Text[15];
     begin
         repeat
-            ReferenceNo := CopyStr(LibraryUtility.GenerateRandomNumericText(15), 1, MaxStrLen(ReferenceNo));
+            ReferenceBase := '9' + LibraryUtility.GenerateRandomNumericText(14);
+            ReferenceNo := ReferenceBase + Format(StrCheckSum(ReferenceBase, CopyStr('7137137137137137137', 20 - StrLen(ReferenceBase))));
             CustomerLedgerEntry.SetRange("Payment Reference No.", ReferenceNo);
         until CustomerLedgerEntry.IsEmpty();
     end;
@@ -2033,16 +2036,18 @@ codeunit 148239 "Banking FI Flow Tests"
     begin
         Assert.AreEqual(3, ImportedPayment.Count(), 'The original unmatched file must store its header and two payments.');
         ImportedPayment.SetRange("Record ID", 3);
-        ImportedPayment.SetRange("Reference No.", UnmatchedReference);
         ImportedPayment.SetRange("Banks Posting Date", WorkDate());
         ImportedPayment.SetRange("Banks Payment Date", WorkDate());
-        ImportedPayment.SetRange("Payers Name", 'TESTIAS1');
         Assert.AreEqual(2, ImportedPayment.Count(), 'Both original unmatched payments must retain their reference, payer and dates.');
-        ImportedPayment.FindFirst();
+        ImportedPayment.FindSet();
+        ImportedPayment.TestField("Reference No.", UnmatchedReference);
+        Assert.AreEqual('TESTIAS1', DelChr(ImportedPayment."Payers Name", '>', ' '), 'The original first payment must preserve its payer.');
         Assert.AreEqual(1500.6, ImportedPayment.Amount, 'The original first payment must preserve its fractional amount.');
         Assert.IsFalse(ImportedPayment.Matched, 'The original first payment must remain unmatched.');
         Assert.AreEqual(0, ImportedPayment."Entry No.", 'An unmatched payment must not acquire an invoice link.');
         ImportedPayment.Next();
+        ImportedPayment.TestField("Reference No.", UnmatchedReference);
+        Assert.AreEqual('TESTIAS1', DelChr(ImportedPayment."Payers Name", '>', ' '), 'The original second payment must preserve its payer.');
         Assert.AreEqual(2000, ImportedPayment.Amount, 'The original second payment must remain a separate row.');
         Assert.IsFalse(ImportedPayment.Matched, 'The original second payment must remain unmatched.');
         JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
@@ -2098,7 +2103,7 @@ codeunit 148239 "Banking FI Flow Tests"
         LibraryERM.CreateGenJournalBatch(JournalBatch, JournalTemplate.Name);
         JournalBatch.Validate("Bal. Account Type", JournalBatch."Bal. Account Type"::"Bank Account");
         JournalBatch.Validate("Bal. Account No.", BankAccountNo);
-        JournalBatch."No. Series" := LibraryERM.CreateNoSeriesCode();
+        JournalBatch."No. Series" := LibraryBanking.CreatePostingNoSeries();
         JournalBatch.Modify(true);
     end;
 
@@ -2126,18 +2131,19 @@ codeunit 148239 "Banking FI Flow Tests"
         LibraryERM.CreateGeneralJnlLine(
             JournalLine, JournalBatch."Journal Template Name", JournalBatch.Name,
             JournalLine."Document Type"::Invoice, JournalLine."Account Type"::Customer, Customer."No.", 2000);
-        JournalLine."Payment Reference No." := '1030229';
+        JournalLine."Document No." := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(JournalLine."Document No."));
+        JournalLine."Payment Reference No." := CreateUnmatchedOriginalReference();
         JournalLine.Modify(true);
         LibraryERM.PostGeneralJnlLine(JournalLine);
         CustomerLedgerEntry.SetRange("Customer No.", Customer."No.");
         CustomerLedgerEntry.SetRange("Document Type", CustomerLedgerEntry."Document Type"::Invoice);
         CustomerLedgerEntry.FindFirst();
-        VerifyInvoiceFixture(CustomerLedgerEntry, DisregardDiscount);
+        VerifyInvoiceFixture(CustomerLedgerEntry, DisregardDiscount, JournalLine."Payment Reference No.");
     end;
 
-    local procedure VerifyInvoiceFixture(CustomerLedgerEntry: Record "Cust. Ledger Entry"; DisregardDiscount: Boolean)
+    local procedure VerifyInvoiceFixture(CustomerLedgerEntry: Record "Cust. Ledger Entry"; DisregardDiscount: Boolean; ExpectedReference: Code[20])
     begin
-        Assert.AreEqual('1030229', CustomerLedgerEntry."Payment Reference No.", 'Posting must copy the new reference field.');
+        Assert.AreEqual(ExpectedReference, CustomerLedgerEntry."Payment Reference No.", 'Posting must copy the new reference field.');
         Assert.AreEqual(DisregardDiscount, CustomerLedgerEntry."Disreg. Full Payment Discount", 'Posting must copy the new payment-terms field.');
         Assert.AreEqual(40, CustomerLedgerEntry."Remaining Pmt. Disc. Possible", 'The posted invoice must have a nonzero discount.');
         Assert.IsTrue(CustomerLedgerEntry."Pmt. Disc. Tolerance Date" >= CustomerLedgerEntry."Posting Date", 'The invoice must qualify for an on-time full-payment discount check.');
@@ -2204,11 +2210,14 @@ codeunit 148239 "Banking FI Flow Tests"
         JournalTemplate: Record "Gen. Journal Template";
         JournalBatch: Record "Gen. Journal Batch";
         JournalLine: Record "Gen. Journal Line";
+        MyNotifications: Record "My Notifications";
+        InstructionMgt: Codeunit "Instruction Mgt.";
         DocumentNo: Code[20];
+        PostingAfterWorkDateNotificationEnabled: Boolean;
     begin
         LibraryERM.CreateGenJournalTemplate(JournalTemplate);
         LibraryERM.CreateGenJournalBatch(JournalBatch, JournalTemplate.Name);
-        JournalBatch.Validate("No. Series", LibraryERM.CreateNoSeriesCode());
+        JournalBatch.Validate("No. Series", LibraryBanking.CreatePostingNoSeries());
         JournalBatch.Modify(true);
         LibraryERM.CreateGeneralJnlLine(
             JournalLine, JournalTemplate.Name, JournalBatch.Name,
@@ -2219,7 +2228,13 @@ codeunit 148239 "Banking FI Flow Tests"
         JournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNo());
         JournalLine.Modify(true);
         DocumentNo := JournalLine."Document No.";
+        PostingAfterWorkDateNotificationEnabled :=
+            InstructionMgt.IsMyNotificationEnabled(InstructionMgt.GetPostingAfterWorkingDateNotificationId());
+        if PostingAfterWorkDateNotificationEnabled then
+            MyNotifications.Disable(InstructionMgt.GetPostingAfterWorkingDateNotificationId());
         LibraryERM.PostGeneralJnlLine(JournalLine);
+        if PostingAfterWorkDateNotificationEnabled then
+            MyNotifications.SetStatus(InstructionMgt.GetPostingAfterWorkingDateNotificationId(), true);
         CustomerLedgerEntry.SetRange("Customer No.", CustomerNo);
         CustomerLedgerEntry.SetRange("Document Type", DocumentType);
         CustomerLedgerEntry.SetRange("Document No.", DocumentNo);
@@ -2420,7 +2435,7 @@ codeunit 148239 "Banking FI Flow Tests"
         ImportPayment.RunModal();
     end;
 
-    local procedure VerifyImportedPayment(BankAccount: Record "Bank Account"; CustomerLedgerEntry: Record "Cust. Ledger Entry"; ExpectedMatched: Boolean)
+    local procedure VerifyImportedPayment(BankAccount: Record "Bank Account"; CustomerLedgerEntry: Record "Cust. Ledger Entry"; ExpectedMatched: Boolean; ExpectedReference: Code[20])
     var
         ImportedPayment: Record "Ref. Payment - Imported FI";
     begin
@@ -2428,7 +2443,7 @@ codeunit 148239 "Banking FI Flow Tests"
         ImportedPayment.SetRange("Record ID", 3);
         Assert.AreEqual(1, ImportedPayment.Count(), 'Exactly one transaction must be imported.');
         ImportedPayment.FindFirst();
-        Assert.AreEqual('1030229', ImportedPayment."Reference No.", 'Leading reference zeros must be removed.');
+        Assert.AreEqual(ExpectedReference, ImportedPayment."Reference No.", 'Leading reference zeros must be removed.');
         Assert.AreEqual('22290100087205', ImportedPayment."Account No.", 'The bank account must survive parsing.');
         Assert.AreEqual(BankAccount."No.", ImportedPayment."Bank Account Code", 'The payment must resolve to the configured bank.');
         Assert.AreEqual(WorkDate(), ImportedPayment."Banks Posting Date", 'The posting date must survive parsing.');
@@ -2480,10 +2495,10 @@ codeunit 148239 "Banking FI Flow Tests"
         ImportedPayment: Record "Ref. Payment - Imported FI";
     begin
         ImportedPayment.SetRange("Record ID", 3);
-        ImportedPayment.SetRange("Reference No.", CustomerLedgerEntry."Payment Reference No.");
         ImportedPayment.SetRange("Filing Code", FilingCode);
         Assert.AreEqual(1, ImportedPayment.Count(), 'The file must retain exactly one matching payment.');
         ImportedPayment.FindFirst();
+        ImportedPayment.TestField("Reference No.", CustomerLedgerEntry."Payment Reference No.");
         Assert.AreEqual('', ImportedPayment."Bank Account Code", 'No file bank may bypass the batch fallback.');
         Assert.AreEqual('00000001455678', ImportedPayment."Account No.", 'The unresolved file account must be preserved.');
         Assert.AreEqual(Amount, ImportedPayment.Amount, 'The imported amount must retain its cents.');
@@ -2512,6 +2527,8 @@ codeunit 148239 "Banking FI Flow Tests"
     local procedure VerifyPartialImportedReceipts(JournalBatch: Record "Gen. Journal Batch"; CustomerLedgerEntry: Record "Cust. Ledger Entry"; FirstPayment: Record "Ref. Payment - Imported FI"; SecondPayment: Record "Ref. Payment - Imported FI")
     var
         JournalLine: Record "Gen. Journal Line";
+        FoundFirst: Boolean;
+        FoundSecond: Boolean;
     begin
         JournalLine.SetRange("Journal Template Name", JournalBatch."Journal Template Name");
         JournalLine.SetRange("Journal Batch Name", JournalBatch.Name);
@@ -2519,20 +2536,27 @@ codeunit 148239 "Banking FI Flow Tests"
         JournalLine.SetRange("Applies-to Doc. Type", JournalLine."Applies-to Doc. Type"::Invoice);
         JournalLine.SetRange("Applies-to Doc. No.", CustomerLedgerEntry."Document No.");
         JournalLine.SetRange("Payment Reference No.", CustomerLedgerEntry."Payment Reference No.");
-        JournalLine.SetRange("Document Type", JournalLine."Document Type"::Payment);
         JournalLine.SetRange("Account Type", JournalLine."Account Type"::Customer);
         JournalLine.SetRange("Account No.", CustomerLedgerEntry."Customer No.");
         Assert.AreEqual(2, JournalLine.Count(), 'Both receipts must apply to the same customer invoice and reference.');
         JournalLine.CalcSums(Amount);
         Assert.AreEqual(-(FirstPayment.Amount + SecondPayment.Amount), JournalLine.Amount, 'Both partial amounts must be preserved.');
-        JournalLine.SetRange(Comment, FirstPayment."Filing Code");
-        Assert.AreEqual(1, JournalLine.Count(), 'The first filing identity must be unique.');
-        JournalLine.FindFirst();
-        Assert.AreEqual(-FirstPayment.Amount, JournalLine.Amount, 'The first partial payment must keep its own amount.');
-        JournalLine.SetRange(Comment, SecondPayment."Filing Code");
-        Assert.AreEqual(1, JournalLine.Count(), 'The second filing identity must be unique.');
-        JournalLine.FindFirst();
-        Assert.AreEqual(-SecondPayment.Amount, JournalLine.Amount, 'The second partial payment must keep its own amount.');
+        if JournalLine.FindSet() then
+            repeat
+                JournalLine.TestField("Document Type", JournalLine."Document Type"::Payment);
+                if JournalLine.Comment = FirstPayment."Filing Code" then begin
+                    Assert.IsFalse(FoundFirst, 'The first filing identity must be unique.');
+                    FoundFirst := true;
+                    Assert.AreEqual(-FirstPayment.Amount, JournalLine.Amount, 'The first partial payment must keep its own amount.');
+                end else begin
+                    JournalLine.TestField(Comment, SecondPayment."Filing Code");
+                    Assert.IsFalse(FoundSecond, 'The second filing identity must be unique.');
+                    FoundSecond := true;
+                    Assert.AreEqual(-SecondPayment.Amount, JournalLine.Amount, 'The second partial payment must keep its own amount.');
+                end;
+            until JournalLine.Next() = 0;
+        Assert.IsTrue(FoundFirst, 'The first filing identity must be unique.');
+        Assert.IsTrue(FoundSecond, 'The second filing identity must be unique.');
     end;
 
     local procedure PrepareImportedReceiptForPosting(var JournalLine: Record "Gen. Journal Line"; JournalBatch: Record "Gen. Journal Batch")
@@ -2559,10 +2583,10 @@ codeunit 148239 "Banking FI Flow Tests"
         Assert.AreEqual(-10, PaymentEntry.Amount, 'The first receipt must post the original legacy partial amount.');
         CustomerLedgerEntry.Get(CustomerLedgerEntry."Entry No.");
         Assert.IsTrue(CustomerLedgerEntry.Open, 'The invoice must stay open for the second file.');
-        ImportedPayment.SetRange("Reference No.", CustomerLedgerEntry."Payment Reference No.");
         ImportedPayment.SetRange("Filing Code", '08232588NGP40738');
         Assert.AreEqual(1, ImportedPayment.Count(), 'The first imported payment must remain in history.');
         ImportedPayment.FindFirst();
+        ImportedPayment.TestField("Reference No.", CustomerLedgerEntry."Payment Reference No.");
         Assert.IsTrue(ImportedPayment."Posted to G/L", 'Real receipt posting must mark the first import posted.');
     end;
 
@@ -2764,8 +2788,8 @@ codeunit 148239 "Banking FI Flow Tests"
         PurchaseHeader.Validate("Payment Discount %", 0);
         PurchaseHeader.Validate("Due Date", WorkDate());
         PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
-        PurchaseHeader.Validate("Payment Message", LibraryUtility.GenerateRandomText(6));
-        PurchaseHeader.Validate("Payment Message 2", LibraryUtility.GenerateRandomText(6));
+        PurchaseHeader.Validate("Payment Message", CopyStr(LibraryUtility.GenerateRandomText(6), 1, 6));
+        PurchaseHeader.Validate("Payment Message 2", CopyStr(LibraryUtility.GenerateRandomText(6), 1, 6));
         PurchaseHeader.Modify(true);
         Assert.AreNotEqual('', PurchaseHeader."Payment Message", 'The original first-message fixture must be nonempty.');
         Assert.AreNotEqual('', PurchaseHeader."Payment Message 2", 'The original continuation-message fixture must be nonempty.');
@@ -2773,12 +2797,16 @@ codeunit 148239 "Banking FI Flow Tests"
 
     local procedure PostSuggestionPurchasePrepayment(var PurchaseHeader: Record "Purchase Header"; var VendorLedgerEntry: Record "Vendor Ledger Entry"; Vendor: Record Vendor)
     var
+        PurchasesSetup: Record "Purchases & Payables Setup";
         LineGLAccount: Record "G/L Account";
         Item: Record Item;
         PurchaseLine: Record "Purchase Line";
         PurchaseInvoiceHeader: Record "Purch. Inv. Header";
         PostedInvoiceNo: Code[20];
     begin
+        PurchasesSetup.Get();
+        PurchasesSetup."Posted Prepmt. Inv. Nos." := LibraryBanking.CreatePostingNoSeries();
+        PurchasesSetup.Modify();
         LibraryPurchase.CreatePrepaymentVATSetup(LineGLAccount, Enum::"Tax Calculation Type"::"Normal VAT");
         Vendor.Validate("Gen. Bus. Posting Group", LineGLAccount."Gen. Bus. Posting Group");
         Vendor.Validate("VAT Bus. Posting Group", LineGLAccount."VAT Bus. Posting Group");
@@ -2791,7 +2819,7 @@ codeunit 148239 "Banking FI Flow Tests"
         SetSuggestionDocumentMessages(PurchaseHeader);
         PurchaseHeader.Validate("Prepayment %", 50);
         PurchaseHeader.Validate("Prepayment Due Date", WorkDate());
-        PurchaseHeader.Validate("Prepayment No. Series", LibraryERM.CreateNoSeriesCode());
+        PurchaseHeader.Validate("Prepayment No. Series", PurchasesSetup."Posted Prepmt. Inv. Nos.");
         PurchaseHeader.Modify(true);
         LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", 1);
         PurchaseLine.Validate("Direct Unit Cost", 1000);
@@ -3163,7 +3191,7 @@ codeunit 148239 "Banking FI Flow Tests"
     var
         Question: Text;
     begin
-        Question := LibraryVariableStorage.DequeueText();
+        Question := StrSubstNo(LibraryVariableStorage.DequeueText(), OriginalPayment."Vendor No.", OriginalPayment."Document No.");
         Assert.IsTrue(Question.Contains(OriginalPayment."Vendor No."), 'The confirmation must identify the vendor.');
         Assert.IsTrue(Question.Contains(OriginalPayment."Document No."), 'The confirmation must identify the invoice.');
     end;
@@ -3370,14 +3398,22 @@ codeunit 148239 "Banking FI Flow Tests"
     local procedure VerifyCombinedPaymentGroup(FirstPayment: Record "Ref. Payment - Exported FI"; SecondPayment: Record "Ref. Payment - Exported FI")
     var
         CombinedPayment: Record "Ref. Payment - Exported FI";
+        MatchingPayment: Record "Ref. Payment - Exported FI";
+        MatchCount: Integer;
     begin
         CombinedPayment.SetRange("Applied Payments", false);
         CombinedPayment.SetRange("Payment Account", FirstPayment."Payment Account");
         CombinedPayment.SetRange("Vendor No.", FirstPayment."Vendor No.");
-        CombinedPayment.SetRange("Currency Code", FirstPayment."Currency Code");
         CombinedPayment.SetRange("Payment Date", FirstPayment."Payment Date");
-        Assert.AreEqual(1, CombinedPayment.Count(), 'Only one combined row must remain available in each group.');
-        CombinedPayment.FindFirst();
+        if CombinedPayment.FindSet() then
+            repeat
+                if CombinedPayment."Currency Code" = FirstPayment."Currency Code" then begin
+                    MatchCount += 1;
+                    MatchingPayment := CombinedPayment;
+                end;
+            until CombinedPayment.Next() = 0;
+        Assert.AreEqual(1, MatchCount, 'Only one combined row must remain available in each group.');
+        CombinedPayment := MatchingPayment;
         Assert.AreEqual(FirstPayment."Foreign Payment", CombinedPayment."Foreign Payment", 'Combination must preserve the foreign classification.');
         Assert.AreEqual(FirstPayment."SEPA Payment", CombinedPayment."SEPA Payment", 'Combination must preserve the SEPA classification.');
         Assert.AreEqual(FirstPayment.Amount + SecondPayment.Amount, CombinedPayment.Amount, 'Combination must preserve the total.');

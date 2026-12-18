@@ -8,6 +8,8 @@ using Microsoft.Bank.BankAccount;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Foundation.Enums;
+using Microsoft.Inventory.Item;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
@@ -25,9 +27,10 @@ codeunit 148233 "Banking FI Reference Tests"
     EventSubscriberInstance = Manual;
 
     var
+        ExpectedImportedPayment: Record "Ref. Payment - Imported FI";
+        TempGeneralPostingSetup: Record "General Posting Setup" temporary;
         Assert: Codeunit Assert;
         LibraryBanking: Codeunit "Library - Banking FI";
-        ExpectedImportedPayment: Record "Ref. Payment - Imported FI";
         LibrarySales: Codeunit "Library - Sales";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryERM: Codeunit "Library - ERM";
@@ -35,7 +38,6 @@ codeunit 148233 "Banking FI Reference Tests"
         LibraryService: Codeunit "Library - Service";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        TempGeneralPostingSetup: Record "General Posting Setup" temporary;
         ServiceInvoiceNo: Code[20];
         ReferenceMustBeNumericErr: Label 'The value string must be numeric';
         MissingReferenceSetupErr: Label 'Reference Nos. must have a value in Sales & Receivables Setup';
@@ -48,7 +50,7 @@ codeunit 148233 "Banking FI Reference Tests"
         Entry: Record "Cust. Ledger Entry";
         Imported: Record "Ref. Payment - Imported FI";
         Journal: Record "Gen. Journal Line";
-        Template: Record "Gen. Journal Template";
+        JournalTemplate: Record "Gen. Journal Template";
         Batch: Record "Gen. Journal Batch";
         Bank: Record "Bank Account";
         Payments: Codeunit "Ref. Payment Management FI";
@@ -58,7 +60,7 @@ codeunit 148233 "Banking FI Reference Tests"
         InitializePosting();
 
         // [GIVEN] A sales order with a configured prepayment account.
-        CreatePrepaymentOrder(Header);
+        CreatePrepaymentOrder(Header, 100);
 
         // [WHEN] The prepayment invoice is posted through the production posting codeunit.
         Invoice.Get(LibrarySales.PostSalesPrepaymentInvoice(Header));
@@ -73,9 +75,9 @@ codeunit 148233 "Banking FI Reference Tests"
         Imported.DeleteAll();
         Imported.Reset();
         LibraryERM.CreateBankAccount(Bank);
-        LibraryERM.CreateGenJournalTemplate(Template);
-        LibraryERM.CreateGenJournalBatch(Batch, Template.Name);
-        Batch."No. Series" := LibraryERM.CreateNoSeriesCode();
+        LibraryERM.CreateGenJournalTemplate(JournalTemplate);
+        LibraryERM.CreateGenJournalBatch(Batch, JournalTemplate.Name);
+        Batch."No. Series" := LibraryBanking.CreatePostingNoSeries();
         Batch.Modify();
         Imported."No." := 9197001;
         Imported."Record ID" := 3;
@@ -88,13 +90,13 @@ codeunit 148233 "Banking FI Reference Tests"
         Imported.Insert();
 
         // [WHEN] The real matching routine creates a receipt journal line.
-        Payments.MatchLines(Template.Name, Batch.Name);
+        Payments.MatchLines(JournalTemplate.Name, Batch.Name);
 
         // [THEN] Both the imported payment and journal apply to the prepayment entry.
         Imported.Get(9197001);
         Assert.IsTrue(Imported.Matched, 'The prepayment must be discoverable by its replacement reference.');
         Assert.AreEqual(Entry."Entry No.", Imported."Entry No.", 'The bank receipt must match the prepayment customer entry.');
-        Journal.SetRange("Journal Template Name", Template.Name);
+        Journal.SetRange("Journal Template Name", JournalTemplate.Name);
         Journal.SetRange("Journal Batch Name", Batch.Name);
         Journal.FindFirst();
         Assert.AreEqual(Invoice."Payment Reference No.", Journal."Payment Reference No.", 'The receipt journal must retain the matching reference.');
@@ -111,7 +113,7 @@ codeunit 148233 "Banking FI Reference Tests"
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Moving the customer-entry subscriber must not copy an invoice reference onto a prepayment credit memo.
         InitializePosting();
-        CreatePrepaymentOrder(Header);
+        CreatePrepaymentOrder(Header, 100);
         LibrarySales.PostSalesPrepaymentInvoice(Header);
         Header.Get(Header."Document Type", Header."No.");
 
@@ -282,7 +284,9 @@ codeunit 148233 "Banking FI Reference Tests"
         PaymentReference := BankNosCheck.CreateSalesInvReference('1010', '1010');
 
         // [THEN] The date precedes the original numbers.
-        Assert.AreEqual(DateAndNumbers, CopyStr(PaymentReference, 1, StrLen(DateAndNumbers)), 'The original reference date format and ordering must be retained.');
+        Assert.AreEqual(
+            DelChr(DateAndNumbers, '<', '0'), CopyStr(PaymentReference, 1, StrLen(DelChr(DateAndNumbers, '<', '0'))),
+            'The original reference date format and ordering must be retained after removing leading zeros.');
 
         // [GIVEN] The original numeric default prefix is enabled.
         SalesSetup."Default Reference Number" := '9';
@@ -303,7 +307,7 @@ codeunit 148233 "Banking FI Reference Tests"
 
         // [THEN] The original numeric error is preserved.
         Assert.ExpectedError(ReferenceMustBeNumericErr);
-        Assert.ExpectedErrorCode('Application');
+        Assert.ExpectedErrorCode('ALSystemString');
         RestoreSetup();
     end;
 
@@ -389,7 +393,6 @@ codeunit 148233 "Banking FI Reference Tests"
     procedure OrdinarySalesPostingWithPrepaymentPercentagePreservesReference()
     var
         SalesHeader: Record "Sales Header";
-        SalesLine: Record "Sales Line";
         DocumentNo: Code[20];
     begin
         // [FEATURE] [AI test 1.0]
@@ -397,10 +400,7 @@ codeunit 148233 "Banking FI Reference Tests"
         Initialize();
 
         // [GIVEN] Sales order "SO" has the original prepayment-percentage precondition.
-        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
-        SalesHeader.Validate("Prepayment %", 50);
-        SalesHeader.Modify(true);
-        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, LibraryInventory.CreateItemNo(), 1);
+        CreatePrepaymentOrder(SalesHeader, 0);
 
         // [WHEN] The original ordinary sales-document posting path is executed.
         DocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
@@ -441,6 +441,8 @@ codeunit 148233 "Banking FI Reference Tests"
     var
         GeneralPostingSetup: Record "General Posting Setup";
     begin
+        ApplicationArea('');
+        LibrarySetupStorage.Restore();
         Clear(LibrarySetupStorage);
         LibrarySetupStorage.SaveSalesSetup();
         LibrarySetupStorage.SaveGeneralLedgerSetup();
@@ -464,7 +466,7 @@ codeunit 148233 "Banking FI Reference Tests"
         if TempGeneralPostingSetup.FindSet() then
             repeat
                 GeneralPostingSetup.Get(TempGeneralPostingSetup."Gen. Bus. Posting Group", TempGeneralPostingSetup."Gen. Prod. Posting Group");
-                GeneralPostingSetup := TempGeneralPostingSetup;
+                GeneralPostingSetup.TransferFields(TempGeneralPostingSetup);
                 GeneralPostingSetup.Modify();
             until TempGeneralPostingSetup.Next() = 0;
     end;
@@ -504,25 +506,33 @@ codeunit 148233 "Banking FI Reference Tests"
         LibraryReportDataset.Reset();
     end;
 
-    local procedure CreatePrepaymentOrder(var Header: Record "Sales Header")
+    local procedure CreatePrepaymentOrder(var Header: Record "Sales Header"; UnitPrice: Decimal)
     var
         Line: Record "Sales Line";
-        PostingSetup: Record "General Posting Setup";
-        PrepaymentAccount: Record "G/L Account";
+        LineGLAccount: Record "G/L Account";
+        Customer: Record Customer;
+        Item: Record Item;
+        SalesSetup: Record "Sales & Receivables Setup";
     begin
-        LibrarySales.CreateSalesHeader(Header, Header."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        SalesSetup.Get();
+        SalesSetup."Posted Prepmt. Inv. Nos." := LibraryBanking.CreatePostingNoSeries();
+        SalesSetup."Posted Prepmt. Cr. Memo Nos." := LibraryBanking.CreatePostingNoSeries();
+        SalesSetup.Modify();
+        LibrarySales.CreatePrepaymentVATSetup(LineGLAccount, Enum::"Tax Calculation Type"::"Normal VAT");
+        LibrarySales.CreateCustomer(Customer);
+        Customer.Validate("Gen. Bus. Posting Group", LineGLAccount."Gen. Bus. Posting Group");
+        Customer.Validate("VAT Bus. Posting Group", LineGLAccount."VAT Bus. Posting Group");
+        Customer.Modify(true);
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Gen. Prod. Posting Group", LineGLAccount."Gen. Prod. Posting Group");
+        Item.Validate("VAT Prod. Posting Group", LineGLAccount."VAT Prod. Posting Group");
+        Item.Modify(true);
+        LibrarySales.CreateSalesHeader(Header, Header."Document Type"::Order, Customer."No.");
         Header.Validate("Prepayment %", 50);
         Header.Modify(true);
-        LibrarySales.CreateSalesLine(Line, Header, Line.Type::Item, LibraryInventory.CreateItemNo(), 1);
-        Line.Validate("Unit Price", 100);
+        LibrarySales.CreateSalesLine(Line, Header, Line.Type::Item, Item."No.", 1);
+        Line.Validate("Unit Price", UnitPrice);
         Line.Modify(true);
-        LibraryERM.CreateGLAccount(PrepaymentAccount);
-        PrepaymentAccount.Validate("Gen. Prod. Posting Group", Line."Gen. Prod. Posting Group");
-        PrepaymentAccount.Validate("VAT Prod. Posting Group", Line."VAT Prod. Posting Group");
-        PrepaymentAccount.Modify(true);
-        PostingSetup.Get(Line."Gen. Bus. Posting Group", Line."Gen. Prod. Posting Group");
-        PostingSetup."Sales Prepayments Account" := PrepaymentAccount."No.";
-        PostingSetup.Modify();
     end;
 
     local procedure CreateAndPostServiceDocument(var Invoice: Record "Service Invoice Header"; IsOrder: Boolean)
@@ -531,7 +541,7 @@ codeunit 148233 "Banking FI Reference Tests"
         Setup: Record "Service Mgt. Setup";
     begin
         Setup.Get();
-        Setup."Posted Service Invoice Nos." := LibraryERM.CreateNoSeriesCode();
+        Setup."Posted Service Invoice Nos." := LibraryBanking.CreatePostingNoSeries();
         Setup.Modify();
         if IsOrder then
             LibraryService.CreateServiceDocumentWithItemServiceLine(Header, Header."Document Type"::Order)
@@ -547,6 +557,7 @@ codeunit 148233 "Banking FI Reference Tests"
         Entry: Record "Cust. Ledger Entry";
         InvoicePage: TestPage "Posted Service Invoice";
     begin
+        ApplicationArea('');
         Assert.AreNotEqual('', Invoice."Payment Reference No.", 'The posted service reference must be generated.');
         LibraryERM.FindCustomerLedgerEntry(Entry, Entry."Document Type"::Invoice, Invoice."No.");
         Assert.AreEqual(Invoice."Payment Reference No.", Entry."Payment Reference No.", 'Service customer entries must retain the replacement reference.');

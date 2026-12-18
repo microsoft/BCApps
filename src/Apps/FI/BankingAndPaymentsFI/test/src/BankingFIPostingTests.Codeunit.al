@@ -22,20 +22,20 @@ codeunit 148232 "Banking FI Posting Tests"
     EventSubscriberInstance = Manual;
 
     var
+        CapturedJournal: Record "Gen. Journal Line";
+        TempCapturedPayable: Record "Payable Vendor Ledger Entry" temporary;
+        TempCapturedBuffer: Record "Vendor Payment Buffer" temporary;
         Assert: Codeunit Assert;
         LibraryBanking: Codeunit "Library - Banking FI";
-        RequestSentToBank: Boolean;
-        RequestSummarize: Boolean;
-        RequestUseDueDate: Boolean;
-        RequestBankNo: Code[20];
-        CapturedJournal: Record "Gen. Journal Line";
-        CapturedPayable: Record "Payable Vendor Ledger Entry" temporary;
-        CapturedBuffer: Record "Vendor Payment Buffer" temporary;
-        FailOnSave: Boolean;
         LibraryPurchasePosting: Codeunit "Library - Purchase";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        RequestSentToBank: Boolean;
+        RequestSummarize: Boolean;
+        RequestUseDueDate: Boolean;
+        RequestBankNo: Code[20];
+        FailOnSave: Boolean;
         MissingVendorInvoiceMsg: Label 'Enter %1 for vendor %2.', Comment = '%1 = vendor invoice number caption, %2 = vendor number';
 
     [Test]
@@ -96,8 +96,8 @@ codeunit 148232 "Banking FI Posting Tests"
         Journal: Record "Gen. Journal Line";
         Bank: Record "Bank Account";
         OtherBank: Record "Bank Account";
-        Payable: Record "Payable Vendor Ledger Entry" temporary;
-        Buffer: Record "Vendor Payment Buffer" temporary;
+        TempPayable: Record "Payable Vendor Ledger Entry" temporary;
+        TempBuffer: Record "Vendor Payment Buffer" temporary;
         CalculatedJournal: Record "Gen. Journal Line";
         Observer: Codeunit "Banking FI Posting Tests";
         LibraryERM: Codeunit "Library - ERM";
@@ -112,15 +112,16 @@ codeunit 148232 "Banking FI Posting Tests"
         CreateExport(Entry, Bank."No.", WorkDate() + 5, 101, false, false);
         CreateExport(Entry, Bank."No.", WorkDate() + 6, 102, true, true);
         BindSubscription(Observer);
+        Commit();
 
         RunSuggestion(Entry, Journal, Bank."No.", true, false, true, false);
 
-        Observer.GetCapturedAmounts(CalculatedJournal, Payable, Buffer);
+        Observer.GetCapturedAmounts(CalculatedJournal, TempPayable, TempBuffer);
         Assert.AreEqual(WorkDate() + 2, CalculatedJournal."Posting Date", 'Selection must use the first eligible bank/date/status match before calculation.');
-        Assert.AreEqual(37, Payable.Amount, 'The last bank/status match wins, without a date cutoff or summation.');
+        Assert.AreEqual(37, TempPayable.Amount, 'The last bank/status match wins, without a date cutoff or summation.');
         Entry.CalcFields("Remaining Amt. (LCY)");
-        Assert.AreEqual(-Entry."Remaining Amt. (LCY)", Payable."Amount (LCY)", 'The override must not recalculate the already validated LCY amount.');
-        Assert.AreEqual(Bank."No.", Buffer."Payment Bal. Account No.", 'The non-summary buffer must retain the bank from the last matching export.');
+        Assert.AreEqual(-Entry."Remaining Amt. (LCY)", TempPayable."Amount (LCY)", 'The override must not recalculate the already validated LCY amount.');
+        Assert.AreEqual(Bank."No.", TempBuffer."Payment Bal. Account No.", 'The non-summary buffer must retain the bank from the last matching export.');
         AssertSuggestedLine(Journal, 37, WorkDate() + 3);
         Assert.AreEqual(WorkDate() + 20, Journal."Planned Payment Date", 'The non-summary buffer must use the last bank/status match without a date cutoff.');
         Entry.Get(Entry."Entry No.");
@@ -149,6 +150,7 @@ codeunit 148232 "Banking FI Posting Tests"
         CreateExport(Entry, Bank."No.", WorkDate() + 2, 14, true, true);
         OtherEntry."Entry No." := Entry."Entry No." + 1;
         CreateExport(OtherEntry, Bank."No.", WorkDate() + 2, 15, true, false);
+        Commit();
 
         RunSuggestion(Entry, Journal, Bank."No.", true, false, true, false);
 
@@ -192,6 +194,7 @@ codeunit 148232 "Banking FI Posting Tests"
         Exported.DeleteAll();
         CreateExport(Entry, Bank."No.", WorkDate() + 2, 11, true, false);
         CreateExport(Entry, Bank."No.", WorkDate() + 20, 37, true, false);
+        Commit();
         RunSuggestion(Entry, Journal, Bank."No.", true, true, true, false);
         AssertSuggestedLine(Journal, 37, WorkDate() + 2);
         Assert.AreEqual(Entry."Planned Payment Date", Journal."Planned Payment Date", 'Summary fields must retain the vendor ledger date, not the non-summary export date.');
@@ -228,6 +231,7 @@ codeunit 148232 "Banking FI Posting Tests"
         EnableFeature();
         CreateSuggestionInvoice(Entry, Journal, Bank);
         CreateExport(Entry, Bank."No.", 0D, 37, true, false);
+        Commit();
         RunSuggestion(Entry, Journal, Bank."No.", false, false, true, true);
         Entry.CalcFields("Remaining Amount");
         AssertSuggestedLine(Journal, -Entry."Remaining Amount", Entry."Due Date" + 2);
@@ -244,6 +248,7 @@ codeunit 148232 "Banking FI Posting Tests"
     begin
         EnableFeature();
         CreateSuggestionInvoice(Entry, Journal, Bank);
+        Commit();
         RunSuggestion(Entry, Journal, Bank."No.", true, false, true, false);
         Assert.IsTrue(Journal.IsEmpty(), 'Selected must exclude an entry with no export.');
         RunSuggestion(Entry, Journal, Bank."No.", false, false, false, false);
@@ -267,6 +272,7 @@ codeunit 148232 "Banking FI Posting Tests"
         CreateExport(Entry, Bank."No.", WorkDate() + 2, 37, true, false);
         Observer.SetFailOnSave();
         BindSubscription(Observer);
+        Commit();
         asserterror RunSuggestion(Entry, Journal, Bank."No.", true, false, true, false);
         Assert.ExpectedError('Stop the suggestion after amount calculation.');
         UnbindSubscription(Observer);
@@ -506,7 +512,7 @@ codeunit 148232 "Banking FI Posting Tests"
     local procedure CreateSuggestionInvoice(var Entry: Record "Vendor Ledger Entry"; var Journal: Record "Gen. Journal Line"; var Bank: Record "Bank Account")
     var
         Header: Record "Purchase Header";
-        Template: Record "Gen. Journal Template";
+        JournalTemplate: Record "Gen. Journal Template";
         Batch: Record "Gen. Journal Batch";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryERM: Codeunit "Library - ERM";
@@ -531,8 +537,8 @@ codeunit 148232 "Banking FI Posting Tests"
         Entry.FindFirst();
         Entry."Accepted Payment Tolerance" := 1;
         Entry.Modify();
-        LibraryERM.CreateGenJournalTemplate(Template);
-        LibraryERM.CreateGenJournalBatch(Batch, Template.Name);
+        LibraryERM.CreateGenJournalTemplate(JournalTemplate);
+        LibraryERM.CreateGenJournalBatch(Batch, JournalTemplate.Name);
         LibraryERM.CreateBankAccount(Bank);
         Journal."Journal Template Name" := Batch."Journal Template Name";
         Journal."Journal Batch Name" := Batch.Name;
@@ -570,7 +576,7 @@ codeunit 148232 "Banking FI Posting Tests"
         Vendor.SetRange("No.", Entry."Vendor No.");
         Suggestion.SetTableView(Vendor);
         Suggestion.InitializeRequest(
-            WorkDate() + 10, false, 0, false, WorkDate() + 1, 'FI-PAYMENT', Summarize,
+            WorkDate() + 10, false, 0, false, WorkDate() + 1, 'FI-PAYMENT1', Summarize,
             "Gen. Journal Account Type"::"Bank Account", BankNo, "Bank Payment Type"::" ");
         Suggestion.UseRequestPage(WithRequestPage);
         Suggestion.Run();
@@ -596,21 +602,21 @@ codeunit 148232 "Banking FI Posting Tests"
     procedure GetCapturedAmounts(var Journal: Record "Gen. Journal Line"; var Payable: Record "Payable Vendor Ledger Entry" temporary; var Buffer: Record "Vendor Payment Buffer" temporary)
     begin
         Journal := CapturedJournal;
-        Payable := CapturedPayable;
-        Buffer := CapturedBuffer;
+        Payable := TempCapturedPayable;
+        Buffer := TempCapturedBuffer;
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"Suggest Vendor Payments", 'OnInsertGenJournalLineOnBeforeSetPostingDate', '', false, false)]
     local procedure CaptureBuffer(TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary)
     begin
-        CapturedBuffer := TempVendorPaymentBuffer;
+        TempCapturedBuffer := TempVendorPaymentBuffer;
     end;
 
     [EventSubscriber(ObjectType::Report, Report::"Suggest Vendor Payments", 'OnAfterSaveAmount', '', false, false)]
     local procedure CaptureAmounts(var GenJournalLine: Record "Gen. Journal Line"; var TempPayableVendorLedgerEntry: Record "Payable Vendor Ledger Entry" temporary)
     begin
         CapturedJournal := GenJournalLine;
-        CapturedPayable := TempPayableVendorLedgerEntry;
+        TempCapturedPayable := TempPayableVendorLedgerEntry;
         if FailOnSave then
             Error('Stop the suggestion after amount calculation.');
     end;
@@ -620,7 +626,7 @@ codeunit 148232 "Banking FI Posting Tests"
     begin
         Suggestion.LastPaymentDate.SetValue(WorkDate() + 10);
         Suggestion.PostingDate.SetValue(WorkDate() + 1);
-        Suggestion.StartingDocumentNo.SetValue('FI-PAYMENT');
+        Suggestion.StartingDocumentNo.SetValue('FI-PAYMENT1');
         Suggestion.FindPaymentDiscounts.SetValue(false);
         Suggestion.UseVendorPriority.SetValue(false);
         Suggestion."Available Amount (LCY)".SetValue(0);
@@ -651,9 +657,9 @@ codeunit 148232 "Banking FI Posting Tests"
         JournalTemplate: Record "Gen. Journal Template";
         JournalBatch: Record "Gen. Journal Batch";
         Journal: Record "Gen. Journal Line";
+        SuggestVendorPayments: Report "Suggest Vendor Payments";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibraryERM: Codeunit "Library - ERM";
-        SuggestVendorPayments: Report "Suggest Vendor Payments";
         InvoiceNo: Code[20];
     begin
         EnableFeature();
@@ -698,6 +704,7 @@ codeunit 148232 "Banking FI Posting Tests"
 
     local procedure EnableFeature()
     begin
+        UnbindSubscription(LibraryBanking);
         LibraryBanking.SetCompletedFeatureFixture();
 #if not CLEAN30
         LibraryBanking.SetFeatureEnabled(true);

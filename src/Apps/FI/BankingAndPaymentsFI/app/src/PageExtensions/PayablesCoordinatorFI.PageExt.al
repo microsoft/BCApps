@@ -26,7 +26,7 @@ pageextension 13562 "Payables Coordinator FI" extends "Acc. Payables Coordinator
                 ApplicationArea = Basic, Suite;
                 Caption = 'Bank payments to send';
                 Image = VendorPayment;
-                RunObject = codeunit "Bank Payments Navigation FI";
+                RunObject = Codeunit "Bank Payments Navigation FI";
                 ToolTip = 'View the payments that will be registered to the vendors.';
             }
         }

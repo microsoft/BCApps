@@ -23,6 +23,11 @@ codeunit 13578 "Banking Payments Events FI"
         AccountTooLongErr: Label '%1 cannot exceed 15 characters.', Comment = '%1 = Bank Account No. caption';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company-Initialize", 'OnAfterInitBankExportImportSetup', '', false, false)]
+    local procedure OnAfterInitBankExportImportSetup()
+    begin
+        InitializeBankExportImportSetup();
+    end;
+
     internal procedure InitializeBankExportImportSetup()
     var
         BankExportImportSetup: Record "Bank Export/Import Setup";

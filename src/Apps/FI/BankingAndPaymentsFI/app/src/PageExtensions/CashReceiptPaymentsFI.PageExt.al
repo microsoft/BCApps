@@ -104,6 +104,7 @@ pageextension 13557 "Cash Receipt Payments FI" extends "Cash Receipt Journal"
 #endif
                     ApplicationArea = Basic, Suite;
                     Caption = 'Apply Reference Lines';
+                    ToolTip = 'Apply imported reference payments to customer ledger entries.';
                     Image = ApplyEntries;
 
                     trigger OnAction()
@@ -139,6 +140,6 @@ pageextension 13557 "Cash Receipt Payments FI" extends "Cash Receipt Journal"
     var
         ReadBankFile: Report "Import Ref. Payment FI";
         ReferenceReport: Report "Ref. Payment Imported FI";
-        ApplyReperenceLines: Page "Apply Ref. Payment FI";
         PostRefLines: Codeunit "Ref. Payment Management FI";
+        ApplyReperenceLines: Page "Apply Ref. Payment FI";
 }

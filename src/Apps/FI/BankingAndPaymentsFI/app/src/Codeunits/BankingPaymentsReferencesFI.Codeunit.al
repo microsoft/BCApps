@@ -18,10 +18,10 @@ codeunit 13580 "Banking Payments References FI"
     SingleInstance = true;
 
     var
-        PreviewModes: Dictionary of [Guid, Boolean];
 #if not CLEAN30
         Feature: Codeunit "Banking Payments Feature FI";
 #endif
+        PreviewModes: Dictionary of [Guid, Boolean];
 
     [EventSubscriber(ObjectType::Table, Database::"Sales Invoice Header", 'OnGetPaymentReference', '', false, false)]
     local procedure GetSalesReference(var Sender: Record "Sales Invoice Header"; var PaymentReference: Text)

@@ -38,7 +38,7 @@ report 13528 "Export Ref. Payment -  LMP FI"
                 if RefPmtExport.FindSet() then begin
                     RefFileSetup.SetFilter("No.", "Bank Account"."No.");
                     if not RefFileSetup.FindFirst() then
-                        Error(Text1090000, "Bank Account"."No.");
+                        Error(Text1090000Lbl, "Bank Account"."No.");
 
                     RefPmtExport.TestField("Vendor No.");
                     RefPmtExport.TestField("Payment Account");
@@ -48,10 +48,11 @@ report 13528 "Export Ref. Payment -  LMP FI"
                     RefPmtExport.TestField("Invoice Message");
                     CreatedLines := true;
                     Transferfile.Create(ServerFileName);
-                    BankAccFormat.ConvertBankAcc("Bank Account"."Bank Account No.", "Bank Account"."No.");
-                    BankAccNo := "Bank Account"."Bank Account No.";
+                    BankAccFormat.ConvertBankAccountNumber("Bank Account"."Bank Account No.", "Bank Account"."No.");
+                    BankAccNo := CopyStr("Bank Account"."Bank Account No.", 1, MaxStrLen(BankAccNo));
 
-                    BusinessIDCode := CompanyInfo."Business Identity Code";
+                    BankAccFormat.CheckTextLength(CompanyInfo."Business Identity Code", MaxStrLen(BusinessIDCode));
+                    BusinessIDCode := CopyStr(CompanyInfo."Business Identity Code", 1, MaxStrLen(BusinessIDCode));
                     LinePos := StrPos(CompanyInfo."Business Identity Code", '-');
                     if LinePos > 0 then
                         BusinessIDCode := CopyStr(BusinessIDCode, 1, LinePos - 1) + CopyStr(BusinessIDCode, LinePos + 1);
@@ -67,11 +68,11 @@ report 13528 "Export Ref. Payment -  LMP FI"
                     PaymentQty := '0';
                     AmountSum := 0;
                     CurrencyCode := '1';
-                    PayersNameSpecifier := TextSpaceFormat(CompanyInfo.Name, 35, 1, ' ');
-                    OVTCode := TextSpaceFormat(' ', 17, 1, ' ');
-                    BusinessIDCode := TextSpaceFormat(BusinessIDCode, 9, 0, '0');
-                    SpareHeder := TextSpaceFormat(' ', 65, 0, ' ');
-                    ReservedForBank := TextSpaceFormat(' ', 100, 0, ' ');
+                    PayersNameSpecifier := CopyStr(TextSpaceFormat(CompanyInfo.Name, 35, 1, ' '), 1, MaxStrLen(PayersNameSpecifier));
+                    OVTCode := CopyStr(TextSpaceFormat(' ', 17, 1, ' '), 1, MaxStrLen(OVTCode));
+                    BusinessIDCode := CopyStr(TextSpaceFormat(BusinessIDCode, 9, 0, '0'), 1, MaxStrLen(BusinessIDCode));
+                    SpareHeder := CopyStr(TextSpaceFormat(' ', 65, 0, ' '), 1, MaxStrLen(SpareHeder));
+                    ReservedForBank := CopyStr(TextSpaceFormat(' ', 100, 0, ' '), 1, MaxStrLen(ReservedForBank));
 
                     CreateHeaderLines();
                     CreateTransactionlines();
@@ -117,7 +118,7 @@ report 13528 "Export Ref. Payment -  LMP FI"
                 Erase(ServerFileName);
             end;
         end else
-            Message(Text1090003);
+            Message(Text1090003Lbl);
     end;
 
     var
@@ -174,9 +175,9 @@ report 13528 "Export Ref. Payment -  LMP FI"
         AmountSum: Decimal;
         AmountSum2: Text[13];
         PaymentQty: Text[6];
-        Text1090000: Label 'Define the transfer settings for Bank Account  %1.';
-        Text1090003: Label 'There is nothing to send.';
-        Text1090005: Label 'Credit memo %1 ';
+        Text1090000Lbl: Label 'Define the transfer settings for Bank Account  %1.', Comment = '%1 = bank account number';
+        Text1090003Lbl: Label 'There is nothing to send.';
+        Text1090005Lbl: Label 'Credit memo %1 ', Comment = '%1 = external document number';
         ServerFileName: Text;
 
     procedure CreateHeaderLines()
@@ -184,7 +185,7 @@ report 13528 "Export Ref. Payment -  LMP FI"
         NoSeries: Codeunit "No. Series";
     begin
         UniqueBatchID := NoSeries.GetNextNo(PurchSetup."Payment Batch Nos.");
-        UniqueBatchID2 := TextSpaceFormat(UniqueBatchID, 35, 1, ' ');
+        UniqueBatchID2 := CopyStr(TextSpaceFormat(UniqueBatchID, 35, 1, ' '), 1, MaxStrLen(UniqueBatchID2));
         DueDate := Format(RefPmtExport."Payment Date", 0, '<Year,2><Month,2><Day,2>');
 
         Transferfile.Write('LM0300' + BankAccNo +
@@ -195,6 +196,8 @@ report 13528 "Export Ref. Payment -  LMP FI"
     end;
 
     procedure CreateTransactionlines()
+    var
+        AmountText: Text;
     begin
         if RefPmtExport.FindSet() then
             repeat
@@ -228,27 +231,29 @@ report 13528 "Export Ref. Payment -  LMP FI"
                 if MessageType = '7' then begin
                     InvoiceMessage := CopyStr(InvoiceMessage, 1, 20);
                     InvoiceMessage := TextSpaceFormat(InvoiceMessage, 35, 1, ' ');
-                    InvoiceMessage := InvoiceMessage + CopyStr(InvoiceMessage2, 1, 35);
+                    InvoiceMessage := CopyStr(InvoiceMessage + CopyStr(InvoiceMessage2, 1, 35), 1, MaxStrLen(InvoiceMessage));
                 end;
 
                 InvoiceMessage := TextSpaceFormat(InvoiceMessage, 70, 1, ' ');
                 DueDate := Format(RefPmtExport."Payment Date", 0, '<Year,2><Month,2><Day,2>');
-                Amount := Format(Round(RefPmtExport."Amount (LCY)", 0.01) * 100, 0, 2);
+                AmountText := Format(Round(RefPmtExport."Amount (LCY)", 0.01) * 100, 0, 2);
+                BankAccFormat.CheckTextLength(AmountText, MaxStrLen(Amount));
+                Amount := CopyStr(AmountText, 1, MaxStrLen(Amount));
                 EventType := '0';
-                Spare1 := TextSpaceFormat(' ', 3, 1, ' ');
-                Spare2 := TextSpaceFormat(' ', 2, 1, ' ');
-                Spare3 := TextSpaceFormat(' ', 1, 1, ' ');
-                Spare4 := TextSpaceFormat(' ', 4, 1, ' ');
-                Spare5 := TextSpaceFormat(' ', 12, 1, ' ');
-                Spare6 := TextSpaceFormat(' ', 5, 1, ' ');
-                Amount := TextSpaceFormat(Amount, 12, 0, '0');
-                RecieverInfo[1] := TextSpaceFormat(Vend.Name, 30, 1, ' ');
-                RecieverInfo[2] := TextSpaceFormat(' ', 20, 1, ' ');
-                RecieverInfo[3] := TextSpaceFormat(Vend."Payment Business Identity Code", 20, 1, ' ');
-                CostCenter := TextSpaceFormat(CostCenter, 20, 1, ' ');
-                InternalInfo := TextSpaceFormat(InternalInfo, 20, 1, ' ');
+                Spare1 := CopyStr(TextSpaceFormat(' ', 3, 1, ' '), 1, MaxStrLen(Spare1));
+                Spare2 := CopyStr(TextSpaceFormat(' ', 2, 1, ' '), 1, MaxStrLen(Spare2));
+                Spare3 := CopyStr(TextSpaceFormat(' ', 1, 1, ' '), 1, MaxStrLen(Spare3));
+                Spare4 := CopyStr(TextSpaceFormat(' ', 4, 1, ' '), 1, MaxStrLen(Spare4));
+                Spare5 := CopyStr(TextSpaceFormat(' ', 12, 1, ' '), 1, MaxStrLen(Spare5));
+                Spare6 := CopyStr(TextSpaceFormat(' ', 5, 1, ' '), 1, MaxStrLen(Spare6));
+                Amount := CopyStr(TextSpaceFormat(Amount, 12, 0, '0'), 1, MaxStrLen(Amount));
+                RecieverInfo[1] := CopyStr(TextSpaceFormat(Vend.Name, 30, 1, ' '), 1, MaxStrLen(RecieverInfo[1]));
+                RecieverInfo[2] := CopyStr(TextSpaceFormat(' ', 20, 1, ' '), 1, MaxStrLen(RecieverInfo[2]));
+                RecieverInfo[3] := CopyStr(TextSpaceFormat(Vend."Payment Business Identity Code", 20, 1, ' '), 1, MaxStrLen(RecieverInfo[3]));
+                CostCenter := CopyStr(TextSpaceFormat(CostCenter, 20, 1, ' '), 1, MaxStrLen(CostCenter));
+                InternalInfo := CopyStr(TextSpaceFormat(InternalInfo, 20, 1, ' '), 1, MaxStrLen(InternalInfo));
                 ReservedForBank := '';
-                ReservedForBank := TextSpaceFormat(ReservedForBank, 40, 1, ' ');
+                ReservedForBank := CopyStr(TextSpaceFormat(ReservedForBank, 40, 1, ' '), 1, MaxStrLen(ReservedForBank));
                 AmountSum := AmountSum + Round(RefPmtExport."Amount (LCY)", 0.01);
                 VendLedgEntry.SetRange(Open, false);
                 VendLedgEntry.SetRange("Closed by Entry No.", RefPmtExport."Entry No.");
@@ -279,7 +284,7 @@ report 13528 "Export Ref. Payment -  LMP FI"
                         CreateDetailLines(VendLedgEntry, RefPmtExport."Entry No.");
 
                 if MessageType > '5' then
-                    CreateMessageLines(MessageType, RefPmtExport."Invoice Message", RefPmtExport."Invoice Message 2", '1');
+                    CreateMessageLines(CopyStr(MessageType, 1, 1), RefPmtExport."Invoice Message", RefPmtExport."Invoice Message 2", '1');
 
             until RefPmtExport.Next() = 0;
     end;
@@ -314,12 +319,12 @@ report 13528 "Export Ref. Payment -  LMP FI"
 
             if EventType = '2' then begin
                 MessageType := '5';
-                InvoiceMessage := StrSubstNo(Text1090005, Rec."External Document No.");
+                InvoiceMessage := StrSubstNo(Text1090005Lbl, Rec."External Document No.");
             end;
 
             Rec.CalcFields("Original Amt. (LCY)");
             InvoiceMessage := TextSpaceFormat(InvoiceMessage, 70, 1, ' ');
-            Amount := TextSpaceFormat(Format(Round(Abs(Rec."Original Amt. (LCY)"), 0.01) * 100, 0, 2), 12, 0, '0');
+            Amount := CopyStr(TextSpaceFormat(Format(Round(Abs(Rec."Original Amt. (LCY)"), 0.01) * 100, 0, 2), 12, 0, '0'), 1, MaxStrLen(Amount));
             Transferfile.Write('LM032' + EventType + BankAccNo +
               RefPmtMgt.OEM2ANSI(RecieverInfo[1]) + RefPmtMgt.OEM2ANSI(RecieverInfo[2]) +
               RefPmtMgt.OEM2ANSI(RecieverInfo[3]) + RecieverBankAccNo +
@@ -328,7 +333,7 @@ report 13528 "Export Ref. Payment -  LMP FI"
               CostCenter + Spare6 + ReservedForBank);
 
             if MessageType > '5' then
-                CreateMessageLines(MessageType, InvoiceMessage, InvoiceMessage2, '2');
+                CreateMessageLines(CopyStr(MessageType, 1, 1), InvoiceMessage, InvoiceMessage2, '2');
 
         until Rec.Next() = 0;
     end;
@@ -339,8 +344,8 @@ report 13528 "Export Ref. Payment -  LMP FI"
         Msg1: Text[175];
         Msg2: Text[175];
     begin
-        Spare11 := TextSpaceFormat(' ', 20, 1, ' ');
-        Spare12 := TextSpaceFormat(' ', 21, 1, ' ');
+        Spare11 := CopyStr(TextSpaceFormat(' ', 20, 1, ' '), 1, MaxStrLen(Spare11));
+        Spare12 := CopyStr(TextSpaceFormat(' ', 21, 1, ' '), 1, MaxStrLen(Spare12));
 
         case MsgType of
             '6':
@@ -348,7 +353,8 @@ report 13528 "Export Ref. Payment -  LMP FI"
                     Len := StrLen(InvMsg + InvMsg2) - 70;
                     if Len > 175 then begin
                         Msg1 := CopyStr(InvMsg, 71, 175);
-                        Msg2 := CopyStr(InvMsg + InvMsg2, 175 + 71);
+                        BankAccFormat.CheckTextLength(CopyStr(InvMsg + InvMsg2, 175 + 71), MaxStrLen(Msg2));
+                        Msg2 := CopyStr(InvMsg + InvMsg2, 175 + 71, MaxStrLen(Msg2));
                         InvMsg := TextSpaceFormat(Msg1, 175, 1, ' ');
                         InvMsg2 := TextSpaceFormat(Msg2, 175, 1, ' ');
                         Transferfile.Write('LM03' + LineType + '9' + BankAccNo +
@@ -369,9 +375,9 @@ report 13528 "Export Ref. Payment -  LMP FI"
                     Len := StrLen(InvMsg2) - 35;
                     if Len > 175 then begin
                         Msg1 := CopyStr(InvMsg2, 36, 175);
-                        Msg2 := CopyStr(InvMsg2, 211);
-                        Msg1 := TextSpaceFormat(Msg1, 175, 1, ' ');
-                        Msg2 := TextSpaceFormat(Msg2, 175, 1, ' ');
+                        Msg2 := CopyStr(InvMsg2, 211, MaxStrLen(Msg2));
+                        Msg1 := CopyStr(TextSpaceFormat(Msg1, 175, 1, ' '), 1, MaxStrLen(Msg1));
+                        Msg2 := CopyStr(TextSpaceFormat(Msg2, 175, 1, ' '), 1, MaxStrLen(Msg2));
                         Transferfile.Write('LM03' + LineType + '9' + BankAccNo +
                           RefPmtMgt.OEM2ANSI(RecieverInfo[1]) + Spare11 + Spare11 + RecieverBankAccNo +
                           RefPmtMgt.OEM2ANSI(Msg1) + Spare12);
@@ -379,8 +385,8 @@ report 13528 "Export Ref. Payment -  LMP FI"
                           RefPmtMgt.OEM2ANSI(RecieverInfo[1]) + Spare11 + Spare11 + RecieverBankAccNo +
                           RefPmtMgt.OEM2ANSI(Msg2) + Spare12);
                     end else begin
-                        Msg1 := CopyStr(InvMsg2, 36);
-                        Msg1 := TextSpaceFormat(Msg1, 175, 1, ' ');
+                        Msg1 := CopyStr(InvMsg2, 36, MaxStrLen(Msg1));
+                        Msg1 := CopyStr(TextSpaceFormat(Msg1, 175, 1, ' '), 1, MaxStrLen(Msg1));
                         Transferfile.Write('LM03' + LineType + '9' + BankAccNo +
                           RefPmtMgt.OEM2ANSI(RecieverInfo[1]) + Spare11 + Spare11 + RecieverBankAccNo +
                           RefPmtMgt.OEM2ANSI(Msg1) + Spare12);
@@ -392,13 +398,13 @@ report 13528 "Export Ref. Payment -  LMP FI"
     [Scope('OnPrem')]
     procedure CreateSumLines()
     begin
-        Spare7 := TextSpaceFormat(' ', 6, 0, ' ');
-        Spare8 := TextSpaceFormat(' ', 13, 0, ' ');
-        Spare9 := TextSpaceFormat(' ', 6, 0, ' ');
-        Spare10 := TextSpaceFormat(' ', 69, 0, ' ');
-        ReservedForBank := TextSpaceFormat(ReservedForBank, 100, 0, ' ');
-        PaymentQty := TextSpaceFormat(PaymentQty, 6, 0, '0');
-        AmountSum2 := TextSpaceFormat(Format(Round(AmountSum, 0.01) * 100, 0, 2), 13, 0, '0');
+        Spare7 := CopyStr(TextSpaceFormat(' ', 6, 0, ' '), 1, MaxStrLen(Spare7));
+        Spare8 := CopyStr(TextSpaceFormat(' ', 13, 0, ' '), 1, MaxStrLen(Spare8));
+        Spare9 := CopyStr(TextSpaceFormat(' ', 6, 0, ' '), 1, MaxStrLen(Spare9));
+        Spare10 := CopyStr(TextSpaceFormat(' ', 69, 0, ' '), 1, MaxStrLen(Spare10));
+        ReservedForBank := CopyStr(TextSpaceFormat(ReservedForBank, 100, 0, ' '), 1, MaxStrLen(ReservedForBank));
+        PaymentQty := CopyStr(TextSpaceFormat(PaymentQty, 6, 0, '0'), 1, MaxStrLen(PaymentQty));
+        AmountSum2 := CopyStr(TextSpaceFormat(Format(Round(AmountSum, 0.01) * 100, 0, 2), 13, 0, '0'), 1, MaxStrLen(AmountSum2));
 
         Transferfile.Write(
           'LM0390' + BankAccNo + BusinessIDCode + CreationDate + PaymentQty +
@@ -415,14 +421,15 @@ report 13528 "Export Ref. Payment -  LMP FI"
         VendBankAcc.SetFilter("Vendor No.", VendNo);
         VendBankAcc.SetRange(Code, AccountCode);
         VendBankAcc.FindFirst();
-        BankAccFormat.ConvertBankAcc(VendBankAcc."Bank Account No.", VendBankAcc.Code);
-        VendAccount := VendBankAcc."Bank Account No.";
+        BankAccFormat.ConvertBankAccountNumber(VendBankAcc."Bank Account No.", VendBankAcc.Code);
+        VendAccount := CopyStr(VendBankAcc."Bank Account No.", 1, MaxStrLen(VendAccount));
     end;
 
-    local procedure TextSpaceFormat(Text: Text[250]; Length: Integer; Align: Integer; ExtraChr: Text[1]) NewText: Text[250]
+    local procedure TextSpaceFormat(Text: Text; Length: Integer; Align: Integer; ExtraChr: Text[1]) NewText: Text[250]
     begin
+        BankAccFormat.CheckTextLength(Text, MaxStrLen(NewText));
         if StrLen(Text) > Length then begin
-            NewText := CopyStr(Text, 1, Length);
+            NewText := CopyStr(CopyStr(Text, 1, Length), 1, MaxStrLen(NewText));
             exit(NewText);
         end;
         if Align = 0 then
@@ -430,12 +437,13 @@ report 13528 "Export Ref. Payment -  LMP FI"
         else
             Text := Text + PadStr('', Length - StrLen(Text), ExtraChr);
 
-        NewText := Text;
+        NewText := CopyStr(Text, 1, MaxStrLen(NewText));
     end;
 
     procedure GetFileName(): Text[1024]
     begin
-        exit(ServerFileName);
+        BankAccFormat.CheckTextLength(ServerFileName, 1024);
+        exit(CopyStr(ServerFileName, 1, 1024));
     end;
 
     procedure InitializeRequest(NewHideFileDialog: Boolean)

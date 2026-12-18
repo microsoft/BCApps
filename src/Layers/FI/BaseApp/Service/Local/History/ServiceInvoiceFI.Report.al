@@ -845,6 +845,9 @@ report 13411 "Service - Invoice (FI)"
         LanguageMgt: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
+#if not CLEAN30
+        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
+#endif
         PostedShipmentDate: Date;
         CustAddr: array[8] of Text[100];
         ShipToAddr: array[8] of Text[100];
@@ -879,10 +882,6 @@ report 13411 "Service - Invoice (FI)"
         DisplayAdditionalFeeNote: Boolean;
         RefNoText: Text;
         PaymentReference: Code[20];
-#if not CLEAN30
-        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
-#endif
-
 #pragma warning disable AA0074
         Text004: Label 'Service - Invoice %1', Comment = '%1 = Document No.';
 #pragma warning disable AA0470

@@ -13,9 +13,11 @@ codeunit 160900 "Create Reference File Setup"
     var
 #if not CLEAN30
         "Reference File Setup": Record "Reference File Setup";
-        BankingDemo: Codeunit "Banking Payments Demo FI";
 #endif
         ReplacementSetup: Record Microsoft.Bank.Setup."Reference File Setup FI";
+#if not CLEAN30
+        BankingDemo: Codeunit "Banking Payments Demo FI";
+#endif
     begin
 #if not CLEAN30
         if not BankingDemo.IsEnabled() then begin

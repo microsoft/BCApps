@@ -187,7 +187,7 @@ page 13518 "Bank Payments to send FI"
 
                     trigger OnAction()
                     begin
-                        if Confirm(Text002) then
+                        if Confirm(Text002Lbl) then
                             RefPmtMgt.CombineVendPmt(PaymentType::Foreign);
                     end;
                 }
@@ -200,7 +200,7 @@ page 13518 "Bank Payments to send FI"
 
                     trigger OnAction()
                     begin
-                        if Confirm(Text003) then
+                        if Confirm(Text003Lbl) then
                             RefPmtMgt.CombineVendPmt(PaymentType::SEPA);
                     end;
                 }
@@ -226,7 +226,7 @@ page 13518 "Bank Payments to send FI"
                     trigger OnAction()
                     begin
                         FeatureTelemetry.LogUptake('1000HN6', FIBankTok, Enum::"Feature Uptake Status"::"Used");
-                        if Confirm(Text001) then
+                        if Confirm(Text001Lbl) then
                             CreateLMPFile.Run();
                         Clear(CreateLMPFile);
                         FeatureTelemetry.LogUsage('1000HN7', FIBankTok, 'FI Electronic Banking Domestic Payments Created');
@@ -242,7 +242,7 @@ page 13518 "Bank Payments to send FI"
                     trigger OnAction()
                     begin
                         FeatureTelemetry.LogUptake('1000HN8', FIBankTok, Enum::"Feature Uptake Status"::"Used");
-                        if Confirm(Text001) then
+                        if Confirm(Text001Lbl) then
                             CreateLUMFile.Run();
                         Clear(CreateLUMFile);
                         FeatureTelemetry.LogUsage('1000HN9', FIBankTok, 'FI Electronic Banking Foreign Payments Created');
@@ -336,13 +336,13 @@ page 13518 "Bank Payments to send FI"
         PurchSetup: Record "Purchases & Payables Setup";
         CreateLMPFile: Report "Export Ref. Payment -  LMP FI";
         CreateLUMFile: Report "Export Ref. Payment -  LUM FI";
+        CreateRefPmtSuggestion: Report "Suggest Bank Payments FI";
         RefPmtMgt: Codeunit "Ref. Payment Management FI";
         FeatureTelemetry: Codeunit "Feature Telemetry";
-        CreateRefPmtSuggestion: Report "Suggest Bank Payments FI";
         TotalAmountLCY: Decimal;
-        Text001: Label 'Do you want to create the payment file?';
-        Text002: Label 'Do you want to combine foreign payments?';
-        Text003: Label 'Do you want to combine SEPA payments?';
+        Text001Lbl: Label 'Do you want to create the payment file?';
+        Text002Lbl: Label 'Do you want to combine foreign payments?';
+        Text003Lbl: Label 'Do you want to combine SEPA payments?';
         FIBankTok: Label 'FI Electronic Banking', Locked = true;
         PaymentType: Option Domestic,Foreign,SEPA;
 

@@ -32,21 +32,38 @@ codeunit 13511 "Bank Nos Check FI"
         Length: Integer;
         NoSeriesRefNo: Code[10];
         WeightStr: Text[20];
-        Text1090000: Label 'Type account number in correct format with hyphen.\If the account is in a foreign bank select correct Country Code.';
-        Text1090001: Label 'Error in Bank Account number, check the number.';
-        Text1090002: Label 'Reference number cannot be over 20 character long.\Change the setting in Sales & Receivables Setup.';
-        Text1090003: Label 'Enter %1 for vendor %2.';
-        Text1090004: Label '%1 missing for vendor %2.';
-        Text1090005: Label 'Minimum length for a Reference is 2 characters.';
-        Text1090006: Label 'Incorrect reference number.';
-        Text1090007: Label 'Check account number for bank account %1.';
+        Text1090000Lbl: Label 'Type account number in correct format with hyphen.\If the account is in a foreign bank select correct Country Code.';
+        Text1090001Lbl: Label 'Error in Bank Account number, check the number.';
+        Text1090002Lbl: Label 'Reference number cannot be over 20 character long.\Change the setting in Sales & Receivables Setup.';
+        Text1090003Lbl: Label 'Enter %1 for vendor %2.', Comment = '%1 = vendor invoice number caption, %2 = vendor number';
+        Text1090004Lbl: Label '%1 missing for vendor %2.', Comment = '%1 = vendor account number caption, %2 = vendor number';
+        Text1090005Lbl: Label 'Minimum length for a Reference is 2 characters.';
+        Text1090006Lbl: Label 'Incorrect reference number.';
+        Text1090007Lbl: Label 'Check account number for bank account %1.', Comment = '%1 = bank account code';
         ZeroReferenceNoErr: Label 'Reference number cannot contain only zeros.';
+        ValueTooLongErr: Label 'The value exceeds the maximum length of %1 characters.', Comment = '%1 = maximum length';
         RefStartPos: Integer;
+
+    internal procedure CheckTextLength(Value: Text; MaximumLength: Integer)
+    begin
+        if StrLen(Value) > MaximumLength then
+            Error(ValueTooLongErr, MaximumLength);
+    end;
+
+    internal procedure ConvertBankAccountNumber(var BankAccountNo: Text[30]; BankAccountCode: Code[20])
+    var
+        DomesticAccountNo: Text[15];
+    begin
+        CheckTextLength(BankAccountNo, MaxStrLen(DomesticAccountNo));
+        DomesticAccountNo := CopyStr(BankAccountNo, 1, MaxStrLen(DomesticAccountNo));
+        ConvertBankAcc(DomesticAccountNo, BankAccountCode);
+        BankAccountNo := DomesticAccountNo;
+    end;
 
     procedure ConvertBankAcc(var BankAccNro: Text[15]; BankAccCode: Code[20])
     begin
         if BankAccNro = '' then
-            Error(Text1090007, BankAccCode);
+            Error(Text1090007Lbl, BankAccCode);
         Length := StrLen(BankAccNro);
         LinePos := StrPos(BankAccNro, '-');
         BankAccNro := CopyStr(BankAccNro, 1, LinePos - 1) + CopyStr(BankAccNro, LinePos + 1);
@@ -68,13 +85,13 @@ codeunit 13511 "Bank Nos Check FI"
         Length := StrLen(BankAccNro);
         LinePos := StrPos(BankAccNro, '-');
         if LinePos < 1 then
-            Error(Text1090000);
+            Error(Text1090000Lbl);
 
         ConvertBankAcc(BankAccNro, BankAccCode);
 
         Length := StrLen(BankAccNro);
         OrigCheckValue := CopyStr(BankAccNro, Length, 1);
-        BankAccNro := CopyStr(BankAccNro, 1, Length - 1);
+        BankAccNro := CopyStr(CopyStr(BankAccNro, 1, Length - 1), 1, MaxStrLen(BankAccNro));
         NumberLen := StrLen(BankAccNro);
 
         for Counter := 1 to NumberLen do
@@ -116,7 +133,7 @@ codeunit 13511 "Bank Nos Check FI"
         CheckValueChar := Format(CheckValue, 1);
         FormatOK := true;
         if CheckValueChar <> OrigCheckValue then
-            Error(Text1090001);
+            Error(Text1090001Lbl);
 
         ClearAll();
     end;
@@ -126,13 +143,13 @@ codeunit 13511 "Bank Nos Check FI"
     begin
         Length := StrLen(PurchInvReference);
         if Length < 2 then
-            Error(Text1090005);
+            Error(Text1090005Lbl);
 
         if DelChr(PurchInvReference, '=', '0') = '' then
             Error(ZeroReferenceNoErr);
 
-        OrigCheckValue := CopyStr(PurchInvReference, Length);
-        PurchInvReference := CopyStr(PurchInvReference, 1, Length - 1);
+        OrigCheckValue := CopyStr(PurchInvReference, Length, 1);
+        PurchInvReference := CopyStr(CopyStr(PurchInvReference, 1, Length - 1), 1, MaxStrLen(PurchInvReference));
         NumberLen := StrLen(PurchInvReference);
 
         Clear(Multiplicand);
@@ -162,12 +179,14 @@ codeunit 13511 "Bank Nos Check FI"
         CheckValueChar := Format(CheckValue, 1);
 
         if not (CheckValueChar = OrigCheckValue) then
-            Error(Text1090006);
+            Error(Text1090006Lbl);
     end;
 
     procedure CreateSalesInvReference(PostingNo: Code[20]; BillToCustomer: Code[20]) NewRefNo: Code[20]
     var
         NoSeries: Codeunit "No. Series";
+        NextReferenceNo: Code[20];
+        ReferenceText: Text;
     begin
         SalesSetup.Get();
         Clear(ReferenceNumber);
@@ -176,22 +195,34 @@ codeunit 13511 "Bank Nos Check FI"
         if SalesSetup."Payment Reference Nos." = '' then
             SalesSetup.TestField("Use Invoice No. in Reference", true);
         WeightStr := '7137137137137137137';
-        if SalesSetup."Payment Reference Nos." <> '' then
-                NoSeriesRefNo := NoSeries.GetNextNo(SalesSetup."Payment Reference Nos.");
+        if SalesSetup."Payment Reference Nos." <> '' then begin
+            NextReferenceNo := NoSeries.GetNextNo(SalesSetup."Payment Reference Nos.");
+            CheckTextLength(NextReferenceNo, MaxStrLen(NoSeriesRefNo));
+            NoSeriesRefNo := CopyStr(NextReferenceNo, 1, MaxStrLen(NoSeriesRefNo));
+        end;
         if SalesSetup."Use Invoice No. in Reference" then
             ReferenceNumber := DelChr(PostingNo, '=', DelChr(PostingNo, '=', '0123456789'));
-        if NoSeriesRefNo <> '' then
-            ReferenceNumber := NoSeriesRefNo + ReferenceNumber;
-        if SalesSetup."Use Customer No. in Reference" then
-            ReferenceNumber := DelChr(BillToCustomer, '=', DelChr(BillToCustomer, '=', '0123456789')) + ReferenceNumber;
+        if NoSeriesRefNo <> '' then begin
+            ReferenceText := NoSeriesRefNo + ReferenceNumber;
+            CheckTextLength(ReferenceText, MaxStrLen(ReferenceNumber));
+            ReferenceNumber := CopyStr(ReferenceText, 1, MaxStrLen(ReferenceNumber));
+        end;
+        if SalesSetup."Use Customer No. in Reference" then begin
+            ReferenceText := DelChr(BillToCustomer, '=', DelChr(BillToCustomer, '=', '0123456789')) + ReferenceNumber;
+            CheckTextLength(ReferenceText, MaxStrLen(ReferenceNumber));
+            ReferenceNumber := CopyStr(ReferenceText, 1, MaxStrLen(ReferenceNumber));
+        end;
         if SalesSetup."Use Date in Reference" then
             ReferenceNumber := Format(WorkDate(), 0, '<day,2><Month,2><year,2>') + ReferenceNumber;
-        if SalesSetup."Default Reference Number" <> '' then
-            ReferenceNumber := SalesSetup."Default Reference Number" + ReferenceNumber;
+        if SalesSetup."Default Reference Number" <> '' then begin
+            ReferenceText := SalesSetup."Default Reference Number" + ReferenceNumber;
+            CheckTextLength(ReferenceText, MaxStrLen(ReferenceNumber));
+            ReferenceNumber := CopyStr(ReferenceText, 1, MaxStrLen(ReferenceNumber));
+        end;
 
         NumberLen := StrLen(ReferenceNumber);
         if NumberLen > 19 then
-            Error(Text1090002);
+            Error(Text1090002Lbl);
 
         CheckValue := StrCheckSum(ReferenceNumber, CopyStr(WeightStr, 20 - NumberLen));
         NewRefNo := CopyStr(ReferenceNumber + Format(CheckValue), 1, MaxStrLen(NewRefNo));
@@ -204,7 +235,7 @@ codeunit 13511 "Bank Nos Check FI"
             end;
             Counter := Counter + 1;
         until Counter = 20;
-        NewRefNo := CopyStr(NewRefNo, RefStartPos);
+        NewRefNo := CopyStr(NewRefNo, RefStartPos, MaxStrLen(NewRefNo));
     end;
 
     [Scope('OnPrem')]
@@ -222,7 +253,7 @@ codeunit 13511 "Bank Nos Check FI"
             1:
                 if Vend."Our Account No." <> '' then begin
                     if Rec."Vendor Invoice No." = '' then begin
-                        Message(Text1090003, Rec.FieldCaption("Vendor Invoice No."), Vend."No.");
+                        Message(Text1090003Lbl, Rec.FieldCaption("Vendor Invoice No."), Vend."No.");
                         Rec."Payment Message" := '';
                         Rec."Bank Message Type" := 0;
                         exit;
@@ -232,7 +263,7 @@ codeunit 13511 "Bank Nos Check FI"
                     MsgLen := StrLen(MsgText1);
                     if MsgLen < 10 then
                         repeat
-                            MsgText1 := MsgText1 + ' ';
+                            MsgText1 := CopyStr(MsgText1 + ' ', 1, MaxStrLen(MsgText1));
                             MsgLen := MsgLen + 1
                         until MsgLen = 10;
 
@@ -240,14 +271,14 @@ codeunit 13511 "Bank Nos Check FI"
                     MsgLen := StrLen(MsgText2);
                     if MsgLen < 15 then
                         repeat
-                            MsgText2 := MsgText2 + ' ';
+                            MsgText2 := CopyStr(MsgText2 + ' ', 1, MaxStrLen(MsgText2));
                             MsgLen := MsgLen + 1
                         until MsgLen = 15;
 
                     MsgText3 := Format(Rec."Document Date", 0, '<Year,2><Month,2><Day,2>');
                     Rec."Payment Message" := MsgText1 + MsgText2 + MsgText3;
                 end else begin
-                    Message(Text1090004, Vend.FieldCaption("Our Account No."), Vend."No.");
+                    Message(Text1090004Lbl, Vend.FieldCaption("Our Account No."), Vend."No.");
                     Rec."Payment Message" := '';
                     exit;
                 end;

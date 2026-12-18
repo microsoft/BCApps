@@ -48,13 +48,14 @@ codeunit 101311 "Create Sales & Receivables S."
             "Sales & Receivables Setup"."Customer No." := true;
             "Sales & Receivables Setup"."Print Reference No." := true;
 #pragma warning restore AL0432
-        end else
+        end else begin
 #endif
-        begin
             "Sales & Receivables Setup"."Use Invoice No. in Reference" := true;
             "Sales & Receivables Setup"."Use Customer No. in Reference" := true;
             "Sales & Receivables Setup"."Print Payment Reference" := true;
+#if not CLEAN30
         end;
+#endif
         "Sales & Receivables Setup".Modify();
     end;
 
@@ -154,13 +155,14 @@ codeunit 101311 "Create Sales & Receivables S."
             "Sales & Receivables Setup"."Customer No." := true;
             "Sales & Receivables Setup"."Print Reference No." := true;
 #pragma warning restore AL0432
-        end else
+        end else begin
 #endif
-        begin
             "Sales & Receivables Setup"."Use Invoice No. in Reference" := true;
             "Sales & Receivables Setup"."Use Customer No. in Reference" := true;
             "Sales & Receivables Setup"."Print Payment Reference" := true;
+#if not CLEAN30
         end;
+#endif
         "Sales & Receivables Setup".Modify();
     end;
 

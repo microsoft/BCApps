@@ -21,8 +21,6 @@ codeunit 148247 "Banking FI Lifecycle Tests"
         Tags: Codeunit "Banking Payments Tags FI";
         UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
         LibraryERM: Codeunit "Library - ERM";
-        LibrarySetupStorage: Codeunit "Library - Setup Storage";
-        IsInitialized: Boolean;
 
 #if not CLEANSCHEMA33
     [Test]
@@ -103,6 +101,8 @@ codeunit 148247 "Banking FI Lifecycle Tests"
         // [GIVEN] Cloud replication and an existing replacement setup.
         EnableCloudReplication();
         CreateSetup(Setup);
+        Commit();
+        Setup.Get(Setup."No.");
         Identity := Setup.SystemId;
         ModifiedAt := Setup.SystemModifiedAt;
 
@@ -129,6 +129,8 @@ codeunit 148247 "Banking FI Lifecycle Tests"
         // [GIVEN] Cloud replication and existing replacement data.
         EnableCloudReplication();
         CreateSetup(Setup);
+        Commit();
+        Setup.Get(Setup."No.");
         Identity := Setup.SystemId;
         ModifiedAt := Setup.SystemModifiedAt;
 
@@ -245,12 +247,6 @@ codeunit 148247 "Banking FI Lifecycle Tests"
     begin
         if not IntelligentCloud.Get() then
             IntelligentCloud.Insert();
-        LibrarySetupStorage.Restore();
-        if not IsInitialized then begin
-            LibrarySetupStorage.Save(Database::"Intelligent Cloud");
-            IsInitialized := true;
-        end;
-        IntelligentCloud.Get();
         IntelligentCloud.Enabled := false;
         IntelligentCloud.Modify();
         if UpgradeTag.HasUpgradeTag(Tags.GetMigrationTag()) then
@@ -299,6 +295,7 @@ codeunit 148247 "Banking FI Lifecycle Tests"
         Setup."No." := BankAccount."No.";
         Setup."File Name" := 'preserve-cloud-data.xml';
         Setup.Insert();
+        Setup.Get(Setup."No.");
     end;
 
     local procedure VerifyUnchangedSetup(var Setup: Record "Reference File Setup FI"; Identity: Guid; ModifiedAt: DateTime)

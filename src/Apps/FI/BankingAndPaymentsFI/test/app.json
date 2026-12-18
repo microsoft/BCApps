@@ -21,7 +21,7 @@
   "platform": "30.0.0.0",
   "idRanges": [{"from": 148231, "to": 148280}],
   "target": "OnPrem",
-  "features": ["NoImplicitWith"],
+  "features": ["NoImplicitWith", "TranslationFile"],
   "resourceExposurePolicy": {
     "allowDebugging": true,
     "allowDownloadingSource": true,

@@ -74,11 +74,11 @@ page 9032 "Acc. Payables Activities"
 #if not CLEAN30
                     action("Edit Bank Payment to send")
                     {
+                        Visible = false;
                         ApplicationArea = Basic, Suite;
                         Caption = 'Edit Bank Payment to send';
                         RunObject = Page "Bank Payments to send";
                         ToolTip = 'View and edit the payments that will be registered to the vendors.';
-                        Visible = LegacyBankingVisible;
                         ObsoleteState = Pending;
                         ObsoleteTag = '30.0';
                         ObsoleteReason = 'Moved to Banking and Payments FI app.';
@@ -108,14 +108,7 @@ page 9032 "Acc. Payables Activities"
     }
 
     trigger OnOpenPage()
-#if not CLEAN30
-    var
-        BankingFeature: Codeunit "FI Banking Payment Feature";
-#endif
     begin
-#if not CLEAN30
-        LegacyBankingVisible := not BankingFeature.IsEnabled();
-#endif
         Rec.Reset();
         if not Rec.Get() then begin
             Rec.Init();
@@ -124,10 +117,5 @@ page 9032 "Acc. Payables Activities"
 
         Rec.SetFilter("Due Date Filter", '<=%1', WorkDate());
     end;
-
-#if not CLEAN30
-    var
-        LegacyBankingVisible: Boolean;
-#endif
 }
 

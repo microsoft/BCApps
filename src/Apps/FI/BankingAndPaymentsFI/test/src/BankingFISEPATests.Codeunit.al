@@ -29,7 +29,6 @@ codeunit 148234 "Banking FI SEPA Tests"
     EventSubscriberInstance = Manual;
 
     var
-        CapturedXml: Text;
         Assert: Codeunit Assert;
         LibraryBanking: Codeunit "Library - Banking FI";
         LibraryERM: Codeunit "Library - ERM";
@@ -42,6 +41,7 @@ codeunit 148234 "Banking FI SEPA Tests"
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         CapturedBlob: Codeunit "Temp Blob";
         Subscribers: Codeunit "Banking FI SEPA Tests";
+        CapturedXml: Text;
         CapturedDownloadCount: Integer;
         NothingToSendErr: Label 'There is nothing to send.';
         FileExportHasErrorsErr: Label 'The file export has one or more errors.';
@@ -487,14 +487,16 @@ codeunit 148234 "Banking FI SEPA Tests"
     procedure StandardSEPASourceUsesReplacementPayments()
     var
         TempJournal: Record "Gen. Journal Line" temporary;
+        Payment: Record "Ref. Payment - Exported FI";
     begin
         EnableFeature();
         CreateExportFixture();
+        Payment.Get(1);
         TempJournal.SetRange("Journal Template Name", 'FI-NONE');
         Codeunit.Run(Codeunit::"SEPA CT-Prepare Source", TempJournal);
         TempJournal.Reset();
         TempJournal.Get('', '', 1);
-        Assert.AreEqual('FI-SEPA-TEST', TempJournal."Account No.", 'The replacement exported payment must supply the vendor.');
+        Assert.AreEqual(Payment."Vendor No.", TempJournal."Account No.", 'The replacement exported payment must supply the vendor.');
         Assert.AreEqual('268745', TempJournal."Payment Message", 'The replacement remittance message must reach the temporary journal.');
         Assert.AreEqual(WorkDate(), TempJournal."Planned Payment Date", 'The payment date must survive temporary-source preparation.');
         DisableFeature();
@@ -946,6 +948,9 @@ codeunit 148234 "Banking FI SEPA Tests"
 
     local procedure Initialize()
     begin
+        UnbindSubscription(Subscribers);
+        UnbindSubscription(LibraryBanking);
+        LibrarySetupStorage.Restore();
         Clear(LibrarySetupStorage);
         LibrarySetupStorage.SaveCompanyInformation();
         LibrarySetupStorage.SaveGeneralLedgerSetup();
@@ -1132,10 +1137,15 @@ codeunit 148234 "Banking FI SEPA Tests"
     local procedure VerifyOriginalSEPAValue(RelativeXPath: Text; ExpectedValue: Text)
     var
         XPath: Text;
+        AttributePosition: Integer;
     begin
         XPath := '/ns:Document/ns:pain.001.001.02/ns:' + RelativeXPath.Replace('/', '/ns:');
         XPath := XPath.Replace('/ns:@', '/@');
-        LibraryXPathXMLReader.VerifyXmlNodeValue(XPath, ExpectedValue);
+        AttributePosition := StrPos(XPath, '/@');
+        if AttributePosition > 0 then
+            LibraryXPathXMLReader.VerifyXmlAttributeValue(CopyStr(XPath, 1, AttributePosition - 1), CopyStr(XPath, AttributePosition + 2), ExpectedValue)
+        else
+            LibraryXPathXMLReader.VerifyXmlNodeValue(XPath, ExpectedValue);
     end;
 
     local procedure VerifyOriginalUnstructuredXML(Payment: Record "Ref. Payment - Exported FI")
@@ -1349,7 +1359,8 @@ codeunit 148234 "Banking FI SEPA Tests"
     begin
         Assert.AreEqual(
             StrSubstNo(ResendPaymentQst, VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Document No."),
-            LibraryVariableStorage.DequeueText(), 'The second suggestion must ask the original invoice-specific resend question.');
+            StrSubstNo(LibraryVariableStorage.DequeueText(), VendorLedgerEntry."Vendor No.", VendorLedgerEntry."Document No."),
+            'The second suggestion must ask the original invoice-specific resend question.');
         VerifyUnchangedPayment(OriginalPayment);
         Payment.SetRange("Entry No.", VendorLedgerEntry."Entry No.");
         Assert.AreEqual(2, Payment.Count(), 'Accepted resend must retain the transferred row and add a new suggestion.');
@@ -1498,9 +1509,9 @@ codeunit 148234 "Banking FI SEPA Tests"
         Assert.AreNotEqual('', PaymentExportData."Message ID", 'Standard export must assign a real message identity.');
         Payment.SetRange(Transferred, true);
         Payment.SetRange("SEPA Payment", true);
-        Payment.SetRange("Batch Code", PaymentExportData."Message ID");
         Assert.AreEqual(1, Payment.Count(), 'Exactly one replacement payment must be transferred in this batch.');
         Payment.FindFirst();
+        Payment.TestField("Batch Code", PaymentExportData."Message ID");
         Assert.AreEqual(OriginalPayment.SystemId, Payment.SystemId, 'Standard export must transfer the actual suggested payment.');
         Assert.AreEqual(Payment."Payment Date", Payment."Payment Execution Date", 'The original execution date must match the payment date.');
         Assert.AreEqual(Payment."Payment Date", PaymentExportData."Transfer Date", 'Standard export must preserve the original transfer date.');
@@ -1542,16 +1553,25 @@ codeunit 148234 "Banking FI SEPA Tests"
     var
         CreditTransferRegister: Record "Credit Transfer Register";
         CreditTransferEntry: Record "Credit Transfer Entry";
+        RegisterNo: Integer;
+        MatchCount: Integer;
     begin
-        CreditTransferRegister.SetRange(Identifier, PaymentExportData."Message ID");
-        CreditTransferRegister.SetRange("From Bank Account No.", Payment."Payment Account");
-        Assert.AreEqual(1, CreditTransferRegister.Count(), 'The standard export must create one register for this exact payment batch.');
-        CreditTransferRegister.FindFirst();
+        if CreditTransferRegister.FindSet() then
+            repeat
+                if (CreditTransferRegister.Identifier = PaymentExportData."Message ID") and
+                   (CreditTransferRegister."From Bank Account No." = Payment."Payment Account")
+                then begin
+                    MatchCount += 1;
+                    RegisterNo := CreditTransferRegister."No.";
+                end;
+            until CreditTransferRegister.Next() = 0;
+        Assert.AreEqual(1, MatchCount, 'The standard export must create one register for this exact payment batch.');
+        CreditTransferRegister.Get(RegisterNo);
         CreditTransferEntry.SetRange("Credit Transfer Register No.", CreditTransferRegister."No.");
-        CreditTransferEntry.SetRange("Account Type", CreditTransferEntry."Account Type"::Vendor);
-        CreditTransferEntry.SetRange("Account No.", VendorLedgerEntry."Vendor No.");
         Assert.AreEqual(1, CreditTransferEntry.Count(), 'The actual standard export must create one matching vendor credit transfer.');
         CreditTransferEntry.FindFirst();
+        CreditTransferEntry.TestField("Account Type", CreditTransferEntry."Account Type"::Vendor);
+        CreditTransferEntry.TestField("Account No.", VendorLedgerEntry."Vendor No.");
         Assert.AreEqual(VendorLedgerEntry."Entry No.", CreditTransferEntry."Applies-to Entry No.", 'The credit transfer must apply to the real posted invoice entry.');
     end;
 
@@ -1773,12 +1793,12 @@ codeunit 148234 "Banking FI SEPA Tests"
             PurchaseSetup.Insert();
         PurchaseSetup."Payment Batch Nos." := NoSeries.Code;
         PurchaseSetup.Modify();
-        Bank."No." := 'FI-SEPA-TEST';
+        Bank."No." := LibraryUtility.GenerateRandomCode(Bank.FieldNo("No."), Database::"Bank Account");
         Bank."Country/Region Code" := 'FI';
         Bank.IBAN := 'FI2112345600000785';
         Bank."SWIFT Code" := 'NDEAFIHH';
         Bank.Insert();
-        Vendor."No." := 'FI-SEPA-TEST';
+        Vendor."No." := LibraryUtility.GenerateRandomCode(Vendor.FieldNo("No."), Database::Vendor);
         Vendor.Name := 'Mäki & Å';
         Vendor."Country/Region Code" := 'FI';
         Vendor.Insert();

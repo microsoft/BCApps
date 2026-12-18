@@ -22,11 +22,13 @@ codeunit 13585 "Banking Payments Install FI"
 
     internal procedure InstallCompany()
     var
+#if not CLEAN30
+        FeatureKey: Record "Feature Key";
+#endif
         HybridDeployment: Codeunit "Hybrid Deployment";
 #if CLEAN30
         Migrate: Codeunit "Banking Payments Migrate FI";
 #else
-        FeatureKey: Record "Feature Key";
         UpgradeTag: Codeunit "Upgrade Tag";
         Tags: Codeunit "Banking Payments Tags FI";
         Update: Codeunit "Banking Payments Update FI";

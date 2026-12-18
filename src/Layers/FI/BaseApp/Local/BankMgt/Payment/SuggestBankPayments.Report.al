@@ -285,9 +285,9 @@ report 32000003 "Suggest Bank Payments"
     [Scope('OnPrem')]
     procedure CheckAmounts(Future: Boolean)
     var
+        Feature: Codeunit "FI Banking Payment Feature";
         CurrencyBalance: Decimal;
         PrevCurrency: Code[10];
-        Feature: Codeunit "FI Banking Payment Feature";
     begin
         Feature.EnsureLegacyProcessingAllowed();
         PayableVendLedgEntry.SetRange("Vendor No.", Vendor."No.");

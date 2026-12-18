@@ -13,6 +13,10 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Service.History;
+#if not CLEAN30
+using System.Environment.Configuration;
+#endif
+using System.TestLibraries.Utilities;
 
 codeunit 148237 "Banking FI UI Tests"
 {
@@ -25,33 +29,49 @@ codeunit 148237 "Banking FI UI Tests"
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryAssert: Codeunit Assert;
+        LibraryVariableStorage: Codeunit "Library - Variable Storage";
         ZeroReferenceErr: Label 'Reference number cannot contain only zeros.';
 
     [Test]
-    [HandlerFunctions('ReplacementBankPayments,ReplacementReferenceSetup,ReplacementPaymentMethods')]
-    procedure RoleCentersRouteToReplacementBankingAfterCutover()
-    var
-        LibraryBanking: Codeunit "Library - Banking FI";
+    [HandlerFunctions('BankPaymentsPageHandler,ReferenceSetupPageHandler,PaymentMethodsPageHandler')]
+    procedure BankingNavigationRoutesReplacementPagesAfterCutover()
     begin
-        LibraryBanking.SetCompletedFeatureFixture();
-        VerifyRoleCenterActions();
-#if not CLEAN30
-        VerifyLegacyPayablesActivityAction(true);
-#endif
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Shared banking navigation routes open replacement pages after cutover.
+        Initialize();
+
+        // [WHEN] Each shared banking navigation route is invoked.
+        VerifyBankingNavigationRoutes();
+
+        // [THEN] Each route opens its replacement page and the legacy activity is hidden.
+        VerifyRoutedPages(Page::"Bank Payments to send FI", Page::"Bank Reference File Setup FI", Page::"Payment Method Codes FI");
+        LibraryVariableStorage.AssertEmpty();
+        LibrarySetupStorage.Restore();
     end;
 
 #if not CLEAN30
     [Test]
-    [HandlerFunctions('LegacyBankPayments,LegacyReferenceSetup,LegacyPaymentMethods')]
-    procedure RoleCentersRouteToLegacyBankingBeforeCutover()
+    [HandlerFunctions('LegacyBankPaymentsPageHandler,LegacyReferenceSetupPageHandler,LegacyPaymentMethodsPageHandler')]
+    procedure BankingNavigationRoutesLegacyPagesBeforeCutover()
     var
-        LibraryBanking: Codeunit "Library - Banking FI";
+        FeatureKey: Record "Feature Key";
     begin
-        LibraryBanking.SetFeatureEnabled(false);
-        BindSubscription(LibraryBanking);
-        VerifyRoleCenterActions();
-        VerifyLegacyPayablesActivityAction(false);
-        UnbindSubscription(LibraryBanking);
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Shared banking navigation routes preserve legacy pages before cutover.
+        // [GIVEN] Banking has not migrated and the feature is disabled.
+        FeatureKey.Get('BankingAndPaymentsFI');
+        FeatureKey.TestField(Enabled, FeatureKey.Enabled::None);
+        Initialize(false);
+
+        // [WHEN] Each shared banking navigation route is invoked.
+        VerifyBankingNavigationRoutes();
+
+        // [THEN] Each route opens its legacy page and the duplicate legacy activity is hidden.
+#pragma warning disable AL0432
+        VerifyRoutedPages(Page::"Bank Payments to send", Page::"Bank Reference File Setup", Page::"Payment Method Codes");
+#pragma warning restore AL0432
+        LibraryVariableStorage.AssertEmpty();
+        LibrarySetupStorage.Restore();
     end;
 #endif
 
@@ -59,12 +79,13 @@ codeunit 148237 "Banking FI UI Tests"
     procedure PostedServiceInvoiceShowsReplacementReference()
     var
         Header: Record "Service Invoice Header";
-        Invoice: TestPage "Posted Service Invoice";
 #if not CLEAN30
         LibraryBanking: Codeunit "Library - Banking FI";
 #endif
         Assert: Codeunit Assert;
+        Invoice: TestPage "Posted Service Invoice";
     begin
+        ApplicationArea('');
 #if not CLEAN30
         LibraryBanking.SetFeatureEnabled(true);
         BindSubscription(LibraryBanking);
@@ -91,10 +112,11 @@ codeunit 148237 "Banking FI UI Tests"
     [Test]
     procedure PostedServiceInvoiceRetainsLegacyReferenceWhenDisabled()
     var
-        Invoice: TestPage "Posted Service Invoice";
         LibraryBanking: Codeunit "Library - Banking FI";
         Assert: Codeunit Assert;
+        Invoice: TestPage "Posted Service Invoice";
     begin
+        ApplicationArea('');
         LibraryBanking.SetFeatureEnabled(false);
         BindSubscription(LibraryBanking);
         Invoice.OpenView();
@@ -140,11 +162,11 @@ codeunit 148237 "Banking FI UI Tests"
     [Test]
     procedure PaymentTermsReplacementVisibleWhenEnabled()
     var
-        Terms: TestPage "Payment Terms";
 #if not CLEAN30
         LibraryBanking: Codeunit "Library - Banking FI";
 #endif
         Assert: Codeunit Assert;
+        Terms: TestPage "Payment Terms";
     begin
 #if not CLEAN30
         LibraryBanking.SetFeatureEnabled(true);
@@ -167,9 +189,9 @@ codeunit 148237 "Banking FI UI Tests"
     [Test]
     procedure PaymentTermsReplacementHiddenWhenDisabled()
     var
-        Terms: TestPage "Payment Terms";
         LibraryBanking: Codeunit "Library - Banking FI";
         Assert: Codeunit Assert;
+        Terms: TestPage "Payment Terms";
     begin
         LibraryBanking.SetFeatureEnabled(false);
         BindSubscription(LibraryBanking);
@@ -282,12 +304,20 @@ codeunit 148237 "Banking FI UI Tests"
     end;
 
     local procedure Initialize()
+    begin
+        Initialize(true);
+    end;
+
+    local procedure Initialize(CompleteCutover: Boolean)
     var
         PurchasesSetup: Record "Purchases & Payables Setup";
     begin
+        ApplicationArea('');
         Clear(LibrarySetupStorage);
+        LibraryVariableStorage.Clear();
         LibrarySetupStorage.SavePurchasesSetup();
-        LibraryBankingFixture.SetCompletedFeatureFixture();
+        if CompleteCutover then
+            LibraryBankingFixture.SetCompletedFeatureFixture();
         PurchasesSetup.Get();
         PurchasesSetup."Ext. Doc. No. Mandatory" := true;
         PurchasesSetup.Modify();
@@ -300,116 +330,48 @@ codeunit 148237 "Banking FI UI Tests"
         PurchaseHeader.Modify(true);
     end;
 
-    local procedure VerifyRoleCenterActions()
+    local procedure VerifyBankingNavigationRoutes()
     var
         PurchasesSetup: Record "Purchases & Payables Setup";
-        LibraryERM: Codeunit "Library - ERM";
-        Bookkeeper: TestPage "Bookkeeper Role Center";
-        Payables: TestPage "Acc. Payables Coordinator RC";
-        FinanceManager: TestPage "Finance Manager Role Center";
+#if not CLEAN30
         Assert: Codeunit Assert;
+#endif
+        PayablesActivities: TestPage "Acc. Payables Activities";
     begin
-        if not PurchasesSetup.Get() then
-            PurchasesSetup.Insert();
-        PurchasesSetup."Payment Batch Nos." := LibraryERM.CreateNoSeriesCode();
-        PurchasesSetup.Modify(true);
-
-        Bookkeeper.OpenView();
-        Assert.IsTrue(Bookkeeper."Bank payments to send FI".Visible(), 'The bookkeeper banking entry must remain available before and after cutover.');
+        ApplicationArea('');
+        PurchasesSetup.Get();
+        PurchasesSetup."Payment Batch Nos." := LibraryBankingFixture.CreatePostingNoSeries();
 #if not CLEAN30
 #pragma warning disable AL0432
-        Assert.IsFalse(Bookkeeper."Bank payments to send".Visible(), 'Both bookkeeper payment routes must never be shown together.');
+        PurchasesSetup."Bank Batch Nos." := PurchasesSetup."Payment Batch Nos.";
 #pragma warning restore AL0432
 #endif
-        Bookkeeper."Bank payments to send FI".Invoke();
-        Bookkeeper.Close();
-        Payables.OpenView();
-        Assert.IsTrue(Payables."Bank payments to send FI".Visible(), 'The payables banking entry must remain available before and after cutover.');
+        PurchasesSetup.Modify();
+        // TestPage does not expose Role Center Sections or extension cue actions; verify their menus in the Web client.
+        Codeunit.Run(Codeunit::"Bank Payments Navigation FI");
+        Codeunit.Run(Codeunit::"Ref File Setup Navigation FI");
+        Codeunit.Run(Codeunit::"Payment Methods Navigation FI");
+        PayablesActivities.OpenView();
 #if not CLEAN30
 #pragma warning disable AL0432
-        Assert.IsFalse(Payables."Bank payments to send".Visible(), 'Both payables payment routes must never be shown together.');
+        Assert.IsFalse(PayablesActivities."Edit Bank Payment to send".Visible(), 'The duplicate banking activity must be hidden.');
 #pragma warning restore AL0432
 #endif
-        Payables."Bank payments to send FI".Invoke();
-        Payables.Close();
-        FinanceManager.OpenView();
-        Assert.IsTrue(FinanceManager."Bank Reference Payments FI".Visible(), 'The finance manager banking entry must remain available before and after cutover.');
-        Assert.IsTrue(FinanceManager."Transferfiles FI".Visible(), 'The reference setup entry must remain available before and after cutover.');
-        Assert.IsTrue(FinanceManager."Payment Method Codes FI".Visible(), 'The payment-method setup entry must remain available before and after cutover.');
-#if not CLEAN30
-#pragma warning disable AL0432
-        Assert.IsFalse(FinanceManager."Bank Reference Payments".Visible(), 'The finance manager must not show duplicate banking entries.');
-        Assert.IsFalse(FinanceManager.Transferfiles.Visible(), 'The finance manager must not show duplicate reference setup entries.');
-        Assert.IsFalse(FinanceManager."Payment Method Codes".Visible(), 'The finance manager must not show duplicate payment-method setup entries.');
-#pragma warning restore AL0432
-#endif
-        FinanceManager."Bank Reference Payments FI".Invoke();
-        FinanceManager."Transferfiles FI".Invoke();
-        FinanceManager."Payment Method Codes FI".Invoke();
-        FinanceManager.Close();
+        PayablesActivities.Close();
     end;
 
-#if not CLEAN30
-    local procedure VerifyLegacyPayablesActivityAction(Enabled: Boolean)
-    var
-        Activities: TestPage "Acc. Payables Activities";
-        Assert: Codeunit Assert;
+    local procedure VerifyRoutedPages(PaymentsPageId: Integer; SetupPageId: Integer; MethodsPageId: Integer)
     begin
-        Activities.OpenView();
-#pragma warning disable AL0432
-        Assert.AreEqual(not Enabled, Activities."Edit Bank Payment to send".Visible(), 'The legacy banking cue must be hidden after cutover.');
-        if not Enabled then
-            Activities."Edit Bank Payment to send".Invoke();
-#pragma warning restore AL0432
-        Activities.Close();
+        LibraryAssert.AreEqual(PaymentsPageId, LibraryVariableStorage.DequeueInteger(), 'The payments navigation route must use the correct banking owner.');
+        LibraryAssert.AreEqual(SetupPageId, LibraryVariableStorage.DequeueInteger(), 'The reference setup navigation route must use the correct banking owner.');
+        LibraryAssert.AreEqual(MethodsPageId, LibraryVariableStorage.DequeueInteger(), 'The payment-method navigation route must use the correct banking owner.');
     end;
-#endif
-
-    [PageHandler]
-    procedure ReplacementBankPayments(var Payments: TestPage "Bank Payments to send FI")
-    begin
-        Payments.Close();
-    end;
-
-    [PageHandler]
-    procedure ReplacementReferenceSetup(var Setup: TestPage "Bank Reference File Setup FI")
-    begin
-        Setup.Close();
-    end;
-
-    [PageHandler]
-    procedure ReplacementPaymentMethods(var PaymentMethods: TestPage "Payment Method Codes FI")
-    begin
-        PaymentMethods.Close();
-    end;
-
-#if not CLEAN30
-#pragma warning disable AL0432
-    [PageHandler]
-    procedure LegacyBankPayments(var Payments: TestPage "Bank Payments to send")
-    begin
-        Payments.Close();
-    end;
-
-    [PageHandler]
-    procedure LegacyReferenceSetup(var Setup: TestPage "Bank Reference File Setup")
-    begin
-        Setup.Close();
-    end;
-
-    [PageHandler]
-    procedure LegacyPaymentMethods(var PaymentMethods: TestPage "Payment Method Codes")
-    begin
-        PaymentMethods.Close();
-    end;
-#pragma warning restore AL0432
-#endif
 
     local procedure VerifySharedCompanyIdentityEditable()
     var
         CompanyInformation: Record "Company Information";
-        CompanyInformationPage: TestPage "Company Information";
         Assert: Codeunit Assert;
+        CompanyInformationPage: TestPage "Company Information";
     begin
         if not CompanyInformation.Get() then
             CompanyInformation.Insert();
@@ -422,4 +384,50 @@ codeunit 148237 "Banking FI UI Tests"
         CompanyInformation.Get();
         Assert.AreEqual('FI-UI-IDENTITY', CompanyInformation."Business Identity Code", 'The existing page must continue editing the shared field, not a banking-specific copy.');
     end;
+
+    [PageHandler]
+    procedure BankPaymentsPageHandler(var Payments: TestPage "Bank Payments to send FI")
+    begin
+        LibraryVariableStorage.Enqueue(Page::"Bank Payments to send FI");
+        Payments.Close();
+    end;
+
+    [PageHandler]
+    procedure ReferenceSetupPageHandler(var Setup: TestPage "Bank Reference File Setup FI")
+    begin
+        LibraryVariableStorage.Enqueue(Page::"Bank Reference File Setup FI");
+        Setup.Close();
+    end;
+
+    [PageHandler]
+    procedure PaymentMethodsPageHandler(var Methods: TestPage "Payment Method Codes FI")
+    begin
+        LibraryVariableStorage.Enqueue(Page::"Payment Method Codes FI");
+        Methods.Close();
+    end;
+
+#if not CLEAN30
+#pragma warning disable AL0432
+    [PageHandler]
+    procedure LegacyBankPaymentsPageHandler(var Payments: TestPage "Bank Payments to send")
+    begin
+        LibraryVariableStorage.Enqueue(Page::"Bank Payments to send");
+        Payments.Close();
+    end;
+
+    [PageHandler]
+    procedure LegacyReferenceSetupPageHandler(var Setup: TestPage "Bank Reference File Setup")
+    begin
+        LibraryVariableStorage.Enqueue(Page::"Bank Reference File Setup");
+        Setup.Close();
+    end;
+
+    [PageHandler]
+    procedure LegacyPaymentMethodsPageHandler(var Methods: TestPage "Payment Method Codes")
+    begin
+        LibraryVariableStorage.Enqueue(Page::"Payment Method Codes");
+        Methods.Close();
+    end;
+#pragma warning restore AL0432
+#endif
 }

@@ -6,7 +6,9 @@
 namespace Microsoft.DemoData.Foundation;
 
 using Microsoft.Foundation.PaymentTerms;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 13438 "Create Payment Terms FI"
 {

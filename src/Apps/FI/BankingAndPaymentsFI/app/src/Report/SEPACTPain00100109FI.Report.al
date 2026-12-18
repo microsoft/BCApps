@@ -65,7 +65,7 @@ report 13514 "SEPA CT pain.001.001.09 FI"
                 PurchSetup.Get();
                 CheckSEPAValidations();
                 if IsEmpty() then
-                    Error(Text13403);
+                    Error(Text13403Lbl);
 
                 CurrPaymentAccount := '';
                 CurrPaymentDate := 0D;
@@ -123,7 +123,7 @@ report 13514 "SEPA CT pain.001.001.09 FI"
         if not CancelDownload then begin
             TempBlob.CreateInStream(BlobInStream);
             DownloadFromStream(BlobInStream, '', '', '', FileName);
-            Message(Text13400, FileName);
+            Message(Text13400Lbl, FileName);
         end;
     end;
 
@@ -134,11 +134,11 @@ report 13514 "SEPA CT pain.001.001.09 FI"
 #if not CLEAN30
         BankingFeature.EnsureEnabled();
 #endif
-        FeatureTelemetry.LogUptake('0000N29', FeatureNameTxt, Enum::"Feature Uptake Status"::Used);
-        FeatureTelemetry.LogUsage('0000N2A', FeatureNameTxt, 'Report (FI) Exp. SEPA CT pain.001.001.09');
+        FeatureTelemetry.LogUptake('0000N29', SEPAFeatureNameTok, Enum::"Feature Uptake Status"::Used);
+        FeatureTelemetry.LogUsage('0000N2A', SEPAFeatureNameTok, 'Report (FI) Exp. SEPA CT pain.001.001.09');
 
         if FileName = '' then
-            Error(Text13407);
+            Error(Text13407Lbl);
 
         TmpFileNameServer := FileMgt.ServerTempFileName('.tmp');
         XMLFileNameServer := FileMgt.ServerTempFileName('.xml')
@@ -159,11 +159,11 @@ report 13514 "SEPA CT pain.001.001.09 FI"
         TmpFileNameServer: Text;
         FileName: Text;
         MessageId: Text[20];
-        FeatureNameTxt: Label 'SEPA Credit Transfer Export', Locked = true;
-        Text13400: Label 'Transfer File %1 Created Successfully.';
-        Text13403: Label 'There is nothing to send.';
-        Text13405: Label 'Payment Account %1 is not in a Country/Region that allows SEPA Payments.';
-        Text13407: Label 'Enter the file name.';
+        SEPAFeatureNameTok: Label 'SEPA Credit Transfer Export', Locked = true;
+        Text13400Lbl: Label 'Transfer File %1 Created Successfully.', Comment = '%1 = file name';
+        Text13403Lbl: Label 'There is nothing to send.';
+        Text13405Lbl: Label 'Payment Account %1 is not in a Country/Region that allows SEPA Payments.', Comment = '%1 = bank account number';
+        Text13407Lbl: Label 'Enter the file name.';
         CurrPaymentAccount: Code[20];
         CurrPaymentDate: Date;
         ControlSum: Decimal;
@@ -484,7 +484,7 @@ report 13514 "SEPA CT pain.001.001.09 FI"
                 if not Country.Get(BankAcc."Country/Region Code") then
                     BankAcc.FieldError("Country/Region Code");
                 if not Country."SEPA Payments Allowed" then
-                    Error(Text13405, RefPaymentExported."Payment Account");
+                    Error(Text13405Lbl, RefPaymentExported."Payment Account");
 
                 VendorBankAcc.Get(RefPaymentExported."Vendor No.", RefPaymentExported."Vendor Account");
                 if not Country.Get(VendorBankAcc."Country/Region Code") then
@@ -522,7 +522,7 @@ report 13514 "SEPA CT pain.001.001.09 FI"
     begin
         if StrLen(Text) < MinLen then
             Text := PadStr('', MinLen - StrLen(Text), '0') + Text;
-        exit(CopyStr(Text, 1, MaxLen));
+        exit(CopyStr(CopyStr(Text, 1, MaxLen), 1, MaxStrLen(Text)));
     end;
 
     local procedure GetAddressLine(Type: Option Company,Vendor; No: Integer): Text[250]

@@ -33,13 +33,15 @@ pageextension 13564 "Finance Manager Payments FI" extends "Finance Manager Role 
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'Bank Payments to Send';
-                RunObject = codeunit "Bank Payments Navigation FI";
+                ToolTip = 'View bank payments and create payment files.';
+                RunObject = Codeunit "Bank Payments Navigation FI";
             }
             action("Transferfiles FI")
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'Bank Reference File Setup';
-                RunObject = codeunit "Ref File Setup Navigation FI";
+                ToolTip = 'Set up bank reference payment files.';
+                RunObject = Codeunit "Ref File Setup Navigation FI";
             }
         }
         addafter("Payment Methods")
@@ -48,7 +50,8 @@ pageextension 13564 "Finance Manager Payments FI" extends "Finance Manager Role 
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'Payment Method Codes';
-                RunObject = codeunit "Payment Methods Navigation FI";
+                ToolTip = 'Set up payment methods.';
+                RunObject = Codeunit "Payment Methods Navigation FI";
             }
         }
     }

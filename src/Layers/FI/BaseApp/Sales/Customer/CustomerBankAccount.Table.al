@@ -186,7 +186,7 @@ table 287 "Customer Bank Account"
                         if StrLen("Bank Account No.") > 15 then
                             Error(Text1090000, FieldCaption("Bank Account No."));
                         if "Bank Account No." <> '' then
-                            BankNosCheck.CheckBankAccount("Bank Account No.", Code);
+                            BankNosCheck.CheckBankAccount(CopyStr("Bank Account No.", 1, 15), Code);
                     end;
 #endif
 

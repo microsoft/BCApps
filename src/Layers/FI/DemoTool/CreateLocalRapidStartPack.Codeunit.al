@@ -48,19 +48,18 @@ codeunit 101931 "Create Local RapidStart Pack"
                     CreateConfigPackageHelper.ValidateField(VendorBankAccount.FieldNo("Country/Region Code"), false);
                 end;
             DATABASE::"Purchase Header":
-                begin
 #if not CLEAN30
-                    if not BankingDemo.IsEnabled() then begin
+                if not BankingDemo.IsEnabled() then begin
 #pragma warning disable AL0432
-                        CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Message Type"), true);
-                        CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Invoice Message"), true);
+                    CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Message Type"), true);
+                    CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Invoice Message"), true);
 #pragma warning restore AL0432
-                    end else
+                end else begin
+#else
+                begin
 #endif
-                    begin
-                        CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Bank Message Type"), true);
-                        CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Payment Message"), true);
-                    end;
+                    CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Bank Message Type"), true);
+                    CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Payment Message"), true);
                 end;
         end;
     end;

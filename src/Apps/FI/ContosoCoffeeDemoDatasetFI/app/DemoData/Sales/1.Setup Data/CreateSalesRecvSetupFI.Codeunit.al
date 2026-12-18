@@ -7,7 +7,9 @@ namespace Microsoft.DemoData.Sales;
 
 using Microsoft.DemoData.Foundation;
 using Microsoft.Sales.Setup;
+#if not CLEAN30
 using System.Environment.Configuration;
+#endif
 
 codeunit 13456 "Create Sales Recv. Setup FI"
 {
@@ -41,13 +43,14 @@ codeunit 13456 "Create Sales Recv. Setup FI"
             SalesReceivablesSetup.Validate("Customer No.", CustomerNo);
             SalesReceivablesSetup.Validate("Print Reference No.", PrintReferenceNo);
 #pragma warning restore AL0432
-        end else
+        end else begin
 #endif
-        begin
             SalesReceivablesSetup.Validate("Use Invoice No. in Reference", InvoiceNo);
             SalesReceivablesSetup.Validate("Use Customer No. in Reference", CustomerNo);
             SalesReceivablesSetup.Validate("Print Payment Reference", PrintReferenceNo);
+#if not CLEAN30
         end;
+#endif
         SalesReceivablesSetup.Modify(true);
     end;
 }

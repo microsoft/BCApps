@@ -14,7 +14,6 @@ reportextension 13591 "Suggest Vendor Payments FI" extends "Suggest Vendor Payme
         {
             addbefore(SkipExportedPayments)
             {
-                // Report 393 retains SaveValues; saved legacy SendToBank compatibility needs runtime verification.
                 field(SentToBankFI; SentToBank)
                 {
                     ApplicationArea = Basic, Suite;
@@ -27,14 +26,17 @@ reportextension 13591 "Suggest Vendor Payments FI" extends "Suggest Vendor Payme
             }
         }
 
-#if not CLEAN30
         trigger OnOpenPage()
+#if not CLEAN30
         var
             Feature: Codeunit "Banking Payments Feature FI";
-        begin
-            FeatureEnabled := Feature.IsEnabled();
-        end;
 #endif
+        begin
+            RequestOptionsInitialized := true;
+#if not CLEAN30
+            FeatureEnabled := Feature.IsEnabled();
+#endif
+        end;
     }
 
     trigger OnPreReport()
@@ -47,7 +49,7 @@ reportextension 13591 "Suggest Vendor Payments FI" extends "Suggest Vendor Payme
         if not Feature.IsEnabled() then
             exit;
 #endif
-        Payments.Initialize(SentToBank, GenJnlLine2);
+        Payments.Initialize(RequestOptionsInitialized and SentToBank, GenJnlLine2);
         BindSubscription(Payments);
         Bound := true;
     end;
@@ -64,6 +66,8 @@ reportextension 13591 "Suggest Vendor Payments FI" extends "Suggest Vendor Payme
         // The report owns this manual instance; report disposal also releases bindings on errors.
         Payments: Codeunit "Suggest Vendor Payments FI";
         SentToBank: Boolean;
+        // XML execution also runs OnOpenPage; only bare request-page-free runs use the default.
+        RequestOptionsInitialized: Boolean;
         Bound: Boolean;
 #if not CLEAN30
         FeatureEnabled: Boolean;

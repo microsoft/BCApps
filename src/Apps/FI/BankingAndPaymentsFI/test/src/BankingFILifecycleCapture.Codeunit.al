@@ -39,6 +39,9 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         UpgradeRequiredErr: Label 'Run the actual native app data upgrade to a higher version before verification. Publishing, syncing or fabricating a completion tag is not upgrade evidence.';
         EmptyBaselineErr: Label 'The empty-company fixture requires empty legacy/replacement tables and default old/new mapped field values. Use the populated-company fixture for existing banking data.';
         ReferenceFixtureErr: Label 'Seed a legacy banking object reference in table %1 before capturing stored-reference preservation. Empty or already-remapped references are not first-upgrade evidence.', Comment = '%1 = table ID';
+        TargetRowsErr: Label 'Target table %1 has unexpected rows.', Comment = '%1 = table ID';
+        MissingTargetFieldErr: Label 'Missing target field %1 in table %2.', Comment = '%1 = field number, %2 = table ID';
+        LifecycleMismatchErr: Label 'Lifecycle mismatch: table %1, source field %2, SystemId %3, value %4.', Comment = '%1 = table ID, %2 = source field number, %3 = SystemId, %4 = snapshot value key';
 
     [CommitBehavior(CommitBehavior::Error)]
     procedure Capture()
@@ -320,7 +323,7 @@ codeunit 148241 "Banking FI Lifecycle Capture"
         Target.Open(Snapshot."Target Table ID");
         if IsNullGuid(Snapshot."Source SystemId") then begin
             if not Rollback then
-                Assert.AreEqual(Snapshot."Expected Target Count", Target.Count(), StrSubstNo('Target table %1 has unexpected rows.', Target.Number()));
+                Assert.AreEqual(Snapshot."Expected Target Count", Target.Count(), StrSubstNo(TargetRowsErr, Target.Number()));
             if not Snapshot."Completed Target" and (Snapshot."Source Field No." = 0) then
                 VerifyTargetBaseline(Target, Snapshot, Rollback);
             if not Snapshot."Completed Target" then begin
@@ -346,9 +349,9 @@ codeunit 148241 "Banking FI Lifecycle Capture"
     local procedure PlanStoredReferences(Reference: RecordRef; var Values: JsonObject)
     var
         Selection: Record "Report Selections";
-        PlannedSelection: Record "Report Selections" temporary;
+        TempPlannedSelection: Record "Report Selections" temporary;
         CustomSelection: Record "Custom Report Selection";
-        PlannedCustomSelection: Record "Custom Report Selection" temporary;
+        TempPlannedCustomSelection: Record "Custom Report Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
         ObjectType: Integer;
         ObjectId: Integer;
@@ -373,10 +376,10 @@ codeunit 148241 "Banking FI Lifecycle Capture"
                     NewId := MapObjectId(ObjectId, true);
                     if NewId = ObjectId then
                         exit;
-                    Migrate.PlanReportSelection(Selection, NewId, PlannedSelection);
+                    Migrate.PlanReportSelection(Selection, NewId, TempPlannedSelection);
                     Values.Replace('3', Format(NewId, 0, 9));
-                    Values.Replace('7', Format(PlannedSelection."Custom Report Layout Code", 0, 9));
-                    Values.Replace('21', Format(PlannedSelection."Email Body Layout Code", 0, 9));
+                    Values.Replace('7', Format(TempPlannedSelection."Custom Report Layout Code", 0, 9));
+                    Values.Replace('21', Format(TempPlannedSelection."Email Body Layout Code", 0, 9));
                 end;
             9657:
                 begin
@@ -385,10 +388,10 @@ codeunit 148241 "Banking FI Lifecycle Capture"
                     NewId := MapObjectId(ObjectId, true);
                     if NewId = ObjectId then
                         exit;
-                    Migrate.PlanCustomReportSelection(CustomSelection, NewId, PlannedCustomSelection);
+                    Migrate.PlanCustomReportSelection(CustomSelection, NewId, TempPlannedCustomSelection);
                     Values.Replace('5', Format(NewId, 0, 9));
-                    Values.Replace('7', Format(PlannedCustomSelection."Custom Report Layout Code", 0, 9));
-                    Values.Replace('21', Format(PlannedCustomSelection."Email Body Layout Code", 0, 9));
+                    Values.Replace('7', Format(TempPlannedCustomSelection."Custom Report Layout Code", 0, 9));
+                    Values.Replace('21', Format(TempPlannedCustomSelection."Email Body Layout Code", 0, 9));
                 end;
         end;
     end;
@@ -472,8 +475,8 @@ codeunit 148241 "Banking FI Lifecycle Capture"
 
     local procedure ReadValues(Reference: RecordRef; FieldNo: Integer): JsonObject
     var
-        Values: JsonObject;
         Field: FieldRef;
+        Values: JsonObject;
         Index: Integer;
     begin
         if FieldNo <= 0 then
@@ -557,10 +560,10 @@ codeunit 148241 "Banking FI Lifecycle Capture"
                 ValueFieldNo := FieldNo
             else
                 Evaluate(ValueFieldNo, ValueKey, 9);
-            Assert.IsTrue(Reference.FieldExist(ValueFieldNo), StrSubstNo('Missing target field %1 in table %2.', ValueKey, Reference.Number()));
+            Assert.IsTrue(Reference.FieldExist(ValueFieldNo), StrSubstNo(MissingTargetFieldErr, ValueKey, Reference.Number()));
             Expected.Get(ValueKey, ExpectedValue);
             Assert.AreEqual(ExpectedValue.AsValue().AsText(), ReadField(Reference.Field(ValueFieldNo)),
-                StrSubstNo('Lifecycle mismatch: table %1, source field %2, SystemId %3, value %4.', Reference.Number(), Snapshot."Source Field No.", Reference.Field(2000000000).Value, ValueKey));
+                StrSubstNo(LifecycleMismatchErr, Reference.Number(), Snapshot."Source Field No.", Reference.Field(2000000000).Value, ValueKey));
         end;
     end;
 

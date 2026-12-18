@@ -70,7 +70,7 @@ table 13521 "Ref. Payment - Exported FI"
             trigger OnValidate()
             begin
                 if "Payment Date" < WorkDate() then
-                    Error(Text1090002, FieldCaption("Payment Date"), WorkDate());
+                    Error(Text1090002Lbl, FieldCaption("Payment Date"), WorkDate());
             end;
         }
 #pragma warning disable AS0044
@@ -340,7 +340,7 @@ table 13521 "Ref. Payment - Exported FI"
             trigger OnValidate()
             begin
                 if ("Currency Code" = '') and ("Currency Factor" <> 0) then
-                    FieldError("Currency Factor", StrSubstNo(Text1090001, FieldCaption("Currency Code")));
+                    FieldError("Currency Factor", StrSubstNo(Text1090001Lbl, FieldCaption("Currency Code")));
                 Validate(Amount);
             end;
         }
@@ -423,9 +423,9 @@ table 13521 "Ref. Payment - Exported FI"
         ChangeExchangeRate: Record "Currency Exchange Rate";
         RefFileSetup: Record "Reference File Setup FI";
         CurrencyCode: Code[10];
-        Text1090000: Label 'Transactions have been transferred to bank file.\Do you wish to re-send this transaction?\Vendor No. =%1 Document No. = %2';
-        Text1090001: Label 'cannot be specified without %1.';
-        Text1090002: Label '%1 cannot be earlier than %2.';
+        Text1090000Lbl: Label 'Transactions have been transferred to bank file.\Do you wish to re-send this transaction?\Vendor No. =%1 Document No. = %2', Comment = '%1 = vendor number, %2 = document number';
+        Text1090001Lbl: Label 'cannot be specified without %1.', Comment = '%1 = field caption';
+        Text1090002Lbl: Label '%1 cannot be earlier than %2.', Comment = '%1 = payment date caption, %2 = posting date caption';
         UsePaymentDisc: Boolean;
         ChangeVendorNoQst: Label 'If you change the vendor, the existing link to the vendor ledger entry will be deleted. \Are you sure that you want to change the vendor?';
         UsePmtDiscTolerance: Boolean;
@@ -465,29 +465,29 @@ table 13521 "Ref. Payment - Exported FI"
 
     procedure CheckFixedCurrency(): Boolean
     var
-        CurrExchRate: Record "Currency Exchange Rate";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
     begin
-        CurrExchRate.SetRange("Currency Code", "Currency Code");
-        CurrExchRate.SetRange("Starting Date", 0D, "Posting Date");
+        CurrencyExchangeRate.SetRange("Currency Code", "Currency Code");
+        CurrencyExchangeRate.SetRange("Starting Date", 0D, "Posting Date");
 
-        if not CurrExchRate.FindLast() then
+        if not CurrencyExchangeRate.FindLast() then
             exit(false);
 
-        if CurrExchRate."Relational Currency Code" = '' then
+        if CurrencyExchangeRate."Relational Currency Code" = '' then
             exit(
-              CurrExchRate."Fix Exchange Rate Amount" =
-              CurrExchRate."Fix Exchange Rate Amount"::Both);
+              CurrencyExchangeRate."Fix Exchange Rate Amount" =
+              CurrencyExchangeRate."Fix Exchange Rate Amount"::Both);
 
-        if CurrExchRate."Fix Exchange Rate Amount" <>
-           CurrExchRate."Fix Exchange Rate Amount"::Both
+        if CurrencyExchangeRate."Fix Exchange Rate Amount" <>
+           CurrencyExchangeRate."Fix Exchange Rate Amount"::Both
         then
             exit(false);
 
-        CurrExchRate.SetRange("Currency Code", CurrExchRate."Relational Currency Code");
-        if CurrExchRate.FindLast() then
+        CurrencyExchangeRate.SetRange("Currency Code", CurrencyExchangeRate."Relational Currency Code");
+        if CurrencyExchangeRate.FindLast() then
             exit(
-              CurrExchRate."Fix Exchange Rate Amount" =
-              CurrExchRate."Fix Exchange Rate Amount"::Both);
+              CurrencyExchangeRate."Fix Exchange Rate Amount" =
+              CurrencyExchangeRate."Fix Exchange Rate Amount"::Both);
 
         exit(false);
     end;
@@ -559,7 +559,7 @@ table 13521 "Ref. Payment - Exported FI"
         RefPaymentExported.SetRange(Transferred, true);
         RefPaymentExported.SetRange("Posted to G/L", false);
         if not RefPaymentExported.IsEmpty() then
-            if not Confirm(Text1090000, false, "Vendor No.", "Document No.") then
+            if not Confirm(Text1090000Lbl, false, "Vendor No.", "Document No.") then
                 exit(false);
         exit(true);
     end;

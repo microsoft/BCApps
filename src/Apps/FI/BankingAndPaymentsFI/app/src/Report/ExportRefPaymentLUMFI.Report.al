@@ -40,7 +40,7 @@ report 13529 "Export Ref. Payment -  LUM FI"
                     CreatedLines := true;
                     RefFileSetup.SetFilter("No.", "Bank Account"."No.");
                     if not RefFileSetup.FindFirst() then
-                        Error(Text1090003, "Bank Account"."No.");
+                        Error(Text1090003Lbl, "Bank Account"."No.");
 
                     RefPmtExport.TestField("Vendor No.");
                     RefPmtExport.TestField("Payment Account");
@@ -51,16 +51,17 @@ report 13529 "Export Ref. Payment -  LUM FI"
                     ExchangeRateNo := RefFileSetup."Exchange Rate Contract No.";
                     DueDateType := RefFileSetup."Due Date Handling";
                     if DueDateType = 0 then begin
-                        InputDlg.SetCaption(Text1090000);
+                        InputDlg.SetCaption(Text1090000Lbl);
                         InputDlg.InitString(Format(RefPmtExport."Payment Date"), Type::Date);
                         if InputDlg.RunModal() = ACTION::OK then
                             BatchDate := InputDlg.GetDate();
                     end;
                     Window.Open(
                       '#1###################################\\' +
-                      Text1090001 +
-                      Text1090002);
-                    ChargingAccCurrency := "Bank Account"."Currency Code";
+                      Text1090001Lbl +
+                      Text1090002Lbl);
+                    BankAccFormat.CheckTextLength("Bank Account"."Currency Code", MaxStrLen(ChargingAccCurrency));
+                    ChargingAccCurrency := CopyStr("Bank Account"."Currency Code", 1, MaxStrLen(ChargingAccCurrency));
                     FeedbackCurrency := '1';
                     if ChargingAccCurrency = '' then
                         ChargingAccCurrency := 'EUR';
@@ -68,22 +69,23 @@ report 13529 "Export Ref. Payment -  LUM FI"
                     FileID := 'LUM2';
                     RecID := '0';
                     EventType := '0';
-                    CustomerID := CompanyInfo."Business Identity Code";
+                    BankAccFormat.CheckTextLength(CompanyInfo."Business Identity Code", MaxStrLen(CustomerID));
+                    CustomerID := CopyStr(CompanyInfo."Business Identity Code", 1, MaxStrLen(CustomerID));
                     LinePos := StrPos(CustomerID, '-');
                     if LinePos > 0 then
                         CustomerID := CopyStr(CustomerID, 1, LinePos - 1) + CopyStr(CustomerID, LinePos + 1);
                     CustomerIDExtra := '     ';
 
-                    BankAccFormat.ConvertBankAcc("Bank Account"."Bank Account No.", "Bank Account"."No.");
-                    ChargingAcc := "Bank Account"."Bank Account No.";
+                    BankAccFormat.ConvertBankAccountNumber("Bank Account"."Bank Account No.", "Bank Account"."No.");
+                    ChargingAcc := CopyStr("Bank Account"."Bank Account No.", 1, MaxStrLen(ChargingAcc));
 
                     CreationTime := Format(Today, 0, '<year,2><Month,2><day,2>');
                     CreationTime := CreationTime + Format(Time, 0, '<hour,2><minute,2>');
                     Spear1 := TextSpaceFormat(' ', 250, 1, ' ');
                     Spear2 := TextSpaceFormat(' ', 250, 1, ' ');
                     Spear3 := TextSpaceFormat(' ', 42, 1, ' ');
-                    CustomerID := TextSpaceFormat(CustomerID, 11, 0, '0');
-                    BatchPaymentDate := TextSpaceFormat(BatchPaymentDate, 8, 1, ' ');
+                    CustomerID := CopyStr(TextSpaceFormat(CustomerID, 11, 0, '0'), 1, MaxStrLen(CustomerID));
+                    BatchPaymentDate := CopyStr(TextSpaceFormat(BatchPaymentDate, 8, 1, ' '), 1, MaxStrLen(BatchPaymentDate));
 
                     HederConter := HederConter + 1;
                     if BatchDate = 0D then
@@ -108,7 +110,7 @@ report 13529 "Export Ref. Payment -  LUM FI"
                     Spear2 := TextSpaceFormat(' ', 250, 1, ' ');
                     Spear3 := TextSpaceFormat(' ', 49, 1, ' ');
 
-                    PaymentsAmountSum := TextSpaceFormat(Format(PaymentsAmountDec * 100, 0, 2), 15, 0, '0');
+                    PaymentsAmountSum := CopyStr(TextSpaceFormat(Format(PaymentsAmountDec * 100, 0, 2), 15, 0, '0'), 1, MaxStrLen(PaymentsAmountSum));
 
                     TransferFile.Write(FileID + RecID + EventType + ' ' + CustomerID + CustomerIDExtra +
                       '   ' + PaymentsQty + '00000' + PaymentsAmountSum + Spear1 + Spear2 + Spear3);
@@ -160,7 +162,7 @@ report 13529 "Export Ref. Payment -  LUM FI"
             RefPmtExport.ModifyAll("Applied Payments", false);
             RefPmtExport.Modify();
         end else
-            Message(Text1090006);
+            Message(Text1090006Lbl);
     end;
 
     var
@@ -214,11 +216,11 @@ report 13529 "Export Ref. Payment -  LUM FI"
         PaymentsQty: Text[5];
         PaymentsAmountSum: Text[15];
         PaymentsAmountDec: Decimal;
-        Text1090000: Label 'Batch Payment Date';
-        Text1090001: Label 'Creating Batch Lines         #3######\';
-        Text1090002: Label 'Creating Payment Lines       #4######';
-        Text1090003: Label 'Set Transfer File settings for Bank Account %1.';
-        Text1090006: Label 'There is nothing to send.';
+        Text1090000Lbl: Label 'Batch Payment Date';
+        Text1090001Lbl: Label 'Creating Batch Lines         #3######\', Comment = '#3 = batch count';
+        Text1090002Lbl: Label 'Creating Payment Lines       #4######', Comment = '#4 = payment count';
+        Text1090003Lbl: Label 'Set Transfer File settings for Bank Account %1.', Comment = '%1 = bank account number';
+        Text1090006Lbl: Label 'There is nothing to send.';
         ServerFileName: Text;
 
     [Scope('OnPrem')]
@@ -239,56 +241,64 @@ report 13529 "Export Ref. Payment -  LUM FI"
                 Vend.TestField("Country/Region Code");
                 VendBankAcc.Get(RefPmtExport."Vendor No.", RefPmtExport."Vendor Account");
                 Country.Get(VendBankAcc."Country/Region Code");
-                RecieverIBAN := DelChr(VendBankAcc.IBAN);
+                BankAccFormat.CheckTextLength(DelChr(VendBankAcc.IBAN), MaxStrLen(RecieverIBAN));
+                RecieverIBAN := CopyStr(DelChr(VendBankAcc.IBAN), 1, MaxStrLen(RecieverIBAN));
 
                 FileID := 'LUM2';
                 RecID := '1';
-                CountryCode := Vend."Country/Region Code";
-                if RefPmtExport."Currency Code" <> '' then
-                    Currency := RefPmtExport."Currency Code"
+                BankAccFormat.CheckTextLength(Vend."Country/Region Code", MaxStrLen(CountryCode));
+                CountryCode := CopyStr(Vend."Country/Region Code", 1, MaxStrLen(CountryCode));
+                if RefPmtExport."Currency Code" <> '' then begin
+                    BankAccFormat.CheckTextLength(RefPmtExport."Currency Code", MaxStrLen(Currency));
+                    Currency := CopyStr(RefPmtExport."Currency Code", 1, MaxStrLen(Currency));
+                end
                 else
                     Currency := 'EUR';
 
                 TransPaymentDate := Format(RefPmtExport."Payment Date", 0, '<day,2><month,2><year4>');
                 ServiceCharge := RefPmtExport."Foreign Banks Service Fee";
 
-                if VendBankAcc."SWIFT Code" = '' then
-                    CountryCode := VendBankAcc."Country/Region Code";
-                SWIFTCode := TextSpaceFormat(VendBankAcc."SWIFT Code", 11, 1, ' ');
-                RecieversInfo[1] := TextSpaceFormat(Vend.Name, 35, 1, ' ');
-                RecieversInfo[2] := TextSpaceFormat(Vend.Address, 35, 1, ' ');
-                RecieversInfo[3] := TextSpaceFormat(Vend."Address 2", 35, 1, ' ');
-                RecieversInfo[4] := TextSpaceFormat(Vend."Post Code" + ' ' + Vend.City, 35, 1, ' ');
+                if VendBankAcc."SWIFT Code" = '' then begin
+                    BankAccFormat.CheckTextLength(VendBankAcc."Country/Region Code", MaxStrLen(CountryCode));
+                    CountryCode := CopyStr(VendBankAcc."Country/Region Code", 1, MaxStrLen(CountryCode));
+                end;
+                SWIFTCode := CopyStr(TextSpaceFormat(VendBankAcc."SWIFT Code", 11, 1, ' '), 1, MaxStrLen(SWIFTCode));
+                RecieversInfo[1] := CopyStr(TextSpaceFormat(Vend.Name, 35, 1, ' '), 1, MaxStrLen(RecieversInfo[1]));
+                RecieversInfo[2] := CopyStr(TextSpaceFormat(Vend.Address, 35, 1, ' '), 1, MaxStrLen(RecieversInfo[2]));
+                RecieversInfo[3] := CopyStr(TextSpaceFormat(Vend."Address 2", 35, 1, ' '), 1, MaxStrLen(RecieversInfo[3]));
+                RecieversInfo[4] := CopyStr(TextSpaceFormat(Vend."Post Code" + ' ' + Vend.City, 35, 1, ' '), 1, MaxStrLen(RecieversInfo[4]));
 
                 if VendBankAcc."Payment Clearing Code" <> '' then begin
-                    if CopyStr(VendBankAcc."Payment Clearing Code", 1, 2) <> '//' then
-                        VendBankAcc."Payment Clearing Code" := '//' + VendBankAcc."Payment Clearing Code";
-                    RecieversBank[1] := TextSpaceFormat(VendBankAcc."Payment Clearing Code", 35, 1, ' ');
-                    RecieversBank[2] := TextSpaceFormat('', 35, 1, ' ');
-                    RecieversBank[3] := TextSpaceFormat('', 35, 1, ' ');
-                    RecieversBank[4] := TextSpaceFormat('', 35, 1, ' ');
+                    if CopyStr(VendBankAcc."Payment Clearing Code", 1, 2) <> '//' then begin
+                        BankAccFormat.CheckTextLength('//' + VendBankAcc."Payment Clearing Code", MaxStrLen(VendBankAcc."Payment Clearing Code"));
+                        VendBankAcc."Payment Clearing Code" := CopyStr('//' + VendBankAcc."Payment Clearing Code", 1, MaxStrLen(VendBankAcc."Payment Clearing Code"));
+                    end;
+                    RecieversBank[1] := CopyStr(TextSpaceFormat(VendBankAcc."Payment Clearing Code", 35, 1, ' '), 1, MaxStrLen(RecieversBank[1]));
+                    RecieversBank[2] := CopyStr(TextSpaceFormat('', 35, 1, ' '), 1, MaxStrLen(RecieversBank[2]));
+                    RecieversBank[3] := CopyStr(TextSpaceFormat('', 35, 1, ' '), 1, MaxStrLen(RecieversBank[3]));
+                    RecieversBank[4] := CopyStr(TextSpaceFormat('', 35, 1, ' '), 1, MaxStrLen(RecieversBank[4]));
                 end else begin
-                    RecieversBank[1] := TextSpaceFormat(VendBankAcc.Name, 35, 1, ' ');
-                    RecieversBank[2] := TextSpaceFormat(VendBankAcc.Address, 35, 1, ' ');
-                    RecieversBank[3] := TextSpaceFormat(VendBankAcc."Address 2", 35, 1, ' ');
-                    RecieversBank[4] := TextSpaceFormat(VendBankAcc."Post Code" + ' ' + VendBankAcc.City, 35, 1, ' ');
+                    RecieversBank[1] := CopyStr(TextSpaceFormat(VendBankAcc.Name, 35, 1, ' '), 1, MaxStrLen(RecieversBank[1]));
+                    RecieversBank[2] := CopyStr(TextSpaceFormat(VendBankAcc.Address, 35, 1, ' '), 1, MaxStrLen(RecieversBank[2]));
+                    RecieversBank[3] := CopyStr(TextSpaceFormat(VendBankAcc."Address 2", 35, 1, ' '), 1, MaxStrLen(RecieversBank[3]));
+                    RecieversBank[4] := CopyStr(TextSpaceFormat(VendBankAcc."Post Code" + ' ' + VendBankAcc.City, 35, 1, ' '), 1, MaxStrLen(RecieversBank[4]));
                 end;
 
-                PaymentSubject[1] := TextSpaceFormat(CopyStr(RefPmtExport."Invoice Message", 1, 35), 35, 1, ' ');
-                PaymentSubject[2] := TextSpaceFormat(CopyStr(RefPmtExport."Invoice Message", 36, 35), 35, 1, ' ');
-                PaymentSubject[3] := TextSpaceFormat(' ', 35, 1, ' ');
-                PaymentSubject[4] := TextSpaceFormat(' ', 35, 1, ' ');
+                PaymentSubject[1] := CopyStr(TextSpaceFormat(CopyStr(RefPmtExport."Invoice Message", 1, 35), 35, 1, ' '), 1, MaxStrLen(PaymentSubject[1]));
+                PaymentSubject[2] := CopyStr(TextSpaceFormat(CopyStr(RefPmtExport."Invoice Message", 36, 35), 35, 1, ' '), 1, MaxStrLen(PaymentSubject[2]));
+                PaymentSubject[3] := CopyStr(TextSpaceFormat(' ', 35, 1, ' '), 1, MaxStrLen(PaymentSubject[3]));
+                PaymentSubject[4] := CopyStr(TextSpaceFormat(' ', 35, 1, ' '), 1, MaxStrLen(PaymentSubject[4]));
 
-                RecieverAcc := TextSpaceFormat(VendBankAcc."Bank Account No.", 34, 1, ' ');
+                RecieverAcc := CopyStr(TextSpaceFormat(VendBankAcc."Bank Account No.", 34, 1, ' '), 1, MaxStrLen(RecieverAcc));
                 if RecieverIBAN <> '' then
-                    RecieverAcc := TextSpaceFormat(RecieverIBAN, 34, 1, ' ');
-                Amount := TextSpaceFormat(Format(RefPmtExport.Amount * 100, 0, 2), 15, 0, '0');
-                ExchangeRateNo := TextSpaceFormat(RefFileSetup."Exchange Rate Contract No.", 14, 1, ' ');
-                EquivalentValue := TextSpaceFormat('0', 15, 1, '0');
-                PaymentExchangeRate := TextSpaceFormat('0', 11, 1, '0');
-                ChargedAmount := TextSpaceFormat('0', 15, 1, '0');
-                FileingCode := TextSpaceFormat(' ', 20, 1, ' ');
-                PaymentType := TextSpaceFormat(RefPmtExport."Foreign Payment Method", 20, 1, ' ');
+                    RecieverAcc := CopyStr(TextSpaceFormat(RecieverIBAN, 34, 1, ' '), 1, MaxStrLen(RecieverAcc));
+                Amount := CopyStr(TextSpaceFormat(Format(RefPmtExport.Amount * 100, 0, 2), 15, 0, '0'), 1, MaxStrLen(Amount));
+                ExchangeRateNo := CopyStr(TextSpaceFormat(RefFileSetup."Exchange Rate Contract No.", 14, 1, ' '), 1, MaxStrLen(ExchangeRateNo));
+                EquivalentValue := CopyStr(TextSpaceFormat('0', 15, 1, '0'), 1, MaxStrLen(EquivalentValue));
+                PaymentExchangeRate := CopyStr(TextSpaceFormat('0', 11, 1, '0'), 1, MaxStrLen(PaymentExchangeRate));
+                ChargedAmount := CopyStr(TextSpaceFormat('0', 15, 1, '0'), 1, MaxStrLen(ChargedAmount));
+                FileingCode := CopyStr(TextSpaceFormat(' ', 20, 1, ' '), 1, MaxStrLen(FileingCode));
+                PaymentType := CopyStr(TextSpaceFormat(RefPmtExport."Foreign Payment Method", 20, 1, ' '), 1, MaxStrLen(PaymentType));
 
                 PaymentsAmountDec := PaymentsAmountDec + RefPmtExport.Amount;
                 RowCounter := RowCounter + 1;
@@ -311,10 +321,11 @@ report 13529 "Export Ref. Payment -  LUM FI"
             until RefPmtExport.Next() = 0;
     end;
 
-    local procedure TextSpaceFormat(Text: Text[250]; Length: Integer; Align: Integer; ExtraChr: Text[1]) NewText: Text[250]
+    local procedure TextSpaceFormat(Text: Text; Length: Integer; Align: Integer; ExtraChr: Text[1]) NewText: Text[250]
     begin
+        BankAccFormat.CheckTextLength(Text, MaxStrLen(NewText));
         if StrLen(Text) > Length then begin
-            NewText := CopyStr(Text, 1, Length);
+            NewText := CopyStr(CopyStr(Text, 1, Length), 1, MaxStrLen(NewText));
             exit(NewText);
         end;
 
@@ -323,12 +334,13 @@ report 13529 "Export Ref. Payment -  LUM FI"
         else
             Text := Text + PadStr('', Length - StrLen(Text), ExtraChr);
 
-        NewText := Text;
+        NewText := CopyStr(Text, 1, MaxStrLen(NewText));
     end;
 
     procedure GetFileName(): Text[1024]
     begin
-        exit(ServerFileName);
+        BankAccFormat.CheckTextLength(ServerFileName, 1024);
+        exit(CopyStr(ServerFileName, 1, 1024));
     end;
 
     procedure InitializeRequest(NewHideFileDialog: Boolean)

@@ -348,27 +348,27 @@ codeunit 13582 "Banking Payments Migrate FI"
     internal procedure ValidateReportLayouts(OldId: Integer; NewId: Integer)
     var
         CustomLayout: Record "Custom Report Layout";
-        PlannedLayout: Record "Custom Report Layout" temporary;
+        TempPlannedLayout: Record "Custom Report Layout" temporary;
         TargetLayout: Record "Custom Report Layout";
         Selection: Record "Report Layout Selection";
-        PlannedSelection: Record "Report Layout Selection" temporary;
+        TempPlannedSelection: Record "Report Layout Selection" temporary;
         TargetSelection: Record "Report Layout Selection";
         TenantLayout: Record "Tenant Report Layout";
         TenantSelection: Record "Tenant Report Layout Selection";
         TenantLayoutCfg: Record "Tenant Report Layout Cfg";
         ReportSelections: Record "Report Selections";
-        PlannedReportSelection: Record "Report Selections" temporary;
+        TempPlannedReportSelection: Record "Report Selections" temporary;
         CustomReportSelection: Record "Custom Report Selection";
-        PlannedCustomSelection: Record "Custom Report Selection" temporary;
+        TempPlannedCustomSelection: Record "Custom Report Selection" temporary;
     begin
         CustomLayout.SetRange("Report ID", OldId);
         CustomLayout.SetFilter("Company Name", '%1|%2', '', CompanyName());
         if CustomLayout.FindSet() then
             repeat
                 ValidateClassicLayoutConsumers(CustomLayout, NewId);
-                PlanCustomReportLayout(CustomLayout, NewId, PlannedLayout);
-                if TargetLayout.Get(PlannedLayout.Code) then
-                    ValidateMatchingCustomLayout(PlannedLayout, TargetLayout);
+                PlanCustomReportLayout(CustomLayout, NewId, TempPlannedLayout);
+                if TargetLayout.Get(TempPlannedLayout.Code) then
+                    ValidateMatchingCustomLayout(TempPlannedLayout, TargetLayout);
             until CustomLayout.Next() = 0;
 
         // System-table layouts use Media and cannot be copied with DataTransfer.
@@ -389,21 +389,21 @@ codeunit 13582 "Banking Payments Migrate FI"
         ReportSelections.SetRange("Report ID", OldId);
         if ReportSelections.FindSet() then
             repeat
-                PlanReportSelection(ReportSelections, NewId, PlannedReportSelection);
+                PlanReportSelection(ReportSelections, NewId, TempPlannedReportSelection);
             until ReportSelections.Next() = 0;
         CustomReportSelection.SetRange("Report ID", OldId);
         if CustomReportSelection.FindSet() then
             repeat
-                PlanCustomReportSelection(CustomReportSelection, NewId, PlannedCustomSelection);
+                PlanCustomReportSelection(CustomReportSelection, NewId, TempPlannedCustomSelection);
             until CustomReportSelection.Next() = 0;
 
         Selection.SetRange("Report ID", OldId);
         Selection.SetFilter("Company Name", '%1|%2', '', CompanyName());
         if Selection.FindSet() then
             repeat
-                PlanLayoutSelection(Selection, NewId, PlannedSelection);
+                PlanLayoutSelection(Selection, NewId, TempPlannedSelection);
                 if TargetSelection.Get(NewId, Selection."Company Name") then
-                    ValidateMatchingLayoutSelection(PlannedSelection, TargetSelection);
+                    ValidateMatchingLayoutSelection(TempPlannedSelection, TargetSelection);
             until Selection.Next() = 0;
         // An explicit replacement override must not silently replace an implicit
         // legacy default or introduce a company override of a shared choice.
@@ -512,6 +512,41 @@ codeunit 13582 "Banking Payments Migrate FI"
         // this neither updates bytes nor commits and never displays a confirm.
         if not Planned.ValidateLayout(false, false) then
             Error(EmptyLayoutErr);
+        // Structural RDLC validation alone does not reject unknown dataset fields.
+        ValidateClassicDatasetFields(Planned);
+    end;
+
+    local procedure ValidateClassicDatasetFields(var Planned: Record "Custom Report Layout" temporary)
+    var
+        BuiltInLayout: Record "Report Layout List";
+        Blob: Codeunit "Temp Blob";
+        DatasetFields: Dictionary of [Text, Boolean];
+        BuiltInDocument: XmlDocument;
+        CustomDocument: XmlDocument;
+        Fields: XmlNodeList;
+        Field: XmlNode;
+        Input: InStream;
+        Output: OutStream;
+    begin
+        BuiltInLayout.SetRange("Report ID", Planned."Report ID");
+        BuiltInLayout.SetRange("Layout Format", BuiltInLayout."Layout Format"::RDLC);
+        BuiltInLayout.FindFirst();
+        Blob.CreateOutStream(Output);
+        if not BuiltInLayout.Layout.ExportStream(Output) then
+            Error(EmptyLayoutErr);
+        Blob.CreateInStream(Input);
+        XmlDocument.ReadFrom(Input, BuiltInDocument);
+        BuiltInDocument.SelectNodes('//*[local-name()="DataField"]', Fields);
+        foreach Field in Fields do
+            if not DatasetFields.ContainsKey(Field.AsXmlElement().InnerText()) then
+                DatasetFields.Add(Field.AsXmlElement().InnerText(), true);
+        Planned.CalcFields(Layout);
+        Planned.Layout.CreateInStream(Input);
+        XmlDocument.ReadFrom(Input, CustomDocument);
+        CustomDocument.SelectNodes('//*[local-name()="DataField"]', Fields);
+        foreach Field in Fields do
+            if not DatasetFields.ContainsKey(Field.AsXmlElement().InnerText()) then
+                Error(UnsupportedDatasetFieldErr, Field.AsXmlElement().InnerText());
     end;
 
     internal procedure GetMappedLayoutCode(Source: Record "Custom Report Layout"): Code[20]
@@ -577,18 +612,18 @@ codeunit 13582 "Banking Payments Migrate FI"
     local procedure CopyCustomReportLayouts(OldId: Integer; NewId: Integer)
     var
         Source: Record "Custom Report Layout";
-        Planned: Record "Custom Report Layout" temporary;
+        TempPlanned: Record "Custom Report Layout" temporary;
         Target: Record "Custom Report Layout";
     begin
         Source.SetRange("Report ID", OldId);
         Source.SetFilter("Company Name", '%1|%2', '', CompanyName());
         if Source.FindSet() then
             repeat
-                PlanCustomReportLayout(Source, NewId, Planned);
-                if Target.Get(Planned.Code) then
-                    ValidateMatchingCustomLayout(Planned, Target)
+                PlanCustomReportLayout(Source, NewId, TempPlanned);
+                if Target.Get(TempPlanned.Code) then
+                    ValidateMatchingCustomLayout(TempPlanned, Target)
                 else begin
-                    Target := Planned;
+                    Target := TempPlanned;
                     Target.Insert(false);
                 end;
             until Source.Next() = 0;
@@ -640,7 +675,10 @@ codeunit 13582 "Banking Payments Migrate FI"
         Planned."Email Body Layout Code" := MapLayoutReference(Source."Email Body Layout Code", Source."Report ID", NewId, CopyStr(CompanyName(), 1, 30));
     end;
 
-    internal procedure PlanCustomReportSelection(Source: Record "Custom Report Selection"; NewId: Integer; var Planned: Record "Custom Report Selection")
+    internal procedure PlanCustomReportSelection(var Source: Record "Custom Report Selection"; NewId: Integer; var Planned: Record "Custom Report Selection")
+    var
+        Input: InStream;
+        Output: OutStream;
     begin
         if (Source."Email Body Layout Name" <> '') or (Source."Email Attachment Layout Name" <> '') or
            not IsNullGuid(Source."Email Body Layout AppID") or not IsNullGuid(Source."Email Attachment Layout AppID")
@@ -648,6 +686,12 @@ codeunit 13582 "Banking Payments Migrate FI"
             Error(LayoutMigrationErr, Source."Report ID", NewId, Source.TableCaption(), Format(Source.RecordId));
         Source.CalcFields("Selected Contacts Filter");
         Planned := Source;
+        Clear(Planned."Selected Contacts Filter");
+        if Source."Selected Contacts Filter".HasValue() then begin
+            Source."Selected Contacts Filter".CreateInStream(Input);
+            Planned."Selected Contacts Filter".CreateOutStream(Output);
+            CopyStream(Output, Input);
+        end;
         Planned."Report ID" := NewId;
         Planned."Custom Report Layout Code" := MapLayoutReference(Source."Custom Report Layout Code", Source."Report ID", NewId, CopyStr(CompanyName(), 1, 30));
         Planned."Email Body Layout Code" := MapLayoutReference(Source."Email Body Layout Code", Source."Report ID", NewId, CopyStr(CompanyName(), 1, 30));
@@ -656,32 +700,32 @@ codeunit 13582 "Banking Payments Migrate FI"
     local procedure RemapReportSelections(OldId: Integer; NewId: Integer)
     var
         Source: Record "Report Selections";
-        Planned: Record "Report Selections" temporary;
+        TempPlanned: Record "Report Selections" temporary;
         CustomSource: Record "Custom Report Selection";
-        CustomPlanned: Record "Custom Report Selection" temporary;
+        TempCustomPlanned: Record "Custom Report Selection" temporary;
         SourceRef: RecordRef;
     begin
         Source.SetRange("Report ID", OldId);
         if Source.FindSet() then
             repeat
-                PlanReportSelection(Source, NewId, Planned);
+                PlanReportSelection(Source, NewId, TempPlanned);
                 SourceRef.GetTable(Source);
-                RemapSelectionRow(SourceRef, Source.FieldNo("Report ID"), NewId, Planned."Custom Report Layout Code", Planned."Email Body Layout Code");
+                RemapSelectionRow(SourceRef, Source.FieldNo("Report ID"), NewId, TempPlanned."Custom Report Layout Code", TempPlanned."Email Body Layout Code");
             until Source.Next() = 0;
         CustomSource.SetRange("Report ID", OldId);
         if CustomSource.FindSet() then
             repeat
-                PlanCustomReportSelection(CustomSource, NewId, CustomPlanned);
+                PlanCustomReportSelection(CustomSource, NewId, TempCustomPlanned);
                 SourceRef.GetTable(CustomSource);
-                RemapSelectionRow(SourceRef, CustomSource.FieldNo("Report ID"), NewId, CustomPlanned."Custom Report Layout Code", CustomPlanned."Email Body Layout Code");
+                RemapSelectionRow(SourceRef, CustomSource.FieldNo("Report ID"), NewId, TempCustomPlanned."Custom Report Layout Code", TempCustomPlanned."Email Body Layout Code");
             until CustomSource.Next() = 0;
     end;
 
     local procedure RemapSelectionRow(Source: RecordRef; ReportFieldId: Integer; NewId: Integer; LayoutCode: Code[20]; BodyLayoutCode: Code[20])
     var
+        KeyField: FieldRef;
         Transfer: DataTransfer;
         PrimaryKey: KeyRef;
-        KeyField: FieldRef;
         KeyIndex: Integer;
     begin
         Transfer.SetTables(Source.Number(), Source.Number());
@@ -827,5 +871,6 @@ codeunit 13582 "Banking Payments Migrate FI"
         LayoutValidationErr: Label 'Cannot migrate Finnish banking report %1 to %2, classic layout %3: %4. Original content and selections are unchanged. This release cannot complete cutover with this incompatible layout original. Export the layout and its selections for compatibility assessment; export/adapt/import/reselect alone does not unblock this release. The original is preserved. Defer cutover until a supported migration is available.', Comment = '%1 = legacy report ID, %2 = replacement report ID, %3 = layout code, %4 = public layout validation error';
         LayoutReferenceErr: Label 'Cannot migrate Finnish banking layout %1 from report %2 to %3 for company scope "%4": the original layout is missing, belongs to another report or is outside this scope. Originals are preserved. Correct the print/email reference to a compatible existing original layout before retrying the controlled upgrade. Unsupported Word/named/tenant originals remain cutover blockers in this release.', Comment = '%1 = layout code, %2 = legacy report ID, %3 = replacement report ID, %4 = company scope (blank means shared)';
         EmptyLayoutErr: Label 'The public report layout validator did not accept the layout content.';
+        UnsupportedDatasetFieldErr: Label 'The custom RDLC references dataset field %1, which is not part of the proven replacement layout contract.', Comment = '%1 = dataset field name';
         SelectionFieldTypeErr: Label 'Cannot copy Finnish banking report layout selections: field %1 contains unsupported BLOB or Media data. This release cannot complete cutover with this unsupported layout field. Originals are preserved; export/adapt/import/reselect alone does not unblock this release. Defer cutover until a supported migration is available.', Comment = '%1 = field ID';
 }

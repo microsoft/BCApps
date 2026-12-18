@@ -153,7 +153,7 @@ table 288 "Vendor Bank Account"
                             Error(Text1090000, FieldCaption("Bank Account No."));
 #pragma warning disable AL0432
                         if "Bank Account No." <> '' then
-                            BankNosCheck.CheckBankAccount("Bank Account No.", Code);
+                            BankNosCheck.CheckBankAccount(CopyStr("Bank Account No.", 1, 15), Code);
 #pragma warning restore AL0432
                     end;
 #endif

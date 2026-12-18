@@ -47,6 +47,7 @@ codeunit 148236 "Banking FI Feature Tests"
         ReplacementPayment.Transferred := true;
         ReplacementPayment.Insert();
         UpgradeTag.SetUpgradeTag(Tags.GetMigrationTag());
+        Commit();
 
         // [WHEN] A caller invokes the legacy table's public export entry point directly.
 #pragma warning disable AL0432
@@ -73,6 +74,7 @@ codeunit 148236 "Banking FI Feature Tests"
     begin
         RemoveMigrationTag();
         UpgradeTag.SetUpgradeTag(Tags.GetMigrationTag());
+        Commit();
 
         asserterror Report.Run(32000006, false, false);
         Assert.ExpectedError('Legacy Finnish banking processing is unavailable after cutover');
@@ -93,6 +95,7 @@ codeunit 148236 "Banking FI Feature Tests"
     begin
         RemoveMigrationTag();
         UpgradeTag.SetUpgradeTag(Tags.GetMigrationTag());
+        Commit();
 
         asserterror Report.Run(32000000, false, false);
         Assert.ExpectedError('Legacy Finnish banking processing is unavailable after cutover');
@@ -167,6 +170,7 @@ codeunit 148236 "Banking FI Feature Tests"
         Setup."File Name" := 'unchanged.xml';
         Setup.Insert();
         SetPendingStatus(Status);
+        Commit();
         asserterror Update.IsDataUpdateRequired();
         Assert.ExpectedError('A controlled upgrade is required');
         asserterror FeatureManagementFacade.UpdateData(Status);
@@ -191,6 +195,7 @@ codeunit 148236 "Banking FI Feature Tests"
         RemoveMigrationTag();
         SetPendingStatus(Status);
         HadRequest := UpgradeTag.HasUpgradeTag(Tags.GetRequestMarkerTag());
+        Commit();
         asserterror Update.PrepareControlledUpgrade('not-a-version');
         Assert.IsTrue(
             (StrPos(GetLastErrorText(), 'authenticated management session') > 0) or
@@ -295,9 +300,17 @@ codeunit 148236 "Banking FI Feature Tests"
         Status.Get('BankingAndPaymentsFI', CompanyName());
         Status."Feature Status" := Status."Feature Status"::Pending;
         Status.Modify();
-        asserterror Update.ShouldMigrateDuringUpgrade(Version.Create('99.1.2.3'));
+        Assert.IsFalse(TrySelectControlledUpgrade(Version.Create('99.1.2.3')), 'An inconsistent status must reject the upgrade without rolling back the test baseline.');
         Assert.ExpectedError('inconsistent migration and feature status');
         Assert.IsTrue(UpgradeTag.HasUpgradeTag(Tags.GetMigrationTag()), 'A reset must not erase migration evidence or permit recopying.');
+    end;
+
+    [TryFunction]
+    local procedure TrySelectControlledUpgrade(Target: Version)
+    var
+        Update: Codeunit "Banking Payments Update FI";
+    begin
+        Update.ShouldMigrateDuringUpgrade(Target);
     end;
 
     local procedure SetPendingStatus(var Status: Record "Feature Data Update Status")
@@ -343,6 +356,7 @@ codeunit 148236 "Banking FI Feature Tests"
         LibraryBanking: Codeunit "Library - Banking FI";
         Assert: Codeunit Assert;
     begin
+        LibraryBanking.SetCompletedFeatureFixture();
         LibraryBanking.SetFeatureEnabled(false);
         BindSubscription(LibraryBanking);
         Journal.Validate("Payment Message", 'invalid-checksum');
@@ -361,6 +375,7 @@ codeunit 148236 "Banking FI Feature Tests"
         Assert: Codeunit Assert;
     begin
 #if not CLEAN30
+        LibraryBanking.SetCompletedFeatureFixture();
         LibraryBanking.SetFeatureEnabled(true);
         BindSubscription(LibraryBanking);
 #endif

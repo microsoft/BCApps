@@ -26,6 +26,7 @@ page 13533 "Input Dialog FI"
                     ApplicationArea = All;
                     CaptionClass = StrSubstNo('3,%1', Caption);
                     Caption = 'Integer';
+                    ToolTip = 'Specifies the integer value to use.';
                     Visible = IntegerControlVisible;
                 }
                 field(DecimalControl; Dec)
@@ -34,6 +35,7 @@ page 13533 "Input Dialog FI"
                     ApplicationArea = All;
                     CaptionClass = StrSubstNo('3,%1', Caption);
                     Caption = 'Decimal';
+                    ToolTip = 'Specifies the decimal value to use.';
                     Visible = DecimalControlVisible;
                 }
                 field(DateControl; DateVar)
@@ -41,12 +43,14 @@ page 13533 "Input Dialog FI"
                     ApplicationArea = All;
                     CaptionClass = StrSubstNo('3,%1', Caption);
                     Caption = 'Date';
+                    ToolTip = 'Specifies the date to use.';
                     Visible = DateControlVisible;
                 }
                 field(TextControl; InputString)
                 {
                     ApplicationArea = All;
                     CaptionClass = StrSubstNo('3,%1', Caption);
+                    ToolTip = 'Specifies the text value to use.';
                     Visible = TextControlVisible;
                 }
                 field(TimeControl; TimeVar)
@@ -54,6 +58,7 @@ page 13533 "Input Dialog FI"
                     ApplicationArea = All;
                     CaptionClass = StrSubstNo('3,%1', Caption);
                     Caption = 'Time';
+                    ToolTip = 'Specifies the time to use.';
                     Visible = TimeControlVisible;
                 }
                 field(BooleanControl; Bool)
@@ -61,6 +66,7 @@ page 13533 "Input Dialog FI"
                     ApplicationArea = All;
                     CaptionClass = StrSubstNo('3,%1', Caption);
                     Caption = 'Boolean';
+                    ToolTip = 'Specifies whether the option is selected.';
                     Visible = BooleanControlVisible;
                 }
             }
@@ -74,7 +80,7 @@ page 13533 "Input Dialog FI"
     trigger OnInit()
     begin
         if Caption = '' then
-            Caption := Text001;
+            Caption := Text001Lbl;
     end;
 
     trigger OnOpenPage()
@@ -105,7 +111,7 @@ page 13533 "Input Dialog FI"
     var
         InputString: Text[1024];
         Caption: Text[80];
-        Text001: Label 'Input';
+        Text001Lbl: Label 'Input';
         Type: Option ,Boolean,"Integer",Decimal,Text,Date,Time;
         Bool: Boolean;
         Int: Integer;

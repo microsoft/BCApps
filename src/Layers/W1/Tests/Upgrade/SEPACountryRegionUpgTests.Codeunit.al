@@ -2,6 +2,13 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
+namespace Microsoft.Upgrade;
+
+using Microsoft.Foundation.Address;
+using System.Reflection;
+using System.TestLibraries.Utilities;
+using System.Upgrade;
+
 codeunit 135950 "SEPA Country/Region Upg. Tests"
 {
     Subtype = Test;

@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Bank.Payment;
 
+using Microsoft.Foundation.NoSeries;
 using Microsoft.Sales.Setup;
 #if not CLEAN30
 using System.Environment.Configuration;
@@ -15,11 +16,28 @@ codeunit 148238 "Library - Banking FI"
     EventSubscriberInstance = Manual;
 
     var
+        LibraryUtility: Codeunit "Library - Utility";
+#if not CLEAN30
         Enabled: Boolean;
+#endif
+
+    procedure CreatePostingNoSeries(): Code[20]
+    var
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+        Prefix: Code[12];
+    begin
+        Prefix := '91' + CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(Prefix) - 2);
+        LibraryUtility.CreateNoSeries(NoSeries, true, true, false);
+        LibraryUtility.CreateNoSeriesLine(NoSeriesLine, NoSeries.Code, Prefix + '000001', Prefix + '999999');
+        exit(NoSeries.Code);
+    end;
 
     procedure SetFeatureEnabled(NewEnabled: Boolean)
     begin
+#if not CLEAN30
         Enabled := NewEnabled;
+#endif
     end;
 
     procedure SetInvoiceReferenceSetup()

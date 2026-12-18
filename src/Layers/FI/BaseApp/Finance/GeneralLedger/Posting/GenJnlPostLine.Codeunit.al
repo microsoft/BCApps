@@ -138,6 +138,9 @@ codeunit 12 "Gen. Jnl.-Post Line"
         DeferralUtilities: Codeunit "Deferral Utilities";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         SequenceNoMgt: Codeunit "Sequence No. Mgt.";
+#if not CLEAN30
+        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
+#endif
         DeferralDocType: Enum "Deferral Document Type";
         LastDocType: Enum "Gen. Journal Document Type";
         AddCurrencyCode: Code[10];
@@ -189,11 +192,10 @@ codeunit 12 "Gen. Jnl.-Post Line"
         SourceCodeSetupRead: Boolean;
         IsGLRegInserted: Boolean;
         IgnoreJournalTemplNameMandatoryCheck: Boolean;
-#if not CLEAN30
-        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
-#endif
-
         NeedsRoundingErr: Label '%1 needs to be rounded', Comment = '%1 - amount';
+#if not CLEAN30
+        InvoiceReferenceTooLongErr: Label 'must not exceed %1 characters when used as a payment reference.', Comment = '%1 = maximum reference length';
+#endif
         PurchaseAlreadyExistsErr: Label 'Purchase %1 %2 already exists for this vendor.', Comment = '%1 = Document Type; %2 = Document No.';
         BankPaymentTypeMustNotBeFilledErr: Label 'Bank Payment Type must not be filled if Currency Code is different in Gen. Journal Line and Bank Account.';
         DocNoMustBeEnteredErr: Label 'Document No. must be entered when Bank Payment Type is %1.', Comment = '%1 - option value';
@@ -1341,8 +1343,11 @@ codeunit 12 "Gen. Jnl.-Post Line"
 #pragma warning disable AL0432
                 if GenJournalLine."Reference No." <> '' then
                     CustLedgEntry."Reference No." := GenJournalLine."Reference No."
-                else
-                    CustLedgEntry."Reference No." := GenJournalLine."Invoice Message";
+                else begin
+                    if StrLen(GenJournalLine."Invoice Message") > MaxStrLen(CustLedgEntry."Reference No.") then
+                        GenJournalLine.FieldError("Invoice Message", StrSubstNo(InvoiceReferenceTooLongErr, MaxStrLen(CustLedgEntry."Reference No.")));
+                    CustLedgEntry."Reference No." := CopyStr(GenJournalLine."Invoice Message", 1, MaxStrLen(CustLedgEntry."Reference No."));
+                end;
 
                 UpdateImportedRefPayment(GenJournalLine, CustLedgEntry);
 #pragma warning restore AL0432

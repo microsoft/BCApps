@@ -46,43 +46,43 @@ codeunit 148235 "Banking FI Migration Tests"
     procedure ConflictingSetupAbortsBeforeTagging()
     var
         Setup: Record "Reference File Setup FI";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        Tags: Codeunit "Banking Payments Tags FI";
+        UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
         Source: RecordRef;
         Target: RecordRef;
         SourceField: FieldRef;
-        UpgradeTag: Codeunit "Upgrade Tag";
-        Tags: Codeunit "Banking Payments Tags FI";
-        Migrate: Codeunit "Banking Payments Migrate FI";
-        UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
     begin
         if UpgradeTag.HasUpgradeTag(Tags.GetMigrationTag()) then
             UpgradeTagLibrary.DeleteUpgradeTag(Tags.GetMigrationTag(), CopyStr(CompanyName(), 1, 30));
         Source.Open(32000000, true);
         Source.Init();
         SourceField := Source.Field(1);
-        SourceField.Value := 'FI-MIGRATION-CONFLICT';
+        SourceField.Value := 'FI-MIGRATE-CONFLICT';
         SourceField := Source.Field(21);
         SourceField.Value := 'legacy.xml';
         Source.Insert(false);
-        Setup."No." := 'FI-MIGRATION-CONFLICT';
+        Setup."No." := 'FI-MIGRATE-CONFLICT';
         Setup."File Name" := 'replacement.xml';
         Setup.Insert();
         Target.GetTable(Setup);
-        asserterror Migrate.ValidateMatchingRow(Source, Target);
+        Assert.IsFalse(TryValidateMatchingRow(Source, Target), 'Conflicting replacement data must be rejected.');
         Assert.ExpectedError('conflicts with existing replacement data');
         Source.Close();
         Assert.IsFalse(UpgradeTag.HasUpgradeTag(Tags.GetMigrationTag()), 'A conflicting migration must not set the completed tag.');
-        Setup.Get('FI-MIGRATION-CONFLICT');
+        Setup.Get('FI-MIGRATE-CONFLICT');
         Assert.AreEqual('replacement.xml', Setup."File Name", 'Conflicting replacement data must not be overwritten.');
+        Setup.Delete();
     end;
 
 #if not CLEAN30
     [Test]
     procedure MatchingRowsIgnoreUnmappedPartnerFields()
     var
+        Migrate: Codeunit "Banking Payments Migrate FI";
         Source: RecordRef;
         Target: RecordRef;
         Field: FieldRef;
-        Migrate: Codeunit "Banking Payments Migrate FI";
         SystemFieldId: Integer;
     begin
         Source.Open(32000000, true);
@@ -118,47 +118,47 @@ codeunit 148235 "Banking FI Migration Tests"
     [Test]
     procedure EqualBusinessFieldsWithDifferentSystemIdConflict()
     var
-        SourceSetup: Record "Reference File Setup FI" temporary;
-        TargetSetup: Record "Reference File Setup FI" temporary;
+        TempSourceSetup: Record "Reference File Setup FI" temporary;
+        TempTargetSetup: Record "Reference File Setup FI" temporary;
+        Migrate: Codeunit "Banking Payments Migrate FI";
         Source: RecordRef;
         Target: RecordRef;
-        Migrate: Codeunit "Banking Payments Migrate FI";
         TargetSystemId: Guid;
     begin
-        SourceSetup."No." := 'FI-AUDIT-CONFLICT';
-        SourceSetup.SystemId := CreateGuid();
-        SourceSetup.Insert(false, true);
-        TargetSetup."No." := SourceSetup."No.";
-        TargetSetup.SystemId := CreateGuid();
-        TargetSetup.Insert(false, true);
-        TargetSystemId := TargetSetup.SystemId;
-        Source.GetTable(SourceSetup);
-        Target.GetTable(TargetSetup);
+        TempSourceSetup."No." := 'FI-AUDIT-CONFLICT';
+        TempSourceSetup.SystemId := CreateGuid();
+        TempSourceSetup.Insert(false, true);
+        TempTargetSetup."No." := TempSourceSetup."No.";
+        TempTargetSetup.SystemId := CreateGuid();
+        TempTargetSetup.Insert(false, true);
+        TargetSystemId := TempTargetSetup.SystemId;
+        Source.GetTable(TempSourceSetup);
+        Target.GetTable(TempTargetSetup);
         asserterror Migrate.ValidateMatchingRow(Source, Target);
         Assert.ExpectedError('field 2000000000 conflicts');
-        TargetSetup.Get(SourceSetup."No.");
-        Assert.AreEqual(TargetSystemId, TargetSetup.SystemId, 'An identity conflict must not overwrite the target.');
+        TempTargetSetup.Get(TempSourceSetup."No.");
+        Assert.AreEqual(TargetSystemId, TempTargetSetup.SystemId, 'An identity conflict must not overwrite the target.');
     end;
 
     [Test]
     procedure DifferentAuditStampConflictsEvenWhenIdentityMatches()
     var
-        Setup: Record "Reference File Setup FI" temporary;
+        TempSetup: Record "Reference File Setup FI" temporary;
+        Migrate: Codeunit "Banking Payments Migrate FI";
         Source: RecordRef;
         Target: RecordRef;
         AuditField: FieldRef;
-        Migrate: Codeunit "Banking Payments Migrate FI";
     begin
-        Setup."No." := 'FI-AUDIT-STAMP';
-        Setup.Insert();
-        Source.GetTable(Setup);
-        Target.GetTable(Setup);
+        TempSetup."No." := 'FI-AUDIT-STAMP';
+        TempSetup.Insert();
+        Source.GetTable(TempSetup);
+        Target.GetTable(TempSetup);
         Migrate.ValidateMatchingRow(Source, Target);
         AuditField := Target.Field(2000000003);
-        if Setup.SystemModifiedAt = 0DT then
+        if TempSetup.SystemModifiedAt = 0DT then
             AuditField.Value := CreateDateTime(20260101D, 120000T)
         else
-            AuditField.Value := Setup.SystemModifiedAt + 1000;
+            AuditField.Value := TempSetup.SystemModifiedAt + 1000;
         asserterror Migrate.ValidateMatchingRow(Source, Target);
         Assert.ExpectedError('field 2000000003 conflicts');
     end;
@@ -168,12 +168,11 @@ codeunit 148235 "Banking FI Migration Tests"
     var
         UpgradeTag: Codeunit "Upgrade Tag";
         Tags: Codeunit "Banking Payments Tags FI";
-        Migrate: Codeunit "Banking Payments Migrate FI";
         UpgradeTagLibrary: Codeunit "Upgrade Tag Library";
     begin
         if UpgradeTag.HasUpgradeTag(Tags.GetMigrationTag()) then
             UpgradeTagLibrary.DeleteUpgradeTag(Tags.GetMigrationTag(), CopyStr(CompanyName(), 1, 30));
-        asserterror Migrate.MigrateDuringLifecycle();
+        Assert.IsFalse(TryMigrateDuringLifecycle(), 'Ordinary execution must not authorize migration.');
         Assert.ExpectedError('only be copied during an actual app install or upgrade');
         Assert.IsFalse(UpgradeTag.HasUpgradeTag(Tags.GetMigrationTag()), 'Ordinary execution cannot claim a lifecycle migration.');
     end;
@@ -181,134 +180,134 @@ codeunit 148235 "Banking FI Migration Tests"
     [Test]
     procedure SharedBuiltInSelectionPlanPreservesScopeAndChoice()
     var
-        Source: Record "Report Layout Selection" temporary;
-        Planned: Record "Report Layout Selection" temporary;
+        TempSource: Record "Report Layout Selection" temporary;
+        TempPlanned: Record "Report Layout Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
-        CreateBuiltInSelection(Source, '');
-        Migrate.PlanBuiltInLayoutSelection(Source, Report::"Payment FI", Planned);
-        Assert.AreEqual(Report::"Payment FI", Planned."Report ID", 'The counterpart must refer to the replacement report.');
-        Assert.AreEqual('', Planned."Company Name", 'A shared selection must not become a current-company override.');
-        Assert.AreEqual(Source.Type, Planned.Type, 'The same built-in format must be selected, not the replacement default.');
-        Assert.AreEqual(Source."Report Name", Planned."Report Name", 'Historical stored names must survive the copy.');
-        Source.Get(32000005, '');
-        Assert.AreEqual(32000005, Source."Report ID", 'Planning must leave the shared legacy selection available.');
-        Assert.IsTrue(IsNullGuid(Planned.SystemId), 'A second key in the same table cannot reuse the legacy identity.');
+        CreateBuiltInSelection(TempSource, '');
+        Migrate.PlanBuiltInLayoutSelection(TempSource, Report::"Payment FI", TempPlanned);
+        Assert.AreEqual(Report::"Payment FI", TempPlanned."Report ID", 'The counterpart must refer to the replacement report.');
+        Assert.AreEqual('', TempPlanned."Company Name", 'A shared selection must not become a current-company override.');
+        Assert.AreEqual(TempSource.Type, TempPlanned.Type, 'The same built-in format must be selected, not the replacement default.');
+        Assert.AreEqual(TempSource."Report Name", TempPlanned."Report Name", 'Historical stored names must survive the copy.');
+        TempSource.Get(32000005, '');
+        Assert.AreEqual(32000005, TempSource."Report ID", 'Planning must leave the shared legacy selection available.');
+        Assert.IsTrue(IsNullGuid(TempPlanned.SystemId), 'A second key in the same table cannot reuse the legacy identity.');
     end;
 
     [Test]
     procedure CompanyBuiltInSelectionPlanPreservesScopeAndAudit()
     var
-        Source: Record "Report Layout Selection" temporary;
-        Planned: Record "Report Layout Selection" temporary;
+        TempSource: Record "Report Layout Selection" temporary;
+        TempPlanned: Record "Report Layout Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
-        CreateBuiltInSelection(Source, CopyStr(CompanyName(), 1, 30));
-        Migrate.PlanBuiltInLayoutSelection(Source, Report::"Payment FI", Planned);
-        Assert.AreEqual(Source."Company Name", Planned."Company Name", 'A company override must not become shared.');
-        Assert.AreEqual(Source.SystemCreatedAt, Planned.SystemCreatedAt, 'Planning must preserve the historical creation time.');
-        Assert.AreEqual(Source.SystemModifiedBy, Planned.SystemModifiedBy, 'Planning must preserve the historical modifying user.');
-        Migrate.PlanBuiltInLayoutSelection(Source, Report::"Payment FI", Planned);
-        Source.Get(32000005, Source."Company Name");
-        Assert.AreEqual(Source.SystemModifiedAt, Planned.SystemModifiedAt, 'Repeated planning must not stamp or modify the source.');
+        CreateBuiltInSelection(TempSource, CopyStr(CompanyName(), 1, 30));
+        Migrate.PlanBuiltInLayoutSelection(TempSource, Report::"Payment FI", TempPlanned);
+        Assert.AreEqual(TempSource."Company Name", TempPlanned."Company Name", 'A company override must not become shared.');
+        Assert.AreEqual(TempSource.SystemCreatedAt, TempPlanned.SystemCreatedAt, 'Planning must preserve the historical creation time.');
+        Assert.AreEqual(TempSource.SystemModifiedBy, TempPlanned.SystemModifiedBy, 'Planning must preserve the historical modifying user.');
+        Migrate.PlanBuiltInLayoutSelection(TempSource, Report::"Payment FI", TempPlanned);
+        TempSource.Get(32000005, TempSource."Company Name");
+        Assert.AreEqual(TempSource.SystemModifiedAt, TempPlanned.SystemModifiedAt, 'Repeated planning must not stamp or modify the source.');
     end;
 
     [Test]
     procedure CustomChoiceCannotBeConvertedToBuiltIn()
     var
-        Source: Record "Report Layout Selection" temporary;
-        Planned: Record "Report Layout Selection" temporary;
+        TempSource: Record "Report Layout Selection" temporary;
+        TempPlanned: Record "Report Layout Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
-        CreateBuiltInSelection(Source, '');
-        Source.Type := Source.Type::"Custom Layout";
-        Source."Custom Report Layout Code" := 'FI-CUSTOM-CHOICE';
-        Source.Modify();
-        asserterror Migrate.PlanBuiltInLayoutSelection(Source, Report::"Payment FI", Planned);
+        CreateBuiltInSelection(TempSource, '');
+        TempSource.Type := TempSource.Type::"Custom Layout";
+        TempSource."Custom Report Layout Code" := 'FI-CUSTOM-CHOICE';
+        TempSource.Modify();
+        asserterror Migrate.PlanBuiltInLayoutSelection(TempSource, Report::"Payment FI", TempPlanned);
         Assert.ExpectedError('approved audit-preserving layout-content and selection mapping');
-        Source.Get(32000005, '');
-        Assert.AreEqual('FI-CUSTOM-CHOICE', Source."Custom Report Layout Code", 'An unsupported custom choice must not be cleared.');
-        Assert.AreEqual(Source.Type::"Custom Layout", Source.Type, 'Failure must not silently substitute RDLC.');
+        TempSource.Get(32000005, '');
+        Assert.AreEqual('FI-CUSTOM-CHOICE', TempSource."Custom Report Layout Code", 'An unsupported custom choice must not be cleared.');
+        Assert.AreEqual(TempSource.Type::"Custom Layout", TempSource.Type, 'Failure must not silently substitute RDLC.');
     end;
 
     [Test]
     procedure MissingBuiltInFormatCannotFallBackToDefault()
     var
-        Source: Record "Report Layout Selection" temporary;
-        Planned: Record "Report Layout Selection" temporary;
+        TempSource: Record "Report Layout Selection" temporary;
+        TempPlanned: Record "Report Layout Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
-        CreateBuiltInSelection(Source, '');
-        Source.Type := Source.Type::"Word (built-in)";
-        Source.Modify();
-        asserterror Migrate.PlanBuiltInLayoutSelection(Source, Report::"Payment FI", Planned);
+        CreateBuiltInSelection(TempSource, '');
+        TempSource.Type := TempSource.Type::"Word (built-in)";
+        TempSource.Modify();
+        asserterror Migrate.PlanBuiltInLayoutSelection(TempSource, Report::"Payment FI", TempPlanned);
         Assert.ExpectedError('has no Word layout');
-        Source.Get(32000005, '');
-        Assert.AreEqual(Source.Type::"Word (built-in)", Source.Type, 'The missing format must not change the stored legacy choice.');
+        TempSource.Get(32000005, '');
+        Assert.AreEqual(TempSource.Type::"Word (built-in)", TempSource.Type, 'The missing format must not change the stored legacy choice.');
     end;
 
     [Test]
     procedure IdenticalSelectionCounterpartIsRepeatSafeWithNewIdentity()
     var
-        Source: Record "Report Layout Selection" temporary;
-        Planned: Record "Report Layout Selection" temporary;
-        Target: Record "Report Layout Selection" temporary;
+        TempSource: Record "Report Layout Selection" temporary;
+        TempPlanned: Record "Report Layout Selection" temporary;
+        TempTarget: Record "Report Layout Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
         TargetSystemId: Guid;
     begin
-        CreateBuiltInSelection(Source, '');
-        Migrate.PlanBuiltInLayoutSelection(Source, Report::"Payment FI", Planned);
-        Target := Planned;
-        Target.SystemId := CreateGuid();
-        Target.Insert(false, true);
-        TargetSystemId := Target.SystemId;
-        Migrate.ValidateMatchingLayoutSelection(Planned, Target);
-        Migrate.ValidateMatchingLayoutSelection(Planned, Target);
-        Target.Get(Report::"Payment FI", '');
-        Assert.AreEqual(TargetSystemId, Target.SystemId, 'Repeat validation must retain the distinct counterpart identity.');
-        Source.Get(32000005, '');
-        Assert.AreNotEqual(Source.SystemId, Target.SystemId, 'The old shared selection must retain its own immutable identity.');
+        CreateBuiltInSelection(TempSource, '');
+        Migrate.PlanBuiltInLayoutSelection(TempSource, Report::"Payment FI", TempPlanned);
+        TempTarget := TempPlanned;
+        TempTarget.SystemId := CreateGuid();
+        TempTarget.Insert(false, true);
+        TargetSystemId := TempTarget.SystemId;
+        Migrate.ValidateMatchingLayoutSelection(TempPlanned, TempTarget);
+        Migrate.ValidateMatchingLayoutSelection(TempPlanned, TempTarget);
+        TempTarget.Get(Report::"Payment FI", '');
+        Assert.AreEqual(TargetSystemId, TempTarget.SystemId, 'Repeat validation must retain the distinct counterpart identity.');
+        TempSource.Get(32000005, '');
+        Assert.AreNotEqual(TempSource.SystemId, TempTarget.SystemId, 'The old shared selection must retain its own immutable identity.');
     end;
 
     [Test]
     procedure ConflictingSelectionCounterpartIsNotOverwritten()
     var
-        Source: Record "Report Layout Selection" temporary;
-        Planned: Record "Report Layout Selection" temporary;
-        Target: Record "Report Layout Selection" temporary;
+        TempSource: Record "Report Layout Selection" temporary;
+        TempPlanned: Record "Report Layout Selection" temporary;
+        TempTarget: Record "Report Layout Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
-        CreateBuiltInSelection(Source, '');
-        Migrate.PlanBuiltInLayoutSelection(Source, Report::"Payment FI", Planned);
-        Target := Planned;
-        Target.Type := Target.Type::"Custom Layout";
-        Target."Custom Report Layout Code" := 'FI-EXISTING-CHOICE';
-        Target.Insert();
-        asserterror Migrate.ValidateMatchingLayoutSelection(Planned, Target);
+        CreateBuiltInSelection(TempSource, '');
+        Migrate.PlanBuiltInLayoutSelection(TempSource, Report::"Payment FI", TempPlanned);
+        TempTarget := TempPlanned;
+        TempTarget.Type := TempTarget.Type::"Custom Layout";
+        TempTarget."Custom Report Layout Code" := 'FI-EXISTING-CHOICE';
+        TempTarget.Insert();
+        asserterror Migrate.ValidateMatchingLayoutSelection(TempPlanned, TempTarget);
         Assert.ExpectedError('conflicts with existing replacement data');
-        Target.Get(Report::"Payment FI", '');
-        Assert.AreEqual('FI-EXISTING-CHOICE', Target."Custom Report Layout Code", 'A conflicting target must retain its custom choice.');
-        Source.Get(32000005, '');
-        Assert.AreEqual(Source.Type::"RDLC (built-in)", Source.Type, 'A target conflict must not alter the legacy choice.');
+        TempTarget.Get(Report::"Payment FI", '');
+        Assert.AreEqual('FI-EXISTING-CHOICE', TempTarget."Custom Report Layout Code", 'A conflicting target must retain its custom choice.');
+        TempSource.Get(32000005, '');
+        Assert.AreEqual(TempSource.Type::"RDLC (built-in)", TempSource.Type, 'A target conflict must not alter the legacy choice.');
     end;
 
     [Test]
     procedure SelectionCounterpartWithDifferentAuditIsRejected()
     var
-        Source: Record "Report Layout Selection" temporary;
-        Planned: Record "Report Layout Selection" temporary;
-        Target: Record "Report Layout Selection" temporary;
+        TempSource: Record "Report Layout Selection" temporary;
+        TempPlanned: Record "Report Layout Selection" temporary;
+        TempTarget: Record "Report Layout Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
-        CreateBuiltInSelection(Source, '');
-        Migrate.PlanBuiltInLayoutSelection(Source, Report::"Payment FI", Planned);
-        Target := Planned;
-        Target.SystemModifiedAt := Planned.SystemModifiedAt + 1000;
-        Target.Insert();
-        asserterror Migrate.ValidateMatchingLayoutSelection(Planned, Target);
+        CreateBuiltInSelection(TempSource, '');
+        Migrate.PlanBuiltInLayoutSelection(TempSource, Report::"Payment FI", TempPlanned);
+        TempTarget := TempPlanned;
+        TempTarget.SystemModifiedAt := TempPlanned.SystemModifiedAt + 1000;
+        TempTarget.Insert();
+        asserterror Migrate.ValidateMatchingLayoutSelection(TempPlanned, TempTarget);
         Assert.ExpectedError('field 2000000003 conflicts');
-        Target.Get(Report::"Payment FI", '');
-        Assert.AreEqual(Planned.SystemModifiedAt + 1000, Target.SystemModifiedAt, 'Validation must not restore audit fields through a record write.');
+        TempTarget.Get(Report::"Payment FI", '');
+        Assert.AreEqual(TempPlanned.SystemModifiedAt + 1000, TempTarget.SystemModifiedAt, 'Validation must not restore audit fields through a record write.');
     end;
 
     [Test]
@@ -327,7 +326,7 @@ codeunit 148235 "Banking FI Migration Tests"
     procedure DifferentCustomXmlBytesRejectExistingCounterpart()
     var
         Source: Record "Custom Report Layout";
-        Planned: Record "Custom Report Layout" temporary;
+        TempPlanned: Record "Custom Report Layout" temporary;
         Target: Record "Custom Report Layout";
         Migrate: Codeunit "Banking Payments Migrate FI";
         Output: OutStream;
@@ -336,25 +335,27 @@ codeunit 148235 "Banking FI Migration Tests"
     begin
         CreateCompatibleClassicLayout(Source, '', 32000005, Report::"Payment FI");
         OriginalHash := GetLayoutHash(Source, Source.FieldNo("Custom XML Part"));
-        Migrate.PlanCustomReportLayout(Source, Report::"Payment FI", Planned);
-        Target := Planned;
+        Migrate.PlanCustomReportLayout(Source, Report::"Payment FI", TempPlanned);
+        Target := TempPlanned;
         Target."Custom XML Part".CreateOutStream(Output, TextEncoding::UTF8);
         Output.WriteText('<changedx-custom-xml />');
         Target.Insert(false);
         TargetHash := GetLayoutHash(Target, Target.FieldNo("Custom XML Part"));
-        asserterror Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
+        Assert.IsFalse(TryValidateReportLayouts(32000005, Report::"Payment FI"), 'Conflicting layout XML must be rejected.');
         Assert.ExpectedError('field 12 conflicts');
         Source.Get(Source.Code);
         Target.Get(Target.Code);
         Assert.AreEqual(OriginalHash, GetLayoutHash(Source, Source.FieldNo("Custom XML Part")), 'A conflict must not alter the original XML bytes.');
         Assert.AreEqual(TargetHash, GetLayoutHash(Target, Target.FieldNo("Custom XML Part")), 'A conflict must not overwrite the target XML, even when its length matches.');
+        Source.Delete(false);
+        Target.Delete(false);
     end;
 
     [Test]
     procedure DifferentRdlcBytesRejectExistingCounterpart()
     var
         Source: Record "Custom Report Layout";
-        Planned: Record "Custom Report Layout" temporary;
+        TempPlanned: Record "Custom Report Layout" temporary;
         Target: Record "Custom Report Layout";
         Migrate: Codeunit "Banking Payments Migrate FI";
         Output: OutStream;
@@ -362,15 +363,17 @@ codeunit 148235 "Banking FI Migration Tests"
     begin
         CreateCompatibleClassicLayout(Source, '', 32000005, Report::"Payment FI");
         OriginalHash := GetLayoutHash(Source, Source.FieldNo(Layout));
-        Migrate.PlanCustomReportLayout(Source, Report::"Payment FI", Planned);
-        Target := Planned;
+        Migrate.PlanCustomReportLayout(Source, Report::"Payment FI", TempPlanned);
+        Target := TempPlanned;
         Target.Layout.CreateOutStream(Output, TextEncoding::UTF8);
         Output.WriteText('existing replacement content');
         Target.Insert(false);
-        asserterror Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
+        Assert.IsFalse(TryValidateReportLayouts(32000005, Report::"Payment FI"), 'Conflicting RDLC content must be rejected.');
         Assert.ExpectedError('field 7 conflicts');
         Source.Get(Source.Code);
         Assert.AreEqual(OriginalHash, GetLayoutHash(Source, Source.FieldNo(Layout)), 'A content conflict must preserve the original RDLC.');
+        Source.Delete(false);
+        Target.Delete(false);
     end;
 
     [Test]
@@ -379,9 +382,9 @@ codeunit 148235 "Banking FI Migration Tests"
         Source: Record "Custom Report Layout";
         Target: Record "Custom Report Layout";
         Migrate: Codeunit "Banking Payments Migrate FI";
+        Content: BigText;
         Input: InStream;
         Output: OutStream;
-        Content: BigText;
         LayoutText: Text;
         OriginalHash: Text;
         OriginalModifiedAt: DateTime;
@@ -394,56 +397,59 @@ codeunit 148235 "Banking FI Migration Tests"
         Source.Layout.CreateOutStream(Output, TextEncoding::UTF8);
         Output.WriteText(LayoutText);
         Source.Modify(false);
+        Source.Get(Source.Code);
         OriginalHash := GetLayoutHash(Source, Source.FieldNo(Layout));
         OriginalModifiedAt := Source.SystemModifiedAt;
-        asserterror Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
+        Assert.IsFalse(TryValidateReportLayouts(32000005, Report::"Payment FI"), 'An unknown dataset field must be rejected.');
+        Assert.ExpectedError('RemovedLegacyExtensionColumn');
         Assert.ExpectedError('Original content and selections are unchanged');
         Assert.IsFalse(Target.Get(Migrate.GetMappedLayoutCode(Source)), 'Preflight must not leave a replacement for an incompatible dataset.');
         Source.Get(Source.Code);
         Assert.AreEqual(OriginalHash, GetLayoutHash(Source, Source.FieldNo(Layout)), 'Validation must not remove unavailable extension fields from the original.');
         Assert.AreEqual(OriginalModifiedAt, Source.SystemModifiedAt, 'Validation must not update the original audit stamp.');
+        Source.Delete(false);
     end;
 
     [Test]
     procedure ProcessingOnlyReportCannotAcquireAnUnprovenLayout()
     var
         Source: Record "Custom Report Layout";
-        Planned: Record "Custom Report Layout" temporary;
-        Migrate: Codeunit "Banking Payments Migrate FI";
+        TempPlanned: Record "Custom Report Layout" temporary;
     begin
         CreateCompatibleClassicLayout(Source, '', 13403, Report::"Payment FI");
-        asserterror Migrate.PlanCustomReportLayout(Source, Report::"Export SEPA Payment File FI", Planned);
+        Assert.IsFalse(TryPlanCustomReportLayout(Source, Report::"Export SEPA Payment File FI", TempPlanned), 'An unsupported report pair must be rejected.');
         Assert.ExpectedError('This release cannot complete cutover with unsupported layout originals or selections');
         Source.Get(Source.Code);
         Assert.AreEqual(13403, Source."Report ID", 'An unsupported report pair must retain its original layout.');
+        Source.Delete(false);
     end;
 
     [Test]
     procedure ClassicPrintAndEmailBodySelectionsUseTheSameMapping()
     var
         Layout: Record "Custom Report Layout";
-        Source: Record "Report Selections" temporary;
-        Planned: Record "Report Selections" temporary;
+        TempSource: Record "Report Selections" temporary;
+        TempPlanned: Record "Report Selections" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
         CreateCompatibleClassicLayout(Layout, '', 32000005, Report::"Payment FI");
-        Source.Usage := Source.Usage::"P.Order";
-        Source.Sequence := '7';
-        Source."Report ID" := 32000005;
-        Source."Custom Report Layout Code" := Layout.Code;
-        Source."Use for Email Body" := true;
-        Source."Use for Email Attachment" := false;
-        Source."Email Body Layout Type" := Source."Email Body Layout Type"::"Custom Report Layout";
-        Source."Email Body Layout Code" := Layout.Code;
-        Source.Insert(false);
-        Migrate.PlanReportSelection(Source, Report::"Payment FI", Planned);
-        Assert.AreEqual(Report::"Payment FI", Planned."Report ID", 'The stored report and layout references must be mapped together.');
-        Assert.AreEqual(Migrate.GetMappedLayoutCode(Layout), Planned."Custom Report Layout Code", 'Print must use the deterministic counterpart.');
-        Assert.AreEqual(Planned."Custom Report Layout Code", Planned."Email Body Layout Code", 'The body must not silently fall back to a built-in layout.');
-        Assert.IsTrue(Planned."Use for Email Body", 'Body selection flags must remain unchanged.');
-        Assert.IsFalse(Planned."Use for Email Attachment", 'A disabled attachment must not be enabled.');
-        Assert.AreEqual(Source.SystemId, Planned.SystemId, 'The same company-specific selector keeps its identity.');
-        Assert.AreEqual(Layout.Code, Source."Email Body Layout Code", 'Planning must leave the legacy choice unchanged.');
+        TempSource.Usage := TempSource.Usage::"P.Order";
+        TempSource.Sequence := '7';
+        TempSource."Report ID" := 32000005;
+        TempSource."Custom Report Layout Code" := Layout.Code;
+        TempSource."Use for Email Body" := true;
+        TempSource."Use for Email Attachment" := false;
+        TempSource."Email Body Layout Type" := TempSource."Email Body Layout Type"::"Custom Report Layout";
+        TempSource."Email Body Layout Code" := Layout.Code;
+        TempSource.Insert(false);
+        Migrate.PlanReportSelection(TempSource, Report::"Payment FI", TempPlanned);
+        Assert.AreEqual(Report::"Payment FI", TempPlanned."Report ID", 'The stored report and layout references must be mapped together.');
+        Assert.AreEqual(Migrate.GetMappedLayoutCode(Layout), TempPlanned."Custom Report Layout Code", 'Print must use the deterministic counterpart.');
+        Assert.AreEqual(TempPlanned."Custom Report Layout Code", TempPlanned."Email Body Layout Code", 'The body must not silently fall back to a built-in layout.');
+        Assert.IsTrue(TempPlanned."Use for Email Body", 'Body selection flags must remain unchanged.');
+        Assert.IsFalse(TempPlanned."Use for Email Attachment", 'A disabled attachment must not be enabled.');
+        Assert.AreEqual(TempSource.SystemId, TempPlanned.SystemId, 'The same company-specific selector keeps its identity.');
+        Assert.AreEqual(Layout.Code, TempSource."Email Body Layout Code", 'Planning must leave the legacy choice unchanged.');
     end;
 
     [Test]
@@ -457,35 +463,35 @@ codeunit 148235 "Banking FI Migration Tests"
     procedure SharedSelectionCannotUseAnotherCompanysLayout()
     var
         Layout: Record "Custom Report Layout";
-        Source: Record "Report Layout Selection" temporary;
-        Planned: Record "Report Layout Selection" temporary;
+        TempSource: Record "Report Layout Selection" temporary;
+        TempPlanned: Record "Report Layout Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
         CreateCompatibleClassicLayout(Layout, CopyStr(CompanyName(), 1, 30), 32000005, Report::"Payment FI");
-        CreateBuiltInSelection(Source, '');
-        Source.Type := Source.Type::"Custom Layout";
-        Source."Custom Report Layout Code" := Layout.Code;
-        Source.Modify(false);
-        asserterror Migrate.PlanLayoutSelection(Source, Report::"Payment FI", Planned);
+        CreateBuiltInSelection(TempSource, '');
+        TempSource.Type := TempSource.Type::"Custom Layout";
+        TempSource."Custom Report Layout Code" := Layout.Code;
+        TempSource.Modify(false);
+        asserterror Migrate.PlanLayoutSelection(TempSource, Report::"Payment FI", TempPlanned);
         Assert.ExpectedError('outside this scope');
-        Assert.AreEqual(Layout.Code, Source."Custom Report Layout Code", 'An invalid scope must not be repaired by changing the legacy selection.');
+        Assert.AreEqual(Layout.Code, TempSource."Custom Report Layout Code", 'An invalid scope must not be repaired by changing the legacy selection.');
     end;
 
     [Test]
     procedure NamedEmailAttachmentCannotBeMistakenForClassicLayout()
     var
-        Source: Record "Custom Report Selection" temporary;
-        Planned: Record "Custom Report Selection" temporary;
+        TempSource: Record "Custom Report Selection" temporary;
+        TempPlanned: Record "Custom Report Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
-        Source."Report ID" := 32000005;
-        Source."Email Attachment Layout Name" := 'Existing named attachment';
-        Source."Email Attachment Layout AppID" := CreateGuid();
-        Source.Insert(false);
-        asserterror Migrate.PlanCustomReportSelection(Source, Report::"Payment FI", Planned);
+        TempSource."Report ID" := 32000005;
+        TempSource."Email Attachment Layout Name" := 'Existing named attachment';
+        TempSource."Email Attachment Layout AppID" := CreateGuid();
+        TempSource.Insert(false);
+        asserterror Migrate.PlanCustomReportSelection(TempSource, Report::"Payment FI", TempPlanned);
         Assert.ExpectedError('Export this layout');
         Assert.ExpectedError('export/adapt/import/reselect alone does not unblock this release');
-        Assert.AreEqual('Existing named attachment', Source."Email Attachment Layout Name", 'A named attachment must never be dropped during classic mapping.');
+        Assert.AreEqual('Existing named attachment', TempSource."Email Attachment Layout Name", 'A named attachment must never be dropped during classic mapping.');
     end;
 
     [Test]
@@ -507,13 +513,16 @@ codeunit 148235 "Banking FI Migration Tests"
         Target."Company Name" := Source."Company Name";
         Target.Type := Target.Type::"RDLC (built-in)";
         Target.Insert(false);
-        asserterror Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
+        Assert.IsFalse(TryValidateReportLayouts(32000005, Report::"Payment FI"), 'Conflicting report choices must be rejected.');
         Assert.ExpectedError('field 4 conflicts');
         Assert.IsFalse(TargetLayout.Get(Migrate.GetMappedLayoutCode(Layout)), 'Selection preflight must finish before inserting any counterpart.');
         Source.Get(32000005, Source."Company Name");
         Target.Get(Report::"Payment FI", Target."Company Name");
         Assert.AreEqual(Layout.Code, Source."Custom Report Layout Code", 'The original custom choice must remain selected.');
         Assert.AreEqual(Target.Type::"RDLC (built-in)", Target.Type, 'A conflicting replacement choice must not be overwritten.');
+        Source.Delete(false);
+        Target.Delete(false);
+        Layout.Delete(false);
     end;
 
     [Test]
@@ -521,33 +530,33 @@ codeunit 148235 "Banking FI Migration Tests"
     var
         Source: Record "Report Layout Selection";
         Target: Record "Report Layout Selection";
-        Migrate: Codeunit "Banking Payments Migrate FI";
     begin
         Target."Report ID" := Report::"Payment FI";
         Target."Company Name" := CopyStr(CompanyName(), 1, 30);
         Target.Type := Target.Type::"RDLC (built-in)";
         Target.Insert(false);
         Assert.IsFalse(Source.Get(32000005, Target."Company Name"), 'The fixture requires an implicit legacy default.');
-        asserterror Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
+        Assert.IsFalse(TryValidateReportLayouts(32000005, Report::"Payment FI"), 'An unmatched replacement choice must be rejected.');
         Assert.ExpectedError('field 4 conflicts');
         Target.Get(Report::"Payment FI", Target."Company Name");
         Assert.AreEqual(Target.Type::"RDLC (built-in)", Target.Type, 'An unmatched replacement default must be reconciled, not overwritten.');
         Assert.IsFalse(Source.Get(32000005, Target."Company Name"), 'Validation must not invent a historical choice.');
+        Target.Delete(false);
     end;
 
     [Test]
     procedure MissingClassicLayoutReferenceDoesNotBecomeDefault()
     var
-        Source: Record "Report Selections" temporary;
-        Planned: Record "Report Selections" temporary;
+        TempSource: Record "Report Selections" temporary;
+        TempPlanned: Record "Report Selections" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
     begin
-        Source."Report ID" := 32000005;
-        Source."Custom Report Layout Code" := 'FI-MISSING-LAYOUT';
-        Source.Insert(false);
-        asserterror Migrate.PlanReportSelection(Source, Report::"Payment FI", Planned);
+        TempSource."Report ID" := 32000005;
+        TempSource."Custom Report Layout Code" := 'FI-MISSING-LAYOUT';
+        TempSource.Insert(false);
+        asserterror Migrate.PlanReportSelection(TempSource, Report::"Payment FI", TempPlanned);
         Assert.ExpectedError('original layout is missing');
-        Assert.AreEqual('FI-MISSING-LAYOUT', Source."Custom Report Layout Code", 'A dangling custom reference must not silently become the default.');
+        Assert.AreEqual('FI-MISSING-LAYOUT', TempSource."Custom Report Layout Code", 'A dangling custom reference must not silently become the default.');
     end;
 
     [Test]
@@ -555,7 +564,6 @@ codeunit 148235 "Banking FI Migration Tests"
     var
         Layout: Record "Custom Report Layout";
         Source: Record "Custom Report Selection";
-        Migrate: Codeunit "Banking Payments Migrate FI";
     begin
         CreateCompatibleClassicLayout(Layout, '', 32000005, Report::"Payment FI");
         Source."Source Type" := 23;
@@ -563,22 +571,32 @@ codeunit 148235 "Banking FI Migration Tests"
         Source."Report ID" := Report::"Payment FI";
         Source."Custom Report Layout Code" := Layout.Code;
         Source.Insert(false);
-        asserterror Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
+        Assert.IsFalse(TryValidateReportLayouts(32000005, Report::"Payment FI"), 'An ambiguous cross-report reference must be rejected.');
         Assert.ExpectedError('Custom Report Selection');
         Source.Get(Source."Source Type", Source."Source No.", Source.Usage, Source.Sequence);
         Assert.AreEqual(Layout.Code, Source."Custom Report Layout Code", 'An ambiguous cross-report reference requires explicit reconciliation.');
+        Source.Delete(false);
+        Layout.Delete(false);
     end;
 
     [Test]
     procedure SharedWordLayoutFailurePreservesBothBlobsAndAudit()
+    var
+        Layout: Record "Custom Report Layout";
     begin
-        VerifyWordLayoutFailurePreservesContent('');
+        CreateWordLayout(Layout, '');
+        VerifyWordLayoutFailurePreservesContent(Layout, '');
+        Layout.Delete(false);
     end;
 
     [Test]
     procedure CompanyWordLayoutFailurePreservesBothBlobsAndAudit()
+    var
+        Layout: Record "Custom Report Layout";
     begin
-        VerifyWordLayoutFailurePreservesContent(CopyStr(CompanyName(), 1, 30));
+        CreateWordLayout(Layout, CopyStr(CompanyName(), 1, 30));
+        VerifyWordLayoutFailurePreservesContent(Layout, CopyStr(CompanyName(), 1, 30));
+        Layout.Delete(false);
     end;
 
     [Test]
@@ -594,29 +612,29 @@ codeunit 148235 "Banking FI Migration Tests"
         Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
         Layout.Get('FI-LAYOUT-OTHER');
         Assert.AreEqual(32000005, Layout."Report ID", 'A not-yet-migrated company must keep its own legacy layout.');
+        Layout.Delete(false);
     end;
 
     [Test]
     procedure SharedModernSelectionMustNotBeSilentlyRetargeted()
     var
         Selection: Record "Tenant Report Layout Selection";
-        Migrate: Codeunit "Banking Payments Migrate FI";
     begin
         Selection."Report ID" := 32000005;
         Selection."Company Name" := '';
         Selection."Layout Name" := 'FI shared user-defined layout';
         Selection.Insert(false);
-        asserterror Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
+        Assert.IsFalse(TryValidateReportLayouts(32000005, Report::"Payment FI"), 'A shared modern selection must be rejected.');
         Assert.ExpectedError('Tenant Report Layout Selection');
         Selection.Get(32000005, '', Selection."User ID");
         Assert.AreEqual('FI shared user-defined layout', Selection."Layout Name", 'The shared modern selection must remain unchanged.');
+        Selection.Delete(false);
     end;
 
     [Test]
     procedure ReplacementUserSelectionRequiresExplicitReconciliation()
     var
         Selection: Record "Tenant Report Layout Selection";
-        Migrate: Codeunit "Banking Payments Migrate FI";
         UserId: Guid;
     begin
         UserId := CreateGuid();
@@ -625,19 +643,20 @@ codeunit 148235 "Banking FI Migration Tests"
         Selection."User ID" := UserId;
         Selection."Layout Name" := 'FI existing user choice';
         Selection.Insert(false);
-        asserterror Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
+        Assert.IsFalse(TryValidateReportLayouts(32000005, Report::"Payment FI"), 'A user-specific replacement choice must be reconciled.');
         Assert.ExpectedError('approved audit-preserving layout-content and selection mapping');
         Selection.Get(Report::"Payment FI", CopyStr(CompanyName(), 1, 30), UserId);
         Assert.AreEqual('FI existing user choice', Selection."Layout Name", 'A user-specific replacement override must not be ignored or overwritten.');
+        Selection.Delete(false);
     end;
 
     local procedure VerifyCompatibleClassicLayout(ScopeCompany: Text[30]; OldId: Integer; NewId: Integer)
     var
         Source: Record "Custom Report Layout";
-        Planned: Record "Custom Report Layout" temporary;
+        TempPlanned: Record "Custom Report Layout" temporary;
         Target: Record "Custom Report Layout";
-        Selection: Record "Report Layout Selection" temporary;
-        PlannedSelection: Record "Report Layout Selection" temporary;
+        TempSelection: Record "Report Layout Selection" temporary;
+        TempPlannedSelection: Record "Report Layout Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
         OriginalSystemId: Guid;
         TargetSystemId: Guid;
@@ -650,29 +669,29 @@ codeunit 148235 "Banking FI Migration Tests"
         OriginalModifiedAt := Source.SystemModifiedAt;
         OriginalLayoutHash := GetLayoutHash(Source, Source.FieldNo(Layout));
         OriginalXmlHash := GetLayoutHash(Source, Source.FieldNo("Custom XML Part"));
-        Migrate.PlanCustomReportLayout(Source, NewId, Planned);
-        Assert.IsTrue(IsNullGuid(Planned.SystemId), 'A planned counterpart must not reuse a source or temporary identity.');
-        Assert.AreEqual(ScopeCompany, Planned."Company Name", 'Classic layout scope must remain shared or company-specific.');
-        Assert.AreEqual(Source.Description, Planned.Description, 'The custom layout name must survive.');
-        Assert.AreEqual(Source.Type, Planned.Type, 'The layout format must survive.');
-        Assert.AreEqual(Source."App ID", Planned."App ID", 'Classic application identity metadata must be retained.');
-        Assert.AreEqual(Source."Last Modified", Planned."Last Modified", 'Stored historical modification information must survive.');
-        Assert.AreEqual(OriginalLayoutHash, GetLayoutHash(Planned, Planned.FieldNo(Layout)), 'The RDLC stream must be copied byte for byte.');
-        Assert.AreEqual(OriginalXmlHash, GetLayoutHash(Planned, Planned.FieldNo("Custom XML Part")), 'The independent XML stream must be copied byte for byte.');
-        Target := Planned;
+        Migrate.PlanCustomReportLayout(Source, NewId, TempPlanned);
+        Assert.IsTrue(IsNullGuid(TempPlanned.SystemId), 'A planned counterpart must not reuse a source or temporary identity.');
+        Assert.AreEqual(ScopeCompany, TempPlanned."Company Name", 'Classic layout scope must remain shared or company-specific.');
+        Assert.AreEqual(Source.Description, TempPlanned.Description, 'The custom layout name must survive.');
+        Assert.AreEqual(Source.Type, TempPlanned.Type, 'The layout format must survive.');
+        Assert.AreEqual(Source."App ID", TempPlanned."App ID", 'Classic application identity metadata must be retained.');
+        Assert.AreEqual(Source."Last Modified", TempPlanned."Last Modified", 'Stored historical modification information must survive.');
+        Assert.AreEqual(OriginalLayoutHash, GetLayoutHash(TempPlanned, TempPlanned.FieldNo(Layout)), 'The RDLC stream must be copied byte for byte.');
+        Assert.AreEqual(OriginalXmlHash, GetLayoutHash(TempPlanned, TempPlanned.FieldNo("Custom XML Part")), 'The independent XML stream must be copied byte for byte.');
+        Target := TempPlanned;
         Target.Insert(false);
         TargetSystemId := Target.SystemId;
         Migrate.ValidateReportLayouts(OldId, NewId);
         Migrate.ValidateReportLayouts(OldId, NewId);
-        Selection."Report ID" := OldId;
-        Selection."Company Name" := ScopeCompany;
-        Selection.Type := Selection.Type::"Custom Layout";
-        Selection."Custom Report Layout Code" := Source.Code;
-        Selection.Insert(false);
-        Migrate.PlanLayoutSelection(Selection, NewId, PlannedSelection);
-        Assert.AreEqual(Target.Code, PlannedSelection."Custom Report Layout Code", 'The selection must point at the repeat-safe counterpart.');
-        Assert.AreEqual(ScopeCompany, PlannedSelection."Company Name", 'The selection must retain its scope.');
-        Assert.AreEqual(Selection.Type, PlannedSelection.Type, 'Custom must never become built-in.');
+        TempSelection."Report ID" := OldId;
+        TempSelection."Company Name" := ScopeCompany;
+        TempSelection.Type := TempSelection.Type::"Custom Layout";
+        TempSelection."Custom Report Layout Code" := Source.Code;
+        TempSelection.Insert(false);
+        Migrate.PlanLayoutSelection(TempSelection, NewId, TempPlannedSelection);
+        Assert.AreEqual(Target.Code, TempPlannedSelection."Custom Report Layout Code", 'The selection must point at the repeat-safe counterpart.');
+        Assert.AreEqual(ScopeCompany, TempPlannedSelection."Company Name", 'The selection must retain its scope.');
+        Assert.AreEqual(TempSelection.Type, TempPlannedSelection.Type, 'Custom must never become built-in.');
         Target.Get(Target.Code);
         Assert.AreEqual(TargetSystemId, Target.SystemId, 'Retry validation must retain the existing target identity.');
         Assert.AreNotEqual(OriginalSystemId, TargetSystemId, 'Two rows in the same table require different identities.');
@@ -682,52 +701,55 @@ codeunit 148235 "Banking FI Migration Tests"
         Assert.AreEqual(OriginalModifiedAt, Source.SystemModifiedAt, 'Planning and repeat validation must not stamp the original.');
         Assert.AreEqual(OriginalLayoutHash, GetLayoutHash(Source, Source.FieldNo(Layout)), 'The original RDLC bytes must survive.');
         Assert.AreEqual(OriginalXmlHash, GetLayoutHash(Source, Source.FieldNo("Custom XML Part")), 'The original XML bytes must survive.');
+        Source.Delete(false);
+        Target.Delete(false);
     end;
 
     local procedure VerifyCustomSelectorPlan(SourceType: Integer)
     var
         Layout: Record "Custom Report Layout";
-        Source: Record "Custom Report Selection" temporary;
-        Planned: Record "Custom Report Selection" temporary;
+        TempSource: Record "Custom Report Selection" temporary;
+        TempPlanned: Record "Custom Report Selection" temporary;
         Migrate: Codeunit "Banking Payments Migrate FI";
         Output: OutStream;
         Input: InStream;
         Contacts: Text;
     begin
         CreateCompatibleClassicLayout(Layout, CopyStr(CompanyName(), 1, 30), 32000005, Report::"Payment FI");
-        Source."Source Type" := SourceType;
-        Source."Source No." := 'FI-CUSTOM-SELECTOR';
-        Source.Usage := Source.Usage::"P.Order";
-        Source."Report ID" := 32000005;
-        Source."Custom Report Layout Code" := Layout.Code;
-        Source."Email Body Layout Code" := Layout.Code;
-        Source."Use for Email Body" := true;
-        Source."Use for Email Attachment" := true;
-        Source."Send To Email" := 'retained@example.com';
-        Source."Selected Contacts Filter".CreateOutStream(Output, TextEncoding::UTF8);
+        TempSource."Source Type" := SourceType;
+        TempSource."Source No." := 'FI-CUSTOM-SELECTOR';
+        TempSource.Usage := TempSource.Usage::"P.Order";
+        TempSource."Report ID" := 32000005;
+        TempSource."Custom Report Layout Code" := Layout.Code;
+        TempSource."Email Body Layout Code" := Layout.Code;
+        TempSource."Use for Email Body" := true;
+        TempSource."Use for Email Attachment" := true;
+        TempSource."Send To Email" := 'retained@example.com';
+        TempSource."Selected Contacts Filter".CreateOutStream(Output, TextEncoding::UTF8);
         Output.WriteText('retained-contact-filter');
-        Source.Insert(false);
-        Migrate.PlanCustomReportSelection(Source, Report::"Payment FI", Planned);
-        Assert.AreEqual(SourceType, Planned."Source Type", 'Customer/vendor ownership must survive.');
-        Assert.AreEqual(Source."Source No.", Planned."Source No.", 'The selected customer/vendor must not change.');
-        Assert.AreEqual(Source.SystemId, Planned.SystemId, 'Remapping in place must retain selector identity.');
-        Assert.AreEqual(Source.SystemModifiedAt, Planned.SystemModifiedAt, 'Planning must retain selector audit.');
-        Assert.AreEqual(Source."Send To Email", Planned."Send To Email", 'The recipient must survive.');
-        Assert.IsTrue(Planned."Use for Email Body" and Planned."Use for Email Attachment", 'Both email flags must survive.');
-        Assert.AreEqual(Migrate.GetMappedLayoutCode(Layout), Planned."Custom Report Layout Code", 'The customer/vendor print override must map.');
-        Assert.AreEqual(Planned."Custom Report Layout Code", Planned."Email Body Layout Code", 'The email body override must map too.');
-        Planned."Selected Contacts Filter".CreateInStream(Input, TextEncoding::UTF8);
+        TempSource.Insert(false);
+        Migrate.PlanCustomReportSelection(TempSource, Report::"Payment FI", TempPlanned);
+        Assert.AreEqual(SourceType, TempPlanned."Source Type", 'Customer/vendor ownership must survive.');
+        Assert.AreEqual(TempSource."Source No.", TempPlanned."Source No.", 'The selected customer/vendor must not change.');
+        Assert.AreEqual(TempSource.SystemId, TempPlanned.SystemId, 'Remapping in place must retain selector identity.');
+        Assert.AreEqual(TempSource.SystemModifiedAt, TempPlanned.SystemModifiedAt, 'Planning must retain selector audit.');
+        Assert.AreEqual(TempSource."Send To Email", TempPlanned."Send To Email", 'The recipient must survive.');
+        Assert.IsTrue(TempPlanned."Use for Email Body" and TempPlanned."Use for Email Attachment", 'Both email flags must survive.');
+        Assert.AreEqual(Migrate.GetMappedLayoutCode(Layout), TempPlanned."Custom Report Layout Code", 'The customer/vendor print override must map.');
+        Assert.AreEqual(TempPlanned."Custom Report Layout Code", TempPlanned."Email Body Layout Code", 'The email body override must map too.');
+        TempPlanned."Selected Contacts Filter".CreateInStream(Input, TextEncoding::UTF8);
         Input.ReadText(Contacts);
         Assert.AreEqual('retained-contact-filter', Contacts, 'Selected-contact content must survive planning without DataTransfer.');
-        Assert.AreEqual(Layout.Code, Source."Custom Report Layout Code", 'Planning must not mutate the source override.');
+        Assert.AreEqual(Layout.Code, TempSource."Custom Report Layout Code", 'Planning must not mutate the source override.');
+        Layout.Delete(false);
     end;
 
     local procedure CreateCompatibleClassicLayout(var Layout: Record "Custom Report Layout"; ScopeCompany: Text[30]; OldId: Integer; LayoutReportId: Integer)
     var
         BuiltInLayout: Record "Report Layout List";
+        Content: BigText;
         Input: InStream;
         Output: OutStream;
-        Content: BigText;
         LayoutText: Text;
     begin
         Layout.Init();
@@ -783,15 +805,9 @@ codeunit 148235 "Banking FI Migration Tests"
         Selection.Insert(false, true);
     end;
 
-    local procedure VerifyWordLayoutFailurePreservesContent(ScopeCompany: Text[30])
+    local procedure CreateWordLayout(var Layout: Record "Custom Report Layout"; ScopeCompany: Text[30])
     var
-        Layout: Record "Custom Report Layout";
-        Migrate: Codeunit "Banking Payments Migrate FI";
         Output: OutStream;
-        Input: InStream;
-        Content: Text;
-        SystemId: Guid;
-        ModifiedAt: DateTime;
     begin
         Layout.Code := 'FI-LAYOUT-CONTENT';
         Layout."Report ID" := 32000005;
@@ -802,9 +818,19 @@ codeunit 148235 "Banking FI Migration Tests"
         Layout."Custom XML Part".CreateOutStream(Output, TextEncoding::UTF8);
         Output.WriteText('<retained-custom-xml />');
         Layout.Insert(false);
+    end;
+
+    local procedure VerifyWordLayoutFailurePreservesContent(var Layout: Record "Custom Report Layout"; ScopeCompany: Text[30])
+    var
+        Input: InStream;
+        Content: Text;
+        SystemId: Guid;
+        ModifiedAt: DateTime;
+    begin
+        Layout.Get(Layout.Code);
         SystemId := Layout.SystemId;
         ModifiedAt := Layout.SystemModifiedAt;
-        asserterror Migrate.ValidateReportLayouts(32000005, Report::"Payment FI");
+        Assert.IsFalse(TryValidateReportLayouts(32000005, Report::"Payment FI"), 'An unsupported Word layout must be rejected.');
         Assert.ExpectedError('approved audit-preserving layout-content and selection mapping');
         Assert.ExpectedError('This release cannot complete cutover with unsupported layout originals or selections');
         Assert.ExpectedError('Originals, content and selections are preserved');
@@ -821,5 +847,37 @@ codeunit 148235 "Banking FI Migration Tests"
         Assert.AreEqual(ModifiedAt, Layout.SystemModifiedAt, 'Validation must not stamp the shared layout.');
         Assert.AreEqual(ScopeCompany, Layout."Company Name", 'Failure must not alter layout ownership.');
         Assert.AreEqual(32000005, Layout."Report ID", 'Failure must keep the original report-to-layout relationship.');
+    end;
+
+    [TryFunction]
+    local procedure TryValidateMatchingRow(Source: RecordRef; Target: RecordRef)
+    var
+        Migrate: Codeunit "Banking Payments Migrate FI";
+    begin
+        Migrate.ValidateMatchingRow(Source, Target);
+    end;
+
+    [TryFunction]
+    local procedure TryMigrateDuringLifecycle()
+    var
+        Migrate: Codeunit "Banking Payments Migrate FI";
+    begin
+        Migrate.MigrateDuringLifecycle();
+    end;
+
+    [TryFunction]
+    local procedure TryValidateReportLayouts(OldId: Integer; NewId: Integer)
+    var
+        Migrate: Codeunit "Banking Payments Migrate FI";
+    begin
+        Migrate.ValidateReportLayouts(OldId, NewId);
+    end;
+
+    [TryFunction]
+    local procedure TryPlanCustomReportLayout(Source: Record "Custom Report Layout"; NewId: Integer; var Planned: Record "Custom Report Layout" temporary)
+    var
+        Migrate: Codeunit "Banking Payments Migrate FI";
+    begin
+        Migrate.PlanCustomReportLayout(Source, NewId, Planned);
     end;
 }

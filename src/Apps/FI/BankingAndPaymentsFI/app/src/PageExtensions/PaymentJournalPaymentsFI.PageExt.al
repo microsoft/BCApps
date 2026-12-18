@@ -5,10 +5,6 @@
 
 namespace Microsoft.Finance.GeneralLedger.Journal;
 
-#if not CLEAN30
-using Microsoft.Bank.Payment;
-#endif
-
 pageextension 13558 "Payment Journal Payments FI" extends "Payment Journal"
 {
     layout
@@ -48,15 +44,4 @@ pageextension 13558 "Payment Journal Payments FI" extends "Payment Journal"
                 }
         }
     }
-#if not CLEAN30
-    trigger OnOpenPage()
-    var
-        Feature: Codeunit "Banking Payments Feature FI";
-    begin
-        FeatureEnabled := Feature.IsEnabled();
-    end;
-
-    var
-        FeatureEnabled: Boolean;
-#endif
 }

@@ -93,7 +93,7 @@ table 13534 "Reference File Setup FI"
             begin
                 if "Bank Party ID" <> '' then
                     if not (StrLen("Bank Party ID") in [8 .. 13]) then
-                        FieldError("Bank Party ID", Text13400);
+                        FieldError("Bank Party ID", Text13400Lbl);
             end;
         }
         field(23; "Allow Comb. SEPA Pmts."; Boolean)
@@ -129,5 +129,5 @@ table 13534 "Reference File Setup FI"
         RefFileSetup: Record "Reference File Setup FI";
         FeatureTelemetry: Codeunit "Feature Telemetry";
         FIBankTok: Label 'FI Electronic Banking', Locked = true;
-        Text13400: Label 'is not valid with respect to minimal length 8 and maximal length 13.';
+        Text13400Lbl: Label 'is not valid with respect to minimal length 8 and maximal length 13.';
 }

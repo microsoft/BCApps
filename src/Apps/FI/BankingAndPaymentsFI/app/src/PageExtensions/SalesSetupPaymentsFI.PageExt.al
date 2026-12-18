@@ -120,6 +120,7 @@ pageextension 13576 "Sales Setup Payments FI" extends "Sales & Receivables Setup
         {
             field("Print Payment Reference"; Rec."Print Payment Reference")
                 {
+                    ToolTip = 'Specifies whether to print the payment reference on sales documents.';
 #if not CLEAN30
             Visible = FeatureEnabled;
 #endif

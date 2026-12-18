@@ -77,6 +77,17 @@ codeunit 13579 "Banking Payments Posting FI"
         ReminderLine."Payment Reference No." := CustLedgerEntry."Payment Reference No.";
     end;
 
+    [EventSubscriber(ObjectType::Table, Database::"Reminder Line", 'OnAfterValidateEvent', 'Document No.', false, false)]
+    local procedure ClearReminderReference(var Rec: Record "Reminder Line")
+    begin
+#if not CLEAN30
+        if not Feature.IsEnabled() then
+            exit;
+#endif
+        if (Rec.Type = Rec.Type::"Customer Ledger Entry") and (Rec."Document No." = '') and (Rec."Entry No." = 0) then
+            Rec."Payment Reference No." := '';
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", 'OnPostVendOnAfterInitVendLedgEntry', '', false, false)]
     local procedure PostVendor(var GenJnlLine: Record "Gen. Journal Line"; var VendLedgEntry: Record "Vendor Ledger Entry")
     var

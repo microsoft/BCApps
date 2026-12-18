@@ -33,7 +33,7 @@ report 13527 "Suggest Bank Payments FI"
 
             trigger OnPostDataItem()
             begin
-                if UsePriority and not StopPayments then begin
+                if UseVendorPriority and not StopPayments then begin
                     Reset();
                     CopyFilters(Vend2);
                     SetCurrentKey(Priority);
@@ -52,10 +52,10 @@ report 13527 "Suggest Bank Payments FI"
                     Reset();
                     CopyFilters(Vend2);
                     if FindSet() then begin
-                        Window.Open(Text1090005);
+                        Window.Open(Text1090005Lbl);
                         repeat
                             Window.Update(1, "No.");
-                            PayableVendLedgEntry.SetRange("Vendor No.", "No.");
+                            TempPayableVendLedgEntry.SetRange("Vendor No.", "No.");
                             GetVendLedgEntries(true, true);
                             GetVendLedgEntries(false, true);
                             CheckAmounts(true);
@@ -66,16 +66,16 @@ report 13527 "Suggest Bank Payments FI"
 
                 RefPmtLines.LockTable();
 
-                Window.Open(Text1090006);
+                Window.Open(Text1090006Lbl);
 
-                PayableVendLedgEntry.Reset();
-                PayableVendLedgEntry.SetFilter(Priority, '>0');
+                TempPayableVendLedgEntry.Reset();
+                TempPayableVendLedgEntry.SetFilter(Priority, '>0');
                 MakeRefPmtLines();
-                PayableVendLedgEntry.Reset();
-                PayableVendLedgEntry.SetRange(Priority, 0);
+                TempPayableVendLedgEntry.Reset();
+                TempPayableVendLedgEntry.SetRange(Priority, 0);
                 MakeRefPmtLines();
-                PayableVendLedgEntry.Reset();
-                PayableVendLedgEntry.DeleteAll();
+                TempPayableVendLedgEntry.Reset();
+                TempPayableVendLedgEntry.DeleteAll();
 
                 Window.Close();
             end;
@@ -83,26 +83,26 @@ report 13527 "Suggest Bank Payments FI"
             trigger OnPreDataItem()
             begin
                 if LastDueDateToPayReq = 0D then
-                    Error(Text1090000);
+                    Error(Text1090000Lbl);
 
                 if UsePaymentDisc and (LastDueDateToPayReq < WorkDate()) then
                     if not
                        Confirm(
-                         Text1090001 +
-                         Text1090002, false,
+                         Text1090001Lbl +
+                         Text1090002Lbl, false,
                          WorkDate())
                     then
-                        Error(Text1090003);
+                        Error(Text1090003Lbl);
 
                 Vend2.CopyFilters(Vendor);
 
-                OriginalAmtAvailable := AmountAvailable;
-                if AmountAvailable > 0 then begin
+                OriginalAmtAvailable := AvailableAmount;
+                if AvailableAmount > 0 then begin
                     SetCurrentKey(Priority);
                     SetFilter(Priority, '>0');
-                    UsePriority := true;
+                    UseVendorPriority := true;
                 end;
-                Window.Open(Text1090004);
+                Window.Open(Text1090004Lbl);
             end;
         }
     }
@@ -130,13 +130,13 @@ report 13527 "Suggest Bank Payments FI"
                         MultiLine = true;
                         ToolTip = 'Specifies whether the batch job includes vendor ledger entries for which you can receive a payment discount.';
                     }
-                    field(UsePmtDiscTolerance; UsePmtDiscTolerance)
+                    field(UsePmtDiscTolerance; UsePaymentDiscountTolerance)
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Find Payment Discount Tolerance';
                         ToolTip = 'Specifies if the batch job includes vendor ledger entries for which you can receive a payment discount tolerance.';
                     }
-                    field(UsePriority; UsePriority)
+                    field(UsePriority; UseVendorPriority)
                     {
                         ApplicationArea = Basic, Suite;
                         Caption = 'Use Vendor Priority';
@@ -144,11 +144,11 @@ report 13527 "Suggest Bank Payments FI"
 
                         trigger OnValidate()
                         begin
-                            if not UsePriority and (AmountAvailable <> 0) then
-                                Error(Text1090008);
+                            if not UseVendorPriority and (AvailableAmount <> 0) then
+                                Error(Text1090008Lbl);
                         end;
                     }
-                    field(AmountAvailable; AmountAvailable)
+                    field(AmountAvailable; AvailableAmount)
                     {
                         ApplicationArea = Basic, Suite;
                         AutoFormatType = 1;
@@ -185,26 +185,26 @@ report 13527 "Suggest Bank Payments FI"
         RefPmtLines: Record "Ref. Payment - Exported FI";
         Vend2: Record Vendor;
         VendLedgEntry: Record "Vendor Ledger Entry";
-        PayableVendLedgEntry: Record "Payable Vendor Ledger Entry" temporary;
+        TempPayableVendLedgEntry: Record "Payable Vendor Ledger Entry" temporary;
         PurchRefLines: Record "Ref. Payment - Exported FI";
         Window: Dialog;
         UsePaymentDisc: Boolean;
-        UsePmtDiscTolerance: Boolean;
+        UsePaymentDiscountTolerance: Boolean;
         LastDueDateToPayReq: Date;
-        AmountAvailable: Decimal;
+        AvailableAmount: Decimal;
         OriginalAmtAvailable: Decimal;
-        UsePriority: Boolean;
+        UseVendorPriority: Boolean;
         StopPayments: Boolean;
         SelectedAccount: Code[20];
         NextEntryNo: Integer;
-        Text1090000: Label 'Please enter the last payment date';
-        Text1090001: Label 'Payment date is earlier than %1.\\';
-        Text1090002: Label 'Do you wish to continue?';
-        Text1090003: Label 'Export job canceled';
-        Text1090004: Label 'Processing vendors     #1##########';
-        Text1090005: Label 'Processing vendors payment discounts #1##########';
-        Text1090006: Label 'Inserting lines into Ref Payment table #1##########';
-        Text1090008: Label 'Use vendor priority function has to be in use when the value of Amount available field is not 0.';
+        Text1090000Lbl: Label 'Please enter the last payment date';
+        Text1090001Lbl: Label 'Payment date is earlier than %1.\\', Comment = '%1 = work date';
+        Text1090002Lbl: Label 'Do you wish to continue?';
+        Text1090003Lbl: Label 'Export job canceled';
+        Text1090004Lbl: Label 'Processing vendors     #1##########', Comment = '#1 = vendor number';
+        Text1090005Lbl: Label 'Processing vendors payment discounts #1##########', Comment = '#1 = vendor number';
+        Text1090006Lbl: Label 'Inserting lines into Ref Payment table #1##########', Comment = '#1 = vendor number';
+        Text1090008Lbl: Label 'Use vendor priority function has to be in use when the value of Amount available field is not 0.';
 
     [Scope('OnPrem')]
     procedure SetRefkPmtLine(NewRefPmtLine: Record "Ref. Payment - Exported FI")
@@ -217,7 +217,7 @@ report 13527 "Suggest Bank Payments FI"
     begin
         LastDueDateToPayReq := LastPmtDate;
         UsePaymentDisc := FindPmtDisc;
-        AmountAvailable := NewAvailableAmount;
+        AvailableAmount := NewAvailableAmount;
     end;
 
     [Scope('OnPrem')]
@@ -250,19 +250,19 @@ report 13527 "Suggest Bank Payments FI"
     local procedure SaveAmount()
     begin
         VendLedgEntry.CalcFields("Amount (LCY)");
-        if UsePriority then
-            PayableVendLedgEntry.Priority := Vendor.Priority
+        if UseVendorPriority then
+            TempPayableVendLedgEntry.Priority := Vendor.Priority
         else
-            PayableVendLedgEntry.Priority := 0;
-        PayableVendLedgEntry."Vendor No." := VendLedgEntry."Vendor No.";
-        PayableVendLedgEntry."Entry No." := NextEntryNo;
-        PayableVendLedgEntry."Vendor Ledg. Entry No." := VendLedgEntry."Entry No.";
-        PayableVendLedgEntry.Amount := -VendLedgEntry.Amount;
-        PayableVendLedgEntry."Amount (LCY)" := -VendLedgEntry."Amount (LCY)";
-        PayableVendLedgEntry.Positive := (PayableVendLedgEntry.Amount > 0);
-        PayableVendLedgEntry.Future := (VendLedgEntry."Due Date" > LastDueDateToPayReq);
-        PayableVendLedgEntry."Currency Code" := VendLedgEntry."Currency Code";
-        PayableVendLedgEntry.Insert();
+            TempPayableVendLedgEntry.Priority := 0;
+        TempPayableVendLedgEntry."Vendor No." := VendLedgEntry."Vendor No.";
+        TempPayableVendLedgEntry."Entry No." := NextEntryNo;
+        TempPayableVendLedgEntry."Vendor Ledg. Entry No." := VendLedgEntry."Entry No.";
+        TempPayableVendLedgEntry.Amount := -VendLedgEntry.Amount;
+        TempPayableVendLedgEntry."Amount (LCY)" := -VendLedgEntry."Amount (LCY)";
+        TempPayableVendLedgEntry.Positive := (TempPayableVendLedgEntry.Amount > 0);
+        TempPayableVendLedgEntry.Future := (VendLedgEntry."Due Date" > LastDueDateToPayReq);
+        TempPayableVendLedgEntry."Currency Code" := VendLedgEntry."Currency Code";
+        TempPayableVendLedgEntry.Insert();
         NextEntryNo := NextEntryNo + 1;
     end;
 
@@ -272,39 +272,40 @@ report 13527 "Suggest Bank Payments FI"
         CurrencyBalance: Decimal;
         PrevCurrency: Code[10];
     begin
-        PayableVendLedgEntry.SetRange("Vendor No.", Vendor."No.");
-        PayableVendLedgEntry.SetRange(Future, Future);
-        if PayableVendLedgEntry.FindSet() then begin
-            PrevCurrency := PayableVendLedgEntry."Currency Code";
+        CurrencyBalance := 0;
+        TempPayableVendLedgEntry.SetRange("Vendor No.", Vendor."No.");
+        TempPayableVendLedgEntry.SetRange(Future, Future);
+        if TempPayableVendLedgEntry.FindSet() then begin
+            PrevCurrency := TempPayableVendLedgEntry."Currency Code";
             repeat
-                if PayableVendLedgEntry."Currency Code" <> PrevCurrency then begin
+                if TempPayableVendLedgEntry."Currency Code" <> PrevCurrency then begin
                     if CurrencyBalance < 0 then begin
-                        PayableVendLedgEntry.SetRange("Currency Code", PrevCurrency);
-                        PayableVendLedgEntry.DeleteAll();
-                        PayableVendLedgEntry.SetRange("Currency Code");
+                        TempPayableVendLedgEntry.SetRange("Currency Code", PrevCurrency);
+                        TempPayableVendLedgEntry.DeleteAll();
+                        TempPayableVendLedgEntry.SetRange("Currency Code");
                     end else
-                        AmountAvailable := AmountAvailable - CurrencyBalance;
+                        AvailableAmount := AvailableAmount - CurrencyBalance;
                     CurrencyBalance := 0;
-                    PrevCurrency := PayableVendLedgEntry."Currency Code";
+                    PrevCurrency := TempPayableVendLedgEntry."Currency Code";
                 end;
                 if (OriginalAmtAvailable = 0) or
-                   (AmountAvailable >= CurrencyBalance + PayableVendLedgEntry."Amount (LCY)")
+                   (AvailableAmount >= CurrencyBalance + TempPayableVendLedgEntry."Amount (LCY)")
                 then
-                    CurrencyBalance := CurrencyBalance + PayableVendLedgEntry."Amount (LCY)"
+                    CurrencyBalance := CurrencyBalance + TempPayableVendLedgEntry."Amount (LCY)"
                 else
-                    PayableVendLedgEntry.Delete();
-            until PayableVendLedgEntry.Next() = 0;
+                    TempPayableVendLedgEntry.Delete();
+            until TempPayableVendLedgEntry.Next() = 0;
             if CurrencyBalance < 0 then begin
-                PayableVendLedgEntry.SetRange("Currency Code", PrevCurrency);
-                PayableVendLedgEntry.DeleteAll();
-                PayableVendLedgEntry.SetRange("Currency Code");
+                TempPayableVendLedgEntry.SetRange("Currency Code", PrevCurrency);
+                TempPayableVendLedgEntry.DeleteAll();
+                TempPayableVendLedgEntry.SetRange("Currency Code");
             end else
                 if OriginalAmtAvailable > 0 then
-                    AmountAvailable := AmountAvailable - CurrencyBalance;
-            if (OriginalAmtAvailable > 0) and (AmountAvailable <= 0) then
+                    AvailableAmount := AvailableAmount - CurrencyBalance;
+            if (OriginalAmtAvailable > 0) and (AvailableAmount <= 0) then
                 StopPayments := true;
         end;
-        PayableVendLedgEntry.Reset();
+        TempPayableVendLedgEntry.Reset();
     end;
 
     local procedure MakeRefPmtLines()
@@ -312,28 +313,28 @@ report 13527 "Suggest Bank Payments FI"
         PurchRefLines.Reset();
         NextEntryNo := PurchRefLines.GetLastEntryNo() + 1;
 
-        if PayableVendLedgEntry.FindSet() then
+        if TempPayableVendLedgEntry.FindSet() then
             repeat
                 RefPmtLines."No." := NextEntryNo;
                 RefPmtLines.SetUsePaymentDisc(UsePaymentDisc);
-                RefPmtLines.SetUsePaymentDiscTolerance(UsePmtDiscTolerance);
+                RefPmtLines.SetUsePaymentDiscTolerance(UsePaymentDiscountTolerance);
                 RefPmtLines."Payment Account" := SelectedAccount;
-                RefPmtLines."Vendor No." := PayableVendLedgEntry."Vendor No.";
-                RefPmtLines."Entry No." := PayableVendLedgEntry."Vendor Ledg. Entry No.";
+                RefPmtLines."Vendor No." := TempPayableVendLedgEntry."Vendor No.";
+                RefPmtLines."Entry No." := TempPayableVendLedgEntry."Vendor Ledg. Entry No.";
                 if not RefPmtLines.ExistsNotTransferred() then begin
-                    RefPmtLines.Validate("Entry No.", PayableVendLedgEntry."Vendor Ledg. Entry No.");
+                    RefPmtLines.Validate("Entry No.", TempPayableVendLedgEntry."Vendor Ledg. Entry No.");
                     if RefPmtLines."Entry No." <> 0 then begin
                         RefPmtLines.Insert();
                         NextEntryNo := NextEntryNo + 1;
                     end;
                 end;
-            until PayableVendLedgEntry.Next() = 0;
+            until TempPayableVendLedgEntry.Next() = 0;
     end;
 
     local procedure AmountAvailableOnAfterValidate()
     begin
-        if AmountAvailable <> 0 then
-            UsePriority := true;
+        if AvailableAmount <> 0 then
+            UseVendorPriority := true;
     end;
 
     trigger OnPreReport()

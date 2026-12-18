@@ -37,11 +37,11 @@ codeunit 122003 "Create Purchase Document"
 
     local procedure CreatePurchaseHeader(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; PostingDate: Date)
     var
-        VendorInvoiceNo: Code[35];
-        YourReference: Text[35];
 #if not CLEAN30
         BankingDemo: Codeunit "Banking Payments Demo FI";
 #endif
+        VendorInvoiceNo: Code[35];
+        YourReference: Text[35];
     begin
         YourReference := PurchaseHeader."Your Reference";
         VendorInvoiceNo := PurchaseHeader."Vendor Invoice No.";
@@ -69,12 +69,13 @@ codeunit 122003 "Create Purchase Document"
             PurchaseHeader.Validate("Message Type", PurchaseHeader."Message Type"::Message);
             PurchaseHeader.Validate("Invoice Message", PurchaseHeader."No.");
 #pragma warning restore AL0432
-        end else
+        end else begin
 #endif
-        begin
             PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
             PurchaseHeader.Validate("Payment Message", PurchaseHeader."No.");
+#if not CLEAN30
         end;
+#endif
         PurchaseHeader.Modify();
     end;
 

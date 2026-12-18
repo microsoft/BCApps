@@ -14,10 +14,10 @@ codeunit 13592 "Suggest Vendor Payments FI"
 
     var
         JournalContext: Record "Gen. Journal Line";
-        SentToBank: Boolean;
 #if not CLEAN30
         Feature: Codeunit "Banking Payments Feature FI";
 #endif
+        SentToBank: Boolean;
 
     internal procedure Initialize(NewSentToBank: Boolean; NewJournalContext: Record "Gen. Journal Line")
     begin
@@ -38,7 +38,7 @@ codeunit 13592 "Suggest Vendor Payments FI"
             exit;
         SetExportFilters(Exported, VendorLedgerEntry."Entry No.", GenJournalLine);
         Exported.SetRange("Payment Date", 0D, LastDueDateToPay);
-        if Exported.Find('-') then
+        if Exported.FindFirst() then
             PostingDate := Exported."Payment Date"
         else
             IsHandled := true;
@@ -76,7 +76,7 @@ codeunit 13592 "Suggest Vendor Payments FI"
 #endif
         Posting.CopyVendorPaymentFields(TempVendorPaymentBuffer, VendorLederEntry, TempPayableVendorLedgerEntry);
         SetExportFilters(Exported, VendorLederEntry."Entry No.", JournalContext);
-        if Exported.Find('+') then begin
+        if Exported.FindLast() then begin
             TempVendorPaymentBuffer."Payment Bal. Account No." := Exported."Payment Account";
             TempVendorPaymentBuffer."Planned Payment Date" := Exported."Payment Date";
         end;

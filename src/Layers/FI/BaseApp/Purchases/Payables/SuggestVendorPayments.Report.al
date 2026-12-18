@@ -901,7 +901,7 @@ report 393 "Suggest Vendor Payments"
                                     RefPaymentLines.SetRange(Transferred, true);
                                     RefPaymentLines.SetRange("Posted to G/L", false);
                                     RefPaymentLines.SetRange("Entry No.", VendLedgEntry."Entry No.");
-                                    if RefPaymentLines.Find('+') then begin
+                                    if RefPaymentLines.FindLast() then begin
                                         TempVendorPaymentBuffer."Bal. Account No." := RefPaymentLines."Payment Account";
                                         TempVendorPaymentBuffer."Payment Date" := RefPaymentLines."Payment Date";
                                     end;

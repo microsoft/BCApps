@@ -133,6 +133,9 @@ codeunit 2 "Company-Initialize"
     end;
 
     var
+#if not CLEAN30
+        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
+#endif
 #pragma warning disable AA0074
         Text000: Label 'Initializing company...';
 #pragma warning restore AA0074
@@ -143,7 +146,6 @@ codeunit 2 "Company-Initialize"
 #if not CLEAN30
         LegacyBankExportCodeTxt: Label 'SEPACT V02', Comment = 'No need to translate - but can be translated at will.';
         LegacyBankExportNameTxt: Label 'SEPA Credit Transfer pain.001.001.02 ';
-        FIBankingPaymentFeature: Codeunit "FI Banking Payment Feature";
 #endif
         SEPACTCode09Txt: Label 'SEPACTPAIN00100109', Locked = true;
         SEPACTName09Txt: Label 'SEPA Credit Transfer pain.001.001.09', MaxLength = 100;
