@@ -83,6 +83,11 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
         exit('');
     end;
 
+    /// <summary>
+    /// Appends the expected operation using the wizard defaults from Manufacturing Setup.
+    /// </summary>
+    /// <param name="TempProdOrderRoutingLine">The temporary routing lines to receive the expected operation.</param>
+    /// <param name="OperationNo">The operation number to assign to the default work center.</param>
     procedure CreateTempProdOrderRoutingFromSetup(var TempProdOrderRoutingLine: Record "Prod. Order Routing Line" temporary; OperationNo: Code[10])
     var
         WorkCenter: Record "Work Center";
@@ -391,55 +396,10 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
     /// <param name="RoutingNo">The routing whose lines are the operation source.</param>
     procedure CreateTempProdOrderRoutingFromRouting(var TempProdOrderRoutingLine: Record "Prod. Order Routing Line" temporary; RoutingNo: Code[20])
     var
-        MachineCenter: Record "Machine Center";
         RoutingLine: Record "Routing Line";
-        WorkCenter: Record "Work Center";
     begin
-        // Create temporary Production Order Routing Lines based on Routing lines
-        TempProdOrderRoutingLine.Reset();
-        TempProdOrderRoutingLine.DeleteAll();
-
         RoutingLine.SetRange("Routing No.", RoutingNo);
-        if RoutingLine.FindSet() then
-            repeat
-                TempProdOrderRoutingLine.Init();
-                TempProdOrderRoutingLine."Operation No." := RoutingLine."Operation No.";
-                TempProdOrderRoutingLine.Type := RoutingLine.Type;
-                TempProdOrderRoutingLine."No." := RoutingLine."No.";
-                TempProdOrderRoutingLine.Description := RoutingLine.Description;
-                TempProdOrderRoutingLine."Description 2" := RoutingLine."Description 2";
-                TempProdOrderRoutingLine."Setup Time" := RoutingLine."Setup Time";
-                TempProdOrderRoutingLine."Run Time" := RoutingLine."Run Time";
-                TempProdOrderRoutingLine."Wait Time" := RoutingLine."Wait Time";
-                TempProdOrderRoutingLine."Move Time" := RoutingLine."Move Time";
-                TempProdOrderRoutingLine."Routing Link Code" := RoutingLine."Routing Link Code";
-
-                // Set Work Center specific fields
-                case RoutingLine.Type of
-                    RoutingLine.Type::"Work Center":
-                        if WorkCenter.Get(RoutingLine."No.") then begin
-                            TempProdOrderRoutingLine."Work Center No." := WorkCenter."No.";
-                            TempProdOrderRoutingLine."Unit Cost Calculation" := WorkCenter."Unit Cost Calculation";
-                            TempProdOrderRoutingLine."Direct Unit Cost" := WorkCenter."Direct Unit Cost";
-                            TempProdOrderRoutingLine."Indirect Cost %" := WorkCenter."Indirect Cost %";
-                            TempProdOrderRoutingLine."Overhead Rate" := WorkCenter."Overhead Rate";
-                            TempProdOrderRoutingLine."Flushing Method" := WorkCenter."Flushing Method";
-                        end;
-                    RoutingLine.Type::"Machine Center":
-                        if MachineCenter.Get(RoutingLine."No.") then begin
-                            TempProdOrderRoutingLine."Work Center No." := MachineCenter."Work Center No.";
-                            if WorkCenter.Get(MachineCenter."Work Center No.") then begin
-                                TempProdOrderRoutingLine."Unit Cost Calculation" := WorkCenter."Unit Cost Calculation";
-                                TempProdOrderRoutingLine."Direct Unit Cost" := MachineCenter."Direct Unit Cost";
-                                TempProdOrderRoutingLine."Indirect Cost %" := MachineCenter."Indirect Cost %";
-                                TempProdOrderRoutingLine."Overhead Rate" := MachineCenter."Overhead Rate";
-                                TempProdOrderRoutingLine."Flushing Method" := MachineCenter."Flushing Method";
-                            end;
-                        end;
-                end;
-
-                TempProdOrderRoutingLine.Insert();
-            until RoutingLine.Next() = 0;
+        CreateExpectedRoutingLines(TempProdOrderRoutingLine, RoutingLine, false);
     end;
 
     /// <summary>
@@ -450,16 +410,21 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
     /// <param name="VersionCode">The routing version whose lines are the operation source.</param>
     procedure CreateTempProdOrderRoutingFromRoutingVersion(var TempProdOrderRoutingLine: Record "Prod. Order Routing Line" temporary; RoutingNo: Code[20]; VersionCode: Code[20])
     var
-        MachineCenter: Record "Machine Center";
         RoutingLine: Record "Routing Line";
+    begin
+        RoutingLine.SetRange("Routing No.", RoutingNo);
+        RoutingLine.SetRange("Version Code", VersionCode);
+        CreateExpectedRoutingLines(TempProdOrderRoutingLine, RoutingLine, true);
+    end;
+
+    local procedure CreateExpectedRoutingLines(var TempProdOrderRoutingLine: Record "Prod. Order Routing Line" temporary; var RoutingLine: Record "Routing Line"; FromVersion: Boolean)
+    var
+        MachineCenter: Record "Machine Center";
         WorkCenter: Record "Work Center";
     begin
-        // Create temporary Production Order Routing Lines based on Routing Version lines
         TempProdOrderRoutingLine.Reset();
         TempProdOrderRoutingLine.DeleteAll();
 
-        RoutingLine.SetRange("Routing No.", RoutingNo);
-        RoutingLine.SetRange("Version Code", VersionCode);
         if RoutingLine.FindSet() then
             repeat
                 TempProdOrderRoutingLine.Init();
@@ -467,18 +432,20 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
                 TempProdOrderRoutingLine.Type := RoutingLine.Type;
                 TempProdOrderRoutingLine."No." := RoutingLine."No.";
                 TempProdOrderRoutingLine.Description := RoutingLine.Description;
+                if not FromVersion then
+                    TempProdOrderRoutingLine."Description 2" := RoutingLine."Description 2";
                 TempProdOrderRoutingLine."Setup Time" := RoutingLine."Setup Time";
                 TempProdOrderRoutingLine."Run Time" := RoutingLine."Run Time";
                 TempProdOrderRoutingLine."Wait Time" := RoutingLine."Wait Time";
                 TempProdOrderRoutingLine."Move Time" := RoutingLine."Move Time";
                 TempProdOrderRoutingLine."Routing Link Code" := RoutingLine."Routing Link Code";
 
-                // Set Work Center specific fields
                 case RoutingLine.Type of
                     RoutingLine.Type::"Work Center":
                         if WorkCenter.Get(RoutingLine."No.") then begin
                             TempProdOrderRoutingLine."Work Center No." := WorkCenter."No.";
-                            TempProdOrderRoutingLine."Work Center Group Code" := WorkCenter."Work Center Group Code";
+                            if FromVersion then
+                                TempProdOrderRoutingLine."Work Center Group Code" := WorkCenter."Work Center Group Code";
                             TempProdOrderRoutingLine."Unit Cost Calculation" := WorkCenter."Unit Cost Calculation";
                             TempProdOrderRoutingLine."Direct Unit Cost" := WorkCenter."Direct Unit Cost";
                             TempProdOrderRoutingLine."Indirect Cost %" := WorkCenter."Indirect Cost %";
@@ -489,7 +456,8 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
                         if MachineCenter.Get(RoutingLine."No.") then begin
                             TempProdOrderRoutingLine."Work Center No." := MachineCenter."Work Center No.";
                             if WorkCenter.Get(MachineCenter."Work Center No.") then begin
-                                TempProdOrderRoutingLine."Work Center Group Code" := WorkCenter."Work Center Group Code";
+                                if FromVersion then
+                                    TempProdOrderRoutingLine."Work Center Group Code" := WorkCenter."Work Center Group Code";
                                 TempProdOrderRoutingLine."Unit Cost Calculation" := WorkCenter."Unit Cost Calculation";
                                 TempProdOrderRoutingLine."Direct Unit Cost" := MachineCenter."Direct Unit Cost";
                                 TempProdOrderRoutingLine."Indirect Cost %" := MachineCenter."Indirect Cost %";
