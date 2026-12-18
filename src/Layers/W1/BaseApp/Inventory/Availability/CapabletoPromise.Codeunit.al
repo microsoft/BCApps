@@ -253,7 +253,7 @@ codeunit 99000886 "Capable to Promise"
                         exit(false);
                     end;
                 end else
-                    if PlanningComponent."Supplied-by Line No." > 0 then
+                    if PlanningComponent."Supplied-by Line No." <> 0 then
                         if ReqLine2.Get(ReqLine."Worksheet Template Name", ReqLine."Journal Batch Name", PlanningComponent."Supplied-by Line No.") then begin
                             IsValidDate := CheckDerivedDemandCTP(ReqLine2, PeriodType);
                             if not IsValidDate or (ReqLine2."Starting Date" < OrderPromisingStart) then

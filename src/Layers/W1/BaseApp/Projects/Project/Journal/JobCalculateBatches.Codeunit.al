@@ -68,19 +68,15 @@ codeunit 1005 "Job Calculate Batches"
         JobPlanningLine2: Record "Job Planning Line";
         JobPostLine: Codeunit "Job Post-Line";
         NextLineNo: BigInteger;
-        LineNoSum: Decimal;
     begin
         JobPlanningLine.TestField("Job No.");
         JobPlanningLine.TestField("Job Task No.");
         JobPlanningLine2 := JobPlanningLine;
         JobPlanningLine2.SetRange("Job No.", JobPlanningLine2."Job No.");
         JobPlanningLine2.SetRange("Job Task No.", JobPlanningLine2."Job Task No.");
-        if JobPlanningLine2.Next() <> 0 then begin
-            // The sum of two valid line numbers can exceed BigInteger.
-            LineNoSum := JobPlanningLine."Line No.";
-            LineNoSum += JobPlanningLine2."Line No.";
-            NextLineNo := Round(LineNoSum / 2, 1, '<');
-        end else
+        if JobPlanningLine2.Next() <> 0 then
+            NextLineNo := JobPostLine.GetSplitPlanningLineNo(JobPlanningLine, JobPlanningLine2."Line No.")
+        else
             NextLineNo := JobPostLine.GetNextPlanningLineNo(JobPlanningLine, 10000);
         JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Billable);
         JobPlanningLine.Modify();

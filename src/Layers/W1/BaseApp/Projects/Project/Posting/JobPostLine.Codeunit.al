@@ -115,6 +115,26 @@ codeunit 1001 "Job Post-Line"
         exit(JobPlanningLine."Line No." + LineNoIncrement);
     end;
 
+    internal procedure GetSplitPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; NextLineNo: BigInteger): BigInteger
+    var
+        LineNoSum: Decimal;
+        SplitLineNo: BigInteger;
+    begin
+        // The sum of two valid line numbers can exceed BigInteger.
+        LineNoSum := JobPlanningLine."Line No.";
+        LineNoSum += NextLineNo;
+        SplitLineNo := Round(LineNoSum / 2, 1, '<');
+        // Zero denotes an unlinked line. Try the nearest usable number on either side.
+        if SplitLineNo = 0 then
+            if NextLineNo > 1 then
+                SplitLineNo := 1
+            else
+                SplitLineNo := -1;
+        if (SplitLineNo <= JobPlanningLine."Line No.") or (SplitLineNo >= NextLineNo) then
+            Error(PlanningLineSpaceErr, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
+        exit(SplitLineNo);
+    end;
+
     procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line")
     var
         FirstLineNo: BigInteger;

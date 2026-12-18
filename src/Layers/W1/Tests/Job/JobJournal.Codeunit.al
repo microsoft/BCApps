@@ -249,6 +249,81 @@ codeunit 136305 "Job Journal"
     end;
 
     [Test]
+    procedure SplitPlanningLineSkipsZeroBetweenSignedLines()
+    var
+        JobTask: Record "Job Task";
+        JobPlanningLine: Record "Job Planning Line";
+        JobCalculateBatches: Codeunit "Job Calculate Batches";
+    begin
+        // [SCENARIO 646955] A split across zero must create a usable budget line number.
+        Initialize();
+
+        // [GIVEN] A combined line and its successor have opposite line numbers.
+        CreatePlanningLinesForSplit(JobTask, -10000, 10000);
+
+        // [WHEN] The combined line is split.
+        JobCalculateBatches.SplitLines(JobTask);
+
+        // [THEN] The original becomes billable and a nonzero budget line lies strictly between the two.
+        JobPlanningLine.Get(JobTask."Job No.", JobTask."Job Task No.", -10000);
+        JobPlanningLine.TestField("Line Type", JobPlanningLine."Line Type"::Billable);
+        JobPlanningLine.SetRange("Job No.", JobTask."Job No.");
+        JobPlanningLine.SetRange("Job Task No.", JobTask."Job Task No.");
+        JobPlanningLine.SetFilter("Line No.", '>%1&<%2', -10000, 10000);
+        Assert.RecordCount(JobPlanningLine, 1);
+        JobPlanningLine.FindFirst();
+        JobPlanningLine.TestField("Line No.");
+        JobPlanningLine.TestField("Line Type", JobPlanningLine."Line Type"::Budget);
+    end;
+
+    [Test]
+    procedure SplitPlanningLineRejectsZeroOnlyGap()
+    begin
+        VerifySplitWithoutSpace(-1, 1);
+    end;
+
+    [Test]
+    procedure SplitPlanningLineRejectsAdjacentLines()
+    begin
+        VerifySplitWithoutSpace(MaxBigInt() - 1, MaxBigInt());
+    end;
+
+    local procedure VerifySplitWithoutSpace(LineNo: BigInteger; NextLineNo: BigInteger)
+    var
+        JobTask: Record "Job Task";
+        JobCalculateBatches: Codeunit "Job Calculate Batches";
+    begin
+        // [SCENARIO 646955] Splitting requires a free nonzero number before the next line.
+        Initialize();
+
+        // [GIVEN] No usable number separates the combined line from its successor.
+        CreatePlanningLinesForSplit(JobTask, LineNo, NextLineNo);
+
+        // [WHEN] The combined line is split.
+        asserterror JobCalculateBatches.SplitLines(JobTask);
+
+        // [THEN] The capacity error identifies the affected project and task.
+        Assert.ExpectedError(StrSubstNo(PlanningLineSpaceErr, JobTask."Job No.", JobTask."Job Task No."));
+    end;
+
+    local procedure CreatePlanningLinesForSplit(var JobTask: Record "Job Task"; LineNo: BigInteger; NextLineNo: BigInteger)
+    var
+        Job: Record Job;
+        JobPlanningLine: Record "Job Planning Line";
+    begin
+        LibraryJob.CreateJob(Job);
+        LibraryJob.CreateJobTask(Job, JobTask);
+        JobPlanningLine."Job No." := JobTask."Job No.";
+        JobPlanningLine."Job Task No." := JobTask."Job Task No.";
+        JobPlanningLine."Line No." := LineNo;
+        JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::"Both Budget and Billable");
+        JobPlanningLine.Insert(true);
+        JobPlanningLine."Line No." := NextLineNo;
+        JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Budget);
+        JobPlanningLine.Insert(true);
+    end;
+
+    [Test]
     procedure PlanningLineIncrementCannotExceedDefault()
     var
         JobJournalLine: Record "Job Journal Line";

@@ -458,7 +458,7 @@ codeunit 5522 "Order Planning Mgt."
                 if AvailableQtyBase > 0 then begin
                     CalcNextLineNo(ReqLine, NextLineNo);
                     TempReqLine := ReqLine;
-                    TempReqLine."Line No." := TempReqLine.GetNextWorksheetLineNo(TempReqLine."Line No.", NextLineNo);
+                    TempReqLine."Line No." := NextLineNo;
                     TempReqLine."Transfer-from Code" := Location.Code;
 
                     if TempReqLine."Qty. per Unit of Measure" = 0 then
