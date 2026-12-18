@@ -67,6 +67,7 @@ codeunit 12184 "Fattura Doc. Helper"
         FatturaStampFieldNo: Integer;
         FatturaStampAmountFieldNo: Integer;
         MissingLinesErr: Label 'The document must contain lines in order to be sent through FatturaPA.';
+        ProgressiveNoTooLongErr: Label 'The progressive number %1 is longer than %2 characters and cannot be used in the FatturaPA file name. Change the Fattura PA Nos. number series so that the numbers do not exceed %2 characters.', Comment = '%1 = Progressive No., %2 = Maximum number of characters';
         TxtTok: Label 'TXT%1', Locked = true;
         ExemptionDataMsg: Label '%1 del %2.', Locked = true;
         VATExemptionPrefixTok: Label 'Dich.Intento n.', Locked = true;
@@ -642,7 +643,7 @@ codeunit 12184 "Fattura Doc. Helper"
         CompanyInformation.Get();
         BaseString := DelChr(ProgressiveNo, '=', ',?;.:/-_ ');
         if StrLen(BaseString) > 5 then
-            BaseString := CopyStr(BaseString, StrLen(BaseString) - 4);
+            Error(ProgressiveNoTooLongErr, ProgressiveNo, 5);
         exit(CompanyInformation."Country/Region Code" +
           CompanyInformation."Fiscal Code" + '_' + PadStr('', 5 - StrLen(BaseString), '0') + BaseString);
     end;

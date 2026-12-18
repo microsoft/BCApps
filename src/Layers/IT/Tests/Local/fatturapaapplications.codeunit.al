@@ -439,8 +439,6 @@ codeunit 144207 "FatturaPA Applications"
         // - country code + the transmitter's unique identity code + unique progressive number of the file (max 5 chars)
         CompanyInformation.Get();
         BaseString := DelChr(ProgressiveNo, '=', ',?;.:/-_ ');
-        if StrLen(BaseString) > 5 then
-            BaseString := CopyStr(BaseString, StrLen(BaseString) - 4);
         exit(CompanyInformation."Country/Region Code" +
           CompanyInformation."Fiscal Code" + '_' + PadStr('', 5 - StrLen(BaseString), '0') + BaseString + '.xml');
     end;
