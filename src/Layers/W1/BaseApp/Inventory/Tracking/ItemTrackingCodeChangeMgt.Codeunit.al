@@ -41,18 +41,25 @@ codeunit 7047 "Item Tracking Code Change Mgt."
             exit;
 
         // For code-driven modifications xRec can already contain the new tracking code.
+        PreviousItem.ChangeCompany(Rec.CurrentCompany());
         PreviousItem.SetLoadFields(PreviousItem."Item Tracking Code");
         PreviousItem.Get(Rec."No.");
         if PreviousItem."Item Tracking Code" = Rec."Item Tracking Code" then
             exit;
 
-        if not PreviousItemTrackingCode.Get(PreviousItem."Item Tracking Code") then
+        PreviousItemTrackingCode.ChangeCompany(Rec.CurrentCompany());
+        NewItemTrackingCode.ChangeCompany(Rec.CurrentCompany());
+        if not PreviousItemTrackingCode.Get(PreviousItem."Item Tracking Code") then begin
             Clear(PreviousItemTrackingCode);
-        if not NewItemTrackingCode.Get(Rec."Item Tracking Code") then
+            PreviousItemTrackingCode.ChangeCompany(Rec.CurrentCompany());
+        end;
+        if not NewItemTrackingCode.Get(Rec."Item Tracking Code") then begin
             Clear(NewItemTrackingCode);
+            NewItemTrackingCode.ChangeCompany(Rec.CurrentCompany());
+        end;
 
         if ShouldUseAdvancedValidation(Rec, NewItemTrackingCode, PreviousItemTrackingCode) then
-            ItemTrackingChangeLogger.LogChange(Rec."No.", PreviousItem."Item Tracking Code", Rec."Item Tracking Code");
+            ItemTrackingChangeLogger.LogChange(Rec, PreviousItem."Item Tracking Code", Rec."Item Tracking Code");
     end;
 
     internal procedure ShouldUseAdvancedValidation(
@@ -61,11 +68,11 @@ codeunit 7047 "Item Tracking Code Change Mgt."
         PreviousItemTrackingCode: Record "Item Tracking Code"): Boolean
     begin
         if ItemTrackingCode.IsSpecificTrackingChanged(PreviousItemTrackingCode) then
-            if ItemLedgerEntriesExist(Item."No.") then
+            if ItemLedgerEntriesExist(Item) then
                 exit(true);
 
         if ItemTrackingCode.IsWarehouseTrackingChanged(PreviousItemTrackingCode) then
-            if WarehouseEntriesExist(Item."No.") then
+            if WarehouseEntriesExist(Item) then
                 exit(true);
     end;
 
@@ -418,21 +425,23 @@ codeunit 7047 "Item Tracking Code Change Mgt."
         Error(ErrorInfo.Create(ErrorMessage, true));
     end;
 
-    local procedure ItemLedgerEntriesExist(ItemNo: Code[20]): Boolean
+    local procedure ItemLedgerEntriesExist(Item: Record Item): Boolean
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
+        ItemLedgerEntry.ChangeCompany(Item.CurrentCompany());
         ItemLedgerEntry.SetCurrentKey("Item No.");
-        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
         exit(not ItemLedgerEntry.IsEmpty());
     end;
 
-    local procedure WarehouseEntriesExist(ItemNo: Code[20]): Boolean
+    local procedure WarehouseEntriesExist(Item: Record Item): Boolean
     var
         WarehouseEntry: Record "Warehouse Entry";
     begin
+        WarehouseEntry.ChangeCompany(Item.CurrentCompany());
         WarehouseEntry.SetCurrentKey("Item No.");
-        WarehouseEntry.SetRange("Item No.", ItemNo);
+        WarehouseEntry.SetRange("Item No.", Item."No.");
         exit(not WarehouseEntry.IsEmpty());
     end;
 

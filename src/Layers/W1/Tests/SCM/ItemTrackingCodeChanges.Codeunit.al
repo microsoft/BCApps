@@ -9,6 +9,7 @@ using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Setup;
 using Microsoft.Purchases.Document;
+using Microsoft.Warehouse.Ledger;
 
 codeunit 137934 "Item Tracking Code Changes"
 {
@@ -32,6 +33,109 @@ codeunit 137934 "Item Tracking Code Changes"
         LibraryUtility: Codeunit "Library - Utility";
         IsInitialized: Boolean;
         ChangeLogImmutableErr: Label 'Item tracking code change log entries cannot be modified or deleted.';
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CrossCompanyDescriptionChangeWithoutLocalItemDoesNotCreateAuditEntry()
+    var
+        Item: Record Item;
+        LocalItem: Record Item;
+        ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
+    begin
+        // [SCENARIO 435436] An unrelated cross-company update does not require an item in the session company.
+        Initialize();
+        CreateCrossCompanyItem(Item);
+        Assert.IsFalse(LocalItem.Get(Item."No."), 'The item must exist only in the target company.');
+
+        Item.Description := 'Updated description';
+        Item.Modify(false);
+
+        Item.Get(Item."No.");
+        Assert.AreEqual('Updated description', Item.Description, 'The target item should be updated.');
+        ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        ItemTrackingCodeChangeLog.ChangeCompany(Item.CurrentCompany());
+        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CrossCompanyDescriptionChangeIgnoresLocalTrackingCode()
+    var
+        Item: Record Item;
+        LocalItem: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
+    begin
+        // [SCENARIO 435436] A different tracking code on the session company's item is not a saved transition.
+        Initialize();
+        CreateCrossCompanyItem(Item);
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        LocalItem.Init();
+        LocalItem."No." := Item."No.";
+        LocalItem."Item Tracking Code" := ItemTrackingCode.Code;
+        LocalItem.Insert();
+        CreateMockItemLedgerEntry(ItemLedgerEntry, LocalItem."No.", WorkDate(), false);
+
+        Item.Description := 'Updated description';
+        Item.Modify(false);
+
+        ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        ItemTrackingCodeChangeLog.ChangeCompany(Item.CurrentCompany());
+        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CrossCompanyTrackingChangeUsesTargetItemLedgerEntries()
+    begin
+        // [SCENARIO 435436] Target-company item ledger history produces an audit entry only in that company.
+        VerifyCrossCompanyTrackingChange(false);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CrossCompanyTrackingChangeUsesTargetWarehouseEntries()
+    begin
+        // [SCENARIO 435436] Target-company warehouse history produces an audit entry only in that company.
+        VerifyCrossCompanyTrackingChange(true);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CrossCompanyTrackingChangeIgnoresLocalHistory()
+    var
+        Item: Record Item;
+        LocalItem: Record Item;
+        ItemTrackingCode: Record "Item Tracking Code";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        WarehouseEntry: Record "Warehouse Entry";
+        ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
+    begin
+        // [SCENARIO 435436] Session-company history does not make a target-company change advanced.
+        Initialize();
+        CreateCrossCompanyItem(Item);
+        LocalItem.Init();
+        LocalItem."No." := Item."No.";
+        LocalItem.Insert();
+        CreateMockItemLedgerEntry(ItemLedgerEntry, LocalItem."No.", WorkDate(), false);
+        WarehouseEntry."Entry No." := LibraryUtility.GetNewRecNo(WarehouseEntry, WarehouseEntry.FieldNo("Entry No."));
+        WarehouseEntry."Item No." := LocalItem."No.";
+        WarehouseEntry.Insert();
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        ItemTrackingCode.ChangeCompany(Item.CurrentCompany());
+        ItemTrackingCode.Insert();
+
+        Item."Item Tracking Code" := ItemTrackingCode.Code;
+        Item.Modify(false);
+
+        ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        ItemTrackingCodeChangeLog.ChangeCompany(Item.CurrentCompany());
+        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+    end;
 
     [Test]
     [HandlerFunctions('MessageHandler')]
@@ -1556,6 +1660,62 @@ codeunit 137934 "Item Tracking Code Changes"
         // [THEN] Item "I" uses lot tracking and the change is logged.
         VerifyItemTrackingCode(Item."No.", ItemTrackingCode.Code);
         VerifyChangeLog(Item."No.", '', ItemTrackingCode.Code);
+    end;
+
+    local procedure CreateCrossCompanyItem(var Item: Record Item)
+    var
+        Company: Record Company;
+    begin
+        Company.Name := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(Company.Name));
+        Company.Insert();
+        Item.ChangeCompany(Company.Name);
+        Item.Init();
+        Item."No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(Item."No."));
+        Item.Insert();
+    end;
+
+    local procedure VerifyCrossCompanyTrackingChange(WarehouseHistory: Boolean)
+    var
+        Item: Record Item;
+        LocalItemTrackingCode: Record "Item Tracking Code";
+        TargetItemTrackingCode: Record "Item Tracking Code";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        WarehouseEntry: Record "Warehouse Entry";
+        ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
+    begin
+        Initialize();
+        CreateCrossCompanyItem(Item);
+        LocalItemTrackingCode.Code := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(LocalItemTrackingCode.Code));
+        LocalItemTrackingCode.Insert();
+        TargetItemTrackingCode.ChangeCompany(Item.CurrentCompany());
+        TargetItemTrackingCode.Code := LocalItemTrackingCode.Code;
+        TargetItemTrackingCode."Lot Specific Tracking" := true;
+        TargetItemTrackingCode."Lot Warehouse Tracking" := true;
+        TargetItemTrackingCode.Insert();
+        if WarehouseHistory then begin
+            WarehouseEntry.ChangeCompany(Item.CurrentCompany());
+            WarehouseEntry."Entry No." := 1;
+            WarehouseEntry."Item No." := Item."No.";
+            WarehouseEntry.Insert();
+        end else begin
+            ItemLedgerEntry.ChangeCompany(Item.CurrentCompany());
+            ItemLedgerEntry."Entry No." := 1;
+            ItemLedgerEntry."Item No." := Item."No.";
+            ItemLedgerEntry.Insert();
+        end;
+
+        Item."Item Tracking Code" := TargetItemTrackingCode.Code;
+        Item.Modify(false);
+
+        Item.Get(Item."No.");
+        Assert.AreEqual(TargetItemTrackingCode.Code, Item."Item Tracking Code", 'The target item should retain the new tracking code.');
+        ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        ItemTrackingCodeChangeLog.ChangeCompany(Item.CurrentCompany());
+        Assert.RecordCount(ItemTrackingCodeChangeLog, 1);
+        ItemTrackingCodeChangeLog.FindFirst();
+        ItemTrackingCodeChangeLog.TestField("Previous Item Tracking Code", '');
+        ItemTrackingCodeChangeLog.TestField("New Item Tracking Code", TargetItemTrackingCode.Code);
     end;
 
     local procedure Initialize()
