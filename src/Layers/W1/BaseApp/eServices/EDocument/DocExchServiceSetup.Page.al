@@ -255,6 +255,7 @@ page 1275 "Doc. Exch. Service Setup"
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'Test Connection';
+                Enabled = Rec.Enabled;
                 Image = Link;
                 ToolTip = 'Check that the settings that you added are correct and the connection to the document exchange service is working.';
 
