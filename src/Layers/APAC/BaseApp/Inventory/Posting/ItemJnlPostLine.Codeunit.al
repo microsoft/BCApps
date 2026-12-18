@@ -117,6 +117,7 @@ codeunit 22 "Item Jnl.-Post Line"
         PostToGL: Boolean;
         IsServUndoConsumption: Boolean;
         SkipRetrieveItemTracking: Boolean;
+        SkipTrackingCodeForLinkedApplication: Boolean;
         SkipApplicationCheck: Boolean;
         CalledFromApplicationWorksheet: Boolean;
         SkipSerialNoQtyValidation: Boolean;
@@ -172,7 +173,12 @@ codeunit 22 "Item Jnl.-Post Line"
             SequenceNoMgt.ClearSequenceNoCheck();
 
         PrepareItem(ItemJnlLine2);
-        TrackingSpecExists := ItemTrackingMgt.RetrieveItemTracking(ItemJnlLine2, TempTrackingSpecification);
+        if SkipRetrieveItemTracking then begin
+            TempTrackingSpecification.Reset();
+            TempTrackingSpecification.DeleteAll();
+            TrackingSpecExists := false;
+        end else
+            TrackingSpecExists := ItemTrackingMgt.RetrieveItemTracking(ItemJnlLine2, TempTrackingSpecification);
         OnRunWithCheckOnAfterRetrieveItemTracking(ItemJnlLine2, TempTrackingSpecification, TrackingSpecExists, PostponeReservationHandling);
         exit(PostSplitJnlLine(ItemJnlLine2, TrackingSpecExists));
     end;
@@ -1212,6 +1218,7 @@ codeunit 22 "Item Jnl.-Post Line"
         ItemLedgEntry2: Record "Item Ledger Entry";
         ValueEntry: Record "Value Entry";
         InventoryPeriod: Record "Inventory Period";
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
         CostApplication: Boolean;
         IsHandled: Boolean;
     begin
@@ -1226,6 +1233,15 @@ codeunit 22 "Item Jnl.-Post Line"
             InventoryPeriod.ShowError(ItemLedgEntry."Posting Date");
 
         GlobalItemTrackingCode.Code := Item."Item Tracking Code";
+        if ApplyWith = 0 then
+            ItemTrackingCodeChangeMgt.GetTrackingCodeForLinkedApplication(
+                ItemLedgEntry, Item."Item Tracking Code", GlobalItemTrackingCode.Code)
+        else
+            if not ItemTrackingCodeChangeMgt.GetTrackingCodeForLinkedApplication(
+                 ItemLedgEntry."Item No.", ApplyWith, GlobalItemTrackingCode.Code)
+            then
+                ItemTrackingCodeChangeMgt.GetTrackingCodeForLinkedApplication(
+                    ItemLedgEntry, Item."Item Tracking Code", GlobalItemTrackingCode.Code);
         OnReApplyOnBeforeGetItemTrackingSetup(Item, GlobalItemTrackingCode);
         ItemTrackingMgt.GetItemTrackingSetup(
             GlobalItemTrackingCode, ItemJnlLine."Entry Type",
@@ -1385,7 +1401,7 @@ codeunit 22 "Item Jnl.-Post Line"
             exit;
 
         Clear(OldItemLedgEntry);
-        ItemLedgEntry2.ReadIsolation(IsolationLevel::ReadUnCommitted);
+        ItemLedgEntry2.ReadIsolation(IsolationLevel::ReadCommitted);
         FirstReservation := true;
         FirstApplication := true;
         StartApplication := false;
@@ -1813,20 +1829,36 @@ codeunit 22 "Item Jnl.-Post Line"
     end;
 
     local procedure TestFirstApplyItemLedgerEntryTracking(ItemLedgEntry: Record "Item Ledger Entry"; OldItemLedgEntry: Record "Item Ledger Entry"; ItemTrackingCode: Record "Item Tracking Code");
+    var
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+        SkipTrackingValidation: Boolean;
     begin
         OnBeforeTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry, OldItemLedgEntry, ItemTrackingCode);
 
-        if ItemTrackingCode."SN Specific Tracking" then
-            OldItemLedgEntry.TestField("Serial No.", ItemLedgEntry."Serial No.");
-        if ItemLedgEntry."Drop Shipment" and (OldItemLedgEntry."Serial No." <> '') then
-            OldItemLedgEntry.TestField("Serial No.", ItemLedgEntry."Serial No.");
+        SkipTrackingValidation := SkipTrackingCodeForLinkedApplication;
+        if not SkipTrackingValidation then
+            if ItemLedgEntry.Positive then
+                SkipTrackingValidation :=
+                    ItemTrackingCodeChangeMgt.IsReturnApplicationAcrossTrackingPeriods(
+                        ItemLedgEntry, OldItemLedgEntry, ItemJnlLine."Applies-from Entry")
+            else
+                SkipTrackingValidation :=
+                    ItemTrackingCodeChangeMgt.IsReturnApplicationAcrossTrackingPeriods(
+                        ItemLedgEntry, OldItemLedgEntry, ItemLedgEntry."Applies-to Entry");
 
-        if ItemTrackingCode."Lot Specific Tracking" then
-            OldItemLedgEntry.TestField("Lot No.", ItemLedgEntry."Lot No.");
-        if ItemLedgEntry."Drop Shipment" and (OldItemLedgEntry."Lot No." <> '') then
-            OldItemLedgEntry.TestField("Lot No.", ItemLedgEntry."Lot No.");
+        if not SkipTrackingValidation then begin
+            if ItemTrackingCode."SN Specific Tracking" then
+                OldItemLedgEntry.TestField("Serial No.", ItemLedgEntry."Serial No.");
+            if ItemLedgEntry."Drop Shipment" and (OldItemLedgEntry."Serial No." <> '') then
+                OldItemLedgEntry.TestField("Serial No.", ItemLedgEntry."Serial No.");
 
-        OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry, OldItemLedgEntry, ItemTrackingCode);
+            if ItemTrackingCode."Lot Specific Tracking" then
+                OldItemLedgEntry.TestField("Lot No.", ItemLedgEntry."Lot No.");
+            if ItemLedgEntry."Drop Shipment" and (OldItemLedgEntry."Lot No." <> '') then
+                OldItemLedgEntry.TestField("Lot No.", ItemLedgEntry."Lot No.");
+        end;
+
+        OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry, OldItemLedgEntry, ItemTrackingCode, SkipTrackingValidation);
     end;
 
     local procedure UpdateOldItemLedgerEntryRemainingQuantity(var OldItemLedgerEntry: Record "Item Ledger Entry"; AppliedQty: Decimal)
@@ -3925,6 +3957,8 @@ codeunit 22 "Item Jnl.-Post Line"
             SignFactor := ItemJnlLine2.Signed(1);
 
         GlobalItemTrackingCode.Code := Item."Item Tracking Code";
+        if not SkipTrackingCodeForLinkedApplication then
+            ResolveTrackingCodeForLinkedApplication(ItemJnlLine2, TrackingSpecExists, GlobalItemTrackingCode.Code);
         OnSetupSplitJnlLineOnBeforeGetItemTrackingSetup(ItemJnlLine2, TrackingSpecExists, CalledFromAdjustment, Item, GlobalItemTrackingCode);
         ItemTrackingMgt.GetItemTrackingSetup(
             GlobalItemTrackingCode, ItemJnlLine."Entry Type",
@@ -4022,6 +4056,81 @@ codeunit 22 "Item Jnl.-Post Line"
             ItemJnlLine2, TempSplitItemJnlLine, ItemJnlLineOrigin, TempTrackingSpecification,
             TrackingSpecExists, CalledFromAdjustment, PostponeReservationHandling, PostItemJnlLine);
         exit(PostItemJnlLine);
+    end;
+
+    local procedure ResolveTrackingCodeForLinkedApplication(ItemJnlLine2: Record "Item Journal Line"; TrackingSpecExists: Boolean; var ItemTrackingCode: Code[10]): Boolean
+    var
+        TempTrackingSpecification2: Record "Tracking Specification" temporary;
+        CheckedItemLedgerEntries: Dictionary of [BigInteger, Boolean];
+    begin
+        if ItemJnlLine2."Entry Type" in [
+            ItemJnlLine2."Entry Type"::Purchase,
+            ItemJnlLine2."Entry Type"::Sale]
+        then
+            exit(false);
+
+        if ResolveTrackingCodeForDistinctLinkedApplication(
+             CheckedItemLedgerEntries,
+             ItemJnlLine2."Item No.", ItemJnlLine2."Applies-from Entry", ItemTrackingCode)
+        then
+            exit(true);
+        if ResolveTrackingCodeForDistinctLinkedApplication(
+             CheckedItemLedgerEntries,
+             ItemJnlLine2."Item No.", ItemJnlLine2."Applies-to Entry", ItemTrackingCode)
+        then
+            exit(true);
+        if not TrackingSpecExists then
+            exit(false);
+
+        TempTrackingSpecification2.Copy(TempTrackingSpecification, true);
+        if TempTrackingSpecification2.FindSet() then
+            repeat
+                if ResolveTrackingCodeForDistinctLinkedApplication(
+                     CheckedItemLedgerEntries,
+                     ItemJnlLine2."Item No.", TempTrackingSpecification2."Appl.-from Item Entry", ItemTrackingCode)
+                then
+                    exit(true);
+                if ResolveTrackingCodeForDistinctLinkedApplication(
+                     CheckedItemLedgerEntries,
+                     ItemJnlLine2."Item No.", TempTrackingSpecification2."Appl.-to Item Entry", ItemTrackingCode)
+                then
+                    exit(true);
+                if ResolveTrackingCodeForDistinctLinkedApplication(
+                     CheckedItemLedgerEntries,
+                     ItemJnlLine2."Item No.", TempTrackingSpecification2."Item Ledger Entry No.", ItemTrackingCode)
+                then
+                    exit(true);
+            until TempTrackingSpecification2.Next() = 0;
+
+        exit(false);
+    end;
+
+    local procedure ResolveTrackingCodeForDistinctLinkedApplication(
+        var CheckedItemLedgerEntries: Dictionary of [BigInteger, Boolean];
+        ItemNo: Code[20];
+        ItemLedgerEntryNo: BigInteger;
+        var ItemTrackingCode: Code[10]): Boolean
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+        HistoricalItemTrackingCode: Code[10];
+    begin
+        if (ItemLedgerEntryNo = 0) or CheckedItemLedgerEntries.ContainsKey(ItemLedgerEntryNo) then
+            exit(false);
+        CheckedItemLedgerEntries.Add(ItemLedgerEntryNo, true);
+
+        ItemLedgerEntry.SetLoadFields("Item No.", SystemId, SystemCreatedAt);
+        if not ItemLedgerEntry.Get(ItemLedgerEntryNo) then
+            exit(false);
+        if ItemLedgerEntry."Item No." <> ItemNo then
+            exit(false);
+        if not ItemTrackingCodeChangeMgt.GetTrackingCodeForLinkedApplication(
+             ItemLedgerEntry, ItemTrackingCode, HistoricalItemTrackingCode)
+        then
+            exit(false);
+
+        ItemTrackingCode := HistoricalItemTrackingCode;
+        exit(true);
     end;
 
     local procedure InsertTempSplitItemJnlLine(ItemJnlLine2: Record "Item Journal Line"; var PostItemJnlLine: Boolean)
@@ -4610,6 +4719,12 @@ codeunit 22 "Item Jnl.-Post Line"
         ItemLedgEntryNo := GetNextItemLedgerEntryNo(ItemLedgEntryNo);
         NewItemLedgEntry := OldItemLedgEntry;
         ItemTrackingMgt.RetrieveAppliedExpirationDate(NewItemLedgEntry);
+        if SkipRetrieveItemTracking and SkipTrackingCodeForLinkedApplication then begin
+            NewItemLedgEntry.CopyTrackingFromItemJnlLine(ItemJnlLine);
+            NewItemLedgEntry.UpdateItemTracking();
+            NewItemLedgEntry."Warranty Date" := ItemJnlLine."Warranty Date";
+            NewItemLedgEntry."Expiration Date" := ItemJnlLine."Item Expiration Date";
+        end;
         OnInitCorrItemLedgEntryOnAfterRetrieveAppliedExpirationDate(NewItemLedgEntry);
 
         NewItemLedgEntry."Entry No." := ItemLedgEntryNo;
@@ -5840,14 +5955,25 @@ codeunit 22 "Item Jnl.-Post Line"
         if TempTrackingSpecification.Correction or CheckDropShipmentForSetupTempSplitItemJnlLine(TempSplitItemJnlLine) or IsServUndoConsumption then
             TempSplitItemJnlLine."Applies-to Entry" := TempTrackingSpecification."Item Ledger Entry No."
         else
-            TempSplitItemJnlLine."Applies-to Entry" := TempTrackingSpecification."Appl.-to Item Entry";
-        TempSplitItemJnlLine."Applies-from Entry" := TempTrackingSpecification."Appl.-from Item Entry";
+            if KeepSpecifiedApplication(TempTrackingSpecification."Appl.-to Item Entry", ItemJnlLine2."Item No.", ItemJnlLine2."Applies-to Entry") then
+                TempSplitItemJnlLine."Applies-to Entry" := TempTrackingSpecification."Appl.-to Item Entry";
+        if KeepSpecifiedApplication(TempTrackingSpecification."Appl.-from Item Entry", ItemJnlLine2."Item No.", ItemJnlLine2."Applies-from Entry") then
+            TempSplitItemJnlLine."Applies-from Entry" := TempTrackingSpecification."Appl.-from Item Entry";
 
         OnBeforeInsertSetupTempSplitItemJnlLine(TempTrackingSpecification, TempSplitItemJnlLine, PostItemJnlLine, ItemJnlLine2, SignFactor, FloatingFactor);
 
         TempSplitItemJnlLine.Insert();
 
         exit(PostItemJnlLine);
+    end;
+
+    local procedure KeepSpecifiedApplication(SpecifiedItemEntryNo: Integer; ItemNo: Code[20]; JournalAppliesToEntry: Integer): Boolean
+    var
+        ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+    begin
+        if SpecifiedItemEntryNo <> 0 then
+            exit(true);
+        exit(not ItemTrackingCodeChangeMgt.IsLinkedApplicationAcrossTrackingPeriods(ItemNo, JournalAppliesToEntry));
     end;
 
     local procedure PostInvtBuffer(var ValueEntry: Record "Value Entry")
@@ -6938,7 +7064,7 @@ codeunit 22 "Item Jnl.-Post Line"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry: Record "Item Ledger Entry"; OldItemLedgEntry: Record "Item Ledger Entry"; ItemTrackingCode: Record "Item Tracking Code")
+    local procedure OnAfterTestFirstApplyItemLedgerEntryTracking(ItemLedgEntry: Record "Item Ledger Entry"; OldItemLedgEntry: Record "Item Ledger Entry"; ItemTrackingCode: Record "Item Tracking Code"; SkipTrackingValidation: Boolean)
     begin
     end;
 
@@ -7513,6 +7639,16 @@ codeunit 22 "Item Jnl.-Post Line"
     internal procedure SetSkipRetrieveItemTracking(NewSkipRetrieveItemTracking: Boolean)
     begin
         SkipRetrieveItemTracking := NewSkipRetrieveItemTracking;
+    end;
+
+    internal procedure SetSkipTrackingCodeForLinkedApplication(NewSkipTrackingCodeForLinkedApplication: Boolean)
+    begin
+        SkipTrackingCodeForLinkedApplication := NewSkipTrackingCodeForLinkedApplication;
+    end;
+
+    internal procedure GetSkipTrackingCodeForLinkedApplication(): Boolean
+    begin
+        exit(SkipTrackingCodeForLinkedApplication);
     end;
 
     internal procedure SetGlobalItemTrackingCode(ItemTrackingCode: Record "Item Tracking Code")

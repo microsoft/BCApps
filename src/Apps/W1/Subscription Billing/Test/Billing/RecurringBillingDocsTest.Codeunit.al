@@ -74,6 +74,7 @@ codeunit 139687 "Recurring Billing Docs Test"
         CountContractDescriptionPurchaseLinesInAfterEvent: Boolean;
         SetYourReferenceOnPurchaseHeaderFromContract: Boolean;
         SetYourReferenceOnPurchaseHeaderForVendorNo: Boolean;
+        ModifyPurchaseHeaderOnAfterValidatePayToVendorNo: Boolean;
         AfterInsertContractDescriptionPurchaseLinesCount: Integer;
         ContractDescriptionPurchaseLinesInAfterEvent: Integer;
         HandledSubscriptionLineEntryNo: Integer;
@@ -81,6 +82,7 @@ codeunit 139687 "Recurring Billing Docs Test"
         NoContractLinesFoundErr: Label 'No contract lines were found that can be billed with the specified parameters.', Locked = true;
         ItemDeletedErr: Label 'Item created from catalog item should not be deleted when the billing invoice is deleted.', Locked = true;
         UnitPriceErr: Label 'The unit price on the sales line does not match the expected value.', Locked = true;
+        DocumentLinkedToContractErr: Label 'You cannot make this change because the document is linked to a contract.', Locked = true;
         StrMenuHandlerStep: Integer;
 
     #region Tests
@@ -807,21 +809,35 @@ codeunit 139687 "Recurring Billing Docs Test"
 
     [Test]
     [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,MessageHandler')]
-    procedure ContractSalesInvoiceUnitPriceIsVATInclusiveWhenCustomerPricesIncludeVAT()
+    procedure ManualContractSalesInvoicePreservesVATInclusiveAmount()
     var
         Currency: Record Currency;
         VATPostingSetup: Record "VAT Posting Setup";
-        NetUnitPrice: Decimal;
-        ExpectedUnitPrice: Decimal;
+        ContractUnitPrice: Decimal;
+        ExpectedAmount: Decimal;
+        ContractPriceErr: Label 'The billing proposal must retain the entered contract price.', Locked = true;
+        ManualUnitPriceErr: Label 'Manual contract invoice unit price must retain the entered VAT-inclusive price.', Locked = true;
+        ManualAmountIncludingVATErr: Label 'VAT must not be added on top of the manual contract amount.', Locked = true;
+        ManualVATBaseErr: Label 'The VAT base must be extracted from the manual contract amount.', Locked = true;
     begin
-        // [SCENARIO] When a Subscription Contract is billed for a customer whose prices include VAT,
-        // the resulting contract invoice sales line "Unit Price" is grossed up to a VAT-inclusive value.
+        // [FEATURE] [AI test]
+        // [SCENARIO 660772] A manually entered contract amount includes VAT when the customer's prices include VAT.
         Initialize();
 
         // [GIVEN] A customer with "Prices Including VAT" = YES and a subscription item with a non-zero VAT rate
         CreateCustomerContractWithVATItem(VATPostingSetup, true);
+        ServiceObject.SetHideValidationDialog(true);
+        ServiceObject.Validate(Quantity, 1);
+        ServiceObject.Modify(true);
+        ServiceCommitment.Validate("Subscription Line Start Date", WorkDate());
+        Evaluate(ServiceCommitment."Billing Base Period", '<1M>');
+        Evaluate(ServiceCommitment."Billing Rhythm", '<1M>');
+        ServiceCommitment.Validate("Calculation Base Amount", 24);
+        ServiceCommitment.Validate("Discount %", 0);
+        ServiceCommitment.Modify(true);
 
         // [GIVEN] A billing proposal for the contract
+        ContractTestLibrary.CreateRecurringBillingTemplate(BillingTemplate, '', '<1M-1D>', '', Enum::"Service Partner"::Customer);
         ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
 
         // [WHEN] Billing documents are created
@@ -832,21 +848,97 @@ codeunit 139687 "Recurring Billing Docs Test"
         BillingLine.SetRange("Billing Template Code", BillingTemplate.Code);
         BillingLine.SetRange(Partner, BillingTemplate.Partner);
         BillingLine.FindFirst();
-        NetUnitPrice := SumBillingProposalUnitPrice();
-        Assert.AreNotEqual(0, NetUnitPrice, 'The net unit price should not be zero, otherwise the test is meaningless.');
+        ContractUnitPrice := SumBillingProposalUnitPrice();
+        ServiceObject.TestField("Sales Order No.", '');
+        Assert.AreEqual(24, ContractUnitPrice, ContractPriceErr);
 
         SalesHeader.Get(Enum::"Sales Document Type"::Invoice, BillingLine."Document No.");
         SalesHeader.TestField("Prices Including VAT", true);
 
-        // [THEN] The sales line unit price equals the net price grossed up by VAT
+        // [THEN] VAT is extracted from the contract amount instead of being added to it
         SalesLine.Reset();
         FilterSalesLineOnDocumentLine(BillingLine.GetSalesDocumentTypeFromBillingDocumentType(), BillingLine."Document No.", BillingLine."Document Line No.");
         SalesLine.FindFirst();
         SalesLine.TestField("VAT %", VATPostingSetup."VAT %");
 
         Currency.InitRoundingPrecision();
+        ExpectedAmount := Round(ContractUnitPrice * SalesLine.Quantity, Currency."Amount Rounding Precision");
+        Assert.AreEqual(ContractUnitPrice, SalesLine."Unit Price", ManualUnitPriceErr);
+        Assert.AreEqual(ExpectedAmount, SalesLine."Amount Including VAT", ManualAmountIncludingVATErr);
+        Assert.AreEqual(
+            Round(ExpectedAmount / (1 + VATPostingSetup."VAT %" / 100), Currency."Amount Rounding Precision"),
+            SalesLine.Amount, ManualVATBaseErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,MessageHandler')]
+    procedure ContractSalesInvoiceUnitPriceIsVATInclusiveWhenCustomerPricesIncludeVAT()
+    var
+        Item: Record Item;
+        ItemSubscriptionPackage: Record "Item Subscription Package";
+        SalesSubscriptionLine: Record "Sales Subscription Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        Currency: Record Currency;
+        CustomerNo: Code[20];
+        SalesOrderNo: Code[20];
+        NetUnitPrice: Decimal;
+        ExpectedUnitPrice: Decimal;
+        SubscriptionNetPriceErr: Label 'The order-created subscription must store its price excluding VAT.', Locked = true;
+        NonZeroNetUnitPriceErr: Label 'The net unit price should not be zero, otherwise the test is meaningless.', Locked = true;
+        VATInclusiveUnitPriceErr: Label 'Contract invoice unit price should be VAT-inclusive when the customer prices include VAT.', Locked = true;
+    begin
+        // [FEATURE] [AI test]
+        // [SCENARIO 660772] Subscriptions created by posting a VAT-inclusive sales order retain net-to-gross conversion.
+        Initialize();
+        CreateCustomerContractWithVATItem(VATPostingSetup, true);
+        CustomerNo := CustomerContract."Sell-to Customer No.";
+        Item.Get(ServiceObject."Source No.");
+        Item.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
+        ItemSubscriptionPackage.SetRange("Item No.", Item."No.");
+        ItemSubscriptionPackage.FindFirst();
+        ItemSubscriptionPackage.Validate(Standard, true);
+        ItemSubscriptionPackage.Modify(true);
+
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, CustomerNo);
+        SalesOrderNo := SalesHeader."No.";
+        LibrarySales.CreateSalesLineWithShipmentDate(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", WorkDate(), 1);
+        SalesSubscriptionLine.FilterOnSalesLine(SalesLine);
+        SalesSubscriptionLine.FindFirst();
+        SalesSubscriptionLine.Validate("Calculation Base Amount", 24);
+        SalesSubscriptionLine.Validate("Calculation Base %", 100);
+        SalesSubscriptionLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        ServiceObject.Reset();
+        ServiceObject.SetRange("Sales Order No.", SalesOrderNo);
+        ServiceObject.FindFirst();
+        ServiceObject.TestField("Sales Order No.", SalesOrderNo);
+        ContractTestLibrary.CreateCustomerContractAndCreateContractLinesForItems(CustomerContract, ServiceObject, CustomerNo);
+        ContractTestLibrary.DisableDeferralsForCustomerContract(CustomerContract, false);
+        GetCustomerContractServiceCommitment(CustomerContract."No.");
+        Currency.InitRoundingPrecision();
+        Assert.AreEqual(
+            Round(24 / (1 + VATPostingSetup."VAT %" / 100), Currency."Unit-Amount Rounding Precision"),
+            ServiceCommitment.Price, SubscriptionNetPriceErr);
+
+        ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Customer);
+        CreateBillingDocuments(false);
+
+        BillingLine.Reset();
+        BillingLine.SetRange("Billing Template Code", BillingTemplate.Code);
+        BillingLine.SetRange("Subscription Line Entry No.", ServiceCommitment."Entry No.");
+        BillingLine.FindFirst();
+        SalesHeader.Get(Enum::"Sales Document Type"::Invoice, BillingLine."Document No.");
+        SalesHeader.TestField("Prices Including VAT", true);
+        SalesLine.Get(SalesHeader."Document Type", SalesHeader."No.", BillingLine."Document Line No.");
+        SalesLine.TestField("VAT %", VATPostingSetup."VAT %");
+        BillingLine.SetRange("Document Line No.", BillingLine."Document Line No.");
+        BillingLine.CalcSums("Unit Price");
+        NetUnitPrice := BillingLine."Unit Price";
+        Assert.AreNotEqual(0, NetUnitPrice, NonZeroNetUnitPriceErr);
         ExpectedUnitPrice := Round(NetUnitPrice * (1 + VATPostingSetup."VAT %" / 100), Currency."Unit-Amount Rounding Precision");
-        Assert.AreEqual(ExpectedUnitPrice, SalesLine."Unit Price", 'Contract invoice unit price should be VAT-inclusive when the customer prices include VAT.');
+        Assert.AreEqual(ExpectedUnitPrice, SalesLine."Unit Price", VATInclusiveUnitPriceErr);
     end;
 
     [Test]
@@ -1068,6 +1160,67 @@ codeunit 139687 "Recurring Billing Docs Test"
 
         // [THEN] The Pay-to Vendor matches the contract
         PurchaseHeader.TestField("Pay-to Vendor No.", PayToVendor."No.");
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure CreateBillingDocumentsForVendorContractWhenPayToVendorValidationModifiesHeader()
+    begin
+        // [SCENARIO 664043] Create Contract Invoice from a vendor contract must not fail with "document is linked to a contract"
+        // when an extension calls Modify(true) on the purchase header while "Pay-to Vendor No." is validated
+        // (the US IRS 1099 app does this when the vendor has an IRS 1099 Vendor Setup)
+        Initialize();
+
+        // [GIVEN] Vendor Subscription Contract "VSC" with a contract line for vendor "V"
+        // [GIVEN] A billing proposal for "VSC"
+        SetupVendorContractBillingProposal();
+
+        // [GIVEN] An extension that calls Modify(true) on the purchase header after "Pay-to Vendor No." is validated
+        ModifyPurchaseHeaderOnAfterValidatePayToVendorNo := true;
+        BindSubscription(this);
+
+        // [WHEN] Create Contract Invoice is run with one document per contract
+        CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] Purchase invoice "PI" is created for "VSC" and is marked as Recurring Billing
+        GetPurchaseHeaderFromBillingLines();
+        PurchaseHeader.TestField("Recurring Billing", true);
+        PurchaseHeader.TestField("Buy-from Vendor No.", VendorContract."Buy-from Vendor No.");
+        PurchaseHeader.TestField("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
+
+        // [THEN] A user still cannot change contract-related fields on "PI"
+        VerifyContractPurchaseHeaderCannotBeChanged();
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsPayToVendorPageHandler,ExchangeRateSelectionModalPageHandler,MessageHandler')]
+    procedure CreateBillingDocumentsPerVendorWhenPayToVendorValidationModifiesHeader()
+    begin
+        // [SCENARIO 664043] Creating billing documents per Pay-to Vendor must not fail with "document is linked to a contract"
+        // when an extension calls Modify(true) on the purchase header while "Pay-to Vendor No." is validated
+        // (the US IRS 1099 app does this when the vendor has an IRS 1099 Vendor Setup)
+        Initialize();
+
+        // [GIVEN] Vendor Subscription Contract "VSC" with a contract line for vendor "V"
+        // [GIVEN] A billing proposal for "VSC"
+        SetupVendorContractBillingProposal();
+
+        // [GIVEN] An extension that calls Modify(true) on the purchase header after "Pay-to Vendor No." is validated
+        ModifyPurchaseHeaderOnAfterValidatePayToVendorNo := true;
+        BindSubscription(this);
+
+        // [WHEN] Billing documents are created with one document per Pay-to Vendor
+        CreateBillingDocuments();
+        UnbindSubscription(this);
+
+        // [THEN] Purchase invoice "PI" is created for vendor "V" and is marked as Recurring Billing
+        GetPurchaseHeaderFromBillingLines();
+        PurchaseHeader.TestField("Recurring Billing", true);
+        PurchaseHeader.TestField("Pay-to Vendor No.", VendorContract."Pay-to Vendor No.");
+
+        // [THEN] A user still cannot change contract-related fields on "PI"
+        VerifyContractPurchaseHeaderCannotBeChanged();
     end;
 
     [Test]
@@ -3770,6 +3923,13 @@ codeunit 139687 "Recurring Billing Docs Test"
         ContractTestLibrary.CreateBillingProposal(BillingTemplate, Enum::"Service Partner"::Vendor);
     end;
 
+    local procedure VerifyContractPurchaseHeaderCannotBeChanged()
+    begin
+        PurchaseHeader."Pay-to Name" := CopyStr(LibraryRandom.RandText(MaxStrLen(PurchaseHeader."Pay-to Name")), 1, MaxStrLen(PurchaseHeader."Pay-to Name"));
+        asserterror PurchaseHeader.Modify(true);
+        Assert.ExpectedError(DocumentLinkedToContractErr);
+    end;
+
     local procedure VerifyHandledBillingLinesAreNotInvoiced(ContractNo: Code[20])
     begin
         BillingLine.Reset();
@@ -4077,6 +4237,16 @@ codeunit 139687 "Recurring Billing Docs Test"
     begin
         if (HandledSubscriptionLineEntryNo <> 0) and (TempBillingLine."Subscription Line Entry No." = HandledSubscriptionLineEntryNo) then
             IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Purchase Header", OnAfterValidateEvent, "Pay-to Vendor No.", false, false)]
+    local procedure ModifyPurchaseHeaderOnAfterValidatePayToVendor(var Rec: Record "Purchase Header")
+    begin
+        if not ModifyPurchaseHeaderOnAfterValidatePayToVendorNo then
+            exit;
+        if Rec.IsTemporary() or (Rec.SystemCreatedAt = 0DT) then
+            exit;
+        Rec.Modify(true);
     end;
 
 #pragma warning restore AA0244

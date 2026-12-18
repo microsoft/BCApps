@@ -618,6 +618,12 @@ codeunit 5817 "Undo Posting Management"
     end;
 
     procedure PostItemJnlLineAppliedToList(ItemJnlLine: Record "Item Journal Line"; var TempApplyToItemLedgEntry: Record "Item Ledger Entry" temporary; UndoQty: Decimal; UndoQtyBase: Decimal; var TempItemLedgEntry: Record "Item Ledger Entry" temporary; var TempItemEntryRelation: Record "Item Entry Relation" temporary; InvoicedEntry: Boolean)
+    begin
+        PostItemJnlLineAppliedToList(
+            ItemJnlLine, TempApplyToItemLedgEntry, UndoQty, UndoQtyBase, TempItemLedgEntry, TempItemEntryRelation, InvoicedEntry, false);
+    end;
+
+    internal procedure PostItemJnlLineAppliedToList(ItemJnlLine: Record "Item Journal Line"; var TempApplyToItemLedgEntry: Record "Item Ledger Entry" temporary; UndoQty: Decimal; UndoQtyBase: Decimal; var TempItemLedgEntry: Record "Item Ledger Entry" temporary; var TempItemEntryRelation: Record "Item Entry Relation" temporary; InvoicedEntry: Boolean; PostWithoutItemTracking: Boolean)
     var
         ItemApplicationEntry: Record "Item Application Entry";
         NonDistrQuantity: Decimal;
@@ -654,6 +660,11 @@ codeunit 5817 "Undo Posting Management"
             ItemJnlLine.CopyTrackingFromItemLedgEntry(TempApplyToItemLedgEntry);
             if ItemJnlLine."Entry Type" = ItemJnlLine."Entry Type"::Transfer then
                 ItemJnlLine.CopyNewTrackingFromOldItemLedgerEntry(TempApplyToItemLedgEntry);
+            if PostWithoutItemTracking then begin
+                ItemJnlLine.ClearTracking();
+                ItemJnlLine.ClearDates();
+                ItemJnlLine."Item Expiration Date" := 0D;
+            end;
 
             // Quantity is filled in according to UOM:
             AdjustQuantityRounding(ItemJnlLine, NonDistrQuantity, NonDistrQuantityBase);
@@ -662,7 +673,14 @@ codeunit 5817 "Undo Posting Management"
             NonDistrQuantityBase := NonDistrQuantityBase - ItemJnlLine."Quantity (Base)";
 
             OnBeforePostItemJnlLine(ItemJnlLine, TempApplyToItemLedgEntry);
-            PostItemJnlLine(ItemJnlLine);
+            if PostWithoutItemTracking then begin
+                ItemJnlPostLine.SetSkipRetrieveItemTracking(true);
+                ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(true);
+                ItemJnlPostLine.RunWithCheck(ItemJnlLine);
+                ItemJnlPostLine.SetSkipRetrieveItemTracking(false);
+                ItemJnlPostLine.SetSkipTrackingCodeForLinkedApplication(false);
+            end else
+                PostItemJnlLine(ItemJnlLine);
             OnPostItemJnlLineAppliedToListOnAfterPostItemJnlLine(ItemJnlLine, TempApplyToItemLedgEntry);
 
             UndoValuePostingFromJob(ItemJnlLine, ItemApplicationEntry, TempApplyToItemLedgEntry);

@@ -17,6 +17,7 @@ codeunit 7434 "EA Corp Card Data Exch Prov" implements "EA Corp Card Provider"
                   tabledata "Data Exch. Mapping" = rimd,
                   tabledata "Data Exch. Field" = rimd,
                   tabledata "Data Exch. Field Mapping" = r,
+                  tabledata "EA Corp Card" = r,
                   tabledata "EA Corp Card Trans Detail" = rimd;
 
     var
@@ -33,6 +34,7 @@ codeunit 7434 "EA Corp Card Data Exch Prov" implements "EA Corp Card Provider"
         ShowItLbl: Label 'Show it';
         SourceFileRequiredErr: Label 'Select a statement file using Import statement for provider %1.', Comment = '%1 = provider code';
         EmptySourceFileErr: Label 'The selected statement file is empty. Select a file that contains transactions.';
+        NoCardsForProviderErr: Label 'Corporate cards are not set up for provider %1. Set up corporate cards for the relevant expense users before importing a statement. In a demo company, you can use Create sample scenario on Corporate Card Providers.', Comment = '%1 = provider code';
         ColumnNoByName: Dictionary of [Text, Integer];
 
     procedure Download(var CorpCardStatement: Record "EA Corp Card Statement")
@@ -99,6 +101,7 @@ codeunit 7434 "EA Corp Card Data Exch Prov" implements "EA Corp Card Provider"
             exit;
 
         CorpCardProvider.Get(CorpCardStatement."Provider Code");
+        CheckCorporateCardSetup(CorpCardProvider);
         CreateCorpCardSetup.EnsureDataExchangeForProvider(CorpCardProvider);
         DataExch.Get(CorpCardStatement."Data Exch Entry No.");
         DataExch.CalcFields("File Content");
@@ -134,6 +137,23 @@ codeunit 7434 "EA Corp Card Data Exch Prov" implements "EA Corp Card Provider"
     procedure Ack(StatementEntryNo: Integer)
     begin
         OnAfterAck(StatementEntryNo);
+    end;
+
+    local procedure CheckCorporateCardSetup(CorpCardProvider: Record "EA Corp Card Provider")
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardErrorContext: Codeunit "EA Corp Card Error Context";
+        MissingCardSetupErrorInfo: ErrorInfo;
+    begin
+        CorpCard.SetRange("Provider Code", CorpCardProvider.Code);
+        if not CorpCard.IsEmpty() then
+            exit;
+
+        MissingCardSetupErrorInfo.Message := StrSubstNo(NoCardsForProviderErr, CorpCardProvider.Code);
+        MissingCardSetupErrorInfo.DataClassification := DataClassification::CustomerContent;
+        MissingCardSetupErrorInfo.ErrorType := ErrorType::Client;
+        CorpCardErrorContext.SetErrorInfo(MissingCardSetupErrorInfo);
+        Error(MissingCardSetupErrorInfo);
     end;
 
     local procedure InjectSourceContent(CorpCardProvider: Record "EA Corp Card Provider"; var CorpCardStatement: Record "EA Corp Card Statement"; var DataExch: Record "Data Exch.")
@@ -468,7 +488,7 @@ codeunit 7434 "EA Corp Card Data Exch Prov" implements "EA Corp Card Provider"
                         FieldValueByColumnNo.Add(DataExchField."Column No.", DataExchField.GetValue());
                 if FieldMappingRecordIdByColumnNo.Get(DataExchField."Column No.", FieldMappingRecordId) then begin
                     TempDataExchFieldMapping.Get(FieldMappingRecordId);
-                    if TempDataExchFieldMapping."Field ID" = CorpCardTrans.FieldNo("Card Last 4") then
+                    if TempDataExchFieldMapping."Field ID" in [CorpCardTrans.FieldNo("Card Last 4"), CorpCardTrans.FieldNo("Card Identification Digits")] then
                         CardLast4 := DataExchField.GetValue()
                     else begin
                         NormalizeMappedCurrencyCode(TempDataExchFieldMapping, DataExchField, CorpCardTrans, CorpCardValidateMgt);
@@ -518,6 +538,8 @@ codeunit 7434 "EA Corp Card Data Exch Prov" implements "EA Corp Card Provider"
         until not HasNextField;
 
         CorpCardStatement.Modify();
+        if (CorpCardStatement.Imported = 0) and (CorpCardStatement.Duplicates = 0) and (CorpCardStatement.Rejected > 0) then
+            MarkAllRowsRejected(CorpCardStatement, DataExch."File Name");
     end;
 
     local procedure NormalizeMappedCurrencyCode(DataExchFieldMapping: Record "Data Exch. Field Mapping"; var DataExchField: Record "Data Exch. Field"; CorpCardTrans: Record "EA Corp Card Trans"; CorpCardValidateMgt: Codeunit "EA Corp Card Validate Mgt")

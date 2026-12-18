@@ -8,6 +8,9 @@ using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Ledger;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Calculation;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.AuditCodes;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
@@ -46,36 +49,73 @@ codeunit 1001 "Job Post-Line"
         Text005: Label 'You must post more usage or credit the sale of %1 %2 in %3 %4 before you can post purchase credit memo %5 %6 = %7.';
 #pragma warning restore AA0470
 #pragma warning restore AA0074
+        PlanningLineIncrementErr: Label 'The project planning line number increment must be between 1 and 10000.';
+        PlanningLineSpaceErr: Label 'There is not enough space to add planning lines for project %1, task %2. Use a different project task or ask your partner to reduce the line number increment through an extension.', Comment = '%1 = project number, %2 = project task number';
 
     procedure InsertPlLineFromLedgEntry(var JobLedgEntry: Record "Job Ledger Entry")
     var
+        FirstLineNo: Integer;
+        SplitLineNo: Integer;
+    begin
+        InsertPlanningLinesFromLedgerEntry(JobLedgEntry, FirstLineNo, SplitLineNo);
+    end;
+
+    internal procedure InsertPlanningLinesFromLedgerEntry(var JobLedgEntry: Record "Job Ledger Entry"; var FirstLineNo: Integer; var SplitLineNo: Integer): Boolean
+    var
         JobPlanningLine: Record "Job Planning Line";
+        LineNoIncrement: Integer;
         IsHandled: Boolean;
     begin
+        FirstLineNo := 0;
+        SplitLineNo := 0;
         OnBeforeInsertPlLineFromLedgEntry(JobLedgEntry, IsHandled);
         if not IsHandled then begin
             if JobLedgEntry."Line Type" = JobLedgEntry."Line Type"::" " then
-                exit;
+                exit(false);
             ClearAll();
             JobPlanningLine."Job No." := JobLedgEntry."Job No.";
             JobPlanningLine."Job Task No." := JobLedgEntry."Job Task No.";
             JobPlanningLine.SetRange("Job No.", JobPlanningLine."Job No.");
             JobPlanningLine.SetRange("Job Task No.", JobPlanningLine."Job Task No.");
             if JobPlanningLine.FindLast() then;
-            JobPlanningLine."Line No." := JobPlanningLine."Line No." + 10000;
+            LineNoIncrement := 10000;
+            OnAfterSetJobPlanningLineNoIncrement(JobLedgEntry, JobPlanningLine."Line No.", LineNoIncrement);
+            if (LineNoIncrement < 1) or (LineNoIncrement > 10000) then
+                Error(PlanningLineIncrementErr);
+            // AutoSplitKey can leave only negative lines. Zero means no split in Job Link Usage.
+            if JobPlanningLine."Line No." < 0 then
+                JobPlanningLine."Line No." := 0;
+            JobPlanningLine."Line No." := GetNextPlanningLineNo(JobPlanningLine, LineNoIncrement);
             JobPlanningLine.Init();
             JobPlanningLine.Reset();
             Clear(JobTransferLine);
             JobTransferLine.FromJobLedgEntryToPlanningLine(JobLedgEntry, JobPlanningLine);
-            PostPlanningLine(JobPlanningLine);
+            PostPlanningLine(JobPlanningLine, LineNoIncrement, FirstLineNo, SplitLineNo);
         end;
 
         OnAfterInsertPlLineFromLedgEntry(JobLedgEntry, JobPlanningLine);
+        exit(not IsHandled);
+    end;
+
+    internal procedure GetNextPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer): Integer
+    begin
+        if JobPlanningLine."Line No." > 2147483647 - LineNoIncrement then
+            Error(PlanningLineSpaceErr, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
+        exit(JobPlanningLine."Line No." + LineNoIncrement);
     end;
 
     procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line")
     var
+        FirstLineNo: Integer;
+        SplitLineNo: Integer;
+    begin
+        PostPlanningLine(JobPlanningLine, 10000, FirstLineNo, SplitLineNo);
+    end;
+
+    local procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer; var FirstLineNo: Integer; var SplitLineNo: Integer)
+    var
         Job: Record Job;
+        SplitLines: Boolean;
     begin
         OnBeforePostPlanningLine(JobPlanningLine);
 
@@ -84,13 +124,17 @@ codeunit 1001 "Job Post-Line"
             if not Job."Allow Schedule/Contract Lines" or
                (JobPlanningLine.Type = JobPlanningLine.Type::"G/L Account")
             then begin
+                // Check both numbers before inserting the budget line.
+                SplitLines := true;
+                SplitLineNo := GetNextPlanningLineNo(JobPlanningLine, LineNoIncrement);
                 JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Budget);
                 JobPlanningLine.Insert(true);
+                FirstLineNo := JobPlanningLine."Line No.";
                 InsertJobUsageLink(JobPlanningLine);
                 JobPlanningLine.Validate("Qty. to Transfer to Journal", 0);
                 JobPlanningLine.Modify(true);
                 JobPlanningLine."Job Contract Entry No." := 0;
-                JobPlanningLine."Line No." := JobPlanningLine."Line No." + 10000;
+                JobPlanningLine."Line No." := SplitLineNo;
                 JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Billable);
             end;
         end;
@@ -100,6 +144,10 @@ codeunit 1001 "Job Post-Line"
             ChangeGLAccNo(JobPlanningLine);
         OnPostPlanningLineOnBeforeJobPlanningLineInsert(JobPlanningLine);
         JobPlanningLine.Insert(true);
+        if SplitLines then
+            SplitLineNo := JobPlanningLine."Line No."
+        else
+            FirstLineNo := JobPlanningLine."Line No.";
         JobPlanningLine.Validate("Qty. to Transfer to Journal", 0);
         JobPlanningLine.Modify(true);
         if JobPlanningLine."Line Type" in
@@ -355,11 +403,57 @@ codeunit 1001 "Job Post-Line"
             JobTask.TestField("Job Task Type", JobTask."Job Task Type"::Posting);
         end;
         JobTransferLine.FromGenJnlLineToJnlLine(GenJnlLine, JobJnlLine);
+        if GenJnlLine."Source Currency Amount" <> 0 then
+            JobJnlLine."Source Currency Total Cost" := GetSourceCurrencyTotalCost(GenJnlLine, GLEntry);
         OnPostGenJnlLineOnAfterTransferToJnlLine(JobJnlLine, GenJnlLine, JobJnlPostLine);
 
         JobJnlPostLine.SetGLEntryNo(GLEntry."Entry No.");
         JobJnlPostLine.RunWithCheck(JobJnlLine);
         JobJnlPostLine.SetGLEntryNo(0);
+    end;
+
+    local procedure GetSourceCurrencyTotalCost(GenJnlLine: Record "Gen. Journal Line"; GLEntry: Record "G/L Entry") SourceCurrencyTotalCost: Decimal
+    var
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // The G/L entry amount excludes VAT; non-deductible VAT is posted separately and belongs to the project cost.
+        SourceCurrencyTotalCost := GLEntry."Additional-Currency Amount";
+        if NonDeductibleVAT.UseNonDeductibleVATAmountForJobCost() then
+            SourceCurrencyTotalCost += GetSourceCurrencyNonDeductibleVATAmount(GenJnlLine, GLEntry);
+    end;
+
+    local procedure GetSourceCurrencyNonDeductibleVATAmount(GenJnlLine: Record "Gen. Journal Line"; GLEntry: Record "G/L Entry"): Decimal
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        SourceCurrency: Record Currency;
+        VATPostingSetup: Record "VAT Posting Setup";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        SourceCurrencyVATAmount: Decimal;
+    begin
+        // VAT posting splits the non-deductible part of the source currency VAT only after the project entry is posted, so repeat that split with the same rounding.
+        if not NonDeductibleVAT.IsNonDeductibleVATEnabled() or (GenJnlLine."Non-Deductible VAT %" = 0) then
+            exit(0);
+        case GenJnlLine."VAT Calculation Type" of
+            GenJnlLine."VAT Calculation Type"::"Normal VAT",
+            GenJnlLine."VAT Calculation Type"::"Full VAT":
+                SourceCurrencyVATAmount := GenJnlLine."Source Currency Amount" - GLEntry."Additional-Currency Amount";
+            GenJnlLine."VAT Calculation Type"::"Reverse Charge VAT":
+                if GenJnlLine."VAT Difference" <> 0 then
+                    SourceCurrencyVATAmount := GenJnlLine."Source Curr. VAT Amount"
+                else begin
+                    VATPostingSetup.Get(
+                        GenJnlLine."VAT Bus. Posting Group", GenJnlLine."VAT Prod. Posting Group");
+                    SourceCurrency.Initialize(GenJnlLine."Source Currency Code");
+                    SourceCurrencyVATAmount :=
+                        Round(
+                            GLEntry."Additional-Currency Amount" * VATPostingSetup."VAT %" / 100,
+                            SourceCurrency."Amount Rounding Precision", SourceCurrency.VATRoundingDirection());
+                end;
+            else
+                exit(0);
+        end;
+        GeneralLedgerSetup.Get();
+        exit(Round(SourceCurrencyVATAmount * GenJnlLine."Non-Deductible VAT %" / 100, GeneralLedgerSetup."Amount Rounding Precision"));
     end;
 
     procedure PostJobOnPurchaseLine(var PurchHeader: Record "Purchase Header"; var PurchInvHeader: Record "Purch. Inv. Header"; var PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr."; PurchLine: Record "Purchase Line"; SourceCode: Code[10])
@@ -625,6 +719,15 @@ codeunit 1001 "Job Post-Line"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeInsertPlLineFromLedgEntry(var JobLedgerEntry: Record "Job Ledger Entry"; var IsHandled: Boolean)
+    begin
+    end;
+
+    /// <summary>
+    /// Sets the increment for planning lines created from one project ledger entry.
+    /// Subscribers can reduce the default of 10000 to a minimum of 1. Split lines use the same increment.
+    /// </summary>
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterSetJobPlanningLineNoIncrement(JobLedgerEntry: Record "Job Ledger Entry"; LastLineNo: Integer; var LineNoIncrement: Integer)
     begin
     end;
 

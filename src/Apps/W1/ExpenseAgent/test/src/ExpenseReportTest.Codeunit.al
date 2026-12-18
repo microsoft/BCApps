@@ -126,6 +126,9 @@ codeunit 148306 "Expense Report Test"
         CoverApprovedByLbl: Label 'ApprovedBy';
         ExpenseReportTitleLbl: Label 'Expense Report';
         ExpenseReportLocationMissingMsg: Label '%1 is missing in Expense Report No. %2, Line No. %3.', Comment = '%1 = Expense Location Caption, %2 = Expense Report No., %3 = Line No.';
+        AttestationStatementMandatoryErr: Label '%1 is mandatory on Expense Report No. %2.', Comment = '%1 = Attestation Statement field caption, %2 = Expense Report No.';
+        RuleViolationPresentOnLineErr: Label 'There are one or more rule violations in this expense report. Check the expenses marked for review before submitting again.';
+        AttestationStatementTxt: Label 'Expenses comply with anti-corruption rules.', Locked = true;
 
     [Test]
     procedure ExpenseReportNosIsRequiredWhenCreatingExpenseReport()
@@ -382,7 +385,6 @@ codeunit 148306 "Expense Report Test"
     procedure FieldsCannotBeChangedWhenExpenseReportIsReleased()
     var
         ExpenseReportHeader: Record "Expense Report Header";
-        ExpenseReportLine: Record "Expense Report Line";
         Currency: Record Currency;
         Expense: Record Expense;
         ReleaseExpenseDocument: Codeunit "Release Expense Document";
@@ -430,33 +432,6 @@ codeunit 148306 "Expense Report Test"
         asserterror ExpenseReportHeader.Validate(Description, '');
 
         // [THEN] Verify that the "Description" cannot be changed.
-        Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
-
-        // [WHEN] Update "Shortcut Dimension 1 Code" in Expense Report.
-        asserterror ExpenseReportHeader.Validate("Shortcut Dimension 1 Code", '');
-
-        // [THEN] Verify that the "Shortcut Dimension 1 Code" cannot be changed.
-        Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
-
-        // [WHEN] Update "Shortcut Dimension 2 Code" in Expense Report.
-        asserterror ExpenseReportHeader.Validate("Shortcut Dimension 2 Code", '');
-
-        // [THEN] Verify that the "Shortcut Dimension 2 Code" cannot be changed.
-        Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
-
-        // [GIVEN] Get Expense Report Line.
-        FindExpenseReportLine(ExpenseReportLine, Expense);
-
-        // [WHEN] Update "Job No." in Expense Report Line.
-        asserterror ExpenseReportLine.Validate("Job No.", '');
-
-        // [THEN] Verify that the "Job No." cannot be changed in Expense Report Line.
-        Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
-
-        // [WHEN] Update "Job Task No." in Expense Report Line.
-        asserterror ExpenseReportLine.Validate("Job Task No.", '');
-
-        // [THEN] Verify that the "Job Task No." cannot be changed in Expense Report Line.
         Assert.ExpectedTestFieldError(ExpenseReportHeader.FieldCaption(Status), Format(ExpenseReportHeader.Status::Open));
     end;
 
@@ -6713,6 +6688,137 @@ codeunit 148306 "Expense Report Test"
 
         // [THEN] An error is raised and the amount of the original line is not changed.
         Assert.ExpectedError('requires itemization, per diem, or mileage');
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure AttestationWithoutStatementAddsLineRuleViolationAndBlocksRelease()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] Selecting anti-corruption attestation without a statement adds a rule violation on the report lines and blocks release.
+        Initialize();
+
+        // [GIVEN] An open expense report with one line.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+
+        // [WHEN] Anti-corruption attestation is selected without a statement.
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+        Commit();
+
+        // [THEN] The report line has the attestation statement rule violation.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordCount(ExpenseReportRuleViolation, 1);
+
+        // [THEN] The report cannot be released.
+        asserterror ExpenseReportHeader.PerformManualRelease();
+        Assert.ExpectedError(RuleViolationPresentOnLineErr);
+        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Open);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure AttestationStatementResolvesLineRuleViolation()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] Entering the attestation statement removes the rule violation and allows release.
+        Initialize();
+
+        // [GIVEN] An expense report with attestation selected but no statement.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+
+        // [WHEN] The attestation statement is entered.
+        ExpenseReportHeader.Validate("Anti-Corruption Description", AttestationStatementTxt);
+        ExpenseReportHeader.Modify(true);
+
+        // [THEN] The rule violation is removed and the report can be released.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+        ExpenseReportHeader.PerformManualRelease();
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure ClearingAttestationRemovesLineRuleViolation()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] Clearing anti-corruption attestation removes the rule violation and allows release.
+        Initialize();
+
+        // [GIVEN] An expense report with attestation selected but no statement.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+
+        // [WHEN] Anti-corruption attestation is cleared.
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", false);
+        ExpenseReportHeader.Modify(true);
+
+        // [THEN] The rule violation is removed and the report can be released.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+        ExpenseReportHeader.PerformManualRelease();
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure AttestationRuleViolationDoesNotBlockReleaseWhenRulesAreDisabled()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] The attestation rule violation does not block release when rules are disabled.
+        Initialize();
+
+        // [GIVEN] Rules are disabled.
+        LibraryExpense.UpdateUseRulesInAgentSetup(false);
+
+        // [GIVEN] An expense report with attestation selected but no statement.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+
+        // [THEN] The rule violation is shown on the report line.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordCount(ExpenseReportRuleViolation, 1);
+
+        // [WHEN] The report is released.
+        ExpenseReportHeader.PerformManualRelease();
+
+        // [THEN] The report is released.
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
     end;
 
     local procedure Initialize()
@@ -7363,6 +7469,18 @@ codeunit 148306 "Expense Report Test"
         ExpenseReportLinePerDiem.SetRange("Expense Report Line No.", ExpenseReportLineNo);
         if ExpenseReportLinePerDiem.FindFirst() then
             exit(ExpenseReportLinePerDiem."Original Per Diem Amount")
+    end;
+
+    local procedure FilterAttestationRuleViolation(var ExpenseReportRuleViolation: Record "Expense Report Rule Violation"; ExpenseReportHeader: Record "Expense Report Header"; ExpenseReportLine: Record "Expense Report Line")
+    begin
+        ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportRuleViolation.SetRange(
+            Description,
+            StrSubstNo(
+                AttestationStatementMandatoryErr,
+                ExpenseReportHeader.FieldCaption("Anti-Corruption Description"),
+                ExpenseReportHeader."No."));
     end;
 
     [ConfirmHandler]

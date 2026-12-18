@@ -2,472 +2,566 @@
   {
     "codeunitId": 148051,
     "codeunitName": "Update from ARES CZL",
-    "method": "UpdateContactFromRegistrationLog"
+    "method": "UpdateContactFromRegistrationLog",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148052,
     "codeunitName": "Unreliable Payer CZL",
-    "method": "CreateBankAccountWithoutUnreliablePayerEntry"
+    "method": "CreateBankAccountWithoutUnreliablePayerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148052,
     "codeunitName": "Unreliable Payer CZL",
-    "method": "CreateBankAccountWithUnreliablePayerEntry"
+    "method": "CreateBankAccountWithUnreliablePayerEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148052,
     "codeunitName": "Unreliable Payer CZL",
-    "method": "ReleasePurchInvNewVendor"
+    "method": "ReleasePurchInvNewVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148052,
     "codeunitName": "Unreliable Payer CZL",
-    "method": "ReleasePurchInvReliableVendor"
+    "method": "ReleasePurchInvReliableVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148052,
     "codeunitName": "Unreliable Payer CZL",
-    "method": "ReleasePurchInvUnreliableVendorConfirmed"
+    "method": "ReleasePurchInvUnreliableVendorConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148052,
     "codeunitName": "Unreliable Payer CZL",
-    "method": "ReleasePurchInvUnreliableVendorDisabledCheck"
+    "method": "ReleasePurchInvUnreliableVendorDisabledCheck",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148052,
     "codeunitName": "Unreliable Payer CZL",
-    "method": "ReleasePurchInvUnreliableVendorNotConfirmed"
+    "method": "ReleasePurchInvUnreliableVendorNotConfirmed",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidateInvtMovementNegativeTemplateJobJournal"
+    "method": "ValidateInvtMovementNegativeTemplateJobJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidateInvtMovementPositiveTemplateJobJournal"
+    "method": "ValidateInvtMovementPositiveTemplateJobJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "CalcAndPostVATByPostingDate"
+    "method": "CalcAndPostVATByPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "CalcAndPostVATBySettlementNo"
+    "method": "CalcAndPostVATBySettlementNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "CalcAndPostVATByVATDate"
+    "method": "CalcAndPostVATByVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForCreditMemo"
+    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForCreditMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForFinanceChargeMemo"
+    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForFinanceChargeMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForInvoice"
+    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForPayment"
+    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForPayment",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForRefund"
+    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForRefund",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForReminder"
+    "method": "CheckGenJnlLineWithoutOriginalDocVATDateForReminder",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "GenJnlLinePostWithoutVATToClosedVATPeriod"
+    "method": "GenJnlLinePostWithoutVATToClosedVATPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "GenJnlLinePostWithVatDate"
+    "method": "GenJnlLinePostWithVatDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "GenJnlLinePostWithVATToClosedVATPeriod"
+    "method": "GenJnlLinePostWithVATToClosedVATPeriod",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "GenJnlLineWithoutUseVatDate"
+    "method": "GenJnlLineWithoutUseVatDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "GenJnlLineWithUseVatDate"
+    "method": "GenJnlLineWithUseVatDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "VATStatementFilteredByPostingDate"
+    "method": "VATStatementFilteredByPostingDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "VATStatementFilteredBySettlementNo"
+    "method": "VATStatementFilteredBySettlementNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148054,
     "codeunitName": "VAT Date CZL",
-    "method": "VATStatementFilteredByVATDate"
+    "method": "VATStatementFilteredByVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148055,
     "codeunitName": "Posting Group Changing CZL",
-    "method": "BankAccPostingGroupChangeDisabled"
+    "method": "BankAccPostingGroupChangeDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148055,
     "codeunitName": "Posting Group Changing CZL",
-    "method": "BankAccPostingGroupChangeEnabled"
+    "method": "BankAccPostingGroupChangeEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148055,
     "codeunitName": "Posting Group Changing CZL",
-    "method": "CustomerPostingGroupChangeDisabled"
+    "method": "CustomerPostingGroupChangeDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148055,
     "codeunitName": "Posting Group Changing CZL",
-    "method": "CustomerPostingGroupChangeEnabled"
+    "method": "CustomerPostingGroupChangeEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148055,
     "codeunitName": "Posting Group Changing CZL",
-    "method": "InventoryPostingGroupChangeDisabled"
+    "method": "InventoryPostingGroupChangeDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148055,
     "codeunitName": "Posting Group Changing CZL",
-    "method": "InventoryPostingGroupChangeEnabled"
+    "method": "InventoryPostingGroupChangeEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148055,
     "codeunitName": "Posting Group Changing CZL",
-    "method": "VendorPostingGroupChangeDisabled"
+    "method": "VendorPostingGroupChangeDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148055,
     "codeunitName": "Posting Group Changing CZL",
-    "method": "VendorPostingGroupChangeEnabled"
+    "method": "VendorPostingGroupChangeEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148056,
     "codeunitName": "G/L Account Group CZL",
-    "method": "GLAccountGroupPostingCheckReportDifferentGroups"
+    "method": "GLAccountGroupPostingCheckReportDifferentGroups",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148056,
     "codeunitName": "G/L Account Group CZL",
-    "method": "GLAccountGroupPostingCheckReportSameGroups"
+    "method": "GLAccountGroupPostingCheckReportSameGroups",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148057,
     "codeunitName": "Reverse Charge CZL",
-    "method": "PostSalesWithCommodityUnderLimit"
+    "method": "PostSalesWithCommodityUnderLimit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148057,
     "codeunitName": "Reverse Charge CZL",
-    "method": "ValidateSalesLineWithTariffNo"
+    "method": "ValidateSalesLineWithTariffNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148059,
     "codeunitName": "Financial Reports CZL",
-    "method": "BalanceSheet"
+    "method": "BalanceSheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148059,
     "codeunitName": "Financial Reports CZL",
-    "method": "CalcPostVATSettlement"
+    "method": "CalcPostVATSettlement",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148059,
     "codeunitName": "Financial Reports CZL",
-    "method": "IncomeStatement"
+    "method": "IncomeStatement",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148060,
     "codeunitName": "VAT Statements CZL",
-    "method": "VATStatementDPHDP3Export"
+    "method": "VATStatementDPHDP3Export",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148060,
     "codeunitName": "VAT Statements CZL",
-    "method": "VATStatementDPHDP3Print"
+    "method": "VATStatementDPHDP3Print",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148060,
     "codeunitName": "VAT Statements CZL",
-    "method": "VATStatementDPHDP3PrintAdditional"
+    "method": "VATStatementDPHDP3PrintAdditional",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148060,
     "codeunitName": "VAT Statements CZL",
-    "method": "VATStatementPreviewVATDate"
+    "method": "VATStatementPreviewVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148061,
     "codeunitName": "Document Attachment CZL",
-    "method": "VIESDeclarationAttachDocumentIsDeleted"
+    "method": "VIESDeclarationAttachDocumentIsDeleted",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148061,
     "codeunitName": "Document Attachment CZL",
-    "method": "VIESDeclarationPrintToAttachDocument"
+    "method": "VIESDeclarationPrintToAttachDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148063,
     "codeunitName": "Date Order Invt. Change CZL",
-    "method": "PostItemWithNewerDate"
+    "method": "PostItemWithNewerDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148063,
     "codeunitName": "Date Order Invt. Change CZL",
-    "method": "PostItemWithOlderDateDisabled"
+    "method": "PostItemWithOlderDateDisabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148063,
     "codeunitName": "Date Order Invt. Change CZL",
-    "method": "PostItemWithOlderDateEnabled"
+    "method": "PostItemWithOlderDateEnabled",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestPurchaseDocumentToVATControlReportByVATDate"
+    "method": "SuggestPurchaseDocumentToVATControlReportByVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestPurchaseDocumentToVATControlReportSectionA2"
+    "method": "SuggestPurchaseDocumentToVATControlReportSectionA2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestPurchaseDocumentToVATControlReportSectionB1"
+    "method": "SuggestPurchaseDocumentToVATControlReportSectionB1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestPurchaseDocumentToVATControlReportSectionB2"
+    "method": "SuggestPurchaseDocumentToVATControlReportSectionB2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestPurchaseDocumentToVATControlReportSectionB3"
+    "method": "SuggestPurchaseDocumentToVATControlReportSectionB3",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestSalesDocumentToVATControlReportByVATDate"
+    "method": "SuggestSalesDocumentToVATControlReportByVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestSalesDocumentToVATControlReportSectionA1"
+    "method": "SuggestSalesDocumentToVATControlReportSectionA1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestSalesDocumentToVATControlReportSectionA1WithTariffNoCombinations"
+    "method": "SuggestSalesDocumentToVATControlReportSectionA1WithTariffNoCombinations",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestSalesDocumentToVATControlReportSectionA4"
+    "method": "SuggestSalesDocumentToVATControlReportSectionA4",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestSalesDocumentToVATControlReportSectionA5"
+    "method": "SuggestSalesDocumentToVATControlReportSectionA5",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148064,
     "codeunitName": "VAT Ctrl. Report CZL",
-    "method": "SuggestSalesDocumentToVATControlReportWithIgnoreSimpleDocLimit"
+    "method": "SuggestSalesDocumentToVATControlReportWithIgnoreSimpleDocLimit",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148065,
     "codeunitName": "VAT Fields CZL",
-    "method": "CopyVATDateToPostedGenJournalLine"
+    "method": "CopyVATDateToPostedGenJournalLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148065,
     "codeunitName": "VAT Fields CZL",
-    "method": "EU3PartyIntermediateRoleCopiedToPurchaseVATEntry"
+    "method": "EU3PartyIntermediateRoleCopiedToPurchaseVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148065,
     "codeunitName": "VAT Fields CZL",
-    "method": "EU3PartyIntermediateRoleCopiedToSalesVATEntry"
+    "method": "EU3PartyIntermediateRoleCopiedToSalesVATEntry",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148065,
     "codeunitName": "VAT Fields CZL",
-    "method": "GeneralPostingWithEmptyOriginalDocumentVATDate"
+    "method": "GeneralPostingWithEmptyOriginalDocumentVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148065,
     "codeunitName": "VAT Fields CZL",
-    "method": "OriginalDocumetVATDateGreaterThanVATDate"
+    "method": "OriginalDocumetVATDateGreaterThanVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148065,
     "codeunitName": "VAT Fields CZL",
-    "method": "VATStatementTotaling"
+    "method": "VATStatementTotaling",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148065,
     "codeunitName": "VAT Fields CZL",
-    "method": "VATStatementTotalingNegativeZero"
+    "method": "VATStatementTotalingNegativeZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148065,
     "codeunitName": "VAT Fields CZL",
-    "method": "VATStatementTotalingPositiveZero"
+    "method": "VATStatementTotalingPositiveZero",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148066,
     "codeunitName": "VAT Exchange Rate CZL",
-    "method": "CopyVATCurrExchAccountsWithCopyVATPostingSetup"
+    "method": "CopyVATCurrExchAccountsWithCopyVATPostingSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148066,
     "codeunitName": "VAT Exchange Rate CZL",
-    "method": "ValidateVATCurrencyCodeInPurchaseHeader"
+    "method": "ValidateVATCurrencyCodeInPurchaseHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148066,
     "codeunitName": "VAT Exchange Rate CZL",
-    "method": "ValidateVATCurrencyFactorInSalesHeader"
+    "method": "ValidateVATCurrencyFactorInSalesHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148066,
     "codeunitName": "VAT Exchange Rate CZL",
-    "method": "ValidateVATDateInPurchaseHeaderWithConfirmNo"
+    "method": "ValidateVATDateInPurchaseHeaderWithConfirmNo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148066,
     "codeunitName": "VAT Exchange Rate CZL",
-    "method": "ValidateVATDateInPurchaseHeaderWithConfirmYes"
+    "method": "ValidateVATDateInPurchaseHeaderWithConfirmYes",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148066,
     "codeunitName": "VAT Exchange Rate CZL",
-    "method": "VATCurrencyCodeInPostedPurchaseHeader"
+    "method": "VATCurrencyCodeInPostedPurchaseHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148066,
     "codeunitName": "VAT Exchange Rate CZL",
-    "method": "VATCurrencyFactorInPostedPurchaseHeader"
+    "method": "VATCurrencyFactorInPostedPurchaseHeader",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148066,
     "codeunitName": "VAT Exchange Rate CZL",
-    "method": "VATCurrencyFactorInPostedSalesHeaderNormal"
+    "method": "VATCurrencyFactorInPostedSalesHeaderNormal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148066,
     "codeunitName": "VAT Exchange Rate CZL",
-    "method": "VATCurrencyFactorInPostedSalesHeaderReverseCharge"
+    "method": "VATCurrencyFactorInPostedSalesHeaderReverseCharge",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148067,
     "codeunitName": "VIES Declaration CZL",
-    "method": "CreateVIESDeclaration3PartyTrade"
+    "method": "CreateVIESDeclaration3PartyTrade",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148067,
     "codeunitName": "VIES Declaration CZL",
-    "method": "CreateVIESDeclarationCorrective"
+    "method": "CreateVIESDeclarationCorrective",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148067,
     "codeunitName": "VIES Declaration CZL",
-    "method": "CreateVIESDeclarationServiceSales"
+    "method": "CreateVIESDeclarationServiceSales",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148067,
     "codeunitName": "VIES Declaration CZL",
-    "method": "ExportVIESDeclarationCorrective"
+    "method": "ExportVIESDeclarationCorrective",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148067,
     "codeunitName": "VIES Declaration CZL",
-    "method": "ExportVIESDeclarationOpened"
+    "method": "ExportVIESDeclarationOpened",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148067,
     "codeunitName": "VIES Declaration CZL",
-    "method": "ExportVIESDeclarationReleased"
+    "method": "ExportVIESDeclarationReleased",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148067,
     "codeunitName": "VIES Declaration CZL",
-    "method": "PrintVIESDeclarationTestReport"
+    "method": "PrintVIESDeclarationTestReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148068,
     "codeunitName": "VAT Ctrl. Report UT CZL",
-    "method": "ChangeEditableFieldsOnVATControlReportLine"
+    "method": "ChangeEditableFieldsOnVATControlReportLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148068,
     "codeunitName": "VAT Ctrl. Report UT CZL",
-    "method": "ChangeExternalDocumentNoOnVATControlReportLine"
+    "method": "ChangeExternalDocumentNoOnVATControlReportLine",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148068,
     "codeunitName": "VAT Ctrl. Report UT CZL",
-    "method": "CloseVATControlReport"
+    "method": "CloseVATControlReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148068,
     "codeunitName": "VAT Ctrl. Report UT CZL",
-    "method": "ExcludeLineFromExportVATControlReport"
+    "method": "ExcludeLineFromExportVATControlReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148068,
     "codeunitName": "VAT Ctrl. Report UT CZL",
-    "method": "ExportInternalDocCheckToExcel"
+    "method": "ExportInternalDocCheckToExcel",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148068,
     "codeunitName": "VAT Ctrl. Report UT CZL",
-    "method": "ExportRecapitulativeVATControlReport"
+    "method": "ExportRecapitulativeVATControlReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148068,
     "codeunitName": "VAT Ctrl. Report UT CZL",
-    "method": "ExportSupplementaryVATControlReport"
+    "method": "ExportSupplementaryVATControlReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148068,
     "codeunitName": "VAT Ctrl. Report UT CZL",
-    "method": "PrintVATControlReportTest"
+    "method": "PrintVATControlReportTest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148068,
@@ -477,201 +571,241 @@
   {
     "codeunitId": 148069,
     "codeunitName": "Balance Sheet Reports CZL",
-    "method": "FiscalYearAdditionalCurrency"
+    "method": "FiscalYearAdditionalCurrency",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148069,
     "codeunitName": "Balance Sheet Reports CZL",
-    "method": "NotRequiredMandatoryDimensionsForCloseBalance"
+    "method": "NotRequiredMandatoryDimensionsForCloseBalance",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148069,
     "codeunitName": "Balance Sheet Reports CZL",
-    "method": "NotRequiredMandatoryDimensionsForCloseIncome"
+    "method": "NotRequiredMandatoryDimensionsForCloseIncome",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148069,
     "codeunitName": "Balance Sheet Reports CZL",
-    "method": "OpeningBalanceSheet"
+    "method": "OpeningBalanceSheet",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148088,
     "codeunitName": "Foreign Currencies CZL",
-    "method": "AdjustExchangeRateIncrementalPosting"
+    "method": "AdjustExchangeRateIncrementalPosting",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148088,
     "codeunitName": "Foreign Currencies CZL",
-    "method": "AdjustExchangeRatePostingByEntries"
+    "method": "AdjustExchangeRatePostingByEntries",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148088,
     "codeunitName": "Foreign Currencies CZL",
-    "method": "AdjustExchangeRateSplitToCustomer"
+    "method": "AdjustExchangeRateSplitToCustomer",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148088,
     "codeunitName": "Foreign Currencies CZL",
-    "method": "AdjustExchangeRateSplitToVendor"
+    "method": "AdjustExchangeRateSplitToVendor",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148088,
     "codeunitName": "Foreign Currencies CZL",
-    "method": "AdjustExchangeRateTestReport"
+    "method": "AdjustExchangeRateTestReport",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148089,
     "codeunitName": "Check User Setup Dim. CZL",
-    "method": "PurchHeaderWithMissedSelectedDimensionValue"
+    "method": "PurchHeaderWithMissedSelectedDimensionValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148089,
     "codeunitName": "Check User Setup Dim. CZL",
-    "method": "SalesHeaderWithMissedSelectedDimensionValue"
+    "method": "SalesHeaderWithMissedSelectedDimensionValue",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148092,
     "codeunitName": "Identification Numbers CZL",
-    "method": "CheckingDuplicityRegistrationNoOnContact"
+    "method": "CheckingDuplicityRegistrationNoOnContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148092,
     "codeunitName": "Identification Numbers CZL",
-    "method": "CheckingDuplicityTaxRegistrationNoOnContact"
+    "method": "CheckingDuplicityTaxRegistrationNoOnContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148092,
     "codeunitName": "Identification Numbers CZL",
-    "method": "CheckingRegistrationNoOnContact"
+    "method": "CheckingRegistrationNoOnContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148092,
     "codeunitName": "Identification Numbers CZL",
-    "method": "CheckingTaxRegistrationNoOnContact"
+    "method": "CheckingTaxRegistrationNoOnContact",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148093,
     "codeunitName": "Phys. Inventory CZL",
-    "method": "LoadingStoredItems"
+    "method": "LoadingStoredItems",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148095,
     "codeunitName": "Purchase Documents CZL",
-    "method": "RedEntriesFromPurchaseCorrectionDocuments"
+    "method": "RedEntriesFromPurchaseCorrectionDocuments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148096,
     "codeunitName": "Reports and Documents CZL",
-    "method": "PrintingCustomerBalReconciliation"
+    "method": "PrintingCustomerBalReconciliation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148096,
     "codeunitName": "Reports and Documents CZL",
-    "method": "PrintingGeneralJournal"
+    "method": "PrintingGeneralJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148096,
     "codeunitName": "Reports and Documents CZL",
-    "method": "PrintingGeneralLedgerLevel1"
+    "method": "PrintingGeneralLedgerLevel1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148096,
     "codeunitName": "Reports and Documents CZL",
-    "method": "PrintingGeneralLedgerLevel2"
+    "method": "PrintingGeneralLedgerLevel2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148096,
     "codeunitName": "Reports and Documents CZL",
-    "method": "PrintingTurnoverReportByGlobDim1"
+    "method": "PrintingTurnoverReportByGlobDim1",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148096,
     "codeunitName": "Reports and Documents CZL",
-    "method": "PrintingTurnoverReportByGlobDim2"
+    "method": "PrintingTurnoverReportByGlobDim2",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148096,
     "codeunitName": "Reports and Documents CZL",
-    "method": "PrintingVendorBalReconciliation"
+    "method": "PrintingVendorBalReconciliation",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148098,
     "codeunitName": "Sales Documents CZL",
-    "method": "RedEntriesFromSalesCorrectionDocuments"
+    "method": "RedEntriesFromSalesCorrectionDocuments",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148099,
     "codeunitName": "Sales Reports CZL",
-    "method": "PrintingInternalCorrectionDocument"
+    "method": "PrintingInternalCorrectionDocument",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148100,
     "codeunitName": "Tax Reports CZL",
-    "method": "PrintingDocumentationForVATInVATDate"
+    "method": "PrintingDocumentationForVATInVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148100,
     "codeunitName": "Tax Reports CZL",
-    "method": "PrintingDocumentationForVATOutVATDate"
+    "method": "PrintingDocumentationForVATOutVATDate",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148101,
     "codeunitName": "Document Footer CZL",
-    "method": "TestDocumentFooterSalesCrMemo"
+    "method": "TestDocumentFooterSalesCrMemo",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148101,
     "codeunitName": "Document Footer CZL",
-    "method": "TestDocumentFooterSalesInvoice"
+    "method": "TestDocumentFooterSalesInvoice",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148101,
     "codeunitName": "Document Footer CZL",
-    "method": "TestDocumentFooterSalesQuote"
+    "method": "TestDocumentFooterSalesQuote",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148106,
     "codeunitName": "Reconciliation CZL",
-    "method": "BankAccountReconcile"
+    "method": "BankAccountReconcile",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidateGenBusPostingGroupInvtReceiptUT"
+    "method": "ValidateGenBusPostingGroupInvtReceiptUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidateInvtMovementNegativeTemplateInvtReceiptUT"
+    "method": "ValidateInvtMovementNegativeTemplateInvtReceiptUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidateInvtMovementNegativeTemplateInvtShipmentUT"
+    "method": "ValidateInvtMovementNegativeTemplateInvtShipmentUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidateInvtMovementPositiveTemplateInvtReceiptUT"
+    "method": "ValidateInvtMovementPositiveTemplateInvtReceiptUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidateInvtMovementPositiveTemplateInvtShipmentUT"
+    "method": "ValidateInvtMovementPositiveTemplateInvtShipmentUT",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidateInvtMovementTemplateItemJournal"
+    "method": "ValidateInvtMovementTemplateItemJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidatePhysInventoryNegativeItemJournal"
+    "method": "ValidatePhysInventoryNegativeItemJournal",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 148053,
     "codeunitName": "Invt. Mvmt. Templates CZL",
-    "method": "ValidatePhysInventoryPositiveItemJournal"
+    "method": "ValidatePhysInventoryPositiveItemJournal",
+    "scope": "BCApps"
   }
 ]

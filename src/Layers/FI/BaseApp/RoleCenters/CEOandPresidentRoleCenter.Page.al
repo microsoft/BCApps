@@ -126,14 +126,21 @@ page 9019 "CEO and President Role Center"
                 RunObject = Report "Fiscal Year Balance";
                 ToolTip = 'View, print, or send a report that shows balance sheet movements for selected periods. The report shows the closing balance by the end of the previous fiscal year for the selected ledger accounts. It also shows the fiscal year until this date, the fiscal year by the end of the selected period, and the balance by the end of the selected period, excluding the closing entries. The report can be used at the close of an accounting period or fiscal year.';
             }
+#if not CLEAN30
+#pragma warning disable AL0432
             action("G/L &Register FI")
             {
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
+                ObsoleteReason = 'Moved to FI Core app.';
                 ApplicationArea = Basic, Suite;
                 Caption = 'G/L &Register FI';
                 Image = GLRegisters;
                 RunObject = Report "G/L Register FI";
                 ToolTip = 'View posted general ledger entries sorted and divided by each register. You can use filters to define the fields to include in the report.';
             }
+#pragma warning restore AL0432
+#endif
             action("Detail Trial Balance")
             {
                 ApplicationArea = Basic, Suite;

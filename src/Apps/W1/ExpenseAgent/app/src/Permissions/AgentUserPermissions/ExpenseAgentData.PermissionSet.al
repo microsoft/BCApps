@@ -27,7 +27,12 @@ permissionset 6953 "Expense Agent - Data"
                   tabledata "Expense Report Line Per Diem" = RIMD,
                   tabledata "Expense Report Rule Violation" = RID,
                   tabledata "Expense Report Line Item" = RIMD,
+                  tabledata "Expense Report Line VAT Spec." = RIMD,
                   tabledata "Expense VAT Specification" = RIMD,
+                  tabledata "EA Card Receipt Data" = RIMD,
+                  tabledata "EA Card Receipt Participant" = RIMD,
+                  tabledata "EA Card Receipt Item" = RIMD,
+                  tabledata "EA Card Receipt VAT Spec." = RIMD,
                   tabledata "Expense Vendor" = RIM,
                   tabledata "Expense Ledger Entry" = RiM,
                   tabledata "Expense Payment Method" = R,
@@ -71,5 +76,6 @@ permissionset 6953 "Expense Agent - Data"
                   tabledata "Tenant Feedback Setting" = R,
                   tabledata "EA Outbox Email" = RIM,
                   tabledata Traveler = RIMD,
-                  tabledata "Expense Activity Log Entry" = Rimd;
+                  tabledata "Expense Activity Log Entry" = Rimd,
+                  tabledata "Exp. Report Change Log Entry" = Rimd;
 }
