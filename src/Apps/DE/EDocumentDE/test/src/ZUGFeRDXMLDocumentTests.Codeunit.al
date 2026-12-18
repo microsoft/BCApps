@@ -4543,9 +4543,9 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [SCENARIO] A received ZUGFeRD PDF that embeds a further file before the invoice is structured from the invoice
         Initialize();
 
-        // [GIVEN] A ZUGFeRD PDF of a posted sales invoice with a document attachment, which the export writes into the invoice XML
+        // [GIVEN] A ZUGFeRD invoice XML with an embedded document attachment
         SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
-        CreateCSVDocumentAttachment(SalesInvoiceHeader, 'timesheet.csv');
+        AttachmentLibraryEDocDE.SetEmbeddedZUGFeRDAttachment('timesheet.csv', 'Name,Value');
 
         // [GIVEN] The PDF embeds a delivery note XML before the invoice XML
         UpdateReport(Enum::"Report Selection Usage"::"S.Invoice", Report::"ZUGFeRD Custom Sales Invoice");

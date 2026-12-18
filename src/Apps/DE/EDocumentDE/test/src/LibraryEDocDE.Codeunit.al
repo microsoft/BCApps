@@ -13,6 +13,7 @@ using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
 using System.IO;
 using System.Reflection;
+using System.Text;
 using System.Utilities;
 
 codeunit 13925 "Library - E-Doc DE"
@@ -30,6 +31,8 @@ codeunit 13925 "Library - E-Doc DE"
         CapturedEDocumentServiceCode: Code[20];
         EDocumentServiceEventCount: Integer;
         EmbeddedZUGFeRDXml: Text;
+        EmbeddedZUGFeRDAttachmentName: Text;
+        EmbeddedZUGFeRDAttachmentContent: Text;
         AddedPdfAttachmentName: Text;
         AddedPdfAttachmentContent: Text;
         PdfPassword: SecretText;
@@ -49,6 +52,39 @@ codeunit 13925 "Library - E-Doc DE"
     begin
         if EmbeddedZUGFeRDXml <> '' then
             XmlDocument.ReadFrom(EmbeddedZUGFeRDXml, XMLDoc);
+    end;
+
+    /// <summary>
+    /// Adds an attachment to the embedded ZUGFeRD invoice XML without depending on document attachment export.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
+    /// </summary>
+    /// <param name="AttachmentName">The name of the embedded file.</param>
+    /// <param name="AttachmentContent">The content of the embedded file.</param>
+    procedure SetEmbeddedZUGFeRDAttachment(AttachmentName: Text; AttachmentContent: Text)
+    begin
+        EmbeddedZUGFeRDAttachmentName := AttachmentName;
+        EmbeddedZUGFeRDAttachmentContent := AttachmentContent;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertApplicableHeaderTradeAgreement, '', false, false)]
+    local procedure AddEmbeddedAttachmentOnAfterInsertApplicableHeaderTradeAgreement(var HeaderTradeAgreementElement: XmlElement)
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        AdditionalReferencedDocumentElement: XmlElement;
+        XmlNamespaceRAM: Text;
+    begin
+        if EmbeddedZUGFeRDAttachmentName = '' then
+            exit;
+
+        XmlNamespaceRAM := HeaderTradeAgreementElement.NamespaceUri();
+        AdditionalReferencedDocumentElement := XmlElement.Create('AdditionalReferencedDocument', XmlNamespaceRAM);
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('IssuerAssignedID', XmlNamespaceRAM, EmbeddedZUGFeRDAttachmentName));
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('TypeCode', XmlNamespaceRAM, '916'));
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('AttachmentBinaryObject', XmlNamespaceRAM,
+            XmlAttribute.Create('mimeCode', 'text/csv'),
+            XmlAttribute.Create('filename', EmbeddedZUGFeRDAttachmentName),
+            Base64Convert.ToBase64(EmbeddedZUGFeRDAttachmentContent)));
+        HeaderTradeAgreementElement.Add(AdditionalReferencedDocumentElement);
     end;
 
     /// <summary>
