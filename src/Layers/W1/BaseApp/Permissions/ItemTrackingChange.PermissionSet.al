@@ -13,7 +13,7 @@ permissionset 7047 "ITEM TRACKING CHANGE"
     Caption = 'Change Item Tracking Code';
 
     Permissions =
-        tabledata "Item Tracking Code Change Log" = Ri,
+        tabledata "Item Tracking Code Change Log" = RI,
         codeunit "Item Tracking Change Logger" = X,
         page "Item Tracking Code Change Log" = X;
 }
