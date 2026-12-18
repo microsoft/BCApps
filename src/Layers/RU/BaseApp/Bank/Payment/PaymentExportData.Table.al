@@ -636,8 +636,10 @@ table 1226 "Payment Export Data"
             PaymentExportConvertToLatin();
     end;
 
-    var
+    protected var
         TempPaymentExportRemittanceText: Record "Payment Export Remittance Text" temporary;
+
+    var
         PreserveNonLatinCharacters: Boolean;
         BankMustHaveBankAccountNoErr: Label 'You must specify either Bank Account No. or IBAN for Bank Account %1.', Comment = '%1 = Bank Account Name';
         EmployeeMustHaveBankAccountNoErr: Label 'You must specify either Bank Account No. or IBAN for employee %1.', Comment = '%1 - Employee name';
