@@ -2,7 +2,7 @@
 
 > Work package: WP03 of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation, opt-in lines, purchase posting, posted-journal copying and deferrals; upgrades and broad activation pending
+> Implementation: fixed-rate foundation, opt-in lines, purchase posting, posted-journal copying, deferrals and unposted purchase copying; upgrades and broad activation pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -20,7 +20,9 @@ propagates captured purchase rates through invoice buffers into generated
 journals as authoritative values, without refreshing defaults. The fifth
 preserves posted-journal snapshots through ordinary copy-back. The sixth
 uses the captured source rate for purchase and direct-journal deferrals,
-without introducing another stored rate. Existing
+without introducing another stored rate. The seventh defines ordinary
+copying from unposted purchase documents, distinguishing snapshots from
+deliberate destination-context recalculation. Existing
 Uninitialized purchase lines and journal sides retain their legacy trigger
 behavior; the new contract is opt-in through the typed APIs. No account
 default is automatically applied by deployment, and no existing transaction
@@ -290,7 +292,7 @@ authoritative during subsequent VAT-context validation.
 This is the ordinary posted-journal copy contract, not exact historical
 ledger reversal. It does not restore old exchange rates or blindly reapply
 old LCY splits after changing the posting date. Historical corrections,
-purchase-document copying remain separate work.
+posted purchase-document copying remain separate work.
 
 ### 6.5 Implemented: captured-rate deferral posting
 
@@ -322,11 +324,47 @@ The prior blanket guards are removed only for these supported paths. This
 does not enable prepayments, unsupported unrealized VAT, broad activation,
 dated-coefficient refresh or historical correction.
 
-### 6.6 Remaining before broad activation
+### 6.6 Implemented: copying unposted purchase documents
+
+The existing `Copy Document Mgt.` purchase-line path applies the approved
+policy to Quote, Blanket Order, Order, Invoice, Return Order and Credit Memo
+sources. It neither activates legacy lines nor modifies source intent.
+
+| Source state | Recalculate Lines off | Recalculate Lines on |
+|---|---|---|
+| Uninitialized | Existing legacy copying | Existing legacy recalculation; remains Uninitialized |
+| Automatic | Preserve captured rate as Explicit | Resolve destination setup/actual G/L-account default; remain Automatic |
+| Explicit | Preserve rate as Explicit | Preserve and validate rate as Explicit |
+
+Zero is authoritative in either captured state when copying a snapshot,
+and in Explicit state when recalculating. Recalculation deliberately
+refreshes an Automatic zero like any other Automatic rate.
+
+Snapshot intent is frozen before currency/discount validation. Rebuilt lines
+receive rate intent after Type validation (which resets line fields), before
+No./VAT-context and amount validation. Automatic destination resolution
+therefore uses the standard typed line-context refresh; Explicit overrides
+never acquire a destination default. Existing system-created lines bypassing
+line rebuilding use the snapshot policy even when Recalculate Lines is on.
+
+Captured destination lines are checked before insertion for eligibility,
+unsupported posting contexts and the existing same-VAT-identifier rate
+restriction. Normal copy amount, currency, discount and deferral behavior
+is retained; snapshot copying does not introduce a separate amount
+recalculation or promise exact historical LCY reversal.
+
+Posted receipt/invoice/return shipment/credit memo sources and archive
+copying remain on their existing paths. Their tables do not yet carry a
+proven captured-state snapshot. No state is inferred from old percentages,
+zeros or current setup; posted/archive snapshot persistence and historical
+correction remain separate work.
+
+### 6.7 Remaining before broad activation
 
 - Define reporting-date refresh with dated mode.
 - Preserve original splits for historical correction/reversal. Define
-  ordinary new-document copying separately from historical correction.
+  posted/archive purchase snapshots and ordinary copying from those sources
+  separately from historical correction.
 - Classify existing open W1 records as well as BE/NO/IT/CZ records before
   activation. Use proven source/initialization evidence; do not infer intent
   from zero or equality with today's setup. Ambiguous cases need diagnostics.
@@ -445,3 +483,17 @@ clearance and the original-versus-period expense allocations.
 
 No AL compilation, analyzer or runtime execution is claimed. These cases
 remain for user-owned validation.
+
+## 14. Unposted purchase-copy characterization
+
+Twelve new `Non-Deductible UT` cases use the ordinary purchase-document
+copy entry point. They cover Automatic/Explicit snapshot copying, including
+zero; destination account defaults and a changed destination VAT context
+for Automatic recalculation, including refresh of captured Automatic zero;
+preserved Explicit nonzero/zero in the changed
+context; both legacy paths remaining Uninitialized; and rejection of an
+ineligible captured nonzero rate. Positive cases verify the resulting
+split amounts and that the source rate, state and split remain unchanged.
+
+These are source fixtures for user-owned AL validation; no compilation,
+analyzer or runtime execution is claimed.

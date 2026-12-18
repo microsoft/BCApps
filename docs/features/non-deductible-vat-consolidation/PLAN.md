@@ -375,7 +375,7 @@ Date/sign copy options retain standard recalculation at the captured rate;
 this is not exact historical ledger reversal. Six focused archive/post/copy
 cases are added for user-owned validation.
 Uninitialized transactions retain legacy behavior. Safe open-record upgrades,
-purchase-document copy policies, historical corrections, broad activation
+posted/archive purchase-copy policies, historical corrections, broad activation
 and user-owned AL validation remain required before WP03 is complete.
 Normal/Reverse Charge VAT deferrals now consume captured source rates,
 including zero, through the existing journal and buffer ownership.
@@ -383,6 +383,12 @@ Direct-journal deferrals route non-deductible amounts to the configured
 expense account. Uninitialized behavior and existing rounding remain intact;
 nonzero captured Full VAT deferrals remain explicitly blocked. Focused
 lookup/validation and purchase/journal posting cases await user validation.
+Ordinary unposted purchase copying preserves captured snapshots as Explicit
+when lines are not rebuilt. Recalculate Lines refreshes Automatic rates
+from the destination context and retains Explicit overrides, including zero.
+Uninitialized sources remain on their legacy paths; source intent is unchanged.
+Twelve focused copy cases await user validation. Posted/archive snapshot
+persistence and historical correction semantics remain separate work.
 
 - Specify meanings of the existing standard fields, signed split amounts,
   source-currency/LCY/ACY values, and original base.

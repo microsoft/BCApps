@@ -14,6 +14,7 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.SalesTax;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.FixedAssets.FixedAsset;
 using Microsoft.Foundation.Enums;
@@ -2034,6 +2035,7 @@ codeunit 6620 "Copy Document Mgt."
 
     procedure CopyPurchDocLine(var ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; var FromPurchHeader: Record "Purchase Header"; var FromPurchLine: Record "Purchase Line"; var NextLineNo: Integer; var LinesNotCopied: Integer; RecalculateAmount: Boolean; FromPurchDocType: Enum "Purchase Document Type From"; var CopyPostedDeferral: Boolean; DocLineNo: Integer) Result: Boolean
     var
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         RoundingLineInserted: Boolean;
         CopyThisLine: Boolean;
         ShouldRevertQuantitySign: Boolean;
@@ -2070,6 +2072,8 @@ codeunit 6620 "Copy Document Mgt."
             OnAfterInitToPurchLine(ToPurchLine);
         end else begin
             ToPurchLine := FromPurchLine;
+            if IsUnpostedPurchDocType(FromPurchDocType) then
+                PrepareCopiedPurchLineRate(ToPurchLine, FromPurchLine, false);
             ToPurchLine."Returns Deferral Start Date" := 0D;
             if ToPurchHeader."Document Type" in [ToPurchHeader."Document Type"::Quote, ToPurchHeader."Document Type"::"Blanket Order"] then
                 ToPurchLine."Deferral Code" := '';
@@ -2127,6 +2131,10 @@ codeunit 6620 "Copy Document Mgt."
             exit(Result);
 
         if CopyThisLine then begin
+            if IsUnpostedPurchDocType(FromPurchDocType) and
+               (ToPurchLine."Non-Ded. VAT Rate State" <> ToPurchLine."Non-Ded. VAT Rate State"::Uninitialized)
+            then
+                NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(ToPurchLine);
             OnBeforeInsertToPurchLine(
                 ToPurchLine, FromPurchLine, FromPurchDocType.AsInteger(), RecalculateLines, ToPurchHeader, DocLineNo, NextLineNo);
             ToPurchLine.Insert();
@@ -2135,6 +2143,29 @@ codeunit 6620 "Copy Document Mgt."
             LinesNotCopied := LinesNotCopied + 1;
 
         exit(CopyThisLine);
+    end;
+
+    local procedure IsUnpostedPurchDocType(FromPurchDocType: Enum "Purchase Document Type From"): Boolean
+    begin
+        exit(FromPurchDocType in
+            [FromPurchDocType::Quote, FromPurchDocType::"Blanket Order", FromPurchDocType::Order,
+             FromPurchDocType::Invoice, FromPurchDocType::"Return Order", FromPurchDocType::"Credit Memo"]);
+    end;
+
+    local procedure PrepareCopiedPurchLineRate(var ToPurchLine: Record "Purchase Line"; FromPurchLine: Record "Purchase Line"; RecalculateRate: Boolean)
+    begin
+        if FromPurchLine."Non-Ded. VAT Rate State" = FromPurchLine."Non-Ded. VAT Rate State"::Uninitialized then
+            exit;
+
+        if RecalculateRate and
+           (FromPurchLine."Non-Ded. VAT Rate State" = FromPurchLine."Non-Ded. VAT Rate State"::Automatic)
+        then begin
+            ToPurchLine."Non-Deductible VAT %" := 0;
+            ToPurchLine."Non-Ded. VAT Rate State" := ToPurchLine."Non-Ded. VAT Rate State"::Automatic;
+        end else begin
+            ToPurchLine."Non-Deductible VAT %" := FromPurchLine."Non-Deductible VAT %";
+            ToPurchLine."Non-Ded. VAT Rate State" := ToPurchLine."Non-Ded. VAT Rate State"::Explicit;
+        end;
     end;
 
     local procedure RecalculateAndApplyPurchLine(var ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; var FromPurchLine: Record "Purchase Line"; RecalculateAmount: Boolean)
@@ -2250,7 +2281,7 @@ codeunit 6620 "Copy Document Mgt."
         FromPurchCommentDocTypeInt := DeferralTypeForPurchDoc(FromPurchDocType.AsInteger());
         DoCopyPostedDeferral := false;
         if RecalculateLines and not FromPurchLine."System-Created Entry" then begin
-            RecalculatePurchLine(ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine, CopyThisLine);
+            RecalculatePurchLine(ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine, CopyThisLine, IsUnpostedPurchDocType(FromPurchDocType));
             if IsDeferralToBeCopied("Deferral Document Type"::Purchase, ToPurchLine."Document Type".AsInteger(), FromPurchCommentDocTypeInt) then
                 ToPurchLine.Validate("Deferral Code", FromPurchLine."Deferral Code");
         end else begin
@@ -2289,7 +2320,7 @@ codeunit 6620 "Copy Document Mgt."
           CopyThisLine, RecalculateAmount, FromPurchDocType.AsInteger(), DoCopyPostedDeferral, RecalculateLines);
     end;
 
-    local procedure RecalculatePurchLine(var ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; var FromPurchHeader: Record "Purchase Header"; var FromPurchLine: Record "Purchase Line"; var CopyThisLine: Boolean)
+    local procedure RecalculatePurchLine(var ToPurchHeader: Record "Purchase Header"; var ToPurchLine: Record "Purchase Line"; var FromPurchHeader: Record "Purchase Header"; var FromPurchLine: Record "Purchase Line"; var CopyThisLine: Boolean; CopyNonDeductibleVATRate: Boolean)
     var
         GLAcc: Record "G/L Account";
         IsHandled: Boolean;
@@ -2297,6 +2328,8 @@ codeunit 6620 "Copy Document Mgt."
         OnBeforeRecalculatePurchLine(ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine, CopyThisLine);
 
         ToPurchLine.Validate(Type, FromPurchLine.Type);
+        if CopyNonDeductibleVATRate then
+            PrepareCopiedPurchLineRate(ToPurchLine, FromPurchLine, true);
         ToPurchLine.Description := FromPurchLine.Description;
         ToPurchLine.Validate("Description 2", FromPurchLine."Description 2");
         OnUpdatePurchLine(ToPurchLine, FromPurchLine);
@@ -6455,7 +6488,7 @@ codeunit 6620 "Copy Document Mgt."
         if RecalculateLines and not FromPurchLineArchive."System-Created Entry" then begin
             FromPurchHeader.TransferFields(FromPurchHeaderArchive, true);
             FromPurchLine.TransferFields(FromPurchLineArchive, true);
-            RecalculatePurchLine(ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine, CopyThisLine);
+            RecalculatePurchLine(ToPurchHeader, ToPurchLine, FromPurchHeader, FromPurchLine, CopyThisLine, false);
             OnCopyArchPurchLineOnAfterRecalculatePurchLine(ToPurchLine, FromPurchLineArchive);
         end else begin
             InitPurchLineFields(ToPurchLine);
