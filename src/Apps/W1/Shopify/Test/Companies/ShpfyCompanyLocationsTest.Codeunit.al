@@ -151,7 +151,6 @@ codeunit 139539 "Shpfy Company Locations Test"
         LibraryAssert.IsTrue(SkippedRecord."Skipped Reason".Contains('already exported as a location'), 'Expected reason to mention already exported as location');
     end;
 
-    ////// bug 2 ///////
     [Test]
     procedure TestCreateCompanyLocationSkipsUnsupportedPaymentTerms()
     var
@@ -170,7 +169,6 @@ codeunit 139539 "Shpfy Company Locations Test"
         Assert.IsTrue(ShopifyCustomer.IsEmpty(), 'Unsupported terms must be checked before creating a company contact.');
     end;
 
-    ////// bug 2 ///////
     [Test]
     procedure TestCreateCustomerAsLocationSkipsUnsupportedPaymentTerms()
     var
@@ -186,7 +184,6 @@ codeunit 139539 "Shpfy Company Locations Test"
         VerifyUnsupportedPaymentTermsSkipped('Fixed');
     end;
 
-    ////// bug 2 ///////
     local procedure SetUnsupportedPaymentTerms(PaymentTermsType: Code[20]; PaymentTermsName: Text[50])
     var
         PaymentTerms: Record "Payment Terms";

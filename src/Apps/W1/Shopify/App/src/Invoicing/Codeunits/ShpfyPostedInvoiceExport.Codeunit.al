@@ -118,7 +118,6 @@ codeunit 30362 "Shpfy Posted Invoice Export"
             end;
         end;
 
-        ////// bug 3 ///////
         if not ShopifyPaymentTerms.FindMapping(Shop.Code, SalesInvoiceHeader."Payment Terms Code", true) then begin
             SkippedRecord.LogSkippedRecord(SalesInvoiceHeader.RecordId, StrSubstNo(PaymentTermsNotExistLbl, SalesInvoiceHeader."Payment Terms Code"), Shop);
             exit(false);

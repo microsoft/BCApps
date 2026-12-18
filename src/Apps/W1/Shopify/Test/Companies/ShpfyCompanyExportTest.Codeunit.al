@@ -106,7 +106,6 @@ codeunit 139636 "Shpfy Company Export Test"
         LibraryAssert.AreEqual(ShopifyPaymentTermsId, CompanyLocation."Shpfy Payment Terms Id", 'Payment Terms Id');
     end;
 
-    ////// bug 1 ///////
     [Test]
     procedure UnitTestBlankCompanyPaymentTermsAreOmitted()
     var
@@ -140,7 +139,6 @@ codeunit 139636 "Shpfy Company Export Test"
         LibraryAssert.AreEqual(ExistingPaymentTermsId, CompanyLocation."Shpfy Payment Terms Id", 'Unspecified terms must not overwrite existing location terms.');
     end;
 
-    ////// bug 2 ///////
     [Test]
     procedure UnitTestSupportedCompanyPaymentTermsAreMapped()
     begin
@@ -149,7 +147,6 @@ codeunit 139636 "Shpfy Company Export Test"
         VerifySupportedPaymentTerms('FULFILLMENT', 'Due on fulfillment');
     end;
 
-    ////// bug 2 ///////
     [Test]
     procedure UnitTestCreateCompanySkipsUnsupportedPaymentTerms()
     begin
@@ -159,7 +156,6 @@ codeunit 139636 "Shpfy Company Export Test"
         VerifyCompanyCreationSkipped('RECEIPT', 'Due on receipt', "Shpfy Logging Mode"::Disabled);
     end;
 
-    ////// bug 2 ///////
     [Test]
     procedure UnitTestUpdateCompanySkipsUnsupportedPaymentTerms()
     var
@@ -186,7 +182,6 @@ codeunit 139636 "Shpfy Company Export Test"
         VerifySkippedCustomer(Customer, ShopifyPaymentTerms.Name);
     end;
 
-    ////// bug 2 ///////
     [Test]
     procedure UnitTestUpdateLocationSkipsUnsupportedPaymentTerms()
     var
@@ -398,7 +393,6 @@ codeunit 139636 "Shpfy Company Export Test"
         CompanyLocation.Insert(false);
     end;
 
-    ////// bug 2 ///////
     local procedure CreateCustomerWithPaymentTerms(var Customer: Record Customer; var ShopifyPaymentTerms: Record "Shpfy Payment Terms"; PaymentTermsType: Code[20]; PaymentTermsName: Text[50])
     begin
         CreateCustomer(Customer, CreatePaymentTerms());

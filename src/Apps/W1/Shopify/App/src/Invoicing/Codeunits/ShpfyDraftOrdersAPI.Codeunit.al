@@ -254,7 +254,6 @@ codeunit 30159 "Shpfy Draft Orders API"
         DueAtDateTime: DateTime;
         IssuedAtDateTime: DateTime;
     begin
-        ////// bug 3 ///////
         SalesInvoiceHeader.Get(TempOrderHeader."Sales Invoice No.");
         if not ShopifyPaymentTerms.FindMapping(Shop.Code, SalesInvoiceHeader."Payment Terms Code", true) then
             exit;

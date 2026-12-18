@@ -47,7 +47,6 @@ codeunit 30284 "Shpfy Company Export"
         EmptyEmailAddressLbl: Label 'Customer (Company) has no e-mail address.';
         CompanyWithPhoneNoOrEmailExistsLbl: Label 'Company already exists with the same e-mail or phone.';
         CompanyWithExternalIdExistsLbl: Label 'A company with the same external ID %1 already exists in Shopify.', Comment = '%1 - External ID';
-        ////// bug 2 ///////
         UnsupportedPaymentTermsLbl: Label 'Customer (Company) has payment terms ''%1'' that aren''t supported for Shopify company locations.', Comment = '%1 - Shopify payment terms name';
 
     local procedure CreateShopifyCompany(Customer: Record Customer)
@@ -91,7 +90,6 @@ codeunit 30284 "Shpfy Company Export"
     var
         CustomerExport: Codeunit "Shpfy Customer Export";
     begin
-        ////// bug 2 ///////
         if not CheckPaymentTerms(Customer) then
             exit(false);
 
@@ -192,7 +190,6 @@ codeunit 30284 "Shpfy Company Export"
         TaxRegistrationIdMapping := Shop."Shpfy Comp. Tax Id Mapping";
         CompanyLocation."Tax Registration Id" := TaxRegistrationIdMapping.GetTaxRegistrationId(Customer);
 
-        ////// bug 1 ///////
         if ShopifyPaymentTerms.FindMapping(Shop.Code, Customer."Payment Terms Code", false) then
             CompanyLocation."Shpfy Payment Terms Id" := ShopifyPaymentTerms.Id;
 
@@ -239,7 +236,6 @@ codeunit 30284 "Shpfy Company Export"
             exit;
         end;
 
-        ////// bug 2 ///////
         if not CheckPaymentTerms(Customer) then
             exit;
 
@@ -256,7 +252,6 @@ codeunit 30284 "Shpfy Company Export"
             else
                 CurrCustomer.GetBySystemId(CompanyLocation."Customer Id");
 
-            ////// bug 2 ///////
             if CheckPaymentTerms(CurrCustomer) then
                 if FillInShopifyCompanyLocation(CurrCustomer, CompanyLocation) then begin
                     CompanyAPI.UpdateCompanyLocation(CompanyLocation);
@@ -280,7 +275,6 @@ codeunit 30284 "Shpfy Company Export"
         CreateCustomers := NewCustomers;
     end;
 
-    ////// bug 2 ///////
     internal procedure CheckPaymentTerms(Customer: Record Customer): Boolean
     var
         ShopifyPaymentTerms: Record "Shpfy Payment Terms";

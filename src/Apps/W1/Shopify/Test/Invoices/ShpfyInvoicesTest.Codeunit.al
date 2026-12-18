@@ -267,7 +267,6 @@ codeunit 139695 "Shpfy Invoices Test"
         LibraryAssert.AreEqual(Format(-2), Format(SalesInvoiceHeader."Shpfy Order Id"), 'Shpfy Order Id is not set correctly.');
     end;
 
-    ////// bug 3 ///////
     [Test]
     procedure UnitTestBlankInvoicePaymentTermsWithoutPrimaryAreSkipped()
     var
@@ -289,7 +288,6 @@ codeunit 139695 "Shpfy Invoices Test"
         LibraryAssert.RecordCount(SkippedRecord, 1);
     end;
 
-    ////// bug 3 ///////
     [Test]
     [HandlerFunctions('InvoicesHttpHandler')]
     procedure UnitTestBlankInvoicePaymentTermsUsePrimaryMapping()
@@ -304,7 +302,6 @@ codeunit 139695 "Shpfy Invoices Test"
         VerifyInvoicePaymentTermsRequest(SalesInvoiceHeader, 2);
     end;
 
-    ////// bug 3 ///////
     [Test]
     [HandlerFunctions('InvoicesHttpHandler')]
     procedure UnitTestInvoicePaymentTermsPreferExactMatchThenPrimary()
@@ -737,7 +734,6 @@ codeunit 139695 "Shpfy Invoices Test"
         end;
     end;
 
-    ////// bug 3 ///////
     local procedure CreateInvoiceWithBlankPaymentTerms(var SalesInvoiceHeader: Record "Sales Invoice Header")
     var
         PaymentTerms: Record "Shpfy Payment Terms";

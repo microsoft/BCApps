@@ -82,7 +82,6 @@ table 30158 "Shpfy Payment Terms"
     var
         MultiplePrimaryPaymentTermsErr: Label 'Only one primary payment term is allowed.';
 
-    ////// bug 1 + bug 3 ///////
     internal procedure FindMapping(ShopCode: Code[20]; PaymentTermsCode: Code[10]; UsePrimary: Boolean): Boolean
     begin
         Reset();
