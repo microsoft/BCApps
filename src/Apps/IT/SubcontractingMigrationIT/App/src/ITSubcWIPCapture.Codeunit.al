@@ -1278,13 +1278,15 @@ codeunit 149952 "IT Subc. WIP Capture"
     local procedure InventoryMatchesReceipt(Inventory: Record "Item Ledger Entry"; Receipt: Record "Purch. Rcpt. Line"): Boolean
     var
         TempReceiptCapacity: Record "Capacity Ledger Entry" temporary;
+        MatchesProductionOutput: Boolean;
     begin
         if GetReceiptCapacity(Receipt, TempReceiptCapacity) then begin
-            if (Inventory."Document No." <> Receipt."Prod. Order No.") or
-               (Inventory."Item Register No." <> TempReceiptCapacity."Item Register No.")
-            then
+            if Inventory."Item Register No." <> TempReceiptCapacity."Item Register No." then
                 exit(false);
-        end else
+            MatchesProductionOutput := Inventory."Document No." = Receipt."Prod. Order No.";
+        end;
+        // A legacy receipt can reference inventory directly even when the capacity entry has the same number.
+        if not MatchesProductionOutput then
             if (Inventory."Document No." <> Receipt."Document No.") or
                ((Receipt."Item Rcpt. Entry No." <> 0) and (Inventory."Entry No." <> Receipt."Item Rcpt. Entry No."))
             then

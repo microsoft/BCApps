@@ -825,8 +825,11 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         // [SCENARIO 658782] Positive old pricing plus exact output proves non-WIP without old capacity PO fields.
         Initialize();
 
-        // [GIVEN] R has an original non-WIP source and standard output, not WIP-only capacity PO fields.
+        // [GIVEN] R points to inventory output with the same entry number as its capacity output.
         CreateOriginalReceipt(false, Receipt, Source, Output);
+        Output.Delete(false);
+        Output."Entry No." := Receipt."Item Rcpt. Entry No.";
+        Output.Insert(false);
 
         // [WHEN] Original evidence is captured and verified.
         Migration.RunMigration();
@@ -1263,8 +1266,9 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Commit();
         asserterror Migration.RunMigration();
 
-        // [THEN] Independent candidate enumeration refuses completion.
-        VerifyCaptureFailure('coverage');
+        // [THEN] Independent candidate enumeration refuses completion without disclosing the internal diagnostic.
+        Assert.IsTrue(StrPos(GetLastErrorCallStack(), 'RaiseVerificationError') > 0, 'Expected capture verification to reject the added candidate.');
+        VerifyCaptureFailure('An error has occurred');
         UnbindSubscription(HistoryTests);
     end;
 
@@ -6561,7 +6565,10 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Certificate: Record "Subc. WIP Record Provenance";
     begin
         Assert.AreNotEqual(Original."Record SystemId", Source.SystemId, 'Replacement must have a different physical identity.');
-        Assert.IsFalse(Certificate.Get(Database::"Purchase Line", Source.SystemId), 'A same-key replacement is not the certified original parent.');
+        Certificate.Get(Database::"Purchase Line", Source.SystemId);
+        Assert.AreEqual(Certificate."Evidence State"::Unproven, Certificate."Evidence State", 'The replacement cannot inherit the original evidence.');
+        Assert.AreEqual('FRESH-DRAFT', Certificate."Evidence Code", 'The replacement must retain its own insertion marker.');
+        Assert.IsTrue(IsNullGuid(Certificate."Root ID"), 'The replacement cannot inherit the original production root.');
     end;
 
     local procedure VerifyReceiptAssessment(Receipt: Record "Purch. Rcpt. Line"; State: Enum "Subc. WIP Evidence State"; Reason: Code[30]; WitnessSystemId: Guid)
