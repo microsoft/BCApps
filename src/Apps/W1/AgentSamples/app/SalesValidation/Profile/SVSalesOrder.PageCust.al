@@ -21,7 +21,19 @@ pagecustomization SVSalesOrder customizes "Sales Order"
         {
             Visible = true;
         }
+        modify("External Document No.")
+        {
+            Visible = true;
+        }
+        modify(WorkDescription)
+        {
+            Visible = true;
+        }
         modify(SalesLines)
+        {
+            Visible = true;
+        }
+        modify("Currency Code")
         {
             Visible = true;
         }

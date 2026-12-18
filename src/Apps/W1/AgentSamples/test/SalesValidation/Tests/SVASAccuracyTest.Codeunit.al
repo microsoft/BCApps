@@ -29,12 +29,12 @@ codeunit 133740 "SV-AS Accuracy Test"
             if IsNullGuid(AgentUserSecurityId) then
                 AgentUserSecurityId := SampleAgentUtilities.EnableSampleAgent(Enum::"Custom Agent Sample"::"Sales Validation");
 
-            SetupPerSuiteTestData();
             Initialized := true;
-
             Commit();
         end;
 
+        SetupPerSuiteTestData();
+        SVASSkillConfiguration.ConfigureAgent(AgentUserSecurityId);
         LibraryAgent.EnsureAgentIsActive(AgentUserSecurityId);
         SVASTestLibrary.DeleteAllSalesOrders();
         ClearGlobals();
@@ -48,22 +48,33 @@ codeunit 133740 "SV-AS Accuracy Test"
         SVAEventHandler: Codeunit "SV-AS Event Handler";
         TurnSuccessful: Boolean;
         ErrorReason: Text;
+        EvidenceErrorReason: Text;
         ContinueWithNextTurn: Boolean;
         AgentStatusErr: Label 'The agent task did not complete successfully. Task status: %1.', Comment = '%1 = task status';
+        CombinedFailureErr: Label '%1 Task evidence: %2', Comment = '%1 = outcome failure, %2 = task evidence failure';
     begin
         BindSubscription(SVAEventHandler);
         Initialize();
 
         repeat
             Clear(ErrorReason);
+            Clear(EvidenceErrorReason);
             SetupTurnData();
 
             TurnSuccessful := LibraryAgent.RunTurnAndWait(AgentUserSecurityId, AgentTask);
 
             if TurnSuccessful then
-                TurnSuccessful := SVASTestLibrary.ValidateSalesOrdersReleased(ExpectedReleasedOrders, ExpectedNonReleasedOrders, ErrorReason)
+                TurnSuccessful := SVASTestLibrary.ValidateSalesOrders(AITTestContext.GetExpectedData(), CreatedSalesOrders, ErrorReason)
             else
                 ErrorReason := StrSubstNo(AgentStatusErr, AgentTask.Status);
+
+            if not SVASSkillConfiguration.ValidateTaskEvidence(AgentTask, AITTestContext.GetExpectedData(), EvidenceErrorReason) then begin
+                if ErrorReason = '' then
+                    ErrorReason := EvidenceErrorReason
+                else
+                    ErrorReason := StrSubstNo(CombinedFailureErr, ErrorReason, EvidenceErrorReason);
+                TurnSuccessful := false;
+            end;
 
             ContinueWithNextTurn := LibraryAgent.FinalizeTurn(AgentTask, TurnSuccessful, ErrorReason);
         until not ContinueWithNextTurn;
@@ -80,7 +91,7 @@ codeunit 133740 "SV-AS Accuracy Test"
         if not TurnSetupExists then
             exit;
 
-        SVASTestLibrary.CreateSalesOrderTestData(TurnSetup, ExpectedReleasedOrders, ExpectedNonReleasedOrders);
+        SVASTestLibrary.CreateSalesOrderTestData(TurnSetup, CreatedSalesOrders);
     end;
 
     local procedure SetupPerSuiteTestData()
@@ -94,22 +105,23 @@ codeunit 133740 "SV-AS Accuracy Test"
 
         SVASTestLibrary.CreateLocation(SuiteTestSetup);
         SVASTestLibrary.CreateCustomers(SuiteTestSetup);
+        SVASTestLibrary.CreateCurrencies(SuiteTestSetup);
 
         AITTestContext.SetEvalSuiteSetupCompleted();
     end;
 
     local procedure ClearGlobals()
     begin
-        Clear(ExpectedReleasedOrders);
-        Clear(ExpectedNonReleasedOrders);
+        Clear(CreatedSalesOrders);
     end;
 
     var
         Assert: Codeunit "Library Assert";
         LibraryAgent: Codeunit "Library - Agent";
         SVASTestLibrary: Codeunit "SV-AS Test Library";
+        SVASSkillConfiguration: Codeunit "SV-AS Skill Configuration";
         AITTestContext: Codeunit "AIT Test Context";
-        ExpectedReleasedOrders, ExpectedNonReleasedOrders : List of [Code[20]];
+        CreatedSalesOrders: List of [Code[20]];
         AgentUserSecurityId: Guid;
         Initialized: Boolean;
 }

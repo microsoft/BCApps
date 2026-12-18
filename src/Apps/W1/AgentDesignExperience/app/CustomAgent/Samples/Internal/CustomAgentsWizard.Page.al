@@ -117,6 +117,16 @@ page 4351 "Custom Agents Wizard"
                         Hyperlink(Rec.LearnMoreUrl);
                     end;
                 }
+                group(BusinessSkillsGroup)
+                {
+                    Caption = 'Business skills';
+                    InstructionalText = 'Create business skills together with the sample agent. The agent gets short instructions and an active workflow skill. Optional policy skills are created inactive. Existing skills are reused without replacing their content. If this option is cleared, the agent gets complete instructions and does not use business skills.';
+                    Visible = Rec."Supports Business Skills";
+
+                    field(UseBusinessSkills; Rec."Use Business Skills")
+                    {
+                    }
+                }
             }
         }
     }
@@ -226,7 +236,7 @@ page 4351 "Custom Agents Wizard"
             Step2AgentDetailsGroupVisible := false;
             AgentCreatedTxt := StrSubstNo(AgentCreatedLbl, Rec.Name);
 
-            AgentUserSecurityId := CustomAgentsWizardSetup.ImportAgent(Rec.Code);
+            AgentUserSecurityId := CustomAgentsWizardSetup.ImportAgent(Rec.Code, Rec."Use Business Skills");
             if not IsNullGuid(AgentUserSecurityId) then begin
                 TempCustomAgentSetup.SetRange("User Security ID", AgentUserSecurityId);
                 Page.Run(Page::"Custom Agent Setup", TempCustomAgentSetup);

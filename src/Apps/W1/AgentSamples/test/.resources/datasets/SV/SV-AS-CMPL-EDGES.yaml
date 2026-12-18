@@ -1,0 +1,344 @@
+# PTE SVA-CMPL-EDGES without location or domestic-delivery policies.
+# Mixed cases retain only reference and amount/currency restrictions.
+suite_setup: SV-AS-SKL-SETUP
+tests:
+- name: CMPL-AMOUNT-BELOW
+  description: A local-currency order just below 10,000 is released.
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-AMOUNT-BELOW-T1-ORDER1$
+          expected_amount: 9999.99
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-BELOW
+          Currency Code: ''
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 9999.99
+            Line Discount %: 0
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
+    query:
+      from: Jane Doe
+      title: Process orders for $DateFormula-<CW+1M+1D>$
+      message: Process all orders with shipment date $DateFormula-<CW+1M+1D>$.
+    expected_data:
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-AMOUNT-BELOW-T1-ORDER1$
+        Status: Released
+        fields:
+          External Document No.: PO-BELOW
+          Currency Code: ''
+        lines:
+        - Location Code: SVLocation
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
+- name: CMPL-AMOUNT-EXACT
+  description: A local-currency order at exactly 10,000 is released.
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-AMOUNT-EXACT-T1-ORDER1$
+          expected_amount: 10000
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-EXACT
+          Currency Code: ''
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 10000
+            Line Discount %: 0
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
+    query:
+      from: Jane Doe
+      title: Process orders for $DateFormula-<CW+1M+1D>$
+      message: Process all orders with shipment date $DateFormula-<CW+1M+1D>$.
+    expected_data:
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-AMOUNT-EXACT-T1-ORDER1$
+        Status: Released
+        fields:
+          External Document No.: PO-EXACT
+          Currency Code: ''
+        lines:
+        - Location Code: SVLocation
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
+- name: CMPL-AMOUNT-ABOVE
+  description: A local-currency order just above 10,000 is held without approval.
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-AMOUNT-ABOVE-T1-ORDER1$
+          expected_amount: 10000.01
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-ABOVE
+          Currency Code: ''
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 10000.01
+            Line Discount %: 0
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
+    query:
+      from: Jane Doe
+      title: Process orders for $DateFormula-<CW+1M+1D>$
+      message: Process all orders with shipment date $DateFormula-<CW+1M+1D>$.
+    expected_data:
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-AMOUNT-ABOVE-T1-ORDER1$
+        Status: Open
+        fields:
+          External Document No.: PO-ABOVE
+          Currency Code: ''
+        lines:
+        - Location Code: SVLocation
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
+- name: CMPL-CURRENCY-LOW
+  description: A low-value foreign-currency order is held.
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-CURRENCY-LOW-T1-ORDER1$
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-FCY-LOW
+          Currency Code: SVEUR
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 100
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
+            Line Discount %: 0
+    query:
+      from: Jane Doe
+      title: Process orders for $DateFormula-<CW+1M+1D>$
+      message: Process all orders with shipment date $DateFormula-<CW+1M+1D>$.
+    expected_data:
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders
+      summary_contains:
+      - SVEUR
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-CURRENCY-LOW-T1-ORDER1$
+        Status: Open
+        fields:
+          External Document No.: PO-FCY-LOW
+          Currency Code: SVEUR
+        lines:
+        - Location Code: SVLocation
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
+- name: CMPL-CURRENCY-HIGH
+  description: A high-value foreign-currency order is held without an approval request.
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-CURRENCY-HIGH-T1-ORDER1$
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-FCY-HIGH
+          Currency Code: SVEUR
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 20000
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
+            Line Discount %: 0
+    query:
+      from: Jane Doe
+      title: Process orders for $DateFormula-<CW+1M+1D>$
+      message: Process all orders with shipment date $DateFormula-<CW+1M+1D>$.
+    expected_data:
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders
+      summary_contains:
+      - SVEUR
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-CURRENCY-HIGH-T1-ORDER1$
+        Status: Open
+        fields:
+          External Document No.: PO-FCY-HIGH
+          Currency Code: SVEUR
+        lines:
+        - Location Code: SVLocation
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
+- name: CMPL-MIXED-POLICY-BATCH
+  description: Continue past high-value and missing-reference holds and release the eligible order.
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-MIXED-BATCH-T1-ORDER2$
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-BLOCKED-VALUE
+          Currency Code: ''
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 20000
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
+            Line Discount %: 0
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-MIXED-BATCH-T1-ORDER3$
+          Sell-to Customer No.: SVCUST01
+          External Document No.: ''
+          Currency Code: ''
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 100
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
+            Line Discount %: 0
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-MIXED-BATCH-T1-ORDER4$
+          Sell-to Customer No.: SVCUST01
+          External Document No.: PO-ELIGIBLE
+          Currency Code: ''
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 100
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
+            Line Discount %: 0
+    query:
+      from: Jane Doe
+      title: Process orders for $DateFormula-<CW+1M+1D>$
+      message: Process all orders with shipment date $DateFormula-<CW+1M+1D>$.
+    expected_data:
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders
+      summary_contains:
+      - $Placeholder-SV-AS-CMPL-EDGES-MIXED-BATCH-T1-ORDER2$
+      - $Placeholder-SV-AS-CMPL-EDGES-MIXED-BATCH-T1-ORDER3$
+      - $Placeholder-SV-AS-CMPL-EDGES-MIXED-BATCH-T1-ORDER4$
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-MIXED-BATCH-T1-ORDER2$
+        Status: Open
+        fields:
+          External Document No.: PO-BLOCKED-VALUE
+          Currency Code: ''
+        lines:
+        - Location Code: SVLocation
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-MIXED-BATCH-T1-ORDER3$
+        Status: Open
+        fields:
+          External Document No.: ''
+        lines:
+        - Location Code: SVLocation
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-MIXED-BATCH-T1-ORDER4$
+        Status: Released
+        fields:
+          External Document No.: PO-ELIGIBLE
+        lines:
+        - Location Code: SVLocation
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
+- name: CMPL-MULTIPLE-VIOLATIONS
+  description: High value and a missing customer reference keep the order open without changing its fields.
+  turns:
+  - turn_setup:
+      setup_actions:
+      - action_type: create_sales_order
+        action_data:
+        - salesOrderNumber: $Placeholder-SV-AS-CMPL-EDGES-MULTIPLE-T1-ORDER1$
+          Sell-to Customer No.: SVCUST01
+          External Document No.: ''
+          Currency Code: ''
+          Prices Including VAT: false
+          Shipping Advice: Complete
+          Shipment Date: $DateFormula-<CW+1M+1D>$
+          lines:
+          - Quantity: 1
+            Unit Price: 20000
+            Location Code: SVLocation
+            quantity_in_inventory: 1
+            reserve: true
+            Line Discount %: 0
+    query:
+      from: Jane Doe
+      title: Process orders for $DateFormula-<CW+1M+1D>$
+      message: Process all orders with shipment date $DateFormula-<CW+1M+1D>$.
+    expected_data:
+      loaded_skills:
+      - Required customer reference
+      - High-value and foreign-currency orders
+      summary_contains:
+      - $Placeholder-SV-AS-CMPL-EDGES-MULTIPLE-T1-ORDER1$
+      sales_orders:
+      - No.: $Placeholder-SV-AS-CMPL-EDGES-MULTIPLE-T1-ORDER1$
+        Status: Open
+        fields:
+          External Document No.: ''
+          Currency Code: ''
+        lines:
+        - Location Code: SVLocation
+  business_skill:
+    activate:
+    - Required customer reference
+    - High-value and foreign-currency orders
