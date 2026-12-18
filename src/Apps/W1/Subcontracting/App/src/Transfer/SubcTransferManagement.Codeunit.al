@@ -309,6 +309,7 @@ codeunit 20504 "Subc. Transfer Management"
         end;
 
         if ProdOrderComponent."Subc. Original Location Code" <> '' then begin
+            SubcontractingManagement.RestoreOutboundFlushingMethod(ProdOrderComponent, TransferLine);
             SubcontractingManagement.ChangeLocationOnProdOrderComponent(ProdOrderComponent, '', ProdOrderComponent."Subc. Original Location Code", ProdOrderComponent."Subc. Orig. Bin Code");
             ProdOrderComponent."Subc. Original Location Code" := '';
             ProdOrderComponent."Subc. Orig. Bin Code" := '';
