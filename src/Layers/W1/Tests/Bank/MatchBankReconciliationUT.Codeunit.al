@@ -35,7 +35,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -72,7 +72,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -115,7 +115,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -146,7 +146,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -177,7 +177,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -208,7 +208,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -243,7 +243,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Amount: Decimal;
         DateRange: Integer;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -285,7 +285,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Amount: Decimal;
         DateRange: Integer;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -325,7 +325,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -356,7 +356,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -387,7 +387,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -418,7 +418,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -449,7 +449,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -482,7 +482,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -513,7 +513,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -544,7 +544,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -575,7 +575,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -608,7 +608,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
         AdditionalLineNo: Integer;
     begin
         Initialize();
@@ -685,7 +685,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
         ExpectedMatchedLineNo: Integer;
     begin
         Initialize();
@@ -728,7 +728,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
         PaymentMatchDetailsCount: Integer;
     begin
         Initialize();
@@ -985,7 +985,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -1041,7 +1041,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         Initialize();
 
@@ -1253,7 +1253,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Amount: Decimal;
         DateRange: Integer;
         ExpectedMatchedLineNo: Integer;
-        ExpectedMatchedEntryNo: Integer;
+        ExpectedMatchedEntryNo: BigInteger;
     begin
         // [SCENARIO 460336] Amount is matched incorrectly when using Bank reconciliation auto-matching 
         // [GIVEN] Prepare data for Posting Date, Amount, DocumentNo, and Description
@@ -1292,8 +1292,8 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         DocumentNo: Code[20];
         Description: Text[50];
         Amount: Decimal;
-        FirstEntryNo: Integer;
-        SecondEntryNo: Integer;
+        FirstEntryNo: BigInteger;
+        SecondEntryNo: BigInteger;
         FirstLineNo: Integer;
         SecondLineNo: Integer;
     begin
@@ -1452,7 +1452,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpMatchedLineNo: Integer;
-        ExpMatchedEntryNo: Integer;
+        ExpMatchedEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 0.3]
         // [SCENARIO 629803] Exact amount match produces a match even without any text match
@@ -1488,7 +1488,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpMatchedLineNo: Integer;
-        ExpMatchedEntryNo: Integer;
+        ExpMatchedEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 0.3]
         // [SCENARIO 629803] Close amount with document number in description produces a match
@@ -1559,7 +1559,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpMatchedLineNo: Integer;
-        ExpMatchedEntryNo: Integer;
+        ExpMatchedEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 0.3]
         // [SCENARIO 629803] Close amount with document number in Related-Party Name produces a match
@@ -1595,7 +1595,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         Description: Text[50];
         Amount: Decimal;
         ExpMatchedLineNo: Integer;
-        ExpMatchedEntryNo: Integer;
+        ExpMatchedEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 0.3]
         // [SCENARIO 629803] Exact amount match succeeds when BLE has empty document no but matching description
@@ -1793,7 +1793,7 @@ codeunit 134252 "Match Bank Reconciliation - UT"
         BankAccReconciliationLine.TestField("Applied Entries", 0);
     end;
 
-    local procedure VerifyOneToOneMatch(BankAccReconciliation: Record "Bank Acc. Reconciliation"; ExpRecLineNo: Integer; ExpBankEntryNo: Integer; ExpAmount: Decimal)
+    local procedure VerifyOneToOneMatch(BankAccReconciliation: Record "Bank Acc. Reconciliation"; ExpRecLineNo: Integer; ExpBankEntryNo: BigInteger; ExpAmount: Decimal)
     var
         BankAccountLedgerEntry: Record "Bank Account Ledger Entry";
         BankAccReconciliationLine: Record "Bank Acc. Reconciliation Line";

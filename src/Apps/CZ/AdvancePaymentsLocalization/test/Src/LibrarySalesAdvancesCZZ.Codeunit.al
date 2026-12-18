@@ -241,7 +241,7 @@ codeunit 148009 "Library - Sales Advances CZZ"
         GLAccount.Modify(true);
     end;
 
-    procedure UnApplyCustLedgEntry(CustLedgEntryNo: Integer)
+    procedure UnApplyCustLedgEntry(CustLedgEntryNo: BigInteger)
     var
         CustEntryApplyPostedEntries: Codeunit "CustEntry-Apply Posted Entries";
     begin

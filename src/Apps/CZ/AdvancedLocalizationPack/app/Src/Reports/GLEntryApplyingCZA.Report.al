@@ -333,7 +333,7 @@ report 31132 "G/L Entry Applying CZA"
         ColumnDim: Text[250];
         AccFilter: Text;
         GLEntryFilter: Text;
-        LastEntry: Integer;
+        LastEntry: BigInteger;
         TotalAmount: Decimal;
         OriginalAmount: Decimal;
         AppliedAmount: Decimal;

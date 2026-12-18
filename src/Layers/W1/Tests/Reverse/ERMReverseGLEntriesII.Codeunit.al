@@ -385,7 +385,7 @@ codeunit 134148 "ERM Reverse GL Entries-II"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure FindGLEntryTransactionNo(DocumentNo: Code[20]; AccountNo: Code[20]): Integer
+    local procedure FindGLEntryTransactionNo(DocumentNo: Code[20]; AccountNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin

@@ -406,7 +406,7 @@ codeunit 134081 "ERM Concurrent Apply Unapply"
     var
         GenJournalLine: Record "Gen. Journal Line";
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
-        LastDtldEntryNo: Integer;
+        LastDtldEntryNo: BigInteger;
         NoOfLines: Integer;
         DocNo: Code[20];
     begin
@@ -439,7 +439,7 @@ codeunit 134081 "ERM Concurrent Apply Unapply"
         GenJournalLine: Record "Gen. Journal Line";
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         Vendor: Record Vendor;
-        LastDtldEntryNo: Integer;
+        LastDtldEntryNo: BigInteger;
         InvoiceDocNo: Code[20];
         PaymentDocNo: Code[20];
         Amount: Decimal;
@@ -479,7 +479,7 @@ codeunit 134081 "ERM Concurrent Apply Unapply"
         GenJournalLine: Record "Gen. Journal Line";
         DetailedEmployeeLedgerEntry: Record "Detailed Employee Ledger Entry";
         Employee: Record Employee;
-        LastDtldEntryNo: Integer;
+        LastDtldEntryNo: BigInteger;
         ExpenseDocNo: Code[20];
         PaymentDocNo: Code[20];
         Amount: Integer;

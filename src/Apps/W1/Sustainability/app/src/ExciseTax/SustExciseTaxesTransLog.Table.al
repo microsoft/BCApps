@@ -297,7 +297,7 @@ table 6241 "Sust. Excise Taxes Trans. Log"
                 ShowDimensions();
             end;
         }
-        field(500; "Item Ledger Entry No."; Integer)
+        field(500; "Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Item Ledger Entry No.';
             TableRelation = "Item Ledger Entry";

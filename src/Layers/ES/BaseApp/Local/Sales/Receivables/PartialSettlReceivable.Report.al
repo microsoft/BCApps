@@ -409,12 +409,12 @@ report 7000084 "Partial Settl.- Receivable"
         BankAmtBuffer: Decimal;
         SumLCYAmt: Decimal;
         ExistVATEntry: Boolean;
-        FirstVATEntryNo: Integer;
-        LastVATEntryNo: Integer;
+        FirstVATEntryNo: BigInteger;
+        LastVATEntryNo: BigInteger;
         IsRedrawn: Boolean;
         DimSetID: Integer;
         ExistsNoRealVAT: Boolean;
-        CustLedgEntryNo: Integer;
+        CustLedgEntryNo: BigInteger;
 
     local procedure RiskDiscFactLiabs(PostedDoc2: Record "Posted Cartera Doc.")
     var
@@ -470,7 +470,7 @@ report 7000084 "Partial Settl.- Receivable"
             BankAmtBuffer := BankAmtBuffer + AppliedAmt;
     end;
 
-    procedure SetInitValue(Amount: Decimal; CurrCode: Code[10]; EntryNo: Integer)
+    procedure SetInitValue(Amount: Decimal; CurrCode: Code[10]; EntryNo: BigInteger)
     begin
         CurrencyCode := CurrCode;
         RemainingAmt := Amount;

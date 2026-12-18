@@ -121,7 +121,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         GLEntry: Record "G/L Entry";
         DummyVATEntry: Record "VAT Entry";
         LibraryFiscalYear: Codeunit "Library - Fiscal Year";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         // [FEATURE] [Date Compress] [Reverse]
         // [SCENARIO] Check Reverse Transaction Error after Run Date Compression VAT Entry Batch job for Posted General Journal Lines.
@@ -154,7 +154,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         VATEntry: array[3] of Record "VAT Entry";
         PostedDocNo: array[3] of Code[20];
         VATSettlementDocNo: Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Sales]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option set on three posted Sales Invoices with different VAT Posting Setup of "Normal VAT" calculation type.
@@ -191,7 +191,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         DummyVATEntry: Record "VAT Entry";
         PostedDocNo: array[3] of Code[20];
         VATSettlementDocNo: Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Sales]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option not set on three posted Sales Invoices with different VAT Posting Setup of "Normal VAT" calculation type.
@@ -227,7 +227,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         VATEntry: array[3] of Record "VAT Entry";
         PostedDocNo: array[3] of Code[20];
         VATSettlementDocNo: Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Sales]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option set on three posted Sales Invoices with different VAT Posting Setup of "Reverse Charge VAT" calculation type.
@@ -315,7 +315,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         DummyVATEntry: Record "VAT Entry";
         PostedDocNo: array[3] of Code[20];
         VATSettlementDocNo: Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Sales]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option not set on three posted Sales Invoices with different VAT Posting Setup of "Reverse Charge VAT" calculation type.
@@ -351,7 +351,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         VATEntry: array[3] of Record "VAT Entry";
         PostedDocNo: array[3] of Code[20];
         VATSettlementDocNo: Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Purchase]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option set on three posted Purchase Invoices with different VAT Posting Setup of "Reverse Charge VAT" calculation type.
@@ -388,7 +388,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         DummyVATEntry: Record "VAT Entry";
         PostedDocNo: array[3] of Code[20];
         VATSettlementDocNo: Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Sales]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option not set on three posted Purchase Invoices with different VAT Posting Setup of "Reverse Charge VAT" calculation type.
@@ -426,7 +426,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         VATSettlementDocNo: Code[20];
         TaxAreaCode: array[3] of Code[20];
         TaxGroupCode: array[3] of Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Sales] [Sales Tax]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option set on three posted Sales Invoices with different VAT Posting Setup of "Sales Tax" calculation type.
@@ -465,7 +465,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         VATSettlementDocNo: Code[20];
         TaxAreaCode: array[3] of Code[20];
         TaxGroupCode: array[3] of Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Sales] [Sales Tax]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option not set on three posted Sales Invoices with different VAT Posting Setup of "Sales Tax" calculation type.
@@ -503,7 +503,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         VATSettlementDocNo: Code[20];
         TaxAreaCode: array[3] of Code[20];
         TaxGroupCode: array[3] of Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Purchase] [Sales Tax]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option set on three posted Purchase Invoices with different VAT Posting Setup of "Sales Tax" calculation type. "Use Tax" = true.
@@ -542,7 +542,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         VATSettlementDocNo: Code[20];
         TaxAreaCode: array[3] of Code[20];
         TaxGroupCode: array[3] of Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Purchase] [Sales Tax]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option not set on three posted Purchase Invoices with different VAT Posting Setup of "Sales Tax" calculation type. "Use Tax" = true.
@@ -580,7 +580,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         VATSettlementDocNo: Code[20];
         TaxAreaCode: array[3] of Code[20];
         TaxGroupCode: array[3] of Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Purchase] [Sales Tax]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option set on three posted Purchase Invoices with different VAT Posting Setup of "Sales Tax" calculation type. "Use Tax" = false.
@@ -619,7 +619,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         VATSettlementDocNo: Code[20];
         TaxAreaCode: array[3] of Code[20];
         TaxGroupCode: array[3] of Code[20];
-        SettlementVATEntryNo: array[3] of Integer;
+        SettlementVATEntryNo: array[3] of BigInteger;
     begin
         // [FEATURE] [Report] [Purchase] [Sales Tax]
         // [SCENARIO 398537] Run Calc. and Post VAT Settlement report with Post option not set on three posted Purchase Invoices with different VAT Posting Setup of "Sales Tax" calculation type. "Use Tax" = false.
@@ -982,7 +982,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         end;
     end;
 
-    local procedure GetSettlementVATEntriesNo(var SettlementVATEntryNo: array[3] of Integer; VATPostingSetup: array[3] of Record "VAT Posting Setup"; DocumentNo: Code[20])
+    local procedure GetSettlementVATEntriesNo(var SettlementVATEntryNo: array[3] of BigInteger; VATPostingSetup: array[3] of Record "VAT Posting Setup"; DocumentNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
         i: Integer;
@@ -994,7 +994,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         end;
     end;
 
-    local procedure GetGLEntryTransactionNo(GLAccountNo: Code[20]; DocumentNo: Code[20]): Integer
+    local procedure GetGLEntryTransactionNo(GLAccountNo: Code[20]; DocumentNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -1028,7 +1028,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
     var
         ReversalEntry: Record "Reversal Entry";
         VATEntry: Record "VAT Entry";
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
     begin
         TransactionNo := GetGLEntryTransactionNo(GLAccountNo, DocumentNo);
         VATEntry.SetRange("Document No.", DocumentNo);
@@ -1065,7 +1065,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         exit(NoSeries.PeekNextNo(GenJnlBatch."No. Series"));
     end;
 
-    local procedure VerifyVATEntryClosedByEntryNo(VATEntry: array[3] of Record "VAT Entry"; SettlementVATEntryNo: array[3] of Integer)
+    local procedure VerifyVATEntryClosedByEntryNo(VATEntry: array[3] of Record "VAT Entry"; SettlementVATEntryNo: array[3] of BigInteger)
     var
         i: Integer;
     begin
@@ -1075,7 +1075,7 @@ codeunit 134130 "ERM Reverse And VAT Settlement"
         end;
     end;
 
-    local procedure VerifyVATEntryNoInVATSettlementReportResults(VATEntry: array[3] of Record "VAT Entry"; SettlementVATEntryNo: array[3] of Integer)
+    local procedure VerifyVATEntryNoInVATSettlementReportResults(VATEntry: array[3] of Record "VAT Entry"; SettlementVATEntryNo: array[3] of BigInteger)
     var
         Node: DotNet XmlNode;
         i: Integer;

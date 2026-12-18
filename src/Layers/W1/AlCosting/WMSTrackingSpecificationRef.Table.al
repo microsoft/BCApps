@@ -52,7 +52,7 @@ table 103323 "WMS Tracking Specification Ref"
         field(15; "Source Ref. No."; Integer)
         {
         }
-        field(16; "Appl.-to Item Entry"; Integer)
+        field(16; "Appl.-to Item Entry"; BigInteger)
         {
             TableRelation = "Item Ledger Entry";
         }

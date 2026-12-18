@@ -9,7 +9,7 @@ codeunit 134105 "ERM Consolidation from API"
         Assert: Codeunit Assert;
         MockScenario: Option Simple,EntryAtClosingDate;
         Initialized: Boolean;
-        EntryNo: Integer;
+        EntryNo: BigInteger;
 
     trigger OnRun()
     begin

@@ -1226,7 +1226,7 @@ codeunit 136500 "UT Time Sheets"
     local procedure CreateResCapacity(ResourceNo: Code[20]; Date: Date; Capacity: Decimal)
     var
         ResCapacityEntry: Record "Res. Capacity Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         if ResCapacityEntry.FindLast() then;
         EntryNo := ResCapacityEntry."Entry No." + 1;

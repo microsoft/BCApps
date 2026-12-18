@@ -462,7 +462,7 @@
         exit(Currency.Code);
     end;
 
-    local procedure GetLastTransactionNo(): Integer
+    local procedure GetLastTransactionNo(): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -488,7 +488,7 @@
         ClearJournalBatch(GenJnlBatch);
     end;
 
-    local procedure RunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"): Integer
+    local procedure RunGenJnlPostLine(var GenJnlLine: Record "Gen. Journal Line"): BigInteger
     var
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
     begin
@@ -511,10 +511,10 @@
         until EmployeeLedgerEntry.Next() = 0;
     end;
 
-    local procedure FindLastApplEntry(EmplLedgEntryNo: Integer): Integer
+    local procedure FindLastApplEntry(EmplLedgEntryNo: BigInteger): BigInteger
     var
         DtldEmployeeLedgEntry: Record "Detailed Employee Ledger Entry";
-        ApplicationEntryNo: Integer;
+        ApplicationEntryNo: BigInteger;
     begin
         DtldEmployeeLedgEntry.SetCurrentKey("Employee Ledger Entry No.", "Entry Type");
         DtldEmployeeLedgEntry.SetRange("Employee Ledger Entry No.", EmplLedgEntryNo);

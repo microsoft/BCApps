@@ -1133,7 +1133,7 @@ codeunit 134924 "ERM Cues"
         CreateDetailedCustLedgEntry(CustLedgerEntry."Entry No.", DueDate, -Amount2, CustLedgerEntry."Document Type", false);
     end;
 
-    local procedure CreateDetailedCustLedgEntry(CustEntryNo: Integer; PostingDate: Date; AmountLCY: Decimal; DocumentType: Enum "Gen. Journal Document Type"; LedgerEntryAmount: Boolean)
+    local procedure CreateDetailedCustLedgEntry(CustEntryNo: BigInteger; PostingDate: Date; AmountLCY: Decimal; DocumentType: Enum "Gen. Journal Document Type"; LedgerEntryAmount: Boolean)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin
@@ -1312,7 +1312,7 @@ codeunit 134924 "ERM Cues"
         GLEntry.Insert();
     end;
 
-    local procedure CreateGLAccount(GLAccountCategoryEntryNo: Integer) GLAccount: Record "G/L Account"
+    local procedure CreateGLAccount(GLAccountCategoryEntryNo: BigInteger) GLAccount: Record "G/L Account"
     begin
         LibraryERM.CreateGLAccount(GLAccount);
         GLAccount."Account Category" := GLAccount."Account Category"::Assets;

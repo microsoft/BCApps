@@ -1092,7 +1092,7 @@ codeunit 134391 "ERM Sales Batch Posting"
         AnalysisView: Record "Analysis View";
         ERMAnalysisView: Codeunit "ERM Analysis View";
         AnalysisAccountSource: Enum "Analysis Account Source";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
         i: Integer;
     begin
         // [SCENARIO] Batch posting updates Analysis Views

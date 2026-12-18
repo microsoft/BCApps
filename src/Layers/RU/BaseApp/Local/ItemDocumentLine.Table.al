@@ -87,7 +87,7 @@ table 12453 "Item Document Line"
             Editable = false;
             TableRelation = "Source Code";
         }
-        field(29; "Applies-to Entry"; Integer)
+        field(29; "Applies-to Entry"; BigInteger)
         {
             Caption = 'Applies-to Entry';
         }
@@ -284,7 +284,7 @@ table 12453 "Item Document Line"
             Caption = 'Item Charge No.';
             TableRelation = "Item Charge";
         }
-        field(5807; "Applies-from Entry"; Integer)
+        field(5807; "Applies-from Entry"; BigInteger)
         {
             Caption = 'Applies-from Entry';
             MinValue = 0;
@@ -306,7 +306,7 @@ table 12453 "Item Document Line"
             AutoFormatExpression = GetAdditionalCurrencyCode();
             Caption = 'Amount (ACY)';
         }
-        field(5819; "Applies-to Value Entry"; Integer)
+        field(5819; "Applies-to Value Entry"; BigInteger)
         {
             Caption = 'Applies-to Value Entry';
         }

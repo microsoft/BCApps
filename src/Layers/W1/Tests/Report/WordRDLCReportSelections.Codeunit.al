@@ -1155,7 +1155,7 @@ codeunit 134775 "Word & RDLC Report Selections"
         MockDetailedCustLedgerEntry(CustLedgerEntry."Entry No.", CustLedgerEntry."Customer No.", CustLedgerEntry."Document No.", CustLedgerEntry.Amount, CustLedgerEntry."Posting Date");
     end;
 
-    local procedure MockDetailedCustLedgerEntry(CustLedgerEntryNo: Integer; CustomerNo: Code[20]; DocumentNo: Code[20]; EntryAmount: Decimal; PostingDate: Date)
+    local procedure MockDetailedCustLedgerEntry(CustLedgerEntryNo: BigInteger; CustomerNo: Code[20]; DocumentNo: Code[20]; EntryAmount: Decimal; PostingDate: Date)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
     begin

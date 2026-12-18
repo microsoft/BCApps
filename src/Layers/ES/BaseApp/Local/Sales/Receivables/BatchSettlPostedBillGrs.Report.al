@@ -370,8 +370,8 @@ report 7000086 "Batch Settl. Posted Bill Grs."
         TotalBillGr: Integer;
         TotalDoc: Integer;
         ExistVATEntry: Boolean;
-        LastVATEntryNo: Integer;
-        FirstVATEntryNo: Integer;
+        LastVATEntryNo: BigInteger;
+        FirstVATEntryNo: BigInteger;
         IsRedrawn: Boolean;
         BGPOPostBuffer: Record "BG/PO Post. Buffer" temporary;
         NoRealVATBuffer: Record "BG/PO Post. Buffer" temporary;

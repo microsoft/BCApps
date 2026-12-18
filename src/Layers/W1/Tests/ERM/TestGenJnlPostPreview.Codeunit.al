@@ -502,7 +502,7 @@ codeunit 134760 "Test Gen. Jnl. Post Preview"
     var
         GLEntry: Record "G/L Entry";
         GenJnlPost: Codeunit "Gen. Jnl.-Post";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // [SCENARIO 377725] No G/L entries should be created when calling preview on fixed general journal line after fail on preview
         Initialize();
@@ -542,7 +542,7 @@ codeunit 134760 "Test Gen. Jnl. Post Preview"
     var
         GLEntry: Record "G/L Entry";
         GenJnlPost: Codeunit "Gen. Jnl.-Post";
-        LastGLEntryNo: Integer;
+        LastGLEntryNo: BigInteger;
     begin
         // [SCENARIO 377725] No G/L entries should be created when calling preview twice
         Initialize();

@@ -170,7 +170,8 @@ table 6240 "Sust. Excise Jnl. Line"
         field(14; "Partner No."; Code[20])
         {
             Caption = 'Partner No.';
-            TableRelation = if ("Partner Type" = const(Vendor)) Vendor
+            TableRelation =
+            if ("Partner Type" = const(Vendor)) Vendor
             else
             if ("Partner Type" = const(Customer)) Customer;
 
@@ -221,7 +222,8 @@ table 6240 "Sust. Excise Jnl. Line"
         field(21; "Source No."; Code[20])
         {
             Caption = 'Source No.';
-            TableRelation = if ("Source Type" = const(Item)) Item
+            TableRelation =
+            if ("Source Type" = const(Item)) Item
             else
             if ("Source Type" = const("G/L Account")) "G/L Account" where("Direct Posting" = const(true), "Account Type" = const(Posting), Blocked = const(false))
             else
@@ -620,7 +622,7 @@ table 6240 "Sust. Excise Jnl. Line"
                 DimMgt.UpdateGlobalDimFromDimSetID("Dimension Set ID", "Shortcut Dimension 1 Code", "Shortcut Dimension 2 Code");
             end;
         }
-        field(500; "Item Ledger Entry No."; Integer)
+        field(500; "Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Item Ledger Entry No.';
             TableRelation = "Item Ledger Entry";

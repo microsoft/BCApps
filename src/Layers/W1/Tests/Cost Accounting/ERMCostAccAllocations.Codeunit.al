@@ -1034,7 +1034,7 @@ codeunit 134813 "ERM Cost Acc. Allocations"
             Error(NoRecordsInFilterErr, CostAllocationTarget.TableCaption(), CostAllocationTarget.GetFilters);
     end;
 
-    local procedure CheckAllocationCostEntries(AllocSourceID: Code[10]; TotalAmount: Decimal; TableNumber: Integer; KeyFieldNumber: Integer; AmountFieldNumber: Integer; FromEntryNo: Integer; ToEntryNo: Integer)
+    local procedure CheckAllocationCostEntries(AllocSourceID: Code[10]; TotalAmount: Decimal; TableNumber: Integer; KeyFieldNumber: Integer; AmountFieldNumber: Integer; FromEntryNo: BigInteger; ToEntryNo: BigInteger)
     var
         CostAllocationTarget: Record "Cost Allocation Target";
         TotalDebitValue: Decimal;
@@ -1429,7 +1429,7 @@ codeunit 134813 "ERM Cost Acc. Allocations"
         exit(AmountFieldRef.Value);
     end;
 
-    local procedure GetTotalAmountOfSrcCostEntries(FromCostEntryNo: Integer; ToCostEntryNo: Integer; ToDate: Date; CostCenterCode: Code[20]) TotalAmount: Decimal
+    local procedure GetTotalAmountOfSrcCostEntries(FromCostEntryNo: BigInteger; ToCostEntryNo: BigInteger; ToDate: Date; CostCenterCode: Code[20]) TotalAmount: Decimal
     var
         CostEntry: Record "Cost Entry";
     begin

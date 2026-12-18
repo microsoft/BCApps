@@ -31,7 +31,7 @@ codeunit 131032 "Mock Synch. Job Runner"
         VerifyJobLogEntryIsInProcess(JobQueueEntry.GetLastLogEntryNo());
     end;
 
-    local procedure VerifyJobLogEntryIsInProcess(LogEntryNo: Integer)
+    local procedure VerifyJobLogEntryIsInProcess(LogEntryNo: BigInteger)
     var
         JobQueueLogEntry: Record "Job Queue Log Entry";
     begin

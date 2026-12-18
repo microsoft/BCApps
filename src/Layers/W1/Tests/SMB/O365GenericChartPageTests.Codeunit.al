@@ -465,7 +465,7 @@ codeunit 138023 "O365 Generic Chart Page Tests"
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
         CustPostingGroup: Record "Customer Posting Group";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         EntryNo := 1;
         if CustLedgEntry.FindLast() then
@@ -484,7 +484,7 @@ codeunit 138023 "O365 Generic Chart Page Tests"
     local procedure CreateVendLedgEntry()
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         EntryNo := 1;
         if VendLedgEntry.FindLast() then

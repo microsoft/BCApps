@@ -997,7 +997,7 @@ codeunit 132542 TestMappingToW1Tables
         TextValues: List of [Text];
         DecimalValues: List of [Decimal];
         LinesNumber: Integer;
-        DataExchEntryNo: Integer;
+        DataExchEntryNo: BigInteger;
         DataExchLineNo: Integer;
     begin
         // [SCENARIO 418166] Data Exch. Field records when delete Gen. Journal Line that was created by importing bank statement for General Journals.
@@ -1060,7 +1060,7 @@ codeunit 132542 TestMappingToW1Tables
         TextValues: List of [Text];
         DecimalValues: List of [Decimal];
         LinesNumber: Integer;
-        DataExchEntryNo: Integer;
+        DataExchEntryNo: BigInteger;
         i: Integer;
     begin
         // [SCENARIO 418166] Data Exch. Field records when post Gen. Journal Lines that were created by importing bank statement for General Journals.
@@ -1169,7 +1169,7 @@ codeunit 132542 TestMappingToW1Tables
         TextValues: List of [Text];
         DecimalValues: List of [Decimal];
         LinesNumber: Integer;
-        DataExchEntryNo: Integer;
+        DataExchEntryNo: BigInteger;
         DataExchLineNo: Integer;
     begin
         // [SCENARIO 418166] Data Exch. Field records when delete Bank Acc. Reconciliation Line that was created by importing bank statement for Bank Account Reconciliation.
@@ -1234,7 +1234,7 @@ codeunit 132542 TestMappingToW1Tables
         TextValues: List of [Text];
         DecimalValues: List of [Decimal];
         LinesNumber: Integer;
-        DataExchEntryNo: Integer;
+        DataExchEntryNo: BigInteger;
     begin
         // [SCENARIO 418166] Data Exch. Field records when post Bank Acc. Reconciliation Lines that were created by importing bank statement for Bank Account Reconciliation.
         Initialize();

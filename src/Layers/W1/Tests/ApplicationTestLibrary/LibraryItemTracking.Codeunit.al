@@ -595,8 +595,8 @@ codeunit 130502 "Library - Item Tracking"
         InvtDocumentLine: Record "Invt. Document Line";
         Job: Record Job;
         Item: Record Item;
-        OutgoingEntryNo: Integer;
-        IncomingEntryNo: Integer;
+        OutgoingEntryNo: BigInteger;
+        IncomingEntryNo: BigInteger;
         IsHandled: Boolean;
     begin
         // remove leading spaces
@@ -786,7 +786,7 @@ codeunit 130502 "Library - Item Tracking"
         SalesLine: Record "Sales Line";
         PurchLine: Record "Purchase Line";
         ItemJnlLine: Record "Item Journal Line";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if (ItemTrackingSetup."Serial No." <> '') and (Abs(QtyBase) > 1) then
             Error(Text002, ItemTrackingSetup."Serial No.", QtyBase);
@@ -1040,7 +1040,7 @@ codeunit 130502 "Library - Item Tracking"
 
     local procedure WhseInsertItemTracking(var WhseItemTrackingLine: Record "Whse. Item Tracking Line"; Item: Code[20]; Location: Code[10]; Variant: Code[10]; QtyBase: Decimal; QtyperUOM: Decimal; WhseItemTrackingSetup: Record "Item Tracking Setup"; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer)
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
     begin
         if (WhseItemTrackingSetup."Serial No." <> '') and (Abs(QtyBase) > 1) then
             Error(Text002, WhseItemTrackingSetup."Serial No.", QtyBase);

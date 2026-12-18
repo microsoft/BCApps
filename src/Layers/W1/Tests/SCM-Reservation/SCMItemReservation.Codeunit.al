@@ -36,7 +36,7 @@ codeunit 137406 "SCM Item Reservation"
     var
         Item: Record Item;
         ItemJournalLine: Record "Item Journal Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Cost Application]
         // [SCENARIO] Test Item Reservation functionality for Sales Order with Apply To Item Entry.
@@ -874,7 +874,7 @@ codeunit 137406 "SCM Item Reservation"
         BinType.FindFirst();
     end;
 
-    local procedure FindItemLedgerEntryNo(ItemNo: Code[20]; DocumentNo: Code[20]): Integer
+    local procedure FindItemLedgerEntryNo(ItemNo: Code[20]; DocumentNo: Code[20]): BigInteger
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin

@@ -1460,7 +1460,7 @@ codeunit 134907 "ERM Invoice and Reminder"
     local procedure MockCustLedgerEntry(var CustLedgerEntry: Record "Cust. Ledger Entry"; CustomerNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; LastIssuedReminderLevel: Integer; DueDate: Date)
     var
         GLEntry: Record "G/L Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // Posted Cust. Ledger Entries take their Entry No. from G/L Entry, so reserve the number with a placeholder G/L Entry
         // to prevent later postings in this codeunit from colliding with the mocked entry.
@@ -1510,7 +1510,7 @@ codeunit 134907 "ERM Invoice and Reminder"
         end;
     end;
 
-    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: Integer)
+    local procedure CreateDetailedCustomerLedgerEntry(CustLedgerEntryNo: BigInteger)
     var
         DetailedCustLedgEntry: Record "Detailed Cust. Ledg. Entry";
         RecRef: RecordRef;

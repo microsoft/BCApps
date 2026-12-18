@@ -162,7 +162,7 @@ codeunit 139158 "Invoice Mapping Tests"
         PostPurchaseInvoice(DataExch."Incoming Entry No.");
     end;
 
-    local procedure SetTotalInIncomingDocument(IncomingEntryNo: Integer; CurrencyCode: Code[10]; AmountIncVAT: Decimal)
+    local procedure SetTotalInIncomingDocument(IncomingEntryNo: BigInteger; CurrencyCode: Code[10]; AmountIncVAT: Decimal)
     var
         IncomingDocument: Record "Incoming Document";
     begin
@@ -172,7 +172,7 @@ codeunit 139158 "Invoice Mapping Tests"
         IncomingDocument.Modify();
     end;
 
-    local procedure PostPurchaseInvoice(IncomingEntryNo: Integer)
+    local procedure PostPurchaseInvoice(IncomingEntryNo: BigInteger)
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseInvoice: TestPage "Purchase Invoice";
@@ -826,7 +826,7 @@ codeunit 139158 "Invoice Mapping Tests"
     var
         IncomingDocument: Record "Incoming Document";
         LibraryIncomingDocuments: Codeunit "Library - Incoming Documents";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         EntryNo := 1;
 

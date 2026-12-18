@@ -189,7 +189,7 @@ codeunit 148008 "Library - Purch. Advances CZZ"
         PurchAdvLetterManagementCZZ.UnapplyAdvanceLetter(PurchInvHeader);
     end;
 
-    procedure UnApplyVendLedgEntry(VendLedgEntryNo: Integer)
+    procedure UnApplyVendLedgEntry(VendLedgEntryNo: BigInteger)
     var
         VendEntryApplyPostedEntries: Codeunit "VendEntry-Apply Posted Entries";
     begin

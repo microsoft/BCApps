@@ -27,7 +27,7 @@ table 7000003 "Posted Cartera Doc."
         {
             Caption = 'Type';
         }
-        field(2; "Entry No."; Integer)
+        field(2; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
         }

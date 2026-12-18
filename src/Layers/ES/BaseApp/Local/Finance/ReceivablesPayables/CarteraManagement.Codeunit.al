@@ -48,7 +48,7 @@ codeunit 7000000 CarteraManagement
         Text1100008: Label 'Redrawing a settled bill is only possible for bills in posted or closed bill groups.';
         Text1100009: Label 'Redrawing a settled bill is only possible for bills in posted or closed payment orders.';
         VATPostingSetup: Record "VAT Posting Setup";
-        VATEntryNo: Integer;
+        VATEntryNo: BigInteger;
         VATUnrealAcc: Code[20];
         VATAcc: Code[20];
         TotalVATAmount: Decimal;
@@ -211,8 +211,8 @@ codeunit 7000000 CarteraManagement
         Cust: Record Customer;
         CustLedgEntry: Record "Cust. Ledger Entry";
         CheckDiscCreditLimit: Page "Check Discount Credit Limit";
-        SelectedEntryNos: List of [Integer];
-        EntryNo: Integer;
+        SelectedEntryNos: List of [BigInteger];
+        EntryNo: BigInteger;
         SelectedAmount: Decimal;
         CustLedgEntryFound: Boolean;
     begin
@@ -345,8 +345,8 @@ codeunit 7000000 CarteraManagement
         VendLedgEntry: Record "Vendor Ledger Entry";
         GenJournalLine: Record "Gen. Journal Line";
         Vendor: Record Vendor;
-        SelectedEntryNos: List of [Integer];
-        EntryNo: Integer;
+        SelectedEntryNos: List of [BigInteger];
+        EntryNo: BigInteger;
         VendLedgEntryFound: Boolean;
     begin
         if not SnapshotSelectedEntryNos(CarteraDoc, CarteraDoc.Type::Payable, SelectedEntryNos) then
@@ -401,7 +401,7 @@ codeunit 7000000 CarteraManagement
     /// <param name="ExpectedType">The Cartera Doc. Type the caller will process; rows of other types are skipped.</param>
     /// <param name="SelectedEntryNos">Output: list of selected entry numbers of the expected Type.</param>
     /// <returns>True when the resulting list is non-empty; false otherwise.</returns>
-    local procedure SnapshotSelectedEntryNos(var SourceCarteraDoc: Record "Cartera Doc."; ExpectedType: Enum "Cartera Document Type"; var SelectedEntryNos: List of [Integer]): Boolean
+    local procedure SnapshotSelectedEntryNos(var SourceCarteraDoc: Record "Cartera Doc."; ExpectedType: Enum "Cartera Document Type"; var SelectedEntryNos: List of [BigInteger]): Boolean
     var
         CarteraDocSnapshot: Record "Cartera Doc.";
     begin
@@ -682,7 +682,7 @@ codeunit 7000000 CarteraManagement
             exit;
     end;
 
-    local procedure CustUnrealizedVAT(var CustLedgEntry2: Record "Cust. Ledger Entry"; SettledAmount: Decimal; GenJnlLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: Integer; var LastVATEntryNo: Integer; var NoRealVATBuffer: Record "BG/PO Post. Buffer"; PostedDocumentNo: Code[20])
+    local procedure CustUnrealizedVAT(var CustLedgEntry2: Record "Cust. Ledger Entry"; SettledAmount: Decimal; GenJnlLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: BigInteger; var LastVATEntryNo: BigInteger; var NoRealVATBuffer: Record "BG/PO Post. Buffer"; PostedDocumentNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
         VATEntry2: Record "VAT Entry";
@@ -881,7 +881,7 @@ codeunit 7000000 CarteraManagement
             exit;
     end;
 
-    local procedure VendUnrealizedVAT(var VendLedgEntry2: Record "Vendor Ledger Entry"; SettledAmount: Decimal; GenJnlLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: Integer; var LastVATEntryNo: Integer; var NoRealVATBuffer: Record "BG/PO Post. Buffer"; PostedDocumentNo: Code[20])
+    local procedure VendUnrealizedVAT(var VendLedgEntry2: Record "Vendor Ledger Entry"; SettledAmount: Decimal; GenJnlLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: BigInteger; var LastVATEntryNo: BigInteger; var NoRealVATBuffer: Record "BG/PO Post. Buffer"; PostedDocumentNo: Code[20])
     var
         VATEntry: Record "VAT Entry";
         VATEntry2: Record "VAT Entry";
@@ -1280,12 +1280,12 @@ codeunit 7000000 CarteraManagement
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCustUnrealizedVAT(var CustLedgerEntry: Record "Cust. Ledger Entry"; var SettledAmount: Decimal; var GenJournalLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: Integer; var LastVATEntryNo: Integer; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var PostedDocumentNo: Code[20]; var PaymentTermsCode: Code[20]; var VATPostingSetup: Record "VAT Posting Setup")
+    local procedure OnBeforeCustUnrealizedVAT(var CustLedgerEntry: Record "Cust. Ledger Entry"; var SettledAmount: Decimal; var GenJournalLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: BigInteger; var LastVATEntryNo: BigInteger; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var PostedDocumentNo: Code[20]; var PaymentTermsCode: Code[20]; var VATPostingSetup: Record "VAT Posting Setup")
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeVendUnrealizedVAT(var VendLedgEntry: Record "Vendor Ledger Entry"; var SettledAmount: Decimal; var GenJournalLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: Integer; var LastVATEntryNo: Integer; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var PostedDocumentNo: Code[20]; var PaymentTermsCode: Code[20]; var VATPostingSetup: Record "VAT Posting Setup")
+    local procedure OnBeforeVendUnrealizedVAT(var VendLedgEntry: Record "Vendor Ledger Entry"; var SettledAmount: Decimal; var GenJournalLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: BigInteger; var LastVATEntryNo: BigInteger; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var PostedDocumentNo: Code[20]; var PaymentTermsCode: Code[20]; var VATPostingSetup: Record "VAT Posting Setup")
     begin
     end;
 
@@ -1310,7 +1310,7 @@ codeunit 7000000 CarteraManagement
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnVendUnrealizedVAT2OnAfterSetFilters(var VendLedgEntry2: Record "Vendor Ledger Entry"; var VendLedgEntry3: Record "Vendor Ledger Entry"; var SettledAmount: Decimal; var GenJournalLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: Integer; var LastVATEntryNo: Integer; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var IsFromJournal: Boolean; var PostedDocumentNo: Code[20])
+    local procedure OnVendUnrealizedVAT2OnAfterSetFilters(var VendLedgEntry2: Record "Vendor Ledger Entry"; var VendLedgEntry3: Record "Vendor Ledger Entry"; var SettledAmount: Decimal; var GenJournalLine: Record "Gen. Journal Line"; var ExistVATEntry: Boolean; var FirstVATEntryNo: BigInteger; var LastVATEntryNo: BigInteger; var BgPoPostBuffer: Record "BG/PO Post. Buffer"; var IsFromJournal: Boolean; var PostedDocumentNo: Code[20])
     begin
     end;
 

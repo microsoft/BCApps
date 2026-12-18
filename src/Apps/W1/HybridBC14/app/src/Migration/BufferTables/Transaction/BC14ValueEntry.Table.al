@@ -21,7 +21,7 @@ table 46946 "BC14 Value Entry"
             Caption = 'Entry No.';
             AutoIncrement = false;
         }
-        field(11; "Item Ledger Entry No."; Integer)
+        field(11; "Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Item Ledger Entry No.';
         }

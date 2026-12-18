@@ -112,7 +112,7 @@ table 37203 "Remit. Advice Buffer"
             Caption = 'Pmt. Discount Amount';
             DataClassification = SystemMetadata;
         }
-        field(20; "Vendor Ledger Entry No."; Integer)
+        field(20; "Vendor Ledger Entry No."; BigInteger)
         {
             Caption = 'Vendor Ledger Entry No.';
             TableRelation = "Vendor Ledger Entry";

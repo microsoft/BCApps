@@ -41,7 +41,7 @@ codeunit 18069 "GST FA Reclass Handler"
         var FAInsertLedgerEntry: Codeunit "FA Insert Ledger Entry";
         FAAmount: Decimal;
         VATAmount: Decimal;
-        NextTransactionNo: Integer;
+        NextTransactionNo: BigInteger;
         NextGLEntryNo: Integer;
         GLRegisterNo: Integer;
         var IsHandled: Boolean)
@@ -228,7 +228,7 @@ codeunit 18069 "GST FA Reclass Handler"
                 FillGSTLedgerBufferForSalesOrPurchase(GenJournalLine, TransactionType::Purchase);
     end;
 
-    local procedure FillGSTOnFAGLJournal(GenJournalLine1: Record "Gen. Journal Line"; NextTransactionNo: Integer)
+    local procedure FillGSTOnFAGLJournal(GenJournalLine1: Record "Gen. Journal Line"; NextTransactionNo: BigInteger)
     var
         GenJournalLine2: Record "Gen. Journal Line";
     begin
@@ -268,7 +268,7 @@ codeunit 18069 "GST FA Reclass Handler"
         GenJournalLine: Record "Gen. Journal Line";
         CurrencyCode: Code[10];
         CurrencyFactor: Decimal;
-        NextTransactionNo: Integer)
+        NextTransactionNo: BigInteger)
     begin
         if GSTPostingBuffer[1].FindLast() then
             repeat
@@ -280,7 +280,7 @@ codeunit 18069 "GST FA Reclass Handler"
     local procedure InsertGSTLedgerEntryFAGLJournals(
         GSTPostingBuffer: Record "GST Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
-        NextTransactionNo: Integer;
+        NextTransactionNo: BigInteger;
         CurrencyCode: Code[10];
         CurrencyFactor: Decimal): Integer
     var

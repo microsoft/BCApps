@@ -81,7 +81,7 @@ codeunit 31482 "Create Compensation Doc. CZC"
             Codeunit.Run(Codeunit::"Compensation - Post CZC", CompensationHeaderCZC);
     end;
 
-    local procedure GetSourceEntryNo(CompensationLineCZC: Record "Compensation Line CZC"): Integer
+    local procedure GetSourceEntryNo(CompensationLineCZC: Record "Compensation Line CZC"): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
         VendorLedgerEntry: Record "Vendor Ledger Entry";

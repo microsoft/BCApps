@@ -66,7 +66,7 @@ table 18016 "Detailed GST Ledger Entry Info"
             Caption = 'Original Doc. No.';
             DataClassification = CustomerContent;
         }
-        field(10; "CLE/VLE Entry No."; Integer)
+        field(10; "CLE/VLE Entry No."; BigInteger)
         {
             Caption = 'CLE/VLE Entry No.';
             DataClassification = CustomerContent;
@@ -123,7 +123,7 @@ table 18016 "Detailed GST Ledger Entry Info"
             Caption = 'Cess';
             DataClassification = CustomerContent;
         }
-        field(23; "Item Ledger Entry No."; Integer)
+        field(23; "Item Ledger Entry No."; BigInteger)
         {
             Caption = 'Item Ledger Entry No.';
             Editable = false;

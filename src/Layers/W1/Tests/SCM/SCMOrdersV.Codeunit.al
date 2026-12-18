@@ -4865,7 +4865,7 @@ codeunit 137158 "SCM Orders V"
 
     local procedure FillTempItemTrackingBuf(var TempTrackingSpec: Record "Tracking Specification" temporary; LotNo: Code[50]; QtyToShipValues: Text; QtytoInvoiceValues: Text)
     var
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
         i: Integer;
     begin
         LastEntryNo := TempTrackingSpec.Count();
@@ -5088,7 +5088,7 @@ codeunit 137158 "SCM Orders V"
         ValueEntry: Record "Value Entry";
         QtyToReceive: Decimal;
         QtyToInvoice: Decimal;
-        LastValueEntryNo: Integer;
+        LastValueEntryNo: BigInteger;
         i: Integer;
     begin
         for i := 1 to Iterations do begin
@@ -5133,7 +5133,7 @@ codeunit 137158 "SCM Orders V"
         ValueEntry: Record "Value Entry";
         QtyToShip: Decimal;
         QtyToInvoice: Decimal;
-        LastValueEntryNo: Integer;
+        LastValueEntryNo: BigInteger;
         i: Integer;
     begin
         for i := 1 to Iterations do begin
@@ -5606,7 +5606,7 @@ codeunit 137158 "SCM Orders V"
         ValueEntry.TestField("Cost per Unit", CostPerUnit);
     end;
 
-    local procedure VerifyValueEntriesAfterGivenEntryNo(LastEntryNo: Integer; ItemNo: Code[20]; ItemLedgerEntryType: Enum "Item Ledger Document Type"; ItemLedgerEntryQuantity: Decimal; InvoicedQuantity: Decimal)
+    local procedure VerifyValueEntriesAfterGivenEntryNo(LastEntryNo: BigInteger; ItemNo: Code[20]; ItemLedgerEntryType: Enum "Item Ledger Document Type"; ItemLedgerEntryQuantity: Decimal; InvoicedQuantity: Decimal)
     var
         ValueEntry: Record "Value Entry";
     begin
@@ -5839,7 +5839,7 @@ codeunit 137158 "SCM Orders V"
         VerifyItemLedgerEntryType(ItemRegister."To Entry No.", ItemLedgerEntry."Entry Type"::Purchase);
     end;
 
-    local procedure VerifyItemLedgerEntryType(EntryNo: Integer; EntryType: Enum "Item Ledger Document Type")
+    local procedure VerifyItemLedgerEntryType(EntryNo: BigInteger; EntryType: Enum "Item Ledger Document Type")
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
@@ -5847,7 +5847,7 @@ codeunit 137158 "SCM Orders V"
         ItemLedgerEntry.TestField("Entry Type", EntryType);
     end;
 
-    local procedure VerifyItemApplicationEntry(ItemLedgerEntryNo: Integer; InboundItemEntryNo: Integer; OutboundItemEntryNo: Integer; Quantity: Decimal)
+    local procedure VerifyItemApplicationEntry(ItemLedgerEntryNo: BigInteger; InboundItemEntryNo: BigInteger; OutboundItemEntryNo: BigInteger; Quantity: Decimal)
     var
         ItemApplicationEntry: Record "Item Application Entry";
     begin

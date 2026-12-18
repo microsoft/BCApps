@@ -2303,7 +2303,7 @@ codeunit 134982 "ERM Financial Reports"
         VATEntry.Insert();
     end;
 
-    local procedure FindGLEntry(DocumentNo: Code[20]): Integer
+    local procedure FindGLEntry(DocumentNo: Code[20]): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -2818,7 +2818,7 @@ codeunit 134982 "ERM Financial Reports"
         LibraryERM.PostGeneralJnlLine(GenJournalLine);
     end;
 
-    local procedure FindGLEntryNo(GLAccountNo: Code[20]; PostingDate: Date): Integer
+    local procedure FindGLEntryNo(GLAccountNo: Code[20]; PostingDate: Date): BigInteger
     var
         GLEntry: Record "G/L Entry";
     begin

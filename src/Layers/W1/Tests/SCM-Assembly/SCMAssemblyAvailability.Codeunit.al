@@ -41,7 +41,7 @@ codeunit 137906 "SCM Assembly Availability"
         LibraryWarehouse: Codeunit "Library - Warehouse";
         NotificationLifecycleMgt: Codeunit "Notification Lifecycle Mgt.";
         DummyAssemblyOrderTestPage: TestPage "Assembly Order";
-        LastEntryNo: Integer;
+        LastEntryNo: BigInteger;
         WorkDate2: Date;
         MSG_IS_BEFORE_WORKDATE: Label 'is before work date';
         Initialized: Boolean;

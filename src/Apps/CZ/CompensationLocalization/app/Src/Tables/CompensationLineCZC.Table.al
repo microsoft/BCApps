@@ -87,7 +87,7 @@ table 31273 "Compensation Line CZC"
             TableRelation = "Dimension Value".Code where("Global Dimension No." = const(2));
             DataClassification = CustomerContent;
         }
-        field(25; "Source Entry No."; Integer)
+        field(25; "Source Entry No."; BigInteger)
         {
             Caption = 'Source Entry No.';
             TableRelation =

@@ -16,19 +16,19 @@ table 31283 "Detailed G/L Entry CZA"
 
     fields
     {
-        field(1; "Entry No."; Integer)
+        field(1; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
             DataClassification = CustomerContent;
             NotBlank = true;
         }
-        field(2; "G/L Entry No."; Integer)
+        field(2; "G/L Entry No."; BigInteger)
         {
             Caption = 'G/L Entry No.';
             DataClassification = CustomerContent;
             TableRelation = "G/L Entry"."Entry No.";
         }
-        field(3; "Applied G/L Entry No."; Integer)
+        field(3; "Applied G/L Entry No."; BigInteger)
         {
             Caption = 'Applied G/L Entry No.';
             DataClassification = CustomerContent;
@@ -50,7 +50,7 @@ table 31283 "Detailed G/L Entry CZA"
             Caption = 'Document No.';
             DataClassification = CustomerContent;
         }
-        field(7; "Transaction No."; Integer)
+        field(7; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
             DataClassification = CustomerContent;
@@ -67,7 +67,7 @@ table 31283 "Detailed G/L Entry CZA"
             Caption = 'Unapplied';
             DataClassification = CustomerContent;
         }
-        field(10; "Unapplied by Entry No."; Integer)
+        field(10; "Unapplied by Entry No."; BigInteger)
         {
             Caption = 'Unapplied by Entry No.';
             DataClassification = CustomerContent;

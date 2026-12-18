@@ -41,7 +41,7 @@ codeunit 31370 "G/L Entry Post Application CZA"
         DocumentNo: Code[20];
         PostingDate: Date;
         ApplicationDate: Date;
-        TransactionNo: Integer;
+        TransactionNo: BigInteger;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -186,9 +186,9 @@ codeunit 31370 "G/L Entry Post Application CZA"
         GLEntry: Record "G/L Entry";
         SelectedDetailedGLEntryCZA: Record "Detailed G/L Entry CZA";
         WindowDialog: Dialog;
-        ApplicationEntryNo: Integer;
-        TransactionNo: Integer;
-        UnapplidedByEntryNo: Integer;
+        ApplicationEntryNo: BigInteger;
+        TransactionNo: BigInteger;
+        UnapplidedByEntryNo: BigInteger;
     begin
         SelectedDetailedGLEntryCZA.SetCurrentKey("Transaction No.");
         SelectedDetailedGLEntryCZA.SetLoadFields("G/L Entry No.", "Applied G/L Entry No.", "G/L Account No.", Amount);
@@ -247,11 +247,11 @@ codeunit 31370 "G/L Entry Post Application CZA"
         end;
     end;
 
-    procedure UnApplyGLEntry(GLEntryNo: Integer)
+    procedure UnApplyGLEntry(GLEntryNo: BigInteger)
     var
         DetailedGLEntryCZA: Record "Detailed G/L Entry CZA";
         GLEntry: Record "G/L Entry";
-        ApplicationEntryNo: Integer;
+        ApplicationEntryNo: BigInteger;
     begin
         GLEntry.Get(GLEntryNo);
         if (GLEntry.Amount = 0) and GLEntry."Closed CZA" then begin
@@ -270,10 +270,10 @@ codeunit 31370 "G/L Entry Post Application CZA"
         UnApplyGL(DetailedGLEntryCZA);
     end;
 
-    local procedure FindLastApplEntry(GLEntryNo: Integer): Integer
+    local procedure FindLastApplEntry(GLEntryNo: BigInteger): BigInteger
     var
         DetailedGLEntryCZA: Record "Detailed G/L Entry CZA";
-        ApplicationEntryNo: Integer;
+        ApplicationEntryNo: BigInteger;
     begin
         DetailedGLEntryCZA.SetCurrentKey("G/L Entry No.");
         DetailedGLEntryCZA.SetLoadFields("Entry No.", Unapplied);
@@ -297,7 +297,7 @@ codeunit 31370 "G/L Entry Post Application CZA"
         UnapplyGLEntriesCZA.RunModal();
     end;
 
-    local procedure FindLastTransactionNo() TransactionNo: Integer
+    local procedure FindLastTransactionNo() TransactionNo: BigInteger
     var
         DetailedGLEntryCZA: Record "Detailed G/L Entry CZA";
     begin
@@ -307,7 +307,7 @@ codeunit 31370 "G/L Entry Post Application CZA"
             TransactionNo := 0;
     end;
 
-    local procedure FindLastDtldGLEntryNo() DtldGLEntryNo: Integer
+    local procedure FindLastDtldGLEntryNo() DtldGLEntryNo: BigInteger
     var
         DetailedGLEntryCZA: Record "Detailed G/L Entry CZA";
     begin

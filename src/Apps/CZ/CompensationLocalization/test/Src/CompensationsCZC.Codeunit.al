@@ -320,8 +320,8 @@ codeunit 148090 "Compensations CZC"
         CompensationLineCZC: Record "Compensation Line CZC";
         CompLookupSubscribersCZC: Codeunit "Comp. Lookup Subscribers CZC";
         CompensationCardCZC: TestPage "Compensation Card CZC";
-        InitialSourceEntryNo: Integer;
-        SourceEntryNo: Integer;
+        InitialSourceEntryNo: BigInteger;
+        SourceEntryNo: BigInteger;
     begin
         // [SCENARIO] Source entry lookup respects filters changed by the event for the selected source type.
         Initialize();
@@ -353,7 +353,7 @@ codeunit 148090 "Compensations CZC"
         LibraryVariableStorage.AssertEmpty();
     end;
 
-    local procedure CreateSourceEntryLookupInvoices(CompensationHeaderCZC: Record "Compensation Header CZC"; SourceType: Enum "Compensation Source Type CZC"; var InitialSourceEntryNo: Integer): Integer
+    local procedure CreateSourceEntryLookupInvoices(CompensationHeaderCZC: Record "Compensation Header CZC"; SourceType: Enum "Compensation Source Type CZC"; var InitialSourceEntryNo: BigInteger): BigInteger
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -428,7 +428,7 @@ codeunit 148090 "Compensations CZC"
     end;
 
     local procedure CreateCompensationLine(var CompensationLineCZC: Record "Compensation Line CZC"; CompensationHeaderCZC: Record "Compensation Header CZC";
-                                           CompensationSourceTypeCZC: Enum "Compensation Source Type CZC"; SourceEntryNo: Integer)
+                                           CompensationSourceTypeCZC: Enum "Compensation Source Type CZC"; SourceEntryNo: BigInteger)
     begin
         LibraryCompensationCZC.CreateCompensationLine(CompensationLineCZC, CompensationHeaderCZC, CompensationSourceTypeCZC, SourceEntryNo);
     end;
@@ -553,9 +553,12 @@ codeunit 148090 "Compensations CZC"
 
     [ModalPageHandler]
     procedure CustomerSourceEntryLookupHandler(var CustomerLedgerEntries: TestPage "Customer Ledger Entries")
+    var
+        ExpectedEntryNo: Variant;
     begin
+        LibraryVariableStorage.Dequeue(ExpectedEntryNo);
         Assert.IsTrue(CustomerLedgerEntries.First(), 'The filtered customer entry must be shown.');
-        CustomerLedgerEntries."Entry No.".AssertEquals(LibraryVariableStorage.DequeueInteger());
+        CustomerLedgerEntries."Entry No.".AssertEquals(ExpectedEntryNo);
         Assert.IsFalse(CustomerLedgerEntries.Next(), 'No other customer entry may be shown.');
         CustomerLedgerEntries.First();
         CustomerLedgerEntries.OK().Invoke();
@@ -563,9 +566,12 @@ codeunit 148090 "Compensations CZC"
 
     [ModalPageHandler]
     procedure VendorSourceEntryLookupHandler(var VendorLedgerEntries: TestPage "Vendor Ledger Entries")
+    var
+        ExpectedEntryNo: Variant;
     begin
+        LibraryVariableStorage.Dequeue(ExpectedEntryNo);
         Assert.IsTrue(VendorLedgerEntries.First(), 'The filtered vendor entry must be shown.');
-        VendorLedgerEntries."Entry No.".AssertEquals(LibraryVariableStorage.DequeueInteger());
+        VendorLedgerEntries."Entry No.".AssertEquals(ExpectedEntryNo);
         Assert.IsFalse(VendorLedgerEntries.Next(), 'No other vendor entry may be shown.');
         VendorLedgerEntries.First();
         VendorLedgerEntries.OK().Invoke();

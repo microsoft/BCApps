@@ -1899,7 +1899,7 @@ codeunit 134262 "Bank Pmt. Appl. Tolerance"
         ChangePaymentTolerance.Run();
     end;
 
-    local procedure VerifyCustLedgEntry(EntryNo: Integer; ExpectedAmount: Decimal)
+    local procedure VerifyCustLedgEntry(EntryNo: BigInteger; ExpectedAmount: Decimal)
     var
         CustLedgEntry: Record "Cust. Ledger Entry";
     begin
@@ -1908,7 +1908,7 @@ codeunit 134262 "Bank Pmt. Appl. Tolerance"
         CustLedgEntry.TestField("Remaining Amount", ExpectedAmount);
     end;
 
-    local procedure VerifyVendLedgEntry(EntryNo: Integer; ExpectedAmount: Decimal)
+    local procedure VerifyVendLedgEntry(EntryNo: BigInteger; ExpectedAmount: Decimal)
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin

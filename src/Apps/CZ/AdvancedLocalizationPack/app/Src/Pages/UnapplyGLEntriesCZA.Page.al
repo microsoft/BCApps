@@ -140,7 +140,7 @@ page 31285 "Unapply G/L Entries CZA"
         PostingDate: Date;
         NothingToUnapplyErr: Label 'There is nothing to unapply.';
 
-    procedure SetDtldGLEntry(EntryNo: Integer)
+    procedure SetDtldGLEntry(EntryNo: BigInteger)
     begin
         DetailedGLEntryCZA.Get(EntryNo);
         PostingDate := DetailedGLEntryCZA."Posting Date";

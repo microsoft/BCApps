@@ -97,7 +97,7 @@ table 5933 "Service Order Posting Buffer"
             Caption = 'Total Price';
             DataClassification = SystemMetadata;
         }
-        field(16; "Appl.-to Service Entry"; Integer)
+        field(16; "Appl.-to Service Entry"; BigInteger)
         {
             Caption = 'Appl.-to Service Entry';
             DataClassification = SystemMetadata;

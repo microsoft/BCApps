@@ -662,7 +662,7 @@ codeunit 134135 "ERM Reverse Fixed Assets"
         FAJournalSetup.Modify(true);
     end;
 
-    local procedure CancelFALedgerEntry(FALedgerEntryNo: Integer; DepreciationBookCode: Code[10]; BalGLAccountNo: Code[20])
+    local procedure CancelFALedgerEntry(FALedgerEntryNo: BigInteger; DepreciationBookCode: Code[10]; BalGLAccountNo: Code[20])
     var
         FALedgerEntry: Record "FA Ledger Entry";
         FAJournalSetup: Record "FA Journal Setup";

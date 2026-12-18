@@ -401,7 +401,7 @@ codeunit 134444 "ERM Test Account Categories"
         Assert.AreEqual(1, GetNumberOfAccSchedLines(AccScheduleName), StrSubstNo(NumbeOfLinesOneErr, AccScheduleName));
     end;
 
-    local procedure CreateGLAccountNoTypeTotalWithGLAccountCat(var GLAccount: Record "G/L Account"; EntryNo: Integer)
+    local procedure CreateGLAccountNoTypeTotalWithGLAccountCat(var GLAccount: Record "G/L Account"; EntryNo: BigInteger)
     begin
         LibraryERM.CreateGLAccount(GLAccount);
         GLAccount.Validate("Account Type", GLAccount."Account Type"::Total);

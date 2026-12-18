@@ -344,7 +344,7 @@ table 5108 "Sales Line Archive"
         /// <summary>
         /// Specifies the item ledger entry number to which this line is applied.
         /// </summary>
-        field(38; "Appl.-to Item Entry"; Integer)
+        field(38; "Appl.-to Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-to Item Entry';
@@ -1464,7 +1464,7 @@ table 5108 "Sales Line Archive"
         /// <summary>
         /// Specifies the item ledger entry that this return line is applied from.
         /// </summary>
-        field(5811; "Appl.-from Item Entry"; Integer)
+        field(5811; "Appl.-from Item Entry"; BigInteger)
         {
             AccessByPermission = TableData Item = R;
             Caption = 'Appl.-from Item Entry';

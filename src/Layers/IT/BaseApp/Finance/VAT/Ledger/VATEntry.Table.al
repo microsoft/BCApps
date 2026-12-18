@@ -170,7 +170,8 @@ table 254 "VAT Entry"
         field(12; "Bill-to/Pay-to No."; Code[20])
         {
             Caption = 'Bill-to/Pay-to No.';
-            TableRelation = if (Type = const(Purchase)) Vendor
+            TableRelation =
+            if (Type = const(Purchase)) Vendor
             else
             if (Type = const(Sale),
                                      "Reverse Sales VAT" = const(false)) Customer
@@ -568,7 +569,8 @@ table 254 "VAT Entry"
         field(53; "Ship-to/Order Address Code"; Code[10])
         {
             Caption = 'Ship-to/Order Address Code';
-            TableRelation = if (Type = const(Purchase)) "Order Address".Code where("Vendor No." = field("Bill-to/Pay-to No."))
+            TableRelation =
+            if (Type = const(Purchase)) "Order Address".Code where("Vendor No." = field("Bill-to/Pay-to No."))
             else
             if (Type = const(Sale)) "Ship-to Address".Code where("Customer No." = field("Bill-to/Pay-to No."));
             ToolTip = 'Specifies the address code of the ship-to customer or order-from vendor that the entry is linked to.';
@@ -1017,7 +1019,8 @@ table 254 "VAT Entry"
         {
             Caption = 'Tax Representative No.';
             Editable = false;
-            TableRelation = if ("Tax Representative Type" = filter(Vendor)) Vendor
+            TableRelation =
+            if ("Tax Representative Type" = filter(Vendor)) Vendor
             else
             if ("Tax Representative Type" = filter(Customer)) Customer
             else
@@ -1473,8 +1476,8 @@ table 254 "VAT Entry"
         VATEntryLocal: Record "VAT Entry";
         ConfirmManagement: Codeunit "Confirm Management";
         Window: Dialog;
-        EntryNosByGLAccountNo: Dictionary of [Code[20], List of [Integer]];
-        EntryNos: List of [Integer];
+        EntryNosByGLAccountNo: Dictionary of [Code[20], List of [BigInteger]];
+        EntryNos: List of [BigInteger];
         GLAccountNoToSet: Code[20];
         NoOfRecords: Integer;
         Index: Integer;
@@ -1588,11 +1591,11 @@ table 254 "VAT Entry"
         exit(true);
     end;
 
-    local procedure ApplyBatchedGLAccountNoUpdates(EntryNosByGLAccountNo: Dictionary of [Code[20], List of [Integer]])
+    local procedure ApplyBatchedGLAccountNoUpdates(EntryNosByGLAccountNo: Dictionary of [Code[20], List of [BigInteger]])
     var
         VATEntryUpdate: Record "VAT Entry";
         EntryNoFilter: TextBuilder;
-        EntryNos: List of [Integer];
+        EntryNos: List of [BigInteger];
         GLAccountNo: Code[20];
         EntryNo: BigInteger;
         EntryNoTxt: Text;

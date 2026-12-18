@@ -121,7 +121,7 @@ codeunit 148014 "IRS 1099 Form Calc. Tests"
         FormBoxNo: array[2] of Code[20];
         VendNo: Code[20];
         ExpectedAmount: array[2] of Decimal;
-        ExpectedEntryNo: array[2] of Integer;
+        ExpectedEntryNo: array[2] of BigInteger;
         i: Integer;
         PostingDate: Date;
     begin
@@ -184,7 +184,7 @@ codeunit 148014 "IRS 1099 Form Calc. Tests"
         FormNo: array[2] of Code[20];
         FormBoxNo: array[2, 2] of Code[20];
         ExpectedAmount: array[2, 2] of Decimal;
-        ExpectedEntryNo: array[2, 2] of Integer;
+        ExpectedEntryNo: array[2, 2] of BigInteger;
         VendNo: Code[20];
         i, j : Integer;
         PostingDate: Date;
@@ -253,7 +253,7 @@ codeunit 148014 "IRS 1099 Form Calc. Tests"
         FormBoxNo: array[2, 2, 2] of Code[20];
         VendNo: array[2] of Code[20];
         ExpectedAmount: array[2, 2, 2] of Decimal;
-        ExpectedEntryNo: array[2, 2, 2] of Integer;
+        ExpectedEntryNo: array[2, 2, 2] of BigInteger;
         i, j, k : Integer;
         PostingDate: Date;
     begin
@@ -1123,13 +1123,13 @@ codeunit 148014 "IRS 1099 Form Calc. Tests"
         VendorLedgerEntry.Insert();
     end;
 
-    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; AppliedVendLedgerEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type"; VendorNo: Code[20]; Amount: Decimal; LedgerEntryAmount: Boolean)
+    local procedure CreateDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; AppliedVendLedgerEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type"; VendorNo: Code[20]; Amount: Decimal; LedgerEntryAmount: Boolean)
     begin
         InsertDetailedVendorLedgerEntry(
           VendorLedgerEntryNo, AppliedVendLedgerEntryNo, EntryType, VendorNo, 0, Amount, LedgerEntryAmount);
     end;
 
-    local procedure InsertDetailedVendorLedgerEntry(VendorLedgerEntryNo: Integer; AppliedVendLedgerEntryNo: Integer; EntryType: Enum "Detailed CV Ledger Entry Type"; VendorNo: Code[20]; TransactionNo: Integer; NewAmount: Decimal; LedgerEntryAmount: Boolean)
+    local procedure InsertDetailedVendorLedgerEntry(VendorLedgerEntryNo: BigInteger; AppliedVendLedgerEntryNo: BigInteger; EntryType: Enum "Detailed CV Ledger Entry Type"; VendorNo: Code[20]; TransactionNo: Integer; NewAmount: Decimal; LedgerEntryAmount: Boolean)
     var
         DetailedVendorLedgEntry: Record "Detailed Vendor Ledg. Entry";
         RecRef: RecordRef;

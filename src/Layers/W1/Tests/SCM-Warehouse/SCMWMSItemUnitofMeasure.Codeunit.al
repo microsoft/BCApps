@@ -2421,7 +2421,7 @@ codeunit 137423 "SCM WMS Item Unit of Measure"
     local procedure CreateWarehouseEntry(ItemNo: Code[20]; UOMCode: Code[10])
     var
         WarehouseEntry: Record "Warehouse Entry";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         WarehouseEntry.FindLast();
         EntryNo := WarehouseEntry."Entry No." + 1;

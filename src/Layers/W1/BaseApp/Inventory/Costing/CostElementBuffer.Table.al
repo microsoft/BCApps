@@ -84,7 +84,7 @@ table 5820 "Cost Element Buffer"
             Caption = 'Inbound Completely Invoiced';
             DataClassification = SystemMetadata;
         }
-        field(12; "Last Valid Value Entry No"; Integer)
+        field(12; "Last Valid Value Entry No"; BigInteger)
         {
             Caption = 'Last Valid Value Entry No';
             DataClassification = SystemMetadata;

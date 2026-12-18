@@ -1657,7 +1657,7 @@ codeunit 134983 "ERM Purchase Reports"
         ReturnShipmentLine.FindFirst();
     end;
 
-    local procedure SaveAndVerifyVendorRegister(GLRegisterNo: Integer; ExpectedValue: Decimal; AmountLCY: Boolean)
+    local procedure SaveAndVerifyVendorRegister(GLRegisterNo: BigInteger; ExpectedValue: Decimal; AmountLCY: Boolean)
     begin
         // Exercise.
         SaveVendorRegisterReport(GLRegisterNo, AmountLCY);
@@ -1766,7 +1766,7 @@ codeunit 134983 "ERM Purchase Reports"
         LibraryReportDataset.LoadDataSetFile();
     end;
 
-    local procedure SaveVendorRegisterReport(No: Integer; AmountLCY: Boolean)
+    local procedure SaveVendorRegisterReport(No: BigInteger; AmountLCY: Boolean)
     var
         GLRegister: Record "G/L Register";
         VendorRegister: Report "Vendor Register";

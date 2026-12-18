@@ -384,7 +384,8 @@ codeunit 148181 "Sustainability Journal Test"
         SustainabilityJnlLine: Record "Sustainability Jnl. Line";
         SustGLSustLedgerRel: Record "Sust. G/L - Sust. Ledger Rel.";
         GLAccountNo: Code[20];
-        FirstGLEntryNo, SecondGLEntryNo, SustLedgerEntryNo : Integer;
+        SustLedgerEntryNo: Integer;
+        FirstGLEntryNo, SecondGLEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Posting a collected journal line links every consumed general ledger entry to the new sustainability entry.
@@ -456,7 +457,8 @@ codeunit 148181 "Sustainability Journal Test"
         SustGLSustLedgerRel: Record "Sust. G/L - Sust. Ledger Rel.";
         SustainabilityCalcMgt: Codeunit "Sustainability Calc. Mgt.";
         GLAccountNo: Code[20];
-        GLEntryNo, SustLedgerEntryNo : Integer;
+        SustLedgerEntryNo: Integer;
+        GLEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] A journal line with a manually entered custom amount consumes no general ledger entries.
@@ -518,7 +520,7 @@ codeunit 148181 "Sustainability Journal Test"
         SustainabilityJnlLine: Record "Sustainability Jnl. Line";
         SustainabilityCalcMgt: Codeunit "Sustainability Calc. Mgt.";
         GLAccountNo: Code[20];
-        OutOfScopeGLEntryNo: Integer;
+        OutOfScopeGLEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] The global dimension filter of the category still restricts the collectable general ledger entries.
@@ -660,7 +662,7 @@ codeunit 148181 "Sustainability Journal Test"
         SecondSustainabilityJnlLine: Record "Sustainability Jnl. Line";
         SustGLSustLedgerRel: Record "Sust. G/L - Sust. Ledger Rel.";
         GLAccountNo: Code[20];
-        FirstGLEntryNo, SecondGLEntryNo : Integer;
+        FirstGLEntryNo, SecondGLEntryNo: BigInteger;
         FirstSustLedgerEntryNo, SecondSustLedgerEntryNo : Integer;
     begin
         // [FEATURE] [AI test 1.0]
@@ -773,7 +775,8 @@ codeunit 148181 "Sustainability Journal Test"
         SustGLSustLedgerRel: Record "Sust. G/L - Sust. Ledger Rel.";
         SustainabilityCalcMgt: Codeunit "Sustainability Calc. Mgt.";
         GLAccountNo: Code[20];
-        GLEntryNo, SustLedgerEntryNo : Integer;
+        SustLedgerEntryNo: Integer;
+        GLEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Collection is tracked per category, so a category can collect a general ledger entry that another category collected.
@@ -824,7 +827,8 @@ codeunit 148181 "Sustainability Journal Test"
         SustGLSustLedgerRel: Record "Sust. G/L - Sust. Ledger Rel.";
         SustainabilityCalcMgt: Codeunit "Sustainability Calc. Mgt.";
         GLAccountNo: Code[20];
-        CollectedGLEntryNo, LateGLEntryNo, SustLedgerEntryNo : Integer;
+        SustLedgerEntryNo: Integer;
+        CollectedGLEntryNo, LateGLEntryNo: BigInteger;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Posting links the general ledger entries that produced the collected amount, not the ones matching the period at posting time.
@@ -1031,7 +1035,7 @@ codeunit 148181 "Sustainability Journal Test"
             Enum::"Sustainability Account Type"::Posting, '', true);
     end;
 
-    local procedure PostGLEntry(GLAccountNo: Code[20]; PostingDate: Date; EntryAmount: Decimal; GlobalDimension1Code: Code[20]): Integer
+    local procedure PostGLEntry(GLAccountNo: Code[20]; PostingDate: Date; EntryAmount: Decimal; GlobalDimension1Code: Code[20]): BigInteger
     var
         GenJournalBatch: Record "Gen. Journal Batch";
         GenJournalLine: Record "Gen. Journal Line";
@@ -1137,7 +1141,7 @@ codeunit 148181 "Sustainability Journal Test"
         Assert.IsTrue(SustainabilityJournal.First(), 'The Sustainability Journal line must be available.');
     end;
 
-    local procedure VerifyGLEntryRelation(GLEntryNo: Integer; SustLedgerEntryNo: Integer; ExpectedCategoryCode: Code[20]; ExpectedAmount: Decimal)
+    local procedure VerifyGLEntryRelation(GLEntryNo: BigInteger; SustLedgerEntryNo: Integer; ExpectedCategoryCode: Code[20]; ExpectedAmount: Decimal)
     var
         GLEntry: Record "G/L Entry";
         SustGLSustLedgerRel: Record "Sust. G/L - Sust. Ledger Rel.";
@@ -1150,7 +1154,7 @@ codeunit 148181 "Sustainability Journal Test"
         Assert.AreEqual(GLEntry."Posting Date", SustGLSustLedgerRel."Posting Date", RelationMustExistLbl);
     end;
 
-    local procedure VerifyNoGLEntryRelation(GLEntryNo: Integer)
+    local procedure VerifyNoGLEntryRelation(GLEntryNo: BigInteger)
     var
         SustGLSustLedgerRel: Record "Sust. G/L - Sust. Ledger Rel.";
     begin

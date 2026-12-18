@@ -29,7 +29,7 @@ tableextension 28072 "Serv. Sales Tax Invoice Line" extends "Sales Tax Invoice L
             DataClassification = CustomerContent;
             TableRelation = "Service Item";
         }
-        field(5903; "Appl.-to Service Entry"; Integer)
+        field(5903; "Appl.-to Service Entry"; BigInteger)
         {
             Caption = 'Appl.-to Service Entry';
             DataClassification = CustomerContent;

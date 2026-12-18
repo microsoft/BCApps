@@ -705,7 +705,7 @@ codeunit 132212 "Library - Patterns"
     var
         ItemJnlBatch: Record "Item Journal Batch";
         ItemJnlLine: Record "Item Journal Line";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         LibraryCosting.AdjustCostItemEntries(Item."No.", '');
         LibraryCosting.CheckAdjustment(Item);

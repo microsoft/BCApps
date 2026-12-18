@@ -75,7 +75,7 @@ codeunit 148091 "Swiss QR-Bill Test BillingInfo"
     procedure GetBillingInformation_DisabledAll()
     var
         SwissQRBillBillingInfo: Record "Swiss QR-Bill Billing Info";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [SCENARIO 259169] Record "Swiss QR-Bill Billing Info".GetBillingInformation() in case of disabled all options
         EntryNo := MockCustLedgerEntry('docno123', DMY2Date(30, 12, 2020), DMY2Date(31, 12, 2020), '');
@@ -87,7 +87,7 @@ codeunit 148091 "Swiss QR-Bill Test BillingInfo"
     procedure GetBillingInformation_DocumentNo()
     var
         SwissQRBillBillingInfo: Record "Swiss QR-Bill Billing Info";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Document No.]
         // [SCENARIO 259169] Record "Swiss QR-Bill Billing Info".GetBillingInformation() in case of only document no. option
@@ -102,7 +102,7 @@ codeunit 148091 "Swiss QR-Bill Test BillingInfo"
     procedure GetBillingInformation_DocumentDate()
     var
         SwissQRBillBillingInfo: Record "Swiss QR-Bill Billing Info";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [Document Date]
         // [SCENARIO 259169] Record "Swiss QR-Bill Billing Info".GetBillingInformation() in case of only document date option
@@ -118,7 +118,7 @@ codeunit 148091 "Swiss QR-Bill Test BillingInfo"
     var
         CompanyInformation: Record "Company Information";
         SwissQRBillBillingInfo: Record "Swiss QR-Bill Billing Info";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [VAT Registration No.]
         // [SCENARIO 259169] Record "Swiss QR-Bill Billing Info".GetBillingInformation() in case of only vat number option
@@ -137,7 +137,7 @@ codeunit 148091 "Swiss QR-Bill Test BillingInfo"
     procedure GetBillingInformation_VATDate()
     var
         SwissQRBillBillingInfo: Record "Swiss QR-Bill Billing Info";
-        EntryNo: Integer;
+        EntryNo: BigInteger;
     begin
         // [FEATURE] [VAT Date]
         // [SCENARIO 259169] Record "Swiss QR-Bill Billing Info".GetBillingInformation() in case of only vat date option
@@ -610,7 +610,7 @@ codeunit 148091 "Swiss QR-Bill Test BillingInfo"
         end;
     end;
 
-    local procedure MockCustLedgerEntry(DocumentNo: Code[20]; DocumentDate: Date; PostingDate: Date; PmtMethodCode: Code[10]): Integer
+    local procedure MockCustLedgerEntry(DocumentNo: Code[20]; DocumentDate: Date; PostingDate: Date; PmtMethodCode: Code[10]): BigInteger
     var
         CustLedgerEntry: Record "Cust. Ledger Entry";
     begin
