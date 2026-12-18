@@ -27,6 +27,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         PurchaseProvisionRoutingLine: Record "Prod. Order Routing Line";
         CreatedProdOrderNo: Code[20];
         ManufacturingSetupRead: Boolean;
+        PurchaseVendorMatched: Boolean;
         PurchaseLineChangedErr: Label 'The purchase line has changed while the production definition wizard was open. Close the wizard and start again.';
 
     /// <summary>
@@ -163,10 +164,8 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         TempProdOrderRoutingLine."Transfer WIP Item" := RoutingLine."Transfer WIP Item";
         TempProdOrderRoutingLine."Transfer Description" := RoutingLine."Transfer Description";
         TempProdOrderRoutingLine."Transfer Description 2" := RoutingLine."Transfer Description 2";
+        SelectTemporaryPurchaseOperation(TempProdOrderRoutingLine);
         TempProdOrderRoutingLine.Modify();
-        TempWizardRoutingLine.Copy(TempProdOrderRoutingLine, true);
-        UpdatePurchaseVendorOnTemporaryRoutingLines();
-        TempProdOrderRoutingLine.Get(TempProdOrderRoutingLine.RecordId());
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Order Direct Creator", 'OnBeforeInsertProdOrderComponentFromTemp', '', false, false)]
@@ -287,6 +286,39 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     begin
         GetManufacturingSetup();
         Rec."Routing Link Code" := ManufacturingSetup."Subc. Rtng. Link Purch Prov";
+    end;
+
+    local procedure SelectTemporaryPurchaseOperation(var TempRoutingLine: Record "Prod. Order Routing Line" temporary)
+    var
+        WorkCenter: Record "Work Center";
+    begin
+        TempWizardRoutingLine.Copy(TempRoutingLine, true);
+        TempWizardRoutingLine.Reset();
+        // Navigating back and rebuilding the routing starts a new buffer, possibly with the same operation numbers.
+        if TempWizardRoutingLine.Count() = 1 then begin
+            Clear(PurchaseProvisionRoutingLine);
+            PurchaseVendorMatched := false;
+        end;
+
+        TempRoutingLine."Vendor No. Subc. Price" := '';
+        if PurchaseVendorMatched or (TempRoutingLine.Type <> "Capacity Type Routing"::"Work Center") then
+            exit;
+        WorkCenter.SetLoadFields("Subcontractor No.");
+        if not WorkCenter.Get(TempRoutingLine."Work Center No.") then
+            exit;
+        if WorkCenter."Subcontractor No." = '' then
+            exit;
+
+        PurchaseVendorMatched := WorkCenter."Subcontractor No." = SubcontractingPurchaseLine."Buy-from Vendor No.";
+        if PurchaseProvisionRoutingLine."Operation No." <> '' then begin
+            if not PurchaseVendorMatched then
+                exit;
+            TempWizardRoutingLine.Get(PurchaseProvisionRoutingLine.RecordId());
+            TempWizardRoutingLine."Vendor No. Subc. Price" := '';
+            TempWizardRoutingLine.Modify();
+        end;
+        TempRoutingLine."Vendor No. Subc. Price" := SubcontractingPurchaseLine."Buy-from Vendor No.";
+        PurchaseProvisionRoutingLine := TempRoutingLine;
     end;
 
     local procedure UpdatePurchaseVendorOnTemporaryRoutingLines()

@@ -765,9 +765,10 @@ codeunit 140007 "Subc. Wiz. Change Test"
         PurchaseLine.Get(PurchaseLine.RecordId());
         ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
         ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
-        ProdOrderComponent.SetRange("Component Supply Method", "Component Supply Method"::"Transfer to Vendor");
+        ProdOrderComponent.SetRange("Item No.", CopyStr(LibraryVariableStorage.DequeueText(), 1, MaxStrLen(ProdOrderComponent."Item No.")));
         Assert.RecordCount(ProdOrderComponent, 1);
         ProdOrderComponent.FindFirst();
+        Assert.AreEqual("Component Supply Method"::"Transfer to Vendor", ProdOrderComponent."Component Supply Method", 'The edited component must retain Transfer.');
         Assert.AreEqual("Flushing Method"::Manual, ProdOrderComponent."Flushing Method", 'Transfer must retain Manual flushing.');
         Assert.AreEqual(ExpectedLocationCode, ProdOrderComponent."Location Code", 'The order must use the configured origin.');
         Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Bin Code", 'The order must use the configured shop-floor bin.');
@@ -811,6 +812,7 @@ codeunit 140007 "Subc. Wiz. Change Test"
         ProductionDefinitionWizard.ComponentsPart.SubcComponentSupplyMethod.SetValue("Component Supply Method"::"Transfer to Vendor");
         LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
         LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcTestBinCode.Value);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Item No.".Value);
         ProductionDefinitionWizard.ActionNext.Invoke();
         ProductionDefinitionWizard.ActionFinish.Invoke();
     end;
