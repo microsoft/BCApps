@@ -670,6 +670,14 @@ codeunit 8 AccSchedManagement
         OnBeforeCalcCellExit(AccSchedLine, ColumnLayout, CalcAddCurr, Result);
     end;
 
+    procedure GetActiveDimPerspective(var DimPerspectiveName: Record "Dimension Perspective Name"; var DimPerspectiveLine: Record "Dimension Perspective Line"): Boolean
+    var
+        Found: Boolean;
+    begin
+        OnBeforeGetActiveDimPerspective(DimPerspectiveName, DimPerspectiveLine, Found);
+        exit(Found);
+    end;
+
     /// <summary>
     /// Applies display formatting rules to calculated financial values.
     /// Handles positive/negative value display options and rounding specifications.
@@ -3278,6 +3286,11 @@ codeunit 8 AccSchedManagement
     /// <param name="GLAcc">G/L Account record used in calculation</param>
     [IntegrationEvent(true, false)]
     local procedure OnAfterCalcCellValue(var AccSchedLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; var Result: Decimal; var SourceAccScheduleLine: Record "Acc. Schedule Line"; var GLAcc: Record "G/L Account")
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeGetActiveDimPerspective(var DimPerspectiveName: Record "Dimension Perspective Name"; var DimPerspectiveLine: Record "Dimension Perspective Line"; var Found: Boolean)
     begin
     end;
 
