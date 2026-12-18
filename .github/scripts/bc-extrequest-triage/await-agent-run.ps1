@@ -35,4 +35,4 @@ if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_OUTPUT)) {
     Add-Content -Path $env:GITHUB_OUTPUT -Value "run_id=$runId"
 }
 
-gh run watch $runId --repo $env:AGENT_REPO --interval $watchIntervalSeconds
+gh run watch $runId --repo $env:AGENT_REPO --interval $watchIntervalSeconds --exit-status
