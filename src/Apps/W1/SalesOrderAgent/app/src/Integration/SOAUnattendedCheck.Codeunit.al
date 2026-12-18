@@ -9,7 +9,7 @@ using System.Agents;
 using System.Security.User;
 using System.Telemetry;
 
-codeunit 4583 "SOA Unattended Check"
+codeunit 4422 "SOA Unattended Check"
 {
     Access = Internal;
     TableNo = "SOA Setup";
@@ -37,7 +37,6 @@ codeunit 4583 "SOA Unattended Check"
         // Decide only on stored data, so that a caller can't skip a condition by changing the record it passes in.
         if not Setup.Get(Setup.ID) then
             exit;
-
         if not SOASetupCU.IsAgentActive(Setup."User Security ID") then
             exit;
 
