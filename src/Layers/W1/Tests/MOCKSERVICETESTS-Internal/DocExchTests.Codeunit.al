@@ -294,7 +294,7 @@ codeunit 139159 "Doc.Exch.Tests"
         Initialize();
 
         DocExchServiceSetup.Get();
-        DocExchServiceSetup.Validate("Service URL", TestDocExchServiceServiceBaseURLTxt + '/badref');
+        DocExchServiceSetup."Service URL" := TestDocExchServiceServiceBaseURLTxt + '/badref';
         DocExchServiceSetup.Modify();
 
         CreateGenericSalesDocument(SalesHeader, SalesHeader."Document Type"::Invoice);

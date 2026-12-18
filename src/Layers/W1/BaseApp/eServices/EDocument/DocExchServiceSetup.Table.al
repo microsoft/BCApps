@@ -48,6 +48,8 @@ table 1275 "Doc. Exch. Service Setup"
             begin
                 if "Service URL" <> '' then
                     WebRequestHelper.IsSecureHttpUrl("Service URL");
+                if "Service URL" <> xRec."Service URL" then
+                    ClearTokens();
             end;
         }
         field(6; "Sign-in URL"; Text[250])
@@ -152,6 +154,8 @@ table 1275 "Doc. Exch. Service Setup"
             begin
                 if "Auth URL" <> '' then
                     WebRequestHelper.IsSecureHttpUrl("Auth URL");
+                if "Auth URL" <> xRec."Auth URL" then
+                    ClearTokens();
             end;
         }
         field(17; "Token URL"; Text[250])
@@ -167,6 +171,8 @@ table 1275 "Doc. Exch. Service Setup"
             begin
                 if "Token URL" <> '' then
                     WebRequestHelper.IsSecureHttpUrl("Token URL");
+                if "Token URL" <> xRec."Token URL" then
+                    ClearTokens();
             end;
         }
         field(18; "Access Token Key"; Guid)
@@ -588,8 +594,20 @@ table 1275 "Doc. Exch. Service Setup"
     local procedure DisableConnection()
     begin
         Enabled := false;
+        ClearTokens();
         CancelJobQueueEntries();
         LogTelemetryWhenServiceDisabled();
+    end;
+
+    local procedure ClearTokens()
+    begin
+        // Tokens are bound to the endpoints they were issued for, so they must not outlive a disable or an endpoint change.
+        DeleteAccessToken();
+        DeleteRefreshToken();
+        "Id Token" := '';
+        "Token Subject" := '';
+        "Token Issued At" := 0DT;
+        "Token Expired" := false;
     end;
 
     procedure ScheduleJobQueueEntries()
