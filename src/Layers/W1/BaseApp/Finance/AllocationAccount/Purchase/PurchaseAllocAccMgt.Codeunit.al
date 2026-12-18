@@ -37,7 +37,8 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
         PurchaseLine.SetAutoCalcFields("Alloc. Acc. Modified by User");
         PurchaseLine.GetBySystemId(ParentSystemId);
         if (PurchaseLine.Type = PurchaseLine.Type::"Allocation Account") and
-           PurchaseLine.GetPurchHeader()."Prices Including VAT"
+           PurchaseLine.GetPurchHeader()."Prices Including VAT" or
+           (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT")
         then
             AmountToAllocate := PurchaseLine.CalcLineAmount()
         else
@@ -406,7 +407,9 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
 
         PurchaseLine."VAT Difference" := AllocationLine.Percentage * AllocationPurchaseLine."VAT Difference" / 100;
         PurchaseLine."Deferral Code" := AllocationPurchaseLine."Deferral Code";
-        if PurchaseLine.GetPurchHeader()."Prices Including VAT" then begin
+        if PurchaseLine.GetPurchHeader()."Prices Including VAT" or
+           (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT")
+        then begin
             BindSubscription(AllocAccHandleDocPost);
             PurchaseLine.UpdateVATAmounts();
             UnbindSubscription(AllocAccHandleDocPost);
@@ -572,7 +575,8 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
     local procedure MoveAmounts(var PurchaseLine: Record "Purchase Line"; var AllocationPurchaseLine: Record "Purchase Line"; var AllocationLine: Record "Allocation Line"; var AllocationAccount: Record "Allocation Account")
     var
         AllocationAccountMgt: Codeunit "Allocation Account Mgt.";
-        AmountRoundingPrecision: Decimal;
+        UnitAmountRoundingPrecision: Decimal;
+        LineAmount: Decimal;
     begin
         PurchaseLine."Unit Cost" := AllocationPurchaseLine."Unit Cost";
 
@@ -582,10 +586,12 @@ codeunit 2679 "Purchase Alloc. Acc. Mgt."
                 PurchaseLine."Line Amount" := GetAmount(PurchaseLine, AllocationLine.Amount);
                 PurchaseLine.Amount := PurchaseLine."Line Amount";
             end else begin
-                AmountRoundingPrecision := AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code");
-                PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, AmountRoundingPrecision));
-                PurchaseLine."Line Amount" := AllocationLine.Amount;
-                PurchaseLine.Amount := AllocationLine.Amount;
+                UnitAmountRoundingPrecision := AllocationAccountMgt.GetCurrencyUnitAmountPrecision(PurchaseLine."Currency Code");
+                PurchaseLine.Validate("Direct Unit Cost", Round(AllocationLine.Amount / PurchaseLine.Quantity, UnitAmountRoundingPrecision));
+                // Posting recalculates the line amount from Quantity * Direct Unit Cost, so store the same value to keep the document and posted entries consistent.
+                LineAmount := Round(PurchaseLine.Quantity * PurchaseLine."Direct Unit Cost", AllocationAccountMgt.GetCurrencyRoundingPrecision(PurchaseLine."Currency Code"));
+                PurchaseLine."Line Amount" := LineAmount;
+                PurchaseLine.Amount := LineAmount;
                 PurchaseLine."Line Discount Amount" := 0;
             end;
         end else begin

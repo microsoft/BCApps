@@ -239,10 +239,23 @@ codeunit 3307 "Payables Agent Setup"
         // If the agent could not be found from the configured security id, we attempt to find it by the user name.
         Agent.SetRange("User Name", AgentUserName());
         if Agent.FindFirst() then
-            PayablesAgentSetup."User Security Id" := Agent."User Security ID";
+            if CanAgentAccessCurrentCompany(Agent."User Security ID") then
+                PayablesAgentSetup."User Security Id" := Agent."User Security ID"
+            else
+                Clear(Agent);
         if UpdateSetup then
             PayablesAgentSetup.Modify();
         exit(not IsNullGuid(Agent."User Security ID"));
+    end;
+
+    local procedure CanAgentAccessCurrentCompany(AgentUserSecurityId: Guid): Boolean
+    var
+        TempCompany: Record Company temporary;
+        UserSettings: Codeunit "User Settings";
+    begin
+        UserSettings.GetAllowedCompaniesForUser(AgentUserSecurityId, TempCompany);
+        TempCompany.SetRange(Name, CompanyName());
+        exit(not TempCompany.IsEmpty());
     end;
 
     internal procedure SetAgentInstructions(AgentUserSecurityId: Guid)

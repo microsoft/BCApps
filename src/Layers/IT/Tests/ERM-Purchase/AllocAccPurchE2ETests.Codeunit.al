@@ -60,6 +60,156 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
     end;
 
     [Test]
+    procedure GenerateInheritFromParentAllocationUsesVATExclusiveAmount()
+    var
+        AllocationAccount: Record "Allocation Account";
+        TempAllocationLine: Record "Allocation Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseAllocAccMgt: Codeunit "Purchase Alloc. Acc. Mgt.";
+        GLAccountNo: Code[20];
+        PostingDate: Date;
+        AmountToAllocate: Decimal;
+        ExpectedAmount: Decimal;
+        ExpectedAmountInclVAT: Decimal;
+    begin
+        // [SCENARIO 660491] Inherit from Parent allocations use the VAT-exclusive source amount when prices include VAT.
+        Initialize();
+
+        // [GIVEN] A purchase G/L account with 19% VAT and allocation shares of 25%, 25% and 50%.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 19);
+        GLAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
+        CreateFixedAllocationAccountWithInheritFromParentShares(AllocationAccount, 25, 25, 50);
+
+        // [GIVEN] A VAT-inclusive purchase invoice with a selected allocation account and a source amount of 100 net / 119 gross.
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GeneralPostingSetup."Gen. Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Prices Including VAT", true);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccountNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", 119);
+        PurchaseLine.Validate("Selected Alloc. Account No.", AllocationAccount."No.");
+        PurchaseLine.Modify(true);
+        ExpectedAmount := 100;
+        ExpectedAmountInclVAT := 119;
+        Assert.AreEqual(ExpectedAmount, PurchaseLine.Amount, PurchaseLine.FieldCaption(Amount));
+        Assert.AreEqual(ExpectedAmountInclVAT, PurchaseLine."Line Amount", PurchaseLine.FieldCaption("Line Amount"));
+
+        // [WHEN] Allocation distributions are generated from the source line.
+        PurchaseAllocAccMgt.GetOrGenerateAllocationLines(TempAllocationLine, PurchaseLine.SystemId, AmountToAllocate, PostingDate);
+
+        // [THEN] The allocation basis and distribution total are 100 net, not 119 gross.
+        Assert.AreEqual(ExpectedAmount, AmountToAllocate, 'Allocation basis must exclude VAT');
+        Assert.RecordCount(TempAllocationLine, 3);
+        TempAllocationLine.CalcSums(Amount);
+        Assert.AreEqual(ExpectedAmount, TempAllocationLine.Amount, 'Allocation distributions must total the VAT-exclusive source amount');
+    end;
+
+    [Test]
+    procedure FullVATAllocationWithoutPricesInclVATGeneratesAndPostsLines()
+    var
+        AllocationAccount: Record "Allocation Account";
+        TempAllocationLine: Record "Allocation Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        VATEntry: Record "VAT Entry";
+        PurchaseAllocAccMgt: Codeunit "Purchase Alloc. Acc. Mgt.";
+        GLAccountNo: Code[20];
+        PostingDate: Date;
+        AmountToAllocate: Decimal;
+        ExpectedVATAmount: Decimal;
+    begin
+        // [SCENARIO 660491] Full VAT allocations retain the VAT-only amount when prices exclude VAT.
+        Initialize();
+
+        // [GIVEN] A Full VAT purchase account and three Inherit from Parent distributions.
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Full VAT", 100);
+        GLAccountNo := LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, "General Posting Type"::Purchase);
+        VATPostingSetup.Validate("Purchase VAT Account", GLAccountNo);
+        VATPostingSetup.Modify(true);
+        LibraryERM.FindGeneralPostingSetup(GeneralPostingSetup);
+        CreateFixedAllocationAccountWithInheritFromParentShares(AllocationAccount, 25, 25, 50);
+
+        // [GIVEN] Prices Including VAT is disabled and the source line has Line Amount 100 and Amount zero.
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+            LibraryPurchase.CreateVendorWithBusPostingGroups(GeneralPostingSetup."Gen. Bus. Posting Group", VATPostingSetup."VAT Bus. Posting Group"));
+        PurchaseHeader.Validate("Vendor Invoice No.", LibraryUtility.GenerateGUID());
+        PurchaseHeader.Validate("Prices Including VAT", false);
+        PurchaseHeader.Modify(true);
+        ExpectedVATAmount := 100;
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccountNo, 1);
+        PurchaseLine.Validate("Direct Unit Cost", ExpectedVATAmount);
+        PurchaseLine.Validate("Selected Alloc. Account No.", AllocationAccount."No.");
+        PurchaseLine.Modify(true);
+        PurchaseLine.TestField("VAT Calculation Type", PurchaseLine."VAT Calculation Type"::"Full VAT");
+        PurchaseLine.TestField("Line Amount", ExpectedVATAmount);
+        PurchaseLine.TestField(Amount, 0);
+        PurchaseLine.TestField("Amount Including VAT", ExpectedVATAmount);
+
+        // [WHEN] Allocation distributions are generated.
+        PurchaseAllocAccMgt.GetOrGenerateAllocationLines(TempAllocationLine, PurchaseLine.SystemId, AmountToAllocate, PostingDate);
+
+        // [THEN] The allocation basis and three distributions retain the full VAT amount.
+        Assert.AreEqual(ExpectedVATAmount, AmountToAllocate, 'Full VAT allocation basis must retain the VAT amount');
+        Assert.RecordCount(TempAllocationLine, 3);
+        TempAllocationLine.CalcSums(Amount);
+        TempAllocationLine.TestField(Amount, ExpectedVATAmount);
+
+        // [WHEN] Purchase lines are generated from the allocation.
+        CreateLinesFromAllocationAccountLine(PurchaseLine);
+        PurchaseLine.Delete();
+
+        // [THEN] Three Full VAT lines retain a total Line Amount of 100 and Amount of zero.
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::"G/L Account");
+        PurchaseLine.SetRange("No.", GLAccountNo);
+        Assert.RecordCount(PurchaseLine, 3);
+        PurchaseLine.FindSet();
+        repeat
+            PurchaseLine.TestField("VAT Calculation Type", PurchaseLine."VAT Calculation Type"::"Full VAT");
+            PurchaseLine.TestField(Amount, 0);
+            PurchaseLine.TestField("VAT Base Amount", 0);
+            PurchaseLine.TestField("Amount Including VAT", PurchaseLine."Line Amount");
+        until PurchaseLine.Next() = 0;
+        PurchaseLine.CalcSums("Line Amount", Amount, "Amount Including VAT");
+        PurchaseLine.TestField("Line Amount", ExpectedVATAmount);
+        PurchaseLine.TestField(Amount, 0);
+        PurchaseLine.TestField("Amount Including VAT", ExpectedVATAmount);
+        PurchaseHeader."Doc. Amount Incl. VAT" := ExpectedVATAmount;
+        PurchaseHeader."Doc. Amount VAT" := ExpectedVATAmount;
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] The invoice is posted.
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [THEN] The posted invoice and VAT entries retain the full VAT amount with a zero base.
+        PurchInvHeader.CalcFields(Amount, "Amount Including VAT");
+        PurchInvHeader.TestField(Amount, 0);
+        PurchInvHeader.TestField("Amount Including VAT", ExpectedVATAmount);
+        PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+        PurchInvLine.SetRange(Type, PurchInvLine.Type::"G/L Account");
+        PurchInvLine.SetRange("No.", GLAccountNo);
+        Assert.RecordCount(PurchInvLine, 3);
+        VATEntry.SetRange("Document Type", VATEntry."Document Type"::Invoice);
+        VATEntry.SetRange("Document No.", PurchInvHeader."No.");
+        VATEntry.SetRange("Posting Date", PurchInvHeader."Posting Date");
+        Assert.RecordIsNotEmpty(VATEntry);
+        VATEntry.CalcSums(Base, Amount);
+        VATEntry.TestField(Base, 0);
+        VATEntry.TestField(Amount, ExpectedVATAmount);
+    end;
+
+    [Test]
     procedure GenerateLinesFromInheritFromParentAllocationRecalculatesVATWithPricesInclVAT()
     var
         AllocationAccount: Record "Allocation Account";
@@ -410,6 +560,7 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         DestinationVATPostingSetup: Record "VAT Posting Setup";
         HeaderVATPostingSetup: Record "VAT Posting Setup";
         HeaderVATBusinessPostingGroup: Record "VAT Business Posting Group";
+        HeaderVATIdentifier: Record "VAT Identifier";
         PurchaseHeader: Record "Purchase Header";
         ManualPurchaseHeader: Record "Purchase Header";
         SourcePurchaseLine: array[3] of Record "Purchase Line";
@@ -431,8 +582,8 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         CreateVATPostingSetupWithSalesPurchAcc(
             HeaderVATPostingSetup, HeaderVATBusinessPostingGroup.Code, DestinationVATPostingSetup."VAT Prod. Posting Group",
             HeaderVATPostingSetup."VAT Calculation Type"::"Normal VAT", VendorVATPct);
-        HeaderVATPostingSetup.Validate(
-            "VAT Identifier", LibraryUtility.GenerateRandomCode(HeaderVATPostingSetup.FieldNo("VAT Identifier"), Database::"VAT Posting Setup"));
+        LibraryERM.CreateVATIdentifier(HeaderVATIdentifier);
+        HeaderVATPostingSetup.Validate("VAT Identifier", HeaderVATIdentifier.Code);
         if VendorVATPct <> 0 then begin
             LibraryNonDeductibleVAT.SetAllowNonDeductibleVATForVATPostingSetup(HeaderVATPostingSetup);
             HeaderVATPostingSetup.Validate("Non-Deductible VAT %", 50);
@@ -1902,6 +2053,87 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         Assert.AreEqual(299.75, PostedAmount, 'Total posted amount must equal Quantity * Direct Unit Cost');
     end;
 
+    [Test]
+    procedure GeneratedAllocationLinesMatchPostedAmountsWithFineUnitAmountPrecision()
+    begin
+        // [FEATURE] [Allocation Account]
+        // [SCENARIO 663754] With Unit-Amount Rounding Precision 0.00001, generated lines keep the original total 15 * 117.73 = 1765.95 on the document and in the posted entries
+        VerifyGeneratedAllocationLinesMatchPostedAmounts(0.00001, 1765.95);
+    end;
+
+    [Test]
+    procedure GeneratedAllocationLinesMatchPostedAmountsWithCoarseUnitAmountPrecision()
+    begin
+        // [FEATURE] [Allocation Account]
+        // [SCENARIO 663754] With Unit-Amount Rounding Precision 0.01, generated lines show the amount that posting calculates from the rounded unit cost: 7 * 15 * 16.82 = 1766.10
+        VerifyGeneratedAllocationLinesMatchPostedAmounts(0.01, 1766.10);
+    end;
+
+    local procedure VerifyGeneratedAllocationLinesMatchPostedAmounts(UnitAmountRoundingPrecision: Decimal; ExpectedTotalAmount: Decimal)
+    var
+        DestinationGLAccount: Record "G/L Account";
+        AllocationAccount: Record "Allocation Account";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingSetup: Record "General Posting Setup";
+        Vendor: Record Vendor;
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchInvHeader: Record "Purch. Inv. Header";
+        PurchInvLine: Record "Purch. Inv. Line";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        GenPostingType: Enum "General Posting Type";
+        GLAccountNo: Code[20];
+    begin
+        Initialize();
+
+        // [GIVEN] VAT Posting Setup with 0% VAT, General Posting Setup and Vendor
+        CreateVATPostingSetup(VATPostingSetup, 0, GLAccountNo, GenPostingType);
+        CreateGeneralPostingSetup(GeneralPostingSetup, GLAccountNo, GenPostingType, VATPostingSetup);
+        DestinationGLAccount.Get(GLAccountNo);
+        CreateVendorWithPostingGroup(Vendor, GeneralPostingSetup, VATPostingSetup);
+
+        // [GIVEN] Fixed Allocation Account with seven equal G/L distributions of share 14
+        CreateFixedAllocationAccountWithEqualDistributions(AllocationAccount, DestinationGLAccount."No.", 7, 14);
+
+        // [GIVEN] Unit-Amount Rounding Precision = "P"
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := UnitAmountRoundingPrecision;
+        GeneralLedgerSetup.Modify();
+
+        // [GIVEN] Purchase Invoice with Allocation Account line, Quantity = 15, Direct Unit Cost = 117.73 (Line Amount = 1765.95)
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, Vendor."No.");
+        UpdatePurchInvoiceNo(PurchaseHeader);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"Allocation Account", AllocationAccount."No.", 15);
+        PurchaseLine.Validate("Direct Unit Cost", 117.73);
+        PurchaseLine.Modify(true);
+
+        // [WHEN] Lines are generated from the allocation account line
+        CreateLinesFromAllocationAccountLine(PurchaseLine);
+        PurchaseLine.Delete();
+
+        // [THEN] Every generated line has Line Amount = Quantity * Direct Unit Cost and the lines total the expected amount
+        PurchaseLine.Reset();
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange(Type, PurchaseLine.Type::"G/L Account");
+        Assert.RecordCount(PurchaseLine, 7);
+        PurchaseLine.FindSet();
+        repeat
+            PurchaseLine.TestField("Line Amount", Round(PurchaseLine.Quantity * PurchaseLine."Direct Unit Cost"));
+        until PurchaseLine.Next() = 0;
+        PurchaseLine.CalcSums("Line Amount");
+        PurchaseLine.TestField("Line Amount", ExpectedTotalAmount);
+
+        // [WHEN] Purchase Invoice is posted
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true));
+
+        // [THEN] The total posted line amount equals the document total
+        PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+        PurchInvLine.SetRange(Type, PurchInvLine.Type::"G/L Account");
+        PurchInvLine.CalcSums("Line Amount");
+        PurchInvLine.TestField("Line Amount", ExpectedTotalAmount);
+    end;
+
     local procedure CreateAllocationAccountwithVariableGLDistributionsAndInheritFromParent(
         var AllocationAccount: Record "Allocation Account";
         FirstDimensionValue: Record "Dimension Value";
@@ -2541,6 +2773,28 @@ codeunit 134831 "Alloc. Acc. Purch. E2E Tests"
         AllocAccountDistribution."Destination Account Number" := DestinationAccountNo;
         AllocAccountDistribution.Share := 15;
         AllocAccountDistribution.Insert(true);
+    end;
+
+    local procedure CreateFixedAllocationAccountWithEqualDistributions(var AllocationAccount: Record "Allocation Account"; DestinationAccountNo: Code[20]; NumberOfDistributions: Integer; Share: Decimal)
+    var
+        AllocAccountDistribution: Record "Alloc. Account Distribution";
+        i: Integer;
+    begin
+        AllocationAccount."No." := Format(LibraryRandom.RandText(5));
+        AllocationAccount."Account Type" := AllocationAccount."Account Type"::Fixed;
+        AllocationAccount."Document Lines Split" := AllocationAccount."Document Lines Split"::"Split Amount";
+        AllocationAccount.Name := CopyStr(Any.AlphabeticText(MaxStrLen(AllocationAccount.Name)), 1, MaxStrLen(AllocationAccount.Name));
+        AllocationAccount.Insert(true);
+
+        for i := 1 to NumberOfDistributions do begin
+            Clear(AllocAccountDistribution);
+            AllocAccountDistribution."Allocation Account No." := AllocationAccount."No.";
+            AllocAccountDistribution."Line No." := i * 10000;
+            AllocAccountDistribution."Destination Account Type" := AllocAccountDistribution."Destination Account Type"::"G/L Account";
+            AllocAccountDistribution."Destination Account Number" := DestinationAccountNo;
+            AllocAccountDistribution.Share := Share;
+            AllocAccountDistribution.Insert(true);
+        end;
     end;
 
     local procedure CreateFixedAllocationAccountWithThreeInheritFromParentDistributions(var AllocationAccount: Record "Allocation Account")

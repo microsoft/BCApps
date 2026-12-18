@@ -173,8 +173,6 @@ table 6906 "Expense Report Header"
 
             trigger OnValidate()
             begin
-                TestStatusOpen();
-
                 Rec.ValidateShortcutDimCode(1, "Shortcut Dimension 1 Code");
             end;
         }
@@ -187,8 +185,6 @@ table 6906 "Expense Report Header"
 
             trigger OnValidate()
             begin
-                TestStatusOpen();
-
                 Rec.ValidateShortcutDimCode(2, "Shortcut Dimension 2 Code");
             end;
         }
@@ -258,15 +254,19 @@ table 6906 "Expense Report Header"
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                if xRec."Anti-Corruption Attestation" <> Rec."Anti-Corruption Attestation" then
+                    UpdateReportLines(Rec.FieldCaption("Anti-Corruption Attestation"));
             end;
         }
         field(25; "Anti-Corruption Description"; Text[100])
         {
-            Caption = 'Anti-Corruption Description';
+            Caption = 'Attestation Statement';
 
             trigger OnValidate()
             begin
                 TestStatusOpen();
+                if xRec."Anti-Corruption Description" <> Rec."Anti-Corruption Description" then
+                    UpdateReportLines(Rec.FieldCaption("Anti-Corruption Description"));
             end;
         }
         field(26; Corrected; Boolean)
@@ -459,12 +459,21 @@ table 6906 "Expense Report Header"
                 end;
             end;
         }
+#if not CLEANSCHEMA30
         field(55; "Pending Approval By"; Code[20])
         {
             Caption = 'Pending Approval By';
             FieldClass = FlowFilter;
             TableRelation = "Expense User"."No.";
+            ObsoleteReason = 'Filter on the Approver Expense User No. field instead.';
+            ObsoleteTag = '30.0';
+#if not CLEAN30
+            ObsoleteState = Pending;
+#else
+            ObsoleteState = Removed;
+#endif
         }
+#endif
         field(56; "Submitter Expense User No."; Code[20])
         {
             Caption = 'Submitter Expense User No.';
@@ -645,6 +654,9 @@ table 6906 "Expense Report Header"
         key(SpendRequestNo; "Spend Request No.", "Expense User No.")
         {
         }
+        key(ApproverStatus; "Approver Expense User No.", Status)
+        {
+        }
     }
 
     fieldgroups
@@ -689,8 +701,10 @@ table 6906 "Expense Report Header"
         ExpenseReportLine: Record "Expense Report Line";
         ExpenseReportCommentLine: Record "Expense Report Comment Line";
         ExpenseActivityLogMgt: Codeunit "Expense Activity Log Mgt.";
+        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
     begin
         ExpenseActivityLogMgt.DeleteEntriesForSource(Database::"Expense Report Header", Rec.SystemId);
+        ExpReportChangeLogMgt.DeleteEntriesForSource(Database::"Expense Report Header", Rec.SystemId);
         ExpenseReportCommentLine.DeleteComments(ExpenseReportCommentLine."Document Type"::"Expense Report", Rec."No.");
 
         ExpenseReportLine.SetRange("Document No.", Rec."No.");
@@ -743,6 +757,7 @@ table 6906 "Expense Report Header"
     /// </summary>
     procedure ShowDocDim()
     var
+        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
         OldDimSetID: Integer;
     begin
         OldDimSetID := "Dimension Set ID";
@@ -752,6 +767,7 @@ table 6906 "Expense Report Header"
             "Shortcut Dimension 1 Code", "Shortcut Dimension 2 Code");
         if OldDimSetID <> "Dimension Set ID" then begin
             Modify();
+            ExpReportChangeLogMgt.LogHeaderDimensionChange(Rec, OldDimSetID);
             if ExpenseLinesExist() then
                 UpdateAllLineDim("Dimension Set ID", OldDimSetID);
         end;
@@ -764,6 +780,7 @@ table 6906 "Expense Report Header"
     /// <param name="ShortcutDimCode">The shortcut dimension value code to validate.</param>
     procedure ValidateShortcutDimCode(FieldNumber: Integer; var ShortcutDimCode: Code[20])
     var
+        ExpReportChangeLogMgt: Codeunit "Exp. Report Change Log Mgt.";
         OldDimSetID: Integer;
     begin
         OldDimSetID := "Dimension Set ID";
@@ -772,8 +789,10 @@ table 6906 "Expense Report Header"
             Modify();
 
         if OldDimSetID <> "Dimension Set ID" then begin
-            if not IsNullGuid(Rec.SystemId) then
+            if not IsNullGuid(Rec.SystemId) then begin
                 Modify();
+                ExpReportChangeLogMgt.LogHeaderDimensionChange(Rec, OldDimSetID);
+            end;
             if ExpenseLinesExist() then
                 UpdateAllLineDim("Dimension Set ID", OldDimSetID);
         end;
@@ -787,7 +806,7 @@ table 6906 "Expense Report Header"
         if not ExpenseLinesExist() then
             exit;
 
-        if CalledFromFieldCaption <> Rec.FieldCaption("Employee Posting Group") then
+        if not (CalledFromFieldCaption in [Rec.FieldCaption("Employee Posting Group"), Rec.FieldCaption("Anti-Corruption Attestation"), Rec.FieldCaption("Anti-Corruption Description")]) then
             if not ConfirmManagement.GetResponseOrDefault(StrSubstNo(CanModifyLinesQst, CalledFromFieldCaption), true) then
                 Error('');
 
@@ -805,7 +824,7 @@ table 6906 "Expense Report Header"
                         UpdatePostingDateOnReportLine(ExpenseReportLine);
                     Rec.FieldCaption("Spend Request No."):
                         UpdateSpendRequestOnReportLine(ExpenseReportLine);
-                    Rec.FieldCaption("Employee Posting Group"):
+                    Rec.FieldCaption("Employee Posting Group"), Rec.FieldCaption("Anti-Corruption Attestation"), Rec.FieldCaption("Anti-Corruption Description"):
                         ExpenseReportLine.ApplyRule(false, true);
                 end;
             until ExpenseReportLine.Next() = 0;
@@ -1001,6 +1020,22 @@ table 6906 "Expense Report Header"
         ReleaseExpenseReportDoc: Codeunit "Release Exp. Report Document";
     begin
         ReleaseExpenseReportDoc.PerformManualReleaseAndPendingApproval(Rec, SubmitterExpenseUserNo, SubmissionComment);
+    end;
+
+    /// <summary>
+    /// Releases an expense report, assigns an interim approver, and submits in the same transaction.
+    /// </summary>
+    /// <param name="SubmitterExpenseUserNo">The expense user number of the submitter and assignment actor.</param>
+    /// <param name="SubmissionComment">The optional comment supplied by the submitter.</param>
+    /// <param name="InterimApproverExpenseUserNo">The expense user number of the interim approver.</param>
+    procedure SubmitAndAssignInterimApprover(SubmitterExpenseUserNo: Code[20]; SubmissionComment: Text; InterimApproverExpenseUserNo: Code[20])
+    var
+        ReleaseExpenseReportDoc: Codeunit "Release Exp. Report Document";
+    begin
+        ReleaseExpenseReportDoc.PerformManualRelease(Rec);
+        Rec.Get(Rec."No.");
+        AssignInterimApprover(InterimApproverExpenseUserNo, SubmitterExpenseUserNo);
+        ReleaseExpenseReportDoc.PerformManualPendingApproval(Rec, SubmitterExpenseUserNo, SubmissionComment);
     end;
 
     /// <summary>

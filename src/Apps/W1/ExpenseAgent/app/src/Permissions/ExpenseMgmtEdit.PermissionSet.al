@@ -27,6 +27,7 @@ permissionset 6906 "Expense Mgmt. Edit"
         tabledata "Expense Report Line Per Diem" = IMD,
         tabledata "Expense Per Diem" = IMD,
         tabledata "Expense Activity Log Entry" = imd,
+        tabledata "Exp. Report Change Log Entry" = imd,
         tabledata "Expense Team" = IMD,
         tabledata "Expense Approval Setup" = IMD,
         tabledata "Expense Alternate Approver" = IMD,
@@ -49,5 +50,9 @@ permissionset 6906 "Expense Mgmt. Edit"
         tabledata "Expense VAT Specification" = IMD,
         tabledata "Expense Report Line VAT Spec." = IMD,
         tabledata "Expense Activities Cue" = IMD,
-        tabledata "Expense Vendor" = RIMD;
+        tabledata "Expense Vendor" = RIMD,
+        tabledata "EA Card Receipt Data" = IMD,
+        tabledata "EA Card Receipt Participant" = IMD,
+        tabledata "EA Card Receipt Item" = IMD,
+        tabledata "EA Card Receipt VAT Spec." = IMD;
 }

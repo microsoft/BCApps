@@ -5389,7 +5389,6 @@ codeunit 80 "Sales-Post"
                         TempPrepmtSalesLine."Shortcut Dimension 1 Code" := TempSalesLine."Shortcut Dimension 1 Code";
                         TempPrepmtSalesLine."Shortcut Dimension 2 Code" := TempSalesLine."Shortcut Dimension 2 Code";
                         TempPrepmtSalesLine."Gen. Bus. Posting Group" := TempSalesLine."Gen. Bus. Posting Group";
-                        TempPrepmtSalesLine."Gen. Prod. Posting Group" := TempSalesLine."Gen. Prod. Posting Group";
                         TempPrepmtSalesLine."Dimension Set ID" := TempSalesLine."Dimension Set ID";
                         TempPrepmtSalesLine."Line No." := NextLineNo;
                         NextLineNo := NextLineNo + 10000;
@@ -9078,7 +9077,6 @@ codeunit 80 "Sales-Post"
 
     local procedure UpdateSalesOrderLineIfExist(DocumentNo: Code[20])
     var
-        SalesCreditMemoHeader: Record "Sales Cr.Memo Header";
         CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
         IsHandled: Boolean;
     begin
@@ -9087,10 +9085,10 @@ codeunit 80 "Sales-Post"
         if IsHandled then
             exit;
 
-        SalesCreditMemoHeader.SetLoadFields("Return Order No.", "No.");
-        SalesCreditMemoHeader.SetRange("Return Order No.", DocumentNo);
-        if SalesCreditMemoHeader.FindFirst() then
-            CorrectPostedSalesInvoice.UpdateSalesOrderLineIfExist(SalesCreditMemoHeader."No.");
+        if (SalesCrMemoHeader."No." = '') or (SalesCrMemoHeader."Return Order No." <> DocumentNo) then
+            exit;
+
+        CorrectPostedSalesInvoice.UpdateSalesOrderLineIfExist(SalesCrMemoHeader."No.");
     end;
 
     /// <summary>
@@ -12022,9 +12020,13 @@ codeunit 80 "Sales-Post"
             else begin
                 if SalesHeader."Correction Type" in [SalesHeader."Correction Type"::Replacement, SalesHeader."Correction Type"::Removal] then
                     SalesHeader.TestField("Corrected Invoice No.");
-                if SalesHeader."Corrected Invoice No." = '' then
-                    if not ConfirmManagement.GetResponseOrDefault(Text1100000, true) then
-                        Error(Text1100011);
+                if SalesHeader."Corrected Invoice No." = '' then begin
+                    IsHandled := false;
+                    OnCheckCorrectedInvoiceOnBeforeConfirmEmptyCorrectedInvoiceNo(SalesHeader, IsHandled);
+                    if not IsHandled then
+                        if not ConfirmManagement.GetResponseOrDefault(Text1100000, true) then
+                            Error(Text1100011);
+                end;
             end;
             if (SalesHeader."Corrected Invoice No." <> '') and (SalesHeader."Posting Description" = '') then
                 SalesHeader."Posting Description" := Format(Text1100104) + ' ' + SalesHeader."No."
@@ -12036,7 +12038,6 @@ codeunit 80 "Sales-Post"
         GLAccount: Record "G/L Account";
         SalesLine: Record "Sales Line";
         SalesInvoiceLine: Record "Sales Invoice Line";
-        GeneralPostingSetup: Record "General Posting Setup";
         TempPrepmtSalesLine: Record "Sales Line" temporary;
         TempExtendedTextLine: Record "Extended Text Line" temporary;
         TransferExtendedText: Codeunit "Transfer Extended Text";
@@ -12056,49 +12057,53 @@ codeunit 80 "Sales-Post"
         TempPrepmtSalesLine.SetHasBeenShown();
         SalesInvoiceLine.SetRange("Document No.", SalesHeader."Applies-to Doc. No.");
         SalesInvoiceLine.SetRange("Prepayment Line", true);
+        OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader, SalesInvoiceLine);
         if SalesInvoiceLine.FindSet() then
             repeat
-                IsHandled := false;
-                GeneralPostingSetup.Get(SalesInvoiceLine."Gen. Bus. Posting Group", SalesInvoiceLine."Gen. Prod. Posting Group");
-                OnCreatePrepaymentLineForCreditMemoOnBeforeGetSalesPrepmtAccount(GLAccount, SalesInvoiceLine, IsHandled);
-                if not IsHandled then
-                    GLAccount.Get(GeneralPostingSetup.GetSalesPrepmtAccount());
+                if SalesInvoiceLine.Type = SalesInvoiceLine.Type::"G/L Account" then begin
+                    IsHandled := false;
+                    OnCreatePrepaymentLineForCreditMemoOnBeforeGetSalesPrepmtAccount(GLAccount, SalesInvoiceLine, IsHandled);
+                    // Reverse to the account posted on the invoice; its posting groups need not map back to the same Sales Prepayments Account.
+                    if not IsHandled then
+                        GLAccount.Get(SalesInvoiceLine."No.");
 
-                TempPrepmtSalesLine.Init();
-                TempPrepmtSalesLine."Document Type" := SalesHeader."Document Type";
-                TempPrepmtSalesLine."Document No." := SalesHeader."No.";
-                TempPrepmtSalesLine."Line No." := LineNo;
-                TempPrepmtSalesLine."System-Created Entry" := true;
-                TempPrepmtSalesLine.Validate(Type, TempPrepmtSalesLine.Type::"G/L Account");
-                TempPrepmtSalesLine.Validate("No.", GLAccount."No.");
-                TempPrepmtSalesLine.Validate(Quantity, -1);
-                TempPrepmtSalesLine.Validate("Qty. to Ship", TempPrepmtSalesLine.Quantity);
-                TempPrepmtSalesLine.Validate("Qty. to Invoice", TempPrepmtSalesLine.Quantity);
-                TempPrepmtSalesLine.Validate("Unit Price", SalesInvoiceLine."Unit Price");
-                TempPrepmtSalesLine.Validate("Prepayment Line", true);
-                TempPrepmtSalesLine.Validate("Shortcut Dimension 1 Code", SalesInvoiceLine."Shortcut Dimension 1 Code");
-                TempPrepmtSalesLine.Validate("Shortcut Dimension 2 Code", SalesInvoiceLine."Shortcut Dimension 2 Code");
-                TempPrepmtSalesLine.Validate("Dimension Set ID", SalesInvoiceLine."Dimension Set ID");
-                LineNo := LineNo + 10000;
-                TempPrepmtSalesLine.Insert(true);
+                    TempPrepmtSalesLine.Init();
+                    TempPrepmtSalesLine."Document Type" := SalesHeader."Document Type";
+                    TempPrepmtSalesLine."Document No." := SalesHeader."No.";
+                    TempPrepmtSalesLine."Line No." := LineNo;
+                    TempPrepmtSalesLine."System-Created Entry" := true;
+                    TempPrepmtSalesLine.Validate(Type, TempPrepmtSalesLine.Type::"G/L Account");
+                    TempPrepmtSalesLine.Validate("No.", GLAccount."No.");
+                    TempPrepmtSalesLine."Gen. Prod. Posting Group" := SalesInvoiceLine."Gen. Prod. Posting Group";
+                    TempPrepmtSalesLine.Validate(Quantity, -1);
+                    TempPrepmtSalesLine.Validate("Qty. to Ship", TempPrepmtSalesLine.Quantity);
+                    TempPrepmtSalesLine.Validate("Qty. to Invoice", TempPrepmtSalesLine.Quantity);
+                    TempPrepmtSalesLine.Validate("Unit Price", SalesInvoiceLine."Unit Price");
+                    TempPrepmtSalesLine.Validate("Prepayment Line", true);
+                    TempPrepmtSalesLine.Validate("Shortcut Dimension 1 Code", SalesInvoiceLine."Shortcut Dimension 1 Code");
+                    TempPrepmtSalesLine.Validate("Shortcut Dimension 2 Code", SalesInvoiceLine."Shortcut Dimension 2 Code");
+                    TempPrepmtSalesLine.Validate("Dimension Set ID", SalesInvoiceLine."Dimension Set ID");
+                    LineNo := LineNo + 10000;
+                    TempPrepmtSalesLine.Insert(true);
 
-                TransferExtendedText.PrepmtGetAnyExtText(
-                    TempPrepmtSalesLine."No.",
-                    DATABASE::"Sales Cr.Memo Line",
-                    SalesHeader."Document Date",
-                    SalesHeader."Language Code",
-                    TempExtendedTextLine);
+                    TransferExtendedText.PrepmtGetAnyExtText(
+                        TempPrepmtSalesLine."No.",
+                        DATABASE::"Sales Cr.Memo Line",
+                        SalesHeader."Document Date",
+                        SalesHeader."Language Code",
+                        TempExtendedTextLine);
 
-                if TempExtendedTextLine.FindSet() then
-                    repeat
-                        TempPrepmtSalesLine.Init();
-                        TempPrepmtSalesLine.Validate(Description, TempExtendedTextLine.Text);
-                        TempPrepmtSalesLine.Validate("System-Created Entry", true);
-                        TempPrepmtSalesLine.Validate("Prepayment Line", true);
-                        TempPrepmtSalesLine.Validate("Line No.", LineNo);
-                        LineNo := LineNo + 10000;
-                        TempPrepmtSalesLine.Insert(true);
-                    until TempExtendedTextLine.Next() = 0;
+                    if TempExtendedTextLine.FindSet() then
+                        repeat
+                            TempPrepmtSalesLine.Init();
+                            TempPrepmtSalesLine.Validate(Description, TempExtendedTextLine.Text);
+                            TempPrepmtSalesLine.Validate("System-Created Entry", true);
+                            TempPrepmtSalesLine.Validate("Prepayment Line", true);
+                            TempPrepmtSalesLine.Validate("Line No.", LineNo);
+                            LineNo := LineNo + 10000;
+                            TempPrepmtSalesLine.Insert(true);
+                        until TempExtendedTextLine.Next() = 0;
+                end;
             until SalesInvoiceLine.Next() = 0;
 
         if TempPrepmtSalesLine.FindSet() then
@@ -13471,6 +13476,11 @@ codeunit 80 "Sales-Post"
     end;
 
     [IntegrationEvent(false, false)]
+    local procedure OnCheckCorrectedInvoiceOnBeforeConfirmEmptyCorrectedInvoiceNo(var SalesHeader: Record "Sales Header"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
     local procedure OnAfterPostItemChargeLine(var SalesLine: Record "Sales Line"; SalesLineACY: Record "Sales Line")
     begin
     end;
@@ -14159,6 +14169,11 @@ codeunit 80 "Sales-Post"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeUpdateRemainingQtyToBeInvoiced(SalesShptLine: Record "Sales Shipment Line"; var RemQtyToInvoiceCurrLine: Decimal; var RemQtyToInvoiceCurrLineBase: Decimal; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCreatePrepaymentLineForCreditMemoOnBeforeFindSalesInvoiceLines(SalesHeader: Record "Sales Header"; var SalesInvoiceLine: Record "Sales Invoice Line")
     begin
     end;
 
