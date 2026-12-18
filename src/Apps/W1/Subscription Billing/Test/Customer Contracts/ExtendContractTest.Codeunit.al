@@ -419,6 +419,42 @@ codeunit 148152 "Extend Contract Test"
     end;
 
     [Test]
+    [HandlerFunctions('ExtendCustomerContractModalPageHandler')]
+    procedure ExtendContractTakesPriceAndLineDiscountOfBillToCustomer()
+    var
+        BillToCustomer: Record Customer;
+        BillToLineDiscountPct: Decimal;
+        BillToUnitPrice: Decimal;
+    begin
+        // [SCENARIO] Extend Contract takes the price and the line discount from the price list of the contract's bill-to customer, not of the sell-to customer
+        Initialize();
+        ContractTestLibrary.InitContractsApp();
+
+        // [GIVEN] Item with a customer subscription package line with Calculation Base Type "Document Price And Discount"
+        SetupItemWithCustomerSubscriptionPackageLine(Enum::"Calculation Base Type"::"Document Price And Discount");
+
+        // [GIVEN] Customer subscription contract whose bill-to customer differs from the sell-to customer
+        CreateCustomerContractInLCY();
+        ContractTestLibrary.CreateCustomerInLCY(BillToCustomer);
+        CustomerContract.SetHideValidationDialog(true);
+        CustomerContract.Validate("Bill-to Customer No.", BillToCustomer."No.");
+        CustomerContract.Modify(false);
+
+        // [GIVEN] Price list lines for the item with different prices and line discounts for the sell-to and the bill-to customer
+        CreatePriceListForCustomerWithLineDiscount(Customer."No.", Item."No.", LibraryRandom.RandDecInRange(100, 200, 2), LibraryRandom.RandDecInRange(1, 25, 2));
+        BillToUnitPrice := LibraryRandom.RandDecInRange(300, 400, 2);
+        BillToLineDiscountPct := LibraryRandom.RandDecInRange(30, 50, 2);
+        CreatePriceListForCustomerWithLineDiscount(BillToCustomer."No.", Item."No.", BillToUnitPrice, BillToLineDiscountPct);
+
+        // [WHEN] The contract is extended with the item
+        ServiceObjectQty := LibraryRandom.RandIntInRange(1, 10);
+        InvokeExtendContractFromCustContractCard();
+
+        // [THEN] The new contract line has the price and the line discount from the price list of the bill-to customer
+        VerifyCustomerSubscriptionLinePriceAndDiscount(BillToUnitPrice, BillToLineDiscountPct);
+    end;
+
+    [Test]
     procedure ExtendContractTransfersCustomerPriceGroupToSubscriptionLine()
     var
         TempExtendServiceCommPackage: Record "Subscription Package" temporary;

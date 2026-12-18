@@ -140,12 +140,11 @@ codeunit 8055 "Sub. Contracts Item Management"
         TempSalesLine: Record "Sales Line" temporary;
         TempSalesHeader: Record "Sales Header" temporary;
     begin
-        //Currently BillToCustomer is not taken into consideration for price calculation
         UnitPrice := 0;
         LineDiscountPct := 0;
         if (SellToCustomerNo = '') or (ItemNo = '') then
             exit;
-        CreateTempSalesHeader(TempSalesHeader, TempSalesHeader."Document Type"::Order, SellToCustomerNo, SellToCustomerNo, 0D, CurrencyCode);
+        CreateTempSalesHeader(TempSalesHeader, TempSalesHeader."Document Type"::Order, SellToCustomerNo, BillToCustomerNo, 0D, CurrencyCode);
         CreateTempSalesLine(TempSalesLine, TempSalesHeader, "Service Object Type"::Item, ItemNo, Quantity, 0D, '', '');
         UnitPrice := CalculateUnitPrice(TempSalesHeader, TempSalesLine);
         LineDiscountPct := TempSalesLine."Line Discount %";
