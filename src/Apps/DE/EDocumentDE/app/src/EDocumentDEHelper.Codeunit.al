@@ -29,6 +29,18 @@ codeunit 11038 "E-Document DE Helper"
 {
     Access = Public;
 
+    internal procedure GetPostedInvoiceBuyerName(SalesInvoiceHeader: Record "Sales Invoice Header"; NameBeforeEvent: Text[100]; NameAfterEvent: Text[100]): Text
+    begin
+        // An event subscriber can replace the entire buyer name, including clearing it.
+        if NameAfterEvent <> NameBeforeEvent then
+            exit(NameAfterEvent);
+        if SalesInvoiceHeader."Bill-to Name 2" = '' then
+            exit(SalesInvoiceHeader."Bill-to Name");
+        if SalesInvoiceHeader."Bill-to Name" = '' then
+            exit(SalesInvoiceHeader."Bill-to Name 2");
+        exit(SalesInvoiceHeader."Bill-to Name" + ' ' + SalesInvoiceHeader."Bill-to Name 2");
+    end;
+
     /// <summary>
     /// Checks whether the given routing number (Leitweg-ID) is structurally valid.
     /// </summary>
