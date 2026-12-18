@@ -1044,6 +1044,204 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure SharedLocationPostedWIPOnlyCoversItsPurchase()
+    var
+        OldPurchase, Purchase: Record "Purchase Header";
+        OldLine, PurchaseLine: Record "Purchase Line";
+        OldForward, Forward: Record "Transfer Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] WIP already received for "A" does not reduce demand for "B" at the same location.
+        Initialize();
+
+        // [GIVEN] "A" has received its four units before "B" requests its eight.
+        CreateVendorRoutingFixture(1, 12);
+        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
+        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
+        CreateVendorRoutingForward(OldPurchase);
+        FindVendorRoutingTransfer(OldPurchase, VRMain.Code, false, OldForward);
+        LibraryWarehouse.PostTransferOrder(OldForward, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 4);
+
+        // [WHEN] "B" creates its first outbound transfer.
+        CreateVendorRoutingForward(Purchase);
+
+        // [THEN] Only the full eight units for "B" cover its demand on retry.
+        VerifyNativeForwardUOM(PurchaseLine, '', VRMain.Code, VRItem."Base Unit of Measure", 8, 8, 8);
+        ExpectVendorRoutingNoCreation(Purchase, '', '', '');
+        FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
+        LibraryWarehouse.PostTransferOrder(Forward, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 12);
+        ExpectVendorRoutingNoCreation(Purchase, '', '', '');
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,AdjustVendorRoutingWIPToTenHandler')]
+    procedure ManualWIPReductionAllowsRemainingOwnedReturn()
+    var
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Forward, ReturnHeader: Record "Transfer Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A manual reduction of single-owner stock leaves the remaining WIP returnable.
+        Initialize();
+
+        // [GIVEN] The adjustment dialog reduces the twelve units received for "A" to ten.
+        CreateVendorRoutingFixture(1, 12);
+        CreateVendorRoutingPurchase(VRRouting[1], Purchase, PurchaseLine);
+        CreateVendorRoutingForward(Purchase);
+        FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
+        LibraryWarehouse.PostTransferOrder(Forward, true, true);
+        AdjustVendorRoutingWIPToTen(Purchase."Subc. Location Code");
+
+        // [WHEN] "A" creates a return from the adjusted stock.
+        CreateVendorRoutingReturn(Purchase);
+
+        // [THEN] Only the ten remaining units are proposed for "A".
+        VerifyVendorRoutingOwnedReturn(Purchase, PurchaseLine, 10, ReturnHeader);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,AdjustVendorRoutingWIPToTenHandler')]
+    procedure AmbiguousManualWIPReductionRefusesReturn()
+    var
+        OldPurchase, Purchase: Record "Purchase Header";
+        OldLine, PurchaseLine: Record "Purchase Line";
+        OldForward, Forward: Record "Transfer Header";
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The return cannot assign a manual reduction to either of two owners.
+        Initialize();
+
+        // [GIVEN] The dialog reduces the shared stock of "A" and "B" from twelve to ten.
+        CreateVendorRoutingFixture(1, 12);
+        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
+        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
+        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
+        LibraryWarehouse.PostTransferOrder(OldForward, true, true);
+        LibraryWarehouse.PostTransferOrder(Forward, true, true);
+        AdjustVendorRoutingWIPToTen(Purchase."Subc. Location Code");
+        BeforeState := VendorRoutingArtifactState();
+        Commit();
+
+        // [WHEN] "B" attempts to return its stock.
+        asserterror CreateVendorRoutingReturn(Purchase);
+
+        // [THEN] The evidence error identifies the adjustment and no transfer artifacts change.
+        VerifyVendorRoutingOwnershipRefusal(BeforeState, 'WIP-ADJ');
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure SharedLocationDirectReturnPreservesOtherOwner()
+    var
+        OldPurchase, Purchase: Record "Purchase Header";
+        OldLine, PurchaseLine: Record "Purchase Line";
+        OldForward, Forward, ReturnHeader: Record "Transfer Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A direct return of four for "A" leaves all eight units owned by "B" returnable.
+        Initialize();
+
+        // [GIVEN] Both outbound orders exist before either posts to the shared location.
+        CreateVendorRoutingFixture(1, 12);
+        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
+        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
+        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
+        PostVendorRoutingDirect(OldForward, false);
+        PostVendorRoutingDirect(Forward, false);
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 12);
+
+        // [WHEN] "A" returns its four units by direct transfer.
+        CreateVendorRoutingReturn(OldPurchase);
+        VerifyVendorRoutingOwnedReturn(OldPurchase, OldLine, 4, ReturnHeader);
+        PostVendorRoutingOwnedReturnDirect(ReturnHeader);
+
+        // [THEN] "B" can return the remaining eight directly and exhaust the shared stock.
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 8);
+        CreateVendorRoutingReturn(Purchase);
+        VerifyVendorRoutingOwnedReturn(Purchase, PurchaseLine, 8, ReturnHeader);
+        PostVendorRoutingOwnedReturnDirect(ReturnHeader);
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 0);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
+    procedure MissingDirectReturnDebitCannotSpendAnotherOwner()
+    var
+        OldPurchase, Purchase: Record "Purchase Header";
+        OldLine, PurchaseLine: Record "Purchase Line";
+        OldForward, Forward, ReturnHeader: Record "Transfer Header";
+        BeforeState: Text;
+    begin
+        // [SCENARIO 654802] An unregistered pickup location suppresses the WIP debit, not the posted return.
+        Initialize();
+        CreateVendorRoutingFixture(1, 12);
+        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
+        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
+        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
+        LibraryWarehouse.PostTransferOrder(OldForward, true, true);
+        LibraryWarehouse.PostTransferOrder(Forward, true, true);
+        CreateVendorRoutingReturn(OldPurchase);
+        VerifyVendorRoutingOwnedReturn(OldPurchase, OldLine, 4, ReturnHeader);
+        MoveVendorRoutingLocation(1, '');
+        MoveVendorRoutingLocation(2, '');
+        PostVendorRoutingOwnedReturnDirect(ReturnHeader);
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 12);
+
+        // [WHEN] The first owner retries after the direct transfer has posted without a source debit.
+        BeforeState := VendorRoutingArtifactState();
+        Commit();
+        asserterror CreateVendorRoutingReturn(OldPurchase);
+
+        // [THEN] The first owner is exhausted and the second can still return all eight units.
+        Assert.ExpectedError('Nothing to create.');
+        Assert.AreEqual(BeforeState, VendorRoutingArtifactState(), 'The posted return must not be duplicated.');
+        CreateVendorRoutingReturn(Purchase);
+        VerifyVendorRoutingOwnedReturn(Purchase, PurchaseLine, 8, ReturnHeader);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure HistoricalDirectDebitCannotHidePredecessorSpend()
+    var
+        Precursor, Successor: Record "Purchase Header";
+        Forward, Transfer: Record "Transfer Header";
+        Line: Record "Transfer Line";
+        BeforeState: Text;
+    begin
+        // [SCENARIO 654802] A historical direct conversion lost the previous operation on the transfer line.
+        Initialize();
+        PrepareVendorRoutingSerial(12, 12, Precursor, Successor, Forward);
+        CreateVendorRoutingForward(Successor);
+        FindVendorRoutingTransfer(Successor, Precursor."Subc. Location Code", false, Transfer);
+        Line.SetRange("Document No.", Transfer."No.");
+        Line.SetRange("Prev. Operation No.", VRRouting[1]."Operation No.");
+        Line.FindFirst();
+        Line."Prev. Operation No." := '';
+        Line.Modify(true);
+        PostVendorRoutingDirect(Transfer, true);
+        VerifyVendorRoutingWIP(VRRouting[1], Precursor."Subc. Location Code", false, 12);
+
+        // [WHEN] The earlier operation attempts to return the units already moved to its successor.
+        BeforeState := VendorRoutingArtifactState();
+        Commit();
+        asserterror CreateVendorRoutingReturn(Precursor);
+
+        // [THEN] A debit against the destination operation is not proof of the source operation.
+        VerifyVendorRoutingOwnershipRefusal(BeforeState, Precursor."Subc. Location Code");
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler')]
     procedure SplitVendorReturnUsesPostedPurchaseOwnership()
     var
         OldPurchase, Purchase: Record "Purchase Header";
@@ -2528,6 +2726,164 @@ codeunit 139990 "Subc. Subcontracting UI Test"
             VerifyVendorRoutingOverlapTuple(PurchaseLine, '30', Source30, 12, 12);
             FinishVendorRoutingFixture();
         end;
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure OneUnresolvedPhysicalReceiptIsNotProof()
+    var
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Source20, Source30: Code[10];
+    begin
+        // [SCENARIO 654802] One unresolved physical receipt cannot be assigned by elimination.
+        PrepareParallelWIPReceipts(Purchase, PurchaseLine, Source20, Source30, 24, true);
+        ExpectVendorRoutingNoCreation(Purchase, '40', Source20, '');
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure ReturnedParallelWIPCanBeReplenished()
+    var
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ReturnHeader: Record "Transfer Header";
+        Source20, Source30: Code[10];
+    begin
+        // [SCENARIO 654802] A complete return leaves no earlier receipt to attribute on replenishment.
+        PrepareParallelWIPReceipts(Purchase, PurchaseLine, Source20, Source30, 24, false);
+        CreateVendorRoutingReturn(Purchase);
+        VerifyVendorRoutingOwnedReturn(Purchase, PurchaseLine, 24, ReturnHeader);
+        LibraryWarehouse.PostTransferOrder(ReturnHeader, true, true);
+        VerifyVendorRoutingWIP(VRRouting[4], Purchase."Subc. Location Code", false, 0);
+
+        CreateVendorRoutingForward(Purchase);
+        VerifyVendorRoutingOverlapTuple(PurchaseLine, '20', Source20, 12, 12);
+        VerifyVendorRoutingOverlapTuple(PurchaseLine, '30', Source30, 12, 12);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure ReplenishedParallelWIPAfterMissingReturnDebit()
+    var
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Transfer: Record "Transfer Header";
+        Source20, Source30: Code[10];
+    begin
+        // [SCENARIO 654802] A posted return without a source debit exhausts only the first receipt batch.
+        PrepareParallelWIPReceipts(Purchase, PurchaseLine, Source20, Source30, 36, false);
+        CreateVendorRoutingReturn(Purchase);
+        VerifyVendorRoutingOwnedReturn(Purchase, PurchaseLine, 24, Transfer);
+        MoveVendorRoutingLocation(4, '');
+        PostVendorRoutingOwnedReturnDirect(Transfer);
+        VerifyVendorRoutingWIP(VRRouting[4], Purchase."Subc. Location Code", false, 24);
+        MoveVendorRoutingLocation(4, Purchase."Subc. Location Code");
+
+        // [WHEN] Both predecessor sources deliver a fresh batch after registration is restored.
+        ReplenishParallelWIP(Purchase, Source20, Source30);
+
+        // [THEN] Each new batch covers demand, including after a subsequent normal return.
+        ExpectVendorRoutingNoCreation(Purchase, '', '', '');
+        CreateVendorRoutingReturn(Purchase);
+        VerifyVendorRoutingOwnedReturn(Purchase, PurchaseLine, 24, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+        ReplenishParallelWIP(Purchase, Source20, Source30);
+        ExpectVendorRoutingNoCreation(Purchase, '', '', '');
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure CompanyReceiptRetainsItsOriginalPredecessor()
+    var
+        Purchase, Precursor: Record "Purchase Header";
+        PurchaseLine, PrecursorLine: Record "Purchase Line";
+        Component: Record "Prod. Order Component";
+        Transfer: Record "Transfer Header";
+        Source20: Code[10];
+    begin
+        // [SCENARIO 654802] Today's company fallback is not necessarily the source of yesterday's receipt.
+        CreateVendorRoutingFixture(2, 12);
+        Source20 := VRVendor[1]."Subc. Location Code";
+        CreateVendorRoutingPurchase(VRRouting[4], Purchase, PurchaseLine);
+        CreateVendorRoutingPurchase(VRRouting[1], Precursor, PrecursorLine);
+        FilterVendorRoutingComponents(Component);
+        Component.DeleteAll(true);
+        MoveVendorRoutingLocation(1, '');
+        CreateVendorRoutingForward(Purchase);
+        RetainVendorRoutingOverlapClaim(PurchaseLine, VRMain.Code, VRVendor[5]."Subc. Location Code", 4, 4);
+        FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+
+        // [WHEN] Operation 20 acquires physical WIP and 30 becomes the sole company source.
+        MoveVendorRoutingLocation(1, Source20);
+        CreateVendorRoutingForward(Precursor);
+        FindVendorRoutingTransfer(Precursor, VRMain.Code, false, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+        MoveVendorRoutingLocation(2, Source20);
+        MoveVendorRoutingLocation(1, VREast.Code);
+        MoveVendorRoutingLocation(5, '');
+        CreateVendorRoutingForward(Purchase);
+
+        // [THEN] Only operation 20 receives credit for the earlier four.
+        VerifyVendorRoutingOverlapTuple(PurchaseLine, '20', Source20, 8, 8);
+        VerifyVendorRoutingOverlapTuple(PurchaseLine, '30', VRMain.Code, 12, 12);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure OpenReturnDoesNotBlockAnotherPurchaseLine()
+    var
+        Purchase: Record "Purchase Header";
+        FirstLine, SecondLine: Record "Purchase Line";
+        Transfer: Record "Transfer Header";
+        Source20, Source30: Code[10];
+    begin
+        // [SCENARIO 654802] An existing return covers one line, not every line for the same operation.
+        PrepareParallelWIPReceipts(Purchase, FirstLine, Source20, Source30, 24, false);
+        CreateVendorRoutingReturn(Purchase);
+        VerifyVendorRoutingOwnedReturn(Purchase, FirstLine, 24, Transfer);
+        CreateVendorRoutingOverlapRemainder(FirstLine, true, SecondLine);
+        ReplenishParallelWIP(Purchase, Source20, Source30);
+
+        CreateVendorRoutingReturn(Purchase);
+        VerifyVendorRoutingOwnedReturn(Purchase, FirstLine, 24, Transfer);
+        VerifyVendorRoutingOwnedReturn(Purchase, SecondLine, 24, Transfer);
+        FinishVendorRoutingFixture();
+    end;
+
+    local procedure ReplenishParallelWIP(Purchase: Record "Purchase Header"; Source20: Code[10]; Source30: Code[10])
+    var
+        Transfer: Record "Transfer Header";
+    begin
+        CreateVendorRoutingForward(Purchase);
+        FindVendorRoutingTransfer(Purchase, Source20, false, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+        FindVendorRoutingTransfer(Purchase, Source30, false, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+    end;
+
+    local procedure PrepareParallelWIPReceipts(var Purchase: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; var Source20: Code[10]; var Source30: Code[10]; SourceQuantity: Decimal; OmitFirstDebit: Boolean)
+    var
+        Component: Record "Prod. Order Component";
+        UnusedLine: Record "Purchase Line";
+        Transfer: Record "Transfer Header";
+    begin
+        PrepareVendorRoutingOverlap(SourceQuantity, SourceQuantity, false, false, Purchase, PurchaseLine, UnusedLine, Source20, Source30);
+        FilterVendorRoutingComponents(Component);
+        Component.DeleteAll(true);
+        CreateVendorRoutingForward(Purchase);
+        if OmitFirstDebit then
+            MoveVendorRoutingLocation(2, '');
+        FindVendorRoutingTransfer(Purchase, Source20, false, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+        FindVendorRoutingTransfer(Purchase, Source30, false, Transfer);
+        LibraryWarehouse.PostTransferOrder(Transfer, true, true);
+        VerifyVendorRoutingWIP(VRRouting[4], Purchase."Subc. Location Code", false, 24);
     end;
 
     [Test]
@@ -4736,6 +5092,25 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
     end;
 
+    local procedure AdjustVendorRoutingWIPToTen(LocationCode: Code[10])
+    var
+        Entry: Record "Subcontractor WIP Ledger Entry";
+        Adjustment: Page "Subc. WIP Adjustment";
+    begin
+        VerifyVendorRoutingWIP(VRRouting[1], LocationCode, false, 12);
+        FilterVendorRoutingWIP(Entry, VRRouting[1], LocationCode, false);
+        Adjustment.SetWIPLedgerEntry(Entry);
+        Adjustment.SetDocumentNo('WIP-ADJ');
+        Adjustment.RunModal();
+        Entry.SetRange("Document No.", 'WIP-ADJ');
+        Assert.RecordCount(Entry, 1);
+        Entry.FindFirst();
+        Entry.TestField("Document Type", Entry."Document Type"::"Adjustment (Manual)");
+        Entry.TestField("Entry Type", Entry."Entry Type"::"Negative Adjustment");
+        Assert.AreEqual(-2, Entry."Quantity (Base)", 'The manual adjustment must remove exactly two units.');
+        VerifyVendorRoutingWIP(VRRouting[1], LocationCode, false, 10);
+    end;
+
     local procedure PostVendorRoutingOwnedReturnDirect(var Header: Record "Transfer Header")
     var
         DirectPost: Codeunit "TransferOrder-Post Transfer";
@@ -5734,6 +6109,13 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         VRCarryOutCallbackCount += 1;
         CarryOut.PrintOrders.SetValue(false);
         CarryOut.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure AdjustVendorRoutingWIPToTenHandler(var Adjustment: TestPage "Subc. WIP Adjustment")
+    begin
+        Adjustment."New Quantity (Base)".SetValue(10);
+        Adjustment.OK().Invoke();
     end;
 
     [PageHandler]

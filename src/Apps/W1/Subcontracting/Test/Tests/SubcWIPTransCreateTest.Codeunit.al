@@ -2066,12 +2066,55 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
     end;
 
     [Test]
+    [HandlerFunctions('CaptureReturnOrderCard')]
+    procedure MixedReturnSelectionRejectsAlreadyCoveredOrder()
+    var
+        FirstPurchase, SecondPurchase, Selection: Record "Purchase Header";
+        ReturnLine: Record "Transfer Line";
+        TransferHeader: Record "Transfer Header";
+        TransferCount: Integer;
+        ReturnTransferOrderAlreadyExistsErr: Label 'Return transfer order %1 already exists for subcontracting purchase order %2.', Comment = '%1 = Transfer Order No., %2 = Purchase Order No.';
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An eligible purchase must not suppress an existing-return error for another selected purchase.
+        Initialize();
+        LibraryVariableStorage.Clear();
+
+        // [GIVEN] "A" and "B" both received WIP, but the first order in report order already has an open return.
+        CreateReturnNavigationPurchaseOrder(FirstPurchase, 1);
+        CreateAndPostReturnNavigationWIP(FirstPurchase);
+        CreateReturnNavigationPurchaseOrder(SecondPurchase, 1);
+        CreateAndPostReturnNavigationWIP(SecondPurchase);
+        Selection.SetRange("Document Type", Selection."Document Type"::Order);
+        Selection.SetFilter("No.", '%1|%2', FirstPurchase."No.", SecondPurchase."No.");
+        Assert.RecordCount(Selection, 2);
+        Selection.FindFirst();
+        FirstPurchase := Selection;
+        FirstPurchase.SetRecFilter();
+        Report.Run(Report::"Subc. Create SubCReturnOrder", false, false, FirstPurchase);
+        VerifyReturnNavigation(FirstPurchase, 1, 'Card');
+        ReturnLine.SetRange("Subc. Purch. Order No.", FirstPurchase."No.");
+        ReturnLine.SetRange("Subc. Return Order", true);
+        ReturnLine.FindFirst();
+        TransferCount := TransferHeader.Count();
+        Commit();
+
+        // [WHEN] The report processes both orders together.
+        asserterror Report.Run(Report::"Subc. Create SubCReturnOrder", false, false, Selection);
+
+        // [THEN] The error identifies the blocked order and its return, without creating another transfer.
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.ExpectedError(StrSubstNo(ReturnTransferOrderAlreadyExistsErr, ReturnLine."Document No.", FirstPurchase."No."));
+        Assert.AreEqual(TransferCount, TransferHeader.Count(), 'The mixed selection must not create a partial return.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('CaptureReturnOrderCard,CaptureReturnOrdersList')]
     procedure ReusedWIPReturnFromAnotherPurchaseOrderAppearsInList()
     var
         OtherPurchaseHeader: Record "Purchase Header";
         OtherReturnLine: Record "Transfer Line";
-        OutboundLine: Record "Transfer Line";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         TransferHeader: Record "Transfer Header";
@@ -2091,22 +2134,16 @@ codeunit 149911 "Subc. WIP Trans. Create Test"
         PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
         PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
         PurchaseLine.FindFirst();
+        PurchaseLine.Validate(Quantity, 5);
+        PurchaseLine.Modify(true);
         PurchaseLine."Document No." := OtherPurchaseHeader."No.";
         PurchaseLine.Insert(true);
         PurchaseOrder.OpenView();
         PurchaseOrder.GoToRecord(PurchaseHeader);
         PurchaseOrder.CreateTransfOrdToSubcontractor.Invoke();
         LibraryVariableStorage.Clear();
-        OutboundLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
-        OutboundLine.SetRange("Subc. Prod. Order No.", PurchaseLine."Prod. Order No.");
-        OutboundLine.SetRange("Subc. Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
-        OutboundLine.SetRange("Transfer WIP Item", true);
-        OutboundLine.SetRange("Subc. Return Order", false);
-        OutboundLine.FindFirst();
-        OutboundLine.Validate(Quantity, 5);
-        OutboundLine.Modify(true);
-        PostReturnNavigationWIP(PurchaseHeader);
         CreateAndPostReturnNavigationWIP(OtherPurchaseHeader);
+        PostReturnNavigationWIP(PurchaseHeader);
         PurchaseOrder.GoToRecord(OtherPurchaseHeader);
         PurchaseOrder.CreateReturnFromSubcontractor.Invoke();
         VerifyReturnNavigation(OtherPurchaseHeader, 1, 'Card');

@@ -42,6 +42,7 @@ codeunit 20505 "Subcontracting Management"
         WIPSelectionMustBeTemporaryErr: Label 'The WIP selection buffers must be temporary.';
         SuggestionItemChangedErr: Label 'The production item or variant for operation %1 of production order %2 has changed. Recalculate the subcontracting worksheet and try again.', Comment = '%1 = operation number, %2 = production order number';
         WIPSourceEvidenceErr: Label 'Cannot verify WIP availability for operation %1 of production order %2 at location %3, document %4. Retain the source documents and reconcile the WIP evidence before creating another transfer.', Comment = '%1 = source operation, %2 = production order, %3 = source location, %4 = evidence document';
+        WIPCoverageEvidenceErr: Label 'Cannot attribute WIP coverage for operation %1 of production order %2 at location %3. Reconcile the posted transfer evidence before creating another transfer.', Comment = '%1 = destination operation, %2 = production order, %3 = source location';
 
     internal procedure CheckNewSubcontractingPurchase(RequisitionLine: Record "Requisition Line")
     var
@@ -313,27 +314,447 @@ codeunit 20505 "Subcontracting Management"
         exit(DocumentQuantity);
     end;
 
+    internal procedure GetWIPReturnOwnedQuantity(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; PurchaseLine: Record "Purchase Line"; LocationCode: Code[10]): Decimal
+    var
+        NetByPredecessor: Dictionary of [Code[10], Decimal];
+    begin
+        exit(GetWIPOwnedQuantity(ProductionLine, Routing, PurchaseLine, LocationCode, true, NetByPredecessor, ''));
+    end;
+
+    internal procedure GetWIPOwnedQuantity(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; PurchaseLine: Record "Purchase Line"; LocationCode: Code[10]; ForReturn: Boolean; var NetByPredecessor: Dictionary of [Code[10], Decimal]; EvidenceLocation: Code[10]): Decimal
+    var
+        Entry: Record "Subcontractor WIP Ledger Entry";
+        TempReplay, TempOwnedEntry: Record "Subcontractor WIP Ledger Entry" temporary;
+        OwnerLine: Record "Purchase Line";
+        Item: Record Item;
+        TempReceipt: Record "Transfer Receipt Line" temporary;
+        TempShipment: Record "Transfer Shipment Line" temporary;
+        TempDirectLine: Record "Direct Trans. Line" temporary;
+        TempDirectHeader: Record "Direct Trans. Header" temporary;
+        Balances: Dictionary of [Text, Decimal];
+        OwnerKeys: Dictionary of [Integer, Text];
+        UOMFactors: Dictionary of [Code[10], Decimal];
+        OwnerKey, SelectedKey : Text;
+        OwnedQuantity, LegacyQuantity : Decimal;
+        IsForwardSpend, HasUnmatchedReturns : Boolean;
+    begin
+        FilterWIPSourceIdentity(Entry, ProductionLine, Routing);
+        Entry.SetCurrentKey("Entry No.");
+        Entry.SetRange("In Transit", false);
+        Entry.SetRange("Location Code", LocationCode);
+        Entry.SetFilter("Quantity (Base)", '<>0');
+        if not Entry.FindSet() then
+            exit(0);
+
+        Item.Get(ProductionLine."Item No.");
+        LoadWIPOwnershipEvidence(ProductionLine, Routing, LocationCode, TempReceipt, TempShipment, TempDirectLine, TempDirectHeader);
+        // Match the posted debits first so a return without a ledger entry is replayed exactly once.
+        repeat
+            if not ForReturn and (Entry."Document Type" = Entry."Document Type"::"Transfer Order") and
+               (Entry."Document No." = '') and (Entry."Document Line No." = 0) and (Entry."Quantity (Base)" > 0)
+            then begin
+                LegacyQuantity += Entry."Quantity (Base)";
+                continue;
+            end;
+
+            TempReplay := Entry;
+            TempReplay.Insert();
+            if (Entry."Document Type" = Entry."Document Type"::"Adjustment (Manual)") and
+               (Entry."Entry Type" = Entry."Entry Type"::"Negative Adjustment") and (Entry."Quantity (Base)" < 0)
+            then
+                continue;
+
+            if not GetWIPPostedOwner(Entry, Item, TempReceipt, TempShipment, TempDirectLine, TempDirectHeader, UOMFactors, OwnerLine, IsForwardSpend) then
+                Error(WIPSourceEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", LocationCode, Entry."Document No.");
+            if not IsForwardSpend then
+                OwnerKeys.Add(Entry."Entry No.", Format(OwnerLine.RecordId));
+        until Entry.Next() = 0;
+
+        // Documentless legacy balances can cover a sole demand, but never prove return ownership.
+        if LegacyQuantity > 0 then begin
+            if not TempReplay.IsEmpty() or (NetByPredecessor.Count() > 1) or not IsOnlyWIPPurchaseLine(PurchaseLine) then
+                Error(WIPSourceEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", LocationCode, '');
+            exit(LegacyQuantity);
+        end;
+
+        TempShipment.SetRange("Subc. Return Order", true);
+        TempShipment.SetRange("Subc. Operation No.", Routing."Operation No.");
+        TempDirectLine.SetRange("Transfer-from Code", LocationCode);
+        TempDirectLine.SetRange("Operation No.", Routing."Operation No.");
+        HasUnmatchedReturns := not TempShipment.IsEmpty() or not TempDirectLine.IsEmpty();
+        SelectedKey := Format(PurchaseLine.RecordId);
+        TempReplay.FindSet();
+        repeat
+            if HasUnmatchedReturns then
+                ApplyUnmatchedWIPReturns(TempReplay, Item, TempShipment, TempDirectLine, TempDirectHeader, Balances, UOMFactors, TempReplay.SystemCreatedAt);
+            if OwnerKeys.Get(TempReplay."Entry No.", OwnerKey) then begin
+                if (NetByPredecessor.Count() > 1) and (OwnerKey = SelectedKey) and (TempReplay."Quantity (Base)" > 0) then begin
+                    // An exhausted batch cannot cover a later replenishment.
+                    if not Balances.Get(SelectedKey, OwnedQuantity) or (OwnedQuantity = 0) then
+                        TempOwnedEntry.DeleteAll();
+                    TempOwnedEntry := TempReplay;
+                    TempOwnedEntry.Insert();
+                end;
+                ApplyWIPOwnerEntry(TempReplay, OwnerKey, Balances);
+            end else
+                ApplyWIPSpend(TempReplay, Balances, TempReplay."Document Type" = TempReplay."Document Type"::"Adjustment (Manual)");
+        until TempReplay.Next() = 0;
+        if HasUnmatchedReturns then
+            ApplyUnmatchedWIPReturns(TempReplay, Item, TempShipment, TempDirectLine, TempDirectHeader, Balances, UOMFactors, 0DT);
+        TempDirectLine.Reset();
+        if ForReturn then
+            CheckWIPForwardCommitment(ProductionLine, Routing, PurchaseLine, LocationCode, Balances);
+        if not Balances.Get(SelectedKey, OwnedQuantity) then
+            OwnedQuantity := 0;
+        if (OwnedQuantity > 0) and (NetByPredecessor.Count() > 1) then
+            AttributeDestinationNet(ProductionLine, Routing, LocationCode, EvidenceLocation, OwnedQuantity, TempOwnedEntry, TempReceipt, TempDirectLine, TempDirectHeader, NetByPredecessor, Item, UOMFactors);
+        exit(OwnedQuantity);
+    end;
+
+    local procedure IsOnlyWIPPurchaseLine(PurchaseLine: Record "Purchase Line"): Boolean
+    var
+        OtherLine: Record "Purchase Line";
+    begin
+        OtherLine.ReadIsolation := IsolationLevel::UpdLock;
+        OtherLine.SetRange("Document Type", PurchaseLine."Document Type");
+        OtherLine.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        OtherLine.SetRange("Prod. Order Line No.", PurchaseLine."Prod. Order Line No.");
+        OtherLine.SetRange("Routing No.", PurchaseLine."Routing No.");
+        OtherLine.SetRange("Routing Reference No.", PurchaseLine."Routing Reference No.");
+        OtherLine.SetRange("Operation No.", PurchaseLine."Operation No.");
+        OtherLine.SetRange("No.", PurchaseLine."No.");
+        OtherLine.SetRange("Variant Code", PurchaseLine."Variant Code");
+        exit(OtherLine.Count() = 1);
+    end;
+
+    local procedure CheckWIPForwardCommitment(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; PurchaseLine: Record "Purchase Line"; LocationCode: Code[10]; Balances: Dictionary of [Text, Decimal])
+    var
+        ForwardLine: Record "Transfer Line";
+        OwnerKey: Text;
+        OwnerCount: Integer;
+    begin
+        foreach OwnerKey in Balances.Keys() do
+            if Balances.Get(OwnerKey) > 0 then
+                OwnerCount += 1;
+        if OwnerCount <= 1 then
+            exit;
+        // An unposted successor transfer does not identify which purchase's stock it reserves.
+        FilterWIPTransferSourceIdentity(ForwardLine, ProductionLine, Routing);
+        ForwardLine.SetRange("Transfer-from Code", LocationCode);
+        ForwardLine.SetRange("Derived From Line No.", 0);
+        ForwardLine.SetRange("Subc. Return Order", false);
+        ForwardLine.SetRange("Prev. Operation No.", Routing."Operation No.");
+        ForwardLine.SetFilter("Outstanding Quantity", '>0');
+        if not ForwardLine.IsEmpty() then
+            Error(WIPSourceEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", LocationCode, PurchaseLine."Document No.");
+    end;
+
+    local procedure LoadWIPOwnershipEvidence(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; LocationCode: Code[10]; var TempReceipt: Record "Transfer Receipt Line" temporary; var TempShipment: Record "Transfer Shipment Line" temporary; var TempDirectLine: Record "Direct Trans. Line" temporary; var TempDirectHeader: Record "Direct Trans. Header" temporary)
+    var
+        Receipt: Record "Transfer Receipt Line";
+        Shipment: Record "Transfer Shipment Line";
+        DirectLine: Record "Direct Trans. Line";
+    begin
+        Receipt.ReadIsolation := IsolationLevel::ReadCommitted;
+        Receipt.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
+        Receipt.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
+        Receipt.SetRange("Subc. Routing No.", Routing."Routing No.");
+        Receipt.SetRange("Subc. Routing Reference No.", Routing."Routing Reference No.");
+        Receipt.SetRange("Item No.", ProductionLine."Item No.");
+        Receipt.SetRange("Variant Code", ProductionLine."Variant Code");
+        Receipt.SetRange("Transfer WIP Item", true);
+        Receipt.SetRange("Transfer-to Code", LocationCode);
+        if Receipt.FindSet() then
+            repeat
+                TempReceipt := Receipt;
+                TempReceipt.Insert();
+            until Receipt.Next() = 0;
+        FilterWIPShipments(Shipment, ProductionLine, Routing);
+        Shipment.SetRange("Transfer-from Code", LocationCode);
+        if Shipment.FindSet() then
+            repeat
+                TempShipment := Shipment;
+                TempShipment.Insert();
+            until Shipment.Next() = 0;
+        DirectLine.ReadIsolation := IsolationLevel::ReadCommitted;
+        DirectLine.SetRange("Prod. Order No.", ProductionLine."Prod. Order No.");
+        DirectLine.SetRange("Prod. Order Line No.", ProductionLine."Line No.");
+        DirectLine.SetRange("Routing No.", Routing."Routing No.");
+        DirectLine.SetRange("Routing Reference No.", Routing."Routing Reference No.");
+        DirectLine.SetRange("Item No.", ProductionLine."Item No.");
+        DirectLine.SetRange("Variant Code", ProductionLine."Variant Code");
+        DirectLine.SetRange("Transfer WIP Item", true);
+        DirectLine.FilterGroup(-1);
+        DirectLine.SetRange("Transfer-from Code", LocationCode);
+        DirectLine.SetRange("Transfer-to Code", LocationCode);
+        DirectLine.FilterGroup(0);
+        if DirectLine.FindSet() then
+            repeat
+                LoadWIPDirectHeader(TempDirectHeader, DirectLine."Document No.", ProductionLine, Routing."Operation No.", LocationCode);
+                TempDirectLine := DirectLine;
+                TempDirectLine.Insert();
+            until DirectLine.Next() = 0;
+    end;
+
+    local procedure FilterWIPShipments(var Shipment: Record "Transfer Shipment Line"; ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line")
+    begin
+        Shipment.ReadIsolation := IsolationLevel::ReadCommitted;
+        Shipment.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
+        Shipment.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
+        Shipment.SetRange("Subc. Routing No.", Routing."Routing No.");
+        Shipment.SetRange("Subc. Routing Reference No.", Routing."Routing Reference No.");
+        Shipment.SetRange("Item No.", ProductionLine."Item No.");
+        Shipment.SetRange("Variant Code", ProductionLine."Variant Code");
+        Shipment.SetRange("Transfer WIP Item", true);
+    end;
+
+    local procedure ApplyWIPOwnerEntry(Entry: Record "Subcontractor WIP Ledger Entry"; OwnerKey: Text; var Balances: Dictionary of [Text, Decimal])
+    var
+        Balance: Decimal;
+    begin
+        if not Balances.Get(OwnerKey, Balance) then
+            Balance := 0;
+        Balance += Entry."Quantity (Base)";
+        if Balance < 0 then
+            Error(WIPSourceEvidenceErr, Entry."Operation No.", Entry."Prod. Order No.", Entry."Location Code", Entry."Document No.");
+        Balances.Set(OwnerKey, Balance);
+    end;
+
+    local procedure ApplyWIPSpend(Entry: Record "Subcontractor WIP Ledger Entry"; var Balances: Dictionary of [Text, Decimal]; ManualAdjustment: Boolean)
+    var
+        OwnerKey, OnlyOwner : Text;
+        Total: Decimal;
+        OwnerCount: Integer;
+    begin
+        foreach OwnerKey in Balances.Keys() do
+            if Balances.Get(OwnerKey) > 0 then begin
+                Total += Balances.Get(OwnerKey);
+                OnlyOwner := OwnerKey;
+                OwnerCount += 1;
+            end;
+        // A successor may exhaust a mixed pool. A manual reduction always needs one proven owner.
+        if not ManualAdjustment and (Total = -Entry."Quantity (Base)") then begin
+            Clear(Balances);
+            exit;
+        end;
+        if OwnerCount <> 1 then
+            Error(WIPSourceEvidenceErr, Entry."Operation No.", Entry."Prod. Order No.", Entry."Location Code", Entry."Document No.");
+        ApplyWIPOwnerEntry(Entry, OnlyOwner, Balances);
+    end;
+
+    local procedure GetWIPPostedOwner(Entry: Record "Subcontractor WIP Ledger Entry"; Item: Record Item; var TempReceipt: Record "Transfer Receipt Line" temporary; var TempShipment: Record "Transfer Shipment Line" temporary; var TempDirectLine: Record "Direct Trans. Line" temporary; var TempDirectHeader: Record "Direct Trans. Header" temporary; var UOMFactors: Dictionary of [Code[10], Decimal]; var OwnerLine: Record "Purchase Line"; var IsForwardSpend: Boolean): Boolean
+    var
+        ValidIdentity: Boolean;
+        QuantityBase: Decimal;
+    begin
+        Clear(OwnerLine);
+        OwnerLine."Document Type" := OwnerLine."Document Type"::Order;
+        IsForwardSpend := false;
+        if Entry."Document Type" <> Entry."Document Type"::"Transfer Order" then
+            exit(false);
+        if (Entry."Quantity (Base)" > 0) and TempReceipt.Get(Entry."Document No.", Entry."Document Line No.") then begin
+            if TempDirectLine.Get(Entry."Document No.", Entry."Document Line No.") then
+                exit(false);
+            OwnerLine."Document No." := TempReceipt."Subc. Purch. Order No.";
+            OwnerLine."Line No." := TempReceipt."Subc. Purch. Order Line No.";
+            ValidIdentity := not TempReceipt."Subc. Return Order" and (TempReceipt."Subc. Operation No." = Entry."Operation No.");
+            QuantityBase := WIPPostedQuantityBase(Item, TempReceipt."Unit of Measure Code", TempReceipt.Quantity, UOMFactors);
+        end else
+            if (Entry."Quantity (Base)" < 0) and TempShipment.Get(Entry."Document No.", Entry."Document Line No.") then begin
+                if TempDirectLine.Get(Entry."Document No.", Entry."Document Line No.") then
+                    exit(false);
+                OwnerLine."Document No." := TempShipment."Subc. Purch. Order No.";
+                OwnerLine."Line No." := TempShipment."Subc. Purch. Order Line No.";
+                IsForwardSpend := not TempShipment."Subc. Return Order";
+                ValidIdentity := IsForwardSpend or (TempShipment."Subc. Operation No." = Entry."Operation No.");
+                QuantityBase := WIPPostedQuantityBase(Item, TempShipment."Unit of Measure Code", TempShipment.Quantity, UOMFactors);
+                TempShipment.Delete();
+            end else begin
+                if not TempDirectLine.Get(Entry."Document No.", Entry."Document Line No.") then
+                    exit(false);
+                TempDirectHeader.Get(TempDirectLine."Document No.");
+                OwnerLine."Document No." := TempDirectLine."Subcontr. Purch. Order No.";
+                OwnerLine."Line No." := TempDirectLine."Subcontr. PO Line No.";
+                IsForwardSpend := (Entry."Quantity (Base)" < 0) and not TempDirectHeader."Return Order";
+                ValidIdentity := IsForwardSpend or (TempDirectLine."Operation No." = Entry."Operation No.");
+                if Entry."Quantity (Base)" > 0 then
+                    ValidIdentity := ValidIdentity and not TempDirectHeader."Return Order" and (TempDirectLine."Transfer-to Code" = Entry."Location Code")
+                else
+                    ValidIdentity := ValidIdentity and (TempDirectLine."Transfer-from Code" = Entry."Location Code");
+                QuantityBase := WIPPostedQuantityBase(Item, TempDirectLine."Unit of Measure Code", TempDirectLine.Quantity, UOMFactors);
+                if Entry."Quantity (Base)" < 0 then
+                    TempDirectLine.Delete();
+            end;
+        exit(ValidIdentity and (OwnerLine."Document No." <> '') and (OwnerLine."Line No." <> 0) and (QuantityBase = Abs(Entry."Quantity (Base)")));
+    end;
+
+    local procedure ApplyUnmatchedWIPReturns(TempDebit: Record "Subcontractor WIP Ledger Entry" temporary; Item: Record Item; var TempShipment: Record "Transfer Shipment Line" temporary; var TempDirectLine: Record "Direct Trans. Line" temporary; var TempDirectHeader: Record "Direct Trans. Header" temporary; var Balances: Dictionary of [Text, Decimal]; var UOMFactors: Dictionary of [Code[10], Decimal]; Before: DateTime)
+    var
+        Owner: Record "Purchase Line";
+    begin
+        // Posting after a location is unregistered leaves a posted return but no ledger debit.
+        TempShipment.SetRange(SystemCreatedAt);
+        TempDirectLine.SetRange(SystemCreatedAt);
+        if Before <> 0DT then begin
+            TempShipment.SetFilter(SystemCreatedAt, '<%1', Before);
+            TempDirectLine.SetFilter(SystemCreatedAt, '<%1', Before);
+        end;
+        Owner."Document Type" := Owner."Document Type"::Order;
+        if TempShipment.FindSet() then
+            repeat
+                Owner."Document No." := TempShipment."Subc. Purch. Order No.";
+                Owner."Line No." := TempShipment."Subc. Purch. Order Line No.";
+                TempDebit."Document No." := TempShipment."Document No.";
+                TempDebit."Quantity (Base)" := -WIPPostedQuantityBase(Item, TempShipment."Unit of Measure Code", TempShipment.Quantity, UOMFactors);
+                ApplyWIPOwnerEntry(TempDebit, Format(Owner.RecordId), Balances);
+                TempShipment.Delete();
+            until TempShipment.Next() = 0;
+        if TempDirectLine.FindSet() then
+            repeat
+                TempDirectHeader.Get(TempDirectLine."Document No.");
+                if TempDirectHeader."Return Order" then begin
+                    Owner."Document No." := TempDirectLine."Subcontr. Purch. Order No.";
+                    Owner."Line No." := TempDirectLine."Subcontr. PO Line No.";
+                    TempDebit."Document No." := TempDirectLine."Document No.";
+                    TempDebit."Quantity (Base)" := -WIPPostedQuantityBase(Item, TempDirectLine."Unit of Measure Code", TempDirectLine.Quantity, UOMFactors);
+                    ApplyWIPOwnerEntry(TempDebit, Format(Owner.RecordId), Balances);
+                    TempDirectLine.Delete();
+                end;
+            until TempDirectLine.Next() = 0;
+    end;
+
+    local procedure WIPPostedQuantityBase(Item: Record Item; UOMCode: Code[10]; Quantity: Decimal; var UOMFactors: Dictionary of [Code[10], Decimal]): Decimal
+    var
+        UOMManagement: Codeunit "Unit of Measure Management";
+        Factor: Decimal;
+    begin
+        if not UOMFactors.Get(UOMCode, Factor) then begin
+            Factor := UOMManagement.GetQtyPerUnitOfMeasure(Item, UOMCode);
+            UOMFactors.Add(UOMCode, Factor);
+        end;
+        exit(UOMManagement.CalcBaseQty(Quantity, Factor));
+    end;
+
+    local procedure AttributeDestinationNet(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; Destination: Code[10]; EvidenceLocation: Code[10]; OwnedQuantity: Decimal; var TempOwnedEntry: Record "Subcontractor WIP Ledger Entry" temporary; var TempReceipt: Record "Transfer Receipt Line" temporary; var TempDirectLine: Record "Direct Trans. Line" temporary; var TempDirectHeader: Record "Direct Trans. Header" temporary; var NetByPredecessor: Dictionary of [Code[10], Decimal]; Item: Record Item; var UOMFactors: Dictionary of [Code[10], Decimal])
+    var
+        TempShipment: Record "Transfer Shipment Line" temporary;
+        TempDebit: Record "Subcontractor WIP Ledger Entry" temporary;
+        TempLine: Record "Transfer Line" temporary;
+        PreviousOperation: Code[10];
+    begin
+        // A reduction of this owner's stock cannot be assigned to an arbitrary predecessor.
+        TempOwnedEntry.CalcSums("Quantity (Base)");
+        if TempOwnedEntry."Quantity (Base)" <> OwnedQuantity then
+            Error(WIPCoverageEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", EvidenceLocation);
+
+        LoadWIPPredecessorEvidence(ProductionLine, Routing, Destination, TempShipment, TempDebit, TempLine, Item, UOMFactors);
+        TempOwnedEntry.FindSet();
+        repeat
+            if not ResolveDestinationPredecessor(ProductionLine, Routing, TempOwnedEntry, TempReceipt, TempDirectLine, TempDirectHeader,
+                 TempShipment, TempDebit, TempLine, PreviousOperation) or not NetByPredecessor.ContainsKey(PreviousOperation) or
+               ((TempOwnedEntry."Prev. Operation No." <> '') and (TempOwnedEntry."Prev. Operation No." <> PreviousOperation))
+            then
+                Error(WIPCoverageEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", EvidenceLocation);
+            NetByPredecessor.Set(PreviousOperation, NetByPredecessor.Get(PreviousOperation) + TempOwnedEntry."Quantity (Base)");
+        until TempOwnedEntry.Next() = 0;
+    end;
+
+    local procedure LoadWIPPredecessorEvidence(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; Destination: Code[10]; var TempShipment: Record "Transfer Shipment Line" temporary; var TempDebit: Record "Subcontractor WIP Ledger Entry" temporary; var TempLine: Record "Transfer Line" temporary; Item: Record Item; var UOMFactors: Dictionary of [Code[10], Decimal])
+    var
+        Shipment: Record "Transfer Shipment Line";
+        Debit: Record "Subcontractor WIP Ledger Entry";
+        Line: Record "Transfer Line";
+    begin
+        FilterWIPShipments(Shipment, ProductionLine, Routing);
+        Shipment.SetRange("Subc. Operation No.", Routing."Operation No.");
+        Shipment.SetRange("Transfer-to Code", Destination);
+        if Shipment.FindSet() then
+            repeat
+                TempShipment := Shipment;
+                // WIP does not store a usable base quantity on the posted transfer line.
+                TempShipment."Quantity (Base)" := WIPPostedQuantityBase(Item, Shipment."Unit of Measure Code", Shipment.Quantity, UOMFactors);
+                TempShipment.Insert();
+            until Shipment.Next() = 0;
+        FilterWIPSourceIdentity(Debit, ProductionLine, Routing);
+        Debit.SetRange("Operation No.");
+        Debit.SetRange("Document Type", Debit."Document Type"::"Transfer Order");
+        Debit.SetRange("In Transit", false);
+        Debit.SetFilter("Quantity (Base)", '<0');
+        if Debit.FindSet() then
+            repeat
+                TempDebit := Debit;
+                TempDebit.Insert();
+            until Debit.Next() = 0;
+        FilterWIPTransferSourceIdentity(Line, ProductionLine, Routing);
+        Line.SetRange("Subc. Operation No.", Routing."Operation No.");
+        Line.SetRange("Subc. Return Order", false);
+        if Line.FindSet() then
+            repeat
+                TempLine := Line;
+                TempLine.Insert();
+            until Line.Next() = 0;
+    end;
+
+    local procedure ResolveDestinationPredecessor(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; Entry: Record "Subcontractor WIP Ledger Entry"; var TempReceipt: Record "Transfer Receipt Line" temporary; var TempDirectLine: Record "Direct Trans. Line" temporary; var TempDirectHeader: Record "Direct Trans. Header" temporary; var TempShipment: Record "Transfer Shipment Line" temporary; var TempDebit: Record "Subcontractor WIP Ledger Entry" temporary; var TempLine: Record "Transfer Line" temporary; var PreviousOperation: Code[10]): Boolean
+    var
+        Debited, Resolved : Boolean;
+        FoundOperation: Code[10];
+    begin
+        // Ownership replay already checked document uniqueness, operation, destination and quantity.
+        if TempReceipt.Get(Entry."Document No.", Entry."Document Line No.") then begin
+            TempShipment.Reset();
+            TempShipment.SetRange("Transfer Order No.", TempReceipt."Transfer Order No.");
+            TempShipment.SetRange("Derived Trans. Order Line No.", TempReceipt."Line No.");
+            if TempShipment.IsEmpty() then begin
+                TempShipment.SetRange("Derived Trans. Order Line No.");
+                TempShipment.SetRange("Trans. Order Line No.", TempReceipt."Line No.");
+            end;
+            TempShipment.SetRange("Transfer-from Code", TempReceipt."Transfer-from Code");
+            TempShipment.SetRange("Subc. Purch. Order No.", TempReceipt."Subc. Purch. Order No.");
+            TempShipment.SetRange("Subc. Purch. Order Line No.", TempReceipt."Subc. Purch. Order Line No.");
+            if TempShipment.FindSet() then
+                repeat
+                    if not ResolveWIPPostedSource(TempDebit, TempLine, ProductionLine, Routing, TempShipment."Transfer-from Code",
+                         TempShipment."Document No.", TempShipment."Line No.", TempShipment."Transfer Order No.",
+                         TempShipment."Trans. Order Line No.", TempShipment."Derived Trans. Order Line No.",
+                         TempShipment."Subc. Operation No.", TempShipment."Subc. Return Order", TempShipment."Quantity (Base)", Entry."Prev. Operation No.", FoundOperation, Debited)
+                    then
+                        exit(false);
+                    if Resolved and (FoundOperation <> PreviousOperation) then
+                        exit(false);
+                    PreviousOperation := FoundOperation;
+                    Resolved := true;
+                until TempShipment.Next() = 0;
+            exit(Resolved);
+        end;
+        TempDirectLine.Get(Entry."Document No.", Entry."Document Line No.");
+        TempDirectHeader.Get(TempDirectLine."Document No.");
+        exit(ResolveWIPPostedSource(TempDebit, TempLine, ProductionLine, Routing, TempDirectLine."Transfer-from Code",
+             TempDirectLine."Document No.", TempDirectLine."Line No.", TempDirectHeader."Transfer Order No.",
+             TempDirectLine."Line No.", 0, TempDirectLine."Operation No.", TempDirectHeader."Return Order",
+             Entry."Quantity (Base)", Entry."Prev. Operation No.", PreviousOperation, Debited));
+    end;
+
     internal procedure CheckWIPSourceEvidence(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; SourceOperation: Code[10]; SourceLocation: Code[10]): Decimal
     var
         Shipment, ReceiptShipment : Record "Transfer Shipment Line";
         Receipt: Record "Transfer Receipt Line";
-        Evidence: Record "Subcontractor WIP Ledger Entry";
+        Evidence, Debit : Record "Subcontractor WIP Ledger Entry";
+        Line: Record "Transfer Line";
         DirectLine: Record "Direct Trans. Line";
-        DirectHeader: Record "Direct Trans. Header";
-        DirectTransferOrderNos: Dictionary of [Code[20], Code[20]];
+        TempDirectHeader: Record "Direct Trans. Header" temporary;
         VerifiedShipmentKeys: Dictionary of [Text, Boolean];
         PreviousOperation: Code[10];
-        TransferOrderNo: Code[20];
         FirstSourceEntryNo: Integer;
         Debited: Boolean;
         MissingDebit, QuantityBase : Decimal;
     begin
         Receipt.ReadIsolation := IsolationLevel::ReadCommitted;
         ReceiptShipment.ReadIsolation := IsolationLevel::ReadCommitted;
-        Shipment.ReadIsolation := IsolationLevel::ReadCommitted;
+        FilterWIPShipments(Shipment, ProductionLine, Routing);
         DirectLine.ReadIsolation := IsolationLevel::ReadCommitted;
-        DirectHeader.ReadIsolation := IsolationLevel::ReadCommitted;
-        DirectHeader.SetLoadFields("Transfer Order No.");
+        FilterWIPSourceIdentity(Debit, ProductionLine, Routing);
+        FilterWIPTransferSourceIdentity(Line, ProductionLine, Routing);
         Receipt.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
         Receipt.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
         Receipt.SetRange("Subc. Routing No.", Routing."Routing No.");
@@ -385,22 +806,15 @@ codeunit 20505 "Subcontracting Management"
                                 Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, Evidence."Document No.");
                 until Evidence.Next() = 0;
         end;
-        Shipment.SetRange("Subc. Prod. Order No.", ProductionLine."Prod. Order No.");
-        Shipment.SetRange("Subc. Prod. Order Line No.", ProductionLine."Line No.");
-        Shipment.SetRange("Subc. Routing No.", Routing."Routing No.");
-        Shipment.SetRange("Subc. Routing Reference No.", Routing."Routing Reference No.");
-        Shipment.SetRange("Item No.", ProductionLine."Item No.");
-        Shipment.SetRange("Variant Code", ProductionLine."Variant Code");
-        Shipment.SetRange("Transfer WIP Item", true);
         Shipment.SetRange("Transfer-from Code", SourceLocation);
         if Shipment.FindSet() then
             repeat
                 QuantityBase := WIPQuantityBase(ProductionLine, Shipment."Unit of Measure Code", Shipment.Quantity);
                 if QuantityBase <> 0 then begin
-                    if not ResolveWIPPostedSource(ProductionLine, Routing, SourceLocation,
+                    if not ResolveWIPPostedSource(Debit, Line, ProductionLine, Routing, SourceLocation,
                          Shipment."Document No.", Shipment."Line No.", Shipment."Transfer Order No.",
                          Shipment."Trans. Order Line No.", Shipment."Derived Trans. Order Line No.",
-                         Shipment."Subc. Operation No.", Shipment."Subc. Return Order", QuantityBase, PreviousOperation, Debited)
+                         Shipment."Subc. Operation No.", Shipment."Subc. Return Order", QuantityBase, '', PreviousOperation, Debited)
                     then
                         Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, Shipment."Document No.");
                     if (PreviousOperation = SourceOperation) and not Debited then
@@ -421,15 +835,11 @@ codeunit 20505 "Subcontracting Management"
             repeat
                 QuantityBase := WIPQuantityBase(ProductionLine, DirectLine."Unit of Measure Code", DirectLine.Quantity);
                 if QuantityBase <> 0 then begin
-                    if not DirectTransferOrderNos.Get(DirectLine."Document No.", TransferOrderNo) then begin
-                        DirectHeader.Get(DirectLine."Document No.");
-                        TransferOrderNo := DirectHeader."Transfer Order No.";
-                        DirectTransferOrderNos.Add(DirectLine."Document No.", TransferOrderNo);
-                    end;
-                    if not ResolveWIPPostedSource(ProductionLine, Routing, SourceLocation,
-                         DirectLine."Document No.", DirectLine."Line No.", TransferOrderNo,
-                         DirectLine."Line No.", 0, DirectLine."Operation No.", DirectLine."Return Order",
-                         QuantityBase, PreviousOperation, Debited)
+                    LoadWIPDirectHeader(TempDirectHeader, DirectLine."Document No.", ProductionLine, SourceOperation, SourceLocation);
+                    if not ResolveWIPPostedSource(Debit, Line, ProductionLine, Routing, SourceLocation,
+                         DirectLine."Document No.", DirectLine."Line No.", TempDirectHeader."Transfer Order No.",
+                         DirectLine."Line No.", 0, DirectLine."Operation No.", TempDirectHeader."Return Order",
+                         QuantityBase, '', PreviousOperation, Debited)
                     then
                         Error(WIPSourceEvidenceErr, SourceOperation, ProductionLine."Prod. Order No.", SourceLocation, DirectLine."Document No.");
                     if (PreviousOperation = SourceOperation) and not Debited then
@@ -484,14 +894,25 @@ codeunit 20505 "Subcontracting Management"
         exit(true);
     end;
 
-    internal procedure ResolveWIPPostedSource(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; SourceLocation: Code[10]; DocumentNo: Code[20]; DocumentLineNo: Integer; TransferOrderNo: Code[20]; OriginalLineNo: Integer; DerivedLineNo: Integer; CurrentOperation: Code[10]; IsReturn: Boolean; QuantityBase: Decimal; var PreviousOperation: Code[10]; var Debited: Boolean): Boolean
+    local procedure LoadWIPDirectHeader(var TempDirectHeader: Record "Direct Trans. Header" temporary; DocumentNo: Code[20]; ProductionLine: Record "Prod. Order Line"; OperationNo: Code[10]; LocationCode: Code[10])
     var
-        Debit: Record "Subcontractor WIP Ledger Entry";
-        Line: Record "Transfer Line";
+        DirectHeader: Record "Direct Trans. Header";
+    begin
+        if TempDirectHeader.Get(DocumentNo) then
+            exit;
+        // Historical direct lines do not carry the transfer's return direction.
+        DirectHeader.ReadIsolation := IsolationLevel::ReadCommitted;
+        DirectHeader.SetLoadFields("Transfer Order No.", "Return Order");
+        if not DirectHeader.Get(DocumentNo) then
+            Error(WIPSourceEvidenceErr, OperationNo, ProductionLine."Prod. Order No.", LocationCode, DocumentNo);
+        TempDirectHeader := DirectHeader;
+        TempDirectHeader.Insert();
+    end;
+
+    local procedure ResolveWIPPostedSource(var Debit: Record "Subcontractor WIP Ledger Entry"; var Line: Record "Transfer Line"; ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; SourceLocation: Code[10]; DocumentNo: Code[20]; DocumentLineNo: Integer; TransferOrderNo: Code[20]; OriginalLineNo: Integer; DerivedLineNo: Integer; CurrentOperation: Code[10]; IsReturn: Boolean; QuantityBase: Decimal; CompanyOperation: Code[10]; var PreviousOperation: Code[10]; var Debited: Boolean): Boolean
     begin
         Clear(PreviousOperation);
         Debited := false;
-        FilterWIPSourceIdentity(Debit, ProductionLine, Routing);
         Debit.SetRange("Operation No.");
         Debit.SetRange("Document Type", Debit."Document Type"::"Transfer Order");
         Debit.SetRange("Document No.", DocumentNo);
@@ -502,6 +923,9 @@ codeunit 20505 "Subcontracting Management"
         if Debit.FindFirst() then begin
             if (Debit.Count() <> 1) or (Debit."Quantity (Base)" <> -QuantityBase) then
                 exit(false);
+            // Older direct conversions could lose the predecessor and debit the receiving operation instead.
+            if not IsReturn and (Debit."Operation No." = CurrentOperation) and (SourceLocation <> ProductionLine."Location Code") then
+                exit(false);
             PreviousOperation := Debit."Operation No.";
             Debited := true;
             exit(true);
@@ -510,7 +934,6 @@ codeunit 20505 "Subcontracting Management"
             PreviousOperation := CurrentOperation;
             exit(true);
         end;
-        FilterWIPTransferSourceIdentity(Line, ProductionLine, Routing);
         if Line.Get(TransferOrderNo, OriginalLineNo) then
             if MatchesWIPPostedIdentity(Line, ProductionLine, Routing, CurrentOperation) and
                (Line."Transfer-from Code" = SourceLocation)
@@ -527,6 +950,11 @@ codeunit 20505 "Subcontracting Management"
                     PreviousOperation := Line."Prev. Operation No.";
                     exit(true);
                 end;
+        // A company shipment has no WIP debit. Use the operation captured on receipt, never today's vendor setup.
+        if (SourceLocation = ProductionLine."Location Code") and (CompanyOperation <> '') then begin
+            PreviousOperation := CompanyOperation;
+            exit(true);
+        end;
         exit(false);
     end;
 
