@@ -3802,7 +3802,7 @@ table 39 "Purchase Line"
             Caption = 'Item Charge Has Non-Deductible VAT';
             Editable = false;
         }
-        field(6214; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
         {
             Caption = 'Non-Deductible VAT Rate State';
             DataClassification = CustomerContent;

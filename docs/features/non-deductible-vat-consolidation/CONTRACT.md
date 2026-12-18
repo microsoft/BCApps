@@ -76,10 +76,12 @@ default and change its state to Automatic. Do not infer reset intent from
 assigning zero or assigning a value equal to today's setup.
 
 The scalar foundation exposes the state as a typed enum passed with the
-percentage. Journal fields 6214 `Non-Ded. VAT Rate State` and 6215
+percentage. Journal fields 6250 `Non-Ded. VAT Rate State` and 6251
 `Bal. Non-Ded. VAT Rate State` persist each side independently. Their default
 is Uninitialized and they are not editable UI controls. Purchase Line uses
-field 6214 `Non-Ded. VAT Rate State` with the same enum and default.
+field 6250 `Non-Ded. VAT Rate State` with the same enum and default.
+These allocations avoid the Sustainability app's existing journal fields
+6214-6222 and purchase-line fields 6210-6242.
 Propagation through copy/posting buffers remains pending.
 
 ## 4. Fixed-rate default and validation rules

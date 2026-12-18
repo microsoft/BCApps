@@ -3814,7 +3814,7 @@ table 81 "Gen. Journal Line"
         /// <summary>
         /// Identifies whether the account-side rate is uninitialized, automatic, or explicit.
         /// </summary>
-        field(6214; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
         {
             Caption = 'Non-Deductible VAT Rate State';
             DataClassification = CustomerContent;
@@ -3823,7 +3823,7 @@ table 81 "Gen. Journal Line"
         /// <summary>
         /// Identifies whether the balancing-side rate is uninitialized, automatic, or explicit.
         /// </summary>
-        field(6215; "Bal. Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        field(6251; "Bal. Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
         {
             Caption = 'Bal. Non-Deductible VAT Rate State';
             DataClassification = CustomerContent;
