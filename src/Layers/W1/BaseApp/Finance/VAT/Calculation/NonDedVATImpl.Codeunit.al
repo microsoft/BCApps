@@ -44,6 +44,7 @@ codeunit 6201 "Non-Ded. VAT Impl."
         NonDeductibleVATRateNotAllowedErr: Label 'The non-deductible VAT percentage must be zero when non-deductible VAT is not allowed for this transaction.';
         UnsupportedNonDeductibleVATModeErr: Label 'The non-deductible VAT application mode %1 is not supported by fixed-rate resolution.', Comment = '%1 = non-deductible VAT application mode';
         UnsupportedNonDeductibleVATRateStateErr: Label 'The non-deductible VAT rate state %1 is not supported.', Comment = '%1 = non-deductible VAT rate state';
+        CapturedJournalDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on journal lines with deferrals.';
 
     procedure IsNonDeductibleVATEnabled(): Boolean
     var
@@ -231,6 +232,147 @@ codeunit 6201 "Non-Ded. VAT Impl."
                 exit(true);
             else
                 Error(UnsupportedNonDeductibleVATModeErr, VATPostingSetup."Allow Non-Deductible VAT");
+        end;
+    end;
+
+    procedure InitializeNonDeductibleVATRate(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DefaultGLAccount: Record "G/L Account";
+        GeneralPostingType: Enum "General Posting Type";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        GetGenJournalLineRateContext(GenJournalLine, BalancingAccount, VATPostingSetup, GeneralPostingType, NonDeductibleVATPct, RateState);
+        if RateState = RateState::Uninitialized then
+            GetGenJournalLineDefaultGLAccount(GenJournalLine, BalancingAccount, DefaultGLAccount);
+        InitializeNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount, NonDeductibleVATPct, RateState);
+        ApplyGenJournalLineRate(GenJournalLine, BalancingAccount, NonDeductibleVATPct, RateState);
+    end;
+
+    procedure RefreshNonDeductibleVATRate(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DefaultGLAccount: Record "G/L Account";
+        GeneralPostingType: Enum "General Posting Type";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        GetGenJournalLineRateContext(GenJournalLine, BalancingAccount, VATPostingSetup, GeneralPostingType, NonDeductibleVATPct, RateState);
+        if RateState <> RateState::Explicit then
+            GetGenJournalLineDefaultGLAccount(GenJournalLine, BalancingAccount, DefaultGLAccount);
+        RefreshNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount, NonDeductibleVATPct, RateState);
+        ApplyGenJournalLineRate(GenJournalLine, BalancingAccount, NonDeductibleVATPct, RateState);
+    end;
+
+    procedure SetExplicitNonDeductibleVATRate(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean; NewNonDeductibleVATPct: Decimal)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GeneralPostingType: Enum "General Posting Type";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        GetGenJournalLineRateContext(GenJournalLine, BalancingAccount, VATPostingSetup, GeneralPostingType, NonDeductibleVATPct, RateState);
+        SetExplicitNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, NewNonDeductibleVATPct, NonDeductibleVATPct, RateState);
+        ApplyGenJournalLineRate(GenJournalLine, BalancingAccount, NonDeductibleVATPct, RateState);
+    end;
+
+    procedure ResetNonDeductibleVATRate(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DefaultGLAccount: Record "G/L Account";
+        GeneralPostingType: Enum "General Posting Type";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        GetGenJournalLineRateContext(GenJournalLine, BalancingAccount, VATPostingSetup, GeneralPostingType, NonDeductibleVATPct, RateState);
+        GetGenJournalLineDefaultGLAccount(GenJournalLine, BalancingAccount, DefaultGLAccount);
+        ResetNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount, NonDeductibleVATPct, RateState);
+        ApplyGenJournalLineRate(GenJournalLine, BalancingAccount, NonDeductibleVATPct, RateState);
+    end;
+
+    local procedure GetGenJournalLineRateContext(GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean; var VATPostingSetup: Record "VAT Posting Setup"; var GeneralPostingType: Enum "General Posting Type"; var NonDeductibleVATPct: Decimal; var RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        Clear(VATPostingSetup);
+        if BalancingAccount then begin
+            GeneralPostingType := GenJournalLine."Bal. Gen. Posting Type";
+            NonDeductibleVATPct := GenJournalLine."Bal. Non-Ded. VAT %";
+            RateState := GenJournalLine."Bal. Non-Ded. VAT Rate State";
+            if GeneralPostingType = GeneralPostingType::Purchase then
+                VATPostingSetup.Get(GenJournalLine."Bal. VAT Bus. Posting Group", GenJournalLine."Bal. VAT Prod. Posting Group");
+        end else begin
+            GeneralPostingType := GenJournalLine."Gen. Posting Type";
+            NonDeductibleVATPct := GenJournalLine."Non-Deductible VAT %";
+            RateState := GenJournalLine."Non-Ded. VAT Rate State";
+            if GeneralPostingType = GeneralPostingType::Purchase then
+                VATPostingSetup.Get(GenJournalLine."VAT Bus. Posting Group", GenJournalLine."VAT Prod. Posting Group");
+        end;
+    end;
+
+    local procedure GetGenJournalLineDefaultGLAccount(GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean; var DefaultGLAccount: Record "G/L Account")
+    begin
+        Clear(DefaultGLAccount);
+        if not IsNonDeductibleVATEnabled() then
+            exit;
+        if BalancingAccount then begin
+            if GenJournalLine."Bal. Gen. Posting Type" <> GenJournalLine."Bal. Gen. Posting Type"::Purchase then
+                exit;
+            if GenJournalLine."Bal. Account Type" = GenJournalLine."Bal. Account Type"::"G/L Account" then
+                DefaultGLAccount.Get(GenJournalLine."Bal. Account No.");
+        end else begin
+            if GenJournalLine."Gen. Posting Type" <> GenJournalLine."Gen. Posting Type"::Purchase then
+                exit;
+            if GenJournalLine."Account Type" = GenJournalLine."Account Type"::"G/L Account" then
+                DefaultGLAccount.Get(GenJournalLine."Account No.");
+        end;
+    end;
+
+    local procedure ApplyGenJournalLineRate(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean; NonDeductibleVATPct: Decimal; RateState: Enum "Non-Deductible VAT Rate State")
+    begin
+        CheckGenJournalLineRateCalculation(GenJournalLine, BalancingAccount, NonDeductibleVATPct);
+        if BalancingAccount then begin
+            GenJournalLine."Bal. Non-Ded. VAT Rate State" := RateState;
+            GenJournalLine.Validate("Bal. Non-Ded. VAT %", NonDeductibleVATPct);
+            GenJournalLine."Bal. Non-Ded. VAT Rate State" := RateState;
+        end else begin
+            GenJournalLine."Non-Ded. VAT Rate State" := RateState;
+            GenJournalLine.Validate("Non-Deductible VAT %", NonDeductibleVATPct);
+            GenJournalLine."Non-Ded. VAT Rate State" := RateState;
+        end;
+    end;
+
+    local procedure CheckGenJournalLineRateCalculation(GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean; NonDeductibleVATPct: Decimal)
+    begin
+        if GenJournalLine."Deferral Code" <> '' then
+            Error(CapturedJournalDeferralsErr);
+        if NonDeductibleVATPct <> 0 then
+            if BalancingAccount then begin
+                if not (GenJournalLine."Bal. VAT Calculation Type" in
+                        [GenJournalLine."Bal. VAT Calculation Type"::"Normal VAT", GenJournalLine."Bal. VAT Calculation Type"::"Reverse Charge VAT"])
+                then
+                    Error(NonDeductibleVATRateNotAllowedErr);
+            end else
+                if not (GenJournalLine."VAT Calculation Type" in
+                        [GenJournalLine."VAT Calculation Type"::"Normal VAT", GenJournalLine."VAT Calculation Type"::"Reverse Charge VAT", GenJournalLine."VAT Calculation Type"::"Full VAT"])
+                then
+                    Error(NonDeductibleVATRateNotAllowedErr);
+    end;
+
+    local procedure ClearGenJournalLineNonDedAmounts(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean)
+    begin
+        if BalancingAccount then begin
+            GenJournalLine."Bal. Non-Ded. VAT Base" := 0;
+            GenJournalLine."Bal. Non-Ded. VAT Amount" := 0;
+            GenJournalLine."Bal. Non-Ded. VAT Base LCY" := 0;
+            GenJournalLine."Bal. Non-Ded. VAT Amount LCY" := 0;
+        end else begin
+            GenJournalLine."Non-Deductible VAT Base" := 0;
+            GenJournalLine."Non-Deductible VAT Amount" := 0;
+            GenJournalLine."Non-Deductible VAT Base LCY" := 0;
+            GenJournalLine."Non-Deductible VAT Amount LCY" := 0;
+            GenJournalLine."Non-Deductible VAT Base ACY" := 0;
+            GenJournalLine."Non-Deductible VAT Amount ACY" := 0;
+            GenJournalLine."Non-Deductible VAT Diff." := 0;
         end;
     end;
 
@@ -844,11 +986,19 @@ codeunit 6201 "Non-Ded. VAT Impl."
 
     procedure ValidateNonDedVATPctInGenJnlLine(var GenJournalLine: Record "Gen. Journal Line")
     begin
+        if GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then begin
+            InitializeNonDeductibleVATRate(GenJournalLine, false);
+            exit;
+        end;
         GenJournalLine.Validate("Non-Deductible VAT %", GetNonDeductibleVATPct(GenJournalLine));
     end;
 
     procedure ValidateBalNonDedVATPctInGenJnlLine(var GenJournalLine: Record "Gen. Journal Line")
     begin
+        if GenJournalLine."Bal. Non-Ded. VAT Rate State" <> GenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized then begin
+            InitializeNonDeductibleVATRate(GenJournalLine, true);
+            exit;
+        end;
         GenJournalLine.Validate("Bal. Non-Ded. VAT %", GetBalNonDeductibleVATPct(GenJournalLine));
     end;
 
@@ -859,6 +1009,14 @@ codeunit 6201 "Non-Ded. VAT Impl."
         LCYCurrency: Record Currency;
         IsHandled: Boolean;
     begin
+        if GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+            CheckGenJournalLineRateCalculation(GenJournalLine, false, GenJournalLine."Non-Deductible VAT %");
+        if (GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized) and
+           (GenJournalLine."Non-Deductible VAT %" = 0)
+        then begin
+            ClearGenJournalLineNonDedAmounts(GenJournalLine, false);
+            exit;
+        end;
         if not IsNonDeductibleVATEnabled() then
             exit;
         NonDeductibleVAT.OnBeforeCalcNonDedAmountsInGenJnlLine(GenJournalLine, Currency, IsHandled);
@@ -917,6 +1075,14 @@ codeunit 6201 "Non-Ded. VAT Impl."
         LCYCurrency: Record Currency;
         IsHandled: Boolean;
     begin
+        if GenJournalLine."Bal. Non-Ded. VAT Rate State" <> GenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized then
+            CheckGenJournalLineRateCalculation(GenJournalLine, true, GenJournalLine."Bal. Non-Ded. VAT %");
+        if (GenJournalLine."Bal. Non-Ded. VAT Rate State" <> GenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized) and
+           (GenJournalLine."Bal. Non-Ded. VAT %" = 0)
+        then begin
+            ClearGenJournalLineNonDedAmounts(GenJournalLine, true);
+            exit;
+        end;
         if not IsNonDeductibleVATEnabled() then
             exit;
         NonDeductibleVAT.OnBeforeCalcBalNonDedAmountsInGenJnlLine(GenJournalLine, Currency, IsHandled);
@@ -1076,11 +1242,13 @@ codeunit 6201 "Non-Ded. VAT Impl."
     procedure ExchangeAccGLJournalLine(var GenJournalLine: Record "Gen. Journal Line"; CopiedGenJournalLine: Record "Gen. Journal Line")
     begin
         GenJournalLine."Non-Deductible VAT %" := CopiedGenJournalLine."Bal. Non-Ded. VAT %";
+        GenJournalLine."Non-Ded. VAT Rate State" := CopiedGenJournalLine."Bal. Non-Ded. VAT Rate State";
         GenJournalLine."Non-Deductible VAT Base" := CopiedGenJournalLine."Bal. Non-Ded. VAT Base";
         GenJournalLine."Non-Deductible VAT Amount" := CopiedGenJournalLine."Bal. Non-Ded. VAT Amount";
         GenJournalLine."Non-Deductible VAT Base LCY" := CopiedGenJournalLine."Bal. Non-Ded. VAT Base LCY";
         GenJournalLine."Non-Deductible VAT Amount LCY" := CopiedGenJournalLine."Bal. Non-Ded. VAT Amount LCY";
         GenJournalLine."Bal. Non-Ded. VAT %" := CopiedGenJournalLine."Non-Deductible VAT %";
+        GenJournalLine."Bal. Non-Ded. VAT Rate State" := CopiedGenJournalLine."Non-Ded. VAT Rate State";
         GenJournalLine."Bal. Non-Ded. VAT Base" := CopiedGenJournalLine."Non-Deductible VAT Base";
         GenJournalLine."Bal. Non-Ded. VAT Amount" := CopiedGenJournalLine."Non-Deductible VAT Amount";
         GenJournalLine."Bal. Non-Ded. VAT Base LCY" := CopiedGenJournalLine."Non-Deductible VAT Base LCY";

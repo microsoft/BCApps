@@ -16,6 +16,7 @@ codeunit 134282 "Non-Deductible UT"
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryRandom: Codeunit "Library - Random";
         LibraryERM: Codeunit "Library - ERM";
+        LibraryJournals: Codeunit "Library - Journals";
         LibraryUtility: Codeunit "Library - Utility";
         Assert: Codeunit Assert;
         isInitialized: Boolean;
@@ -28,6 +29,7 @@ codeunit 134282 "Non-Deductible UT"
         NonDeductibleVATRateStateErr: Label 'Unexpected non-deductible VAT rate state.';
         NonDeductibleVATRateRangeErr: Label 'must be between 0 and 100';
         NonDeductibleVATRateNotAllowedErr: Label 'must be zero when non-deductible VAT is not allowed';
+        CapturedJournalDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on journal lines with deferrals.';
 
     [Test]
     procedure NonDeductibleAmountsInPurchLineEndToEnd()
@@ -729,6 +731,328 @@ codeunit 134282 "Non-Deductible UT"
         Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
         Assert.AreEqual(0, Rate, NonDeductibleVATRateErr);
         Assert.AreEqual(RateState::Automatic, RateState, NonDeductibleVATRateStateErr);
+    end;
+
+    [Test]
+    procedure JournalExplicitZeroSurvivesRecalculation()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Amount, VAT and currency validation preserve a journal's explicit zero.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 0);
+
+        GenJournalLine.Validate(Amount, 240);
+        GenJournalLine.Validate("VAT Amount", GenJournalLine."VAT Amount");
+        GenJournalLine.Validate("Currency Code", LibraryERM.CreateCurrencyWithExchangeRate(GenJournalLine."Posting Date", 2, 2));
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Base", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Base LCY", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Amount LCY", 0);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure JournalAutomaticRateRefreshesOnlyWithContext()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Amount recalculation retains a captured default; posting-context validation refreshes it.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+
+        GenJournalLine.Validate(Amount, 240);
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 50);
+        GenJournalLine.TestField("Non-Deductible VAT Base", 100);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 20);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+
+        GenJournalLine.Validate("VAT Prod. Posting Group");
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 80);
+        GenJournalLine.TestField("Non-Deductible VAT Base", 160);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 32);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure JournalAccountDefaultAndExplicitRateHaveSeparateIntent()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        GLAccount: Record "G/L Account";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] A configured account zero, a direct override and resetting to a changed default remain distinct.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GLAccount.Get(GenJournalLine."Account No.");
+        GLAccount.Validate("Use Non-Ded. VAT Default", true);
+        GLAccount.Validate("Default Non-Deductible VAT %", 0);
+        GLAccount.Modify(true);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        GenJournalLine.TestField("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+
+        GenJournalLine.Validate("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+        GenJournalLine.Validate("Non-Deductible VAT %", 25);
+        GLAccount.Validate("Default Non-Deductible VAT %", 60);
+        GLAccount.Modify(true);
+        GenJournalLine.Validate("VAT Prod. Posting Group");
+        GenJournalLine.TestField("Non-Deductible VAT %", 25);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+
+        NonDeductibleVAT.ResetNonDeductibleVATRate(GenJournalLine, false);
+        GenJournalLine.TestField("Non-Deductible VAT %", 60);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 12);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure JournalAccountChangesRefreshAutomaticRate()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        NewVATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        GLAccount: Record "G/L Account";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Account context refresh precedes currency recalculation, including a change to an ineligible account.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        GLAccount.Get(LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase));
+        GLAccount.Validate("Use Non-Ded. VAT Default", true);
+        GLAccount.Validate("Default Non-Deductible VAT %", 60);
+        GLAccount.Modify(true);
+
+        GenJournalLine.Validate("Account No.", GLAccount."No.");
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 60);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 12);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+
+        LibraryNonDeductibleVAT.CreateVATPostingSetupWithNonDeductibleDetail(NewVATPostingSetup, 20, 0);
+        NewVATPostingSetup.Validate("Allow Non-Deductible VAT", NewVATPostingSetup."Allow Non-Deductible VAT"::"Do Not Allow");
+        NewVATPostingSetup.Modify(true);
+        GenJournalLine.Validate(
+            "Account No.", LibraryERM.CreateGLAccountWithVATPostingSetup(NewVATPostingSetup, Enum::"General Posting Type"::Purchase));
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 0);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure JournalBalancingExplicitZeroIsIndependent()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] A balancing override cannot replace the main side's captured automatic rate.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GenJournalLine.Validate(
+            "Bal. Account No.", LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase));
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, true, 0);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+
+        GenJournalLine.Validate(Amount, 240);
+        GenJournalLine.Validate("Bal. VAT Prod. Posting Group");
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 50);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 20);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Amount", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Amount LCY", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure JournalExchangeCarriesRateIntentWithAmounts()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        CopiedGenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Exchanging account sides moves rate intent together with the corresponding split.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GenJournalLine.Validate(
+            "Bal. Account No.", LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase));
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, true, 25);
+        CopiedGenJournalLine := GenJournalLine;
+
+        NonDeductibleVAT.ExchangeAccGLJournalLine(GenJournalLine, CopiedGenJournalLine);
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 25);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+        GenJournalLine.TestField("Non-Deductible VAT Base", CopiedGenJournalLine."Bal. Non-Ded. VAT Base");
+        GenJournalLine.TestField("Non-Deductible VAT Amount", CopiedGenJournalLine."Bal. Non-Ded. VAT Amount");
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 50);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Automatic);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Base", CopiedGenJournalLine."Non-Deductible VAT Base");
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Amount", CopiedGenJournalLine."Non-Deductible VAT Amount");
+    end;
+
+    [Test]
+    procedure UninitializedJournalRetainsLegacyRateRevalidation()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [SCENARIO] Deployment does not reinterpret an old zero override or activate stored journal lines.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GenJournalLine.Validate("Non-Deductible VAT %", 0);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+
+        GenJournalLine.Validate(Amount, 240);
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 80);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 32);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized);
+    end;
+
+    [Test]
+    procedure JournalAutomaticRateClearsSplitWhenContextDisallowsVAT()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Refresh to an ineligible context clears the split rather than validating a stale captured default.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        GenJournalLine."Non-Deductible VAT Base ACY" := 50;
+        GenJournalLine."Non-Deductible VAT Amount ACY" := 10;
+        GenJournalLine."Non-Deductible VAT Diff." := 0.01;
+        VATPostingSetup.Validate("Allow Non-Deductible VAT", VATPostingSetup."Allow Non-Deductible VAT"::"Do Not Allow");
+        VATPostingSetup.Modify(true);
+
+        GenJournalLine.Validate("VAT Prod. Posting Group");
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Base", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Base LCY", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Amount LCY", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Base ACY", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Amount ACY", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Diff.", 0);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure JournalExplicitRateRejectsIneligibleContext()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Context validation does not silently discard a now-ineligible explicit override.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 25);
+        VATPostingSetup.Validate("Allow Non-Deductible VAT", VATPostingSetup."Allow Non-Deductible VAT"::"Do Not Allow");
+        VATPostingSetup.Modify(true);
+
+        asserterror GenJournalLine.Validate("VAT Prod. Posting Group");
+
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+        GenJournalLine.TestField("Non-Deductible VAT %", 25);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure ClearingJournalAccountsResetsOnlyTheirRateIntent()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Removing an account explicitly resets that side without losing the opposite side's override.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GenJournalLine.Validate(
+            "Bal. Account No.", LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase));
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 25);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, true, 60);
+
+        GenJournalLine.Validate("Bal. Account No.", '');
+
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Amount", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Automatic);
+        GenJournalLine.TestField("Non-Deductible VAT %", 25);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+
+        GenJournalLine.Validate("Account No.", '');
+
+        GenJournalLine.TestField("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Non-Deductible VAT Amount", 0);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure JournalBalancingFullVATRejectsNonzeroRate()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] The new rate contract rejects a split that the balancing amount calculation does not support.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GenJournalLine.Validate(
+            "Bal. Account No.", LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase));
+        VATPostingSetup.Validate("VAT Calculation Type", VATPostingSetup."VAT Calculation Type"::"Full VAT");
+        VATPostingSetup.Modify(true);
+        GenJournalLine."Bal. VAT Calculation Type" := GenJournalLine."Bal. VAT Calculation Type"::"Full VAT";
+
+        asserterror NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, true, 25);
+
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized);
+    end;
+
+    [Test]
+    procedure CapturedJournalRateRejectsDeferrals()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        DeferralTemplate: Record "Deferral Template";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Even an explicit zero cannot enter deferral posting while that path still looks up current setup rates.
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 0);
+        LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
+
+        asserterror GenJournalLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+
+        Assert.ExpectedError(CapturedJournalDeferralsErr);
+        GenJournalLine.TestField("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    local procedure CreateFixedRateJournalContext(var GenJournalLine: Record "Gen. Journal Line"; var VATPostingSetup: Record "VAT Posting Setup")
+    begin
+        Initialize();
+        LibraryNonDeductibleVAT.CreateVATPostingSetupWithNonDeductibleDetail(VATPostingSetup, 20, 50);
+        LibraryJournals.CreateGenJournalLineWithBatch(
+            GenJournalLine, GenJournalLine."Document Type"::" ", GenJournalLine."Account Type"::"G/L Account",
+            LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase), 120);
     end;
 
     local procedure InitializeFixedRateContext(var VATPostingSetup: Record "VAT Posting Setup"; var DefaultGLAccount: Record "G/L Account")

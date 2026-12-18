@@ -359,10 +359,13 @@ change without relying on calculations from the new implementation.
 
 ### WP03 - Implement the canonical contract and rate resolution
 
-Approved design: [CONTRACT.md](CONTRACT.md). The first implementation slice
-adds fixed-rate resolution and explicit state operations without switching
-existing transaction callers. Persistent transaction state, open-record
-upgrades and integration remain required before WP03 is complete.
+Approved design: [CONTRACT.md](CONTRACT.md). The fixed-rate foundation is
+implemented; the user reported compiling and publishing its Base App.
+The next slice adds opt-in journal-side state, captured-rate recalculation,
+context refresh and focused integration cases. Uninitialized sides retain
+legacy behavior. Purchase/generated-journal integration, open-record upgrades,
+broad activation and user-owned AL validation remain required before WP03
+is complete.
 
 - Specify meanings of the existing standard fields, signed split amounts,
   source-currency/LCY/ACY values, and original base.

@@ -242,6 +242,13 @@ table 81 "Gen. Journal Line"
 
                 OnValidateAccountNoOnAfterAssignValue(Rec, xRec);
 
+                if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+                    if "Gen. Posting Type" = "Gen. Posting Type"::Purchase then begin
+                        VATPostingSetup.Get("VAT Bus. Posting Group", "VAT Prod. Posting Group");
+                        "VAT Calculation Type" := VATPostingSetup."VAT Calculation Type";
+                    end;
+                    NonDeductibleVAT.RefreshNonDeductibleVATRate(Rec, false);
+                end;
                 Validate("Currency Code");
                 Validate("VAT Prod. Posting Group");
                 GetReverseSalesVATNoSeries();
@@ -482,6 +489,8 @@ table 81 "Gen. Journal Line"
                         "Recipient Bank Account" := '';
                     if xRec."Bal. Account No." <> '' then begin
                         ClearBalancePostingGroups();
+                        if "Bal. Non-Ded. VAT Rate State" <> "Bal. Non-Ded. VAT Rate State"::Uninitialized then
+                            NonDeductibleVAT.ResetNonDeductibleVATRate(Rec, true);
                         "Bal. Tax Area Code" := '';
                         "Bal. Tax Liable" := false;
                         "Bal. Tax Group Code" := '';
@@ -516,6 +525,13 @@ table 81 "Gen. Journal Line"
 
                 OnValidateBalAccountNoOnAfterAssignValue(Rec, xRec);
 
+                if "Bal. Non-Ded. VAT Rate State" <> "Bal. Non-Ded. VAT Rate State"::Uninitialized then begin
+                    if "Bal. Gen. Posting Type" = "Bal. Gen. Posting Type"::Purchase then begin
+                        VATPostingSetup.Get("Bal. VAT Bus. Posting Group", "Bal. VAT Prod. Posting Group");
+                        "Bal. VAT Calculation Type" := VATPostingSetup."VAT Calculation Type";
+                    end;
+                    NonDeductibleVAT.RefreshNonDeductibleVATRate(Rec, true);
+                end;
                 Validate("Currency Code");
                 Validate("Bal. VAT Prod. Posting Group");
                 GetReverseSalesVATNoSeries();
@@ -1366,7 +1382,10 @@ table 81 "Gen. Journal Line"
                     Error(Text006, "Gen. Posting Type");
                 CheckVATInAlloc();
                 if "Gen. Posting Type" <> "Gen. Posting Type"::" " then
-                    Validate("VAT Prod. Posting Group");
+                    Validate("VAT Prod. Posting Group")
+                else
+                    if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then
+                        NonDeductibleVAT.RefreshNonDeductibleVATRate(Rec, false);
                 if "Gen. Posting Type" <> "Gen. Posting Type"::Purchase then
                     Validate("Use Tax", false)
             end;
@@ -1531,7 +1550,10 @@ table 81 "Gen. Journal Line"
                 if ("Bal. Gen. Posting Type" = "Gen. Posting Type"::Settlement) and (CurrFieldNo <> 0) then
                     Error(Text006, "Bal. Gen. Posting Type");
                 if "Bal. Gen. Posting Type" <> "Bal. Gen. Posting Type"::" " then
-                    Validate("Bal. VAT Prod. Posting Group");
+                    Validate("Bal. VAT Prod. Posting Group")
+                else
+                    if "Bal. Non-Ded. VAT Rate State" <> "Bal. Non-Ded. VAT Rate State"::Uninitialized then
+                        NonDeductibleVAT.RefreshNonDeductibleVATRate(Rec, true);
 
                 if ("Account Type" <> "Account Type"::"Fixed Asset") and
                    ("Bal. Account Type" <> "Bal. Account Type"::"Fixed Asset")
@@ -2169,6 +2191,8 @@ table 81 "Gen. Journal Line"
                                 end;
                         end;
                     end;
+                if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then
+                    NonDeductibleVAT.RefreshNonDeductibleVATRate(Rec, false);
                 Validate("VAT %");
 
                 ValidateIncludeInDT();
@@ -2247,6 +2271,8 @@ table 81 "Gen. Journal Line"
                                 end;
                         end;
                     end;
+                if "Bal. Non-Ded. VAT Rate State" <> "Bal. Non-Ded. VAT Rate State"::Uninitialized then
+                    NonDeductibleVAT.RefreshNonDeductibleVATRate(Rec, true);
                 Validate("Bal. VAT %");
                 ValidateIncludeInDT();
             end;
@@ -3308,6 +3334,13 @@ table 81 "Gen. Journal Line"
                 if IsHandled then
                     exit;
 
+                if "Deferral Code" <> '' then begin
+                    if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then
+                        NonDeductibleVAT.ValidateNonDedVATPctInGenJnlLine(Rec);
+                    if "Bal. Non-Ded. VAT Rate State" <> "Bal. Non-Ded. VAT Rate State"::Uninitialized then
+                        NonDeductibleVAT.ValidateBalNonDedVATPctInGenJnlLine(Rec);
+                end;
+
                 if "Deferral Code" <> '' then
                     if Rec."Account Type" = Rec."Account Type"::"Allocation Account" then begin
                         Rec.TestField("Account No.");
@@ -3677,7 +3710,15 @@ table 81 "Gen. Journal Line"
             Editable = false;
 
             trigger OnValidate()
+            var
+                RateVATPostingSetup: Record "VAT Posting Setup";
             begin
+                if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+                    if "Gen. Posting Type" = "Gen. Posting Type"::Purchase then
+                        RateVATPostingSetup.Get("VAT Bus. Posting Group", "VAT Prod. Posting Group");
+                    NonDeductibleVAT.SetExplicitNonDeductibleVATRate(
+                        RateVATPostingSetup, "Gen. Posting Type", "Non-Deductible VAT %", "Non-Deductible VAT %", "Non-Ded. VAT Rate State");
+                end;
                 GetCurrency();
                 NonDeductibleVAT.Calculate(Rec, Currency);
             end;
@@ -3771,7 +3812,15 @@ table 81 "Gen. Journal Line"
             Editable = false;
 
             trigger OnValidate()
+            var
+                RateVATPostingSetup: Record "VAT Posting Setup";
             begin
+                if "Bal. Non-Ded. VAT Rate State" <> "Bal. Non-Ded. VAT Rate State"::Uninitialized then begin
+                    if "Bal. Gen. Posting Type" = "Bal. Gen. Posting Type"::Purchase then
+                        RateVATPostingSetup.Get("Bal. VAT Bus. Posting Group", "Bal. VAT Prod. Posting Group");
+                    NonDeductibleVAT.SetExplicitNonDeductibleVATRate(
+                        RateVATPostingSetup, "Bal. Gen. Posting Type", "Bal. Non-Ded. VAT %", "Bal. Non-Ded. VAT %", "Bal. Non-Ded. VAT Rate State");
+                end;
                 GetCurrency();
                 NonDeductibleVAT.CalculateBalAcc(Rec, Currency);
             end;
@@ -3814,6 +3863,24 @@ table 81 "Gen. Journal Line"
             AutoFormatType = 1;
             AutoFormatExpression = '';
             Caption = 'Bal. Non-Deductible VAT Amount LCY';
+            Editable = false;
+        }
+        /// <summary>
+        /// Identifies whether the account-side rate is uninitialized, automatic, or explicit.
+        /// </summary>
+        field(6214; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
+        /// <summary>
+        /// Identifies whether the balancing-side rate is uninitialized, automatic, or explicit.
+        /// </summary>
+        field(6215; "Bal. Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Bal. Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
             Editable = false;
         }
         /// <summary>
@@ -7398,6 +7465,9 @@ table 81 "Gen. Journal Line"
             "Sell-to/Buy-from No." := '';
             UpdateCountryCodeAndVATRegNo('');
         end;
+
+        if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then
+            NonDeductibleVAT.ResetNonDeductibleVATRate(Rec, false);
 
         case "Account Type" of
             "Account Type"::"G/L Account":

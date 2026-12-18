@@ -2,7 +2,7 @@
 
 > Work package: WP03 of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation; transaction integration and upgrades pending
+> Implementation: fixed-rate foundation and opt-in journal integration; purchase integration and upgrades pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -13,16 +13,18 @@ second independently editable deductible percentage.
 
 The first implementation slice provides the fixed-rate resolver, explicit
 rate-state operations, optional G/L-account default fields, and focused
-tests. It is additive: existing transaction triggers and posting callers
-continue using their existing APIs. No account default is automatically
-applied by deployment, and no existing transaction is reclassified.
+tests. The second slice adds persistent state and typed rate operations for
+both journal sides. Existing Uninitialized journal sides retain their legacy
+trigger behavior; the new contract is opt-in through the typed APIs. No
+account default is automatically applied by deployment, and no existing
+transaction is reclassified.
 
-This boundary is deliberate. Persisting and activating the new state on
-purchase/journal lines requires the open-record upgrade and copy/generated-
-journal rules below. The foundation must not interpret an old zero as
-uninitialized merely because a new state field would default to zero.
+This boundary is deliberate. Broad activation on purchase/journal lines
+requires the open-record upgrade and copy/generated-journal rules below.
+The implementation must not infer the intent of an old zero merely because
+a new state field defaults to Uninitialized.
 
-WP02's CI baseline stays on its existing branch. No build, publishing,
+Work stays on the existing PR branch. No assistant-owned build, publishing,
 container execution, PR update, or country activation is part of this slice.
 
 ## 2. Canonical field meanings
@@ -57,6 +59,11 @@ The percentage alone cannot express initialization or override intent.
 | Automatic | A default was resolved and captured | Preserve the captured rate | Resolve defaults again |
 | Explicit | An authoritative rate was supplied, including zero | Preserve and validate | Preserve and validate |
 
+This table describes the new contract's operations. For compatibility,
+ordinary triggers do not implicitly initialize persisted Uninitialized
+journal sides: they continue using the legacy lookup path until a caller
+deliberately invokes a new typed operation.
+
 Explicit includes user/API overrides and authoritative values passed from
 source documents into posting journals. It does not mean only manual UI
 entry. The same rules apply independently to the journal account and
@@ -66,9 +73,11 @@ Reset-to-default is an explicit operation: replace the rate with the current
 default and change its state to Automatic. Do not infer reset intent from
 assigning zero or assigning a value equal to today's setup.
 
-The foundation exposes the state as a typed enum passed with the percentage.
-Persistent transaction state, UI controls and propagation through copy/posting
-buffers are not implemented by this slice.
+The scalar foundation exposes the state as a typed enum passed with the
+percentage. Journal fields 6214 `Non-Ded. VAT Rate State` and 6215
+`Bal. Non-Ded. VAT Rate State` persist each side independently. Their default
+is Uninitialized and they are not editable UI controls. Purchase-line state
+and propagation through copy/posting buffers remain pending.
 
 ## 4. Fixed-rate default and validation rules
 
@@ -122,28 +131,67 @@ Initialization, refresh and reset receive VAT Posting Setup, general posting
 type and a default G/L account. Explicit assignment needs no default account.
 Percentage and state are separate `var` outputs.
 
-Existing facade signatures/events retain their behavior. The new fixed-rate
-operations do not invoke legacy country replacement events. They are not yet
-wired into ordinary transaction creation or posting, so this is not a claim
-that country subscribers can already be retired.
+Existing facade signatures/events retain their legacy behavior for
+Uninitialized sides. The scalar fixed-rate operations do not invoke legacy
+country replacement events. Typed journal operations reuse existing amount
+calculation; this is not a claim that country amount subscribers or posting
+customizations can already be retired.
 
-## 6. Transaction integration to implement next
+## 6. Transaction integration
 
-Current journal amount/VAT validation calls
-`ValidateNonDedVATPctInGenJnlLine`, which validates the percentage from setup
-again. Purchase VAT-product-group validation calls `SetNonDeductiblePct`.
-Do not treat both operations as unconditional default initialization.
+### 6.1 Implemented: opt-in journal sides
 
-Before switching those callers:
+The four facade methods have journal overloads accepting `var GenJournalLine`
+and a Boolean selecting the balancing side. Explicit assignment additionally
+takes the new percentage. They update the record buffer and recalculate that
+side; callers remain responsible for inserting or modifying database records.
+For Purchase they retrieve the side's VAT Posting Setup, failing explicitly
+if it is missing. Other posting types resolve to a non-applicable zero context.
 
-- Add persistent state separately to purchase lines and both journal sides.
-- Route direct percentage validation through explicit assignment, including
-  zero; internal default application must leave Automatic state.
-- Recalculate quantity, amount and currency changes using the captured rate.
-- Refresh Automatic rates on relevant account/posting-group changes; retain
-  and validate Explicit rates. Define reporting-date refresh with dated mode.
-- Transfer authoritative rates and state through invoice buffers, generated
-  journals and journal-side exchange without rerunning current defaults.
+Only the selected side's actual G/L account supplies a journal account default.
+No vendor/bank account is inferred, and the shared `FA G/L Account No.` is not
+assumed to identify a specific journal side. Proven side-specific FA account
+resolution remains a later integration task; scalar callers can already pass
+an explicitly resolved account.
+
+For initialized sides:
+
+- Amount, VAT-amount and currency revalidation preserve and validate the
+  captured rate instead of looking it up from current defaults.
+- Direct percentage validation records Explicit intent, including zero;
+  internal application of a default restores Automatic state.
+- Account and VAT-posting-context validation refresh Automatic rates and
+  retain/validate Explicit overrides. Refresh precedes dependent amount
+  recalculation so a newly ineligible default can become zero.
+- Removing an account explicitly resets that side to Automatic zero; the
+  opposite side's intent is retained.
+- A zero rate clears that side's existing split, including main-side ACY and
+  VAT difference fields, even when legacy calculation would exit early.
+- Journal-side exchange carries state with percentages and existing splits.
+
+Existing supported amount-calculation boundaries remain: Normal/Reverse
+Charge VAT on both sides, plus Full VAT on the main side. Nonzero balancing
+Full VAT is rejected by the new contract rather than silently retaining stale
+amounts; adding that capability is not part of this slice.
+
+Captured-rate journals are temporarily blocked from using deferrals,
+including an explicit zero. Deferral posting still obtains its rate from
+VAT Posting Setup (`GenJnlPostLine.Codeunit.al`, `PostDeferral` and
+`PostDeferralPostBuffer`). Both opting in an existing deferral line and
+validating a deferral code on an initialized side raise an explicit error.
+Uninitialized legacy deferral journals are unchanged. Remove this guard only
+when source-rate propagation and deferral posting coverage are implemented.
+
+### 6.2 Remaining before broad activation
+
+Purchase VAT-product-group validation still calls `SetNonDeductiblePct`.
+Do not treat it as unconditional default initialization when integrating it.
+
+- Add persistent state to purchase lines and their relevant validations.
+- Transfer authoritative rates and state through invoice buffers and generated
+  journals without rerunning current defaults; define posted-journal copying
+  and integrate captured rates into deferral posting before removing its guard.
+- Define reporting-date refresh with dated mode.
 - Preserve original splits for historical correction/reversal. Define
   ordinary new-document copying separately from historical correction.
 - Classify existing open W1 records as well as BE/NO/IT/CZ records before
@@ -169,9 +217,10 @@ country-code switch is part of that contract.
 NO/IT percentage complementation is migration work, not runtime resolution.
 Approved new BE base semantics and NO W1 rounding remain unchanged.
 
-WP03 is not complete until transaction integration, safe upgrade behavior,
-focused integration coverage, propagation and user-owned AL validation are
-complete. This foundation alone is not permission to activate a country.
+WP03 is not complete until purchase/generated-journal integration, safe
+upgrade behavior, focused integration coverage, propagation and user-owned
+AL validation are complete. This foundation alone is not permission to
+activate a country.
 
 ## 8. Foundation characterization
 
@@ -189,6 +238,21 @@ Eight new methods in the existing W1 `Non-Deductible UT` suite cover:
 - Ignoring defaults when W1 is disabled and rejecting a nonzero override.
 
 These are new foundation tests, not the eight WP02 tests already in CI.
-AL compilation, analyzers and execution remain user-owned and have not run
-for this implementation slice. Keep all WP03 edits uncommitted and unpushed
-on the existing PR branch while the WP02 baseline is being validated.
+
+## 9. Journal integration characterization
+
+Twelve new methods in `Non-Deductible UT` exercise journal integration:
+explicit zero through amount/VAT/foreign-currency validation; captured
+Automatic rates versus posting-context refresh; configured account zero,
+direct override and reset; account changes including ineligible context;
+independent balancing intent; side exchange; unchanged Uninitialized behavior;
+zero split cleanup; rejection of an ineligible Explicit rate; account
+removal without losing the opposite side's override; rejection of an
+unsupported nonzero balancing Full VAT rate; and the temporary deferral guard
+for an initialized journal with an explicit zero.
+
+The user reported compiling and publishing the foundation Base App. The new
+journal slice adds schema and requires another user-owned compilation and
+publication, plus execution of the new integration cases. No AL build,
+analyzer or runtime result is claimed here. Keep this journal slice
+unstaged, uncommitted and unpushed on the existing PR branch.

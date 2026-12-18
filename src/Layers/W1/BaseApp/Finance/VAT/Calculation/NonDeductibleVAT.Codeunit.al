@@ -198,6 +198,47 @@ codeunit 6200 "Non-Deductible VAT"
     end;
 
     /// <summary>
+    /// Initializes a journal-side rate and records its state without replacing a captured rate.
+    /// </summary>
+    /// <param name="GenJournalLine">Journal line with its VAT posting context configured.</param>
+    /// <param name="BalancingAccount">Whether to initialize the balancing side.</param>
+    procedure InitializeNonDeductibleVATRate(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean)
+    begin
+        NonDedVATImpl.InitializeNonDeductibleVATRate(GenJournalLine, BalancingAccount);
+    end;
+
+    /// <summary>
+    /// Refreshes a journal-side default while retaining an explicit override.
+    /// </summary>
+    /// <param name="GenJournalLine">Journal line with its VAT posting context configured.</param>
+    /// <param name="BalancingAccount">Whether to refresh the balancing side.</param>
+    procedure RefreshNonDeductibleVATRate(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean)
+    begin
+        NonDedVATImpl.RefreshNonDeductibleVATRate(GenJournalLine, BalancingAccount);
+    end;
+
+    /// <summary>
+    /// Captures an explicit journal-side rate, including zero, and recalculates its amounts.
+    /// </summary>
+    /// <param name="GenJournalLine">Journal line with its VAT posting context configured.</param>
+    /// <param name="BalancingAccount">Whether to update the balancing side.</param>
+    /// <param name="NewNonDeductibleVATPct">Explicit rate to apply.</param>
+    procedure SetExplicitNonDeductibleVATRate(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean; NewNonDeductibleVATPct: Decimal)
+    begin
+        NonDedVATImpl.SetExplicitNonDeductibleVATRate(GenJournalLine, BalancingAccount, NewNonDeductibleVATPct);
+    end;
+
+    /// <summary>
+    /// Clears a journal-side override and applies the current default.
+    /// </summary>
+    /// <param name="GenJournalLine">Journal line with its VAT posting context configured.</param>
+    /// <param name="BalancingAccount">Whether to reset the balancing side.</param>
+    procedure ResetNonDeductibleVATRate(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean)
+    begin
+        NonDedVATImpl.ResetNonDeductibleVATRate(GenJournalLine, BalancingAccount);
+    end;
+
+    /// <summary>
     /// Sets the non-deductible VAT percent in the purchase line
     /// </summary>
     /// <param name="PurchaseLine">The current purchase line</param>
