@@ -277,7 +277,13 @@ the existing Business Central test environment.
 POST `userConsumptions({expenseUserId})/Microsoft.NAV.logEntraUserAIConsumption`
 to report usage through the V2 consumption pipeline. Select this action only
 when the tenant's V2 consumption pipeline is active. Existing consumption
-actions remain unchanged.
+actions use the V1 pipeline and skip reporting when V2 is active.
+
+All actions validate their parameters before checking the active pipeline.
+When V2 is inactive, the Entra action returns the supplied consumption GUID
+without inserting a companion, incrementing trial usage, or reporting to the
+platform. When V2 is active, the older actions return an empty GUID without
+those side effects.
 
 The action accepts `consumptionId`, `consumptionSessionId`, `interactionId`,
 `correlationId`, `consumptionUsagePayload`, `consumptionEntraPrincipalId`,
@@ -311,7 +317,27 @@ including trial usage.
 The older consumption actions retain their existing trial behavior, including
 the `PE:` exclusion.
 
-A successful response confirms platform handoff, not persistence or billing.
+For a new consumption in the active pipeline, a normal return confirms platform
+handoff, not persistence or billing. Inactive-pipeline and duplicate no-ops
+don't perform a new handoff.
+
+# Billing overview
+
+The billing overview resolves each companion's details from the V2
+**AI Consumption Log Entry**, matched by SystemId, or the V1
+**User AI Consumption Data**, matched by unique ID. Each lookup requires read
+permission on its consumption table. Missing or unreadable consumption details
+remain blank, and the page doesn't grant access to either consumption ledger.
+
+V2 credits appear only after reporting completes. The Actions and Copilot Studio
+feature columns have no V2 equivalent and remain blank for V2 entries.
+The source display uses the resolved consumption's company, including for
+cross-company records; it remains blank when that context is unavailable.
+Select **View full description** to read the description from the resolved
+consumption record. Descriptions aren't loaded while browsing the list.
+
+The companion's legacy consumption FlowFields are obsolete. The overview loads
+display values per row instead of calculating those FlowFields.
 
 # Reserved codeunit IDs
 

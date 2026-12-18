@@ -62,6 +62,10 @@ codeunit 6969 "Expense Consumption Handler"
         UniqueId: Text[1024];
         IsTrial: Boolean;
     begin
+        InitializeQuotaProvider();
+        if QuotaProvider.IsV2ConsumptionActive() then
+            exit;
+
         UniqueId := MakeUniqueId(ConsumptionSourceType, ConsumptionSourceSystemId, Operation);
         IsTrial := TrialQuotaAvailable();
 
@@ -121,6 +125,10 @@ codeunit 6969 "Expense Consumption Handler"
         SourceTrialConsumption: Record "Expense Agent Env. Consumption";
         IsTrial: Boolean;
     begin
+        InitializeQuotaProvider();
+        if not QuotaProvider.IsV2ConsumptionActive() then
+            exit(ConsumptionId);
+
         ExpenseAgentEnvConsumption.ReadIsolation := IsolationLevel::UpdLock;
         if ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId) then
             exit(ConsumptionId);

@@ -23,6 +23,7 @@ codeunit 148332 "Expense Agent Quota Mock" implements "Expense Agent Quota"
         LastTrialQuota: Integer;
         LastEntraConsumption: JsonObject;
         EntraReportCount: Integer;
+        V2ConsumptionActive: Boolean;
 
     procedure IsTrialStarted(): Boolean
     begin
@@ -43,6 +44,11 @@ codeunit 148332 "Expense Agent Quota Mock" implements "Expense Agent Quota"
     begin
         PaidQuotaCheckCount += 1;
         exit(PaidQuotaAvailable);
+    end;
+
+    procedure IsV2ConsumptionActive(): Boolean
+    begin
+        exit(V2ConsumptionActive);
     end;
 
     procedure IsConsumptionLogged(UniqueId: Text[1024]): Boolean
@@ -71,6 +77,11 @@ codeunit 148332 "Expense Agent Quota Mock" implements "Expense Agent Quota"
     internal procedure SetTrialQuota(Quota: Integer)
     begin
         RemainingTrialQuota := Quota;
+    end;
+
+    internal procedure SetV2ConsumptionActive(IsActive: Boolean)
+    begin
+        V2ConsumptionActive := IsActive;
     end;
 
     procedure LogEntraUserAIConsumption(ConsumptionId: Guid; ConsumptionSessionId: Guid; InteractionId: Guid; CorrelationId: Guid; ConsumptionUsagePayload: Text; ConsumptionEntraPrincipalId: Guid; ConsumptionEntraPrincipalDisplayName: Text; Metadata: Text; Description: Text; IsFeatureTrial: Boolean)
