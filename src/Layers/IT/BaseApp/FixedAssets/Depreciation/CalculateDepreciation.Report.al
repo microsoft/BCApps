@@ -164,6 +164,9 @@ report 5692 "Calculate Depreciation"
             var
                 NeedCommit: Boolean;
             begin
+#if not CLEAN30
+                MergeObsoletePostingDescription();
+#endif
                 if TempFAJnlLine.Find('-') then begin
                     NeedCommit := true;
                     FAJnlLine.LockTable();
@@ -199,7 +202,7 @@ report 5692 "Calculate Depreciation"
                         else
                             FAJnlLine."Document No." := TempFAJnlLine."Document No.";
                         FAJnlLine."Posting No. Series" := NoSeries;
-                        FAJnlLine.Description := PostingDescriptionTxt;
+                        FAJnlLine.Description := PostingDescription;
                         if FAJnlLine."FA Posting Type" = FAJnlLine."FA Posting Type"::"Custom 1" then
                             FAJnlLine.Description := PostingDescriptionTxt2;
                         if FAJnlLine."FA Posting Type" = FAJnlLine."FA Posting Type"::"Custom 2" then
@@ -246,7 +249,7 @@ report 5692 "Calculate Depreciation"
                         GenJnlLine."FA Posting Type" := TempGenJnlLine."FA Posting Type";
                         GenJnlLine."Account Type" := GenJnlLine."Account Type"::"Fixed Asset";
                         GenJnlLine.Validate("Account No.", TempGenJnlLine."Account No.");
-                        GenJnlLine.Description := PostingDescriptionTxt;
+                        GenJnlLine.Description := PostingDescription;
                         if GenJnlLine."FA Posting Type" = GenJnlLine."FA Posting Type"::"Custom 1" then
                             GenJnlLine.Description := PostingDescriptionTxt2;
                         if GenJnlLine."FA Posting Type" = GenJnlLine."FA Posting Type"::"Custom 2" then
@@ -374,7 +377,13 @@ report 5692 "Calculate Depreciation"
                             Caption = 'Document No.';
                             ToolTip = 'Specifies, if you leave the field empty, the next available number on the resulting journal line. If a number series is not set up, enter the document number that you want assigned to the resulting journal line.';
                         }
+#if not CLEAN30
+#pragma warning disable AL0432
                         field(PostingDescription; PostingDescriptionTxt)
+#pragma warning restore AL0432
+#else
+                        field(PostingDescription; PostingDescription)
+#endif
                         {
                             ApplicationArea = FixedAssets;
                             Caption = 'Posting Description';
@@ -511,6 +520,9 @@ report 5692 "Calculate Depreciation"
 
     trigger OnPreReport()
     begin
+#if not CLEAN30
+        MergeObsoletePostingDescription();
+#endif
         ErrorNo := 0;
         Custom1ErrorNo := 0;
         ActivateErrorMessageHandling("Fixed Asset");
@@ -623,6 +635,10 @@ report 5692 "Calculate Depreciation"
 #pragma warning restore AA0074
         FADeprBookBonusDepreciationApplied: Dictionary of [RecordId, Boolean];
         FADeprBookBonusDepreciationAmount: Dictionary of [RecordId, Decimal];
+#if not CLEAN30
+        PostingDescriptionAtLastMerge: Text[100];
+        ObsoletePostingDescriptionAtLastMerge: Text[100];
+#endif
 
     protected var
         DeprBookCode: Code[10];
@@ -630,10 +646,14 @@ report 5692 "Calculate Depreciation"
         UseForceNoOfDays: Boolean;
         DaysInPeriod: Integer;
         PostingDate: Date;
-#pragma warning disable AS0108
+#pragma warning disable AS0108, AA0204
         DocumentNo: Code[20];
+        PostingDescription: Text[100];
+#if not CLEAN30
+        [Obsolete('Use PostingDescription instead.', '30.0')]
         PostingDescriptionTxt: Text[100];
-#pragma warning restore AS0108
+#endif
+#pragma warning restore AS0108, AA0204
         BalAccount: Boolean;
 
     procedure InitializeRequest(DeprBookCodeFrom: Code[10]; DeprUntilDateFrom: Date; UseForceNoOfDaysFrom: Boolean; DaysInPeriodFrom: Integer; PostingDateFrom: Date; DocumentNoFrom: Code[20]; PostingDescriptionFrom: Text[100]; BalAccountFrom: Boolean)
@@ -644,9 +664,32 @@ report 5692 "Calculate Depreciation"
         DaysInPeriod := DaysInPeriodFrom;
         PostingDate := PostingDateFrom;
         DocumentNo := DocumentNoFrom;
-        PostingDescriptionTxt := PostingDescriptionFrom;
+        PostingDescription := PostingDescriptionFrom;
         BalAccount := BalAccountFrom;
+#if not CLEAN30
+#pragma warning disable AL0432
+        PostingDescriptionTxt := PostingDescriptionFrom;
+        ObsoletePostingDescriptionAtLastMerge := PostingDescriptionTxt;
+#pragma warning restore AL0432
+        PostingDescriptionAtLastMerge := PostingDescription;
+#endif
     end;
+
+#if not CLEAN30
+#pragma warning disable AL0432
+    local procedure MergeObsoletePostingDescription()
+    begin
+        // Temporary bridge for code that still uses the obsolete PostingDescriptionTxt (the request page field and older report extensions).
+        // PostingDescriptionTxt is only read here. A value set through PostingDescription wins; otherwise PostingDescriptionTxt is taken over
+        // only if it changed since the previous merge, so a value already taken from PostingDescription is not replaced by an unchanged old one.
+        if PostingDescription = PostingDescriptionAtLastMerge then
+            if PostingDescriptionTxt <> ObsoletePostingDescriptionAtLastMerge then
+                PostingDescription := PostingDescriptionTxt;
+        PostingDescriptionAtLastMerge := PostingDescription;
+        ObsoletePostingDescriptionAtLastMerge := PostingDescriptionTxt;
+    end;
+#pragma warning restore AL0432
+#endif
 
     local procedure ActivateErrorMessageHandling(var FixedAsset: Record "Fixed Asset")
     var
@@ -737,7 +780,7 @@ report 5692 "Calculate Depreciation"
         else
             FAJnlLine."Document No." := TempFAJnlLine."Document No.";
         FAJnlLine."Posting No. Series" := NoSeries;
-        FAJnlLine.Description := PostingDescriptionTxt;
+        FAJnlLine.Description := PostingDescription;
         if FAJnlLine."FA Posting Type" = FAJnlLine."FA Posting Type"::"Custom 1" then
             FAJnlLine.Description := PostingDescriptionTxt2;
         if FAJnlLine."FA Posting Type" = FAJnlLine."FA Posting Type"::"Custom 2" then
@@ -813,7 +856,7 @@ report 5692 "Calculate Depreciation"
         GenJnlLine."Account Type" := GenJnlLine."Account Type"::"Fixed Asset";
         GenJnlLine.Validate("Account No.", TempGenJnlLine."Account No.");
         GenJnlLine."Posting No. Series" := NoSeries;
-        GenJnlLine.Description := PostingDescriptionTxt;
+        GenJnlLine.Description := PostingDescription;
         if GenJnlLine."FA Posting Type" = GenJnlLine."FA Posting Type"::"Custom 1" then
             GenJnlLine.Description := PostingDescriptionTxt2;
         if GenJnlLine."FA Posting Type" = GenJnlLine."FA Posting Type"::"Custom 2" then
