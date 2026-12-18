@@ -32,7 +32,6 @@ codeunit 144030 "GovTalkMessage Management Test"
         LibraryUtility: Codeunit "Library - Utility";
         XMLDOMManagement: Codeunit "XML DOM Management";
         Assert: Codeunit Assert;
-        Initialized: Boolean;
         VATDeclarationMessageClassTxt: Label 'HMRC-VAT-DEC', Locked = true;
         GovTalkNameSpaceTxt: Label 'http://www.govtalk.gov.uk/CM/envelope', Locked = true;
         ServiceResponseURLTxt: Label 'https://localhost:8080/GovTalkGateway/response', Locked = true;
@@ -650,15 +649,10 @@ codeunit 144030 "GovTalkMessage Management Test"
     end;
 
     local procedure Initialize()
-    var
-        GovTalkSetupToCheck: Record "Gov Talk Setup";
     begin
         if BindSubscription(this) then;
-        // Tests that use asserterror roll back the setup that was created in them, so it is created again when it is missing.
-        if Initialized and not GovTalkSetupToCheck.IsEmpty() then
-            exit;
+        // Tests clear the company information and GovTalk setup, and asserterror rolls back changes, so the data is created for every test.
         SetupGovTalkParameters();
-        Initialized := true;
     end;
 
     local procedure CreateVATReportHeaderForVATReturn(var VATReportHeader: Record "VAT Report Header")
@@ -753,7 +747,6 @@ codeunit 144030 "GovTalkMessage Management Test"
         Clear(GovTalkSetup.Password);
         Clear(GovTalkSetup.Endpoint);
         GovTalkSetup.Modify();
-        Initialized := false;
     end;
 
     local procedure ClearCompanyInformation()
@@ -763,7 +756,6 @@ codeunit 144030 "GovTalkMessage Management Test"
         Clear(CompanyInformation."Branch Number GB");
         Clear(CompanyInformation."Post Code");
         CompanyInformation.Modify();
-        Initialized := false;
     end;
 
     local procedure GetPeriodID(PeriodEnd: Date): Code[10]
