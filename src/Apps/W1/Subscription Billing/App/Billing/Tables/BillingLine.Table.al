@@ -297,18 +297,26 @@ table 8061 "Billing Line"
     procedure ResetServiceCommitmentNextBillingDate()
     var
         ServiceCommitment: Record "Subscription Line";
+        PreviousNextBillingDate: Date;
+        IsCorrection: Boolean;
     begin
         if not GetServiceCommitment(ServiceCommitment) then
             exit;
 
+        PreviousNextBillingDate := ServiceCommitment."Next Billing Date";
+        IsCorrection := ("Document Type" = "Document Type"::"Credit Memo") and ("Correction Document Type" <> "Rec. Billing Document Type"::None);
         OnBeforeUpdateNextBillingDateInResetSubscriptionLineNextBillingDate(ServiceCommitment);
-        if ("Document Type" = "Document Type"::"Credit Memo") and ("Correction Document Type" <> "Rec. Billing Document Type"::None) then
+        if IsCorrection then
             ServiceCommitment.UpdateNextBillingDate("Billing to")
         else
             ServiceCommitment.UpdateNextBillingDate("Billing from" - 1);
 
         //Update next billing to date to last invoiced date from metadata if the billing line being deleted is rebilling
         UpdateNextBillingDateFromUsageDataMetadata(ServiceCommitment);
+
+        // A document can contain several lines for the same Subscription Line (rebilling and regular), the earliest released period must win
+        if not IsCorrection and (PreviousNextBillingDate <> 0D) and (ServiceCommitment."Next Billing Date" > PreviousNextBillingDate) then
+            ServiceCommitment."Next Billing Date" := PreviousNextBillingDate;
         ServiceCommitment.Modify(false);
     end;
 
