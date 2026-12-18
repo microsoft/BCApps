@@ -79,11 +79,12 @@
     {
         "FeatureName": "Change the tracking code on an item with posted entries",
         "ReleaseVersion": "30.0",
-        "Description": "Switch an eligible item to lot tracking for future transactions without rewriting posted entries. Review who changed the code and when.",
+        "Description": "Add, change, or remove an item's tracking code after posting, without rewriting posted entries. Review who changed the code and when.",
         "GettingStartedSteps": [
-            "Check that you can edit the item and have ITEM TRACKING CHANGE permissions. Choose an item with no tracking code, zero inventory, and costs adjusted and posted to the general ledger. In Item Ledger Entries, check that all entries are closed.",
-            "On the Item Card, check that Expiration Calculation is blank. Under Item Tracking, set Item Tracking Code to a lot-specific code that doesn't use expiration dates. Read the warning, choose Yes, and reopen the card to check the saved code.",
-            "Compare the original entry numbers and quantities in Item Ledger Entries. The change doesn't add lot numbers to earlier entries.",
+            "Check that you can edit the item and have ITEM TRACKING CHANGE permissions. Choose an inventory item with a costing method other than Specific, zero inventory, and costs adjusted and posted to the general ledger.",
+            "In Item Ledger Entries, check that all entries are closed. Note their entry numbers and quantities.",
+            "On the Item Card, under Item Tracking, select a new Item Tracking Code or clear the existing code. For example, choose a lot-specific code to track future receipts by lot. Expiration date rules are still evolving in this preview.",
+            "Read the warning. To confirm, choose Yes. Reopen the card to check the saved change, then compare the original entry numbers and quantities in Item Ledger Entries.",
             "Filter the Item Tracking Code Change Log by Item No. Review the previous and new codes, Change DateTime, and Changed By."
         ],
         "Category": "Supply chain management",
