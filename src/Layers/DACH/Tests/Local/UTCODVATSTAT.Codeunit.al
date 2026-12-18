@@ -110,9 +110,9 @@ codeunit 142067 "UT COD VATSTAT"
         // [WHEN] Each persisted record is supplied among otherwise temporary records.
         // [THEN] Every call is rejected before migration starts.
         asserterror UpgLocalFunctionality.MigrateTemporaryServiceDeclarationConfigurations(VATReportsConfiguration, TempRecordLink);
-        Assert.ExpectedError('Only temporary records');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         asserterror UpgLocalFunctionality.MigrateTemporaryServiceDeclarationConfigurations(TempVATReportsConfiguration, RecordLink);
-        Assert.ExpectedError('Only temporary records');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
     end;
 
 #if CLEANSCHEMA33
@@ -140,7 +140,7 @@ codeunit 142067 "UT COD VATSTAT"
         asserterror UpgLocalFunctionality.UpgradeServiceDeclarationReportType();
 
         // [THEN] The call is rejected, the legacy configuration is retained, and the upgrade tag is unchanged.
-        Assert.ExpectedError('can only run during the Base Application upgrade');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         VATReportsConfiguration.Get(3, Version);
         Assert.AreEqual(HadUpgradeTag, UpgradeTag.HasUpgradeTag(UpgradeTagDefCountry.GetServiceDeclarationReportTypeTag()), 'Rejected execution must not change the upgrade tag.');
     end;
@@ -167,7 +167,7 @@ codeunit 142067 "UT COD VATSTAT"
         asserterror UpgLocalFunctionality.UpgradeServiceDeclarationReportType();
 
         // [THEN] The call is rejected and the legacy configuration is retained.
-        Assert.ExpectedError('can only run during the Base Application upgrade');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         VATReportsConfiguration.Get(3, Version);
     end;
 

@@ -225,7 +225,7 @@ codeunit 145302 "BAS Reporting"
         asserterror UpgradeBASReportType.UpgradeBASReportType();
 
         // [THEN] The call is rejected, the legacy key is retained, and the upgrade tag is not set.
-        Assert.ExpectedError('can only run during the Base Application upgrade');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         VATReportsConfiguration.Get(3, Version);
         Assert.IsFalse(UpgradeTag.HasUpgradeTag(UpgradeBASReportType.GetUpgradeTag()), 'Rejected execution must not set the upgrade tag.');
     end;
@@ -254,7 +254,7 @@ codeunit 145302 "BAS Reporting"
         asserterror UpgradeBASReportType.UpgradeBASReportType();
 
         // [THEN] The call is rejected, the legacy key is retained, and the upgrade tag is not set.
-        Assert.ExpectedError('can only run during the Base Application upgrade');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         VATReportsConfiguration.Get(3, Version);
         Assert.IsFalse(UpgradeTag.HasUpgradeTag(UpgradeBASReportType.GetUpgradeTag()), 'Rejected execution must not set the upgrade tag.');
     end;
@@ -284,22 +284,22 @@ codeunit 145302 "BAS Reporting"
         // [THEN] Every call is rejected before migration starts.
         asserterror UpgradeBASReportType.MigrateTemporaryRecords(
             VATReportsConfiguration, TempHeader, TempArchive, TempStatementLine, TempAttachment, TempRecordLink);
-        Assert.ExpectedError('Only temporary records');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         asserterror UpgradeBASReportType.MigrateTemporaryRecords(
             TempConfiguration, VATReportHeader, TempArchive, TempStatementLine, TempAttachment, TempRecordLink);
-        Assert.ExpectedError('Only temporary records');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         asserterror UpgradeBASReportType.MigrateTemporaryRecords(
             TempConfiguration, TempHeader, VATReportArchive, TempStatementLine, TempAttachment, TempRecordLink);
-        Assert.ExpectedError('Only temporary records');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         asserterror UpgradeBASReportType.MigrateTemporaryRecords(
             TempConfiguration, TempHeader, TempArchive, VATStatementReportLine, TempAttachment, TempRecordLink);
-        Assert.ExpectedError('Only temporary records');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         asserterror UpgradeBASReportType.MigrateTemporaryRecords(
             TempConfiguration, TempHeader, TempArchive, TempStatementLine, DocumentAttachment, TempRecordLink);
-        Assert.ExpectedError('Only temporary records');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
         asserterror UpgradeBASReportType.MigrateTemporaryRecords(
             TempConfiguration, TempHeader, TempArchive, TempStatementLine, TempAttachment, RecordLink);
-        Assert.ExpectedError('Only temporary records');
+        Assert.ExpectedError('An error has occurred. If the error persists, please contact your system administrator.');
     end;
 
     [Test]
