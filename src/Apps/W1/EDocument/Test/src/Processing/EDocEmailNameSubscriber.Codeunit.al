@@ -13,12 +13,19 @@ codeunit 133505 "E-Doc. Email Name Subscriber"
 
     var
         NewAttachmentName: Text;
+        KeepDefaultName: Boolean;
         CapturedOuterFileExtension: Text;
         CapturedDefaultName: Text;
 
     procedure SetAttachmentName(Name: Text)
     begin
         NewAttachmentName := Name;
+        KeepDefaultName := false;
+    end;
+
+    procedure SetKeepDefaultName()
+    begin
+        KeepDefaultName := true;
     end;
 
     procedure GetCapturedOuterFileExtension(): Text
@@ -36,6 +43,7 @@ codeunit 133505 "E-Doc. Email Name Subscriber"
     begin
         CapturedOuterFileExtension := OuterFileExtension;
         CapturedDefaultName := AttachmentName;
-        AttachmentName := NewAttachmentName;
+        if not KeepDefaultName then
+            AttachmentName := NewAttachmentName;
     end;
 }

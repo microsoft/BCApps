@@ -262,6 +262,44 @@ codeunit 139746 "E-Doc. Email Tests"
         Assert.AreEqual('CustomName' + EDocumentService.GetDefaultFileExtension(), AttachmentName, 'Invalid file name characters were not removed.');
     end;
 
+    [Test]
+    [HandlerFunctions('SelectSendingOptionsHandler')]
+    procedure AttachmentNameInvalidCharacterDoesNotHideExtension()
+    var
+        EDocEmailNameSubscriber: Codeunit "E-Doc. Email Name Subscriber";
+        AttachmentName: Text;
+    begin
+        // [FEATURE] [E-Document] [Processing]
+        // [SCENARIO] An invalid character after the extension does not lead to a duplicated extension.
+        // [GIVEN] A subscriber that returns a name that ends with the extension of the e-document followed by a slash
+        EDocEmailNameSubscriber.SetAttachmentName('Custom' + EDocumentService.GetDefaultFileExtension() + '/');
+
+        // [WHEN] The posted sales invoice is sent by e-mail with the e-document as attachment
+        AttachmentName := SendPostedSalesInvoiceWithEDocumentAttachment(EDocEmailNameSubscriber);
+
+        // [THEN] The attachment name has the extension once
+        Assert.AreEqual('Custom' + EDocumentService.GetDefaultFileExtension(), AttachmentName, 'The extension was duplicated.');
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectSendingOptionsHandler')]
+    procedure AttachmentNameIsNotChangedWhenSubscriberKeepsDefault()
+    var
+        EDocEmailNameSubscriber: Codeunit "E-Doc. Email Name Subscriber";
+        AttachmentName: Text;
+    begin
+        // [FEATURE] [E-Document] [Processing]
+        // [SCENARIO] The default name is used as it is when no subscriber changes it.
+        // [GIVEN] A subscriber that does not change the name
+        EDocEmailNameSubscriber.SetKeepDefaultName();
+
+        // [WHEN] The posted sales invoice is sent by e-mail with the e-document as attachment
+        AttachmentName := SendPostedSalesInvoiceWithEDocumentAttachment(EDocEmailNameSubscriber);
+
+        // [THEN] The attachment name is the default name followed by the extension of the e-document
+        Assert.AreEqual(EDocEmailNameSubscriber.GetCapturedDefaultName() + EDocumentService.GetDefaultFileExtension(), AttachmentName, 'The default name was changed.');
+    end;
+
     local procedure SendPostedSalesInvoiceWithEDocumentAttachment(var EDocEmailNameSubscriber: Codeunit "E-Doc. Email Name Subscriber"): Text
     var
         SalesHeader: Record "Sales Header";

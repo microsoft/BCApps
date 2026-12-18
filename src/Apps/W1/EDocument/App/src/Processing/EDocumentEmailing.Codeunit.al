@@ -188,6 +188,10 @@ codeunit 6188 "E-Document Emailing"
 
         OnCreateAttachmentNameOnBeforeNormalizeAttachmentName(RecordVariant, ReportUsage, PostedDocNo, EmailDocName, OuterFileExtension, AttachmentName);
 
+        // Without a change by a subscriber the default name stays as it is, it can legitimately end with a document number like "INV.XML"
+        if AttachmentName = DefaultName then
+            exit(DefaultName);
+
         exit(NormalizeAttachmentName(AttachmentName, DefaultName, OuterFileExtension));
     end;
 
@@ -195,9 +199,9 @@ codeunit 6188 "E-Document Emailing"
     var
         FileManagement: Codeunit "File Management";
     begin
-        AttachmentName := DelChr(AttachmentName, '<>', ' ');
-        AttachmentName := RemoveTrailingExtension(AttachmentName, OuterFileExtension);
+        // Remove invalid characters first, otherwise they can hide a trailing extension (for example "Name.xml/")
         AttachmentName := DelChr(FileManagement.GetSafeFileName(AttachmentName), '<>', ' ');
+        AttachmentName := DelChr(RemoveTrailingExtension(AttachmentName, OuterFileExtension), '<>', ' ');
 
         // Leave room for the extension and the "_n" suffix of ZIP entries
         if (AttachmentName = '') or (StrLen(AttachmentName) > MaxStrLen(DefaultName) - 10) then
