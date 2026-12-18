@@ -1430,7 +1430,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         ProdOrderRoutingLine.SetRange("Routing Reference No.", PurchaseLine."Routing Reference No.");
         ProdOrderRoutingLine.SetRange("Routing No.", PurchaseLine."Routing No.");
         Assert.RecordCount(ProdOrderRoutingLine, 2);
-        ProdOrderRoutingLine.FindFirst();
+        ProdOrderRoutingLine.FindSet();
         Assert.AreEqual('10', ProdOrderRoutingLine."Operation No.", 'The first operation number must be reused.');
         Assert.AreEqual(PurchaseLine."Buy-from Vendor No.", ProdOrderRoutingLine."Vendor No. Subc. Price", 'The fallback must carry the purchase vendor.');
         ProdOrderRoutingLine.Next();
