@@ -367,10 +367,11 @@ page 1275 "Doc. Exch. Service Setup"
         AppUrl := DocExchServiceMgt.GetAppUrl(Rec);
         SetClientSecretGlobal();
         SavedClientSecret := ClientSecret;
-        if (Rec."Redirect URL" = '') or (SoftwareAsAservice and (Rec."Redirect URL" <> DocExchServiceMgt.GetDefaultRedirectUrl())) then begin
-            Rec.SetDefaultRedirectUrl();
-            Rec.Modify();
-        end;
+        if (Rec."Redirect URL" = '') or (SoftwareAsAservice and (Rec."Redirect URL" <> DocExchServiceMgt.GetDefaultRedirectUrl())) then
+            if Rec.WritePermission() then begin
+                Rec.SetDefaultRedirectUrl();
+                Rec.Modify();
+            end;
         UpdateBasedOnEnable();
 
         if Rec.Enabled and Rec."Token Expired" then begin
