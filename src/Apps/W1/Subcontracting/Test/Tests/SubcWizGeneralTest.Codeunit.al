@@ -18,7 +18,6 @@ using Microsoft.Manufacturing.WorkCenter;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Document;
-using System.TestLibraries.Environment.Configuration;
 using System.TestLibraries.Utilities;
 
 // [FEATURE] Subcontracting Management - Production Order Creation Wizard
