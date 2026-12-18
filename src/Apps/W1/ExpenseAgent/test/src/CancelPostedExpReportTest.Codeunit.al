@@ -9,6 +9,8 @@ using Microsoft.Finance.GeneralLedger.Ledger;
 using Microsoft.Foundation.Address;
 using Microsoft.HumanResources.Employee;
 using System.Automation;
+using System.Environment;
+using System.Security.AccessControl;
 
 codeunit 148319 "Cancel Posted Exp. Report Test"
 {
@@ -282,6 +284,79 @@ codeunit 148319 "Cancel Posted Exp. Report Test"
         Assert.IsFalse(PostedExpenseReportLine."Is Canceled", 'Is Canceled must not be set by TransferFields from User Confirmed.');
     end;
 
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler,ConfirmHandler,MessageHandler')]
+    procedure CancelFromPostedReportPageLogsCanceledActivity()
+    var
+        Expense: Record Expense;
+        PostedExpenseReportHeader: Record "Posted Expense Report Header";
+        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
+        TempPriorExpenseActivityLogEntry: Record "Expense Activity Log Entry" temporary;
+        PostedExpenseReport: TestPage "Posted Expense Report";
+        OriginalSubjectSystemID: Guid;
+    begin
+        // [SCENARIO 656401] Cancelling a posted expense report from the posted report page adds a Canceled entry to its history.
+        Initialize();
+
+        // [GIVEN] A posted expense report whose activity history started with a submission before posting.
+        CreatePostedReportWithHistory(Expense, PostedExpenseReportHeader, OriginalSubjectSystemID);
+        CopyPostedReportHistory(PostedExpenseReportHeader, TempPriorExpenseActivityLogEntry);
+        Assert.RecordCount(TempPriorExpenseActivityLogEntry, 2);
+
+        // [WHEN] The user cancels the report from the Posted Expense Report page and confirms.
+        PostedExpenseReport.OpenView();
+        PostedExpenseReport.GoToRecord(PostedExpenseReportHeader);
+        PostedExpenseReport.CancelPostedExpenseReport.Invoke();
+        PostedExpenseReport.Close();
+
+        // [THEN] Exactly one Canceled entry is owned by the posted report and continues the original report subject.
+        FindSingleCanceledEntry(PostedExpenseReportHeader, ExpenseActivityLogEntry);
+        Assert.AreEqual(Database::"Expense Report Header", ExpenseActivityLogEntry."Subject Table ID", 'The Canceled entry must keep the original report subject table.');
+        Assert.AreEqual(OriginalSubjectSystemID, ExpenseActivityLogEntry."Subject System ID", 'The Canceled entry must keep the original report subject.');
+        TempPriorExpenseActivityLogEntry.FindFirst();
+        Assert.AreEqual(TempPriorExpenseActivityLogEntry."Document No.", ExpenseActivityLogEntry."Document No.", 'The Canceled entry must keep the report document number of its history.');
+
+        // [THEN] The current Business Central user is the actor, identified by the User SystemId.
+        VerifyCurrentBCUserActor(ExpenseActivityLogEntry);
+
+        // [THEN] Earlier history is unchanged and the Canceled entry is the latest one.
+        VerifyPriorHistoryUnchanged(TempPriorExpenseActivityLogEntry, ExpenseActivityLogEntry);
+
+        // [THEN] The posted report page history shows the Canceled entry first.
+        PostedExpenseReport.OpenView();
+        PostedExpenseReport.GoToRecord(PostedExpenseReportHeader);
+        PostedExpenseReport.Activity.First();
+        Assert.AreEqual(
+            Format(Enum::"Expense Activity Event Type"::Canceled), PostedExpenseReport.Activity."Event Type".Value(),
+            'The posted report history must show the Canceled entry first.');
+        PostedExpenseReport.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler,ConfirmHandler,MessageHandler')]
+    procedure CancelWithoutActivityHistoryLogsNoActivity()
+    var
+        Expense: Record Expense;
+        PostedExpenseReportHeader: Record "Posted Expense Report Header";
+        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
+        CancelPostedExpReport: Codeunit "Cancel Posted Expense Report";
+    begin
+        // [SCENARIO 656401] Like posting, cancellation does not start activity history for a report without it.
+        Initialize();
+
+        // [GIVEN] A posted expense report without activity history.
+        CreatePostedReportWithoutHistory(Expense, PostedExpenseReportHeader);
+        Assert.RecordIsEmpty(ExpenseActivityLogEntry);
+
+        // [WHEN] The report is canceled.
+        CancelPostedExpReport.CancelPostedExpenseReport(PostedExpenseReportHeader);
+
+        // [THEN] The report is canceled and no activity entry is logged.
+        PostedExpenseReportHeader.Get(PostedExpenseReportHeader."No.");
+        Assert.IsTrue(PostedExpenseReportHeader.Canceled, 'The posted expense report must be canceled.');
+        Assert.RecordIsEmpty(ExpenseActivityLogEntry);
+    end;
+
     local procedure Initialize()
     var
         Workflow: Record Workflow;
@@ -487,6 +562,131 @@ codeunit 148319 "Cancel Posted Exp. Report Test"
     local procedure VerifyRecordCountOfExpenseLedgerEntry(var ExpenseLedgerEntry: Record "Expense Ledger Entry"; ExpectedCount: Integer)
     begin
         Assert.RecordCount(ExpenseLedgerEntry, ExpectedCount);
+    end;
+
+    local procedure CreatePostedReportWithHistory(var Expense: Record Expense; var PostedExpenseReportHeader: Record "Posted Expense Report Header"; var OriginalSubjectSystemID: Guid)
+    begin
+        CreatePostedReport(Expense, PostedExpenseReportHeader, true, OriginalSubjectSystemID);
+    end;
+
+    local procedure CreatePostedReportWithoutHistory(var Expense: Record Expense; var PostedExpenseReportHeader: Record "Posted Expense Report Header")
+    var
+        OriginalSubjectSystemID: Guid;
+    begin
+        CreatePostedReport(Expense, PostedExpenseReportHeader, false, OriginalSubjectSystemID);
+    end;
+
+    local procedure CreatePostedReport(var Expense: Record Expense; var PostedExpenseReportHeader: Record "Posted Expense Report Header"; WithHistory: Boolean; var OriginalSubjectSystemID: Guid)
+    var
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseActivityLogMgt: Codeunit "Expense Activity Log Mgt.";
+        ExpenseReportPost: Codeunit "Expense Report-Post";
+    begin
+        PostExpenseReportUpToRelease(Expense, ExpenseReportHeader);
+        ExpenseReportHeader.PerformManualRelease();
+        OriginalSubjectSystemID := ExpenseReportHeader.SystemId;
+        if WithHistory then
+            ExpenseActivityLogMgt.LogExpenseReportEvent(
+                ExpenseReportHeader,
+                Enum::"Expense Activity Event Type"::Submitted,
+                Enum::"Expense Activity Initiator"::User,
+                Enum::"Expense Activity Actor Role"::Submitter,
+                ExpenseReportHeader."Expense User No.",
+                '');
+
+        if IsItalianLocalization() then
+            CreateHistoryIdentityPostedReport(ExpenseReportHeader, PostedExpenseReportHeader, WithHistory)
+        else begin
+            ExpenseReportPost.RunWithCheck(ExpenseReportHeader);
+            PostedExpenseReportHeader.SetRange("Expense User No.", Expense."Expense User No.");
+            PostedExpenseReportHeader.FindFirst();
+        end;
+    end;
+
+    local procedure CreateHistoryIdentityPostedReport(var ExpenseReportHeader: Record "Expense Report Header"; var PostedExpenseReportHeader: Record "Posted Expense Report Header"; WithHistory: Boolean)
+    var
+        ExpenseActivityLogMgt: Codeunit "Expense Activity Log Mgt.";
+        LibraryUtility: Codeunit "Library - Utility";
+    begin
+        // History identity setup, not full posted-document fidelity: the posted header and its history are created with the
+        // calls Expense Report-Post uses, without posted lines or ledger entries, so cancellation only marks the header canceled.
+        PostedExpenseReportHeader.Init();
+        PostedExpenseReportHeader.TransferFields(ExpenseReportHeader);
+        PostedExpenseReportHeader."No." := LibraryUtility.GenerateGUID();
+        PostedExpenseReportHeader.Insert();
+        if WithHistory then begin
+            ExpenseActivityLogMgt.LogExpenseReportEventByBCUser(
+                ExpenseReportHeader, Enum::"Expense Activity Event Type"::Posted, Enum::"Expense Activity Actor Role"::" ", '');
+            ExpenseActivityLogMgt.ReassignExpenseReportEntriesToPosted(ExpenseReportHeader, PostedExpenseReportHeader);
+        end;
+        ExpenseReportHeader.Delete(true);
+    end;
+
+    local procedure IsItalianLocalization(): Boolean
+    var
+        EnvironmentInformation: Codeunit "Environment Information";
+    begin
+        // Italy blocks reversing posted Invoice documents (Reversal Entry.CheckReverseDocumentType), and expense posting creates them.
+        exit(EnvironmentInformation.GetApplicationFamily() = 'IT');
+    end;
+
+    local procedure CopyPostedReportHistory(PostedExpenseReportHeader: Record "Posted Expense Report Header"; var TempExpenseActivityLogEntry: Record "Expense Activity Log Entry" temporary)
+    var
+        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
+    begin
+        ExpenseActivityLogEntry.SetRange("Source Table ID", Database::"Posted Expense Report Header");
+        ExpenseActivityLogEntry.SetRange("Source Record System ID", PostedExpenseReportHeader.SystemId);
+        if ExpenseActivityLogEntry.FindSet() then
+            repeat
+                TempExpenseActivityLogEntry := ExpenseActivityLogEntry;
+                TempExpenseActivityLogEntry.Insert();
+            until ExpenseActivityLogEntry.Next() = 0;
+    end;
+
+    local procedure FindSingleCanceledEntry(PostedExpenseReportHeader: Record "Posted Expense Report Header"; var ExpenseActivityLogEntry: Record "Expense Activity Log Entry")
+    begin
+        ExpenseActivityLogEntry.SetRange("Event Type", Enum::"Expense Activity Event Type"::Canceled);
+        Assert.RecordCount(ExpenseActivityLogEntry, 1);
+        ExpenseActivityLogEntry.FindFirst();
+        Assert.AreEqual(Database::"Posted Expense Report Header", ExpenseActivityLogEntry."Source Table ID", 'The Canceled entry must be owned by the posted report table.');
+        Assert.AreEqual(PostedExpenseReportHeader.SystemId, ExpenseActivityLogEntry."Source Record System ID", 'The Canceled entry must be owned by the posted report.');
+    end;
+
+    local procedure VerifyCurrentBCUserActor(ExpenseActivityLogEntry: Record "Expense Activity Log Entry")
+    var
+        User: Record User;
+    begin
+        User.Get(UserSecurityId());
+        Assert.AreEqual(Enum::"Expense Activity Initiator"::User, ExpenseActivityLogEntry."Initiated By", 'Cancellation must be initiated by a user.');
+        Assert.AreEqual(Database::User, ExpenseActivityLogEntry."Actor Table ID", 'Cancellation must identify the current BC User actor.');
+        Assert.AreEqual(User.SystemId, ExpenseActivityLogEntry."Actor Record System ID", 'Cancellation must store the User SystemId.');
+        Assert.AreNotEqual(User."User Security ID", ExpenseActivityLogEntry."Actor Record System ID", 'Cancellation must not store the user security ID.');
+    end;
+
+    local procedure VerifyPriorHistoryUnchanged(var TempPriorExpenseActivityLogEntry: Record "Expense Activity Log Entry" temporary; CanceledExpenseActivityLogEntry: Record "Expense Activity Log Entry")
+    var
+        ExpenseActivityLogEntry: Record "Expense Activity Log Entry";
+    begin
+        ExpenseActivityLogEntry.SetRange("Source Table ID", Database::"Posted Expense Report Header");
+        ExpenseActivityLogEntry.SetRange("Source Record System ID", CanceledExpenseActivityLogEntry."Source Record System ID");
+        Assert.RecordCount(ExpenseActivityLogEntry, TempPriorExpenseActivityLogEntry.Count() + 1);
+
+        TempPriorExpenseActivityLogEntry.FindSet();
+        repeat
+            ExpenseActivityLogEntry.Get(TempPriorExpenseActivityLogEntry."Entry No.");
+            Assert.AreEqual(TempPriorExpenseActivityLogEntry."Event Type", ExpenseActivityLogEntry."Event Type", 'Earlier event types must be unchanged.');
+            Assert.AreEqual(TempPriorExpenseActivityLogEntry."Occurred At", ExpenseActivityLogEntry."Occurred At", 'Earlier event times must be unchanged.');
+            Assert.AreEqual(TempPriorExpenseActivityLogEntry."Subject System ID", ExpenseActivityLogEntry."Subject System ID", 'Earlier subjects must be unchanged.');
+            Assert.AreEqual(TempPriorExpenseActivityLogEntry."Actor Record System ID", ExpenseActivityLogEntry."Actor Record System ID", 'Earlier actors must be unchanged.');
+            Assert.AreEqual(TempPriorExpenseActivityLogEntry."Amount (LCY)", ExpenseActivityLogEntry."Amount (LCY)", 'Earlier amount snapshots must be unchanged.');
+            Assert.AreEqual(TempPriorExpenseActivityLogEntry."Expense Count", ExpenseActivityLogEntry."Expense Count", 'Earlier contents snapshots must be unchanged.');
+            Assert.AreEqual(TempPriorExpenseActivityLogEntry.Categories, ExpenseActivityLogEntry.Categories, 'Earlier category snapshots must be unchanged.');
+            Assert.IsTrue(CanceledExpenseActivityLogEntry."Entry No." > ExpenseActivityLogEntry."Entry No.", 'The Canceled entry must follow earlier entries.');
+            Assert.IsTrue(CanceledExpenseActivityLogEntry."Occurred At" >= ExpenseActivityLogEntry."Occurred At", 'The Canceled entry must not precede earlier entries.');
+        until TempPriorExpenseActivityLogEntry.Next() = 0;
+
+        Assert.AreEqual(0, CanceledExpenseActivityLogEntry."Amount (LCY)", 'The Canceled entry has no amount snapshot.');
+        Assert.AreEqual(0, CanceledExpenseActivityLogEntry."Expense Count", 'The Canceled entry has no contents snapshot.');
     end;
 
     [ModalPageHandler]
