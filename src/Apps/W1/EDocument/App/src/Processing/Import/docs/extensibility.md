@@ -47,6 +47,8 @@ interface IEDocFileFormat
 
 XML and JSON return `Already Structured`. PDF now returns `MLLM`; ADI remains available but is no longer the default PDF preference in the core PDF file format.
 
+**Choosing by file content.** `PreferredStructureDataImplementation()` sees neither the file nor the E-Document. To choose a structuring implementation based on the received file, subscribe to `OnAfterGetStructureDataImplementation` on codeunit `E-Doc. Import`. It is raised when the E-Document has no structuring implementation yet, and once more for the old file when a user replaces the source document, to tell an automatic choice, which is made again for the new file, from an implementation that was set explicitly, which is kept. So the result must depend only on the E-Document and the file. The event passes the E-Document, its `E-Doc. Data Storage` entry, and the preferred implementation, which the subscriber can replace. E-Document for Germany and E-Reporting FR use it to read ZUGFeRD and Factur-X PDFs from their embedded Cross Industry Invoice XML. Change the value only when the file is yours, so other files keep the preferred implementation.
+
 **Structuring.** Extend the `Structure Received E-Doc.` enum with an `IStructureReceivedEDocument` implementation:
 
 ```al

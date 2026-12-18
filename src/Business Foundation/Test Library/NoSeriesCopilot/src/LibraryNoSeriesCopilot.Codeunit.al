@@ -6,6 +6,7 @@
 namespace Microsoft.Foundation.NoSeries.Test;
 
 using Microsoft.Foundation.NoSeries;
+using System.AI;
 
 codeunit 134520 "Library - No. Series Copilot"
 {
@@ -14,5 +15,12 @@ codeunit 134520 "Library - No. Series Copilot"
         NoSeriesCopilotImpl: Codeunit "No. Series Copilot Impl.";
     begin
         NoSeriesCopilotImpl.Generate(NoSeriesGeneration, NoSeriesGenerationDetail, InputText);
+    end;
+
+    procedure ReviewToolCompletion(AOAIChatMessages: Codeunit "AOAI Chat Messages"; InitialMessageCount: Integer; ExpectedNoSeriesCount: Integer): Boolean
+    var
+        NoSeriesCopilotImpl: Codeunit "No. Series Copilot Impl.";
+    begin
+        exit(NoSeriesCopilotImpl.ReviewToolCompletion(AOAIChatMessages, InitialMessageCount, AOAIChatMessages.GetLastMessage(), AOAIChatMessages.GetLastName(), ExpectedNoSeriesCount));
     end;
 }

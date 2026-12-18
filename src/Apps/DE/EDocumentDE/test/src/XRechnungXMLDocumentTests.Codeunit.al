@@ -9,6 +9,7 @@ using Microsoft.Bank.DirectDebit;
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
+using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Clause;
@@ -108,6 +109,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         InvoiceDueDateTok: Label '/ubl:Invoice/cbc:DueDate', Locked = true;
         InvoiceDeliveryAddressTok: Label '/ubl:Invoice/cac:Delivery/cac:DeliveryLocation/cac:Address', Locked = true;
         CreditMemoDeliveryTok: Label '/ns0:CreditNote/cac:Delivery', Locked = true;
+        DeliveryPartyNamePathTok: Label '/cac:DeliveryParty/cac:PartyName/cbc:Name', Locked = true;
         IsInitialized: Boolean;
         OriginalCompanyGLN: Code[13];
         OriginalCompanyUsesGLN: Boolean;
@@ -422,6 +424,97 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     #region SalesInvoice
+    [Test]
+    procedure ExportSalesInvoiceWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        Initialize();
+
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(''));
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        Path := InvoiceLineTok + '/cbc:InvoicedQuantity';
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        Initialize();
+
+        SalesHeader.Get("Sales Document Type"::"Credit Memo", CreateSalesDocumentWithLine("Sales Document Type"::"Credit Memo", "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", '');
+        SalesLine.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        Path := CrMemoLineTok + '/cbc:CreditedQuantity';
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithUnmappedUnitOfMeasureRaisesError()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := '';
+        UnitOfMeasure.Modify(true);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
+
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        Assert.ExpectedTestFieldError(UnitOfMeasure.FieldCaption("International Standard Code"), '');
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithMissingUnitOfMeasureRaisesError()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
+        UnitOfMeasure.Delete(true);
+
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        Assert.ExpectedErrorCode('DB:RecordNotFound');
+    end;
+
+    [Test]
+    procedure UnitOfMeasureKeepsInternationalCode()
+    var
+        UnitOfMeasure: Record "Unit of Measure";
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := UnitCodeHourTok;
+        UnitOfMeasure.Modify(true);
+
+        Assert.AreEqual(UnitCodeHourTok, ExportXRechnungDocument.GetUoMCode(UnitOfMeasure.Code), StrSubstNo(IncorrectValueErr, UnitOfMeasure.FieldCaption("International Standard Code")));
+    end;
+
     [Test]
     procedure ExportSalesInvoiceWithAlternativeVATCountry()
     var
@@ -1674,6 +1767,83 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyDeliveryPartyName()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] The deliver-to party name (BT-70) is exported from "Ship-to Name", after the DeliveryLocation
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with a ship-to address and a "Ship-to Name" that differs from the Sell-to name
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader.TestField("Ship-to Address");
+        SalesInvoiceHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryParty/PartyName/Name = "Ship-to Name", and DeliveryParty follows DeliveryLocation
+        Assert.AreEqual(
+            SalesInvoiceHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, InvoiceDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with a ship-to address and a blank "Ship-to Name"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader.TestField("Ship-to Address");
+        SalesInvoiceHeader."Ship-to Name" := '';
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            SalesInvoiceHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cac:DeliveryParty');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithShipToNameOnlyExportsDeliveryParty()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A "Ship-to Name" on its own is content of the delivery information (BG-13)
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with only "Ship-to Name" filled: no ship-to address, no "Shipment Date", for a customer that does not use GLN
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ClearShipToAddress(SalesInvoiceHeader);
+        SalesInvoiceHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader."Shipment Date" := 0D;
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryParty name, and neither an ActualDeliveryDate nor a DeliveryLocation
+        Assert.AreEqual(
+            SalesInvoiceHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate');
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cac:DeliveryLocation');
+    end;
+
+    [Test]
     procedure ExportInvoiceFromShipmentsWithDifferentShipmentDatesExportsLineInvoicePeriodPerShipment()
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -2120,6 +2290,56 @@ codeunit 13918 "XRechnung XML Document Tests"
             ServiceInvoiceHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:StreetName'),
             StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:StreetName'));
         VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate');
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyDeliveryPartyName()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] The deliver-to party name (BT-70) of a service invoice is exported from its "Ship-to Name"
+        Initialize();
+
+        // [GIVEN] Posted Service Invoice with a ship-to address and a "Ship-to Name" that differs from the customer name
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        ServiceInvoiceHeader.TestField("Ship-to Address");
+        ServiceInvoiceHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        ServiceInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryParty/PartyName/Name = "Ship-to Name", and DeliveryParty follows DeliveryLocation
+        Assert.AreEqual(
+            ServiceInvoiceHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, InvoiceDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" on a service invoice exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Service Invoice with a ship-to address and a blank "Ship-to Name"
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        ServiceInvoiceHeader.TestField("Ship-to Address");
+        ServiceInvoiceHeader."Ship-to Name" := '';
+        ServiceInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            ServiceInvoiceHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cac:DeliveryParty');
     end;
 
     #endregion
@@ -2626,6 +2846,56 @@ codeunit 13918 "XRechnung XML Document Tests"
         VerifyHeaderData(SalesCrMemoHeader, TempXMLBuffer);
     end;
 
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyDeliveryPartyName()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] The deliver-to party name (BT-70) of a credit memo is exported from "Ship-to Name", after the DeliveryLocation
+        Initialize();
+
+        // [GIVEN] Posted Sales Credit Memo with a ship-to address and a "Ship-to Name" that differs from the Sell-to name
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        SalesCrMemoHeader.TestField("Ship-to Address");
+        SalesCrMemoHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryParty/PartyName/Name = "Ship-to Name", and DeliveryParty follows DeliveryLocation
+        Assert.AreEqual(
+            SalesCrMemoHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, CreditMemoDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" on a credit memo exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Sales Credit Memo with a ship-to address and a blank "Ship-to Name"
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        SalesCrMemoHeader.TestField("Ship-to Address");
+        SalesCrMemoHeader."Ship-to Name" := '';
+        SalesCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            SalesCrMemoHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryParty');
+    end;
+
     #endregion
 
     #region ServiceCreditMemo
@@ -2951,6 +3221,56 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] No Delivery is exported, the rest of the document is
         VerifyNodeDoesNotExist(TempXMLBuffer, CreditMemoDeliveryTok);
         VerifyHeaderData(ServiceCrMemoHeader, TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyDeliveryPartyName()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] The deliver-to party name (BT-70) of a service credit memo is exported from its "Ship-to Name"
+        Initialize();
+
+        // [GIVEN] Posted Service Credit Memo with a ship-to address and a "Ship-to Name" that differs from the customer name
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+        ServiceCrMemoHeader.TestField("Ship-to Address");
+        ServiceCrMemoHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryParty/PartyName/Name = "Ship-to Name", and DeliveryParty follows DeliveryLocation
+        Assert.AreEqual(
+            ServiceCrMemoHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, CreditMemoDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" on a service credit memo exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Service Credit Memo with a ship-to address and a blank "Ship-to Name"
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+        ServiceCrMemoHeader.TestField("Ship-to Address");
+        ServiceCrMemoHeader."Ship-to Name" := '';
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            ServiceCrMemoHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryParty');
     end;
 
     #endregion
@@ -3372,8 +3692,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [SCENARIO] A deliver-to party added to the delivery and a despatch advice reference added after the order reference of a sales invoice are exported at schema-valid positions
         Initialize();
 
-        // [GIVEN] Create and Post Sales Invoice.
+        // [GIVEN] Create and Post Sales Invoice with a blank "Ship-to Name", so the export itself writes no deliver-to party.
         SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader."Ship-to Name" := '';
+        SalesInvoiceHeader.Modify(false);
 
         // [GIVEN] Subscribers add a deliver-to party (BT-70) to the delivery and a despatch advice reference (BT-16) after the order reference
         DeliveryPartyName := CopyStr(LibraryUtility.GenerateRandomText(50), 1, MaxStrLen(DeliveryPartyName));
@@ -3433,8 +3755,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [SCENARIO] A deliver-to party added to the delivery and a despatch advice reference added after the order reference of a sales cr. memo are exported at schema-valid positions
         Initialize();
 
-        // [GIVEN] Create and Post sales cr. memo.
+        // [GIVEN] Create and Post sales cr. memo with a blank "Ship-to Name", so the export itself writes no deliver-to party.
         SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        SalesCrMemoHeader."Ship-to Name" := '';
+        SalesCrMemoHeader.Modify(false);
 
         // [GIVEN] Subscribers add a deliver-to party (BT-70) to the delivery and a despatch advice reference (BT-16) after the order reference
         DeliveryPartyName := CopyStr(LibraryUtility.GenerateRandomText(50), 1, MaxStrLen(DeliveryPartyName));
@@ -4900,6 +5224,91 @@ codeunit 13918 "XRechnung XML Document Tests"
 
     #endregion
 
+    #region ServiceSetup
+    [Test]
+    procedure SelectingXRechnungFormatSetsXRechnungDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing XRechnung as the document format of a service also chooses XRechnung as its draft format
+        Initialize();
+
+        // [GIVEN] A new e-document service without a draft format
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+
+        // [WHEN] XRechnung is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The draft format is XRechnung, so import process Version 2.0 can read the received documents into a draft
+        Assert.AreEqual("E-Doc. Read into Draft"::XRechnung, NewEDocumentService."Read into Draft Impl.", 'Choosing XRechnung as the document format must choose XRechnung as the draft format.');
+    end;
+
+    [Test]
+    procedure SelectingXRechnungFormatKeepsChosenDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing XRechnung as the document format keeps a draft format that was already chosen
+        Initialize();
+
+        // [GIVEN] A new e-document service whose draft format is PEPPOL
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        NewEDocumentService.Modify();
+
+        // [WHEN] XRechnung is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The chosen draft format is kept
+        Assert.AreEqual("E-Doc. Read into Draft"::PEPPOL, NewEDocumentService."Read into Draft Impl.", 'Choosing XRechnung as the document format must keep the chosen draft format.');
+    end;
+
+    [Test]
+    procedure SwitchingFromZUGFeRDToXRechnungSetsXRechnungDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Switching the document format from ZUGFeRD to XRechnung also switches the draft format to XRechnung
+        Initialize();
+
+        // [GIVEN] A service whose document format is ZUGFeRD, with the draft format that ZUGFeRD chose
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+
+        // [WHEN] The document format is switched to XRechnung
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The draft format follows the new document format
+        Assert.AreEqual("E-Doc. Read into Draft"::XRechnung, NewEDocumentService."Read into Draft Impl.", 'Switching the document format must replace the draft format of the previous document format.');
+    end;
+
+    [Test]
+    procedure SwitchingDocumentFormatKeepsHandPickedDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Switching the document format keeps a draft format the user picked by hand
+        Initialize();
+
+        // [GIVEN] A ZUGFeRD service whose draft format was changed by hand to PEPPOL
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+        NewEDocumentService.Validate("Read into Draft Impl.", "E-Doc. Read into Draft"::PEPPOL);
+
+        // [WHEN] The document format is switched to XRechnung
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The hand-picked draft format is kept
+        Assert.AreEqual("E-Doc. Read into Draft"::PEPPOL, NewEDocumentService."Read into Draft Impl.", 'Switching the document format must keep a hand-picked draft format.');
+    end;
+
+    #endregion
+
+    local procedure CreateServiceWithoutDraftFormat(var NewEDocumentService: Record "E-Document Service")
+    begin
+        NewEDocumentService.Get(LibraryEdocument.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::"No Integration"));
+    end;
+
     #region BuyerElectronicAddress
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatWithoutSellToEMail()
@@ -5921,6 +6330,20 @@ codeunit 13918 "XRechnung XML Document Tests"
         exit(CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount, ''));
     end;
 
+    local procedure PostGLSalesInvoiceWithUnitOfMeasure(UoMCode: Code[10]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", UoMCode);
+        SalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean; RespCenterCode: Code[20]): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -6555,6 +6978,21 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure VerifyNodeDoesNotExist(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text)
     begin
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, XPath), StrSubstNo(UnexpectedNodeErr, XPath));
+    end;
+
+    local procedure VerifyDeliveryPartyFollowsDeliveryLocation(var TempXMLBuffer: Record "XML Buffer" temporary; DeliveryXPath: Text)
+    var
+        DeliveryLocationEntryNo: Integer;
+    begin
+        // The UBL DeliveryType sequence requires DeliveryParty after DeliveryLocation
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange(Path, DeliveryXPath + '/cac:DeliveryLocation');
+        TempXMLBuffer.FindFirst();
+        DeliveryLocationEntryNo := TempXMLBuffer."Entry No.";
+        TempXMLBuffer.SetRange(Path, DeliveryXPath + '/cac:DeliveryParty');
+        TempXMLBuffer.FindFirst();
+        Assert.IsTrue(TempXMLBuffer."Entry No." > DeliveryLocationEntryNo, StrSubstNo(IncorrectValueErr, DeliveryXPath + '/cac:DeliveryParty'));
     end;
 
     local procedure VerifyHeaderData(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
@@ -7712,6 +8150,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure ClearShipToAddress(var SalesHeader: Record "Sales Header")
     begin
         SalesHeader."Ship-to Code" := '';
+        SalesHeader."Ship-to Name" := '';
         SalesHeader."Ship-to Address" := '';
         SalesHeader."Ship-to Address 2" := '';
         SalesHeader."Ship-to City" := '';
@@ -7723,6 +8162,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure ClearShipToAddress(var SalesInvoiceHeader: Record "Sales Invoice Header")
     begin
         SalesInvoiceHeader."Ship-to Code" := '';
+        SalesInvoiceHeader."Ship-to Name" := '';
         SalesInvoiceHeader."Ship-to Address" := '';
         SalesInvoiceHeader."Ship-to Address 2" := '';
         SalesInvoiceHeader."Ship-to City" := '';
@@ -7734,6 +8174,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure ClearShipToAddress(var ServiceHeader: Record "Service Header")
     begin
         ServiceHeader."Ship-to Code" := '';
+        ServiceHeader."Ship-to Name" := '';
         ServiceHeader."Ship-to Address" := '';
         ServiceHeader."Ship-to Address 2" := '';
         ServiceHeader."Ship-to City" := '';
