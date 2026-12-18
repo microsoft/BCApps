@@ -16,7 +16,7 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Warehouse.History;
 
-codeunit 20581 "Subc. WIP Provenance Mgt."
+codeunit 20585 "Subc. WIP Provenance Mgt."
 {
     Access = Internal;
     Permissions = tabledata "Subc. WIP Record Provenance" = RIM,
