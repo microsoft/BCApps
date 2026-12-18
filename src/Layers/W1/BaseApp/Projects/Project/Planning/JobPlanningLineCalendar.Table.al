@@ -23,7 +23,7 @@ table 1034 "Job Planning Line - Calendar"
             Caption = 'Project Task No.';
             TableRelation = "Job Planning Line"."Job Task No.";
         }
-        field(3; "Planning Line No."; Integer)
+        field(3; "Planning Line No."; BigInteger)
         {
             Caption = 'Planning Line No.';
             TableRelation = "Job Planning Line"."Line No.";

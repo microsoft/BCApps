@@ -54,13 +54,13 @@ codeunit 1001 "Job Post-Line"
 
     procedure InsertPlLineFromLedgEntry(var JobLedgEntry: Record "Job Ledger Entry")
     var
-        FirstLineNo: Integer;
-        SplitLineNo: Integer;
+        FirstLineNo: BigInteger;
+        SplitLineNo: BigInteger;
     begin
         InsertPlanningLinesFromLedgerEntry(JobLedgEntry, FirstLineNo, SplitLineNo);
     end;
 
-    internal procedure InsertPlanningLinesFromLedgerEntry(var JobLedgEntry: Record "Job Ledger Entry"; var FirstLineNo: Integer; var SplitLineNo: Integer): Boolean
+    internal procedure InsertPlanningLinesFromLedgerEntry(var JobLedgEntry: Record "Job Ledger Entry"; var FirstLineNo: BigInteger; var SplitLineNo: BigInteger): Boolean
     var
         JobPlanningLine: Record "Job Planning Line";
         LineNoIncrement: Integer;
@@ -97,22 +97,27 @@ codeunit 1001 "Job Post-Line"
         exit(not IsHandled);
     end;
 
-    internal procedure GetNextPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer): Integer
+    internal procedure GetNextPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer): BigInteger
     begin
-        if JobPlanningLine."Line No." > 2147483647 - LineNoIncrement then
+        exit(GetNextPlanningLineNo(JobPlanningLine, JobPlanningLine."Line No.", LineNoIncrement));
+    end;
+
+    internal procedure GetNextPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; LastLineNo: BigInteger; LineNoIncrement: Integer): BigInteger
+    begin
+        if LastLineNo > 9223372036854775807L - LineNoIncrement then
             Error(PlanningLineSpaceErr, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
-        exit(JobPlanningLine."Line No." + LineNoIncrement);
+        exit(LastLineNo + LineNoIncrement);
     end;
 
     procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line")
     var
-        FirstLineNo: Integer;
-        SplitLineNo: Integer;
+        FirstLineNo: BigInteger;
+        SplitLineNo: BigInteger;
     begin
         PostPlanningLine(JobPlanningLine, 10000, FirstLineNo, SplitLineNo);
     end;
 
-    local procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer; var FirstLineNo: Integer; var SplitLineNo: Integer)
+    local procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer; var FirstLineNo: BigInteger; var SplitLineNo: BigInteger)
     var
         Job: Record Job;
         SplitLines: Boolean;
@@ -727,7 +732,7 @@ codeunit 1001 "Job Post-Line"
     /// Subscribers can reduce the default of 10000 to a minimum of 1. Split lines use the same increment.
     /// </summary>
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetJobPlanningLineNoIncrement(JobLedgerEntry: Record "Job Ledger Entry"; LastLineNo: Integer; var LineNoIncrement: Integer)
+    local procedure OnAfterSetJobPlanningLineNoIncrement(JobLedgerEntry: Record "Job Ledger Entry"; LastLineNo: BigInteger; var LineNoIncrement: Integer)
     begin
     end;
 

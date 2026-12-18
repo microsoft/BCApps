@@ -1304,7 +1304,7 @@ codeunit 137504 "SCM Warehouse Unit Tests"
         SourceSubtype: Option;
         SourceNo: Code[20];
         SourceLineNo: Integer;
-        SourceSubLineNo: Integer;
+        SourceSubLineNo: BigInteger;
         PlaceActionType: Enum "Warehouse Action Type";
     begin
         PlaceBinCode := LibraryUtility.GenerateGUID();
@@ -1424,7 +1424,7 @@ codeunit 137504 "SCM Warehouse Unit Tests"
           WhseDocType, WhseDocNo, SourceType, SourceSubtype, SourceNo, SourceLineNo, SourceSubLineNo);
     end;
 
-    local procedure CreateWarehouseActivityLine(var WarehouseActivityHeader: Record "Warehouse Activity Header"; ActionType: Enum "Warehouse Action Type"; LocationCode: Code[10]; BinCode: Code[10]; ItemNo: Code[20]; QuantityBase: Decimal; LotNo: Code[50]; WhseDocType: Enum "Warehouse Activity Document Type"; WhseDocNo: Code[20]; SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer)
+    local procedure CreateWarehouseActivityLine(var WarehouseActivityHeader: Record "Warehouse Activity Header"; ActionType: Enum "Warehouse Action Type"; LocationCode: Code[10]; BinCode: Code[10]; ItemNo: Code[20]; QuantityBase: Decimal; LotNo: Code[50]; WhseDocType: Enum "Warehouse Activity Document Type"; WhseDocNo: Code[20]; SourceType: Integer; SourceSubtype: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger)
     var
         WarehouseActivityLine: Record "Warehouse Activity Line";
         WarehouseActivityLine2: Record "Warehouse Activity Line";

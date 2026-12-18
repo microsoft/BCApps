@@ -33,7 +33,7 @@ table 103343 "BW P. Invt. Put-away Line Ref"
         {
             BlankZero = true;
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
         }

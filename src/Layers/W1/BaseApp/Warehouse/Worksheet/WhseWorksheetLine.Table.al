@@ -75,7 +75,7 @@ table 7326 "Whse. Worksheet Line"
             ToolTip = 'Specifies the line number of the source document that the entry originates from.';
             Editable = false;
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Source Subline No.';

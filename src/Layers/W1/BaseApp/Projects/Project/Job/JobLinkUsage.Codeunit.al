@@ -244,8 +244,8 @@ codeunit 1026 "Job Link Usage"
         Job: Record Job;
         BillablePlanningLine: Record "Job Planning Line";
         JobPostLine: Codeunit "Job Post-Line";
-        FirstLineNo: Integer;
-        SplitLineNo: Integer;
+        FirstLineNo: BigInteger;
+        SplitLineNo: BigInteger;
     begin
         RemainingQtyToMatch :=
             UOMMgt.CalcQtyFromBase(

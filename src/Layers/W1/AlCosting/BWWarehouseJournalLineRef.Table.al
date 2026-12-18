@@ -120,7 +120,7 @@ table 103331 "BW Warehouse Journal Line Ref"
             BlankZero = true;
             Editable = false;
         }
-        field(24; "Source Subline No."; Integer)
+        field(24; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Editable = false;

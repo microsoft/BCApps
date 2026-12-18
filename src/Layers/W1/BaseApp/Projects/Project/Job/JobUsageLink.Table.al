@@ -24,7 +24,7 @@ table 1020 "Job Usage Link"
             Caption = 'Project Task No.';
             TableRelation = "Job Task"."Job Task No." where("Job No." = field("Job No."));
         }
-        field(3; "Line No."; Integer)
+        field(3; "Line No."; BigInteger)
         {
             Caption = 'Line No.';
             TableRelation = "Job Planning Line"."Line No." where("Job No." = field("Job No."),

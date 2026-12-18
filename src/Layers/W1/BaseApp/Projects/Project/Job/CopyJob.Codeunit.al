@@ -9,6 +9,7 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Projects.Project.Journal;
 using Microsoft.Projects.Project.Ledger;
 using Microsoft.Projects.Project.Planning;
+using Microsoft.Projects.Project.Posting;
 
 codeunit 1006 "Copy Job"
 {
@@ -152,7 +153,8 @@ codeunit 1006 "Copy Job"
         SourceJobPlanningLine: Record "Job Planning Line";
         TargetJobPlanningLine: Record "Job Planning Line";
         SourceJob: Record Job;
-        NextPlanningLineNo: Integer;
+        JobPostLine: Codeunit "Job Post-Line";
+        NextPlanningLineNo: BigInteger;
         IsHandled: Boolean;
     begin
         SourceJob.Get(SourceJobTask."Job No.");
@@ -178,7 +180,7 @@ codeunit 1006 "Copy Job"
         if not SourceJobPlanningLine.FindLast() then
             exit;
         NextPlanningLineNo := 0;
-        SourceJobPlanningLine.SetRange("Line No.", 0, SourceJobPlanningLine."Line No.");
+        SourceJobPlanningLine.SetFilter("Line No.", '..%1', SourceJobPlanningLine."Line No.");
         OnCopyJobPlanningLinesOnAfterSourceJobPlanningLineSetFilters(SourceJobPlanningLine, CopyPrices);
         if SourceJobPlanningLine.FindSet() then
             repeat
@@ -190,7 +192,7 @@ codeunit 1006 "Copy Job"
                     TargetJobPlanningLine.Validate("Job Task No.", TargetJobTask."Job Task No.");
                     if NextPlanningLineNo = 0 then
                         NextPlanningLineNo := FindLastJobPlanningLine(TargetJobPlanningLine);
-                    NextPlanningLineNo += 10000;
+                    NextPlanningLineNo := JobPostLine.GetNextPlanningLineNo(TargetJobPlanningLine, NextPlanningLineNo, 10000);
                     TargetJobPlanningLine.Validate("Line No.", NextPlanningLineNo);
                     TargetJobPlanningLine.TransferFields(SourceJobPlanningLine, false);
                     if not CopyPrices then begin
@@ -241,16 +243,15 @@ codeunit 1006 "Copy Job"
         JobLedgEntry: Record "Job Ledger Entry";
         SourceJob: Record Job;
         JobTransferLine: Codeunit "Job Transfer Line";
-        NextPlanningLineNo: Integer;
+        JobPostLine: Codeunit "Job Post-Line";
+        NextPlanningLineNo: BigInteger;
         IsHandled: Boolean;
     begin
         SourceJob.Get(SourceJobTask."Job No.");
         TargetJobPlanningLine.SetRange("Job No.", TargetJobTask."Job No.");
         TargetJobPlanningLine.SetRange("Job Task No.", TargetJobTask."Job Task No.");
         if TargetJobPlanningLine.FindLast() then
-            NextPlanningLineNo := TargetJobPlanningLine."Line No." + 10000
-        else
-            NextPlanningLineNo := 10000;
+            NextPlanningLineNo := TargetJobPlanningLine."Line No.";
 
         JobLedgEntry.SetRange("Job No.", SourceJobTask."Job No.");
         JobLedgEntry.SetRange("Job Task No.", SourceJobTask."Job Task No.");
@@ -266,6 +267,7 @@ codeunit 1006 "Copy Job"
                 TargetJobPlanningLine.Init();
                 JobTransferLine.FromJobLedgEntryToPlanningLine(JobLedgEntry, TargetJobPlanningLine);
                 TargetJobPlanningLine."Job No." := TargetJobTask."Job No.";
+                NextPlanningLineNo := JobPostLine.GetNextPlanningLineNo(TargetJobPlanningLine, NextPlanningLineNo, 10000);
                 TargetJobPlanningLine.Validate("Line No.", NextPlanningLineNo);
                 TargetJobPlanningLine.Insert(true);
                 if JobLedgEntry."Entry Type" = JobLedgEntry."Entry Type"::Usage then
@@ -283,7 +285,6 @@ codeunit 1006 "Copy Job"
                 if not IsHandled then
                     if not CopyQuantity then
                         TargetJobPlanningLine.Validate(Quantity, 0);
-                NextPlanningLineNo += 10000;
                 TargetJobPlanningLine.Modify();
             until JobLedgEntry.Next() = 0;
     end;
@@ -438,7 +439,7 @@ codeunit 1006 "Copy Job"
         JobTaskDateRangeTo2 := JobTaskDateRangeTo;
     end;
 
-    local procedure FindLastJobPlanningLine(JobPlanningLine: Record "Job Planning Line"): Integer
+    local procedure FindLastJobPlanningLine(JobPlanningLine: Record "Job Planning Line"): BigInteger
     begin
         JobPlanningLine.SetRange("Job No.", JobPlanningLine."Job No.");
         JobPlanningLine.SetRange("Job Task No.", JobPlanningLine."Job Task No.");

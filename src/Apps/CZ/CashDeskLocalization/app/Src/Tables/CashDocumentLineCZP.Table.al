@@ -1135,7 +1135,7 @@ table 11733 "Cash Document Line CZP"
             DataClassification = CustomerContent;
 
         }
-        field(1020; "Project Planning Line No."; Integer)
+        field(1020; "Project Planning Line No."; BigInteger)
         {
             AccessByPermission = TableData Job = R;
             BlankZero = true;

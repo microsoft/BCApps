@@ -288,6 +288,33 @@ codeunit 136361 "UT C Copy Job"
 
     [Test]
     [Scope('OnPrem')]
+    procedure CopyPlanningLinesAcrossIntegerLimit()
+    var
+        SourceJob: Record Job;
+        SourceJobTask: Record "Job Task";
+        TargetJob: Record Job;
+        TargetJobTask: Record "Job Task";
+        JobPlanningLine: Record "Job Planning Line";
+        CopyJob: Codeunit "Copy Job";
+    begin
+        Initialize();
+        LibraryJob.CreateJob(SourceJob);
+        LibraryJob.CreateJobTask(SourceJob, SourceJobTask);
+        MockJobPlanningLineWithSpecificLineNo(SourceJobTask, -2147490000L);
+        MockJobPlanningLineWithSpecificLineNo(SourceJobTask, 2147510000L);
+        InitJobTask(TargetJob, SourceJob."Bill-to Customer No.", '');
+        MockJobTask(TargetJobTask, TargetJob."No.", SourceJobTask."Job Task No.");
+        MockJobPlanningLineWithSpecificLineNo(TargetJobTask, 2147480000);
+
+        CopyJob.SetCopyOptions(true, true, true, 0, 0, 0);
+        CopyJob.CopyJobPlanningLines(SourceJobTask, TargetJobTask);
+
+        JobPlanningLine.Get(TargetJobTask."Job No.", TargetJobTask."Job Task No.", 2147490000L);
+        JobPlanningLine.Get(TargetJobTask."Job No.", TargetJobTask."Job Task No.", 2147500000L);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure JobPlanningLineWithLineNoCloseToZeroTwice()
     var
         SourceJob: Record Job;
@@ -1274,7 +1301,7 @@ codeunit 136361 "UT C Copy Job"
         JobTask.Insert();
     end;
 
-    local procedure MockJobPlanningLineWithSpecificLineNo(JobTask: Record "Job Task"; LineNo: Integer)
+    local procedure MockJobPlanningLineWithSpecificLineNo(JobTask: Record "Job Task"; LineNo: BigInteger)
     var
         JobPlanningLine: Record "Job Planning Line";
     begin

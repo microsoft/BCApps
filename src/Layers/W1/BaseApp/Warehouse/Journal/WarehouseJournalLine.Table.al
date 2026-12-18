@@ -13,6 +13,8 @@ using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Tracking;
+using Microsoft.Projects.Project.Job;
+using Microsoft.Projects.Project.Planning;
 using Microsoft.Warehouse.Activity;
 using Microsoft.Warehouse.Ledger;
 using Microsoft.Warehouse.Setup;
@@ -350,7 +352,7 @@ table 7311 "Warehouse Journal Line"
             Caption = 'Source Line No.';
             Editable = false;
         }
-        field(24; "Source Subline No."; Integer)
+        field(24; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Source Subline No.';
@@ -1558,14 +1560,14 @@ table 7311 "Warehouse Journal Line"
         OnAfterIsFieldEditable(Rec, FieldNo("Qty. (Phys. Inventory) (Base)"), IsEditable);
     end;
 
-    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceNo: Code[20]; SourceLineNo: Integer; SourceSublineNo: Integer)
+    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceNo: Code[20]; SourceLineNo: Integer; SourceSublineNo: BigInteger)
     begin
         "Source Type" := SourceType;
         if SourceSubtype >= 0 then
             "Source Subtype" := SourceSubtype;
         "Source No." := SourceNo;
         "Source Line No." := SourceLineNo;
-        if SourceSublineNo >= 0 then
+        if (SourceSublineNo >= 0) or (SourceType in [Database::Job, Database::"Job Planning Line"]) then
             "Source Subline No." := SourceSublineNo;
     end;
 

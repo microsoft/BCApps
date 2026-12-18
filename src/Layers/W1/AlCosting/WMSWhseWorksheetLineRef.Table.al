@@ -50,7 +50,7 @@ table 103320 "WMS Whse. Worksheet Line Ref"
             Caption = 'Source Line No.';
             Editable = false;
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             Caption = 'Source Subline No.';
             Editable = false;

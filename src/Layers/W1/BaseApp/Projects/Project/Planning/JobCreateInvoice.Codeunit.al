@@ -846,7 +846,7 @@ codeunit 1002 "Job Create-Invoice"
             until JobPlanningLineInvoice.Next() = 0;
     end;
 
-    procedure FindInvoices(var TempJobPlanningLineInvoice: Record "Job Planning Line Invoice" temporary; JobNo: Code[20]; JobTaskNo: Code[20]; JobPlanningLineNo: Integer; DetailLevel: Option All,"Per Job","Per Job Task","Per Job Planning Line")
+    procedure FindInvoices(var TempJobPlanningLineInvoice: Record "Job Planning Line Invoice" temporary; JobNo: Code[20]; JobTaskNo: Code[20]; JobPlanningLineNo: BigInteger; DetailLevel: Option All,"Per Job","Per Job Task","Per Job Planning Line")
     var
         JobPlanningLineInvoice: Record "Job Planning Line Invoice";
         RecordFound: Boolean;
@@ -1402,7 +1402,7 @@ codeunit 1002 "Job Create-Invoice"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeFindInvoices(var TempJobPlanningLineInvoice: Record "Job Planning Line Invoice" temporary; JobNo: Code[20]; JobTaskNo: Code[20]; JobPlanningLineNo: Integer; DetailLevel: Option; var IsHandled: Boolean)
+    local procedure OnBeforeFindInvoices(var TempJobPlanningLineInvoice: Record "Job Planning Line Invoice" temporary; JobNo: Code[20]; JobTaskNo: Code[20]; JobPlanningLineNo: BigInteger; DetailLevel: Option; var IsHandled: Boolean)
     begin
     end;
 

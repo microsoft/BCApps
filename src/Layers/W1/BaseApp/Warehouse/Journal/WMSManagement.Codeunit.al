@@ -1288,7 +1288,7 @@ codeunit 7302 "WMS Management"
         end;
     end;
 
-    procedure ShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer)
+    procedure ShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger)
     begin
         OnShowSourceDocLine(SourceType, SourceSubType, SourceNo, SourceLineNo, SourceSubLineNo);
     end;
@@ -1595,7 +1595,7 @@ codeunit 7302 "WMS Management"
         BinContent.FindFirst();
     end;
 
-    procedure CalcLineReservedQtyNotonInvt(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer): Decimal
+    procedure CalcLineReservedQtyNotonInvt(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger): Decimal
     var
         ReservEntry: Record "Reservation Entry";
         ReservQtyNotonInvt: Decimal;
@@ -1741,7 +1741,7 @@ codeunit 7302 "WMS Management"
             exit(SalesLine."Qty. to Asm. to Order (Base)" <> 0);
     end;
 
-    procedure GetATOJobPlanningLine(SourceType: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceLineNo: Integer; var JobPlanningLine: Record "Job Planning Line"): Boolean
+    procedure GetATOJobPlanningLine(SourceType: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceLineNo: BigInteger; var JobPlanningLine: Record "Job Planning Line"): Boolean
     begin
         if not (SourceType in [Database::Job, Database::"Job Planning Line"]) then
             exit(false);
@@ -2110,7 +2110,7 @@ codeunit 7302 "WMS Management"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer)
+    local procedure OnShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger)
     begin
     end;
 

@@ -34,10 +34,9 @@ codeunit 1019 "Job-Explode BOM"
         DeleteReservEntries(Rec);
 
         FromBOMComp.SetRange("Parent Item No.", Rec."No.");
-        NoOfBOMComp := FromBOMComp.Count();
 
         if not HideDialog then
-            if NoOfBOMComp = 0 then
+            if FromBOMComp.IsEmpty() then
                 Error(ItemNotBOMErr, Rec."No.");
 
         ToJobPlanningLine := Rec;
@@ -74,9 +73,8 @@ codeunit 1019 "Job-Explode BOM"
         TransferExtendedText: Codeunit "Transfer Extended Text";
         ReservMgt: Codeunit "Reservation Management";
         BOMItemNo: Code[20];
-        LineSpacing: Integer;
-        NextLineNo: Integer;
-        NoOfBOMComp: Integer;
+        LineSpacing: BigInteger;
+        NextLineNo: BigInteger;
 
         ItemNotBOMErr: Label 'Item %1 is not a BOM.', Comment = '%1 = Item No.';
         NotEnoughSpaceMsg: Label 'There is not enough space to explode the BOM.';
@@ -104,10 +102,10 @@ codeunit 1019 "Job-Explode BOM"
                 InsertLinesBetween := ToJobPlanningLine.Find('>');
             end else
                 InsertLinesBetween := true;
-        GenerateLineSpacing(InsertLinesBetween);
 
         FromBOMComp.Reset();
         FromBOMComp.SetRange("Parent Item No.", JobPlanningLine."No.");
+        GenerateLineSpacing(InsertLinesBetween);
         FromBOMComp.FindSet();
         repeat
             ToJobPlanningLine.Init();
@@ -241,11 +239,19 @@ codeunit 1019 "Job-Explode BOM"
     end;
 
     local procedure GenerateLineSpacing(InsertLinesBetween: Boolean)
+    var
+        AvailableSpace: Decimal;
     begin
-        if InsertLinesBetween then
-            LineSpacing := (ToJobPlanningLine."Line No." - NextLineNo) div (1 + NoOfBOMComp)
-        else
+        // The gap can span both ends of the signed BigInteger range.
+        if InsertLinesBetween then begin
+            AvailableSpace := ToJobPlanningLine."Line No.";
+            AvailableSpace -= NextLineNo;
+            LineSpacing := Round(AvailableSpace / (1L + FromBOMComp.Count()), 1, '<');
+        end else begin
             LineSpacing := 10000;
+            if NextLineNo > 9223372036854775807L - LineSpacing * FromBOMComp.Count() then
+                Error(NotEnoughSpaceMsg);
+        end;
         if LineSpacing = 0 then
             Error(NotEnoughSpaceMsg);
     end;

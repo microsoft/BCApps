@@ -55,7 +55,7 @@ table 7341 "Posted Invt. Put-away Line"
             BlankZero = true;
             Caption = 'Source Line No.';
         }
-        field(8; "Source Subline No."; Integer)
+        field(8; "Source Subline No."; BigInteger)
         {
             BlankZero = true;
             Caption = 'Source Subline No.';

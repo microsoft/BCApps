@@ -8,6 +8,7 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Inventory.Item;
 using Microsoft.Projects.Project.Job;
 using Microsoft.Projects.Project.Planning;
+using Microsoft.Projects.Project.Posting;
 using Microsoft.Projects.Resources.Resource;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
@@ -669,23 +670,32 @@ codeunit 378 "Transfer Extended Text"
     procedure InsertJobExtTextRetLast(var JobPlanningLine: Record "Job Planning Line"; var LastInsertedJobPlanningLine: Record "Job Planning Line")
     var
         ToJobPlanningLine: Record "Job Planning Line";
+        JobPostLine: Codeunit "Job Post-Line";
+        NextJobLineNo: BigInteger;
+        HasNextLineNo: Boolean;
+        MoreLines: Boolean;
         IsHandled: Boolean;
     begin
         OnBeforeInsertJobExtTextRetLast(JobPlanningLine, TempExtTextLine, MakeUpdateRequired);
 
         LineSpacing := 10; // New fixed Line Spacing method
-        NextLineNo := JobPlanningLine."Line No." + LineSpacing;
 
         TempExtTextLine.Reset();
         if TempExtTextLine.Find('-') then begin
+            NextJobLineNo := JobPostLine.GetNextPlanningLineNo(JobPlanningLine, LineSpacing);
             repeat
                 ToJobPlanningLine.Init();
                 ToJobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type");
                 ToJobPlanningLine.Type := ToJobPlanningLine.Type::Text;
                 ToJobPlanningLine."Job No." := JobPlanningLine."Job No.";
                 ToJobPlanningLine."Job Task No." := JobPlanningLine."Job Task No.";
-                ToJobPlanningLine."Line No." := NextLineNo;
-                NextLineNo := NextLineNo + LineSpacing;
+                ToJobPlanningLine."Line No." := NextJobLineNo;
+                // Do not overflow computing the event's look-ahead after the final valid line.
+                HasNextLineNo := NextJobLineNo <= 9223372036854775807L - LineSpacing;
+                if HasNextLineNo then
+                    NextJobLineNo += LineSpacing
+                else
+                    NextJobLineNo := 0;
                 ToJobPlanningLine."Planning Date" := JobPlanningLine."Planning Date";
                 ToJobPlanningLine."Planned Delivery Date" := JobPlanningLine."Planned Delivery Date";
                 ToJobPlanningLine."Document No." := JobPlanningLine."Document No.";
@@ -693,17 +703,20 @@ codeunit 378 "Transfer Extended Text"
                 ToJobPlanningLine."Attached to Line No." := JobPlanningLine."Line No.";
 
                 IsHandled := false;
-                OnInsertJobExtTextRetLastOnBeforeToJobPlanningLineInsert(ToJobPlanningLine, JobPlanningLine, TempExtTextLine, NextLineNo, LineSpacing, IsHandled);
+                OnInsertJobExtTextRetLastOnBeforeToJobPlanningLineInsert(ToJobPlanningLine, JobPlanningLine, TempExtTextLine, NextJobLineNo, LineSpacing, IsHandled);
                 if not IsHandled then
                     ToJobPlanningLine.Insert(true);
-            until TempExtTextLine.Next() = 0;
+                MoreLines := TempExtTextLine.Next() <> 0;
+                if MoreLines and not HasNextLineNo and (NextJobLineNo = 0) then
+                    NextJobLineNo := JobPostLine.GetNextPlanningLineNo(ToJobPlanningLine, LineSpacing);
+            until not MoreLines;
             MakeUpdateRequired := true;
         end;
         TempExtTextLine.DeleteAll();
         LastInsertedJobPlanningLine := ToJobPlanningLine;
     end;
 
-    procedure IsDeleteAttachedLines(LineNo: Integer; No: Code[20]; AttachedToLineNo: Integer): Boolean
+    procedure IsDeleteAttachedLines(LineNo: BigInteger; No: Code[20]; AttachedToLineNo: BigInteger): Boolean
     begin
         exit((LineNo <> 0) and (AttachedToLineNo = 0) and (No <> ''));
     end;
@@ -895,7 +908,7 @@ codeunit 378 "Transfer Extended Text"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnInsertJobExtTextRetLastOnBeforeToJobPlanningLineInsert(var ToJobPlanningLine: Record "Job Planning Line"; var JobPlanningLine: Record "Job Planning Line"; TempExtendedTextLine: Record "Extended Text Line" temporary; var NextLineNo: Integer; LineSpacing: Integer; var IsHandled: Boolean)
+    local procedure OnInsertJobExtTextRetLastOnBeforeToJobPlanningLineInsert(var ToJobPlanningLine: Record "Job Planning Line"; var JobPlanningLine: Record "Job Planning Line"; TempExtendedTextLine: Record "Extended Text Line" temporary; var NextLineNo: BigInteger; LineSpacing: Integer; var IsHandled: Boolean)
     begin
     end;
 
