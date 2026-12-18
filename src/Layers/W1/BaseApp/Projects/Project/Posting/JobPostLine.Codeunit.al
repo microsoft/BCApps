@@ -82,9 +82,6 @@ codeunit 1001 "Job Post-Line"
             OnAfterSetJobPlanningLineNoIncrement(JobLedgEntry, JobPlanningLine."Line No.", LineNoIncrement);
             if (LineNoIncrement < 1) or (LineNoIncrement > 10000) then
                 Error(PlanningLineIncrementErr);
-            // AutoSplitKey can leave only negative lines. Zero means no split in Job Link Usage.
-            if JobPlanningLine."Line No." < 0 then
-                JobPlanningLine."Line No." := 0;
             JobPlanningLine."Line No." := GetNextPlanningLineNo(JobPlanningLine, LineNoIncrement);
             JobPlanningLine.Init();
             JobPlanningLine.Reset();
@@ -104,9 +101,18 @@ codeunit 1001 "Job Post-Line"
 
     internal procedure GetNextPlanningLineNo(JobPlanningLine: Record "Job Planning Line"; LastLineNo: BigInteger; LineNoIncrement: Integer): BigInteger
     begin
-        if LastLineNo > 9223372036854775807L - LineNoIncrement then
+        // AutoSplitKey can leave only negative lines. Appends must start above zero.
+        if LastLineNo < 0 then
+            LastLineNo := 0;
+        JobPlanningLine."Line No." := LastLineNo;
+        exit(GetPlanningLineNoAtOffset(JobPlanningLine, LineNoIncrement));
+    end;
+
+    internal procedure GetPlanningLineNoAtOffset(JobPlanningLine: Record "Job Planning Line"; LineNoIncrement: Integer): BigInteger
+    begin
+        if JobPlanningLine."Line No." > 9223372036854775807L - LineNoIncrement then
             Error(PlanningLineSpaceErr, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.");
-        exit(LastLineNo + LineNoIncrement);
+        exit(JobPlanningLine."Line No." + LineNoIncrement);
     end;
 
     procedure PostPlanningLine(var JobPlanningLine: Record "Job Planning Line")
@@ -131,7 +137,7 @@ codeunit 1001 "Job Post-Line"
             then begin
                 // Check both numbers before inserting the budget line.
                 SplitLines := true;
-                SplitLineNo := GetNextPlanningLineNo(JobPlanningLine, LineNoIncrement);
+                SplitLineNo := GetPlanningLineNoAtOffset(JobPlanningLine, LineNoIncrement);
                 JobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type"::Budget);
                 JobPlanningLine.Insert(true);
                 FirstLineNo := JobPlanningLine."Line No.";

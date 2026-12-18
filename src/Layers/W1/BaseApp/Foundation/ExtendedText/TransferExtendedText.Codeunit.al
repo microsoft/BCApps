@@ -682,7 +682,7 @@ codeunit 378 "Transfer Extended Text"
 
         TempExtTextLine.Reset();
         if TempExtTextLine.Find('-') then begin
-            NextJobLineNo := JobPostLine.GetNextPlanningLineNo(JobPlanningLine, LineSpacing);
+            NextJobLineNo := JobPostLine.GetPlanningLineNoAtOffset(JobPlanningLine, LineSpacing);
             repeat
                 ToJobPlanningLine.Init();
                 ToJobPlanningLine.Validate("Line Type", JobPlanningLine."Line Type");
@@ -708,7 +708,7 @@ codeunit 378 "Transfer Extended Text"
                     ToJobPlanningLine.Insert(true);
                 MoreLines := TempExtTextLine.Next() <> 0;
                 if MoreLines and not HasNextLineNo and (NextJobLineNo = 0) then
-                    NextJobLineNo := JobPostLine.GetNextPlanningLineNo(ToJobPlanningLine, LineSpacing);
+                    NextJobLineNo := JobPostLine.GetPlanningLineNoAtOffset(ToJobPlanningLine, LineSpacing);
             until not MoreLines;
             MakeUpdateRequired := true;
         end;

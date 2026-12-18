@@ -154,6 +154,10 @@ codeunit 1006 "Copy Job"
         TargetJobPlanningLine: Record "Job Planning Line";
         SourceJob: Record Job;
         JobPostLine: Codeunit "Job Post-Line";
+        CopiedLineNos: Dictionary of [BigInteger, BigInteger];
+        PendingAttachments: Dictionary of [BigInteger, BigInteger];
+        ChildLineNo: BigInteger;
+        ParentLineNo: BigInteger;
         NextPlanningLineNo: BigInteger;
         IsHandled: Boolean;
     begin
@@ -195,6 +199,9 @@ codeunit 1006 "Copy Job"
                     NextPlanningLineNo := JobPostLine.GetNextPlanningLineNo(TargetJobPlanningLine, NextPlanningLineNo, 10000);
                     TargetJobPlanningLine.Validate("Line No.", NextPlanningLineNo);
                     TargetJobPlanningLine.TransferFields(SourceJobPlanningLine, false);
+                    if SourceJobPlanningLine."Attached to Line No." <> 0 then
+                        if not CopiedLineNos.Get(SourceJobPlanningLine."Attached to Line No.", TargetJobPlanningLine."Attached to Line No.") then
+                            TargetJobPlanningLine."Attached to Line No." := 0;
                     if not CopyPrices then begin
                         TargetJobPlanningLine."Line Amount" := 0;
                         TargetJobPlanningLine.UpdateAllAmounts();
@@ -222,6 +229,9 @@ codeunit 1006 "Copy Job"
                     TargetJobPlanningLine."System-Created Entry" := false;
                     OnCopyJobPlanningLinesOnBeforeTargetJobPlanningLineInsert(TargetJobPlanningLine, SourceJobPlanningLine);
                     TargetJobPlanningLine.Insert(true);
+                    CopiedLineNos.Add(SourceJobPlanningLine."Line No.", TargetJobPlanningLine."Line No.");
+                    if (SourceJobPlanningLine."Attached to Line No." <> 0) and (TargetJobPlanningLine."Attached to Line No." = 0) then
+                        PendingAttachments.Add(TargetJobPlanningLine."Line No.", SourceJobPlanningLine."Attached to Line No.");
                     OnCopyJobPlanningLinesOnAfterTargetJobPlanningLineInsert(TargetJobPlanningLine, SourceJobPlanningLine);
                     if TargetJobPlanningLine.Type <> TargetJobPlanningLine.Type::Text then begin
                         ExchangeJobPlanningLineAmounts(TargetJobPlanningLine, SourceJob."Currency Code");
@@ -235,6 +245,14 @@ codeunit 1006 "Copy Job"
                 end;
                 OnCopyJobPlanningLinesOnAfterCopyTargetJobPlanningLine(TargetJobPlanningLine, SourceJobPlanningLine);
             until SourceJobPlanningLine.Next() = 0;
+
+        // A parent can sort after its text. Leave the text detached if the parent was filtered out.
+        foreach ChildLineNo in PendingAttachments.Keys() do
+            if CopiedLineNos.Get(PendingAttachments.Get(ChildLineNo), ParentLineNo) then begin
+                TargetJobPlanningLine.Get(TargetJobTask."Job No.", TargetJobTask."Job Task No.", ChildLineNo);
+                TargetJobPlanningLine."Attached to Line No." := ParentLineNo;
+                TargetJobPlanningLine.Modify();
+            end;
     end;
 
     local procedure CopyJLEsToJobPlanningLines(SourceJobTask: Record "Job Task"; TargetJobTask: Record "Job Task")

@@ -37,6 +37,40 @@ codeunit 137504 "SCM Warehouse Unit Tests"
 
     [Test]
     [Scope('OnPrem')]
+    procedure ProjectPickCountsAllSublinesButMatchesSignedKeysExactly()
+    var
+        TempActivityLine: Record "Warehouse Activity Line" temporary;
+        ReservationEntry: Record "Reservation Entry";
+        WarehouseAvailabilityMgt: Codeunit "Warehouse Availability Mgt.";
+    begin
+        ReservationEntry."Source Type" := Database::"Job Planning Line";
+        ReservationEntry."Source ID" := LibraryUtility.GenerateGUID();
+        ReservationEntry."Source Ref. No." := 123;
+        TempActivityLine.SetSource(ReservationEntry."Source Type", 0, ReservationEntry."Source ID", 123, -1);
+        TempActivityLine."Activity Type" := TempActivityLine."Activity Type"::Pick;
+        TempActivityLine."Action Type" := TempActivityLine."Action Type"::Take;
+        TempActivityLine."Line No." := 10000;
+        TempActivityLine."Qty. Outstanding (Base)" := 2;
+        TempActivityLine.Insert();
+        TempActivityLine."Line No." := 20000;
+        TempActivityLine."Source Subline No." := -2147490000L;
+        TempActivityLine."Qty. Outstanding (Base)" := 3;
+        TempActivityLine.Insert();
+
+        Assert.AreEqual(5, WarehouseAvailabilityMgt.CalcRegisteredAndOutstandingPickQty(ReservationEntry, TempActivityLine),
+            'Outstanding picks must include every subline of the contract entry.');
+        TempActivityLine.SetSourceFilter(ReservationEntry."Source Type", 0, ReservationEntry."Source ID", 123, -1, true);
+        Assert.RecordCount(TempActivityLine, 1);
+        TempActivityLine.FindFirst();
+        TempActivityLine.TestField("Source Subline No.", -1);
+        TempActivityLine.SetSourceFilter(ReservationEntry."Source Type", 0, ReservationEntry."Source ID", 123, -2147490000L, true);
+        Assert.RecordCount(TempActivityLine, 1);
+        TempActivityLine.FindFirst();
+        TempActivityLine.TestField("Source Subline No.", -2147490000L);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure GetBinContentFetchesContentFromDedicatedBin()
     var
         Bin: Record Bin;
