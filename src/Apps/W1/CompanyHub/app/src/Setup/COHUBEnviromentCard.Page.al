@@ -51,7 +51,7 @@ page 1165 "COHUB Enviroment Card"
                     Caption = 'Environment Link';
                     ApplicationArea = Basic, Suite;
                     MultiLine = true;
-                    ToolTip = 'Specifies the link used to access the environment''s companies.';
+                    ToolTip = 'Specifies the Business Central link for the environment. Include the Microsoft Entra tenant ID or domain after the host name. If you omit the environment name, Company Hub uses Production.';
                 }
 
                 field("Group Code"; Rec."Group Code")

@@ -2406,6 +2406,16 @@
       "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
     },
+    "Company Hub Tests": {
+      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\W1\\CompanyHub\\test",
+      "dvdFolder": "Applications\\CompanyHub\\Test",
+      "isTest": true,
+      "skipInstallOnPrem": true,
+      "supportedCountries": "All",
+      "runStaticCodeAnalysis": true,
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
+    },
     "Data Archive Tests": {
       "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\W1\\DataArchive\\Test",
       "dvdFolder": "Applications\\DataArchive\\Test",
