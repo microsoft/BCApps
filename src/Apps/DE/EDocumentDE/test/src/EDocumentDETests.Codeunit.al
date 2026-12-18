@@ -50,7 +50,6 @@ codeunit 13926 "E-Document DE Tests"
         CompanyBankAccountMissingErr: Label 'Set the Company Bank Account Code on the document.';
         CreditorNoMissingErr: Label 'Bank account %1 has no creditor identifier (Creditor No.).', Comment = '%1 = Bank Account Code';
         MandateNotFoundErr: Label 'SEPA Direct Debit Mandate %1 does not exist.', Comment = '%1 = Mandate ID';
-        SEPADDOnCrMemoErr: Label 'Payment means code %1 (SEPA direct debit) cannot be used on a credit memo or return order.', Comment = '%1 = UNCL4461 payment means code';
         UnsupportedPaymentMeansCodeErr: Label 'Payment means code %1 is not supported for German electronic documents.', Comment = '%1 = UNCL4461 payment means code';
 
     #region BuyerReference
@@ -194,13 +193,13 @@ codeunit 13926 "E-Document DE Tests"
     #region PaymentMeansValidation
 
     [Test]
-    procedure CheckPaymentMeansDirectDebitOnPostedSalesCrMemoRaisesError()
+    procedure CheckPaymentMeansDirectDebitOnPostedSalesCrMemoPasses()
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         SalesHeader: Record "Sales Header";
         PaymentMethodCode: Code[10];
     begin
-        // [SCENARIO] Creating an e-document from a posted sales credit memo with a SEPA direct-debit payment method (code 59) raises an error.
+        // [SCENARIO] Creating an e-document from a posted sales credit memo with a SEPA direct-debit payment method (code 59) passes the check, because a credit memo is exported as a credit transfer.
         Initialize();
 
         // [GIVEN] A Payment Method with Payment Means Code = '59'
@@ -212,18 +211,17 @@ codeunit 13926 "E-Document DE Tests"
         SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
 
         // [WHEN] XRechnungFormat.Check() is called
-        // [THEN] An error names the payment means code
-        asserterror CheckSalesCrMemoHeader(SalesCrMemoHeader);
-        Assert.ExpectedError(StrSubstNo(SEPADDOnCrMemoErr, SEPADirectDebitMeansCodeTok));
+        // [THEN] No error is raised, the direct debit code is checked as a credit transfer
+        CheckSalesCrMemoHeader(SalesCrMemoHeader);
     end;
 
     [Test]
-    procedure CheckPaymentMeansDirectDebitOnSalesCrMemoRaisesError()
+    procedure CheckPaymentMeansDirectDebitOnSalesCrMemoPasses()
     var
         SalesHeader: Record "Sales Header";
         PaymentMethodCode: Code[10];
     begin
-        // [SCENARIO] Releasing a sales credit memo with a SEPA direct-debit payment method raises an error, before it is posted.
+        // [SCENARIO] Releasing a sales credit memo with a SEPA direct-debit payment method passes the check, because a credit memo is exported as a credit transfer.
         Initialize();
 
         // [GIVEN] A Payment Method with Payment Means Code = '59'
@@ -233,18 +231,17 @@ codeunit 13926 "E-Document DE Tests"
         CreateSalesDocumentWithPaymentMethod(SalesHeader, SalesHeader."Document Type"::"Credit Memo", PaymentMethodCode);
 
         // [WHEN] XRechnungFormat.Check() is called
-        // [THEN] An error names the payment means code
-        asserterror CheckSalesHeader(SalesHeader);
-        Assert.ExpectedError(StrSubstNo(SEPADDOnCrMemoErr, SEPADirectDebitMeansCodeTok));
+        // [THEN] No error is raised, the direct debit code is checked as a credit transfer
+        CheckSalesHeader(SalesHeader);
     end;
 
     [Test]
-    procedure CheckPaymentMeansDirectDebitOnSalesReturnOrderRaisesError()
+    procedure CheckPaymentMeansDirectDebitOnSalesReturnOrderPasses()
     var
         SalesHeader: Record "Sales Header";
         PaymentMethodCode: Code[10];
     begin
-        // [SCENARIO] Releasing a sales return order with a SEPA direct-debit payment method raises an error, like a credit memo.
+        // [SCENARIO] Releasing a sales return order with a SEPA direct-debit payment method passes the check, like a credit memo.
         Initialize();
 
         // [GIVEN] A Payment Method with Payment Means Code = '59'
@@ -254,18 +251,58 @@ codeunit 13926 "E-Document DE Tests"
         CreateSalesDocumentWithPaymentMethod(SalesHeader, SalesHeader."Document Type"::"Return Order", PaymentMethodCode);
 
         // [WHEN] XRechnungFormat.Check() is called
-        // [THEN] An error names the payment means code
-        asserterror CheckSalesHeader(SalesHeader);
-        Assert.ExpectedError(StrSubstNo(SEPADDOnCrMemoErr, SEPADirectDebitMeansCodeTok));
+        // [THEN] No error is raised, the direct debit code is checked as a credit transfer
+        CheckSalesHeader(SalesHeader);
     end;
 
     [Test]
-    procedure CheckPaymentMeansDirectDebitOnServiceCrMemoRaisesError()
+    procedure CheckPaymentMeansDirectDebitOnCancellingCreditMemoPasses()
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        CustomerBankAccount: Record "Customer Bank Account";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesHeader: Record "Sales Header";
+        CorrectPostedSalesInvoice: Codeunit "Correct Posted Sales Invoice";
+        PaymentMethodCode: Code[10];
+        CustomerNo: Code[20];
+    begin
+        // [SCENARIO] Cancelling a posted direct debit invoice creates a credit memo that carries the direct debit payment method.
+        // The credit memo is posted in the same step, so the user cannot change the payment method before the check runs.
+        // The check must not reject it, otherwise a direct debit invoice cannot be cancelled.
+        Initialize();
+
+        // [GIVEN] A Payment Method with Payment Means Code = '59' and a valid SEPA Direct Debit Mandate
+        PaymentMethodCode := LibraryEDocDE.CreateDirectDebitPaymentMethod();
+        CustomerNo := CreateValidCustomerWithDirectDebitMandate(SEPADirectDebitMandate, CustomerBankAccount, PaymentMethodCode);
+
+        // [GIVEN] A posted Sales Invoice with the mandate ID and a company bank account with a Creditor No.
+        CreateValidSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, CustomerNo);
+        SalesHeader.Validate("Payment Method Code", PaymentMethodCode);
+        SalesHeader.Validate("Direct Debit Mandate ID", SEPADirectDebitMandate.ID);
+        SalesHeader.Validate("Company Bank Account Code", CreateCompanyBankAccount(LibraryUtility.GenerateGUID()));
+        SalesHeader.Validate("Buyer Reference", LibraryUtility.GenerateGUID());
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [GIVEN] The credit memo that "Cancel" creates for that invoice, before it is posted
+        Clear(SalesHeader);
+        CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesHeader);
+        Assert.AreEqual(PaymentMethodCode, SalesHeader."Payment Method Code", 'The cancelling credit memo takes over the payment method of the invoice.');
+
+        // [WHEN] XRechnungFormat.Check() is called, as the posting does for the credit memo
+        CheckSalesHeader(SalesHeader);
+
+        // [THEN] No error is raised
+    end;
+
+    [Test]
+    procedure CheckPaymentMeansDirectDebitOnServiceCrMemoPasses()
     var
         ServiceHeader: Record "Service Header";
         PaymentMethodCode: Code[10];
     begin
-        // [SCENARIO] Releasing a service credit memo with a SEPA direct-debit payment method raises an error.
+        // [SCENARIO] Releasing a service credit memo with a SEPA direct-debit payment method passes the check.
         Initialize();
 
         // [GIVEN] A Payment Method with Payment Means Code = '59'
@@ -275,9 +312,8 @@ codeunit 13926 "E-Document DE Tests"
         CreateServiceDocumentWithPaymentMethod(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo", PaymentMethodCode);
 
         // [WHEN] XRechnungFormat.Check() is called
-        // [THEN] An error names the payment means code
-        asserterror CheckServiceHeader(ServiceHeader);
-        Assert.ExpectedError(StrSubstNo(SEPADDOnCrMemoErr, SEPADirectDebitMeansCodeTok));
+        // [THEN] No error is raised, the direct debit code is checked as a credit transfer
+        CheckServiceHeader(ServiceHeader);
     end;
 
     [Test]
