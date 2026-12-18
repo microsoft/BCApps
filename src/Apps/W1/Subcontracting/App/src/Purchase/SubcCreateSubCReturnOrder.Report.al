@@ -24,7 +24,7 @@ report 20502 "Subc. Create SubCReturnOrder"
             DataItemTableView = sorting("Document Type", "No.") order(ascending);
             dataitem("Purchase Line"; "Purchase Line")
             {
-                DataItemLink = "Document No." = field("No.");
+                DataItemLink = "Document Type" = field("Document Type"), "Document No." = field("No.");
                 DataItemTableView = sorting("Document Type", "Document No.", "Line No.") order(ascending) where("Prod. Order No." = filter(<> ''));
                 trigger OnAfterGetRecord()
                 var
@@ -36,6 +36,7 @@ report 20502 "Subc. Create SubCReturnOrder"
             }
             trigger OnAfterGetRecord()
             begin
+                AssertCreationSelection();
                 "Purchase Header".CalcFields("Subc. Order");
                 if not "Subc. Order" then
                     Error(OrderNoIsNotSubcontractorErr, PurchOrderNo);
@@ -80,6 +81,7 @@ report 20502 "Subc. Create SubCReturnOrder"
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
         Vendor: Record Vendor;
+        ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
         PurchOrderNo: Code[20];
         LineNo: Integer;
         NothingToCreateErr: Label 'Nothing to create. No components or WIP items to return for the specified subcontracting order.';
@@ -88,6 +90,18 @@ report 20502 "Subc. Create SubCReturnOrder"
         OrderNoIsNotSubcontractorErr: Label 'Order %1 is not a Subcontractor work.', Comment = '%1=Purchase Order No.';
         SubcLocationCodeMissingErr: Label 'The Subc. Location Code must be specified on Vendor %1 or the Subcontracting Purchase Order to create return orders.', Comment = '%1=Vendor No.';
         WarningToSpecifyPurchOrderErr: Label 'Warning. Specify a Purchase Order No. for the Subcontractor work.';
+
+    local procedure AssertCreationSelection()
+    var
+        SelectedLine: Record "Purchase Line";
+    begin
+        SelectedLine.SetRange("Document Type", "Purchase Header"."Document Type");
+        SelectedLine.SetRange("Document No.", "Purchase Header"."No.");
+        if SelectedLine.FindSet() then
+            repeat
+                ProvenanceMgt.AssertPurchaseReturnCreation(SelectedLine);
+            until SelectedLine.Next() = 0;
+    end;
 
     local procedure InsertTransferHeader(TransferFromLocationCode: Code[10]; TransferToLocationCode: Code[10])
     var
@@ -160,6 +174,7 @@ report 20502 "Subc. Create SubCReturnOrder"
         QtyToPost: Decimal;
     begin
         PurchaseLine.SetCurrentKey("Document Type", Type, "Prod. Order No.", "Prod. Order Line No.", "Routing No.", "Operation No.");
+        PurchaseLine.SetRange("Document Type", "Purchase Header"."Document Type");
         PurchaseLine.SetRange("Document No.", PurchOrderNo);
         PurchaseLine.SetFilter("Prod. Order No.", '<>''''');
         PurchaseLine.SetFilter("Prod. Order Line No.", '<>0');
@@ -189,6 +204,7 @@ report 20502 "Subc. Create SubCReturnOrder"
         AvailableToReturn: Decimal;
         QtyPerUom: Decimal;
     begin
+        ProvenanceMgt.AssertPurchaseReturnCreation(PurchaseLine);
         if not ProdOrderLine.Get(ProdOrderLine.Status::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.") then
             exit(false);
 
@@ -259,6 +275,7 @@ report 20502 "Subc. Create SubCReturnOrder"
                         TransferLine."Subc. Return Order" := true;
 
                         TransferLine.Insert();
+                        ProvenanceMgt.CertifyComponentTransfer(PurchaseLine, TransferLine, ProdOrderComponent);
 
                         SubcTransferManagement.TransferReservationEntryFromProdOrderCompToTransferOrder(TransferLine, ProdOrderComponent);
 
@@ -329,6 +346,7 @@ report 20502 "Subc. Create SubCReturnOrder"
         WIPSourceQtyDict: Dictionary of [Code[10], Decimal];
         WIPSourceLocationList: List of [Code[10]];
     begin
+        ProvenanceMgt.AssertPurchaseReturnCreation(PurchaseLine);
         if not ProdOrderLine.Get("Production Order Status"::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.") then
             exit(false);
 
@@ -405,9 +423,6 @@ report 20502 "Subc. Create SubCReturnOrder"
         if ProdOrderLine."Variant Code" <> '' then
             TransferLine.Validate("Variant Code", ProdOrderLine."Variant Code");
         TransferLine.Validate("Unit of Measure Code", ProdOrderLine."Unit of Measure Code");
-        TransferLine.Validate("Transfer WIP Item", true);
-        TransferLine.Validate(Quantity, WIPQty);
-
         if ProdOrderRoutingLine."Transfer Description" <> '' then
             TransferLine.Description := ProdOrderRoutingLine."Transfer Description";
 
@@ -423,8 +438,12 @@ report 20502 "Subc. Create SubCReturnOrder"
         TransferLine."Subc. Work Center No." := ProdOrderRoutingLine."Work Center No.";
         TransferLine."Subc. Operation No." := ProdOrderRoutingLine."Operation No.";
         TransferLine."Subc. Return Order" := true;
-
+        TransferLine."Transfer WIP Item" := true;
         TransferLine.Insert();
+        ProvenanceMgt.CertifyPurchaseTransfer(PurchaseLine, TransferLine);
+        TransferLine.Validate("Transfer WIP Item", true);
+        TransferLine.Validate(Quantity, WIPQty);
+        TransferLine.Modify();
     end;
 
     local procedure WIPReturnTransferLineAlreadyExists(PurchaseLine: Record "Purchase Line"): Boolean

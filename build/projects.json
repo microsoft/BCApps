@@ -3836,7 +3836,7 @@
       "owningteam": "\\AI Business Solutions\\SCM"
     },
     "Subcontracting Migration for IT": {
-      "projectPath": "$env:INETROOT\\App\\Apps\\IT\\SubcontractingMigrationIT\\App",
+      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\IT\\SubcontractingMigrationIT\\App",
       "dvdFolder": "Applications\\SubcontractingMigrationIT\\Source",
       "supportedCountries": "IT",
       "installOnEnvironmentUpdate": false,
@@ -3846,6 +3846,18 @@
       "logLevel": "warning",
       "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json"
+    },
+    "Subcontracting Migration for IT Tests": {
+      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\IT\\SubcontractingMigrationIT\\Test",
+      "dvdFolder": "Applications\\SubcontractingMigrationIT\\Test",
+      "supportedCountries": "IT",
+      "isTest": true,
+      "skipInstallOnPrem": true,
+      "runStaticCodeAnalysis": true,
+      "logLevel": "warning",
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
+      "owningteam": "\\AI Business Solutions\\SCM"
     },
     "Recommended Apps": {
       "projectPath": "$env:INETROOT\\App\\Apps\\W1\\RecommendedApps\\app",

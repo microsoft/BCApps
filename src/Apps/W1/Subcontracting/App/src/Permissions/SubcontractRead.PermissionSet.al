@@ -17,5 +17,8 @@ permissionset 20502 "Subcontract. - Read"
         tabledata "Subc. Routing Comment Line" = R,
         tabledata "Subc. Prod. Rtng. Comment" = R,
         tabledata "Subcontractor Price" = R,
-        tabledata "Subcontractor WIP Ledger Entry" = R;
+        tabledata "Subcontractor WIP Ledger Entry" = R,
+        tabledata "Subc. WIP Record Provenance" = R,
+        tabledata "Subc. WIP Operation State" = R,
+        tabledata "Subc. WIP Provenance Setup" = R;
 }

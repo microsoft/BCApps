@@ -26,7 +26,7 @@ report 20501 "Subc. Create Transf. Order"
             DataItemTableView = sorting("Document Type", "No.") order(ascending);
             dataitem("Purchase Line"; "Purchase Line")
             {
-                DataItemLink = "Document No." = field("No.");
+                DataItemLink = "Document Type" = field("Document Type"), "Document No." = field("No.");
                 DataItemTableView = sorting("Document Type", "Document No.", "Line No.") order(ascending) where("Prod. Order No." = filter(<> ''), "Operation No." = filter(<> ''));
                 trigger OnAfterGetRecord()
                 begin
@@ -38,6 +38,7 @@ report 20501 "Subc. Create Transf. Order"
             var
                 SubcPurchaseHeaderExt: Codeunit "Subc. Purchase Header Ext";
             begin
+                AssertCreationSelection();
                 "Purchase Header".CalcFields("Subc. Order");
                 if not "Subc. Order" then
                     Error(OrderNoIsNotSubcontractorErr, PurchOrderNo);
@@ -82,6 +83,7 @@ report 20501 "Subc. Create Transf. Order"
         TransferHeader: Record "Transfer Header";
         TransferLine: Record "Transfer Line";
         Vendor: Record Vendor;
+        ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
         HasCoveredDemand: Boolean;
         PurchOrderNo: Code[20];
         LineNo: Integer;
@@ -90,6 +92,18 @@ report 20501 "Subc. Create Transf. Order"
         OrderNoDoesNotExistInProdOrderErr: Label 'Operation %1 in the subcontracting order %2 does not exist in the routing %3 of the production order %4.', Comment = '%1=Operation No., %2=Purchase Order No., %3=Routing No., %4=Production Order No.';
         OrderNoIsNotSubcontractorErr: Label 'Order %1 is not a Subcontractor work.', Comment = '%1=Purchase Order No.';
         WarningToSpecifyPurchOrderErr: Label 'Warning. Specify a Purchase Order No. for the Subcontractor work.';
+
+    local procedure AssertCreationSelection()
+    var
+        SelectedLine: Record "Purchase Line";
+    begin
+        SelectedLine.SetRange("Document Type", "Purchase Header"."Document Type");
+        SelectedLine.SetRange("Document No.", "Purchase Header"."No.");
+        if SelectedLine.FindSet() then
+            repeat
+                ProvenanceMgt.AssertPurchaseCreation(SelectedLine);
+            until SelectedLine.Next() = 0;
+    end;
 
     local procedure IsOneStepDirectTransfer(var TransferRoute: Record "Transfer Route"; TransferRouteExists: Boolean): Boolean
     var
@@ -169,6 +183,7 @@ report 20501 "Subc. Create Transf. Order"
     begin
         HasCoveredDemand := false;
         PurchaseLine.SetCurrentKey("Document Type", Type, "Prod. Order No.", "Prod. Order Line No.", "Routing No.", "Operation No.");
+        PurchaseLine.SetRange("Document Type", "Purchase Header"."Document Type");
         PurchaseLine.SetRange("Document No.", PurchOrderNo);
         PurchaseLine.SetFilter("Prod. Order No.", '<>''''');
         PurchaseLine.SetFilter("Prod. Order Line No.", '<>0');
@@ -200,6 +215,7 @@ report 20501 "Subc. Create Transf. Order"
         QtyPerUom: Decimal;
         QtyToPost: Decimal;
     begin
+        ProvenanceMgt.AssertPurchaseCreation(PurchaseLine);
         if not ProdOrderLine.Get("Production Order Status"::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.") then
             exit(false);
 
@@ -274,6 +290,7 @@ report 20501 "Subc. Create Transf. Order"
                         TransferLine."Subc. Work Center No." := PurchaseLine."Work Center No.";
                         TransferLine."Subc. Operation No." := PurchaseLine."Operation No.";
                         TransferLine.Modify();
+                        ProvenanceMgt.CertifyComponentTransfer(PurchaseLine, TransferLine, ProdOrderComponent);
 
                         if ProdOrderComponent."Subc. Original Location Code" = '' then
                             ProdOrderComponent."Subc. Original Location Code" := ProdOrderComponent."Location Code";
@@ -369,6 +386,7 @@ report 20501 "Subc. Create Transf. Order"
         WIPSourceLocationList: List of [Code[10]];
         OpenWIPLineQtyBase: Decimal;
     begin
+        ProvenanceMgt.AssertPurchaseCreation(PurchaseLine);
         if not ProdOrderLine.Get("Production Order Status"::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.") then
             exit(false);
 
@@ -432,9 +450,6 @@ report 20501 "Subc. Create Transf. Order"
         if ProdOrderLine."Variant Code" <> '' then
             TransferLine.Validate("Variant Code", ProdOrderLine."Variant Code");
         TransferLine.Validate("Unit of Measure Code", PurchaseLine."Unit of Measure Code");
-        TransferLine.Validate("Transfer WIP Item", true);
-        TransferLine.Validate(Quantity, WIPQty);
-
         if ProdOrderRoutingLine."Transfer Description" <> '' then
             TransferLine.Description := ProdOrderRoutingLine."Transfer Description";
 
@@ -450,7 +465,11 @@ report 20501 "Subc. Create Transf. Order"
         TransferLine."Subc. Work Center No." := ProdOrderRoutingLine."Work Center No.";
         TransferLine."Subc. Operation No." := ProdOrderRoutingLine."Operation No.";
         TransferLine."Prev. Operation No." := WIPPreviousOperationNo;
-
+        TransferLine."Transfer WIP Item" := true;
+        TransferLine.Modify();
+        ProvenanceMgt.CertifyPurchaseTransfer(PurchaseLine, TransferLine);
+        TransferLine.Validate("Transfer WIP Item", true);
+        TransferLine.Validate(Quantity, WIPQty);
         TransferLine.Modify();
 
         OnAfterInsertWIPTransferLine(TransferHeader, TransferLine, PurchaseLine, ProdOrderLine, ProdOrderRoutingLine);
@@ -566,6 +585,7 @@ report 20501 "Subc. Create Transf. Order"
         WIPSourceQtyDict: Dictionary of [Code[10], Decimal];
         WIPSourceLocationList: List of [Code[10]];
     begin
+        ProvenanceMgt.AssertPurchaseCreation(PurchaseLine);
         OpenWIPLineQtyBase := 0;
         if not ProdOrderLine.Get("Production Order Status"::Released, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.") then
             exit(false);

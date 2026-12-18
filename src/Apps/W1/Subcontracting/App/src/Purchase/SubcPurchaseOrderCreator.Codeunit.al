@@ -220,9 +220,11 @@ codeunit 20557 "Subc. Purchase Order Creator"
         Purchasing: Record Purchasing;
         WorkCenter: Record "Work Center";
         DimensionManagement: Codeunit DimensionManagement;
+        ProvenanceMgt: Codeunit "Subc. WIP Provenance Mgt.";
         SubContractorWorkCenterNo: Code[20];
         DimensionSetIDArr: array[10] of Integer;
     begin
+        ProvenanceMgt.AssertRequisitionProducer(RequisitionLine);
 #if not CLEAN28
 #pragma warning disable AL0432
         if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
@@ -275,6 +277,7 @@ codeunit 20557 "Subc. Purchase Order Creator"
                             PurchaseLine."Subc. Work Center No." := ProdOrderRoutingLine."Work Center No.";
 
                             PurchaseLine.Insert();
+                            ProvenanceMgt.CertifyRequisitionComponent(PurchaseLine, RequisitionLine, ProdOrderComponent);
                         until ProdOrderComponent.Next() = 0;
                 end;
             end

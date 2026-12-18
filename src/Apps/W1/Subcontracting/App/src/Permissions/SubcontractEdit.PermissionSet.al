@@ -17,5 +17,8 @@ permissionset 20503 "Subcontract. - Edit"
         tabledata "Subc. Routing Comment Line" = IMD,
         tabledata "Subc. Prod. Rtng. Comment" = IMD,
         tabledata "Subcontractor Price" = IMD,
-        tabledata "Subcontractor WIP Ledger Entry" = IMD;
+        tabledata "Subcontractor WIP Ledger Entry" = IMD,
+        tabledata "Subc. WIP Record Provenance" = im,
+        tabledata "Subc. WIP Operation State" = im,
+        tabledata "Subc. WIP Provenance Setup" = im;
 }

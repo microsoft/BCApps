@@ -16,6 +16,10 @@ permissionset 20501 "Subcontract. - Objs"
         table "Subc. Prod. Rtng. Comment" = X,
         table "Subcontractor Price" = X,
         table "Subcontractor WIP Ledger Entry" = X,
+        table "Subc. WIP Record Provenance" = X,
+        table "Subc. WIP Operation State" = X,
+        table "Subc. WIP Provenance Setup" = X,
+        table "Subc. WIP Status Transfer" = X,
 
         // Codeunits
         codeunit "Subc. Session State" = X,
@@ -72,6 +76,10 @@ permissionset 20501 "Subcontract. - Objs"
         codeunit "Subc. Pst. Prev. Event Handler" = X,
         codeunit "Subc. Purchase Order Creator" = X,
         codeunit "Subc. Transfer WIP Posting" = X,
+        codeunit "Subc. WIP Provenance Mgt." = X,
+        codeunit "Subc. WIP Consumer Guard" = X,
+        codeunit "Subc. WIP Source Producers" = X,
+        codeunit "Subc. WIP Prod. Lifecycle" = X,
         codeunit "Subc. WhsePostShipment Ext" = X,
         codeunit "Subc. WIP Item Ledg Find Entry" = X,
         codeunit "Subc. Application Area Mgmt." = X,
