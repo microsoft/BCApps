@@ -36,6 +36,7 @@ using Microsoft.Service.History;
 using Microsoft.Service.Setup;
 using Microsoft.Service.Test;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Utilities;
 
@@ -1447,6 +1448,52 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [THEN] Settlement contains the mandate reference (BT-89), creditor identifier (BT-90) and customer account as payer (BT-91), but no payee account (BR-DE-25-b)
         VerifyDirectDebitPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', SEPADirectDebitMandate.ID, BankAccount, CustomerBankAccount.IBAN);
+    end;
+
+    [Test]
+    procedure ExportsPostedPaymentDiscountWithLineFeed()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported ZUGFeRD invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 3, false, '3% within 30 days, net 31 days'));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] BT-20 carries the payment terms of the posted invoice.
+        Assert.AreEqual('3% within 30 days, net 31 days' + TypeHelper.LFSeparator() + '#SKONTO#TAGE=30#PROZENT=3.00#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, PaymentTermsTok + '/ram:Description'), 'Unexpected BT-20 payment terms.');
+    end;
+
+    [Test]
+    procedure ExportsNetAmountAsDiscountBase()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported ZUGFeRD invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 2.5, true, ''));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] BT-20 carries the payment terms of the posted invoice.
+        Assert.AreEqual('#SKONTO#TAGE=30#PROZENT=2.50#BASISBETRAG=100.00#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, PaymentTermsTok + '/ram:Description'), 'Unexpected BT-20 payment terms.');
     end;
 
     [Test]

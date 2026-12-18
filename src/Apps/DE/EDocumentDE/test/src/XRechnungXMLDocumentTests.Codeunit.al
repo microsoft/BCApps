@@ -36,6 +36,7 @@ using Microsoft.Service.History;
 using Microsoft.Service.Setup;
 using Microsoft.Service.Test;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Utilities;
 
@@ -1079,6 +1080,119 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     [Test]
+    procedure ExportsPostedPaymentDiscountWithLineFeed()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported XRechnung invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 3, false, '3% within 30 days, net 31 days'));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] BT-20 carries the payment terms of the posted invoice.
+        Assert.AreEqual('3% within 30 days, net 31 days' + TypeHelper.LFSeparator() + '#SKONTO#TAGE=30#PROZENT=3.00#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, '/ubl:Invoice/cac:PaymentTerms/cbc:Note'), 'Unexpected BT-20 payment terms.');
+    end;
+
+    [Test]
+    procedure ExportsNetAmountAsDiscountBase()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported XRechnung invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 2.5, true, ''));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] BT-20 carries the payment terms of the posted invoice.
+        Assert.AreEqual('#SKONTO#TAGE=30#PROZENT=2.50#BASISBETRAG=100.00#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, '/ubl:Invoice/cac:PaymentTerms/cbc:Note'), 'Unexpected BT-20 payment terms.');
+    end;
+
+    [Test]
+    procedure KeepsExplicitDiscountLineOnce()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported XRechnung invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 3, false, '#SKONTO#TAGE=30#PROZENT=3.00#'));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] BT-20 carries the payment terms of the posted invoice.
+        Assert.AreEqual('#SKONTO#TAGE=30#PROZENT=3.00#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, '/ubl:Invoice/cac:PaymentTerms/cbc:Note'), 'Unexpected BT-20 payment terms.');
+    end;
+
+    [Test]
+    procedure ExportsOnlyDescriptionWithoutDiscount()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported XRechnung invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 0, false, 'Net 31 days'));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] BT-20 carries the payment terms of the posted invoice.
+        Assert.AreEqual('Net 31 days',
+            GetNodeByPathWithError(TempXMLBuffer, '/ubl:Invoice/cac:PaymentTerms/cbc:Note'), 'Unexpected BT-20 payment terms.');
+    end;
+
+    [Test]
+    procedure RejectsUnrepresentableDiscountRate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] A three-decimal rate cannot be represented faithfully in BR-DE-18.
+        Initialize();
+
+        // [GIVEN] A posted invoice granting a 3.125 percent discount.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 3.125, false, ''));
+
+        // [WHEN] Export the invoice.
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The exporter identifies the invoice and the precision requirement.
+        Assert.ExpectedError('at most two decimal places');
+        Assert.ExpectedError(SalesInvoiceHeader."No.");
+    end;
+
+    [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyPaymentTerms();
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -2088,6 +2202,41 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         // [THEN] Supplier party contains the bank assigned creditor identifier (BT-90)
         VerifyDirectDebitCreditorNo(TempXMLBuffer, '/ubl:Invoice/cac:AccountingSupplierParty/cac:Party', BankAccount."Creditor No.");
+    end;
+
+    [Test]
+    procedure ExportsServiceInvoicePaymentDiscount()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        PaymentTerms: Record "Payment Terms";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        OriginalExcludeVAT: Boolean;
+    begin
+        // [SCENARIO] The service-to-sales header mapping preserves the posted discount and deadline.
+        Initialize();
+
+        // [GIVEN] A posted service invoice granting 3 percent on the gross amount.
+        GeneralLedgerSetup.Get();
+        OriginalExcludeVAT := GeneralLedgerSetup."Pmt. Disc. Excl. VAT";
+        GeneralLedgerSetup."Pmt. Disc. Excl. VAT" := false;
+        GeneralLedgerSetup.Modify();
+        ServiceHeader.Get(ServiceHeader."Document Type"::Invoice, CreateServiceDocumentWithLine());
+        LibraryEDocDE.CreatePaymentDiscountTerms(PaymentTerms, 3, '');
+        ServiceHeader.Validate("Payment Terms Code", PaymentTerms.Code);
+        ServiceHeader.Modify(true);
+        ServiceInvoiceHeader.Get(PostServiceDocument(ServiceHeader));
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Pmt. Disc. Excl. VAT" := OriginalExcludeVAT;
+        GeneralLedgerSetup.Modify();
+
+        // [WHEN] Export the service invoice in UBL.
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] BT-20 contains the complete discount line, even with no description.
+        Assert.AreEqual('#SKONTO#TAGE=30#PROZENT=3.00#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, '/ubl:Invoice/cac:PaymentTerms/cbc:Note'), 'Unexpected service invoice payment terms.');
     end;
 
     [Test]

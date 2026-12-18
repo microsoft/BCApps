@@ -7,12 +7,16 @@ namespace Microsoft.eServices.EDocument.Formats;
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Processing.Import;
+using Microsoft.Finance.Currency;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
+using Microsoft.Sales.Receivables;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using System.Reflection;
@@ -28,6 +32,103 @@ using System.Reflection;
 codeunit 11038 "E-Document DE Helper"
 {
     Access = Public;
+
+    internal procedure GetInvoicePaymentTerms(SalesInvoiceHeader: Record "Sales Invoice Header"; LineAmounts: Dictionary of [Text, Decimal]): Text
+    var
+        PaymentTerms: Record "Payment Terms";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        TypeHelper: Codeunit "Type Helper";
+        Description: Text;
+        DiscountLine: Text;
+        DescriptionLines: List of [Text];
+        Line: Text;
+        LineFeed: Text[1];
+        DiscountBase: Decimal;
+        PayableAmount: Decimal;
+        DiscountFormatTok: Label '#SKONTO#TAGE=%1#PROZENT=%2', Locked = true;
+        BaseAmountFormatTok: Label '#BASISBETRAG=%1', Locked = true;
+        DiscountPrecisionErr: Label 'XRechnung requires a payment discount percentage with at most two decimal places. Invoice %1 specifies %2 percent.', Comment = '%1 = invoice number, %2 = payment discount percentage';
+    begin
+        if (SalesInvoiceHeader."Payment Discount %" <= 0) or (SalesInvoiceHeader."Document Date" = 0D) or
+           (SalesInvoiceHeader."Pmt. Discount Date" < SalesInvoiceHeader."Document Date")
+        then
+            exit('');
+
+        if (SalesInvoiceHeader."Payment Terms Code" <> '') and PaymentTerms.Get(SalesInvoiceHeader."Payment Terms Code") then
+            Description := PaymentTerms.Description;
+        LineFeed := TypeHelper.LFSeparator();
+        // Keep explicitly configured Skonto schedules, including multiple discount periods.
+        DescriptionLines := Description.Split(LineFeed);
+        foreach Line in DescriptionLines do
+            if Line.StartsWith('#SKONTO#') then begin
+                if DescriptionLines.Get(DescriptionLines.Count()).StartsWith('#SKONTO#') then
+                    exit(Description + LineFeed);
+                exit(Description);
+            end;
+
+        PayableAmount := LineAmounts.Get(SalesInvoiceLine.FieldName("Amount Including VAT"));
+        if not GetInvoiceDiscountBase(SalesInvoiceHeader, PayableAmount, LineAmounts.Get(SalesInvoiceLine.FieldName(Amount)), DiscountBase) then
+            exit('');
+        if SalesInvoiceHeader."Payment Discount %" <> Round(SalesInvoiceHeader."Payment Discount %", 0.01) then
+            Error(DiscountPrecisionErr, SalesInvoiceHeader."No.", SalesInvoiceHeader."Payment Discount %");
+
+        DiscountLine := StrSubstNo(DiscountFormatTok,
+            Format(SalesInvoiceHeader."Pmt. Discount Date" - SalesInvoiceHeader."Document Date", 0, 9),
+            Format(SalesInvoiceHeader."Payment Discount %", 0, TypeHelper.GetXMLAmountFormatWithTwoDecimalPlaces()));
+        if DiscountBase <> PayableAmount then
+            DiscountLine += StrSubstNo(BaseAmountFormatTok, Format(DiscountBase, 0, TypeHelper.GetXMLAmountFormatWithTwoDecimalPlaces()));
+        if (Description <> '') and not Description.EndsWith(LineFeed) then
+            Description += LineFeed;
+        exit(Description + DiscountLine + '#' + LineFeed);
+    end;
+
+    local procedure GetInvoiceDiscountBase(SalesInvoiceHeader: Record "Sales Invoice Header"; GrossAmount: Decimal; NetAmount: Decimal; var DiscountBase: Decimal): Boolean
+    var
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        Currency: Record Currency;
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        GrossDiscount: Decimal;
+        NetDiscount: Decimal;
+        DiscountBaseErr: Label 'The original payment discount on invoice %1 does not match the discount on its net or gross amount. Specify the discount base in the structured payment terms.', Comment = '%1 = invoice number';
+    begin
+        if GrossAmount <= 0 then
+            exit(false);
+
+        // The original discount survives later payments and setup changes. Service invoices have no direct entry link.
+        CustLedgerEntry.SetLoadFields("Original Pmt. Disc. Possible");
+        CustLedgerEntry.SetRange("Document Type", CustLedgerEntry."Document Type"::Invoice);
+        CustLedgerEntry.SetRange("Document No.", SalesInvoiceHeader."No.");
+        CustLedgerEntry.SetRange("Customer No.", SalesInvoiceHeader."Bill-to Customer No.");
+        CustLedgerEntry.SetRange("Posting Date", SalesInvoiceHeader."Posting Date");
+        CustLedgerEntry.SetRange("Currency Code", SalesInvoiceHeader."Currency Code");
+        if SalesInvoiceHeader."Cust. Ledger Entry No." <> 0 then
+            CustLedgerEntry.SetRange("Entry No.", SalesInvoiceHeader."Cust. Ledger Entry No.");
+        if CustLedgerEntry.FindFirst() then begin
+            if CustLedgerEntry."Original Pmt. Disc. Possible" <= 0 then
+                exit(false);
+            Currency.Initialize(SalesInvoiceHeader."Currency Code", true);
+            GrossDiscount := Round(GrossAmount * SalesInvoiceHeader."Payment Discount %" / 100, Currency."Amount Rounding Precision");
+            NetDiscount := Round(NetAmount * SalesInvoiceHeader."Payment Discount %" / 100, Currency."Amount Rounding Precision");
+            if (GrossDiscount = CustLedgerEntry."Original Pmt. Disc. Possible") and (NetDiscount <> GrossDiscount) then begin
+                DiscountBase := GrossAmount;
+                exit(true);
+            end;
+            if (NetDiscount = CustLedgerEntry."Original Pmt. Disc. Possible") and (NetDiscount <> GrossDiscount) then begin
+                DiscountBase := NetAmount;
+                exit(true);
+            end;
+            if GrossDiscount <> CustLedgerEntry."Original Pmt. Disc. Possible" then
+                Error(DiscountBaseErr, SalesInvoiceHeader."No.");
+        end;
+
+        // The rounded discount alone cannot distinguish the two bases on small invoices.
+        GeneralLedgerSetup.GetRecordOnce();
+        if GeneralLedgerSetup."Pmt. Disc. Excl. VAT" then
+            DiscountBase := NetAmount
+        else
+            DiscountBase := GrossAmount;
+        exit(DiscountBase > 0);
+    end;
 
     /// <summary>
     /// Checks whether the given routing number (Leitweg-ID) is structurally valid.
