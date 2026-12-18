@@ -332,6 +332,7 @@ codeunit 148377 "Expense API Pages Test"
 
         // [WHEN] The posted itemization is read through the API.
         TargetURL := LibraryGraphMgt.CreateTargetURL(Format(PostedExpRepLineItem.SystemId), Page::"Posted Exp. Rep. Line Item API", 'postedExpenseReportLineItemizations');
+        Clear(ResponseText);
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
 
         // [THEN] The itemization points to the posted report and line.
@@ -1315,6 +1316,7 @@ codeunit 148377 "Expense API Pages Test"
 
         TargetURL := LibraryGraphMgt.CreateTargetURL(Format(ExpenseUser.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok);
         TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$expand=expenses');
+        Clear(ResponseText);
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
         Assert.IsTrue(ExpandedResponse.ReadFrom(ResponseText), 'The expanded user response must be valid JSON.');
         Assert.IsTrue(ExpandedResponse.Get('expenses', ExpandedExpensesToken), 'The expanded user response must contain expenses.');
