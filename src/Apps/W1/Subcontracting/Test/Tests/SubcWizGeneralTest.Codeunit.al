@@ -6,6 +6,7 @@ namespace Microsoft.Manufacturing.Subcontracting.Test;
 
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
+using Microsoft.Inventory.Tracking;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.MachineCenter;
@@ -607,6 +608,42 @@ codeunit 140003 "Subc. Wiz. General Test"
     end;
 
     [Test]
+    [HandlerFunctions('RebuildWizardRouting')]
+    procedure WizardReselectsPurchaseOperationAfterBack()
+    var
+        PurchaseLine: Record "Purchase Line";
+        RoutingLine: array[2] of Record "Routing Line";
+        PurchaseVendor: Record Vendor;
+        WorkCenterVendor: Record Vendor;
+        ComponentItemNo: array[2] of Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Rebuilding the same operation numbers discards the previous exact vendor match.
+        Initialize();
+
+        // [GIVEN] Only operation 20 matches the vendor on P.
+        PrepareWizardRegression();
+        CreateLinkedWizardItem(ItemNo, RoutingLine, ComponentItemNo, "Component Supply Method"::"Consignment at Vendor");
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        PurchaseVendor.Get(PurchaseLine."Buy-from Vendor No.");
+        SubcontractingMgmtLibrary.CreateSubcontractor(WorkCenterVendor);
+        SetRoutingWorkCenterVendor(RoutingLine[1], WorkCenterVendor."No.");
+        SetRoutingWorkCenterVendor(RoutingLine[2], PurchaseVendor."No.");
+        LibraryVariableStorage.Enqueue(RoutingLine[1]."No.");
+        Commit();
+
+        // [WHEN] Going back and reusing the first work center on 20 removes the exact match.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The preview switches the purchase vendor to 10 before Finish reselects the operation.
+        VerifyPreviewLocations(WorkCenterVendor."Subc. Location Code", PurchaseVendor."Subc. Location Code");
+        VerifyPreviewLocations(PurchaseVendor."Subc. Location Code", WorkCenterVendor."Subc. Location Code");
+        VerifyRebuiltRouting(PurchaseLine);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
     [HandlerFunctions('FinishRegressionWizard')]
     procedure WizardScopesVendorOverrideWhenWorkCenterIsReused()
     var
@@ -1029,6 +1066,52 @@ codeunit 140003 "Subc. Wiz. General Test"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('FinishRegressionWizard')]
+    procedure StaleReservationCannotUseConvertedPurchaseSupply()
+    var
+        PurchaseLine: Record "Purchase Line";
+        ReservationEntry: Record "Reservation Entry";
+        SalesLine: Record "Sales Line";
+        TrackingSpecification: Record "Tracking Specification";
+        PurchLineReserve: Codeunit "Purch. Line-Reserve";
+        SalesLineReserve: Codeunit "Sales Line-Reserve";
+        ProductionOrderNo: Code[20];
+        ExpectedReceiptDate: Date;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A reservation prepared before conversion cannot consume the old purchase supply afterward.
+        Initialize();
+
+        // [GIVEN] S selects ordinary purchase supply P before the wizard links P to production.
+        PrepareWizardRegression();
+        CreateWizardPurchaseLine(PurchaseLine);
+        CreateSalesDemand(PurchaseLine, SalesLine);
+        ExpectedReceiptDate := PurchaseLine."Expected Receipt Date";
+        PurchLineReserve.InitFromPurchLine(TrackingSpecification, PurchaseLine);
+        SalesLineReserve.CreateReservationSetFrom(TrackingSpecification);
+        Commit();
+        PurchaseLine.CreateSubcontractingProductionOrder();
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProductionOrderNo := PurchaseLine."Prod. Order No.";
+        Assert.AreNotEqual('', ProductionOrderNo, 'The purchase line must have been converted.');
+        Commit();
+
+        // [WHEN] S finishes the reservation using the original source.
+        asserterror SalesLineReserve.CreateReservation(
+            SalesLine, SalesLine.Description, ExpectedReceiptDate,
+            SalesLine.Quantity, SalesLine."Quantity (Base)", ReservationEntry);
+
+        // [THEN] Neither side is inserted and the production link survives.
+        Assert.ExpectedError('You cannot reserve a subcontracting purchase line that no longer supplies inventory.');
+        Assert.ExpectedErrorCode('Dialog');
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        Assert.AreEqual(ProductionOrderNo, PurchaseLine."Prod. Order No.", 'The production link must remain intact.');
+        Assert.IsFalse(PurchaseLine.ReservEntryExist(), 'No supply reservation should remain on the purchase line.');
+        Assert.IsFalse(SalesLine.ReservEntryExist(), 'No demand reservation should remain on the sales line.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
 #if not CLEAN28
     [Test]
     procedure LegacySubcontractingPreventsWizardConversion()
@@ -1295,14 +1378,20 @@ codeunit 140003 "Subc. Wiz. General Test"
 
     local procedure ReservePurchaseSupply(PurchaseLine: Record "Purchase Line")
     var
-        SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
+    begin
+        CreateSalesDemand(PurchaseLine, SalesLine);
+        LibrarySales.AutoReserveSalesLine(SalesLine);
+    end;
+
+    local procedure CreateSalesDemand(PurchaseLine: Record "Purchase Line"; var SalesLine: Record "Sales Line")
+    var
+        SalesHeader: Record "Sales Header";
     begin
         LibrarySales.CreateSalesOrderWithLocation(SalesHeader, LibrarySales.CreateCustomerNo(), PurchaseLine."Location Code");
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, PurchaseLine."No.", PurchaseLine.Quantity);
         SalesLine.Validate("Shipment Date", CalcDate('<1W>', PurchaseLine."Expected Receipt Date"));
         SalesLine.Modify(true);
-        LibrarySales.AutoReserveSalesLine(SalesLine);
     end;
 
     local procedure VerifyInvalidRoutingRejected(PurchaseLine: Record "Purchase Line")
@@ -1322,6 +1411,31 @@ codeunit 140003 "Subc. Wiz. General Test"
         ProductionOrder.SetRange(Status, ProductionOrder.Status::Released);
         ProductionOrder.SetRange("Source No.", PurchaseLine."No.");
         Assert.RecordIsEmpty(ProductionOrder);
+    end;
+
+    local procedure VerifyPreviewLocations(FirstLocation: Code[10]; SecondLocation: Code[10])
+    begin
+        Assert.AreEqual(FirstLocation, LibraryVariableStorage.DequeueText(), 'Unexpected preview location for operation 10.');
+        Assert.AreEqual(SecondLocation, LibraryVariableStorage.DequeueText(), 'Unexpected preview location for operation 20.');
+    end;
+
+    local procedure VerifyRebuiltRouting(PurchaseLine: Record "Purchase Line")
+    var
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+    begin
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        Assert.AreEqual('10', PurchaseLine."Operation No.", 'The purchase line must select the first subcontractor.');
+        ProdOrderRoutingLine.SetRange(Status, ProdOrderRoutingLine.Status::Released);
+        ProdOrderRoutingLine.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        ProdOrderRoutingLine.SetRange("Routing Reference No.", PurchaseLine."Routing Reference No.");
+        ProdOrderRoutingLine.SetRange("Routing No.", PurchaseLine."Routing No.");
+        Assert.RecordCount(ProdOrderRoutingLine, 2);
+        ProdOrderRoutingLine.FindFirst();
+        Assert.AreEqual('10', ProdOrderRoutingLine."Operation No.", 'The first operation number must be reused.');
+        Assert.AreEqual(PurchaseLine."Buy-from Vendor No.", ProdOrderRoutingLine."Vendor No. Subc. Price", 'The fallback must carry the purchase vendor.');
+        ProdOrderRoutingLine.Next();
+        Assert.AreEqual('20', ProdOrderRoutingLine."Operation No.", 'The second operation number must be reused.');
+        Assert.AreEqual('', ProdOrderRoutingLine."Vendor No. Subc. Price", 'The old match must not retain the purchase vendor.');
     end;
 
     local procedure VerifyReservationRejected()
@@ -1443,6 +1557,14 @@ codeunit 140003 "Subc. Wiz. General Test"
         LibraryVariableStorage.Enqueue('Finish');
     end;
 
+    local procedure CapturePreviewLocations(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    begin
+        ProductionDefinitionWizard.ComponentsPart.First();
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
+        ProductionDefinitionWizard.ComponentsPart.Next();
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
+    end;
+
     local procedure FinishWizard(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
     begin
         ProductionDefinitionWizard.ActionNext.Invoke();
@@ -1456,6 +1578,24 @@ codeunit 140003 "Subc. Wiz. General Test"
     procedure FinishRegressionWizard(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
     begin
         FinishWizard(ProductionDefinitionWizard);
+    end;
+
+    [ModalPageHandler]
+    procedure RebuildWizardRouting(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    begin
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        CapturePreviewLocations(ProductionDefinitionWizard);
+        ProductionDefinitionWizard.ActionBack.Invoke();
+        ProductionDefinitionWizard.CreateRoutingVersionField.SetValue(true);
+        ProductionDefinitionWizard.RoutingLinesPart.First();
+        ProductionDefinitionWizard.RoutingLinesPart.Next();
+        ProductionDefinitionWizard.RoutingLinesPart."No.".SetValue(LibraryVariableStorage.DequeueText());
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        CapturePreviewLocations(ProductionDefinitionWizard);
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionFinish.Invoke();
     end;
 
     [ModalPageHandler]
