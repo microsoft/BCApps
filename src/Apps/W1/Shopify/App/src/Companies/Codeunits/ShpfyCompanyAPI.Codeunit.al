@@ -511,6 +511,10 @@ codeunit 30286 "Shpfy Company API"
         PaymentTermsTemplateIdTxt: Label 'gid://shopify/PaymentTermsTemplate/%1', Comment = '%1 = Payment Terms Template Id', Locked = true;
     begin
         CompanyExport.SetShop(this.Shop);
+        ////// bug 2 ///////
+        if not CompanyExport.CheckPaymentTerms(Customer) then
+            exit;
+
         CompanyExport.FillInShopifyCompanyLocation(Customer, CompanyLocation);
 
         GraphQuery.Append('{"query": "mutation { companyLocationCreate( companyId: \"' + StrSubstNo(CompanyIdTxt, ShopifyCompany.Id) + '\", input: {');

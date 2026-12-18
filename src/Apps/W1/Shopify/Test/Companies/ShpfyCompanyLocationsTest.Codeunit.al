@@ -5,6 +5,7 @@
 
 namespace Microsoft.Integration.Shopify.Test;
 
+using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Integration.Shopify;
 using Microsoft.Sales.Customer;
 using System.TestLibraries.Utilities;
@@ -27,6 +28,7 @@ codeunit 139539 "Shpfy Company Locations Test"
         IsInitialized: Boolean;
         ResponseResourceUrl: Text;
         UnexpectedAPICallsErr: Label 'More than expected API calls to Shopify detected.';
+        UnsupportedPaymentTermsLbl: Label 'Customer (Company) has payment terms ''%1'' that aren''t supported for Shopify company locations.', Comment = '%1 - Shopify payment terms name', Locked = true;
 
     trigger OnRun()
     begin
@@ -147,6 +149,76 @@ codeunit 139539 "Shpfy Company Locations Test"
         SkippedRecord.SetRange("Record ID", Customer.RecordId);
         LibraryAssert.IsTrue(SkippedRecord.FindFirst(), 'Expected skipped record to be logged');
         LibraryAssert.IsTrue(SkippedRecord."Skipped Reason".Contains('already exported as a location'), 'Expected reason to mention already exported as location');
+    end;
+
+    ////// bug 2 ///////
+    [Test]
+    procedure TestCreateCompanyLocationSkipsUnsupportedPaymentTerms()
+    var
+        ShopifyCustomer: Record "Shpfy Customer";
+        CompanyAPI: Codeunit "Shpfy Company API";
+    begin
+        Initialize();
+        SetUnsupportedPaymentTerms('RECEIPT', 'Due on receipt');
+        CompanyAPI.SetCompany(ShopifyCompany);
+        CompanyAPI.SetShop(Shop);
+
+        CompanyAPI.CreateCompanyLocation(Customer);
+
+        VerifyUnsupportedPaymentTermsSkipped('Due on receipt');
+        ShopifyCustomer.SetRange("Customer SystemId", Customer.SystemId);
+        Assert.IsTrue(ShopifyCustomer.IsEmpty(), 'Unsupported terms must be checked before creating a company contact.');
+    end;
+
+    ////// bug 2 ///////
+    [Test]
+    procedure TestCreateCustomerAsLocationSkipsUnsupportedPaymentTerms()
+    var
+        ShopifyCustomer: Record "Shpfy Customer";
+        CompanyAPI: Codeunit "Shpfy Company API";
+    begin
+        Initialize();
+        SetUnsupportedPaymentTerms('FIXED', 'Fixed');
+        CompanyAPI.SetShop(Shop);
+
+        CompanyAPI.CreateCustomerAsCompanyLocation(Customer, ShopifyCompany, ShopifyCustomer);
+
+        VerifyUnsupportedPaymentTermsSkipped('Fixed');
+    end;
+
+    ////// bug 2 ///////
+    local procedure SetUnsupportedPaymentTerms(PaymentTermsType: Code[20]; PaymentTermsName: Text[50])
+    var
+        PaymentTerms: Record "Payment Terms";
+        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        LibraryERM.CreatePaymentTerms(PaymentTerms);
+        Customer."Payment Terms Code" := PaymentTerms.Code;
+        Customer."E-Mail" := 'company@example.com';
+        Customer.Modify(false);
+        ShopifyPaymentTerms."Shop Code" := Shop.Code;
+        ShopifyPaymentTerms.Id := 1;
+        ShopifyPaymentTerms."Payment Terms Code" := PaymentTerms.Code;
+        ShopifyPaymentTerms.Type := PaymentTermsType;
+        ShopifyPaymentTerms.Name := PaymentTermsName;
+        ShopifyPaymentTerms.Insert(false);
+        Shop."Logging Mode" := Shop."Logging Mode"::All;
+        Shop.Modify(false);
+    end;
+
+    local procedure VerifyUnsupportedPaymentTermsSkipped(PaymentTermsName: Text[50])
+    var
+        SkippedRecord: Record "Shpfy Skipped Record";
+        Location: Record "Shpfy Company Location";
+    begin
+        SkippedRecord.SetRange("Table ID", Database::Customer);
+        SkippedRecord.SetRange("Record ID", Customer.RecordId);
+        Assert.RecordCount(SkippedRecord, 1);
+        SkippedRecord.FindFirst();
+        Assert.AreEqual(StrSubstNo(UnsupportedPaymentTermsLbl, PaymentTermsName), SkippedRecord."Skipped Reason", 'Unsupported location terms must be explained.');
+        Location.SetRange("Company SystemId", ShopifyCompany.SystemId);
+        Assert.RecordCount(Location, 1);
     end;
 
     internal procedure Initialize()

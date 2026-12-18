@@ -107,6 +107,7 @@ codeunit 30362 "Shpfy Posted Invoice Export"
     var
         ShopifyCompany: Record "Shpfy Company";
         ShopifyCustomer: Record "Shpfy Customer";
+        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
     begin
         ShopifyCompany.SetRange("Customer No.", SalesInvoiceHeader."Bill-to Customer No.");
         if ShopifyCompany.IsEmpty() then begin
@@ -117,7 +118,8 @@ codeunit 30362 "Shpfy Posted Invoice Export"
             end;
         end;
 
-        if not ShopifyPaymentTermsExists(SalesInvoiceHeader."Payment Terms Code") then begin
+        ////// bug 3 ///////
+        if not ShopifyPaymentTerms.FindMapping(Shop.Code, SalesInvoiceHeader."Payment Terms Code", true) then begin
             SkippedRecord.LogSkippedRecord(SalesInvoiceHeader.RecordId, StrSubstNo(PaymentTermsNotExistLbl, SalesInvoiceHeader."Payment Terms Code"), Shop);
             exit(false);
         end;
@@ -134,24 +136,6 @@ codeunit 30362 "Shpfy Posted Invoice Export"
 
         if not CheckSalesInvoiceHeaderLines(SalesInvoiceHeader) then
             exit(false);
-
-        exit(true);
-    end;
-
-    local procedure ShopifyPaymentTermsExists(PaymentTermsCode: Code[10]): Boolean
-    var
-        ShopifyPaymentTerms: Record "Shpfy Payment Terms";
-    begin
-        ShopifyPaymentTerms.SetRange("Payment Terms Code", PaymentTermsCode);
-        ShopifyPaymentTerms.SetRange("Shop Code", Shop.Code);
-
-        if ShopifyPaymentTerms.IsEmpty() then begin
-            ShopifyPaymentTerms.SetRange("Payment Terms Code");
-            ShopifyPaymentTerms.SetRange("Is Primary", true);
-
-            if ShopifyPaymentTerms.IsEmpty() then
-                exit(false);
-        end;
 
         exit(true);
     end;

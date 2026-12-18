@@ -267,6 +267,64 @@ codeunit 139695 "Shpfy Invoices Test"
         LibraryAssert.AreEqual(Format(-2), Format(SalesInvoiceHeader."Shpfy Order Id"), 'Shpfy Order Id is not set correctly.');
     end;
 
+    ////// bug 3 ///////
+    [Test]
+    procedure UnitTestBlankInvoicePaymentTermsWithoutPrimaryAreSkipped()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SkippedRecord: Record "Shpfy Skipped Record";
+        PostedInvoiceExport: Codeunit "Shpfy Posted Invoice Export";
+    begin
+        Initialize();
+        CreateInvoiceWithBlankPaymentTerms(SalesInvoiceHeader);
+        CreatePaymentTermsMapping(1, '', false, 'NET');
+        CreatePaymentTermsMapping(2, 'MAPPED', false, 'NET');
+        PostedInvoiceExport.SetShop(Shop.Code);
+
+        PostedInvoiceExport.Run(SalesInvoiceHeader);
+
+        SalesInvoiceHeader.Get(SalesInvoiceHeader."No.");
+        LibraryAssert.AreEqual(-2L, SalesInvoiceHeader."Shpfy Order Id", 'Blank invoice terms without a primary mapping must be skipped.');
+        SkippedRecord.SetRange("Record ID", SalesInvoiceHeader.RecordId);
+        LibraryAssert.RecordCount(SkippedRecord, 1);
+    end;
+
+    ////// bug 3 ///////
+    [Test]
+    [HandlerFunctions('InvoicesHttpHandler')]
+    procedure UnitTestBlankInvoicePaymentTermsUsePrimaryMapping()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+    begin
+        Initialize();
+        CreateInvoiceWithBlankPaymentTerms(SalesInvoiceHeader);
+        CreatePaymentTermsMapping(1, '', false, 'NET');
+        CreatePaymentTermsMapping(2, '', true, 'FIXED');
+
+        VerifyInvoicePaymentTermsRequest(SalesInvoiceHeader, 2);
+    end;
+
+    ////// bug 3 ///////
+    [Test]
+    [HandlerFunctions('InvoicesHttpHandler')]
+    procedure UnitTestInvoicePaymentTermsPreferExactMatchThenPrimary()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+    begin
+        Initialize();
+        CreateInvoiceWithBlankPaymentTerms(SalesInvoiceHeader);
+        CreatePaymentTermsMapping(1, '', true, 'NET');
+        CreatePaymentTermsMapping(2, 'MAPPED', false, 'RECEIPT');
+        SalesInvoiceHeader."Payment Terms Code" := 'MAPPED';
+        SalesInvoiceHeader.Modify(false);
+
+        VerifyInvoicePaymentTermsRequest(SalesInvoiceHeader, 2);
+
+        SalesInvoiceHeader."Payment Terms Code" := 'UNMAPPED';
+        SalesInvoiceHeader.Modify(false);
+        VerifyInvoicePaymentTermsRequest(SalesInvoiceHeader, 1);
+    end;
+
     [Test]
     procedure UnitTestExportWithDefaultCustomerFromSetup()
     var
@@ -677,6 +735,66 @@ codeunit 139695 "Shpfy Invoices Test"
             PaymentTerms."Is Primary" := true;
             PaymentTerms.Insert(false);
         end;
+    end;
+
+    ////// bug 3 ///////
+    local procedure CreateInvoiceWithBlankPaymentTerms(var SalesInvoiceHeader: Record "Sales Invoice Header")
+    var
+        PaymentTerms: Record "Shpfy Payment Terms";
+        InvoiceNo: Code[20];
+    begin
+        Shop.Get(Shop.Code);
+        Shop."Logging Mode" := Shop."Logging Mode"::All;
+        Shop.Modify(false);
+        PaymentTerms.SetRange("Shop Code", Shop.Code);
+        PaymentTerms.DeleteAll(false);
+        Item."Unit Price" := 1000.80;
+        Item.Modify(false);
+        InvoiceNo := CreateAndPostSalesInvoice(Item, Customer, 1, false, 0);
+        SalesInvoiceHeader.Get(InvoiceNo);
+        SalesInvoiceHeader."Payment Terms Code" := '';
+        SalesInvoiceHeader.Modify(false);
+        SalesInvoiceHeader.CalcFields("Remaining Amount");
+        LibraryAssert.IsTrue(SalesInvoiceHeader."Remaining Amount" > 0, 'The payment terms fixture must be unpaid.');
+        CreateShopifyCustomer(SalesInvoiceHeader."Bill-to Customer No.");
+    end;
+
+    local procedure CreatePaymentTermsMapping(Id: BigInteger; PaymentTermsCode: Code[10]; IsPrimary: Boolean; PaymentTermsType: Code[20])
+    var
+        PaymentTerms: Record "Shpfy Payment Terms";
+    begin
+        PaymentTerms."Shop Code" := Shop.Code;
+        PaymentTerms.Id := Id;
+        PaymentTerms."Payment Terms Code" := PaymentTermsCode;
+        PaymentTerms."Is Primary" := IsPrimary;
+        PaymentTerms.Type := PaymentTermsType;
+        PaymentTerms.Insert(false);
+    end;
+
+    local procedure VerifyInvoicePaymentTermsRequest(SalesInvoiceHeader: Record "Sales Invoice Header"; ExpectedPaymentTermsId: BigInteger)
+    var
+        LogEntry: Record "Shpfy Log Entry";
+        PostedInvoiceExport: Codeunit "Shpfy Posted Invoice Export";
+        JRequest: JsonObject;
+        JQuery: JsonToken;
+        Query: Text;
+    begin
+        FullDraftOrder := false;
+        OutboundHttpRequests.Clear();
+        OutboundHttpRequests.Enqueue('DraftOrderCreate');
+        PostedInvoiceExport.SetShop(Shop.Code);
+
+        PostedInvoiceExport.Run(SalesInvoiceHeader);
+
+        LibraryAssert.AreEqual(0, OutboundHttpRequests.Length(), 'The invoice must reach draft order creation.');
+        LogEntry.SetFilter(URL, '%1*', Shop."Shopify URL");
+        LibraryAssert.IsTrue(LogEntry.FindLast(), 'The draft order request must be logged.');
+        JRequest.ReadFrom(LogEntry.GetRequest());
+        JRequest.Get('query', JQuery);
+        Query := JQuery.AsValue().AsText();
+        LibraryAssert.IsTrue(
+            Query.Contains('paymentTermsTemplateId: "gid://shopify/PaymentTermsTemplate/' + Format(ExpectedPaymentTermsId) + '"'),
+            'The draft order must use the exact nonblank mapping or the explicit primary fallback.');
     end;
 
     local procedure PrimaryPaymentTermsEmpty(): Boolean
