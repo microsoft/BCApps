@@ -67,6 +67,39 @@ codeunit 139790 "E-Doc. Purch. Order Exp. Test"
     end;
 
     [Test]
+    procedure ReleaseOfPurchaseOrderDoesNotCreateEDocumentWhenSkippedBySubscriber()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        EDocument: Record "E-Document";
+        ReleasePurchaseDocument: Codeunit "Release Purchase Document";
+    begin
+        // [FEATURE] [E-Document] [Processing]
+        // [SCENARIO] A subscriber to OnBeforeCreateEDocumentOnReleasePurchaseOrder can release a purchase order without creating an E-Document
+
+        // [GIVEN] Standard purchase scenario with vendor having a document sending profile
+        Initialize();
+
+        // [GIVEN] A subscriber that skips creating the E-Document on release
+        EDocImplState.SetSkipCreateEDocumentOnReleasePurchaseOrder();
+        BindSubscription(EDocImplState);
+
+        // [GIVEN] A purchase order with a line
+        LibraryLowerPermission.SetO365BusFull();
+        LibraryEDoc.CreatePurchaseOrderWithLine(Vendor, PurchaseHeader, PurchaseLine, 1);
+
+        // [WHEN] The purchase order is released
+        ReleasePurchaseDocument.PerformManualRelease(PurchaseHeader);
+        UnbindSubscription(EDocImplState);
+
+        // [THEN] The purchase order is released and no E-Document is created
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Assert.AreEqual(PurchaseHeader.Status::Released, PurchaseHeader.Status, IncorrectValueErr);
+        EDocument.SetRange("Document Record ID", PurchaseHeader.RecordId());
+        Assert.RecordIsEmpty(EDocument);
+    end;
+
+    [Test]
     procedure CannotDeletePurchaseOrderWithActiveEDocument()
     var
         PurchaseHeader: Record "Purchase Header";
