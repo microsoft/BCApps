@@ -13,6 +13,8 @@ using System.Xml;
 
 codeunit 10569 "GovTalk Message Management"
 {
+    Permissions = TableData "VAT Report Archive" = rm;
+
     trigger OnRun()
     begin
     end;
