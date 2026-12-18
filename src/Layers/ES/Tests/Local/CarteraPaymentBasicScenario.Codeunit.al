@@ -1821,6 +1821,136 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         Assert.AreEqual(SettleAmount, GLEntry."Source Currency Amount", 'Source Currency Amount must have the opposite sign on the balancing entry.');
     end;
 
+    [Test]
+    procedure ApplyFCYPaymentWithDiffExchRateToBillFromVendLedgEntryWithMultiplePostingGroups()
+    var
+        Currency: Record Currency;
+        GLEntry: Record "G/L Entry";
+        BillVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorPostingGroup: Record "Vendor Posting Group";
+        VendorPostingGroup2: Record "Vendor Posting Group";
+        BillAmountLCY: Decimal;
+        PaymentAmountLCY: Decimal;
+        LastGLEntryNo: Integer;
+    begin
+        // [FEATURE] [Multiple Posting Groups] [FCY]
+        // [SCENARIO 663914] Applying a separately posted FCY Payment with an alternative posting group and a different exchange rate
+        // to a Bill from Vendor Ledger Entries does not post duplicated Payables G/L entries.
+        Initialize();
+
+        // [GIVEN] Allowed multiple vendor posting groups, "PG1" and "PG2" are alternatives of each other with different Payables and Bills accounts.
+        // [GIVEN] Posted FCY purchase invoice with "PG1" that is closed by an FCY Bill with LCY amount "B".
+        // [GIVEN] FCY Payment for the Bill amount posted separately with "PG2" and a lower currency factor, so its LCY amount "P" is higher than "B".
+        PostFCYBillAndPaymentWithDiffExchRate(
+            Currency, VendorPostingGroup, VendorPostingGroup2, BillVendorLedgerEntry, PaymentVendorLedgerEntry, BillAmountLCY, PaymentAmountLCY);
+        GLEntry.FindLast();
+        LastGLEntryNo := GLEntry."Entry No.";
+
+        // [WHEN] Apply the Payment to the Bill from Vendor Ledger Entries.
+        ApplyVendorPaymentToBill(PaymentVendorLedgerEntry, BillVendorLedgerEntry);
+
+        // [THEN] The application G/L entries are balanced.
+        GLEntry.Reset();
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, ''));
+
+        // [THEN] The Bills account of "PG1" is debited once with "B".
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup."Bills Account");
+        Assert.RecordCount(GLEntry, 1);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(BillAmountLCY, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, GLEntry.GetFilter("G/L Account No.")));
+
+        // [THEN] The Payables account of "PG2" is only credited with "P" (no duplicated debit/credit pair).
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup2."Payables Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(-PaymentAmountLCY, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, GLEntry.GetFilter("G/L Account No.")));
+        GLEntry.SetFilter(Amount, '>0');
+        Assert.RecordIsEmpty(GLEntry);
+        GLEntry.SetRange(Amount);
+
+        // [THEN] The Payables account of "PG1" is not used by the application.
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup."Payables Account");
+        Assert.RecordIsEmpty(GLEntry);
+
+        // [THEN] The Bills account of "PG2" is not used by the application.
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup2."Bills Account");
+        Assert.RecordIsEmpty(GLEntry);
+
+        // [THEN] The realized loss "P" - "B" is posted to the currency's Realized Losses account.
+        GLEntry.SetRange("G/L Account No.", Currency."Realized Losses Acc.");
+        GLEntry.CalcSums(Amount);
+        Assert.AreNotEqual(0, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, GLEntry.GetFilter("G/L Account No.")));
+        Assert.AreEqual(PaymentAmountLCY - BillAmountLCY, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, GLEntry.GetFilter("G/L Account No.")));
+    end;
+
+    [Test]
+    procedure UnapplyFCYPaymentWithDiffExchRateFromBillWithMultiplePostingGroups()
+    var
+        Currency: Record Currency;
+        GLEntry: Record "G/L Entry";
+        BillVendorLedgerEntry: Record "Vendor Ledger Entry";
+        PaymentVendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorPostingGroup: Record "Vendor Posting Group";
+        VendorPostingGroup2: Record "Vendor Posting Group";
+        BillAmountLCY: Decimal;
+        PaymentAmountLCY: Decimal;
+        LastGLEntryNo: Integer;
+    begin
+        // [FEATURE] [Multiple Posting Groups] [FCY] [Unapply]
+        // [SCENARIO 663914] Unapplying a separately posted FCY Payment with an alternative posting group and a different exchange rate
+        // from a Bill reverses the application G/L entries without duplicated Payables or Cartera transfer G/L entries.
+        Initialize();
+
+        // [GIVEN] Allowed multiple vendor posting groups, "PG1" and "PG2" are alternatives of each other with different Payables and Bills accounts.
+        // [GIVEN] Posted FCY purchase invoice with "PG1" that is closed by an FCY Bill with LCY amount "B".
+        // [GIVEN] FCY Payment for the Bill amount posted separately with "PG2" and a lower currency factor, so its LCY amount "P" is higher than "B".
+        PostFCYBillAndPaymentWithDiffExchRate(
+            Currency, VendorPostingGroup, VendorPostingGroup2, BillVendorLedgerEntry, PaymentVendorLedgerEntry, BillAmountLCY, PaymentAmountLCY);
+
+        // [GIVEN] The Payment is applied to the Bill from Vendor Ledger Entries.
+        ApplyVendorPaymentToBill(PaymentVendorLedgerEntry, BillVendorLedgerEntry);
+        GLEntry.FindLast();
+        LastGLEntryNo := GLEntry."Entry No.";
+
+        // [WHEN] Unapply the Payment.
+        LibraryERM.UnapplyVendorLedgerEntry(PaymentVendorLedgerEntry);
+
+        // [THEN] The unapplication G/L entries are balanced.
+        GLEntry.Reset();
+        GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(0, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, ''));
+
+        // [THEN] The Bills account of "PG1" is credited once with "B".
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup."Bills Account");
+        Assert.RecordCount(GLEntry, 1);
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(-BillAmountLCY, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, GLEntry.GetFilter("G/L Account No.")));
+
+        // [THEN] The Payables account of "PG2" is only debited with "P" (no duplicated debit/credit pair).
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup2."Payables Account");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(PaymentAmountLCY, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, GLEntry.GetFilter("G/L Account No.")));
+        GLEntry.SetFilter(Amount, '<0');
+        Assert.RecordIsEmpty(GLEntry);
+        GLEntry.SetRange(Amount);
+
+        // [THEN] The Payables account of "PG1" is not used by the unapplication.
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup."Payables Account");
+        Assert.RecordIsEmpty(GLEntry);
+
+        // [THEN] The Bills account of "PG2" is not used by the unapplication.
+        GLEntry.SetRange("G/L Account No.", VendorPostingGroup2."Bills Account");
+        Assert.RecordIsEmpty(GLEntry);
+
+        // [THEN] The realized loss "P" - "B" is reversed on the currency's Realized Losses account.
+        GLEntry.SetRange("G/L Account No.", Currency."Realized Losses Acc.");
+        GLEntry.CalcSums(Amount);
+        Assert.AreEqual(BillAmountLCY - PaymentAmountLCY, GLEntry.Amount, StrSubstNo(UnbalancedGLAccountErr, GLEntry.GetFilter("G/L Account No.")));
+    end;
+
     local procedure Initialize()
     begin
         LibraryReportDataset.Reset();
@@ -2444,6 +2574,68 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         Vendor.Validate("Payment Terms Code", PaymentTerms.Code);
         Vendor.Validate("Payment Method Code", PaymentMethod.Code);
         Vendor.Modify(true);
+    end;
+
+    local procedure PostFCYBillAndPaymentWithDiffExchRate(var Currency: Record Currency; var VendorPostingGroup: Record "Vendor Posting Group"; var VendorPostingGroup2: Record "Vendor Posting Group"; var BillVendorLedgerEntry: Record "Vendor Ledger Entry"; var PaymentVendorLedgerEntry: Record "Vendor Ledger Entry"; var BillAmountLCY: Decimal; var PaymentAmountLCY: Decimal)
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        PaymentMethod: Record "Payment Method";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        InvoiceNo: Code[20];
+        PaymentNo: Code[20];
+    begin
+        SetPurchAllowMultiplePostingGroups(true);
+        VendorPostingGroup2 := CreateMultipleVendorPostingGroups(VendorPostingGroup);
+        VendorPostingGroup2.Validate("Bills Account", LibraryERM.CreateGLAccountNo());
+        VendorPostingGroup2.Modify(true);
+
+        CreateVendorWithAllowMultiplePostingGroups(Vendor, VendorPostingGroup.Code);
+        LibraryCarteraPayables.CreateBillToCarteraPaymentMethod(PaymentMethod);
+        Currency.Get(
+            LibraryERM.CreateCurrencyWithExchangeRate(
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)));
+        Vendor.Validate("Payment Method Code", PaymentMethod.Code);
+        Vendor.Validate("Currency Code", Currency.Code);
+        Vendor.Modify(true);
+
+        LibraryPurchase.CreateFCYPurchaseDocumentWithItem(
+            PurchaseHeader, PurchaseLine, "Purchase Document Type"::Invoice, Vendor."No.", '', 1, '', 0D, Currency.Code);
+        PurchaseLine.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(100, 200, 2));
+        PurchaseLine.Modify(true);
+        InvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        LibraryERM.FindVendorLedgerEntry(BillVendorLedgerEntry, BillVendorLedgerEntry."Document Type"::Bill, InvoiceNo);
+        BillVendorLedgerEntry.CalcFields("Amount (LCY)", "Remaining Amount");
+        BillAmountLCY := -BillVendorLedgerEntry."Amount (LCY)";
+
+        LibraryERM.SelectGenJnlBatch(GenJournalBatch);
+        LibraryERM.ClearGenJournalLines(GenJournalBatch);
+        LibraryERM.CreateGeneralJnlLine(
+            GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
+            GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor, Vendor."No.", -BillVendorLedgerEntry."Remaining Amount");
+        GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNoWithDirectPosting());
+        GenJournalLine.Validate("Posting Group", VendorPostingGroup2.Code);
+        GenJournalLine.Validate("Currency Code", Currency.Code);
+        // Validated last, so that no other field validation resets it to the exchange rate of the posting date.
+        GenJournalLine.Validate("Currency Factor", GenJournalLine."Currency Factor" * 0.9);
+        GenJournalLine.Modify(true);
+        PaymentNo := GenJournalLine."Document No.";
+        PaymentAmountLCY := GenJournalLine."Amount (LCY)";
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        LibraryERM.FindVendorLedgerEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Document Type"::Payment, PaymentNo);
+    end;
+
+    local procedure ApplyVendorPaymentToBill(var PaymentVendorLedgerEntry: Record "Vendor Ledger Entry"; var BillVendorLedgerEntry: Record "Vendor Ledger Entry")
+    begin
+        PaymentVendorLedgerEntry.CalcFields("Remaining Amount");
+        LibraryERM.SetApplyVendorEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Remaining Amount");
+        BillVendorLedgerEntry.CalcFields("Remaining Amount");
+        BillVendorLedgerEntry.Validate("Amount to Apply", BillVendorLedgerEntry."Remaining Amount");
+        BillVendorLedgerEntry.Modify(true);
+        LibraryERM.SetAppliestoIdVendor(BillVendorLedgerEntry);
+        LibraryERM.PostVendLedgerApplication(PaymentVendorLedgerEntry);
     end;
 
     local procedure FindPaymentMethod(var PaymentMethod: Record "Payment Method")
