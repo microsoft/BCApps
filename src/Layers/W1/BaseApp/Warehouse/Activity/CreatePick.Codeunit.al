@@ -385,7 +385,7 @@ codeunit 7312 "Create Pick"
 
             QtyAvailableBase :=
               FromBinContent."Quantity (Base)" - FromBinContent."Pick Quantity (Base)" -
-              FromBinContent."Negative Adjmt. Qty. (Base)" -
+              FromBinContent."Negative Adjmt. Qty. (Base)" - FromBinContent.CalcPendingPhysInvtShortageQtyBase(false) -
               CalcPickQtyAssigned(
                 LocationCode, ItemNo, VariantCode,
                 CurrWhseWorksheetLine."From Unit of Measure Code",
@@ -1350,7 +1350,8 @@ codeunit 7312 "Create Pick"
 
         OnCalcBinAvailQtyToBreakbulkOnOnAfterBinContentCalcFields(BinContent);
 
-        QtyToPickBase := BinContent."Quantity (Base)" - BinContent."Pick Quantity (Base)" - BinContent."Negative Adjmt. Qty. (Base)";
+        QtyToPickBase := BinContent."Quantity (Base)" - BinContent."Pick Quantity (Base)" - BinContent."Negative Adjmt. Qty. (Base)" -
+            BinContent.CalcPendingPhysInvtShortageQtyBase(false);
         if QtyToPickBase <= 0 then
             exit(0);
 
@@ -1425,7 +1426,8 @@ codeunit 7312 "Create Pick"
 
         OnBeforeSetAvailableQtyBase(BinContent);
 
-        AvailableQtyBase := BinContent."Quantity (Base)" - BinContent."Pick Quantity (Base)" - BinContent."Negative Adjmt. Qty. (Base)";
+        AvailableQtyBase := BinContent."Quantity (Base)" - BinContent."Pick Quantity (Base)" - BinContent."Negative Adjmt. Qty. (Base)" -
+            BinContent.CalcPendingPhysInvtShortageQtyBase(false);
         if (AvailableQtyBase < 0) or ((AvailableQtyBase = 0) and (not AllowInitialZero)) then
             exit;
 

@@ -64,6 +64,13 @@ table 5880 "Pstd. Phys. Invt. Order Line"
             ToolTip = 'Specifies the Bin Code of the table physical inventory order line.';
             TableRelation = Bin.Code where("Location Code" = field("Location Code"));
         }
+        field(24; "Zone Code"; Code[10])
+        {
+            Caption = 'Zone Code';
+            ToolTip = 'Specifies the warehouse zone that contained the bin when the line was posted.';
+            TableRelation = Zone.Code where("Location Code" = field("Location Code"));
+            Editable = false;
+        }
         field(30; Description; Text[100])
         {
             Caption = 'Description';

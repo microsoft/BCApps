@@ -19,18 +19,25 @@ report 5885 "Calc. Phys. Invt. Order (Bins)"
         dataitem(Bin; Bin)
         {
             DataItemTableView = sorting("Location Code", Code);
-            RequestFilterFields = "Location Code", "Code";
+            RequestFilterFields = "Location Code", "Zone Code", "Code";
 
             trigger OnAfterGetRecord()
             var
                 Item: Record Item;
                 ItemVariant: Record "Item Variant";
                 PhysInvtOrderLineArgs: Record "Phys. Invt. Order Line";
+                Zone: Record Zone;
                 ItemVariantBlocked: Boolean;
                 IsHandled: Boolean;
             begin
                 Location.Get("Location Code");
                 Location.TestField("Bin Mandatory");
+                if Location."Directed Put-away and Pick" then begin
+                    if not Zone.Get("Location Code", "Zone Code") then
+                        CurrReport.Skip();
+                    if not Zone."Allow Item Journal" then
+                        CurrReport.Skip();
+                end;
 
                 OnAfterGetRecordBinOnAfterCheckLocation(PhysInvtOrderHeader, Bin);
 

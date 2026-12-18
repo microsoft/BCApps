@@ -7,6 +7,7 @@ namespace Microsoft.Inventory.Counting.Recording;
 using Microsoft.Inventory.Counting.Document;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Setup;
+using Microsoft.Warehouse.Structure;
 
 codeunit 5876 "Phys. Invt. Rec.-Finish"
 {
@@ -157,6 +158,8 @@ codeunit 5876 "Phys. Invt. Rec.-Finish"
 
     local procedure CheckLocationDirectedPutAwayAndPick()
     var
+        Bin: Record Bin;
+        Zone: Record Zone;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -164,7 +167,15 @@ codeunit 5876 "Phys. Invt. Rec.-Finish"
         if IsHandled then
             exit;
 
-        Location.TestField("Directed Put-away and Pick", false);
+        if Location."Directed Put-away and Pick" then begin
+            PhysInvtRecordLine.TestField("Bin Code");
+            Bin.Get(PhysInvtRecordLine."Location Code", PhysInvtRecordLine."Bin Code");
+            Zone.ReadIsolation(IsolationLevel::ReadCommitted);
+            Zone.Get(PhysInvtRecordLine."Location Code", Bin."Zone Code");
+            Zone.TestField("Allow Item Journal", true);
+            if (PhysInvtRecordLine."Zone Code" <> '') and (PhysInvtRecordLine."Zone Code" <> Bin."Zone Code") then
+                PhysInvtRecordLine.FieldError("Zone Code");
+        end;
     end;
 
     procedure SetHideProgressWindow(NewHideProgressWindow: Boolean)

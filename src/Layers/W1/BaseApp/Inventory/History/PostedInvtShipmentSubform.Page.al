@@ -44,6 +44,13 @@ page 6571 "Posted Invt. Shipment Subform"
                     ApplicationArea = Warehouse;
                     Visible = false;
                 }
+                field("Zone Code"; Rec."Zone Code")
+                {
+                    ApplicationArea = Warehouse;
+                    Visible = false;
+                    Editable = false;
+                    ToolTip = 'Specifies the warehouse zone that contained the bin when the line was posted.';
+                }
                 field(Description; Rec.Description)
                 {
                     ApplicationArea = Basic, Suite;
