@@ -72,6 +72,7 @@ page 6968 "Expense User Cons. API"
         ConsumptionIdErr: Label 'Consumption ID must be provided.';
         ConsumptionUsagePayloadErr: Label 'Consumption Usage Payload must be a valid JSON object.';
         ConsumptionPrincipalErr: Label 'Consumption Entra Principal ID and Display Name must both be provided or both be empty.';
+        ConsumptionEntraPrincipalIdErr: Label 'Consumption Entra Principal ID must be provided.';
 
 #if not CLEAN30
     var
@@ -210,6 +211,16 @@ page 6968 "Expense User Cons. API"
     begin
         ExpenseAgentAPIValidation.VerifyAgentAccess();
         exit(ExpenseConsumptionHandler.CanConsume());
+    end;
+
+    [ServiceEnabled]
+    procedure CanConsumeForEntraUser(ConsumptionEntraPrincipalId: Guid): Boolean
+    begin
+        ExpenseAgentAPIValidation.VerifyAgentAccess();
+        if IsNullGuid(ConsumptionEntraPrincipalId) then
+            Error(ConsumptionEntraPrincipalIdErr);
+
+        exit(ExpenseConsumptionHandler.CanConsume(ConsumptionEntraPrincipalId));
     end;
 
     local procedure LogMismatchingEntraId(ConsumptionEntraPrincipalId: Guid)

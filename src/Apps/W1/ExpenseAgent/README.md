@@ -279,8 +279,8 @@ to report usage through the V2 consumption pipeline. Select this action only
 when the tenant's V2 consumption pipeline is active. Existing consumption
 actions use the V1 pipeline and skip reporting when V2 is active.
 
-All actions validate their parameters before checking the active pipeline.
-When V2 is inactive, the Entra action returns the supplied consumption GUID
+All reporting actions validate their parameters before checking the active pipeline.
+When V2 is inactive, the Entra reporting action returns the supplied consumption GUID
 without inserting a companion, incrementing trial usage, or reporting to the
 platform. When V2 is active, the older actions return an empty GUID without
 those side effects.
@@ -320,6 +320,20 @@ the `PE:` exclusion.
 For a new consumption in the active pipeline, a normal return confirms platform
 handoff, not persistence or billing. Inactive-pipeline and duplicate no-ops
 don't perform a new handoff.
+
+## Check consumption quota
+
+POST `userConsumptions({expenseUserId})/Microsoft.NAV.canConsumeForEntraUser`
+with a nonempty `consumptionEntraPrincipalId` to check whether the specified
+Entra principal can consume quota. The action returns a Boolean.
+
+The check uses the existing Expense Agent feature trial first. When no feature
+trial quota remains, it calls the principal-specific Copilot Quota API, which
+evaluates V2 quota for that principal when V2 is active, or V1 quota otherwise.
+Checking availability doesn't consume trial quota or report usage.
+
+The existing parameterless `canConsume` action is unchanged and doesn't pass an
+explicit Entra principal.
 
 # Billing overview
 

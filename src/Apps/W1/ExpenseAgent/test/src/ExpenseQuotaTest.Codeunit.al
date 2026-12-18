@@ -145,6 +145,52 @@ codeunit 148298 "Expense Quota Test"
     end;
 
     [Test]
+    procedure CanConsumeForEntraUserWithTrialQuota()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+    begin
+        // [SCENARIO] Feature trial quota permits consumption without checking the principal's paid quota.
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 1, false, true);
+
+        Assert.IsTrue(ExpenseConsumptionHandler.CanConsume(CreateGuid()), 'Trial quota should permit consumption for an Entra principal.');
+        Assert.AreEqual(0, ExpenseAgentQuotaMock.GetPaidQuotaCheckCount(), 'Paid quota must not be queried while trial quota is available.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetRemainingTrialQuota(), 'Checking quota must not consume trial quota.');
+    end;
+
+    [Test]
+    procedure CanConsumeForEntraUserWithPaidQuota()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        ConsumptionEntraPrincipalId: Guid;
+    begin
+        // [SCENARIO] After trial exhaustion, the paid quota check receives the supplied Entra principal.
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 0, true, true);
+        ConsumptionEntraPrincipalId := CreateGuid();
+
+        Assert.IsTrue(ExpenseConsumptionHandler.CanConsume(ConsumptionEntraPrincipalId), 'Available paid quota should permit consumption.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetPaidQuotaCheckCount(), 'Paid quota should be queried once.');
+        Assert.AreEqual(ConsumptionEntraPrincipalId, ExpenseAgentQuotaMock.GetLastPaidQuotaPrincipalId(), 'Paid quota must be checked for the supplied Entra principal.');
+    end;
+
+    [Test]
+    procedure CannotConsumeForEntraUserWithoutQuota()
+    var
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        ConsumptionEntraPrincipalId: Guid;
+    begin
+        // [SCENARIO] Consumption is denied when the feature trial and the principal's paid quota are unavailable.
+        InitializeQuotaProvider(ExpenseConsumptionHandler, ExpenseAgentQuotaMock, 0, false, true);
+        ConsumptionEntraPrincipalId := CreateGuid();
+
+        Assert.IsFalse(ExpenseConsumptionHandler.CanConsume(ConsumptionEntraPrincipalId), 'Consumption must be denied without trial or paid quota.');
+        Assert.AreEqual(1, ExpenseAgentQuotaMock.GetPaidQuotaCheckCount(), 'Paid quota must be checked before denying consumption.');
+        Assert.AreEqual(ConsumptionEntraPrincipalId, ExpenseAgentQuotaMock.GetLastPaidQuotaPrincipalId(), 'A denied quota check must use the supplied Entra principal.');
+    end;
+
+    [Test]
     procedure EntraConsumptionPreservesTrialOnRetryAndForwardsValues()
     var
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";

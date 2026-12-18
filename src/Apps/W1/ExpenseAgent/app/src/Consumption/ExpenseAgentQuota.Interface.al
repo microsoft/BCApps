@@ -15,6 +15,7 @@ interface "Expense Agent Quota"
     procedure TrialQuotaAvailable(): Boolean;
     procedure IsV2ConsumptionActive(): Boolean;
     procedure CanConsumePaidQuota(): Boolean;
+    procedure CanConsumePaidQuota(ConsumptionEntraPrincipalId: Guid): Boolean;
     procedure IsConsumptionLogged(UniqueId: Text[1024]): Boolean;
     procedure ReportTrialConsumption(ConsumptionId: Guid; Quota: Integer);
     procedure LogPaidConsumption(Usage: Integer; CopilotQuotaUsageType: Enum "Copilot Quota Usage Type"; ActionsSummary: Text[1024]; ActionsDescription: Text; UniqueId: Text[1024]);

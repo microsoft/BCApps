@@ -247,6 +247,24 @@ codeunit 148299 "Expense Consumption Test"
     end;
 
     [Test]
+    procedure CanConsumeForEntraUserRequiresPrincipalId()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUserConsAPI: Page "Expense User Cons. API";
+        EmptyGuid: Guid;
+    begin
+        // [SCENARIO] A principal-specific quota check rejects an empty Entra ID before evaluating quota.
+        Initialize();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUserConsAPI.SetRecord(ExpenseUser);
+
+        asserterror ExpenseUserConsAPI.CanConsumeForEntraUser(EmptyGuid);
+
+        Assert.ExpectedError('Consumption Entra Principal ID must be provided.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
     procedure EntraConsumptionRequiresConsumptionId()
     var
         ExpenseUser: Record "Expense User";

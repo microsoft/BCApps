@@ -35,6 +35,11 @@ codeunit 6923 "Expense Agent Quota Impl." implements "Expense Agent Quota"
         exit(CopilotQuota.CanConsume());
     end;
 
+    procedure CanConsumePaidQuota(ConsumptionEntraPrincipalId: Guid): Boolean
+    begin
+        exit(CopilotQuota.CanConsume(ConsumptionEntraPrincipalId));
+    end;
+
     procedure IsV2ConsumptionActive(): Boolean
     begin
         exit(CopilotQuota.IsV2ConsumptionActive());
