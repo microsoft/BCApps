@@ -202,6 +202,61 @@ codeunit 20505 "Subcontracting Management"
         exit(false);
     end;
 
+    internal procedure GetSubcontractor(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; var Vendor: Record Vendor): Boolean
+    var
+        HasSubcontractor: Boolean;
+        IsHandled: Boolean;
+        VendorNo: Code[20];
+    begin
+        OnBeforeGetRoutingLineSubcontractor(ProdOrderRoutingLine, Vendor, HasSubcontractor, IsHandled);
+        if IsHandled then
+            exit(HasSubcontractor);
+
+        if (ProdOrderRoutingLine.Status = "Production Order Status"::Released) and not ProdOrderRoutingLine.IsTemporary() then begin
+            VendorNo := GetPurchaseOperationVendorNo(ProdOrderRoutingLine);
+            if VendorNo <> '' then begin
+                Vendor.SetLoadFields("Subc. Location Code");
+                Vendor.Get(VendorNo);
+                Vendor.TestField("Subc. Location Code");
+                exit(true);
+            end;
+        end;
+
+        exit(GetSubcontractor(ProdOrderRoutingLine."No.", Vendor));
+    end;
+
+    local procedure GetPurchaseOperationVendorNo(ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Code[20]
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        PurchaseLine.SetRange("Document Type", "Purchase Document Type"::Order);
+        PurchaseLine.SetRange(Type, "Purchase Line Type"::Item);
+        PurchaseLine.SetRange("Prod. Order No.", ProdOrderRoutingLine."Prod. Order No.");
+        PurchaseLine.SetRange("Routing Reference No.", ProdOrderRoutingLine."Routing Reference No.");
+        PurchaseLine.SetRange("Routing No.", ProdOrderRoutingLine."Routing No.");
+        PurchaseLine.SetRange("Operation No.", ProdOrderRoutingLine."Operation No.");
+        PurchaseLine.SetLoadFields("Buy-from Vendor No.");
+        if PurchaseLine.FindFirst() then
+            exit(PurchaseLine."Buy-from Vendor No.");
+
+        // Full invoicing removes the order. The purchase wizard saves its vendor only on the selected operation.
+        if ProdOrderRoutingLine."Vendor No. Subc. Price" = '' then
+            exit('');
+        if IsPurchaseCreatedOrder(ProdOrderRoutingLine) then
+            exit(ProdOrderRoutingLine."Vendor No. Subc. Price");
+        exit('');
+    end;
+
+    local procedure IsPurchaseCreatedOrder(ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean
+    var
+        ProductionOrder: Record "Production Order";
+    begin
+        ProductionOrder.SetLoadFields("Created from Purch. Order");
+        if ProductionOrder.Get(ProdOrderRoutingLine.Status, ProdOrderRoutingLine."Prod. Order No.") then
+            exit(ProductionOrder."Created from Purch. Order");
+        exit(false);
+    end;
+
     internal procedure CheckSubcontractingWorkCenter(WorkCenterNo: Code[20])
     var
         WorkCenter: Record "Work Center";
@@ -338,6 +393,9 @@ codeunit 20505 "Subcontracting Management"
 #pragma warning restore AL0432
             exit;
 #endif
+        if ProdOrderComponent.IsTemporary() then
+            exit;
+
         if ProdOrderComponent."Routing Link Code" = '' then
             exit;
 
@@ -349,8 +407,8 @@ codeunit 20505 "Subcontracting Management"
         ProdOrderRoutingLine.SetRange("Routing No.", ProdOrderLine."Routing No.");
         ProdOrderRoutingLine.SetRange("Routing Reference No.", ProdOrderLine."Routing Reference No.");
         ProdOrderRoutingLine.SetRange("Routing Link Code", ProdOrderComponent."Routing Link Code");
-        ProdOrderRoutingLine.SetLoadFields("Prod. Order No.", Type, "No.");
-        if ProdOrderRoutingLine.FindFirst() then begin
+        ProdOrderRoutingLine.SetLoadFields("Prod. Order No.", Type, "No.", "Vendor No. Subc. Price");
+        if FindComponentOperation(ProdOrderRoutingLine, ProdOrderComponent) then begin
             PurchaseLine.SetRange("Document Type", "Purchase Document Type"::Order);
             PurchaseLine.SetRange("Prod. Order No.", ProdOrderRoutingLine."Prod. Order No.");
             PurchaseLine.SetLoadFields(SystemId);
@@ -369,7 +427,7 @@ codeunit 20505 "Subcontracting Management"
                 Error(PurchOrderExistErr, ProdOrderComponent."Item No.", PurchOrderNo, ProdOrderComponent.FieldCaption("Component Supply Method"));
 
             if ProdOrderRoutingLine.Type = "Capacity Type"::"Work Center" then begin
-                if not GetSubcontractor(ProdOrderRoutingLine."No.", Vendor) then
+                if not GetSubcontractor(ProdOrderRoutingLine, Vendor) then
                     Clear(Vendor);
 
                 VendorSubcontractingLocationCode := Vendor."Subc. Location Code";
@@ -383,6 +441,24 @@ codeunit 20505 "Subcontracting Management"
                 ProdOrderComponent.Modify();
             end;
         end;
+    end;
+
+    local procedure FindComponentOperation(var ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ProdOrderComponent: Record "Prod. Order Component"): Boolean
+    begin
+        if ProdOrderRoutingLine.FindFirst() then
+            exit(true);
+
+        // A setup-generated component can carry the purchase link without a matching link on the item's routing.
+        if ProdOrderComponent.Status <> "Production Order Status"::Released then
+            exit(false);
+        GetManufacturingSetup();
+        if ProdOrderComponent."Routing Link Code" <> ManufacturingSetup."Subc. Rtng. Link Purch Prov" then
+            exit(false);
+        ProdOrderRoutingLine.SetRange("Routing Link Code");
+        ProdOrderRoutingLine.SetFilter("Vendor No. Subc. Price", '<>%1', '');
+        if not ProdOrderRoutingLine.FindFirst() then
+            exit(false);
+        exit(IsPurchaseCreatedOrder(ProdOrderRoutingLine));
     end;
 
     procedure UpdLinkedComponents(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; ShowMsg: Boolean)
@@ -406,7 +482,7 @@ codeunit 20505 "Subcontracting Management"
         ProdOrderComponent.SetRange("Routing Link Code", ProdOrderRoutingLine."Routing Link Code");
         if ProdOrderComponent.FindSet() then begin
             if ProdOrderRoutingLine.Type = "Capacity Type"::"Work Center" then
-                Subcontracting := GetSubcontractor(ProdOrderRoutingLine."No.", Vendor);
+                Subcontracting := GetSubcontractor(ProdOrderRoutingLine, Vendor);
 
             if Subcontracting then begin
                 VendorSubcontractingLocationCode := Vendor."Subc. Location Code";
@@ -509,6 +585,11 @@ codeunit 20505 "Subcontracting Management"
 
     [IntegrationEvent(false, false)]
     local procedure OnDelLocationLinkedComponentsOnBeforeUpdateComponentLocations(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; var ProdOrderComponent: Record "Prod. Order Component"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnBeforeGetRoutingLineSubcontractor(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; var Vendor: Record Vendor; var HasSubcontractor: Boolean; var IsHandled: Boolean)
     begin
     end;
 

@@ -26,6 +26,7 @@ codeunit 139986 "Subc. CreateProdOrdWizLibrary"
         LibraryRandom: Codeunit "Library - Random";
         LibraryWarehouse: Codeunit "Library - Warehouse";
         LibraryMfgManagement: Codeunit "Subc. Library Mfg. Management";
+        SubcontractingMgmtLibrary: Codeunit "Subc. Management Library";
 
     procedure CreateAndCalculateNeededWorkCenter(var WorkCenter: Record "Work Center"; IsSubcontracting: Boolean)
     var
@@ -49,7 +50,6 @@ codeunit 139986 "Subc. CreateProdOrdWizLibrary"
     var
         GenProductPostingGroup: Record "Gen. Product Posting Group";
         VATPostingSetup: Record "VAT Posting Setup";
-        Vendor: Record Vendor;
         WorkCenter: Record "Work Center";
     begin
         LibraryMfgManagement.CreateWorkCenterWithFixedCost(WorkCenter, ShopCalendarCode, 0);
@@ -62,12 +62,10 @@ codeunit 139986 "Subc. CreateProdOrdWizLibrary"
 
         if IsSubcontracting then begin
             LibraryERM.FindVATPostingSetup(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT");
-            GenProductPostingGroup.FindFirst();
+            GenProductPostingGroup.Get(WorkCenter."Gen. Prod. Posting Group");
             GenProductPostingGroup.Validate("Def. VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
             GenProductPostingGroup.Modify(true);
-            WorkCenter.Validate("Subcontractor No.", LibraryMfgManagement.CreateSubcontractorWithCurrency(CurrencyCode));
-
-            WorkCenter."Subcontractor No." := Vendor."No.";
+            WorkCenter.Validate("Subcontractor No.", SubcontractingMgmtLibrary.CreateSubcontractorWithCurrency(CurrencyCode));
         end;
         WorkCenter.Modify(true);
         WorkCenterNo := WorkCenter."No.";

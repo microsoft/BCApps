@@ -13,6 +13,8 @@ using Microsoft.Warehouse.Document;
 
 codeunit 20534 "Subc. Purchase Line Ext"
 {
+    Permissions = TableData "Purchase Line" = R;
+
     var
 #if not CLEAN28
 #pragma warning disable AL0432
@@ -29,6 +31,41 @@ codeunit 20534 "Subc. Purchase Line Ext"
         ShowProductionOrderActionLbl: Label 'Show Prod. Order';
         AdjustQtyActionLbl: Label 'Adjust Quantity';
         OpenItemTrackingAnywayActionLbl: Label 'Open anyway';
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Create Reserv. Entry", OnAfterCopyFromInsertReservEntry, '', false, false)]
+    local procedure CheckPurchaseSupplyBeforeReservation(var ReservEntry: Record "Reservation Entry"; FromReservEntry: Record "Reservation Entry"; Status: Enum "Reservation Status")
+    begin
+        if Status <> Status::Reservation then
+            exit;
+        if ReservEntry.Positive then
+            CheckPurchaseSupply(ReservEntry)
+        else
+            CheckPurchaseSupply(FromReservEntry);
+    end;
+
+    local procedure CheckPurchaseSupply(ReservationEntry: Record "Reservation Entry")
+    var
+        PurchaseLine: Record "Purchase Line";
+        ConvertedSupplyErr: Label 'You cannot reserve a subcontracting purchase line that no longer supplies inventory.';
+    begin
+        if (ReservationEntry."Source Type" <> Database::"Purchase Line") or
+           (ReservationEntry."Source Subtype" <> "Purchase Document Type"::Order.AsInteger())
+        then
+            exit;
+#if not CLEAN28
+#pragma warning disable AL0432
+        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
+#pragma warning restore AL0432
+            exit;
+#endif
+
+        // Lock the same row as wizard completion, even when no reservation entry exists yet.
+        PurchaseLine.ReadIsolation(IsolationLevel::UpdLock);
+        PurchaseLine.SetLoadFields("Prod. Order No.", "Quantity (Base)");
+        if PurchaseLine.Get("Purchase Document Type"::Order, ReservationEntry."Source ID", ReservationEntry."Source Ref. No.") then
+            if (PurchaseLine."Prod. Order No." <> '') and (PurchaseLine."Quantity (Base)" = 0) then
+                Error(ConvertedSupplyErr);
+    end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", OnAfterDeleteEvent, '', false, false)]
     local procedure OnAfterDeleteEvent(var Rec: Record "Purchase Line"; RunTrigger: Boolean)
