@@ -6,7 +6,9 @@ using Microsoft.Utilities;
 using System.Environment;
 using System.Security.Encryption;
 using System.Telemetry;
+using System.Text;
 using System.Threading;
+using System.Utilities;
 
 table 7230 "Master Data Management Setup"
 {
@@ -282,37 +284,171 @@ table 7230 "Master Data Management Setup"
     end;
 
     // Write-only by design, like the client secret: the certificate and its password are read back only by local
-    // procedures of "MDM Http Source Transport". Only the non-secret thumbprint and expiration date are kept on the record.
+    // procedures of "MDM Http Source Transport". Only the non-secret thumbprint and expiration date are kept on the record;
+    // the public part of the certificate is kept next to the certificate in Isolated Storage.
     [NonDebuggable]
     internal procedure SetSourceClientCertificate(CertificateBase64: Text; CertificatePassword: SecretText)
     var
+        X509Certificate2: Codeunit X509Certificate2;
         Thumbprint: Text;
         ExpirationDate: DateTime;
     begin
         CheckSourceClientCertificate(CertificateBase64, CertificatePassword, Thumbprint, ExpirationDate);
+        DeleteSourcePublicCertificate();
         "Source Client Certificate Key" := SetCertificate("Source Client Certificate Key", CertificateBase64);
-        if CertificatePassword.IsEmpty() then
-            DeleteSecret("Source Cert. Password Key")
-        else
-            "Source Cert. Password Key" := SetSecret("Source Cert. Password Key", CertificatePassword);
+        "Source Cert. Password Key" := SetSecret("Source Cert. Password Key", CertificatePassword);
         "Source Cert. Thumbprint" := CopyStr(Thumbprint, 1, MaxStrLen("Source Cert. Thumbprint"));
         "Source Cert. Expiration Date" := ExpirationDate;
+        SetSourcePublicCertificate(X509Certificate2.GetRawCertDataAsBase64String(CertificateBase64, CertificatePassword));
         DeleteSecret("Source Client Secret Key");
     end;
 
-    // Errors unless the certificate can be read with the password, carries the private key needed to sign the token
-    // request, and has not expired.
+    // Errors unless the certificate is password protected, can be read with the password, carries the private key
+    // needed to sign the token request, and has not expired.
     [NonDebuggable]
     internal procedure CheckSourceClientCertificate(CertificateBase64: Text; CertificatePassword: SecretText; var Thumbprint: Text; var ExpirationDate: DateTime)
     var
         HasPrivateKey: Boolean;
     begin
+        CheckCertificateIsPasswordProtected(CertificateBase64);
         if not TryReadCertificate(CertificateBase64, CertificatePassword, Thumbprint, ExpirationDate, HasPrivateKey) then
             Error(CertificateNotReadableErr);
         if not HasPrivateKey then
             Error(CertificateWithoutPrivateKeyErr);
         if ExpirationDate < CurrentDateTime() then
             Error(CertificateExpiredErr, ExpirationDate);
+    end;
+
+    // Isolated Storage keeps the certificate as plain text, protected only by the database's Transparent Data Encryption,
+    // so the password of the .pfx is what keeps the private key encrypted. A file whose private key can be read without a
+    // password is rejected.
+    [NonDebuggable]
+    internal procedure CheckCertificateIsPasswordProtected(CertificateBase64: Text)
+    var
+        NoPassword: SecretText;
+        Thumbprint: Text;
+        ExpirationDate: DateTime;
+        HasPrivateKey: Boolean;
+    begin
+        if TryReadCertificate(CertificateBase64, NoPassword, Thumbprint, ExpirationDate, HasPrivateKey) then
+            if HasPrivateKey then
+                Error(CertificateNotPasswordProtectedErr);
+    end;
+
+    // Creates a self-signed certificate for the Microsoft Entra application, so the private key never leaves Business
+    // Central. The .pfx is protected with a random password that is never shown; only its public part is downloaded.
+    [NonDebuggable]
+    internal procedure CreateSourceClientCertificate(var CertificateBase64: Text; var CertificatePassword: SecretText; var PublicCertificateBase64: Text; var Thumbprint: Text; var ExpirationDate: DateTime)
+    var
+        CertificateRequest: Codeunit CertificateRequest;
+        X509Certificate2: Codeunit X509Certificate2;
+        PrivateKeyXml: SecretText;
+        NotBefore: DateTime;
+        NotAfter: DateTime;
+    begin
+        // Valid from an hour ago, so a clock difference with Microsoft Entra can't make the new certificate not yet valid.
+        NotBefore := CurrentDateTime() - (60 * 60 * 1000);
+        NotAfter := CreateDateTime(CalcDate('<+1Y>', Today()), Time());
+        CertificatePassword := CreateCertificatePassword();
+        CertificateRequest.InitializeRSA(2048, true, PrivateKeyXml);
+        CertificateRequest.InitializeCertificateRequestUsingRSA(GetCertificateSubjectName(), Enum::"Hash Algorithm"::SHA256, Enum::"RSA Signature Padding"::Pkcs1);
+        CertificateRequest.CreateSelfSigned(NotBefore, NotAfter, Enum::"X509 Content Type"::Cert, PublicCertificateBase64);
+        CertificateBase64 := X509Certificate2.CreateFromPemAndExportAsBase64(PublicCertificateBase64, PrivateKeyXml, CertificatePassword);
+        CheckSourceClientCertificate(CertificateBase64, CertificatePassword, Thumbprint, ExpirationDate);
+    end;
+
+    // Names the environment and company, so admins can tell the certificates apart on a shared app registration.
+    local procedure GetCertificateSubjectName(): Text
+    var
+        EnvironmentInformation: Codeunit "Environment Information";
+        CommonName: Text;
+    begin
+        // Characters with a special meaning in a distinguished name are removed; a common name has up to 64 characters.
+        CommonName := DelChr(StrSubstNo(CertificateCommonNameTxt, EnvironmentInformation.GetEnvironmentName(), CompanyName()), '=', DistinguishedNameSpecialCharsTok);
+        exit('CN=' + DelChr(CopyStr(CommonName, 1, 64), '<>', ' '));
+    end;
+
+    // Two random GUIDs as 64 hexadecimal characters, well within the 215-character limit of IsolatedStorage.SetEncrypted.
+    [NonDebuggable]
+    local procedure CreateCertificatePassword(): SecretText
+    begin
+        exit(SecretStrSubstNo('%1%2', DelChr(Format(CreateGuid()), '=', '{}-'), DelChr(Format(CreateGuid()), '=', '{}-')));
+    end;
+
+    // The public part isn't secret, so it is stored as Text with IsolatedStorage.Set, which cloud code can read back, unlike
+    // the SecretText .pfx. Its key is derived from the certificate key, so no extra field references it.
+    local procedure SetSourcePublicCertificate(PublicCertificateBase64: Text)
+    begin
+        if not IsolatedStorage.Set(GetPublicCertificateStorageKey(), PublicCertificateBase64, DataScope::Company) then
+            Error(CertificateNotSavedErr);
+    end;
+
+    local procedure DeleteSourcePublicCertificate()
+    begin
+        if IsNullGuid("Source Client Certificate Key") then
+            exit;
+        if IsolatedStorage.Contains(GetPublicCertificateStorageKey(), DataScope::Company) then
+            IsolatedStorage.Delete(GetPublicCertificateStorageKey(), DataScope::Company);
+    end;
+
+    local procedure GetPublicCertificateStorageKey(): Text
+    begin
+        exit(GetPublicCertificateStorageKey("Source Client Certificate Key"));
+    end;
+
+    local procedure GetPublicCertificateStorageKey(CertificateKey: Guid): Text
+    begin
+        exit(StrSubstNo(PublicCertificateStorageKeyTok, Format(CertificateKey, 0, 4)));
+    end;
+
+    // Test seam: reports only whether the public part of a certificate is stored, for the given certificate key.
+    internal procedure IsSourcePublicCertificateStored(CertificateKey: Guid): Boolean
+    begin
+        if IsNullGuid(CertificateKey) then
+            exit(false);
+        exit(IsolatedStorage.Contains(GetPublicCertificateStorageKey(CertificateKey), DataScope::Company));
+    end;
+
+    // Returns the Base64-encoded public part of the stored certificate, or an empty text when it isn't available, for
+    // example for a certificate that was stored before the public part was kept.
+    internal procedure GetSourcePublicCertificate() PublicCertificateBase64: Text
+    begin
+        if IsNullGuid("Source Client Certificate Key") then
+            exit('');
+        if not IsolatedStorage.Get(GetPublicCertificateStorageKey(), DataScope::Company, PublicCertificateBase64) then
+            exit('');
+    end;
+
+    // Downloads the public part of a certificate as a .cer file to upload to the Microsoft Entra app registration.
+    internal procedure DownloadPublicCertificate(PublicCertificateBase64: Text; Thumbprint: Text)
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        TempBlob: Codeunit "Temp Blob";
+        PublicCertificateOutStream: OutStream;
+        PublicCertificateInStream: InStream;
+        FileName: Text;
+        IsHandled: Boolean;
+    begin
+        if PublicCertificateBase64 = '' then
+            Error(PublicCertificateNotAvailableErr);
+        FileName := StrSubstNo(PublicCertificateFileNameTxt, Thumbprint);
+        OnBeforeDownloadPublicCertificate(PublicCertificateBase64, FileName, IsHandled);
+        if IsHandled then
+            exit;
+        TempBlob.CreateOutStream(PublicCertificateOutStream);
+        Base64Convert.FromBase64(PublicCertificateBase64, PublicCertificateOutStream);
+        TempBlob.CreateInStream(PublicCertificateInStream);
+        DownloadFromStream(PublicCertificateInStream, DownloadPublicCertificateTxt, '', PublicCertificateFileFilterTxt, FileName);
+    end;
+
+    // Microsoft recommends certificates over client secrets in production. Cross-environment synchronization runs only
+    // online, so the recommendation applies to production environments there.
+    internal procedure ShouldRecommendCertificate() Recommend: Boolean
+    var
+        EnvironmentInformation: Codeunit "Environment Information";
+    begin
+        Recommend := EnvironmentInformation.IsSaaSInfrastructure() and EnvironmentInformation.IsProduction();
+        OnAfterShouldRecommendCertificate(Recommend);
     end;
 
     [TryFunction]
@@ -364,6 +500,7 @@ table 7230 "Master Data Management Setup"
 
     local procedure ClearSourceClientCertificate()
     begin
+        DeleteSourcePublicCertificate(); // before the certificate key, from which its storage key is derived, is cleared
         DeleteSecret("Source Client Certificate Key");
         DeleteSecret("Source Cert. Password Key");
         "Source Cert. Thumbprint" := '';
@@ -403,8 +540,9 @@ table 7230 "Master Data Management Setup"
     end;
 
     // IsolatedStorage.SetEncrypted is limited to 215 characters, far below a Base64-encoded .pfx file, so the
-    // certificate is stored with IsolatedStorage.Set, as the platform Certificate Management does. Isolated Storage is
-    // module-scoped and encrypted at rest; the certificate password is still stored with SetEncrypted.
+    // certificate is stored with IsolatedStorage.Set. Isolated Storage is module-scoped, but Set stores the value as plain
+    // text that only the database's Transparent Data Encryption protects. The private key therefore stays encrypted under
+    // the .pfx password (CheckCertificateIsPasswordProtected), and that password is stored with SetEncrypted.
     [NonDebuggable]
     local procedure SetCertificate(CertificateKey: Guid; CertificateBase64: SecretText): Guid
     var
@@ -568,6 +706,16 @@ table 7230 "Master Data Management Setup"
         exit(ErrInfo);
     end;
 
+    [InternalEvent(false)]
+    local procedure OnAfterShouldRecommendCertificate(var Recommend: Boolean)
+    begin
+    end;
+
+    [InternalEvent(false)]
+    local procedure OnBeforeDownloadPublicCertificate(PublicCertificateBase64: Text; FileName: Text; var IsHandled: Boolean)
+    begin
+    end;
+
     var
         SynchronizationEnabledMsg: label 'The synchronization of data from company %1 is enabled. \\To review the tables and fields that will be synchronized, choose action Synchronization Tables. \\To perform the initial synchronization of data from %1, choose Start Initial Synchronization. \\After the initial synchronization is done, job queue entries will continue to synchronize modifications.', Comment = '%1 - a company name';
         CouplingsWillBeDeletedQst: label 'All the couplings with records from previous source company %1 will be deleted. Do you want to continue?', Comment = '%1 - a company name';
@@ -585,6 +733,14 @@ table 7230 "Master Data Management Setup"
         CertificateWithoutPrivateKeyErr: label 'The certificate does not contain a private key. Upload a .pfx or .p12 file that includes the private key of the certificate registered for the Microsoft Entra application.';
         CertificateExpiredErr: label 'The certificate expired on %1. Upload a valid certificate.', Comment = '%1 = expiration date and time of the certificate';
         CertificateNotSavedErr: label 'The certificate could not be saved.';
+        CertificateNotPasswordProtectedErr: label 'The certificate file is not password protected. Export the certificate as a password-protected .pfx or .p12 file, or let Business Central create a certificate for you.';
+        PublicCertificateNotAvailableErr: label 'The public certificate is not available. Upload the certificate again, or create a new one, in the cross-environment setup.';
+        DownloadPublicCertificateTxt: label 'Download the public certificate';
+        PublicCertificateFileFilterTxt: label 'Certificate Files (*.cer)|*.cer', Locked = true;
+        PublicCertificateFileNameTxt: label 'BusinessCentralMDM_%1.cer', Locked = true;
+        PublicCertificateStorageKeyTok: label '%1-PublicCertificate', Locked = true;
+        CertificateCommonNameTxt: label 'Business Central MDM %1 %2', Locked = true;
+        DistinguishedNameSpecialCharsTok: label ',+"\<>;=#', Locked = true;
         CrossEnvEnabledTelemetryTxt: label 'Cross-environment master data synchronization was enabled.', Locked = true;
         SynchronizationEnabledSourceTelemetryTxt: label 'Master data synchronization was enabled for the source company.', Locked = true;
         SynchronizationEnabledSubscriberTelemetryTxt: label 'Master data synchronization was enabled for the subscriber company.', Locked = true;
