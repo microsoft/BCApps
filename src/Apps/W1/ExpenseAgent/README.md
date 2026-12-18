@@ -272,6 +272,92 @@ the approver view, final and single-stage approval, active final alternates,
 policy override, and rejection of inactive approvers. These tests require
 the existing Business Central test environment.
 
+# Entra user consumption API
+
+The `expenseCapabilities` collection always includes `CONSUMPTIONV2`
+(capability ordinal 18) with `isEnabled: true`. It advertises support for the
+V2 consumption reporting and principal-specific quota actions, not pipeline
+activation or available quota.
+
+POST `userConsumptions({expenseUserId})/Microsoft.NAV.logEntraUserAIConsumption`
+to report usage through the V2 consumption pipeline. Select this action only
+when the tenant's V2 consumption pipeline is active. Existing consumption
+actions use the V1 pipeline and skip reporting when V2 is active.
+
+All reporting actions validate their parameters before checking the active pipeline.
+When V2 is inactive, the Entra reporting action returns the supplied consumption GUID
+without inserting a companion, incrementing trial usage, or reporting to the
+platform. When V2 is active, the older actions return an empty GUID without
+those side effects.
+
+The action accepts `consumptionId`, `consumptionSessionId`, `interactionId`,
+`correlationId`, `consumptionUsagePayload`, `consumptionEntraPrincipalId`,
+`consumptionEntraPrincipalDisplayName`, `metadata`, and `description`, plus
+the existing `consumptionSourceType`, `consumptionSourceSystemId`, and
+`consumptionSourceOperationName` fields. The usage payload is JSON text.
+Leave both principal fields empty to request platform identity lookup, or
+provide both. The capability is always Expense Agent, and the task ID is zero.
+
+The server stores the caller's nonempty `consumptionId` as the environment
+consumption companion record's SystemId and returns that GUID. The companion's
+unique ID field also contains the formatted consumption ID. The source fields
+describe the consumed work, but don't identify retries. The source ID can be
+empty.
+
+Reuse `consumptionId` when retrying the same usage. If that SystemId already
+exists, the action returns the same GUID without incrementing trial usage or
+reporting to the platform again. Different consumption IDs create separate
+companion records, even when the source fields are identical or empty.
+
+The server determines trial status for new companion entries.
+New companion entries also inherit trial status from any existing trial entry
+with the same source type and nonempty source ID, even after trial quota runs
+out. Paid-only sources and empty source IDs don't confer trial status.
+This action counts the first companion entry for each source type and nonempty
+source ID against the existing 50-record limit, regardless of operation.
+Further companion entries for the same source don't increment the trial.
+For trial usage with an empty source ID, each new consumption ID increments
+the count. New usage is handed to the platform with the stored trial flag,
+including trial usage.
+The older consumption actions retain their existing trial behavior, including
+the `PE:` exclusion.
+
+For a new consumption in the active pipeline, a normal return confirms platform
+handoff, not persistence or billing. Inactive-pipeline and duplicate no-ops
+don't perform a new handoff.
+
+## Check consumption quota
+
+POST `userConsumptions({expenseUserId})/Microsoft.NAV.canConsumeForEntraUser`
+with a nonempty `consumptionEntraPrincipalId` to check whether the specified
+Entra principal can consume quota. The action returns a Boolean.
+
+The check uses the existing Expense Agent feature trial first. When no feature
+trial quota remains, it calls the principal-specific Copilot Quota API, which
+evaluates V2 quota for that principal when V2 is active, or V1 quota otherwise.
+Checking availability doesn't consume trial quota or report usage.
+
+The existing parameterless `canConsume` action is unchanged and doesn't pass an
+explicit Entra principal.
+
+# Billing overview
+
+The billing overview resolves each companion's details from the V2
+**AI Consumption Log Entry**, matched by SystemId, or the V1
+**User AI Consumption Data**, matched by unique ID. Each lookup requires read
+permission on its consumption table. Missing or unreadable consumption details
+remain blank, and the page doesn't grant access to either consumption ledger.
+
+V2 credits appear only after reporting completes. The Actions and Copilot Studio
+feature columns have no V2 equivalent and remain blank for V2 entries.
+The source display uses the resolved consumption's company, including for
+cross-company records; it remains blank when that context is unavailable.
+Select **View full description** to read the description from the resolved
+consumption record. Descriptions aren't loaded while browsing the list.
+
+The companion's legacy consumption FlowFields are obsolete. The overview loads
+display values per row instead of calculating those FlowFields.
+
 # Reserved codeunit IDs
 
 Do not use codeunit IDs 6913-6921 or 6977 in the Expense Agent apps. They belong to the

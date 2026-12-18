@@ -55,41 +55,90 @@ table 6969 "Expense Agent Env. Consumption"
             Caption = 'Is Feature Trial';
             DataClassification = SystemMetadata;
         }
+#if not CLEANSCHEMA33
         field(101; "Consumption DateTime"; DateTime)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."Consumption DateTime" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'Consumption DateTime';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(102; "User Id"; Guid)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."User Id" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'User Id';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(106; "App Version"; Text[50])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."App Version" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'App Version';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(108; "Feature Name"; Text[256])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."Feature Name" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'Feature Name';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(109; "Actions"; Text[1024])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."Actions" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'Actions';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(110; "Copilot Studio Feature"; Text[1024])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."Copilot Studio Feature" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'Copilot Studio Feature';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(111; "Copilot Credits"; Decimal)
         {
@@ -97,31 +146,72 @@ table 6969 "Expense Agent Env. Consumption"
             AutoFormatType = 0;
             CalcFormula = lookup("User AI Consumption Data"."Copilot Credits" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'Copilot Credits';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(113; "Company Name"; Text[30])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."Company Name" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'Company Name';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(115; "Processed For Billing"; Boolean)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."Processed For Billing" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'Processed For Billing';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(116; "CS Feature Quantity"; Integer)
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."Copilot Studio Feature Quantity" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'Copilot Studio Feature Quantity';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(117; "CS Feature Display Name"; Text[1024])
         {
             FieldClass = FlowField;
             CalcFormula = lookup("User AI Consumption Data"."Copilot Studio Feature Display Name" where("Unique Id" = field("Consumption Unique ID")));
             Caption = 'Copilot Studio Feature Display Name';
+            ObsoleteReason = 'Consumption details are retrieved directly from the consumption log.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
 
     }
     keys
@@ -143,13 +233,33 @@ table 6969 "Expense Agent Env. Consumption"
         DeletedRecordTxt: Label 'Deleted %1', Comment = '%1: a record caption, such as "Expense Report"';
         RecordIdStringPatternTxt: Label '%1 %2', Comment = '%1: a record caption, such as "Expense Report"; %2: a record number, such as "ER123"';
 
+#if not CLEAN30
+    [Obsolete('Use the overload that takes the consumption company name.', '30.0')]
     procedure GetTaskDisplayName(var TaskShortName: Text[30]; var TaskLongName: Text)
+    var
+        UserAIConsumptionData: Record "User AI Consumption Data";
+    begin
+        Clear(TaskShortName);
+        Clear(TaskLongName);
+        if not UserAIConsumptionData.ReadPermission() then
+            exit;
+
+        UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
+        if UserAIConsumptionData.FindFirst() then
+            GetTaskDisplayName(TaskShortName, TaskLongName, UserAIConsumptionData."Company Name");
+    end;
+#endif
+
+    procedure GetTaskDisplayName(var TaskShortName: Text[30]; var TaskLongName: Text; ConsumptionCompanyName: Text[30])
     var
         DestinationCompany: Text[30];
     begin
-        Rec.CalcFields("Company Name");
-        if Rec."Company Name" <> CompanyName() then
-            DestinationCompany := Rec."Company Name";
+        Clear(TaskShortName);
+        Clear(TaskLongName);
+        if (ConsumptionCompanyName = '') or IsNullGuid(Rec."Consumption Source System ID") then
+            exit;
+        if ConsumptionCompanyName <> CompanyName() then
+            DestinationCompany := ConsumptionCompanyName;
         case Rec."Consumption Source Type" of
             Rec."Consumption Source Type"::Expense:
                 TaskLongName := GetTaskDisplayNameForExpense(DestinationCompany, Rec."Consumption Source System ID");
@@ -168,6 +278,9 @@ table 6969 "Expense Agent Env. Consumption"
             if not Expense.ChangeCompany(DestinationCompany) or not Expense.ReadPermission() then
                 exit(StrSubstNo(DifferentCompanyRecordTxt, DestinationCompany));
 
+        if not Expense.ReadPermission() then
+            exit('');
+
         Expense.SetLoadFields("No.");
         if Expense.GetBySystemId(SourceSystemId) then
             exit(StrSubstNo(RecordIdStringPatternTxt, Expense.TableCaption(), Expense."No."));
@@ -181,6 +294,9 @@ table 6969 "Expense Agent Env. Consumption"
         if DestinationCompany <> '' then
             if not ExpenseReport.ChangeCompany(DestinationCompany) or not ExpenseReport.ReadPermission() then
                 exit(StrSubstNo(DifferentCompanyRecordTxt, DestinationCompany));
+
+        if not ExpenseReport.ReadPermission() then
+            exit('');
 
         ExpenseReport.SetLoadFields("No.");
         if ExpenseReport.GetBySystemId(SourceSystemId) then
