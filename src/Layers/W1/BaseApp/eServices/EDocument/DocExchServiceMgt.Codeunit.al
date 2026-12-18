@@ -615,6 +615,7 @@ codeunit 1410 "Doc. Exch. Service Mgt."
         VerifyPrerequisites(true);
 
         GetServiceSetUp(DocExchServiceSetup);
+        CheckServiceEnabled(DocExchServiceSetup);
         ExecuteWebServiceGetRequest(GetCheckConnectionURL());
     end;
 
@@ -626,6 +627,7 @@ codeunit 1410 "Doc. Exch. Service Mgt."
         VerifyPrerequisites(true);
 
         GetServiceSetUp(DocExchServiceSetup);
+        CheckServiceEnabled(DocExchServiceSetup);
         if not ExecuteWebServiceGetRequest(GetCheckConnectionURL()) then
             LogActivityFailedAndError(DocExchServiceSetup.RecordId(), CheckConnectionTxt, GetLastErrorText());
 
