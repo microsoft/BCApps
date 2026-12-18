@@ -22,6 +22,8 @@ codeunit 134282 "Non-Deductible UT"
         DifferentNonDedVATRatesSameVATIdentifierErr: Label 'You cannot set different Non-Deductible VAT % for the combinations of business and product groups with the same VAT identifier.\The following combination with the same VAT identifier has different Non-Deductible VAT %: business group %1, product group %2', Comment = '%1, %2 - codes';
         GLEntryAmountErrLbl: Label '%1 must be %2 in %3.', Comment = '%1 = Amount Field Caption, %2 = Amount Value, %3 = G/L Account No.', Locked = true;
         AmountErrorLbl: Label '%1 must be %2.', Comment = '%1 = Amount Field Caption, %2 = Expected Amount';
+        NonDeductibleVATAmountErr: Label 'Unexpected non-deductible VAT amount.';
+        NonDeductibleVATRoundingErr: Label 'Unexpected non-deductible VAT rounding remainder.';
 
     [Test]
     procedure NonDeductibleAmountsInPurchLineEndToEnd()
@@ -494,6 +496,36 @@ codeunit 134282 "Non-Deductible UT"
         GenJournalLine.TestField("Non-Deductible VAT Base LCY", 0.07);
         Assert.AreEqual(0.01, VATAmount, AmountErrorLbl);
         Assert.AreEqual(0.06, VATBase, AmountErrorLbl);
+    end;
+
+    [Test]
+    procedure NonDeductibleHalfCentRemainderIsCarried()
+    var
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        Rounding: Decimal;
+    begin
+        // [SCENARIO] Two half-cent non-deductible amounts share one cent through the rounding remainder.
+        Initialize();
+
+        Assert.AreEqual(0.01, NonDeductibleVAT.GetNonDeductibleAmount(0.01, 50, 0.01, Rounding), NonDeductibleVATAmountErr);
+        Assert.AreEqual(-0.005, Rounding, NonDeductibleVATRoundingErr);
+        Assert.AreEqual(0, NonDeductibleVAT.GetNonDeductibleAmount(0.01, 50, 0.01, Rounding), NonDeductibleVATAmountErr);
+        Assert.AreEqual(0, Rounding, NonDeductibleVATRoundingErr);
+    end;
+
+    [Test]
+    procedure NegativeNonDeductibleHalfCentRemainderIsCarried()
+    var
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        Rounding: Decimal;
+    begin
+        // [SCENARIO] Credit amounts carry the rounding remainder with the opposite sign.
+        Initialize();
+
+        Assert.AreEqual(-0.01, NonDeductibleVAT.GetNonDeductibleAmount(-0.01, 50, 0.01, Rounding), NonDeductibleVATAmountErr);
+        Assert.AreEqual(0.005, Rounding, NonDeductibleVATRoundingErr);
+        Assert.AreEqual(0, NonDeductibleVAT.GetNonDeductibleAmount(-0.01, 50, 0.01, Rounding), NonDeductibleVATAmountErr);
+        Assert.AreEqual(0, Rounding, NonDeductibleVATRoundingErr);
     end;
 
     local procedure Initialize()

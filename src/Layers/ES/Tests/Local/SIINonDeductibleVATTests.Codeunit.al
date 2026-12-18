@@ -24,6 +24,47 @@ codeunit 147545 "SII Non-Deductible VAT Tests"
         IncorrectXMLDocErr: Label 'The XML document was not generated properly.';
 
     [Test]
+    procedure PurchInvReportsLiteralFullAndDeductibleVATAmounts()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        VATEntry: Record "VAT Entry";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        SIIXMLCreator: Codeunit "SII XML Creator";
+        XMLDoc: DotNet XmlDocument;
+        DocumentNo: Code[20];
+    begin
+        // [SCENARIO] SII reports full base/VAT separately from deductible VAT using independent fixed expectations.
+        Initialize();
+        LibraryNonDedVAT.CreateVATPostingSetupWithNonDeductibleDetail(VATPostingSetup, 25, 30);
+        LibraryPurchase.CreatePurchHeader(
+            PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
+            LibraryPurchase.CreateVendorWithVATBusPostingGroup(VATPostingSetup."VAT Bus. Posting Group"));
+        LibraryPurchase.CreatePurchaseLine(
+            PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item,
+            LibraryInventory.CreateItemWithVATProdPostingGroup(VATPostingSetup."VAT Prod. Posting Group"), 1);
+        PurchaseLine.Validate("Direct Unit Cost", 1000);
+        PurchaseLine.Modify(true);
+
+        DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        VATEntry.SetRange("Document No.", DocumentNo);
+        VATEntry.FindFirst();
+        VATEntry.TestField(Base, 700);
+        VATEntry.TestField(Amount, 175);
+        VATEntry.TestField("Non-Deductible VAT Base", 300);
+        VATEntry.TestField("Non-Deductible VAT Amount", 75);
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice, DocumentNo);
+        Assert.IsTrue(SIIXMLCreator.GenerateXml(VendorLedgerEntry, XMLDoc, UploadType::Regular, false), IncorrectXMLDocErr);
+        LibrarySII.VerifyOneNodeWithValueByXPath(
+            XMLDoc, XPathPurchBaseImponibleTok, '/sii:BaseImponible', SIIXMLCreator.FormatNumber(1000));
+        LibrarySII.VerifyOneNodeWithValueByXPath(
+            XMLDoc, XPathPurchBaseImponibleTok, '/sii:CuotaSoportada', SIIXMLCreator.FormatNumber(250));
+        LibrarySII.ValidateElementByName(XMLDoc, 'sii:CuotaDeducible', SIIXMLCreator.FormatNumber(175));
+    end;
+
+    [Test]
     procedure PurchInvWithNonDedVAT()
     var
         PurchaseLine: Record "Purchase Line";

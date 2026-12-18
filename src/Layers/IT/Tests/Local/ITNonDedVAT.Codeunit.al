@@ -17,6 +17,22 @@ codeunit 144001 "IT - Non Ded. VAT"
         LibraryDimension: Codeunit "Library - Dimension";
         Assert: Codeunit Assert;
         IncorrectGLEntryAmtErr: Label 'Incorect amount in G/L Entry.';
+        NonDeductibleVATAmountErr: Label 'Unexpected non-deductible VAT amount.';
+        NonDeductibleVATRoundingErr: Label 'Unexpected non-deductible VAT rounding remainder.';
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure LegacyInversePercentageCarriesHalfCentRemainder()
+    var
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        Rounding: Decimal;
+    begin
+        // [SCENARIO] IT's deductible percentage still produces a non-deductible-first split with a carried remainder.
+        Assert.AreEqual(0.02, GenJnlPostLine.GetNonDeductibleAmount(0.02, 25, 0.01, Rounding), NonDeductibleVATAmountErr);
+        Assert.AreEqual(-0.005, Rounding, NonDeductibleVATRoundingErr);
+        Assert.AreEqual(0.01, GenJnlPostLine.GetNonDeductibleAmount(0.02, 25, 0.01, Rounding), NonDeductibleVATAmountErr);
+        Assert.AreEqual(0, Rounding, NonDeductibleVATRoundingErr);
+    end;
 
     [Test]
     [Scope('OnPrem')]
