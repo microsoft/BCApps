@@ -14,8 +14,10 @@ codeunit 139588 "Shpfy Connector Guide Test"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    TestHttpRequestPolicy = BlockOutboundRequests;
 
     var
+        Any: Codeunit Any;
         LibraryAssert: Codeunit "Library Assert";
         LibrarySignupContext: Codeunit "Library - Signup Context";
         DummyShopUrlTxt: Label 'dummyshop.myshopify.com', Locked = true;
@@ -55,7 +57,7 @@ codeunit 139588 "Shpfy Connector Guide Test"
         Initialize();
 
         // Setup
-        MockShopifySignupContext();
+        MockShopifySignupContext(DummyShopUrlTxt);
         ConnectorGuide.OpenEdit();
         ConnectorGuide.ActionNext.Invoke();
         ConnectorGuide.Consent.Value(format(true));
@@ -65,6 +67,70 @@ codeunit 139588 "Shpfy Connector Guide Test"
 
         // Verify
         LibraryAssert.AreEqual('https://' + DummyShopUrlTxt, ConnectorGuide.ShopUrl.Value(), 'Shop url should be filled in automatically.')
+    end;
+
+    [Test]
+    procedure ShopCardUrlAutoFillWithOtherShopTest()
+    var
+        ShopCard: TestPage "Shpfy Shop Card";
+    begin
+        Initialize();
+        MockShopifySignupContext(DummyShopUrlTxt);
+        CreateShop('https://other-shop.myshopify.com');
+
+        ShopCard.OpenNew();
+        ShopCard.Code.SetValue(Any.AlphanumericText(20));
+
+        ShopCard."Shopify URL".AssertEquals('https://' + DummyShopUrlTxt);
+        ShopCard."Shopify URL".SetValue('https://edited-shop.myshopify.com');
+        ShopCard."Shopify URL".AssertEquals('https://edited-shop.myshopify.com');
+        ShopCard.Close();
+    end;
+
+    [Test]
+    procedure ShopCardUrlNotAutoFilledForExistingUrlTest()
+    var
+        ShopCard: TestPage "Shpfy Shop Card";
+    begin
+        Initialize();
+        MockShopifySignupContext(DummyShopUrlTxt);
+        CreateShop('https://' + DummyShopUrlTxt);
+
+        ShopCard.OpenNew();
+        ShopCard.Code.SetValue(Any.AlphanumericText(20));
+
+        ShopCard."Shopify URL".AssertEquals('');
+        ShopCard.Close();
+    end;
+
+    [Test]
+    procedure ShopCardUrlNotAutoFilledWithoutSignupContextTest()
+    var
+        ShopCard: TestPage "Shpfy Shop Card";
+    begin
+        Initialize();
+        LibrarySignupContext.DeleteSignupContext();
+
+        ShopCard.OpenNew();
+        ShopCard.Code.SetValue(Any.AlphanumericText(20));
+
+        ShopCard."Shopify URL".AssertEquals('');
+        ShopCard.Close();
+    end;
+
+    [Test]
+    procedure ShopCardUrlNotAutoFilledWithoutSignupUrlTest()
+    var
+        ShopCard: TestPage "Shpfy Shop Card";
+    begin
+        Initialize();
+        MockShopifySignupContext('');
+
+        ShopCard.OpenNew();
+        ShopCard.Code.SetValue(Any.AlphanumericText(20));
+
+        ShopCard."Shopify URL".AssertEquals('');
+        ShopCard.Close();
     end;
 
     [Test]
@@ -105,14 +171,23 @@ codeunit 139588 "Shpfy Connector Guide Test"
         Commit();
     end;
 
-    local procedure MockShopifySignupContext()
+    local procedure CreateShop(ShopUrl: Text[250])
+    var
+        Shop: Record "Shpfy Shop";
+    begin
+        Shop.Code := CopyStr(Any.AlphanumericText(MaxStrLen(Shop.Code)), 1, MaxStrLen(Shop.Code));
+        Shop.Validate("Shopify URL", ShopUrl);
+        Shop.Insert();
+    end;
+
+    local procedure MockShopifySignupContext(ShopUrl: Text[250])
     var
         CompanyTriggers: Codeunit "Company Triggers";
     begin
         LibrarySignupContext.DeleteSignupContext();
         LibrarySignupContext.SetDisableSystemUserCheck();
         LibrarySignupContext.SetSignupContext('name', 'shopify');
-        LibrarySignupContext.SetSignupContext('shop', DummyShopUrlTxt);
+        LibrarySignupContext.SetSignupContext('shop', ShopUrl);
 
         CompanyTriggers.OnCompanyOpen();
     end;
