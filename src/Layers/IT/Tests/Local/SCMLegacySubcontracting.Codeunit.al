@@ -1657,6 +1657,7 @@ codeunit 137500 "SCM Legacy Subcontracting"
 
     local procedure Initialize()
     var
+        Vendor: Record Vendor;
         WorkCenter: Record "Work Center";
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"SCM Legacy Subcontracting");
@@ -1668,6 +1669,9 @@ codeunit 137500 "SCM Legacy Subcontracting"
             exit;
 
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"SCM Legacy Subcontracting");
+        // Italian demo data seeds a vendor location that alone requires migration.
+        Vendor.SetFilter("Subcontracting Location Code", '<>%1', '');
+        Vendor.ModifyAll("Subcontracting Location Code", '');
         Initialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"SCM Legacy Subcontracting");
