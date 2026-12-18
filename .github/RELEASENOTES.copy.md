@@ -47,7 +47,13 @@ Optional repository settings below show the defaults; ordinary deployments need 
 
 ### Issues
 
+- Workspace build outputs now record the repository root so warning comparison can ignore checkout-root differences between runners.
+
+- When the target branch has no baseline CI/CD build, PR builds skip the `failOn: newWarning` comparison instead of failing while downloading artifacts.
+
 - Updated dotnet sign to version 0.9.1-beta.26552.4.
+
+- Issue 2455 - Incremental builds now reuse baseline artifacts for single-project repositories (project `.`), instead of always rebuilding the project.
 
 - Issue 2453 - Prevent parallel build modes from sharing container names or removing each other's containers.
 
