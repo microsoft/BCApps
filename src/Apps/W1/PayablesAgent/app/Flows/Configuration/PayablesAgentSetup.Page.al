@@ -218,6 +218,8 @@ page 3304 "Payables Agent Setup"
                             SelectedAddress: Text;
                             PrevAccountId: Guid;
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             PrevAccountId := Rec."Email Account Id";
                             SelectedAccountId := Rec."Email Account Id";
                             if SelectEmailAccount(SelectedAccountId, SelectedAddress) then begin
@@ -244,6 +246,8 @@ page 3304 "Payables Agent Setup"
                             TempEmailFolder: Record "Email Folders" temporary;
                             EmailFolders: Page "Email Account Folders";
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             if IsNullGuid(Rec."Email Account Id") then
                                 Error(SelectMailboxFirstErr);
 
@@ -334,6 +338,8 @@ page 3304 "Payables Agent Setup"
 
                         trigger OnDrillDown()
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             Page.RunModal(Page::"PA Known Senders");
                         end;
                     }
@@ -362,6 +368,8 @@ page 3304 "Payables Agent Setup"
                         var
                             PADraftBasedSetup: Codeunit "PA Draft Based Setup";
                         begin
+                            if ShowOpenedForOtherAgent() then
+                                exit;
                             PASetup.LoadStoredOrDefaults();
                             if not PASetup.SupportsAdditionalFields() then
                                 exit;
@@ -579,6 +587,14 @@ page 3304 "Payables Agent Setup"
         exit(OpenedForAgentId <> TempAgentSetupBuffer."User Security ID");
     end;
 
+    local procedure ShowOpenedForOtherAgent(): Boolean
+    begin
+        if not OpenedForOtherAgent then
+            exit(false);
+        Message(OtherCompanyAgentMsg, OpenedForOtherAgentName, CompanyName());
+        exit(true);
+    end;
+
     local procedure ApplySetup()
     begin
         BuildSetupConfiguration();
@@ -632,6 +648,8 @@ page 3304 "Payables Agent Setup"
 
     local procedure OpenDemoGuide()
     begin
+        if ShowOpenedForOtherAgent() then
+            exit;
         BuildSetupConfiguration();
         PADemoGuide.OpenGuidePage(PASetupUpdateParameters);
     end;
@@ -659,6 +677,8 @@ page 3304 "Payables Agent Setup"
         FileName: Text;
         InStream: InStream;
     begin
+        if ShowOpenedForOtherAgent() then
+            exit;
         if not UploadIntoStream(SelectFileLbl, '', PdfFileFilterLbl, FileName, InStream) then
             exit;
         SelectedFileName := CopyStr(FileName, 1, MaxStrLen(SelectedFileName));

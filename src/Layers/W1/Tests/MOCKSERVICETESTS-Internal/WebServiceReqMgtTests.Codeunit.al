@@ -12,13 +12,14 @@ codeunit 132581 WebServiceReqMgtTests
         Assert: Codeunit Assert;
         EmptyRequestBodyErr: Label 'The request body is not set.';
         ExpectedErrorFailedErr: Label 'Assert.ExpectedError failed. Expected: %1. Actual: %2.';
-        InvalidCertificateErr: Label 'Received an invalid status line: ''Secure Protocol: Tls''.';
+        InvalidResponseErr: Label 'There was an error while executing the HTTP request, error request: InvalidResponse', Comment = 'InvalidResponse is the HTTP request error name and must not be translated.';
         InvalidCredentialErr: Label '404, Wrong username and/or password (sa/main)';
         InternalErr: Label 'The remote service has returned the following error message:';
         InvalidUriErr: Label 'The URI is not valid.';
         MockServiceURLTxt: Label 'https://localhost:8080/', Locked = true;
         NonExistingServiceURLTxt: Label 'nonexistingserviceurl';
-        NotFoundErr: Label 'No such host is known.';
+        ConnectionErr: Label 'Connection to the remote service could not be established.\\';
+        HttpRequestErr: Label 'There was an error while executing the HTTP request', Comment = 'The platform may append a period or additional transport diagnostics.';
         ServiceURLTxt: Label '\\Service URL: https://localhost:8080/.', Locked = true;
         SupportURLErr: Label '\\For more information, go to %1';
         LibraryUtility: Codeunit "Library - Utility";
@@ -28,6 +29,7 @@ codeunit 132581 WebServiceReqMgtTests
         WebServiceMgtRunErr: Label 'SOAPWebServiceRequestMgt.RUN was supposed to return false but returned true.';
         WrongBodyErr: Label 'Request returned an unexpected response body.';
         WrongContentErr: Label 'Unexpected value in the selected element.';
+        BaseAppIdTxt: Label '437dbf0e-84ff-417a-965d-ed2bb9650972', Locked = true;
 
     [Test]
     [Scope('OnPrem')]
@@ -64,6 +66,7 @@ codeunit 132581 WebServiceReqMgtTests
         TempBlob.CreateInStream(BlobInStream);
         BlobOutStream.WriteText(Data);
 
+        AllowBaseAppHttpClientRequests();
         SOAPWebServiceRequestMgt.SetGlobals(BlobInStream, MockServiceURLTxt, Username, Password);
 
         if not SOAPWebServiceRequestMgt.SendRequestToWebService() then
@@ -92,6 +95,47 @@ codeunit 132581 WebServiceReqMgtTests
     end;
 
     [Test]
+    [HandlerFunctions('SoapFaultHandler')]
+    [Scope('OnPrem')]
+    procedure TestSoapFaultClearedBeforeUriValidation()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        SOAPWebServiceRequestMgt: Codeunit "SOAP Web Service Request Mgt.";
+        RequestInStream: InStream;
+        RequestOutStream: OutStream;
+        FaultInStream: InStream;
+        EmptyPassword: SecretText;
+    begin
+        TempBlob.CreateOutStream(RequestOutStream, TextEncoding::UTF8);
+        RequestOutStream.WriteText('<data/>');
+        TempBlob.CreateInStream(RequestInStream);
+        AllowBaseAppHttpClientRequests();
+        SOAPWebServiceRequestMgt.SetGlobals(RequestInStream, MockServiceURLTxt, '', EmptyPassword);
+        SOAPWebServiceRequestMgt.DisableProgressDialog();
+
+        Assert.IsFalse(SOAPWebServiceRequestMgt.SendRequestToWebService(), WebServiceMgtRunErr);
+        Assert.AreEqual(500, SOAPWebServiceRequestMgt.GetFaultResponseStatusCode(), 'Expected an HTTP fault.');
+        Assert.IsTrue(SOAPWebServiceRequestMgt.GetFaultResponseContent(FaultInStream), 'Expected the fault body.');
+        asserterror SOAPWebServiceRequestMgt.ProcessFaultResponse('');
+        Assert.ExpectedError('Rejected request');
+
+        TempBlob.CreateInStream(RequestInStream);
+        SOAPWebServiceRequestMgt.SetGlobals(RequestInStream, 'invalid', '', EmptyPassword);
+        Assert.IsFalse(SOAPWebServiceRequestMgt.SendRequestToWebService(), WebServiceMgtRunErr);
+        Assert.ExpectedError(InvalidUriErr);
+        Assert.AreEqual(0, SOAPWebServiceRequestMgt.GetFaultResponseStatusCode(), 'Unexpected previous HTTP status.');
+        Assert.IsFalse(SOAPWebServiceRequestMgt.GetFaultResponseContent(FaultInStream), 'Unexpected previous fault body.');
+    end;
+
+    [HttpClientHandler]
+    internal procedure SoapFaultHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        Response.HttpStatusCode := 500;
+        Response.Content.WriteFrom('<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><s:Fault><faultstring>Rejected request</faultstring></s:Fault></s:Body></s:Envelope>');
+        exit(false);
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure TestInvaidCredentialsErrorCondition()
     begin
@@ -115,10 +159,9 @@ codeunit 132581 WebServiceReqMgtTests
         // [GIVEN] Username and password.
         // [GIVEN] Mock Service is running.
         // [WHEN] Send a POST request to the Web service, providing the Service URL, username and password.
-        // [THEN] The MockService returns a response that suggestes that the destination site's certificate is invalid.
-        // [THEN] The webservice call fails with an appropriate error mesage.
+        // [THEN] HttpClient reports the mock service's invalid certificate response as InvalidResponse.
         TestErrorConditions(MockServiceURLTxt, '<data>InvalidCertificate</data>',
-          InvalidCertificateErr, 'User1', 'Password1');
+          ConnectionErr + InvalidResponseErr, 'User1', 'Password1');
     end;
 
     [Test]
@@ -130,10 +173,9 @@ codeunit 132581 WebServiceReqMgtTests
         // [GIVEN] Username and password.
         // [GIVEN] Mock Service is running.
         // [WHEN] Send a POST request to the Web service, providing the Service URL, username and password.
-        // [THEN] The MockService returns a response that suggestes that the destination site's certificate has expired.
-        // [THEN] The webservice call fails with an appropriate error mesage.
+        // [THEN] HttpClient reports the mock service's expired certificate response as InvalidResponse.
         TestErrorConditions(MockServiceURLTxt, '<data>ExpiredCertificate</data>',
-          InvalidCertificateErr, 'User1', 'Password1');
+          ConnectionErr + InvalidResponseErr, 'User1', 'Password1');
     end;
 
     [Test]
@@ -146,7 +188,7 @@ codeunit 132581 WebServiceReqMgtTests
         // [WHEN] Send a POST request to the Web service, providing the Service URL, username and password.
         // [THEN] The webservice call fails with an appropriate error mesage.
         TestErrorConditions(StrSubstNo('https://%1:8080/', NonExistingServiceURLTxt), '<data>Can Be Anything</data>',
-          NotFoundErr, 'User1', 'Password1');
+          ConnectionErr + HttpRequestErr, 'User1', 'Password1');
     end;
 
     [Test]
@@ -248,6 +290,7 @@ codeunit 132581 WebServiceReqMgtTests
         TempBlob.CreateInStream(BlobInStream);
         BlobOutStream.WriteText(Data);
 
+        AllowBaseAppHttpClientRequests();
         SOAPWebServiceRequestMgt.SetGlobals(BlobInStream, UnsecureUrl, Username, Password);
         SOAPWebServiceRequestMgt.DisableHttpsCheck();
 
@@ -255,7 +298,7 @@ codeunit 132581 WebServiceReqMgtTests
         asserterror SOAPWebServiceRequestMgt.SendRequestToWebService();
 
         // Validation - No errors should occur, but it should have failed the connection attempt
-        Assert.ExpectedError(NotFoundErr);
+        Assert.ExpectedError(HttpRequestErr);
     end;
 
     [Test]
@@ -305,6 +348,7 @@ codeunit 132581 WebServiceReqMgtTests
         TempBlob.CreateInStream(BlobInStream);
         BlobOutStream.WriteText(DataToBeSent);
 
+        AllowBaseAppHttpClientRequests();
         SOAPWebServiceRequestMgt.SetGlobals(BlobInStream, Url, Username, Password);
 
         if not SOAPWebServiceRequestMgt.SendRequestToWebService() then begin
@@ -325,41 +369,48 @@ codeunit 132581 WebServiceReqMgtTests
         TempBlob.CreateInStream(BlobInStream);
         BlobOutStream.WriteText(DataToBeSent);
 
+        AllowBaseAppHttpClientRequests();
         SOAPWebServiceRequestMgt.SetGlobals(BlobInStream, Url, Username, Password);
 
         if not SOAPWebServiceRequestMgt.SendRequestToWebService() then begin
-            asserterror ProcessFaultResponseAMC('<syslogtype>error</syslogtype>');
+            asserterror ProcessFaultResponseAMC(SOAPWebServiceRequestMgt, '<syslogtype>error</syslogtype>');
             ExpectedError(Expected);
         end else
             Error(WebServiceMgtRunErr);
     end;
 
-    local procedure ProcessFaultResponseAMC(ExpectedTag: Text)
+    local procedure ProcessFaultResponseAMC(var SOAPWebServiceRequestMgt: Codeunit "SOAP Web Service Request Mgt."; ExpectedTag: Text)
     var
         ResponseText: Text;
-        WebRequestHelper: Codeunit "Web Request Helper";
-        WebException: DotNet WebException;
         ResponseInputStream: InStream;
         ErrorText: Text;
-        ServiceURL: Text;
         ErrorMessageStartPos: Integer;
         ErrorMessageEndPos: Integer;
     begin
-        ErrorText := WebRequestHelper.GetWebResponseError(WebException, ServiceURL);
+        if not (SOAPWebServiceRequestMgt.GetFaultResponseStatusCode() in [302, 500]) then
+            SOAPWebServiceRequestMgt.ProcessFaultResponse('');
 
-        if ErrorText <> '' then
-            Error(ErrorText);
-
-        ResponseInputStream := WebException.Response.GetResponseStream();
+        SOAPWebServiceRequestMgt.GetFaultResponseContent(ResponseInputStream);
         ResponseInputStream.Read(ResponseText);
 
         if ResponseText.Contains(ExpectedTag) then begin
             ErrorMessageStartPos := StrPos(ResponseText, '<text>');
             ErrorMessageEndPos := StrPos(ResponseText, '</text>');
             ErrorText := CopyStr(ResponseText, ErrorMessageStartPos + 6, ErrorMessageEndPos - ErrorMessageStartPos - 6);
-            ErrorText := InternalErr + ErrorText + ServiceURL;
+            ErrorText := InternalErr + ErrorText + ServiceURLTxt;
         end;
         Error(ErrorText);
+    end;
+
+    local procedure AllowBaseAppHttpClientRequests()
+    var
+        NavAppSetting: Record "NAV App Setting";
+    begin
+        // The SOAP request is sent by the Base Application through HttpClient, which sandbox environments block by default.
+        NavAppSetting."App ID" := BaseAppIdTxt;
+        NavAppSetting."Allow HttpClient Requests" := true;
+        if not NavAppSetting.Insert() then
+            NavAppSetting.Modify();
     end;
 
     local procedure ExpectedError(Expected: Text)

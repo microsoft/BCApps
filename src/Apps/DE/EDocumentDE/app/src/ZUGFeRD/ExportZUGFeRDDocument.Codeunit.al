@@ -21,6 +21,7 @@ using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
 using Microsoft.Peppol;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
 using Microsoft.Service.History;
 using System.IO;
@@ -53,6 +54,8 @@ codeunit 13917 "Export ZUGFeRD Document"
         StartEventNameTok: Label 'E-document ZUGFeRD export started', Locked = true;
         EndEventNameTok: Label 'E-document ZUGFeRD export completed', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
+        EMailSchemeIDTok: Label 'EM', Locked = true;
+        UnitCodeOneTok: Label 'C62', Locked = true;
         AdditionalDocumentTypeCodeTok: Label '916', Locked = true;
         XmlNamespaceRSM: Text;
         XmlNamespaceRAM: Text;
@@ -578,6 +581,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
         DataTypeManagement: Codeunit "Data Type Management";
         HeaderRecordRef: RecordRef;
+        SourceRecordRef: RecordRef;
         HeaderTradeAgreementElement, SellerTradePartyElement, BuyerTradePartyElement, SpecifiedTaxRegistrationElement, IDElement : XmlElement;
         SellerOrderReferencedDocumentElement, BuyerOrderReferencedDocumentElement : XmlElement;
         PostalTradeAddressElement, ContactElement, BuyerLegalOrganizationElement : XmlElement;
@@ -597,9 +601,9 @@ codeunit 13917 "Export ZUGFeRD Document"
         YourReference: Text[35];
         Contact: Text[100];
         CustomerEmail: Text[250];
+        OriginalCustomerEmail: Text[250];
         BuyerEndpointID: Text;
         BuyerEndpointSchemeID: Text;
-        HasBuyerEndpoint: Boolean;
         PhoneNumber: Text[30];
         OrderNo: Code[20];
         ExternalDocumentNo: Code[35];
@@ -660,8 +664,6 @@ codeunit 13917 "Export ZUGFeRD Document"
                 end;
         end;
 
-        if VATCountryCode = '' then
-            VATCountryCode := BillToCountryCode;
         GetSellerPostalAddr(RespCentrCode, SellerStreetName, SellerAdditionalStreetName, SellerCityName, SellerPostalZone, SellerCountryCode);
         Customer.SetLoadFields("Use GLN in Electronic Document", GLN, "Registration Number", "Use Reg. No. in E-Document", "VAT Registration No.");
         if Customer.Get(CustomerNo) then begin
@@ -670,6 +672,19 @@ codeunit 13917 "Export ZUGFeRD Document"
             if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
                 CustomerRegistrationNo := Customer."Registration Number";
         end;
+
+        // Buyer e-mail (BT-58) and buyer electronic address (BT-49), resolved once for the source document
+        EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(RecordVariant), EDocumentService, CustomerEmail, BuyerEndpointID, BuyerEndpointSchemeID);
+        OriginalCustomerEmail := CustomerEmail;
+
+        if GetSourceDocumentRecordRef(RecordVariant, SourceRecordRef) then
+            OnInsertApplicableHeaderTradeAgreementOnBeforeCreateElement(
+                SourceRecordRef, CustomerGLN, CustomerRegistrationNo, CustomerName, Address, Address2, PostCode, City, BillToCountryCode,
+                VATCountryCode, VATRegistrationNo, Contact, PhoneNumber, CustomerEmail, OrderNo, ExternalDocumentNo);
+        SyncBuyerEMailEndpoint(OriginalCustomerEmail, CustomerEmail, BuyerEndpointID, BuyerEndpointSchemeID);
+        if VATCountryCode = '' then
+            VATCountryCode := BillToCountryCode;
+
         HeaderTradeAgreementElement := XmlElement.Create('ApplicableHeaderTradeAgreement', XmlNamespaceRAM);
         HeaderTradeAgreementElement.Add(XmlElement.Create('BuyerReference', XmlNamespaceRAM, GetBuyerReference(RecordVariant)));
 
@@ -739,9 +754,6 @@ codeunit 13917 "Export ZUGFeRD Document"
             BuyerTradePartyElement.Add(BuyerLegalOrganizationElement);
         end;
 
-        // Buyer e-mail (BT-58) and buyer electronic address (BT-49), resolved once for the source document
-        HasBuyerEndpoint := EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(RecordVariant), EDocumentService, CustomerEmail, BuyerEndpointID, BuyerEndpointSchemeID);
-
         // Buyer Contact
         InsertBuyerContact(BuyerTradePartyElement, Contact, PhoneNumber, CustomerEmail);
 
@@ -756,7 +768,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         BuyerTradePartyElement.Add(PostalTradeAddressElement);
 
         // Buyer electronic address (BT-49)
-        if HasBuyerEndpoint then
+        if BuyerEndpointID <> '' then
             BuyerTradePartyElement.Add(XmlElement.Create('URIUniversalCommunication', XmlNamespaceRAM,
                 XmlElement.Create('URIID', XmlNamespaceRAM, XmlAttribute.Create('schemeID', BuyerEndpointSchemeID), BuyerEndpointID)));
 
@@ -872,7 +884,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         DeliveryAddress."Country/Region Code" := SalesInvoiceHeader."Ship-to Country/Region Code";
 
         InsertApplicableHeaderTradeDelivery(
-            RootXMLNode, SalesInvoiceHeader."Shipment Date", SalesInvoiceHeader."Ship-to Name", DeliveryAddress,
+            RootXMLNode, SalesInvoiceHeader, SalesInvoiceHeader."Shipment Date", SalesInvoiceHeader."Ship-to Name", DeliveryAddress,
             GetDeliveryGLN(SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Ship-to Code"));
     end;
 
@@ -888,28 +900,36 @@ codeunit 13917 "Export ZUGFeRD Document"
         DeliveryAddress."Country/Region Code" := SalesCrMemoHeader."Ship-to Country/Region Code";
 
         InsertApplicableHeaderTradeDelivery(
-            RootXMLNode, SalesCrMemoHeader."Shipment Date", SalesCrMemoHeader."Ship-to Name", DeliveryAddress,
+            RootXMLNode, SalesCrMemoHeader, SalesCrMemoHeader."Shipment Date", SalesCrMemoHeader."Ship-to Name", DeliveryAddress,
             GetDeliveryGLN(SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Ship-to Code"));
     end;
 
-    local procedure InsertApplicableHeaderTradeDelivery(var RootXMLNode: XmlElement; ShipmentDate: Date; ShipToName: Text[100]; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13])
+    local procedure InsertApplicableHeaderTradeDelivery(var RootXMLNode: XmlElement; RecordVariant: Variant; ActualDeliveryDate: Date; ShipToName: Text[100]; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13])
     var
+        SourceRecordRef: RecordRef;
         DeliveryElement, ActualDeliveryDateElement, OccurrenceDateTimeElement : XmlElement;
+        HasSourceRecordRef: Boolean;
     begin
+        HasSourceRecordRef := GetSourceDocumentRecordRef(RecordVariant, SourceRecordRef);
+        if HasSourceRecordRef then
+            OnInsertApplicableHeaderTradeDeliveryOnBeforeCreateElement(SourceRecordRef, ShipToName, DeliveryAddress, DeliveryGLN, ActualDeliveryDate);
+
         // CII requires ApplicableHeaderTradeDelivery, but the delivery information (BG-13) in it is optional.
         DeliveryElement := XmlElement.Create('ApplicableHeaderTradeDelivery', XmlNamespaceRAM);
 
         if (ShipToName <> '') or (DeliveryGLN <> '') or HasDeliveryAddress(DeliveryAddress) then
             InsertShipToTradeParty(DeliveryElement, ShipToName, DeliveryAddress, DeliveryGLN);
 
-        if ShipmentDate <> 0D then begin
+        if ActualDeliveryDate <> 0D then begin
             ActualDeliveryDateElement := XmlElement.Create('ActualDeliverySupplyChainEvent', XmlNamespaceRAM);
             OccurrenceDateTimeElement := XmlElement.Create('OccurrenceDateTime', XmlNamespaceRAM);
-            OccurrenceDateTimeElement.Add(XmlElement.Create('DateTimeString', XmlNamespaceUDT, XmlAttribute.Create('format', '102'), FormatDate(ShipmentDate)));
+            OccurrenceDateTimeElement.Add(XmlElement.Create('DateTimeString', XmlNamespaceUDT, XmlAttribute.Create('format', '102'), FormatDate(ActualDeliveryDate)));
             ActualDeliveryDateElement.Add(OccurrenceDateTimeElement);
             DeliveryElement.Add(ActualDeliveryDateElement);
         end;
 
+        if HasSourceRecordRef then
+            OnInsertApplicableHeaderTradeDeliveryOnBeforeAddToRoot(DeliveryElement, SourceRecordRef);
         RootXMLNode.Add(DeliveryElement);
     end;
 
@@ -968,6 +988,32 @@ codeunit 13917 "Export ZUGFeRD Document"
             if ShipToAddress.GLN <> '' then
                 exit(ShipToAddress.GLN);
         exit(Customer.GLN);
+    end;
+
+    /// <summary>
+    /// Returns the original source document, so that a subscriber sees the service header and not the sales header it was transferred to.
+    /// The passed header is only used when InsertSupplyChainTradeTransaction is called directly, without CreateXML.
+    /// </summary>
+    local procedure GetSourceDocumentRecordRef(RecordVariant: Variant; var SourceRecordRef: RecordRef): Boolean
+    var
+        DataTypeManagement: Codeunit "Data Type Management";
+    begin
+        if SourceDocumentRecordRef.Number() <> 0 then begin
+            SourceRecordRef := SourceDocumentRecordRef;
+            exit(true);
+        end;
+        exit(DataTypeManagement.GetRecordRef(RecordVariant, SourceRecordRef));
+    end;
+
+    /// <summary>
+    /// Keeps an e-mail buyer electronic address (BT-49, scheme EM) in step with the contact e-mail (BT-58) when a subscriber
+    /// of OnInsertApplicableHeaderTradeAgreementOnBeforeCreateElement changes the e-mail.
+    /// A cleared e-mail keeps the resolved address, because the buyer electronic address is required.
+    /// </summary>
+    local procedure SyncBuyerEMailEndpoint(OriginalCustomerEmail: Text[250]; CustomerEmail: Text[250]; var BuyerEndpointID: Text; BuyerEndpointSchemeID: Text)
+    begin
+        if (BuyerEndpointSchemeID = EMailSchemeIDTok) and (CustomerEmail <> '') and (CustomerEmail <> OriginalCustomerEmail) then
+            BuyerEndpointID := CustomerEmail;
     end;
 
     local procedure InsertApplicableHeaderTradeSettlement(var RootXMLNode: XmlElement; var SalesInvHeader: Record "Sales Invoice Header"; var SalesInvLine: Record "Sales Invoice Line"; CurrencyCode: Code[10]; var LineAmount: Dictionary of [Decimal, Decimal]; var LineVATAmount: Dictionary of [Decimal, Decimal]; var LineAmounts: Dictionary of [Text, Decimal]; var LineDiscAmount: Dictionary of [Decimal, Decimal])
@@ -1151,6 +1197,21 @@ codeunit 13917 "Export ZUGFeRD Document"
         RootXMLNode.Add(SupplyChainTradeTransactionElement);
     end;
 
+    local procedure GetLineShipmentDate(SalesInvoiceLine: Record "Sales Invoice Line"): Date
+    var
+        SalesShipmentLine: Record "Sales Shipment Line";
+    begin
+        // Lines added with Get Shipment Lines inherit the order line's current Shipment Date, so take it from the posted shipment line.
+        // Service invoice lines keep their service shipment keys when converted, so they must not be looked up as sales shipments.
+        if SourceDocumentRecordRef.Number() = Database::"Service Invoice Header" then
+            exit(SalesInvoiceLine."Shipment Date");
+        if (SalesInvoiceLine."Shipment No." <> '') and (SalesInvoiceLine."Shipment Line No." <> 0) then
+            if SalesShipmentLine.Get(SalesInvoiceLine."Shipment No.", SalesInvoiceLine."Shipment Line No.") then
+                if SalesShipmentLine."Shipment Date" <> 0D then
+                    exit(SalesShipmentLine."Shipment Date");
+        exit(SalesInvoiceLine."Shipment Date");
+    end;
+
     local procedure InsertBillingSpecifiedPeriod(var RootElement: XmlElement; StartDate: Date; EndDate: Date);
     var
         BillingSpecifiedPeriodElement: XmlElement;
@@ -1204,6 +1265,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         SpecifiedLineTradeSettlementElement: XmlElement;
         ApplicableTradeTaxElement: XmlElement;
         SpecifiedTradeSettlementLineMonetarySummationElement: XmlElement;
+        LineShipmentDate: Date;
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1249,8 +1311,9 @@ codeunit 13917 "Export ZUGFeRD Document"
             ApplicableTradeTaxElement.Add(XmlElement.Create('RateApplicablePercent', XmlNamespaceRAM, FormatFiveDecimal(SalesInvoiceLine."VAT %")));
             SpecifiedLineTradeSettlementElement.Add(ApplicableTradeTaxElement);
 
-            if SalesInvoiceLine."Shipment Date" <> 0D then
-                InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, SalesInvoiceLine."Shipment Date", SalesInvoiceLine."Shipment Date");
+            LineShipmentDate := GetLineShipmentDate(SalesInvoiceLine);
+            if LineShipmentDate <> 0D then
+                InsertBillingSpecifiedPeriod(SpecifiedLineTradeSettlementElement, LineShipmentDate, LineShipmentDate);
 
             if SalesInvoiceLine."Line Discount Amount" <> 0 then
                 InsertAllowanceCharge(SpecifiedLineTradeSettlementElement, 'Line Discount', GetTaxCategoryID(SalesInvoiceLine."Tax Category", SalesInvoiceLine."VAT Bus. Posting Group",
@@ -2073,7 +2136,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         end;
 
         BilledQuantityElement := XmlElement.Create('BilledQuantity', XmlNamespaceRAM, FormatDecimalUnlimited(SalesInvoiceLine.Quantity));
-        BilledQuantityElement.SetAttribute('unitCode', GetUoMCode(SalesInvoiceLine."Unit of Measure Code"));
+        BilledQuantityElement.SetAttribute('unitCode', GetLineUoMCode(SalesInvoiceLine));
     end;
 
     local procedure CreateBilledQuantityElement(SalesCrMemoLine: Record "Sales Cr.Memo Line") BilledQuantityElement: XmlElement
@@ -2085,7 +2148,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         end;
 
         BilledQuantityElement := XmlElement.Create('BilledQuantity', XmlNamespaceRAM, FormatDecimalUnlimited(SalesCrMemoLine.Quantity));
-        BilledQuantityElement.SetAttribute('unitCode', GetUoMCode(SalesCrMemoLine."Unit of Measure Code"));
+        BilledQuantityElement.SetAttribute('unitCode', GetLineUoMCode(SalesCrMemoLine));
     end;
 
     local procedure GetInvoiceLineUnitPrice(SalesInvoiceLine: Record "Sales Invoice Line"): Decimal
@@ -2199,6 +2262,36 @@ codeunit 13917 "Export ZUGFeRD Document"
         if UnitofMeasure."International Standard Code" <> '' then
             exit(UnitofMeasure."International Standard Code");
         exit(UoMCode);
+    end;
+
+    local procedure GetLineUoMCode(SalesInvoiceLine: Record "Sales Invoice Line"): Text
+    begin
+        if IsUoMCodeOptional(SalesInvoiceLine.Type, SalesInvoiceLine."Unit of Measure Code") then
+            exit(UnitCodeOneTok);
+        SalesInvoiceLine.TestField("Unit of Measure Code");
+        exit(GetMappedUoMCode(SalesInvoiceLine."Unit of Measure Code"));
+    end;
+
+    local procedure GetLineUoMCode(SalesCrMemoLine: Record "Sales Cr.Memo Line"): Text
+    begin
+        if IsUoMCodeOptional(SalesCrMemoLine.Type, SalesCrMemoLine."Unit of Measure Code") then
+            exit(UnitCodeOneTok);
+        SalesCrMemoLine.TestField("Unit of Measure Code");
+        exit(GetMappedUoMCode(SalesCrMemoLine."Unit of Measure Code"));
+    end;
+
+    local procedure GetMappedUoMCode(UoMCode: Code[10]): Text
+    var
+        UnitofMeasure: Record "Unit of Measure";
+    begin
+        UnitofMeasure.Get(UoMCode);
+        UnitofMeasure.TestField("International Standard Code");
+        exit(UnitofMeasure."International Standard Code");
+    end;
+
+    local procedure IsUoMCodeOptional(LineType: Enum "Sales Line Type"; UoMCode: Code[10]): Boolean
+    begin
+        exit((UoMCode = '') and (LineType in [LineType::"G/L Account", LineType::"Fixed Asset"]));
     end;
 
     local procedure GetCurrencyCode(DocumentCurrencyCode: Code[10]; var Currency: Record Currency): Code[10]
@@ -2423,6 +2516,56 @@ codeunit 13917 "Export ZUGFeRD Document"
     /// </summary>
     [IntegrationEvent(false, false)]
     local procedure OnInsertPaymentMethodOnBeforeAddToRoot(var PaymentMethodElement: XmlElement; HeaderRecRef: RecordRef)
+    begin
+    end;
+
+    /// <summary>
+    /// Fires after the buyer and agreement values are collected and before ram:ApplicableHeaderTradeAgreement is created.
+    /// Subscribe to change the values the export writes, using HeaderRecordRef to access any field of the source document.
+    /// </summary>
+    /// <param name="HeaderRecordRef">The source document: Sales Invoice, Sales Cr.Memo, Service Invoice or Service Cr.Memo Header.</param>
+    /// <param name="CustomerGLN">The buyer GLN (BT-46) written to ram:GlobalID. Blank omits the element.</param>
+    /// <param name="CustomerRegistrationNo">The buyer legal registration identifier (BT-47) written to ram:SpecifiedLegalOrganization. Blank omits the element.</param>
+    /// <param name="CustomerName">The buyer name (BT-44).</param>
+    /// <param name="Address">The buyer address line 1 (BT-50).</param>
+    /// <param name="Address2">The buyer address line 2 (BT-51). Blank omits the element.</param>
+    /// <param name="PostCode">The buyer post code (BT-53).</param>
+    /// <param name="City">The buyer city (BT-52).</param>
+    /// <param name="CountryCode">The country/region code of the buyer address (BT-55).</param>
+    /// <param name="VATCountryCode">The country/region code used to format the buyer VAT identifier (BT-48). Blank uses the country/region code of the buyer address.</param>
+    /// <param name="VATRegistrationNo">The buyer VAT identifier (BT-48). Blank omits the element.</param>
+    /// <param name="Contact">The buyer contact point (BT-56). Blank omits the element.</param>
+    /// <param name="PhoneNumber">The buyer contact telephone number (BT-57). Blank omits the element.</param>
+    /// <param name="CustomerEmail">The buyer contact e-mail (BT-58). Blank omits the element. If the buyer electronic address (BT-49) is an e-mail address, it follows a changed value.</param>
+    /// <param name="OrderNo">The sales order reference (BT-14). Blank omits the element.</param>
+    /// <param name="ExternalDocumentNo">The purchase order reference (BT-13). Blank omits the element.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertApplicableHeaderTradeAgreementOnBeforeCreateElement(HeaderRecordRef: RecordRef; var CustomerGLN: Code[13]; var CustomerRegistrationNo: Text[50]; var CustomerName: Text[100]; var Address: Text[100]; var Address2: Text[100]; var PostCode: Text[20]; var City: Text[50]; var CountryCode: Code[10]; var VATCountryCode: Code[10]; var VATRegistrationNo: Text[20]; var Contact: Text[100]; var PhoneNumber: Text[30]; var CustomerEmail: Text[250]; var OrderNo: Code[20]; var ExternalDocumentNo: Code[35])
+    begin
+    end;
+
+    /// <summary>
+    /// Fires after the delivery values are collected and before ram:ApplicableHeaderTradeDelivery is created.
+    /// Subscribe to change the values the export writes, using HeaderRecordRef to access any field of the source document.
+    /// </summary>
+    /// <param name="HeaderRecordRef">The source document: Sales Invoice, Sales Cr.Memo, Service Invoice or Service Cr.Memo Header.</param>
+    /// <param name="ShipToName">The deliver-to party name (BT-70). Blank omits the element.</param>
+    /// <param name="ShipToAddress">The deliver-to address (BG-15). Address, Address 2, City, Post Code, County and Country/Region Code are written; blank fields omit their elements.</param>
+    /// <param name="DeliveryGLN">The deliver-to location identifier (BT-71). Blank omits the element.</param>
+    /// <param name="ActualDeliveryDate">The actual delivery date (BT-72). A blank date omits the element.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertApplicableHeaderTradeDeliveryOnBeforeCreateElement(HeaderRecordRef: RecordRef; var ShipToName: Text[100]; var ShipToAddress: Record "Standard Address"; var DeliveryGLN: Code[13]; var ActualDeliveryDate: Date)
+    begin
+    end;
+
+    /// <summary>
+    /// Fires immediately before ram:ApplicableHeaderTradeDelivery is added to the trade transaction.
+    /// Subscribe to extend the element, for example with ram:DespatchAdviceReferencedDocument (BT-16), which follows ram:ActualDeliverySupplyChainEvent.
+    /// </summary>
+    /// <param name="DeliveryElement">The ram:ApplicableHeaderTradeDelivery element.</param>
+    /// <param name="HeaderRecordRef">The source document: Sales Invoice, Sales Cr.Memo, Service Invoice or Service Cr.Memo Header.</param>
+    [IntegrationEvent(false, false)]
+    local procedure OnInsertApplicableHeaderTradeDeliveryOnBeforeAddToRoot(var DeliveryElement: XmlElement; HeaderRecordRef: RecordRef)
     begin
     end;
 
