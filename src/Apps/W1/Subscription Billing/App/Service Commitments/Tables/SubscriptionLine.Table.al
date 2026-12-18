@@ -1622,11 +1622,22 @@ table 8059 "Subscription Line"
 
     internal procedure CalculateCalculationBaseAmount()
     var
+        CalculationBaseType: Enum "Calculation Base Type";
+        LineDiscountPct: Decimal;
+    begin
+        CalculateCalculationBaseAmount(LineDiscountPct);
+        if FindCalculationBaseTypeOfSubscriptionPackageLine(CalculationBaseType) then
+            ApplyLineDiscountFromPriceList(CalculationBaseType, LineDiscountPct);
+    end;
+
+    internal procedure CalculateCalculationBaseAmount(var LineDiscountPct: Decimal)
+    var
         ServiceObject: Record "Subscription Header";
         TempSalesHeader: Record "Sales Header" temporary;
         TempSalesLine: Record "Sales Line" temporary;
         ContractsItemManagement: Codeunit "Sub. Contracts Item Management";
     begin
+        LineDiscountPct := 0;
         ServiceObject.Get(Rec."Subscription Header No.");
         case Rec.Partner of
             "Service Partner"::Customer:
@@ -1634,11 +1645,36 @@ table 8059 "Subscription Line"
                     ContractsItemManagement.CreateTempSalesHeader(TempSalesHeader, TempSalesHeader."Document Type"::Order, ServiceObject."End-User Customer No.", ServiceObject."Bill-to Customer No.", Rec."Subscription Line Start Date", Rec."Currency Code");
                     ContractsItemManagement.CreateTempSalesLine(TempSalesLine, TempSalesHeader, ServiceObject, Rec."Subscription Line Start Date");
                     Rec."Calculation Base Amount" := ContractsItemManagement.CalculateUnitPrice(TempSalesHeader, TempSalesLine);
+                    LineDiscountPct := TempSalesLine."Line Discount %";
                 end;
             "Service Partner"::Vendor:
                 if ServiceObject.IsItem() then
                     Rec."Calculation Base Amount" := ContractsItemManagement.CalculateUnitCost(ServiceObject."Source No.");
         end;
+    end;
+
+    internal procedure ApplyLineDiscountFromPriceList(CalculationBaseType: Enum "Calculation Base Type"; LineDiscountPct: Decimal)
+    begin
+        if not IsPartnerCustomer() or Discount then
+            exit;
+        if CalculationBaseType <> CalculationBaseType::"Document Price And Discount" then
+            exit;
+        Validate("Discount %", LineDiscountPct);
+    end;
+
+    local procedure FindCalculationBaseTypeOfSubscriptionPackageLine(var CalculationBaseType: Enum "Calculation Base Type"): Boolean
+    var
+        SubscriptionPackageLine: Record "Subscription Package Line";
+    begin
+        SubscriptionPackageLine.SetRange("Subscription Package Code", Rec."Subscription Package Code");
+        SubscriptionPackageLine.SetRange(Partner, Rec.Partner);
+        SubscriptionPackageLine.SetRange(Template, Rec.Template);
+        if not SubscriptionPackageLine.FindFirst() then
+            exit(false);
+        CalculationBaseType := SubscriptionPackageLine."Calculation Base Type";
+        // The subscription line does not store the package line it came from. If the package holds several matching lines with different calculation base types, the line cannot be attributed: leave its discount as it is.
+        SubscriptionPackageLine.SetFilter("Calculation Base Type", '<>%1', CalculationBaseType);
+        exit(SubscriptionPackageLine.IsEmpty());
     end;
 
     internal procedure RefreshRenewalTerm()
