@@ -473,6 +473,12 @@ table 55 "Invoice Posting Buffer"
             Caption = 'Non Ded. VAT Amt. (ACY)';
             DataClassification = SystemMetadata;
         }
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
         field(12102; "No. of Fixed Asset Cards"; Integer)
         {
             BlankZero = true;
@@ -701,6 +707,12 @@ table 55 "Invoice Posting Buffer"
 
         Rec := InvoicePostingBuffer;
         if Find() then begin
+            if ("Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized) or
+               (InvoicePostingBuffer."Non-Ded. VAT Rate State" <> InvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized)
+            then begin
+                TestField("Non-Ded. VAT Rate State", InvoicePostingBuffer."Non-Ded. VAT Rate State");
+                TestField("Non-Deductible VAT %", InvoicePostingBuffer."Non-Deductible VAT %");
+            end;
             Amount += InvoicePostingBuffer.Amount;
             "VAT Amount" += InvoicePostingBuffer."VAT Amount";
             "VAT Base Amount" += InvoicePostingBuffer."VAT Base Amount";
@@ -758,6 +770,8 @@ table 55 "Invoice Posting Buffer"
           PadField("Deferral Code", MaxStrLen("Deferral Code"));
         OnBuildPrimaryKeyAfterDeferralCode(GroupID, Rec);
         GroupID := GroupID + PadField("Additional Grouping Identifier", MaxStrLen("Additional Grouping Identifier"));
+        if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then
+            GroupID := GroupID + PadField(Format("Non-Ded. VAT Rate State".AsInteger()), 10);
 
         "Group ID" := CopyStr(GroupID, 1, MaxStrLen("Group ID"));
 

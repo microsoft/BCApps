@@ -364,11 +364,15 @@ implemented; the user reported compiling and publishing its Base App.
 Opt-in journal-side and purchase-line state, captured-rate recalculation,
 context refresh and focused integration cases are implemented. Purchase
 currency recreation retains captured rates and their original intent.
-Uninitialized transactions retain legacy behavior. Posting-buffer/generated-
-journal propagation, open-record upgrades, broad activation and user-owned
-AL validation remain required before WP03 is complete. Deferrals remain
-guarded for initialized transactions until their source-rate propagation is
-implemented.
+The existing purchase-to-buffer and buffer-to-journal copy operations now
+carry captured rates as authoritative Explicit values, retaining zero and
+rounded splits without refreshing defaults. A minimum captured/legacy buffer
+partition prevents loss of intent; different captured rates cannot merge.
+This does not implement WP04's general mixed-rate grouping.
+Uninitialized transactions retain legacy behavior. Safe open-record upgrades,
+posted-copy semantics, broad activation and user-owned AL validation remain
+required before WP03 is complete. Deferrals remain guarded for initialized
+transactions until their source-rate propagation is implemented.
 
 - Specify meanings of the existing standard fields, signed split amounts,
   source-currency/LCY/ACY values, and original base.

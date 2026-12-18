@@ -2,7 +2,7 @@
 
 > Work package: WP03 of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation and opt-in journal/purchase-line integration; posting propagation and upgrades pending
+> Implementation: fixed-rate foundation, opt-in journal/purchase lines and purchase posting propagation; upgrades and broad activation pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -15,14 +15,16 @@ The first implementation slice provides the fixed-rate resolver, explicit
 rate-state operations, optional G/L-account default fields, and focused
 tests. The second slice adds persistent state and typed rate operations for
 both journal sides. The third adds purchase-line state, recalculation and
-context refresh, including currency-driven line recreation. Existing
+context refresh, including currency-driven line recreation. The fourth
+propagates captured purchase rates through invoice buffers into generated
+journals as authoritative values, without refreshing defaults. Existing
 Uninitialized purchase lines and journal sides retain their legacy trigger
 behavior; the new contract is opt-in through the typed APIs. No account
 default is automatically applied by deployment, and no existing transaction
 is reclassified.
 
 This boundary is deliberate. Broad activation on purchase/journal lines
-requires the open-record upgrade and copy/generated-journal rules below.
+requires the open-record upgrade and remaining copy/rollout rules below.
 The implementation must not infer the intent of an old zero merely because
 a new state field defaults to Uninitialized.
 
@@ -80,9 +82,9 @@ percentage. Journal fields 6250 `Non-Ded. VAT Rate State` and 6251
 `Bal. Non-Ded. VAT Rate State` persist each side independently. Their default
 is Uninitialized and they are not editable UI controls. Purchase Line uses
 field 6250 `Non-Ded. VAT Rate State` with the same enum and default.
+Temporary Invoice Posting Buffer also uses field 6250 with the same enum.
 These allocations avoid the Sustainability app's existing journal fields
-6214-6222 and purchase-line fields 6210-6242.
-Propagation through copy/posting buffers remains pending.
+6214-6222, purchase-line fields 6210-6242 and invoice-buffer fields 6210-6215.
 
 ## 4. Fixed-rate default and validation rules
 
@@ -225,14 +227,47 @@ Existing same-VAT-identifier mixed-rate checks and unsupported
 prepayment/unrealized-VAT restrictions remain in force. Initialized purchase
 lines are temporarily blocked from using deferrals, including explicit zero,
 for the same source-rate propagation reason as journals. No new UI activation,
-open-record classification, posted-copy semantics or posting-buffer support
-is implied by the purchase-line APIs.
+open-record classification or posted-copy semantics is implied by the
+purchase-line APIs.
 
-### 6.3 Remaining before broad activation
+### 6.3 Implemented: authoritative purchase posting propagation
 
-- Transfer authoritative rates and state through invoice buffers and generated
-  journals without rerunning current defaults; define posted-journal copying
-  and integrate captured rates into deferral posting before removing its guard.
+The existing purchase-to-buffer and buffer-to-journal `Copy` operations are
+the integration points. No parallel posting engine or new posting event is
+introduced.
+
+- A captured purchase rate, whether Automatic or Explicit, becomes Explicit
+  in the posting buffer and generated journal. The source purchase line's
+  state is unchanged. Explicit now denotes source authority, not a fresh
+  manual override.
+- Source preparation and buffer-to-journal transfer validate eligibility
+  without refreshing a setup/account default. Copied nonzero LCY/ACY splits
+  and VAT difference retain the existing rounding; copying does not call
+  percentage validation or amount recalculation. Captured zero clears stale
+  non-deductible amounts/difference at both transfer boundaries.
+- Existing discount and reverse-charge preparation carries the buffer field
+  through the normal record operations. Discount amounts use its captured
+  percentage, not a discount account's current default.
+- Captured groups have a state suffix in their buffer key; Uninitialized
+  keys remain unchanged. This minimum ownership partition prevents a legacy
+  line from acquiring captured intent (or a captured line from losing it).
+  Equal Automatic/Explicit source rates can combine because both become
+  Explicit in the buffer. Combining different captured percentages within
+  a group errors before amount aggregation; general mixed-rate grouping is
+  still WP04 work.
+- Copying an Uninitialized source clears stale target rate-state metadata.
+  Its existing numeric copying and legacy journal validation remain intact.
+  No sales/service source is implicitly initialized.
+
+The purchase and journal deferral guards remain in force, including captured
+zero and callers that assign a deferral code without field validation.
+Posted-journal/document copying and historical corrections are not activated
+by this transfer contract.
+
+### 6.4 Remaining before broad activation
+
+- Define posted-journal copying and integrate captured rates into deferral
+  posting before removing its guard.
 - Define reporting-date refresh with dated mode.
 - Preserve original splits for historical correction/reversal. Define
   ordinary new-document copying separately from historical correction.
@@ -259,10 +294,9 @@ country-code switch is part of that contract.
 NO/IT percentage complementation is migration work, not runtime resolution.
 Approved new BE base semantics and NO W1 rounding remain unchanged.
 
-WP03 is not complete until posting-buffer/generated-journal integration, safe
-upgrade behavior, focused integration coverage, propagation and user-owned
-AL validation are complete. This foundation alone is not permission to
-activate a country.
+WP03 is not complete until safe upgrade/copy behavior, remaining rollout
+boundaries and user-owned AL validation are complete. The opt-in posting
+integration is not permission to activate a country.
 
 ## 8. Foundation characterization
 
@@ -304,10 +338,21 @@ zero split/difference/prepayment cleanup; ineligible Explicit rates; line
 clearing; the retained mixed-rate restriction; the deferral guard; and a
 nonzero explicit rate through item quantity/cost/discount recalculation.
 
-The user reported compiling and publishing the foundation Base App and later
-reported that journal-slice CI was running without failures so far. Neither
-statement is a completed validation result for the new purchase slice.
-It adds schema and requires user-owned compilation/publication and execution
-of the new integration cases. No AL build, analyzer or runtime result is
-claimed here. Keep this purchase slice unstaged, uncommitted and unpushed on
-the existing PR branch.
+## 11. Posting propagation characterization
+
+Eleven new methods in `Non-Deductible UT` exercise the public purchase
+buffer-preparation, grouping, discount-calculation and journal-copy paths:
+explicit zero through subsequent journal context validation; Automatic
+snapshots despite changed setup/account defaults; preservation of rounded
+LCY/ACY splits and VAT difference; captured-rate discount amounts; separation
+of legacy/captured groups with equal captured rates combining; rejection of
+different captured percentages; reused legacy targets losing stale captured
+intent; ineligible buffer context; the buffer deferral guard; zero-residue
+cleanup at both boundaries; and the source-preparation deferral guard.
+
+These are source integration cases, not a claim that full document posting
+or container tests have run. The user owns compilation, publication and
+runtime validation. The new buffer field is on a Temporary table; no new
+posted storage or upgrade classification is introduced. No AL build,
+analyzer or runtime result is claimed here. Keep this posting slice unstaged,
+uncommitted and unpushed on the existing PR branch.

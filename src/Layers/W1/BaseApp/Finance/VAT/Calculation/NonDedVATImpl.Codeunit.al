@@ -1310,10 +1310,20 @@ codeunit 6201 "Non-Ded. VAT Impl."
 
     procedure Copy(var InvoicePostingBuffer: Record "Invoice Posting Buffer"; PurchaseLine: Record "Purchase Line")
     begin
+        if PurchaseLine."Non-Ded. VAT Rate State" <> PurchaseLine."Non-Ded. VAT Rate State"::Uninitialized then
+            CheckNonDeductibleVATPctIsAllowed(PurchaseLine);
         InvoicePostingBuffer."Non-Deductible VAT %" := PurchaseLine."Non-Deductible VAT %";
+        InvoicePostingBuffer."Non-Ded. VAT Rate State" := PurchaseLine."Non-Ded. VAT Rate State";
+        // Automatic document snapshots are authoritative too once prepared for posting.
+        if InvoicePostingBuffer."Non-Ded. VAT Rate State" <> InvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized then
+            InvoicePostingBuffer."Non-Ded. VAT Rate State" := InvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit;
         InvoicePostingBuffer."Non-Deductible VAT Base" := PurchaseLine."Non-Deductible VAT Base";
         InvoicePostingBuffer."Non-Deductible VAT Amount" := PurchaseLine."Non-Deductible VAT Amount";
         InvoicePostingBuffer."Non-Deductible VAT Diff." := PurchaseLine."Non-Deductible VAT Diff.";
+        if (InvoicePostingBuffer."Non-Ded. VAT Rate State" <> InvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized) and
+           (InvoicePostingBuffer."Non-Deductible VAT %" = 0)
+        then
+            ClearNonDeductibleVAT(InvoicePostingBuffer);
     end;
 
     procedure Copy(var VATEntry: Record "VAT Entry"; GenJournalLine: Record "Gen. Journal Line")
@@ -1342,7 +1352,12 @@ codeunit 6201 "Non-Ded. VAT Impl."
 
     procedure Copy(var GenJournalLine: Record "Gen. Journal Line"; InvoicePostingBuffer: Record "Invoice Posting Buffer")
     begin
+        if InvoicePostingBuffer."Non-Ded. VAT Rate State" <> InvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized then
+            CheckInvoicePostingBufferRate(InvoicePostingBuffer);
         GenJournalLine."Non-Deductible VAT %" := InvoicePostingBuffer."Non-Deductible VAT %";
+        GenJournalLine."Non-Ded. VAT Rate State" := InvoicePostingBuffer."Non-Ded. VAT Rate State";
+        if GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+            GenJournalLine."Non-Ded. VAT Rate State" := GenJournalLine."Non-Ded. VAT Rate State"::Explicit;
         GenJournalLine."Non-Deductible VAT Base" := InvoicePostingBuffer."Non-Deductible VAT Base";
         GenJournalLine."Non-Deductible VAT Amount" := InvoicePostingBuffer."Non-Deductible VAT Amount";
         GenJournalLine."Non-Deductible VAT Base LCY" := InvoicePostingBuffer."Non-Deductible VAT Base";
@@ -1350,6 +1365,30 @@ codeunit 6201 "Non-Ded. VAT Impl."
         GenJournalLine."Non-Deductible VAT Base ACY" := InvoicePostingBuffer."Non-Deductible VAT Base ACY";
         GenJournalLine."Non-Deductible VAT Amount ACY" := InvoicePostingBuffer."Non-Deductible VAT Amount ACY";
         GenJournalLine."Non-Deductible VAT Diff." := InvoicePostingBuffer."Non-Deductible VAT Diff.";
+        if (GenJournalLine."Non-Ded. VAT Rate State" <> GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized) and
+           (GenJournalLine."Non-Deductible VAT %" = 0)
+        then
+            ClearGenJournalLineNonDedAmounts(GenJournalLine, false);
+    end;
+
+    local procedure CheckInvoicePostingBufferRate(InvoicePostingBuffer: Record "Invoice Posting Buffer")
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DefaultGLAccount: Record "G/L Account";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        VATPostingSetup.Get(InvoicePostingBuffer."VAT Bus. Posting Group", InvoicePostingBuffer."VAT Prod. Posting Group");
+        RateState := InvoicePostingBuffer."Non-Ded. VAT Rate State";
+        NonDeductibleVATPct := InvoicePostingBuffer."Non-Deductible VAT %";
+        InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, NonDeductibleVATPct, RateState);
+        if InvoicePostingBuffer."Deferral Code" <> '' then
+            Error(CapturedPurchaseDeferralsErr);
+        if NonDeductibleVATPct <> 0 then
+            if not (InvoicePostingBuffer."VAT Calculation Type" in
+                    [InvoicePostingBuffer."VAT Calculation Type"::"Normal VAT", InvoicePostingBuffer."VAT Calculation Type"::"Reverse Charge VAT", InvoicePostingBuffer."VAT Calculation Type"::"Full VAT"])
+            then
+                Error(NonDeductibleVATRateNotAllowedErr);
     end;
 
     procedure ExchangeAccGLJournalLine(var GenJournalLine: Record "Gen. Journal Line"; CopiedGenJournalLine: Record "Gen. Journal Line")
