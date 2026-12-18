@@ -66,16 +66,39 @@ codeunit 4167 "Business Skill Port"
         ExportPort.Export();
     end;
 
-    procedure ImportSkills()
+    [CommitBehavior(CommitBehavior::Ignore)]
+    procedure ImportSkills(Files: List of [FileUpload]) TotalSkillsCreated: Integer
     var
         InStr: InStream;
-        FileName: Text;
+        UploadedFile: FileUpload;
     begin
-        if UploadIntoStream(ImportDialogTitleLbl, '', ImportFilterLbl, FileName, InStr) then
-            Message(ImportFromStream(InStr));
+        foreach UploadedFile in Files do begin
+            UploadedFile.CreateInStream(InStr, BusinessSkillImpl.GetEncoding());
+            TotalSkillsCreated += ImportFile(InStr, UploadedFile.FileName, Files.Count() = 1);
+        end;
     end;
 
-    procedure ImportFromXml(XmlText: SecretText): Text
+    [CommitBehavior(CommitBehavior::Ignore)]
+    procedure ImportFile(var InStr: InStream; FileName: Text; PromptForMetadata: Boolean): Integer
+    var
+        MarkdownImport: Codeunit "Business Skill Markdown Import";
+        FileExtension: Text;
+    begin
+        if FileName.LastIndexOf('.') > 0 then
+            FileExtension := LowerCase(CopyStr(FileName, FileName.LastIndexOf('.')));
+        case FileExtension of
+            '.xml':
+                exit(ImportFromStream(InStr));
+            '.md':
+                if MarkdownImport.Import(InStr, FileName, PromptForMetadata) then
+                    exit(1);
+            else
+                Error(UnsupportedFileTypeErr, FileName);
+        end;
+        exit(0);
+    end;
+
+    procedure ImportFromXml(XmlText: SecretText): Integer
     var
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
@@ -88,7 +111,7 @@ codeunit 4167 "Business Skill Port"
     end;
 
     [CommitBehavior(CommitBehavior::Ignore)]
-    procedure ImportFromStream(var InStr: InStream): Text
+    procedure ImportFromStream(var InStr: InStream): Integer
     var
         ImportPort: XmlPort "Business Skill Import";
     begin
@@ -97,7 +120,7 @@ codeunit 4167 "Business Skill Port"
         ImportPort.SetSource(InStr);
         ImportPort.SetPort(this);
         ImportPort.Import();
-        exit(StrSubstNo(ImportSummaryLbl, SkillsCreated));
+        exit(SkillsCreated);
     end;
 
     internal procedure ImportSkillElement(var SourceSkill: Record "Business Skill"; SkillContent: SecretText)
@@ -106,7 +129,7 @@ codeunit 4167 "Business Skill Port"
         SkillId: BigInteger;
     begin
         ValidateSkillReference(SourceSkill.ID);
-        Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetDescription(SourceSkill.Description).SetActive(true);
+        Builder.Initialize('', SourceSkill.Title, SkillContent).SetManual(true).SetDescription(SourceSkill.Description).SetActive(false);
         if SourceSkill.Version <> '' then
             Builder.SetContentVersion(SourceSkill.Version);
         SkillId := Builder.Create();
@@ -144,7 +167,5 @@ codeunit 4167 "Business Skill Port"
         SkillsCreated: Integer;
         InvalidReferenceErr: Label 'The document contains an invalid or duplicate skill reference.';
         ManualSkillsOnlyErr: Label 'Skill %1 is app-owned. Only manually owned skills can be exported.', Comment = '%1 = skill ID';
-        ImportSummaryLbl: Label 'Import complete. Skills created: %1.', Comment = '%1 = created skill count';
-        ImportDialogTitleLbl: Label 'Import Business Skills';
-        ImportFilterLbl: Label 'XML Files (*.xml)|*.xml', Locked = true;
+        UnsupportedFileTypeErr: Label 'The file %1 is not supported. Select an XML or Markdown file.', Comment = '%1 = file name';
 }
