@@ -575,14 +575,6 @@ report 408 "Purchase - Receipt"
             LayoutFile = './Purchases/History/PurchaseReceipt.rdlc';
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
-        layout(WordBody)
-        {
-            Type = Word;
-            Subtype = Body;
-            LayoutFile = './Purchases/History/PurchaseReceiptBody.docx';
-            Caption = 'Body-only: Purchase Receipt Word';
-            Summary = 'Lists the vendor, ship-to and company addresses, receipt details, and the received lines with quantity, unit of measure and expected receipt date.';
-        }
     }
 
     labels
