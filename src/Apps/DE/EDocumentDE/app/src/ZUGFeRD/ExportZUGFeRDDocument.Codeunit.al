@@ -590,6 +590,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         CustomerNo: Code[20];
         CustomerGLN: Code[13];
         CustomerName: Text[100];
+        BuyerName: Text;
         Address: Text[100];
         Address2: Text[100];
         PostCode: Text[20];
@@ -682,6 +683,9 @@ codeunit 13917 "Export ZUGFeRD Document"
                 SourceRecordRef, CustomerGLN, CustomerRegistrationNo, CustomerName, Address, Address2, PostCode, City, BillToCountryCode,
                 VATCountryCode, VATRegistrationNo, Contact, PhoneNumber, CustomerEmail, OrderNo, ExternalDocumentNo);
         SyncBuyerEMailEndpoint(OriginalCustomerEmail, CustomerEmail, BuyerEndpointID, BuyerEndpointSchemeID);
+        BuyerName := CustomerName;
+        if SourceRecordRef.Number() = Database::"Sales Invoice Header" then
+            BuyerName := EDocumentDEHelper.GetPostedInvoiceBuyerName(SalesInvoiceHeader, SalesInvoiceHeader."Bill-to Name", CustomerName);
         if VATCountryCode = '' then
             VATCountryCode := BillToCountryCode;
 
@@ -746,7 +750,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         BuyerTradePartyElement := XmlElement.Create('BuyerTradeParty', XmlNamespaceRAM);
         if CustomerGLN <> '' then
             BuyerTradePartyElement.Add(XmlElement.Create('GlobalID', XmlNamespaceRAM, XmlAttribute.Create('schemeID', GLNSchemeIDTok), CustomerGLN));
-        BuyerTradePartyElement.Add(XmlElement.Create('Name', XmlNamespaceRAM, CustomerName));
+        BuyerTradePartyElement.Add(XmlElement.Create('Name', XmlNamespaceRAM, BuyerName));
 
         if CustomerRegistrationNo <> '' then begin
             BuyerLegalOrganizationElement := XmlElement.Create('SpecifiedLegalOrganization', XmlNamespaceRAM);

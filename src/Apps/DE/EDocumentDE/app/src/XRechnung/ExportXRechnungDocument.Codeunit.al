@@ -1442,7 +1442,7 @@ codeunit 13916 "Export XRechnung Document"
         PartyElement.Add(PartyLegalEntityElement);
     end;
 
-    local procedure InsertCustomerPartyLegalEntity(var PartyElement: XmlElement; CustomerName: Text[100]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]);
+    local procedure InsertCustomerPartyLegalEntity(var PartyElement: XmlElement; CustomerName: Text; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]);
     var
         PartyLegalEntityElement: XmlElement;
     begin
@@ -1553,6 +1553,8 @@ codeunit 13916 "Export XRechnung Document"
         CustomerRegistrationNo: Text[50];
         PartyName: Text[100];
         CustomerName: Text[100];
+        OriginalCustomerName: Text[100];
+        BuyerName: Text;
         ContactName: Text[100];
         ContactEMail: Text[250];
         AccountingCustomerParty: XmlElement;
@@ -1578,11 +1580,15 @@ codeunit 13916 "Export XRechnung Document"
         EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(SalesInvoiceHeader), EDocumentService, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         OriginalContactEMail := ContactEMail;
 
+        OriginalCustomerName := CustomerName;
         OnInsertAccountingCustomerPartyOnBeforeCreateSalesInvoiceElement(SalesInvoiceHeader, VATRegNo, CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail);
         SyncBuyerEMailEndpoint(OriginalContactEMail, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
 
+        BuyerName := CustomerName;
+        if SourceDocumentRecordRef.Number() = Database::"Sales Invoice Header" then
+            BuyerName := EDocumentDEHelper.GetPostedInvoiceBuyerName(SalesInvoiceHeader, OriginalCustomerName, CustomerName);
         AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
-        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesInvoiceHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
+        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesInvoiceHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, BuyerName, CustomerName, ContactName, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
@@ -1624,7 +1630,7 @@ codeunit 13916 "Export XRechnung Document"
         SyncBuyerEMailEndpoint(OriginalContactEMail, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
 
         AccountingCustomerParty := XmlElement.Create('AccountingCustomerParty', XmlNamespaceCAC);
-        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesCrMemoHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, ContactName, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
+        InsertCustomerParty(AccountingCustomerParty, VATRegNo, SalesCrMemoHeader."VAT Country/Region Code", CustomerGLN, CustomerRegistrationNo, PartyName, BillToAddress, CustomerName, CustomerName, ContactName, ContactEMail, BuyerEndpointID, BuyerEndpointSchemeID);
         RootXMLNode.Add(AccountingCustomerParty);
     end;
 
@@ -1651,7 +1657,7 @@ codeunit 13916 "Export XRechnung Document"
             BuyerEndpointID := ContactEMail;
     end;
 
-    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; VATCountryCode: Code[10]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]; BuyerEndpointID: Text; BuyerEndpointSchemeID: Text);
+    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; VATCountryCode: Code[10]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; BuyerName: Text; FallbackContactName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]; BuyerEndpointID: Text; BuyerEndpointSchemeID: Text);
     var
         Customer: Record Customer;
         PartyElement: XmlElement;
@@ -1662,7 +1668,7 @@ codeunit 13916 "Export XRechnung Document"
         if VATRegNo <> '' then
             FormattedVATRegistrationNo := Customer.FormatVATRegistrationNo(VATRegNo, GetCountryRegionCode(VATCountryCode));
         if ContactName = '' then
-            ContactName := CustomerName;
+            ContactName := FallbackContactName;
         PartyElement := XmlElement.Create('Party', XmlNamespaceCAC);
         if BuyerEndpointID <> '' then
             PartyElement.Add(XmlElement.Create('EndpointID', XmlNamespaceCBC, XmlAttribute.Create('schemeID', BuyerEndpointSchemeID), BuyerEndpointID));
@@ -1676,7 +1682,7 @@ codeunit 13916 "Export XRechnung Document"
         InsertAddress(PartyElement, 'PostalAddress', PostalAddress);
         if (VATRegNo <> '') and not AllLinesNotSubjectToVAT then
             InsertPartyTaxScheme(PartyElement, FormattedVATRegistrationNo);
-        InsertCustomerPartyLegalEntity(PartyElement, CustomerName, CustomerGLN, CustomerRegistrationNo);
+        InsertCustomerPartyLegalEntity(PartyElement, BuyerName, CustomerGLN, CustomerRegistrationNo);
         InsertContact(PartyElement, ContactName, ContactEMail);
         AccountingCustomerParty.Add(PartyElement);
     end;
