@@ -1049,6 +1049,8 @@ table 121 "Purch. Rcpt. Line"
     end;
 
     local procedure CopyFromPurchRcptLine(var PurchLine: Record "Purchase Line"; PurchOrderLine: Record "Purchase Line"; TempPurchLine: Record "Purchase Line"; NextLineNo: Integer)
+    var
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         PurchLine := PurchOrderLine;
         PurchLine."Line No." := NextLineNo;
@@ -1075,6 +1077,12 @@ table 121 "Purch. Rcpt. Line"
         PurchLine."Receipt No." := "Document No.";
         PurchLine."Receipt Line No." := "Line No.";
         PurchLine."Appl.-to Item Entry" := 0;
+        PurchLine."Non-Ded. VAT Rate State" := "Non-Ded. VAT Rate State";
+        if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+            PurchLine."Non-Deductible VAT %" := "Non-Deductible VAT %";
+            PurchLine."Non-Ded. VAT Rate State" := PurchLine."Non-Ded. VAT Rate State"::Explicit;
+            NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(PurchLine);
+        end;
 
         OnAfterCopyFromPurchRcptLine(PurchLine, Rec, TempPurchLine);
     end;

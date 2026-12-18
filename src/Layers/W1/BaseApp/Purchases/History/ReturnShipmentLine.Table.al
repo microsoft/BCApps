@@ -665,6 +665,7 @@ table 6651 "Return Shipment Line"
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
         TransferOldExtTextLines: Codeunit "Transfer Old Ext. Text Lines";
         ItemTrackingManagement: Codeunit "Item Tracking Management";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         NextLineNo: Integer;
         ExtTextLine: Boolean;
         IsHandled: Boolean;
@@ -761,6 +762,12 @@ table 6651 "Return Shipment Line"
             PurchaseLine."Return Shipment No." := "Document No.";
             PurchaseLine."Return Shipment Line No." := "Line No.";
             PurchaseLine."Appl.-to Item Entry" := 0;
+            PurchaseLine."Non-Ded. VAT Rate State" := "Non-Ded. VAT Rate State";
+            if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+                PurchaseLine."Non-Deductible VAT %" := "Non-Deductible VAT %";
+                PurchaseLine."Non-Ded. VAT Rate State" := PurchaseLine."Non-Ded. VAT Rate State"::Explicit;
+                NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(PurchaseLine);
+            end;
             OnAfterCopyFieldsFromReturnShipmentLine(Rec, PurchaseLine);
 
             if not ExtTextLine then begin

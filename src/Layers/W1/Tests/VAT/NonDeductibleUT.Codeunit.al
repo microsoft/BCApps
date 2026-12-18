@@ -2040,6 +2040,218 @@ codeunit 134282 "Non-Deductible UT"
         RunArchivedPurchaseRateCopy(Enum::"Non-Deductible VAT Rate State"::Uninitialized, 50, true, 80);
     end;
 
+    [Test]
+    procedure ReceiptInvoicingFreezesAutomaticRate()
+    begin
+        RunPostedPurchaseLineInvoicing(false, Enum::"Non-Deductible VAT Rate State"::Automatic, 50, false);
+    end;
+
+    [Test]
+    procedure ReceiptInvoicingPreservesExplicitRate()
+    begin
+        RunPostedPurchaseLineInvoicing(false, Enum::"Non-Deductible VAT Rate State"::Explicit, 25, false);
+    end;
+
+    [Test]
+    procedure ReceiptInvoicingFreezesAutomaticZero()
+    begin
+        RunPostedPurchaseLineInvoicing(false, Enum::"Non-Deductible VAT Rate State"::Automatic, 0, false);
+    end;
+
+    [Test]
+    procedure ReceiptInvoicingPreservesExplicitZero()
+    begin
+        RunPostedPurchaseLineInvoicing(false, Enum::"Non-Deductible VAT Rate State"::Explicit, 0, false);
+    end;
+
+    [Test]
+    procedure ReceiptInvoicingLegacyRemainsUninitialized()
+    begin
+        RunPostedPurchaseLineInvoicing(false, Enum::"Non-Deductible VAT Rate State"::Uninitialized, 50, false);
+    end;
+
+    [Test]
+    procedure ReceiptInvoicingRejectsIneligibleRate()
+    begin
+        RunPostedPurchaseLineInvoicing(false, Enum::"Non-Deductible VAT Rate State"::Explicit, 25, true);
+    end;
+
+    [Test]
+    procedure ReturnShipmentInvoicingFreezesAutomaticRate()
+    begin
+        RunPostedPurchaseLineInvoicing(true, Enum::"Non-Deductible VAT Rate State"::Automatic, 50, false);
+    end;
+
+    [Test]
+    procedure ReturnShipmentInvoicingPreservesExplicitRate()
+    begin
+        RunPostedPurchaseLineInvoicing(true, Enum::"Non-Deductible VAT Rate State"::Explicit, 25, false);
+    end;
+
+    [Test]
+    procedure ReturnShipmentInvoicingFreezesAutomaticZero()
+    begin
+        RunPostedPurchaseLineInvoicing(true, Enum::"Non-Deductible VAT Rate State"::Automatic, 0, false);
+    end;
+
+    [Test]
+    procedure ReturnShipmentInvoicingPreservesExplicitZero()
+    begin
+        RunPostedPurchaseLineInvoicing(true, Enum::"Non-Deductible VAT Rate State"::Explicit, 0, false);
+    end;
+
+    [Test]
+    procedure ReturnShipmentInvoicingLegacyRemainsUninitialized()
+    begin
+        RunPostedPurchaseLineInvoicing(true, Enum::"Non-Deductible VAT Rate State"::Uninitialized, 50, false);
+    end;
+
+    [Test]
+    procedure ReturnShipmentInvoicingRejectsIneligibleRate()
+    begin
+        RunPostedPurchaseLineInvoicing(true, Enum::"Non-Deductible VAT Rate State"::Explicit, 25, true);
+    end;
+
+    local procedure RunPostedPurchaseLineInvoicing(ReturnShipment: Boolean; SourceRateState: Enum "Non-Deductible VAT Rate State"; SourceRate: Decimal; RejectContext: Boolean)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        FromPurchaseHeader: Record "Purchase Header";
+        ToPurchaseHeader: Record "Purchase Header";
+        FromPurchaseLine: Record "Purchase Line";
+        ToPurchaseLine: Record "Purchase Line";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        ReturnShipmentLine: Record "Return Shipment Line";
+        VATEntry: Record "VAT Entry";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        DocumentType: Enum "Purchase Document Type";
+        PostedSourceType: Enum "Purchase Document Type From";
+        PostedInvoiceType: Enum "Purchase Document Type From";
+        ExpectedRateState: Enum "Non-Deductible VAT Rate State";
+        SourceDocumentNo: Code[20];
+        InvoiceDocumentNo: Code[20];
+        ExpectedRate: Decimal;
+        AmountSign: Integer;
+    begin
+        DocumentType := DocumentType::Order;
+        PostedSourceType := PostedSourceType::"Posted Receipt";
+        PostedInvoiceType := PostedInvoiceType::"Posted Invoice";
+        AmountSign := 1;
+        if ReturnShipment then begin
+            DocumentType := DocumentType::"Return Order";
+            PostedSourceType := PostedSourceType::"Posted Return Shipment";
+            PostedInvoiceType := PostedInvoiceType::"Posted Credit Memo";
+            AmountSign := -1;
+        end;
+        CreateFixedRatePurchaseContext(FromPurchaseHeader, FromPurchaseLine, VATPostingSetup, DocumentType);
+        FromPurchaseLine.Validate(Quantity, 4);
+        if ReturnShipment then
+            FromPurchaseLine.Validate("Return Qty. to Ship", 2)
+        else
+            FromPurchaseLine.Validate("Qty. to Receive", 2);
+        CapturePurchaseRateForCopy(FromPurchaseLine, VATPostingSetup, SourceRateState, SourceRate);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Check Doc. Total Amounts", false);
+        PurchasesPayablesSetup.Modify(true);
+
+        SourceDocumentNo := LibraryPurchase.PostPurchaseDocument(FromPurchaseHeader, true, false);
+
+        VerifyPostedPurchaseRate(PostedSourceType, SourceDocumentNo, FromPurchaseLine."No.", SourceRateState, SourceRate);
+        FromPurchaseHeader.Get(FromPurchaseHeader."Document Type", FromPurchaseHeader."No.");
+        LibraryPurchase.ReopenPurchaseDocument(FromPurchaseHeader);
+        FromPurchaseLine.Get(FromPurchaseLine."Document Type", FromPurchaseLine."Document No.", FromPurchaseLine."Line No.");
+        ChangePurchaseCopyDefaults(FromPurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(FromPurchaseLine, 90);
+        FromPurchaseLine.Validate("Direct Unit Cost", 150);
+        FromPurchaseLine.Validate("Line Discount %", 10);
+        FromPurchaseLine.Modify(true);
+        DocumentType := DocumentType::Invoice;
+        if ReturnShipment then
+            DocumentType := DocumentType::"Credit Memo";
+        LibraryPurchase.CreatePurchHeader(ToPurchaseHeader, DocumentType, FromPurchaseHeader."Buy-from Vendor No.");
+        if RejectContext then begin
+            VATPostingSetup.Validate("Non-Deductible VAT %", 0);
+            VATPostingSetup.Validate("Allow Non-Deductible VAT", VATPostingSetup."Allow Non-Deductible VAT"::"Do Not Allow");
+            VATPostingSetup.Modify(true);
+            asserterror GetPostedPurchaseLinesForInvoicing(ToPurchaseHeader, SourceDocumentNo, ReturnShipment);
+            Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+            exit;
+        end;
+
+        GetPostedPurchaseLinesForInvoicing(ToPurchaseHeader, SourceDocumentNo, ReturnShipment);
+
+        ExpectedRate := SourceRate;
+        ExpectedRateState := ExpectedRateState::Explicit;
+        if SourceRateState = SourceRateState::Uninitialized then begin
+            ExpectedRate := 90;
+            ExpectedRateState := ExpectedRateState::Uninitialized;
+        end;
+        ToPurchaseLine.SetRange("Document Type", ToPurchaseHeader."Document Type");
+        ToPurchaseLine.SetRange("Document No.", ToPurchaseHeader."No.");
+        ToPurchaseLine.SetRange(Type, FromPurchaseLine.Type);
+        ToPurchaseLine.SetRange("No.", FromPurchaseLine."No.");
+        Assert.RecordCount(ToPurchaseLine, 1);
+        ToPurchaseLine.FindFirst();
+        Assert.AreEqual(ExpectedRateState, ToPurchaseLine."Non-Ded. VAT Rate State", NonDeductibleVATRateStateErr);
+        ToPurchaseLine.TestField(Quantity, 2);
+        ToPurchaseLine.TestField("Direct Unit Cost", 150);
+        ToPurchaseLine.TestField("Line Discount %", 10);
+        ToPurchaseLine.TestField(Amount, 270);
+        ToPurchaseLine.TestField("Amount Including VAT", 324);
+        LibraryNonDeductibleVAT.VerifyNonDeductibleAmountsInPurchLine(
+            ToPurchaseLine, ExpectedRate, Round(270 * ExpectedRate / 100), Round(54 * ExpectedRate / 100));
+        ToPurchaseLine.Validate(Quantity, 1);
+        ToPurchaseLine.Modify(true);
+        ToPurchaseLine.TestField(Amount, 135);
+        ToPurchaseLine.TestField("Amount Including VAT", 162);
+        Assert.AreEqual(ExpectedRateState, ToPurchaseLine."Non-Ded. VAT Rate State", NonDeductibleVATRateStateErr);
+        LibraryNonDeductibleVAT.VerifyNonDeductibleAmountsInPurchLine(
+            ToPurchaseLine, ExpectedRate, Round(135 * ExpectedRate / 100), Round(27 * ExpectedRate / 100));
+
+        InvoiceDocumentNo := LibraryPurchase.PostPurchaseDocument(ToPurchaseHeader, true, true);
+
+        VerifyPostedPurchaseRate(PostedInvoiceType, InvoiceDocumentNo, FromPurchaseLine."No.", ExpectedRateState, ExpectedRate);
+        VerifyPostedPurchaseRate(PostedSourceType, SourceDocumentNo, FromPurchaseLine."No.", SourceRateState, SourceRate);
+        VATEntry.SetRange("Document No.", InvoiceDocumentNo);
+        VATEntry.SetRange(Type, VATEntry.Type::Purchase);
+        VATEntry.FindFirst();
+        VATEntry.TestField("Non-Deductible VAT Amount", AmountSign * Round(27 * ExpectedRate / 100));
+        if ReturnShipment then begin
+            ReturnShipmentLine.SetRange("Document No.", SourceDocumentNo);
+            ReturnShipmentLine.SetRange("No.", FromPurchaseLine."No.");
+            ReturnShipmentLine.FindFirst();
+            ReturnShipmentLine.TestField("Quantity Invoiced", 1);
+            ReturnShipmentLine.TestField("Return Qty. Shipped Not Invd.", 1);
+        end else begin
+            PurchRcptLine.SetRange("Document No.", SourceDocumentNo);
+            PurchRcptLine.SetRange("No.", FromPurchaseLine."No.");
+            PurchRcptLine.FindFirst();
+            PurchRcptLine.TestField("Quantity Invoiced", 1);
+            PurchRcptLine.TestField("Qty. Rcd. Not Invoiced", 1);
+        end;
+        FromPurchaseLine.Get(FromPurchaseLine."Document Type", FromPurchaseLine."Document No.", FromPurchaseLine."Line No.");
+        FromPurchaseLine.TestField("Non-Deductible VAT %", 90);
+        Assert.AreEqual(FromPurchaseLine."Non-Ded. VAT Rate State"::Explicit, FromPurchaseLine."Non-Ded. VAT Rate State", NonDeductibleVATRateStateErr);
+    end;
+
+    local procedure GetPostedPurchaseLinesForInvoicing(PurchaseHeader: Record "Purchase Header"; DocumentNo: Code[20]; ReturnShipment: Boolean)
+    var
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        ReturnShipmentLine: Record "Return Shipment Line";
+        PurchGetReceipt: Codeunit "Purch.-Get Receipt";
+        PurchGetReturnShipments: Codeunit "Purch.-Get Return Shipments";
+    begin
+        if ReturnShipment then begin
+            ReturnShipmentLine.SetRange("Document No.", DocumentNo);
+            PurchGetReturnShipments.SetPurchHeader(PurchaseHeader);
+            PurchGetReturnShipments.CreateInvLines(ReturnShipmentLine);
+        end else begin
+            PurchRcptLine.SetRange("Document No.", DocumentNo);
+            PurchGetReceipt.SetPurchHeader(PurchaseHeader);
+            PurchGetReceipt.CreateInvLines(PurchRcptLine);
+        end;
+    end;
+
     local procedure RunPostedPurchaseRateCopy(FromDocType: Enum "Purchase Document Type From"; SourceRateState: Enum "Non-Deductible VAT Rate State"; SourceRate: Decimal; RecalculateLines: Boolean; ExpectedRate: Decimal)
     var
         VATPostingSetup: Record "VAT Posting Setup";

@@ -390,14 +390,40 @@ their existing copy/recalculation behavior and are not opted in because a
 percentage is zero, nonzero or equal to today's setup. This slice performs
 no migration, broad activation or reinterpretation of historical amounts.
 Ordinary currency/discount/sign handling is unchanged; exact historical
-correction/reversal and receipt-invoicing policy remain separate work.
+correction/reversal remains separate work. Receipt/return-shipment invoicing
+uses the distinct handoff in section 6.8 rather than ordinary-copy refresh.
 
-### 6.8 Remaining before broad activation
+### 6.8 Implemented: receipt/return-shipment invoicing
+
+Get Receipt Lines and Get Return Shipment Lines take captured rate authority
+from the posted receipt or return shipment, not the current open order.
+Automatic and Explicit sources both produce Explicit invoice/credit-memo
+lines at the posted percentage, including zero. Changed order rates and
+current setup/account defaults cannot replace that snapshot.
+
+The handoff seeds rate metadata after destination identity/quantity resets,
+before normal quantity, cost, discount and deferral validation. It uses the
+existing read-only eligibility/mixed-rate check rather than invoking a typed
+setter that would recalculate an uninserted line prematurely. Standard
+quantity and amount recalculation remains in charge: current order costs and
+discounts are retained, and partial invoicing consumes only the selected
+quantity. This is a captured-rate handoff, not exact historical amount copying.
+
+An Uninitialized posted source leaves the destination Uninitialized and keeps
+the legacy numeric order-line flow, even if the order was opted in after the
+receipt/shipment. No captured state is inferred from that later opt-in or from
+the posted numeric percentage. Neither source snapshot nor open-order intent
+is reclassified by the handoff.
+
+Captured destinations still require an eligible VAT context and satisfy
+existing prepayment, unsupported-calculation and same-VAT-identifier rate
+restrictions. No grouping relaxation or activation is introduced.
+
+### 6.9 Remaining before broad activation
 
 - Define reporting-date refresh with dated mode.
-- Preserve original splits for exact historical correction/reversal and
-  define any required receipt/return-shipment invoicing integration separately
-  from ordinary document copying.
+- Preserve original splits for exact historical correction/reversal,
+  separately from ordinary copying and receipt/return-shipment invoicing.
 - Classify existing open W1 records as well as BE/NO/IT/CZ records before
   activation. Use proven source/initialization evidence; do not infer intent
   from zero or equality with today's setup. Ambiguous cases need diagnostics.
@@ -546,3 +572,21 @@ The existing unposted-copy cases share the same capture/assertion helpers.
 The posting fixture temporarily disables document-total entry checks, with
 Purchases & Payables Setup included in suite setup restoration.
 These cases remain for user-owned compilation and runtime validation.
+
+## 16. Receipt/return-shipment invoicing characterization
+
+Twelve additional `Non-Deductible UT` cases use actual partial receipt/return
+shipment posting followed by the standard Get Receipt Lines/Get Return
+Shipment Lines codeunit entry points. Both directions cover captured
+Automatic/Explicit rates, Automatic/Explicit zero, legacy sources whose order
+was subsequently opted in, and rejection of an ineligible captured rate.
+
+Positive cases change setup/account defaults and the open-order rate after
+posting the source. They verify frozen destination authority while retaining
+changed order costs, line discounts and the uninvoiced quantity. They then
+reduce the invoice quantity, post it, and check signed non-deductible VAT,
+the final invoice/credit snapshot, the remaining receipt/shipment quantity,
+and unchanged source snapshot/open-order intent.
+
+These are source fixtures for user-owned compilation and runtime validation;
+no AL compilation, analyzer or runtime execution is claimed.
