@@ -313,7 +313,7 @@ codeunit 7443 "EA Corp Card Settlement Mgt"
         until CorpCardSettlementLine.Next() = 0;
     end;
 
-    local procedure FindGLRegisterForTransaction(var GLRegister: Record "G/L Register"; TransactionNo: Integer)
+    local procedure FindGLRegisterForTransaction(var GLRegister: Record "G/L Register"; TransactionNo: BigInteger)
     var
         GLEntry: Record "G/L Entry";
     begin
@@ -328,7 +328,7 @@ codeunit 7443 "EA Corp Card Settlement Mgt"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gen. Jnl.-Post Line", 'OnPostBankAccOnBeforeBankAccLedgEntryInsert', '', false, false)]
-    local procedure CopyCorpCardReferencesToBankAccountLedgerEntry(var BankAccountLedgerEntry: Record "Bank Account Ledger Entry"; var GenJournalLine: Record "Gen. Journal Line"; BankAccount: Record "Bank Account"; var TempGLEntryBuf: Record "G/L Entry" temporary; var NextTransactionNo: Integer; GLRegister: Record "G/L Register"; Balancing: Boolean)
+    local procedure CopyCorpCardReferencesToBankAccountLedgerEntry(var BankAccountLedgerEntry: Record "Bank Account Ledger Entry"; var GenJournalLine: Record "Gen. Journal Line"; BankAccount: Record "Bank Account"; var TempGLEntryBuf: Record "G/L Entry" temporary; var NextTransactionNo: BigInteger; GLRegister: Record "G/L Register"; Balancing: Boolean)
     begin
         BankAccountLedgerEntry."EA Corp Card Trans Entry No." := GenJournalLine."EA Corp Card Trans Entry No.";
         BankAccountLedgerEntry."EA Corp Card Settle Entry No." := GenJournalLine."EA Corp Card Settle Entry No.";

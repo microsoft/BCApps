@@ -1119,7 +1119,7 @@ codeunit 148370 EAReceiptMatchTests
     var
         Expense: Record Expense;
         CardReceiptData: Record "EA Card Receipt Data";
-        FeedNo: Integer;
+        FeedNo: BigInteger;
         CardId: Code[50];
     begin
         // [SCENARIO] The missing receipt can be applied to a card expense that was released but not added to a report.

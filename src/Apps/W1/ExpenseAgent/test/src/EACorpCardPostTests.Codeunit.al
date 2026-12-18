@@ -75,10 +75,19 @@ codeunit 148358 EACorpCardPostTests
         CorpCardTrans: Record "EA Corp Card Trans";
         ExpenseReportHeader: Record "Expense Report Header";
         ExpenseReportLine: Record "Expense Report Line";
+        PostedExpenseReportLine: Record "Posted Expense Report Line";
+        CorpCardPostMgt: Codeunit "EA Corp Card Post Mgt";
         ExpenseReportPost: Codeunit "Expense Report-Post";
+        TransactionEntryNo: BigInteger;
     begin
+        // [SCENARIO] A feed number above the Integer range survives posting and ordered cancellation locking.
         Initialize();
-        CreateLinkedCardExpenseReport(ExpenseReportHeader, ExpenseReportLine, CorpCardTrans, BankAccount);
+        TransactionEntryNo := 2147483647;
+        if CorpCardTrans.FindLast() then
+            if CorpCardTrans."Entry No." > TransactionEntryNo then
+                TransactionEntryNo := CorpCardTrans."Entry No.";
+        TransactionEntryNo += 1;
+        CreateLinkedCardExpenseReport(ExpenseReportHeader, ExpenseReportLine, CorpCardTrans, BankAccount, TransactionEntryNo);
         ExpenseReportHeader.PerformManualRelease();
 
         ExpenseReportPost.PostExpenseReport(ExpenseReportHeader);
@@ -89,6 +98,10 @@ codeunit 148358 EACorpCardPostTests
         Assert.AreEqual(-2000, BankAccountLedgerEntry.Amount, 'The corporate card bank account must be credited by the expense amount.');
         CorpCardTrans.Get(CorpCardTrans."Entry No.");
         Assert.AreEqual(CorpCardTrans.Status::Posted, CorpCardTrans.Status, 'The linked corporate card transaction must be marked as posted.');
+        PostedExpenseReportLine.SetRange("Document No.", CorpCardTrans."Posted Expense Report No.");
+        PostedExpenseReportLine.FindFirst();
+        PostedExpenseReportLine.TestField("Credit Card Feed No.", TransactionEntryNo);
+        CorpCardPostMgt.LockPostedReportTransactions(CorpCardTrans."Posted Expense Report No.");
     end;
 
     [Test]
@@ -432,10 +445,11 @@ codeunit 148358 EACorpCardPostTests
         CorpCardTrans: array[3] of Record "EA Corp Card Trans";
         CorpCardPostMgt: Codeunit "EA Corp Card Post Mgt";
         PostedReportCardTrans: Query "EA Posted Report Card Trans";
-        ExpectedStatementNos: Dictionary of [Integer, Integer];
-        ActualFeedNos: List of [Integer];
+        ExpectedStatementNos: Dictionary of [BigInteger, Integer];
+        ActualFeedNos: List of [BigInteger];
         PostedReportNo: Code[20];
         OtherPostedReportNo: Code[20];
+        PreviousTransactionEntryNo: BigInteger;
         TransactionIndex: Integer;
     begin
         // [SCENARIO] Discovery batches active feed links, including duplicate links and transactions without a statement.
@@ -472,6 +486,10 @@ codeunit 148358 EACorpCardPostTests
             Assert.AreEqual(
                 ExpectedStatementNos.Get(PostedReportCardTrans.TransactionEntryNo), PostedReportCardTrans.StatementEntryNo,
                 'Each transaction must retain its statement for the subsequent ordered lock pass.');
+            Assert.IsTrue(
+                PostedReportCardTrans.TransactionEntryNo >= PreviousTransactionEntryNo,
+                'Transactions must be returned in entry-number order for consistent locking.');
+            PreviousTransactionEntryNo := PostedReportCardTrans.TransactionEntryNo;
             ActualFeedNos.Add(PostedReportCardTrans.CreditCardFeedNo);
         end;
         PostedReportCardTrans.Close();
@@ -507,6 +525,11 @@ codeunit 148358 EACorpCardPostTests
     end;
 
     local procedure CreateLinkedCardExpenseReport(var ExpenseReportHeader: Record "Expense Report Header"; var ExpenseReportLine: Record "Expense Report Line"; var CorpCardTrans: Record "EA Corp Card Trans"; var BankAccount: Record "Bank Account")
+    begin
+        CreateLinkedCardExpenseReport(ExpenseReportHeader, ExpenseReportLine, CorpCardTrans, BankAccount, 0);
+    end;
+
+    local procedure CreateLinkedCardExpenseReport(var ExpenseReportHeader: Record "Expense Report Header"; var ExpenseReportLine: Record "Expense Report Line"; var CorpCardTrans: Record "EA Corp Card Trans"; var BankAccount: Record "Bank Account"; TransactionEntryNo: BigInteger)
     var
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
@@ -543,7 +566,7 @@ codeunit 148358 EACorpCardPostTests
         CorpCard."Masked Card No." := '0001';
         CorpCard.Insert(true);
         CorpCardTrans.Init();
-        CorpCardTrans."Entry No." := 0;
+        CorpCardTrans."Entry No." := TransactionEntryNo;
         CorpCardTrans."Provider Code" := CorpCardProvider.Code;
         CorpCardTrans."Card Id" := CorpCard."Card Id";
         CorpCardTrans."Provider Trans Id" := CopyStr(Format(CreateGuid()), 1, MaxStrLen(CorpCardTrans."Provider Trans Id"));
@@ -616,7 +639,7 @@ codeunit 148358 EACorpCardPostTests
         ExpenseReportLine.TestField("Credit Card Feed No.", 0);
     end;
 
-    local procedure CreatePostedReportCardLink(PostedReportNo: Code[20]; LineNo: Integer; FeedEntryNo: Integer; IsCanceled: Boolean)
+    local procedure CreatePostedReportCardLink(PostedReportNo: Code[20]; LineNo: Integer; FeedEntryNo: BigInteger; IsCanceled: Boolean)
     var
         PostedExpenseReportLine: Record "Posted Expense Report Line";
     begin

@@ -4,8 +4,6 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.ExpenseAgent;
 
-using System.Utilities;
-
 codeunit 7440 "EA Corp Card Post Mgt"
 {
     Access = Internal;
@@ -17,11 +15,12 @@ codeunit 7440 "EA Corp Card Post Mgt"
         CorpCardStatement: Record "EA Corp Card Statement";
         TempCorpCardStatement: Record "EA Corp Card Statement" temporary;
         CorpCardTrans: Record "EA Corp Card Trans";
-        TempCorpCardTransEntry: Record Integer temporary;
         PostedExpenseReportLine: Record "Posted Expense Report Line";
         Expense: Record Expense;
         PostedReportCardTrans: Query "EA Posted Report Card Trans";
-        StatementEntryNos: Dictionary of [Integer, Integer];
+        StatementEntryNos: Dictionary of [BigInteger, Integer];
+        TransactionEntryNos: List of [BigInteger];
+        TransactionEntryNo: BigInteger;
     begin
         PostedExpenseReportLine.SetRange("Document No.", PostedExpenseReportNo);
         PostedExpenseReportLine.SetRange("Is Canceled", false);
@@ -35,8 +34,7 @@ codeunit 7440 "EA Corp Card Post Mgt"
             end;
             if not StatementEntryNos.ContainsKey(PostedReportCardTrans.TransactionEntryNo) then begin
                 StatementEntryNos.Add(PostedReportCardTrans.TransactionEntryNo, PostedReportCardTrans.StatementEntryNo);
-                TempCorpCardTransEntry.Number := PostedReportCardTrans.TransactionEntryNo;
-                TempCorpCardTransEntry.Insert();
+                TransactionEntryNos.Add(PostedReportCardTrans.TransactionEntryNo);
             end;
             if PostedReportCardTrans.StatementEntryNo <> 0 then
                 if not TempCorpCardStatement.Get(PostedReportCardTrans.StatementEntryNo) then begin
@@ -53,12 +51,11 @@ codeunit 7440 "EA Corp Card Post Mgt"
                 CorpCardStatement.Get(TempCorpCardStatement."Statement Entry No.");
             until TempCorpCardStatement.Next() = 0;
         CorpCardTrans.LockTable();
-        // Keep transaction locks in entry-number order.
-        if TempCorpCardTransEntry.FindSet() then
-            repeat
-                CorpCardTrans.Get(TempCorpCardTransEntry.Number);
-                CorpCardTrans.TestField("Statement Entry No.", StatementEntryNos.Get(TempCorpCardTransEntry.Number));
-            until TempCorpCardTransEntry.Next() = 0;
+        // The discovery query orders transaction entry numbers for consistent locking.
+        foreach TransactionEntryNo in TransactionEntryNos do begin
+            CorpCardTrans.Get(TransactionEntryNo);
+            CorpCardTrans.TestField("Statement Entry No.", StatementEntryNos.Get(TransactionEntryNo));
+        end;
 
         // Reserve expenses for cancellation writes without escalating other record instances.
         Expense.ReadIsolation := IsolationLevel::UpdLock;

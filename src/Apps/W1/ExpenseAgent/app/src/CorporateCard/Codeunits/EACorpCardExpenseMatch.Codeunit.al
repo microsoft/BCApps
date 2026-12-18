@@ -207,7 +207,7 @@ codeunit 7448 "EA Corp Card Expense Match" implements "EA Corp Card Expense Matc
         SetFullMatch(CorpCardTrans);
     end;
 
-    local procedure RegisterMatch(var MatchedDocumentId: RecordId; CandidateDocumentId: RecordId; TransactionEntryNo: Integer)
+    local procedure RegisterMatch(var MatchedDocumentId: RecordId; CandidateDocumentId: RecordId; TransactionEntryNo: BigInteger)
     begin
         if MatchedDocumentId.TableNo <> 0 then
             Error(AmbiguousExpenseMatchErr, TransactionEntryNo);

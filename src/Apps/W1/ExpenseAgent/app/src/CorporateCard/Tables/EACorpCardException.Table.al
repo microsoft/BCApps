@@ -29,7 +29,7 @@ table 7423 "EA Corp Card Exception"
             TableRelation = "EA Corp Card Statement"."Statement Entry No.";
             ToolTip = 'Specifies the statement entry that contains the transaction exception.';
         }
-        field(3; "Trans Entry No."; Integer)
+        field(3; "Trans Entry No."; BigInteger)
         {
             Caption = 'Transaction Entry No.';
             DataClassification = SystemMetadata;

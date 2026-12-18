@@ -843,7 +843,7 @@ table 6907 "Expense Report Line"
                 ApplyRule();
             end;
         }
-        field(51; "Credit Card Feed No."; Integer)
+        field(51; "Credit Card Feed No."; BigInteger)
         {
             Access = Internal;
             Caption = 'Credit Card Feed No.';

@@ -191,8 +191,8 @@ codeunit 148363 EACorpCardLiabilityTests
         VATEntry: Record "VAT Entry";
         LiabilityMgt: Codeunit "EA Corp Card Liability Mgt";
         ExpenseEntryCount: Integer;
-        OriginalBankEntryNo: Integer;
-        OriginalTransactionNo: Integer;
+        OriginalBankEntryNo: BigInteger;
+        OriginalTransactionNo: BigInteger;
         VATEntryCount: Integer;
         ClosedAt: DateTime;
     begin
@@ -330,7 +330,7 @@ codeunit 148363 EACorpCardLiabilityTests
         PostedExpenseReportLine: Record "Posted Expense Report Line";
         CancelPostedExpenseReport: Codeunit "Cancel Posted Expense Report";
         LiabilityMgt: Codeunit "EA Corp Card Liability Mgt";
-        OriginalExpenseTransactionNo: Integer;
+        OriginalExpenseTransactionNo: BigInteger;
     begin
         // [FEATURE] [Expense Agent] [Corporate Card] [Liability]
         // [SCENARIO] Report cancellation reverses the original expense and its transferred liability without residual balances.
@@ -606,7 +606,7 @@ codeunit 148363 EACorpCardLiabilityTests
         Assert.AreEqual(BankEntryCount, BankAccountLedgerEntry.Count(), 'Do not post a bank amount that cannot both clear original LCY and satisfy statement reconciliation.');
     end;
 
-    local procedure IsInvoiceReversalRestricted(TransactionNo: Integer): Boolean
+    local procedure IsInvoiceReversalRestricted(TransactionNo: BigInteger): Boolean
     begin
         // Preserve the fixture while rolling back the eligibility probe and its locks.
         Commit();
@@ -621,7 +621,7 @@ codeunit 148363 EACorpCardLiabilityTests
         exit(true);
     end;
 
-    local procedure CheckTransactionReversal(TransactionNo: Integer)
+    local procedure CheckTransactionReversal(TransactionNo: BigInteger)
     var
         ReversalEntry: Record "Reversal Entry";
     begin

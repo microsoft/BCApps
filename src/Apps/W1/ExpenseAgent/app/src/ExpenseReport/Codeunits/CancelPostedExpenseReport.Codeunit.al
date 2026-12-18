@@ -62,7 +62,7 @@ codeunit 6974 "Cancel Posted Expense Report"
     var
         PostedExpenseReportLine: Record "Posted Expense Report Line";
         CorpCardPostMgt: Codeunit "EA Corp Card Post Mgt";
-        ReversalTransactionNo: Integer;
+        ReversalTransactionNo: BigInteger;
     begin
         if PostedExpenseReportHeader.Canceled then
             Error(AlreadyCanceledErr, PostedExpenseReportHeader."No.");
@@ -92,7 +92,7 @@ codeunit 6974 "Cancel Posted Expense Report"
         PostedExpenseReportHeader.Modify();
     end;
 
-    local procedure ReverseGLTransaction(PostedExpenseReportHeader: Record "Posted Expense Report Header"): Integer
+    local procedure ReverseGLTransaction(PostedExpenseReportHeader: Record "Posted Expense Report Header"): BigInteger
     var
         ExpenseLedgerEntry: Record "Expense Ledger Entry";
         ReversalEntry: Record "Reversal Entry";
@@ -111,7 +111,7 @@ codeunit 6974 "Cancel Posted Expense Report"
         exit(GetTransactionNo(ExpenseLedgerEntry."Transaction No."));
     end;
 
-    local procedure ReverseExpenseLedgerEntries(PostedExpenseReportHeader: Record "Posted Expense Report Header"; PostedExpenseReportLine: Record "Posted Expense Report Line"; ReversalTransactionNo: Integer)
+    local procedure ReverseExpenseLedgerEntries(PostedExpenseReportHeader: Record "Posted Expense Report Header"; PostedExpenseReportLine: Record "Posted Expense Report Line"; ReversalTransactionNo: BigInteger)
     var
         OriginalExpenseLedgerEntry: Record "Expense Ledger Entry";
         ReverseExpenseLedgerEntry: Record "Expense Ledger Entry";
@@ -149,7 +149,7 @@ codeunit 6974 "Cancel Posted Expense Report"
         OriginalExpenseLedgerEntry.Modify();
     end;
 
-    local procedure GetTransactionNo(TransactionNo: Integer): Integer
+    local procedure GetTransactionNo(TransactionNo: BigInteger): BigInteger
     var
         GLEntry: Record "G/L Entry";
         ReversedGLEntry: Record "G/L Entry";

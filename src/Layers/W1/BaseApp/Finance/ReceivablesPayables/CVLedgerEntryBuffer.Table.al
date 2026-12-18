@@ -409,7 +409,8 @@ table 382 "CV Ledger Entry Buffer"
         {
             Caption = 'Bal. Account No.';
             DataClassification = SystemMetadata;
-            TableRelation = if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
+            TableRelation =
+            if ("Bal. Account Type" = const("G/L Account")) "G/L Account"
             else
             if ("Bal. Account Type" = const(Customer)) Customer
             else
@@ -422,7 +423,7 @@ table 382 "CV Ledger Entry Buffer"
         /// <summary>
         /// Transaction number for grouping related entries posted in the same posting run.
         /// </summary>
-        field(53; "Transaction No."; Integer)
+        field(53; "Transaction No."; BigInteger)
         {
             Caption = 'Transaction No.';
             DataClassification = SystemMetadata;

@@ -10,7 +10,7 @@ tableextension 7443 "EA Gen. Journal Line" extends "Gen. Journal Line"
 {
     fields
     {
-        field(7420; "EA Corp Card Trans Entry No."; Integer)
+        field(7420; "EA Corp Card Trans Entry No."; BigInteger)
         {
             Access = Internal;
             Caption = 'Corp Card Transaction Entry No.';

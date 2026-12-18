@@ -24,7 +24,7 @@ codeunit 18251 "GST Purchase Non Availment"
     var
         GSTNonAvailmentSessionMgt: Codeunit "GST Non Availment Session Mgt";
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnBeforePostItemJnlLine', '', false, false)]
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnBeforePostItemJnlLineV2', '', false, false)]
     local procedure QuantityToBeInvoiced(var QtyToBeInvoiced: Decimal)
     begin
         GSTNonAvailmentSessionMgt.SetQtyToBeInvoiced(QtyToBeInvoiced);

@@ -9,6 +9,7 @@ query 7440 "EA Posted Report Card Trans"
     Access = Internal;
     QueryType = Normal;
     DataAccessIntent = ReadWrite;
+    OrderBy = ascending(TransactionEntryNo);
 
     elements
     {

@@ -77,7 +77,7 @@ codeunit 7424 "EA Corp Card Audit Subscribers"
         FeatureTelemetry.LogUsage('0000UCV', ExpenseAgentSetup.GetFeatureName(), MatchingCompletedMsg, Dimensions);
     end;
 
-    internal procedure LogDraftCreated(TransEntryNo: Integer)
+    internal procedure LogDraftCreated(TransEntryNo: BigInteger)
     var
         Dimensions: Dictionary of [Text, Text];
     begin
