@@ -1,6 +1,7 @@
 namespace Microsoft.SubscriptionBilling;
 
 using Microsoft.Finance.Currency;
+using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Catalog;
@@ -2400,6 +2401,127 @@ codeunit 148153 "Usage Based Billing Test"
         PartnerSubscriptionLine.TestField("Next Billing Date", DMY2Date(1, 1, 2027));
         GetSubscriptionLineForPartner(PartnerSubscriptionLine, "Service Partner"::Vendor);
         PartnerSubscriptionLine.TestField("Next Billing Date", DMY2Date(1, 1, 2027));
+    end;
+
+    [Test]
+    procedure RejectedCreditsOfOneImportDoNotMoveNextBillingDateBackToEarlierCredit()
+    var
+        PartnerSubscriptionLine: Record "Subscription Line";
+        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+    begin
+        // [SCENARIO] A credit for an invoiced charge period takes the end of the usage data created before it as the date up to
+        // which the Subscription Line was invoiced. When processing rejects an import whose earlier credit ends before the
+        // invoiced period, the Next Billing Date must not be set back to the day after that earlier credit.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced
+        Initialize();
+        SetupYearlySubscriptionWithCustomerAndVendorLine(DMY2Date(1, 1, 2026), 10);
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2026), DMY2Date(31, 12, 2026), 10);
+        MarkUsageDataBillingMetadataAsInvoiced();
+        SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+
+        // [WHEN] An import crediting 15 for September 2026, crediting 15 for October to December 2026 and delivering 10 for
+        // January 2027 is processed
+        CreateYearlyUsageDataBilling(DMY2Date(1, 9, 2026), DMY2Date(30, 9, 2026), -15);
+        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
+        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        ProcessUsageDataBilling.Run(UsageDataImport);
+
+        // [THEN] The import is rejected, and both Subscription Lines keep the Next Billing Date of 1 January 2027
+        UsageDataImport.Get(UsageDataImport."Entry No.");
+        UsageDataImport.TestField("Processing Status", "Processing Status"::Error);
+        GetSubscriptionLineForPartner(PartnerSubscriptionLine, "Service Partner"::Customer);
+        PartnerSubscriptionLine.TestField("Next Billing Date", DMY2Date(1, 1, 2027));
+        GetSubscriptionLineForPartner(PartnerSubscriptionLine, "Service Partner"::Vendor);
+        PartnerSubscriptionLine.TestField("Next Billing Date", DMY2Date(1, 1, 2027));
+    end;
+
+    [Test]
+    procedure RejectedCreditAfterEarlierRejectedImportIsNotBilledAgainWithLaterUsageData()
+    var
+        PartnerSubscriptionLine: Record "Subscription Line";
+        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+    begin
+        // [SCENARIO] Usage data of a rejected import stays, so a later credit for an invoiced charge period can take its end as
+        // the date up to which the Subscription Line was invoiced. When processing rejects that credit too, the invoiced
+        // period must not be billed again with later usage data.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced, and a rejected credit of 15
+        // for October to November 2026
+        Initialize();
+        SetupYearlySubscriptionWithCustomerAndVendorLine(DMY2Date(1, 1, 2026), 10);
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2026), DMY2Date(31, 12, 2026), 10);
+        MarkUsageDataBillingMetadataAsInvoiced();
+        SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+        ProcessRejectedCredit(DMY2Date(1, 10, 2026), DMY2Date(30, 11, 2026), -15);
+
+        // [WHEN] An import crediting 15 for October to December 2026 and delivering 10 for January 2027 is processed
+        CreateYearlyUsageDataBilling(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
+        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        ProcessUsageDataBilling.Run(UsageDataImport);
+
+        // [THEN] The import is rejected, and both Subscription Lines keep the Next Billing Date of 1 January 2027
+        UsageDataImport.Get(UsageDataImport."Entry No.");
+        UsageDataImport.TestField("Processing Status", "Processing Status"::Error);
+        GetSubscriptionLineForPartner(PartnerSubscriptionLine, "Service Partner"::Customer);
+        PartnerSubscriptionLine.TestField("Next Billing Date", DMY2Date(1, 1, 2027));
+        GetSubscriptionLineForPartner(PartnerSubscriptionLine, "Service Partner"::Vendor);
+        PartnerSubscriptionLine.TestField("Next Billing Date", DMY2Date(1, 1, 2027));
+
+        // [WHEN] Usage data for January 2027 is processed and a billing proposal is created for the vendor Subscription Contract
+        // up to the end of January 2027
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        CreateBillingProposalForVendorContract(DMY2Date(31, 1, 2027), DMY2Date(31, 1, 2027));
+
+        // [THEN] The vendor Subscription Line is billed from January 2027 and not again for 2026
+        BillingLine.Reset();
+        BillingLine.SetRange("Subscription Line Entry No.", PartnerSubscriptionLine."Entry No.");
+        Assert.RecordIsNotEmpty(BillingLine);
+        BillingLine.SetFilter("Billing from", '<%1', DMY2Date(1, 1, 2027));
+        Assert.RecordIsEmpty(BillingLine);
+    end;
+
+    [Test]
+    procedure ConvertedUnitCostForWholeBillingBasePeriodKeepsCostAmountOfImport()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        PartnerUsageDataBilling: Record "Usage Data Billing";
+        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+        ImportCurrencyCode: Code[10];
+        UnitAmountRoundingPrecision: Decimal;
+    begin
+        // [SCENARIO] A supplier Unit Cost converted from another currency is rounded to the Unit-Amount Rounding Precision, while
+        // the Cost Amount derived from it is converted and rounded on its own. For usage data that covers exactly one Billing
+        // Base Period, the cost is the Cost Amount of the import and not the rounded Unit Cost multiplied by the quantity.
+
+        // [GIVEN] A yearly Subscription in local currency with a quantity of 10,000 and a Unit-Amount Rounding Precision of 0.01
+        Initialize();
+        SetupYearlySubscriptionWithCustomerAndVendorLine(DMY2Date(1, 1, 2026), 10000);
+        GeneralLedgerSetup.Get();
+        UnitAmountRoundingPrecision := GeneralLedgerSetup."Unit-Amount Rounding Precision";
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := 0.01;
+        GeneralLedgerSetup.Modify(false);
+
+        // [GIVEN] A currency of which 3 units are worth 1 in local currency
+        ImportCurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(DMY2Date(1, 1, 2026), 3, 3);
+
+        // [WHEN] Usage data for 2026 with a quantity of 10,000 and a Unit Cost of 1 per year in that currency is processed
+        CreateYearlyUsageDataBilling(DMY2Date(1, 1, 2026), DMY2Date(31, 12, 2026), 10000, 0, "Usage Based Pricing"::"Usage Quantity", 1, 0, ImportCurrencyCode);
+        ProcessUsageDataBilling.Run(UsageDataImport);
+
+        // [THEN] The vendor and the customer usage data keep the converted Cost Amount of 3,333.33, not 10,000 times 0.33
+        FilterUsageDataBillingOnUsageDataImport(PartnerUsageDataBilling, UsageDataImport."Entry No.", "Service Partner"::Vendor);
+        PartnerUsageDataBilling.FindFirst();
+        PartnerUsageDataBilling.TestField("Unit Cost", 0.33);
+        PartnerUsageDataBilling.TestField("Cost Amount", 3333.33);
+        FilterUsageDataBillingOnUsageDataImport(PartnerUsageDataBilling, UsageDataImport."Entry No.", "Service Partner"::Customer);
+        PartnerUsageDataBilling.FindFirst();
+        PartnerUsageDataBilling.TestField("Cost Amount", 3333.33);
+
+        // The tests of this codeunit share the database, so the rounding precision is set back for the following tests.
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := UnitAmountRoundingPrecision;
+        GeneralLedgerSetup.Modify(false);
     end;
 
     [Test]
@@ -6475,9 +6597,11 @@ codeunit 148153 "Usage Based Billing Test"
         NewUsageDataBilling: Record "Usage Data Billing";
         UsageDataBilling: Record "Usage Data Billing";
     begin
-        // The usage data billing of the import is copied and its metadata is created, as when the supplier delivers another
-        // charge period in the same file.
+        // The usage data billing of the first charge period of the import is copied and its metadata is created, as when the
+        // supplier delivers another charge period in the same file.
         FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.");
+        UsageDataBilling.FindFirst();
+        UsageDataBilling.SetRange("Charge Start Date", UsageDataBilling."Charge Start Date");
         UsageDataBilling.FindSet();
         repeat
             TempUsageDataBilling := UsageDataBilling;

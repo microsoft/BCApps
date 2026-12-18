@@ -607,10 +607,21 @@ codeunit 8026 "Process Usage Data Billing"
     begin
         // Like the Amount of customer usage data, the cost is calculated for the absolute quantity and gets the sign of the quantity when rounded.
         if UsageDataBilling."Cost Amount from Unit Cost" then
-            exit(SubscriptionLine.UnitAmountForChargePeriod(UsageDataBilling."Unit Cost", UsageDataBilling."Charge Start Date", UsageDataBilling."Charge End Date") * Abs(UsageDataBilling.Quantity));
+            exit(SubscriptionLine.UnitAmountForChargePeriod(PreciseUnitCostPerBillingBasePeriod(UsageDataBilling, SubscriptionLine), UsageDataBilling."Charge Start Date", UsageDataBilling."Charge End Date") * Abs(UsageDataBilling.Quantity));
         if UsageDataBilling.Quantity < 0 then
             exit(-UsageDataBilling."Cost Amount");
         exit(UsageDataBilling."Cost Amount");
+    end;
+
+    local procedure PreciseUnitCostPerBillingBasePeriod(UsageDataBilling: Record "Usage Data Billing"; SubscriptionLine: Record "Subscription Line"): Decimal
+    begin
+        // The Unit Cost is rounded on its own when it is converted from the import currency, while the Cost Amount derived from it is
+        // converted unrounded. Usage data that covers exactly one Billing Base Period keeps the Cost Amount it was created with, so the
+        // unit cost is taken from it. Other usage data has a Cost Amount for its charge period after processing, so the Unit Cost is taken.
+        if UsageDataBilling."Cost Amount from Unit Cost" and (UsageDataBilling.Quantity <> 0) then
+            if SubscriptionLine.ChargePeriodShareOfBillingBasePeriod(UsageDataBilling."Charge Start Date", UsageDataBilling."Charge End Date") = 1 then
+                exit(UsageDataBilling."Cost Amount" / UsageDataBilling.Quantity);
+        exit(UsageDataBilling."Unit Cost");
     end;
 
     local procedure RoundWithSignOfQuantity(AmountForAbsoluteQuantity: Decimal; Quantity: Decimal; Currency: Record Currency): Decimal

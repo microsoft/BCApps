@@ -1977,12 +1977,42 @@ table 8059 "Subscription Line"
         UsageDataBillingMetadata.SetRange("Supplier Charge Start Date", Rec."Next Billing Date");
         if not UsageDataBillingMetadata.FindFirst() then
             exit;
-        OriginalNextBillingDate := CalcDate('<+1D>', UsageDataBillingMetadata."Original Invoiced to Date");
+        OriginalNextBillingDate := CalcDate('<+1D>', OriginalInvoicedToDateBeforeRejectedUsageData(UsageDataBillingMetadata."Original Invoiced to Date"));
         NextBillingDate := GetSupplierChargeStartDateIfRebillingMetadataExist(0D);
         if NextBillingDate = 0D then
             NextBillingDate := OriginalNextBillingDate;
         Rec."Next Billing Date" := NextBillingDate;
         Rec.Modify(false);
+    end;
+
+    /// <summary>
+    /// Follows an Original Invoiced to Date back past the usage data that was rejected.
+    /// </summary>
+    /// <remarks>
+    /// The Original Invoiced to Date of metadata is the Supplier Charge End Date of the metadata created before it, which can belong
+    /// to usage data that was rejected afterwards, of the same or of an earlier import. Rejected usage data is not billed, so the
+    /// Original Invoiced to Date of that metadata is taken instead, until the date is the end of usage data that was not rejected.
+    /// </remarks>
+    /// <param name="OriginalInvoicedToDate">The Original Invoiced to Date of the metadata.</param>
+    /// <returns>The Original Invoiced to Date as if the rejected usage data did not exist.</returns>
+    local procedure OriginalInvoicedToDateBeforeRejectedUsageData(OriginalInvoicedToDate: Date): Date
+    var
+        UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
+        FollowedEntryNos: List of [Integer];
+    begin
+        UsageDataBillingMetadata.FilterOnServiceCommitment(Rec."Entry No.");
+        repeat
+            UsageDataBillingMetadata.SetRange("Supplier Charge End Date", OriginalInvoicedToDate);
+            if UsageDataBillingMetadata.IsEmpty() then
+                exit(OriginalInvoicedToDate);
+            if UsageDataBillingMetadata.FindFirstOfAcceptedUsageData() then
+                exit(OriginalInvoicedToDate);
+            UsageDataBillingMetadata.FindFirst();
+            if FollowedEntryNos.Contains(UsageDataBillingMetadata."Entry No.") then
+                exit(OriginalInvoicedToDate);
+            FollowedEntryNos.Add(UsageDataBillingMetadata."Entry No.");
+            OriginalInvoicedToDate := UsageDataBillingMetadata."Original Invoiced to Date";
+        until false;
     end;
 
     local procedure FilterOpenRebillingMetadata(var UsageDataBillingMetadata: Record "Usage Data Billing Metadata")
