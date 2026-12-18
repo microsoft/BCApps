@@ -2350,7 +2350,7 @@ codeunit 137003 "SCM WIP Costing Production-I"
         ProdOrderRoutingLine.Modify(true);
     end;
 
-    local procedure SelectRoutingRefNo(ProductionOrderNo: Code[20]; ProdOrderRoutingNo: Code[20]): Integer
+    local procedure SelectRoutingRefNo(ProductionOrderNo: Code[20]; ProdOrderRoutingNo: Code[20]): BigInteger
     var
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
     begin

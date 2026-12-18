@@ -2144,7 +2144,7 @@ codeunit 137404 "SCM Manufacturing"
         MachineCenter: Record "Machine Center";
         ProdOrderRtngLine: Record "Prod. Order Routing Line";
         CalculateProdOrder: Codeunit "Calculate Prod. Order";
-        RoutingRefNo: Integer;
+        RoutingRefNo: BigInteger;
     begin
         // [FEATURE] [Production Order] [Capacity] [Warehouse] [Bin]
         // [SCENARIO 360750.2] Move Job from Work Center To Machine Center with different Bin Code
@@ -2169,7 +2169,7 @@ codeunit 137404 "SCM Manufacturing"
         ProdOrderLine: Record "Prod. Order Line";
         WorkCenter: Record "Work Center";
         CalculateProdOrder: Codeunit "Calculate Prod. Order";
-        RoutingRefNo: Integer;
+        RoutingRefNo: BigInteger;
     begin
         // [FEATURE] [Production Order] [Capacity] [Warehouse] [Bin]
         // [SCENARIO 360750.3] ProdOrderLine gets BinCode from Work Center thorugh Routing Line with different Bin Code
@@ -2197,7 +2197,7 @@ codeunit 137404 "SCM Manufacturing"
         RoutingLine: Record "Routing Line";
         Bin: Record Bin;
         CalculateProdOrder: Codeunit "Calculate Prod. Order";
-        RoutingRefNo: Integer;
+        RoutingRefNo: BigInteger;
     begin
         // [FEATURE] [Production Order] [Routing] [Warehouse] [Bin]
         // [SCENARIO 360750.3] ProdOrderLine gets BinCode after change of Routing No. from Work Center with different Bin Code
@@ -2284,7 +2284,7 @@ codeunit 137404 "SCM Manufacturing"
     var
         ProdOrderLine: Record "Prod. Order Line";
         WorkCenter: Record "Work Center";
-        RoutingRefNo: Integer;
+        RoutingRefNo: BigInteger;
     begin
         // [FEATURE] [Production Order] [Warehouse] [Bin]
         // [SCENARIO] Verify ProdOrderLine's BinCode changes after ProdOrderRtngLine update
@@ -2670,7 +2670,7 @@ codeunit 137404 "SCM Manufacturing"
         ProdOrderComponent: Record "Prod. Order Component";
         Location: Record Location;
         Bin: array[2] of Record Bin;
-        RoutingRefNo: Integer;
+        RoutingRefNo: BigInteger;
     begin
         // [FEATURE] [Warehouse] [Bin] [Routing]
         // [SCENARIO 360012] Bin Code is not updated in a prod. order line when opening prod. order routing page if "Planning Level Code" > 0
@@ -6566,7 +6566,7 @@ codeunit 137404 "SCM Manufacturing"
         ModifyProductionBOMVersionStatus(ProdBOMVersion, ProdBOMVersion.Status::Certified);
     end;
 
-    local procedure CreateProdOrderLineWithWhiteLocationAndUpdateWorkCenterBinCode(var ProdOrderLine: Record "Prod. Order Line"; var WorkCenter: Record "Work Center"; var RoutingRefNo: Integer)
+    local procedure CreateProdOrderLineWithWhiteLocationAndUpdateWorkCenterBinCode(var ProdOrderLine: Record "Prod. Order Line"; var WorkCenter: Record "Work Center"; var RoutingRefNo: BigInteger)
     var
         ProductionOrder: Record "Production Order";
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
@@ -6727,7 +6727,7 @@ codeunit 137404 "SCM Manufacturing"
         LibraryManufacturing.CalculateWorkCenterCalendar(WorkCenter, CalcDate('<-1M>', WorkDate()), CalcDate('<+1M>', WorkDate()));
     end;
 
-    local procedure CreateMachineCenterAndUpdateProdOderRtngLine(var MachineCenter: Record "Machine Center"; var ProdOrderRtngLine: Record "Prod. Order Routing Line"; WorkCenter: Record "Work Center"; ProdOrderLine: Record "Prod. Order Line"; RoutingRefNo: Integer)
+    local procedure CreateMachineCenterAndUpdateProdOderRtngLine(var MachineCenter: Record "Machine Center"; var ProdOrderRtngLine: Record "Prod. Order Routing Line"; WorkCenter: Record "Work Center"; ProdOrderLine: Record "Prod. Order Line"; RoutingRefNo: BigInteger)
     var
         Bin: Record Bin;
     begin

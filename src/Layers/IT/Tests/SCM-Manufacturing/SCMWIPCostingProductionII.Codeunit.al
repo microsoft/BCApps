@@ -1596,7 +1596,7 @@ codeunit 137004 "SCM WIP Costing Production-II"
     end;
 
     [Normal]
-    local procedure SelectRoutingRefNo(ProductionOrderNo: Code[20]; ProdOrderRoutingNo: Code[20]): Integer
+    local procedure SelectRoutingRefNo(ProductionOrderNo: Code[20]; ProdOrderRoutingNo: Code[20]): BigInteger
     var
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
     begin

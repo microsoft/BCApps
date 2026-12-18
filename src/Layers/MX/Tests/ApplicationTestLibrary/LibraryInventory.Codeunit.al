@@ -1709,7 +1709,7 @@ codeunit 132201 "Library - Inventory"
         SelectItemJournalBatchName(ItemJournalBatch, ItemJournalTemplate.Type, ItemJournalTemplate.Name);
     end;
 
-    procedure VerifyReservationEntryWithLotExists(SourceType: Option; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer; ItemNo: Code[20]; ExpectedQty: Decimal)
+    procedure VerifyReservationEntryWithLotExists(SourceType: Option; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger; ItemNo: Code[20]; ExpectedQty: Decimal)
     var
         ReservationEntry: Record "Reservation Entry";
     begin

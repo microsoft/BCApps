@@ -39,7 +39,7 @@ table 5409 "Prod. Order Routing Line"
             ToolTip = 'Specifies the routing number.';
             TableRelation = "Routing Header";
         }
-        field(3; "Routing Reference No."; Integer)
+        field(3; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             ToolTip = 'Specifies that the routing reference number.';

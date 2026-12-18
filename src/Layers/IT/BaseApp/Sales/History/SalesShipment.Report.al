@@ -814,7 +814,7 @@ report 208 "Sales - Shipment"
         OutputNo: Integer;
         NoOfLoops: Integer;
         TrackingSpecCount: Integer;
-        OldRefNo: Integer;
+        OldRefNo: BigInteger;
         OldNo: Code[20];
         CopyText: Text[30];
         ShowCustAddr: Boolean;

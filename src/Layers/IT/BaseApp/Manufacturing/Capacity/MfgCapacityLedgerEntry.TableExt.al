@@ -97,7 +97,7 @@ tableextension 99000801 "Mfg. Capacity Ledger Entry" extends "Capacity Ledger En
             DataClassification = CustomerContent;
             TableRelation = "Routing Header";
         }
-        field(53; "Routing Reference No."; Integer)
+        field(53; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             DataClassification = CustomerContent;
@@ -249,7 +249,7 @@ tableextension 99000801 "Mfg. Capacity Ledger Entry" extends "Capacity Ledger En
 #endif
     }
 
-    procedure SetFilterByProdOrderRoutingLine(ProdOrderNo: Code[20]; ProdOrderLineNo: Integer; ProdOrderRoutingNo: Code[20]; ProdOrderRoutingLineNo: Integer)
+    procedure SetFilterByProdOrderRoutingLine(ProdOrderNo: Code[20]; ProdOrderLineNo: Integer; ProdOrderRoutingNo: Code[20]; ProdOrderRoutingLineNo: BigInteger)
     begin
         SetRange("Order Type", "Order Type"::Production);
         SetRange("Order No.", ProdOrderNo);

@@ -6723,7 +6723,7 @@ codeunit 6620 "Copy Document Mgt."
           SalesPricesIncludingVAT, PurchPricesIncludingVAT, true);
     end;
 
-    local procedure FindTrackingEntries(var TempItemLedgerEntry: Record "Item Ledger Entry" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer; ItemNo: Code[20])
+    local procedure FindTrackingEntries(var TempItemLedgerEntry: Record "Item Ledger Entry" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger; ItemNo: Code[20])
     var
         TrackingSpecification: Record "Tracking Specification";
     begin

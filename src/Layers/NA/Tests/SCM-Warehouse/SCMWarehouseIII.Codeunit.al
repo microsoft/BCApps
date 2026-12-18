@@ -7533,7 +7533,7 @@ codeunit 137051 "SCM Warehouse - III"
         WarehouseShipmentHeader.DeleteAll(true);
     end;
 
-    local procedure DeleteWhseItemTracking(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer)
+    local procedure DeleteWhseItemTracking(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger)
     var
         WhseItemTrackingLine: Record "Whse. Item Tracking Line";
     begin
@@ -7649,7 +7649,7 @@ codeunit 137051 "SCM Warehouse - III"
         WarehouseActivityLine.SetFilter("Bin Code", BinCodeFilter);
     end;
 
-    local procedure FilterWhseItemTracking(var WhseItemTrackingLine: Record "Whse. Item Tracking Line"; SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer)
+    local procedure FilterWhseItemTracking(var WhseItemTrackingLine: Record "Whse. Item Tracking Line"; SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger)
     begin
         WhseItemTrackingLine.SetRange("Source Type", SourceType);
         WhseItemTrackingLine.SetRange("Source Subtype", SourceSubtype);

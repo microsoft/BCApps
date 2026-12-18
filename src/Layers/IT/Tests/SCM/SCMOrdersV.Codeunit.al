@@ -5908,7 +5908,7 @@ codeunit 137158 "SCM Orders V"
         Assert.RecordIsEmpty(PurchaseHeader);
     end;
 
-    local procedure VerifyTrackingSpecification(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer; LotNo: Code[50]; HandledQty: Decimal; InvoicedQty: Decimal)
+    local procedure VerifyTrackingSpecification(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger; LotNo: Code[50]; HandledQty: Decimal; InvoicedQty: Decimal)
     var
         TrackingSpecification: Record "Tracking Specification";
     begin

@@ -962,7 +962,7 @@ codeunit 99000773 "Calculate Prod. Order"
             end;
     end;
 
-    procedure FindAndSetProdOrderLineBinCodeFromProdRoutingLines(ProdOrderStatus: Enum "Production Order Status"; ProdOrderNo: Code[20]; ProdOrderLineNo: Integer)
+    procedure FindAndSetProdOrderLineBinCodeFromProdRoutingLines(ProdOrderStatus: Enum "Production Order Status"; ProdOrderNo: Code[20]; ProdOrderLineNo: BigInteger)
     begin
         if ProdOrderLine.Get(ProdOrderStatus, ProdOrderNo, ProdOrderLineNo) then begin
             SetProdOrderLineBinCodeFromProdRtngLines(ProdOrderLine);
