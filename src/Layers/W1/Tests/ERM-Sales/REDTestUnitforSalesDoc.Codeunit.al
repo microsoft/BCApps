@@ -31,6 +31,10 @@ codeunit 134805 "RED Test Unit for Sales Doc"
         ZeroDeferralAmtErr: Label 'Deferral amounts cannot be 0. Line: %1, Deferral Template: %2.', Comment = '%1=The item number of the sales transaction line, %2=The Deferral Template Code';
         ConfirmCallOnceErr: Label 'Confirm should be called once.';
         DeferralLineQst: Label 'Do you want to update the deferral schedules for the lines?';
+        PreparedPostingDateErr: Label 'Prepared posting date for invoice %1.', Comment = '%1 = Draft invoice number';
+        ExchangeRatesMustDifferErr: Label 'The fixture must use different exchange rates.';
+        PreparedCurrencyFactorErr: Label 'The prepared invoice must use the replacement posting date exchange rate.';
+        BatchPreparationErr: Label 'The shared batch job was not fully prepared. Last error: %1', Comment = '%1 = Last error text';
 
     [Test]
     [Scope('OnPrem')]
@@ -1074,6 +1078,197 @@ codeunit 134805 "RED Test Unit for Sales Doc"
           DocNo1, DeferralTemplateCode, AccNo, AmtToDefer1, AmtToDefer1, 2, 3, SalesHeader1."Posting Date", false);
         VerifyPostedInvoiceDeferralsAndGL(
           DocNo2, DeferralTemplateCode, AccNo, AmtToDefer2, AmtToDefer2, 2, 3, SalesHeader2."Posting Date", false);
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchPostSalesInvoicesRequestPageHandler,MessageHandler,ConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure ReplacePostingDateWithDeferralConfirmNoWhenSchedulingBatch()
+    begin
+        VerifyReplacementDateWithUnchangedDeferrals(true, false, false, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchPostSalesInvoicesRequestPageHandler,MessageHandler,ConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure ReplacePostingDateWithDeferralConfirmNoInBatchJob()
+    begin
+        VerifyReplacementDateWithUnchangedDeferrals(false, false, false, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchPostSalesInvoicesRequestPageHandler,MessageHandler,ConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure ReplacePostingDateWithDeferralConfirmNoAndCurrencyInBatchJob()
+    begin
+        VerifyReplacementDateWithUnchangedDeferrals(false, true, true, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchPostSalesInvoicesRequestPageHandler,MessageHandler,ConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure PreserveInvoiceDiscountWithChangedRateInBatchJob()
+    begin
+        VerifyReplacementDateWithUnchangedDeferrals(true, true, true, true);
+    end;
+
+    [Test]
+    [HandlerFunctions('BatchPostSalesInvoicesRequestPageHandler,MessageHandler,ConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure PreserveInvoiceDiscountWithUnchangedRateInBatchJob()
+    begin
+        VerifyReplacementDateWithUnchangedDeferrals(true, true, false, true);
+    end;
+
+    local procedure VerifyReplacementDateWithUnchangedDeferrals(VerifyPreparedDates: Boolean; ForeignCurrency: Boolean; ChangeRate: Boolean; ApplyDiscounts: Boolean)
+    var
+        SalesHeader: array[2] of Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+        NoSeries: Record "No. Series";
+        NoSeriesLine: Record "No. Series Line";
+        JobQueueEntry: Record "Job Queue Entry";
+        CurrExchRate: Record "Currency Exchange Rate";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        LibraryUtility: Codeunit "Library - Utility";
+        LibraryJobQueue: Codeunit "Library - Job Queue";
+        DeferralTemplateCode: Code[10];
+        CurrencyCode: Code[10];
+        ItemNo: Code[20];
+        PostedInvoiceNo: Code[20];
+        OriginalPostingDate: Date;
+        NewPostingDate: Date;
+        PreparedPostingDates: array[2] of Date;
+        PreparedCurrencyFactors: array[2] of Decimal;
+        AmountToDefer: array[2] of Decimal;
+        BatchPreparationError: Text;
+        ExpectedCurrencyFactor: Decimal;
+        ExpectedAmountToDeferLCY: Decimal;
+        Index: Integer;
+    begin
+        // [SCENARIO] Replacing invoice posting dates is independent of the deferral schedule confirmation.
+        Initialize();
+        LibrarySales.SetPostWithJobQueue(true);
+        LibrarySales.SetPostAndPrintWithJobQueue(false);
+        SalesReceivablesSetup.Get();
+        SalesReceivablesSetup."Shipment on Invoice" := false;
+        SalesReceivablesSetup."Calc. Inv. Discount" := false;
+        if ApplyDiscounts then
+            SalesReceivablesSetup."Discount Posting" := SalesReceivablesSetup."Discount Posting"::"No Discounts";
+        SalesReceivablesSetup.Modify();
+
+        // [GIVEN] Two invoices on the same original date with deferrals and an isolated ordinary posting series.
+        // An ordinary series isolates the deferral behavior from chronological batch ordering.
+        OriginalPostingDate := SetDateDay(1, WorkDate());
+        if ForeignCurrency then begin
+            CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(OriginalPostingDate, 1, 1);
+            if ChangeRate then
+                LibraryERM.CreateExchangeRate(CurrencyCode, CalcDate('<+1M>', OriginalPostingDate), 2, 2);
+            ExpectedCurrencyFactor := CurrExchRate.ExchangeRate(CalcDate('<+1M>', OriginalPostingDate), CurrencyCode);
+            if ChangeRate then
+                Assert.AreNotEqual(CurrExchRate.ExchangeRate(OriginalPostingDate, CurrencyCode), ExpectedCurrencyFactor, ExchangeRatesMustDifferErr);
+        end;
+        CreateItemWithDefaultDeferralCode(DeferralTemplateCode, ItemNo, CalcMethod::"Straight-Line", StartDate::"Posting Date", 2);
+        LibraryUtility.CreateNoSeries(NoSeries, true, false, false);
+        LibraryUtility.CreateNoSeriesLine(
+            NoSeriesLine, NoSeries.Code, CopyStr(NoSeries.Code + '00001', 1, MaxStrLen(NoSeriesLine."Starting No.")),
+            CopyStr(NoSeries.Code + '99999', 1, MaxStrLen(NoSeriesLine."Ending No.")));
+        for Index := 1 to ArrayLen(SalesHeader) do begin
+            if ForeignCurrency then begin
+                LibrarySales.CreateSalesHeader(SalesHeader[Index], SalesHeader[Index]."Document Type"::Invoice, CreateCustomer());
+                SalesHeader[Index].Validate("Posting Date", OriginalPostingDate);
+                SalesHeader[Index].Validate("Currency Code", CurrencyCode);
+                SalesHeader[Index].Modify(true);
+                SalesHeader[Index].TestField("Currency Factor", CurrExchRate.ExchangeRate(OriginalPostingDate, CurrencyCode));
+                LibrarySales.CreateSalesLine(SalesLine, SalesHeader[Index], SalesLine.Type::Item, ItemNo, 2);
+                SalesLine.Validate("Unit Price", 100);
+                SalesLine.Modify(true);
+            end else
+                CreateSalesDocWithLine(
+                    SalesHeader[Index], SalesLine, SalesHeader[Index]."Document Type"::Invoice,
+                    SalesLine.Type::Item, ItemNo, OriginalPostingDate);
+            if ApplyDiscounts then begin
+                SalesLine.Validate("Line Discount %", 10);
+                SalesLine.Validate("Inv. Discount Amount", 18);
+                SalesLine.Modify(true);
+                SalesHeader[Index].Get(SalesHeader[Index]."Document Type", SalesHeader[Index]."No.");
+                SalesHeader[Index]."Invoice Discount Calculation" := SalesHeader[Index]."Invoice Discount Calculation"::Amount;
+                SalesHeader[Index]."Invoice Discount Value" := 18;
+            end;
+            SalesHeader[Index]."Posting No. Series" := NoSeries.Code;
+            SalesHeader[Index].Modify(true);
+            AmountToDefer[Index] := SalesLine.GetDeferralAmount();
+        end;
+
+        BindSubscription(LibraryJobQueue);
+        LibraryJobQueue.SetDoNotSkipProcessBatchInBackground(true);
+
+        // [WHEN] Replace Posting Date and decline the deferral schedule update.
+        ClearLastError();
+        RunBatchPostReport(
+            NewPostingDate, OriginalPostingDate, false,
+            SalesHeader[1]."No.", SalesHeader[2]."No.", Report::"Batch Post Sales Invoices");
+        BatchPreparationError := GetLastErrorText();
+
+        // Verify that this is a single batch job, not two individual posting jobs.
+        SalesHeader[1].Get(SalesHeader[1]."Document Type", SalesHeader[1]."No.");
+        Assert.IsTrue(JobQueueEntry.Get(SalesHeader[1]."Job Queue Entry ID"), StrSubstNo(BatchPreparationErr, BatchPreparationError));
+        Assert.AreEqual(Codeunit::"Sales Post Batch via Job Queue", JobQueueEntry."Object ID to Run", StrSubstNo(BatchPreparationErr, BatchPreparationError));
+        for Index := 1 to ArrayLen(SalesHeader) do begin
+            SalesHeader[Index].Get(SalesHeader[Index]."Document Type", SalesHeader[Index]."No.");
+            SalesHeader[Index].TestField("Job Queue Entry ID", JobQueueEntry.ID);
+            SalesHeader[Index].TestField("Job Queue Status", SalesHeader[Index]."Job Queue Status"::"Scheduled for Posting");
+            SalesHeader[Index].TestField(Status, SalesHeader[Index].Status::Released);
+            PreparedPostingDates[Index] := SalesHeader[Index]."Posting Date";
+            PreparedCurrencyFactors[Index] := SalesHeader[Index]."Currency Factor";
+            if ApplyDiscounts then begin
+                SalesLine.SetRange("Document Type", SalesHeader[Index]."Document Type");
+                SalesLine.SetRange("Document No.", SalesHeader[Index]."No.");
+                SalesLine.FindFirst();
+                SalesLine.TestField("Line Discount Amount", 20);
+                SalesLine.TestField("Inv. Discount Amount", 18);
+                SalesHeader[Index].TestField("Invoice Discount Value", 18);
+            end;
+        end;
+
+        // Execute the actual batch posting codeunit before checking the captured preparation state.
+        Codeunit.Run(Codeunit::"Sales Post Batch via Job Queue", JobQueueEntry);
+        UnbindSubscription(LibraryJobQueue);
+
+        // [THEN] The confirmation is requested only once for the batch.
+        Assert.AreEqual(1, LibraryVariableStorage.DequeueInteger(), ConfirmCallOnceErr);
+
+        if VerifyPreparedDates then
+            for Index := 1 to ArrayLen(SalesHeader) do
+                Assert.AreEqual(
+                    NewPostingDate, PreparedPostingDates[Index],
+                    StrSubstNo(PreparedPostingDateErr, SalesHeader[Index]."No."));
+
+        // [THEN] Both posted invoices use the requested posting date and retain their original deferral schedules.
+        PostedInvoiceNo := NoSeriesLine."Starting No.";
+        for Index := 1 to ArrayLen(SalesHeader) do begin
+            SalesInvoiceHeader.Get(PostedInvoiceNo);
+            SalesInvoiceHeader.TestField("Sell-to Customer No.", SalesHeader[Index]."Sell-to Customer No.");
+            SalesInvoiceHeader.TestField("Posting Date", NewPostingDate);
+            if ApplyDiscounts then begin
+                FindSalesInvoiceLine(SalesInvoiceLine, PostedInvoiceNo);
+                SalesInvoiceLine.TestField("Line Discount Amount", 20);
+                SalesInvoiceLine.TestField("Inv. Discount Amount", 18);
+            end;
+            ExpectedAmountToDeferLCY := AmountToDefer[Index];
+            if ForeignCurrency then begin
+                SalesInvoiceHeader.TestField("Currency Code", CurrencyCode);
+                SalesInvoiceHeader.TestField("Currency Factor", ExpectedCurrencyFactor);
+                Assert.AreEqual(ExpectedCurrencyFactor, PreparedCurrencyFactors[Index], PreparedCurrencyFactorErr);
+                ExpectedAmountToDeferLCY := Round(CurrExchRate.ExchangeAmtFCYToLCY(NewPostingDate, CurrencyCode, AmountToDefer[Index], ExpectedCurrencyFactor));
+            end;
+            VerifyPostedInvoiceDeferralsAndGL(
+                PostedInvoiceNo, DeferralTemplateCode, GetDeferralTemplateAccount(DeferralTemplateCode),
+                AmountToDefer[Index], ExpectedAmountToDeferLCY, 2, 3, OriginalPostingDate, false);
+            PostedInvoiceNo := CopyStr(IncStr(PostedInvoiceNo), 1, MaxStrLen(PostedInvoiceNo));
+        end;
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
