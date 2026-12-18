@@ -9,7 +9,7 @@ using System.Agents;
 using System.Security.User;
 using System.Telemetry;
 
-codeunit 4583 "SOA Unattended Check"
+codeunit 4422 "SOA Unattended Check"
 {
     Access = Internal;
     TableNo = "SOA Setup";
