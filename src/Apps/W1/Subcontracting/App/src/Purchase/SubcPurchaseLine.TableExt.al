@@ -260,6 +260,12 @@ tableextension 20512 "Subc. Purchase Line" extends "Purchase Line"
         CurrPurchLine: Record "Purchase Line";
         SubcProdDefSubscriber: Codeunit "Subc. Prod. Def. Subscriber";
     begin
+#if not CLEAN28
+#pragma warning disable AL0432
+        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
+#pragma warning restore AL0432
+            exit;
+#endif
         CurrPurchLine := Rec;
         SubcProdDefSubscriber.SetSubcontractingPurchaseLine(CurrPurchLine);
         BindSubscription(SubcProdDefSubscriber);

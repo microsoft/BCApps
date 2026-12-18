@@ -33,6 +33,8 @@ pageextension 20564 SubcTempProdOrderCompExt extends "Temp Prod. Order Comp. Lis
                     end;
 
                     if Rec."Component Supply Method" in [Rec."Component Supply Method"::"Transfer to Vendor", Rec."Component Supply Method"::Empty] then begin
+                        if Rec."Component Supply Method" = Rec."Component Supply Method"::"Transfer to Vendor" then
+                            OnBeforeRestoreTransferLocation(Rec);
                         SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(Rec, Rec."Subc. Original Location Code");
                         // Routing refresh restores the saved bin, which may predate a change to the flushing method.
                         Rec."Subc. Orig. Bin Code" := Rec."Bin Code";
@@ -60,6 +62,11 @@ pageextension 20564 SubcTempProdOrderCompExt extends "Temp Prod. Order Comp. Lis
             ManufacturingSetup.Get();
             ManufacturingSetupRead := true;
         end;
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnBeforeRestoreTransferLocation(var ProdOrderComponent: Record "Prod. Order Component")
+    begin
     end;
 
     [IntegrationEvent(false, false)]

@@ -599,6 +599,40 @@ codeunit 140007 "Subc. Wiz. Change Test"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('ChangeEmptyComponentToTransfer')]
+    procedure WizardEmptyToTransferUsesConfiguredLocationAndBin()
+    var
+        ComponentLocation: Record Location;
+        ManufacturingSetup: Record "Manufacturing Setup";
+        PurchaseLine: Record "Purchase Line";
+        ExpectedBinCode: Code[20];
+        ItemNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A component starting with Empty must use the configured origin when changed to Transfer.
+        Initialize();
+
+        // [GIVEN] Item I has an unlinked BOM and a default routing. Manufacturing location M differs from purchase location P.
+        SubSetupLibrary.ConfigureSubManagementForPartiallyPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
+        ItemNo := SubCreateProdOrdWizLibrary.CreateItemWithBOMAndRouting(SubCreateProdOrdWizLibrary.CreateBOMWithTwoLines(), '');
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        LibraryWarehouse.CreateLocation(ComponentLocation);
+        CreateConsumptionBins(ComponentLocation, ExpectedBinCode);
+        ManufacturingSetup.Get();
+        ManufacturingSetup."Subc. Default Comp. Location" := "Components at Location"::Manufacturing;
+        ManufacturingSetup.Validate("Components at Location", ComponentLocation.Code);
+        ManufacturingSetup.Modify(true);
+        Commit();
+
+        // [WHEN] Manual flushing and Transfer are selected for the first component.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The wizard and the released component use M and its shop-floor bin.
+        VerifyTransferOrigin(PurchaseLine, ComponentLocation.Code, ExpectedBinCode);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Wiz. Change Test");
@@ -720,6 +754,27 @@ codeunit 140007 "Subc. Wiz. Change Test"
         Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Subc. Orig. Bin Code", 'The original bin must come from the configured location, not the purchase location.');
     end;
 
+    local procedure VerifyTransferOrigin(PurchaseLine: Record "Purchase Line"; ExpectedLocationCode: Code[10]; ExpectedBinCode: Code[20])
+    var
+        ProdOrderComponent: Record "Prod. Order Component";
+    begin
+        Assert.AreEqual(Format("Component Supply Method"::Empty), LibraryVariableStorage.DequeueText(), 'The component must initially use Empty.');
+        Assert.AreEqual(PurchaseLine."Location Code", LibraryVariableStorage.DequeueText(), 'The initial location must be the purchase location.');
+        Assert.AreEqual(ExpectedLocationCode, LibraryVariableStorage.DequeueText(), 'Transfer must use the manufacturing location in the wizard.');
+        Assert.AreEqual(ExpectedBinCode, LibraryVariableStorage.DequeueText(), 'The wizard must recalculate the consumption bin.');
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
+        ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        ProdOrderComponent.SetRange("Component Supply Method", "Component Supply Method"::"Transfer to Vendor");
+        Assert.RecordCount(ProdOrderComponent, 1);
+        ProdOrderComponent.FindFirst();
+        Assert.AreEqual("Flushing Method"::Manual, ProdOrderComponent."Flushing Method", 'Transfer must retain Manual flushing.');
+        Assert.AreEqual(ExpectedLocationCode, ProdOrderComponent."Location Code", 'The order must use the configured origin.');
+        Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Bin Code", 'The order must use the configured shop-floor bin.');
+        Assert.AreEqual(ExpectedLocationCode, ProdOrderComponent."Subc. Original Location Code", 'The saved origin must be updated.');
+        Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Subc. Orig. Bin Code", 'The saved bin must belong to the new origin.');
+    end;
+
     local procedure VerifyManualFlushingAndBin(PurchaseLine: Record "Purchase Line"; ExpectedBinCode: Code[20]; ExpectedSupplyMethod: Enum "Component Supply Method")
     var
         Location: Record Location;
@@ -741,6 +796,23 @@ codeunit 140007 "Subc. Wiz. Change Test"
         Assert.AreEqual("Flushing Method"::Manual, ProdOrderComponent."Flushing Method", 'Completion must retain Manual flushing.');
         Assert.AreEqual(PurchaseLine."Location Code", ProdOrderComponent."Location Code", 'The component must return to the purchase location.');
         Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Bin Code", 'Manual consumption must use the restored shop-floor bin.');
+    end;
+
+    [ModalPageHandler]
+    procedure ChangeEmptyComponentToTransfer(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    begin
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ComponentsPart.First();
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcComponentSupplyMethod.Value);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
+        ProductionDefinitionWizard.ComponentsPart."Flushing Method".SetValue("Flushing Method"::Manual);
+        ProductionDefinitionWizard.ComponentsPart.SubcComponentSupplyMethod.SetValue("Component Supply Method"::"Transfer to Vendor");
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcTestBinCode.Value);
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionFinish.Invoke();
     end;
 
     [ModalPageHandler]

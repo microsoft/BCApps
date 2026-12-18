@@ -55,7 +55,6 @@ codeunit 139987 "Subc. ProdOrderCheckLib"
         TempProdOrderComponent2: Record "Prod. Order Component" temporary;
         LineNo: Integer;
     begin
-        // Fill temporary Production Order Component from setup configuration
         ManufacturingSetup.Get();
 
         TempProdOrderComponent2.Copy(TempProdOrderComponent, true);

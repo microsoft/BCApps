@@ -26,7 +26,7 @@ pageextension 20524 "Subc. PO Subform" extends "Purchase Order Subform"
         {
             action("Subc. CreateProdOrder")
             {
-                ApplicationArea = Manufacturing;
+                ApplicationArea = Subcontracting;
                 Caption = 'Create production order';
                 Image = CreateSerialNo;
                 ToolTip = 'Create the production order for the current purchase order.';

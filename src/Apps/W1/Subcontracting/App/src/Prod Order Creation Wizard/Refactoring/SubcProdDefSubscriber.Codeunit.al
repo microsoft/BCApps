@@ -60,7 +60,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         TempProdOrder: Record "Production Order" temporary;
         DataTypeManagement: Codeunit "Data Type Management";
         SourceRecRef: RecordRef;
-        TempProdOrderNoLbl: Label 'TEMP-%1', Locked = true, MaxLength = 20;
+        TempProdOrderNoLbl: Label 'TEMP-%1', Comment = '%1 = generated temporary production order identifier', Locked = true, MaxLength = 20;
     begin
         if TempData.GetGlobalSourceType() <> "Prod. Definition Source"::PurchaseLine then
             exit;
@@ -120,12 +120,21 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         Vendor: Record Vendor;
         ProductionBOMHeader: Record "Production BOM Header";
         SubcontractingManagement: Codeunit "Subcontracting Management";
+        IsTemporaryBOM: Boolean;
     begin
         TempProdOrderComponent."Component Supply Method" := ProductionBOMLine."Component Supply Method";
         TempProdOrderComponent."Subc. Original Location Code" := TempProdOrderComponent."Location Code";
         TempProdOrderComponent."Subc. Orig. Bin Code" := TempProdOrderComponent."Bin Code";
 
         GetManufacturingSetup();
+        // The wizard initializes a default BOM even when an existing BOM will replace it.
+        ProductionBOMHeader.SetLoadFields(SystemId);
+        IsTemporaryBOM := not ProductionBOMHeader.Get(ProductionBOMLine."Production BOM No.");
+        if IsTemporaryBOM and (TempProdOrderComponent."Component Supply Method" = "Component Supply Method"::"Consignment at Vendor") and
+           (TempProdOrderComponent."Routing Link Code" = '')
+        then
+            ManufacturingSetup.TestField("Subc. Rtng. Link Purch Prov");
+
         if (TempProdOrderComponent."Routing Link Code" = ManufacturingSetup."Subc. Rtng. Link Purch Prov") and
            (TempProdOrderComponent."Component Supply Method" in
             ["Component Supply Method"::"Consignment at Vendor", "Component Supply Method"::"Vendor-Supplied", "Component Supply Method"::"Transfer to Vendor"])
@@ -141,8 +150,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
                 if Vendor."Subc. Location Code" <> '' then
                     SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(TempProdOrderComponent, Vendor."Subc. Location Code");
 
-        ProductionBOMHeader.SetLoadFields(SystemId);
-        if not ProductionBOMHeader.Get(ProductionBOMLine."Production BOM No.") then
+        if IsTemporaryBOM then
             TempProdOrderComponent."Flushing Method" := ManufacturingSetup."Def. Wiz. Flushing Method";
 
         TempProdOrderComponent.Modify();
@@ -180,6 +188,16 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         ProdOrderRoutingLine."Transfer Description" := TempProdOrderRoutingLine."Transfer Description";
         ProdOrderRoutingLine."Transfer Description 2" := TempProdOrderRoutingLine."Transfer Description 2";
         SubcPriceManagement.GetSubcPriceList(ProdOrderRoutingLine);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Temp Prod. Order Comp. List", 'OnBeforeRestoreTransferLocation', '', false, false)]
+    local procedure OnBeforeRestoreTransferLocation(var ProdOrderComponent: Record "Prod. Order Component")
+    var
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+    begin
+        GetManufacturingSetup();
+        if ProdOrderComponent."Routing Link Code" = ManufacturingSetup."Subc. Rtng. Link Purch Prov" then
+            ProdOrderComponent."Subc. Original Location Code" := SubcontractingManagement.GetComponentsLocationCode(SubcontractingPurchaseLine);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Temp Prod. Order Comp. List", 'OnValidateOnAfterSubcontractingTypeChangedToNonTransfer', '', false, false)]
@@ -341,6 +359,7 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     local procedure ValidatePurchLineForWizard(PurchaseLine: Record "Purchase Line")
     var
         Vendor: Record Vendor;
+        ReservationEntriesErr: Label 'The purchase line has reservation or tracking entries. You cannot convert it to a subcontracting production order.';
     begin
         PurchaseLine.TestField("Document Type", "Purchase Document Type"::Order);
         PurchaseLine.TestField(Type, "Purchase Line Type"::Item);
@@ -359,6 +378,8 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         PurchaseLine.TestField("Special Order", false);
 
         PurchaseLine.TestStatusOpen();
+        if PurchaseLine.ReservEntryExist() then
+            Error(ReservationEntriesErr);
 
         GetManufacturingSetup();
         ManufacturingSetup.TestField("Released Order Nos.");
@@ -395,9 +416,13 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
     local procedure UpdatePurchLineWithRoutingInfo(var PurchLine: Record "Purchase Line"; var ProdOrderLine: Record "Prod. Order Line")
     var
         ProdOrderRtngLine: Record "Prod. Order Routing Line";
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+        NoSubcontractingOperationErr: Label 'The routing must include a work center with a subcontractor.';
     begin
-        if FindRoutingLineForPurchaseVendor(ProdOrderRtngLine, ProdOrderLine, PurchLine."Buy-from Vendor No.") then
-            UpdatePurchLineFromRoutingLine(PurchLine, ProdOrderRtngLine);
+        if not FindRoutingLineForPurchaseVendor(ProdOrderRtngLine, ProdOrderLine, PurchLine."Buy-from Vendor No.") then
+            Error(NoSubcontractingOperationErr);
+        SubcontractingManagement.CheckSubcontractingWorkCenter(ProdOrderRtngLine."Work Center No.");
+        UpdatePurchLineFromRoutingLine(PurchLine, ProdOrderRtngLine);
     end;
 
     local procedure FindRoutingLineForPurchaseVendor(var ProdOrderRtngLine: Record "Prod. Order Routing Line"; var ProdOrderLine: Record "Prod. Order Line"; VendorNo: Code[20]): Boolean
@@ -420,7 +445,6 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
         if not ProdOrderRtngLine.FindSet() then
             exit(false);
 
-        FallbackRoutingLine := ProdOrderRtngLine;
         WorkCenter.SetLoadFields("Subcontractor No.");
         repeat
             if WorkCenter.Get(ProdOrderRtngLine."Work Center No.") then begin
@@ -433,8 +457,9 @@ codeunit 20581 "Subc. Prod. Def. Subscriber"
             end;
         until ProdOrderRtngLine.Next() = 0;
 
-        ProdOrderRtngLine := FallbackRoutingLine;
-        exit(true);
+        if FoundSubcontractor then
+            ProdOrderRtngLine := FallbackRoutingLine;
+        exit(FoundSubcontractor);
     end;
 
     local procedure UpdatePurchLineFromRoutingLine(var PurchLine: Record "Purchase Line"; ProdOrderRtngLine: Record "Prod. Order Routing Line")

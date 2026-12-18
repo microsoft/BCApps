@@ -1494,7 +1494,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] Create Item for Production include Routing and Prod. BOM
-        SubCreateProdOrdWizLibrary.CreateAndCalculateNeededWorkCenter(WorkCenter, false);
+        SubCreateProdOrdWizLibrary.CreateAndCalculateNeededWorkCenter(WorkCenter, true);
         UpdateDefaultCommonWorkCenter(WorkCenter."No.");
         LibraryManufacturing.CreateRoutingLink(RoutingLink);
         UpdateSubMgmtRoutingLink(RoutingLink.Code);
