@@ -480,6 +480,7 @@ table 5200 Employee
         }
         field(59; Balance; Decimal)
         {
+            AccessByPermission = tabledata "Detailed Employee Ledger Entry" = R;
             AutoFormatExpression = "Currency Code";
             AutoFormatType = 1;
             CalcFormula = - sum("Detailed Employee Ledger Entry".Amount where("Employee No." = field("No."),
@@ -501,6 +502,7 @@ table 5200 Employee
         }
         field(70; "Balance (LCY)"; Decimal)
         {
+            AccessByPermission = tabledata "Detailed Employee Ledger Entry" = R;
             AutoFormatType = 1;
             AutoFormatExpression = '';
             CalcFormula = - sum("Detailed Employee Ledger Entry"."Amount (LCY)" where("Employee No." = field("No."),
