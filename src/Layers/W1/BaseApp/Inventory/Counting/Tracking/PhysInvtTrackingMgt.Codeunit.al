@@ -76,6 +76,18 @@ codeunit 5889 "Phys. Invt. Tracking Mgt."
         exit(Location."Bin Mandatory");
     end;
 
+    procedure GetCurrentExpirationDate(ItemNo: Code[20]; VariantCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"; FallbackExpirationDate: Date): Date
+    var
+        ItemTrackingManagement: Codeunit "Item Tracking Management";
+        CurrentExpirationDate: Date;
+        EntriesExist: Boolean;
+    begin
+        CurrentExpirationDate := ItemTrackingManagement.ExistingExpirationDate(ItemNo, VariantCode, ItemTrackingSetup, false, EntriesExist);
+        if EntriesExist then
+            exit(CurrentExpirationDate);
+        exit(FallbackExpirationDate);
+    end;
+
     procedure TransferResEntryToItemJnlLine(var PhysInvtOrderLine: Record "Phys. Invt. Order Line"; var ItemJnlLine: Record "Item Journal Line"; Qty: Decimal; Positive: Boolean)
     var
         ReservEntry: Record "Reservation Entry";
