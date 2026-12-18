@@ -551,7 +551,7 @@ table 5406 "Prod. Order Line"
             Caption = 'Inventory Posting Group';
             TableRelation = "Inventory Posting Group";
         }
-        field(63; "Routing Reference No."; Integer)
+        field(63; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             Editable = false;

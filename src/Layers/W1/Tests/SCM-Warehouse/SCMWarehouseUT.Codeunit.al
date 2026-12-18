@@ -1882,7 +1882,7 @@ codeunit 137831 "SCM - Warehouse UT"
         ReservationEntry.Insert();
     end;
 
-    local procedure CreateReservationEntry(var SalesLine: Record "Sales Line"; LotCode: Code[10]; LotQtyToShip: Decimal; ResvAgainstSourceType: Integer; ResvAgainstSourceSubtype: Option; ResvAgainstSourceID: Code[20]; ResvAgainstSourceRefNo: Integer)
+    local procedure CreateReservationEntry(var SalesLine: Record "Sales Line"; LotCode: Code[10]; LotQtyToShip: Decimal; ResvAgainstSourceType: Integer; ResvAgainstSourceSubtype: Option; ResvAgainstSourceID: Code[20]; ResvAgainstSourceRefNo: BigInteger)
     var
         ReservationEntry: Record "Reservation Entry";
     begin
@@ -2363,7 +2363,7 @@ codeunit 137831 "SCM - Warehouse UT"
         ResvAgainstSourceType: Integer;
         ResvAgainstSourceSubtype: Option;
         ResvAgainstSourceID: Code[20];
-        ResvAgainstSourceRefNo: Integer)
+        ResvAgainstSourceRefNo: BigInteger)
     var
         ReservationEntry: Record "Reservation Entry";
     begin

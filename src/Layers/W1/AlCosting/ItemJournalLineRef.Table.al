@@ -486,7 +486,7 @@ table 103409 "Item Journal Line Ref."
         {
             Editable = false;
         }
-        field(5883; "Routing Reference No."; Integer)
+        field(5883; "Routing Reference No."; BigInteger)
         {
         }
         field(5884; "Prod. Order Comp. Line No."; Integer)

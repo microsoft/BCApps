@@ -1892,7 +1892,7 @@ codeunit 7322 "Create Inventory Pick/Movement"
           Database::"Whse. Worksheet Line", 0, WhseWorksheetLine.Name, WhseWorksheetLine."Worksheet Template Name", 0, WhseWorksheetLine."Line No.", -1, true);
     end;
 
-    local procedure PrepareItemTrackingFromWhse(SourceType: Integer; SourceSubtype: Integer; SourceNo: Code[20]; SourceBatchName: Code[20]; SourceProdOrderLine: Integer; SourceLineNo: Integer; SignFactor: Integer; FromWhseWorksheet: Boolean)
+    local procedure PrepareItemTrackingFromWhse(SourceType: Integer; SourceSubtype: Integer; SourceNo: Code[20]; SourceBatchName: Code[20]; SourceProdOrderLine: BigInteger; SourceLineNo: Integer; SignFactor: Integer; FromWhseWorksheet: Boolean)
     var
         WhseItemTrackingLine: Record "Whse. Item Tracking Line";
         EntryNo: BigInteger;

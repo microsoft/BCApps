@@ -29,7 +29,7 @@ table 5441 "What-If Impact"
         {
             ToolTip = 'Specifies the document number of the impacted document.';
         }
-        field(4; "Document Line No."; Integer)
+        field(4; "Document Line No."; BigInteger)
         {
             ToolTip = 'Specifies the line number of the impacted document.';
         }

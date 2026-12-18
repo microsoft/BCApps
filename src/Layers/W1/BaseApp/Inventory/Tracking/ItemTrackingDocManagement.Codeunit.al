@@ -103,7 +103,7 @@ codeunit 6503 "Item Tracking Doc. Management"
         TempItemLedgEntry.Reset();
     end;
 
-    local procedure FillTrackingSpecBuffer(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer; Description: Text[100]; ItemNo: Code[20]; VariantCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"; Qty: Decimal; Correction: Boolean)
+    local procedure FillTrackingSpecBuffer(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger; Description: Text[100]; ItemNo: Code[20]; VariantCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"; Qty: Decimal; Correction: Boolean)
     var
         LastEntryNo: BigInteger;
     begin
@@ -123,7 +123,7 @@ codeunit 6503 "Item Tracking Doc. Management"
         end;
     end;
 
-    procedure FillTrackingSpecBufferFromILE(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer; Description: Text[100])
+    procedure FillTrackingSpecBufferFromILE(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger; Description: Text[100])
     var
         ItemTrackingSetup: Record "Item Tracking Setup";
     begin
@@ -142,7 +142,7 @@ codeunit 6503 "Item Tracking Doc. Management"
             until TempItemLedgEntry.Next() = 0;
     end;
 
-    procedure FindReservEntries(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer; Description: Text[100])
+    procedure FindReservEntries(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger; Description: Text[100])
     var
         ReservEntry: Record "Reservation Entry";
         ItemTrackingSetup: Record "Item Tracking Setup";
@@ -164,7 +164,7 @@ codeunit 6503 "Item Tracking Doc. Management"
             until ReservEntry.Next() = 0;
     end;
 
-    procedure FindTrackingEntries(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer; Description: Text[100])
+    procedure FindTrackingEntries(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger; Description: Text[100])
     var
         TrackingSpec: Record "Tracking Specification";
         ItemTrackingSetup: Record "Item Tracking Setup";
@@ -186,7 +186,7 @@ codeunit 6503 "Item Tracking Doc. Management"
             until TrackingSpec.Next() = 0;
     end;
 
-    procedure FindShptRcptEntries(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer; Description: Text[100])
+    procedure FindShptRcptEntries(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger; Description: Text[100])
     var
         TempItemLedgEntry: Record "Item Ledger Entry" temporary;
     begin
@@ -199,7 +199,7 @@ codeunit 6503 "Item Tracking Doc. Management"
         TempTrackingSpecBuffer.Reset();
     end;
 
-    procedure FindInvoiceEntries(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer; Description: Text[100])
+    procedure FindInvoiceEntries(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger; Description: Text[100])
     var
         TempItemLedgEntry: Record "Item Ledger Entry" temporary;
         InvoiceRowID: Text[250];
@@ -212,7 +212,7 @@ codeunit 6503 "Item Tracking Doc. Management"
         TempTrackingSpecBuffer.Reset();
     end;
 
-    local procedure InitTrackingSpecBuffer(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; EntryNo: BigInteger; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer; Description: Text[100]; ItemNo: Code[20]; VariantCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"; Correction: Boolean)
+    local procedure InitTrackingSpecBuffer(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; EntryNo: BigInteger; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger; Description: Text[100]; ItemNo: Code[20]; VariantCode: Code[10]; ItemTrackingSetup: Record "Item Tracking Setup"; Correction: Boolean)
     begin
         // initializes a new record for TempTrackingSpecBuffer
 
@@ -231,7 +231,7 @@ codeunit 6503 "Item Tracking Doc. Management"
         TempTrackingSpecBuffer.Correction := Correction;
     end;
 
-    local procedure ItemTrackingExistsInBuffer(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer; ItemTrackingSetup: Record "Item Tracking Setup"): Boolean
+    local procedure ItemTrackingExistsInBuffer(var TempTrackingSpecBuffer: Record "Tracking Specification" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger; ItemTrackingSetup: Record "Item Tracking Setup"): Boolean
     begin
         // searches after existing record in TempTrackingSpecBuffer
         TempTrackingSpecBuffer.SetSourceFilter(Type, Subtype, ID, RefNo, true);
@@ -284,7 +284,7 @@ codeunit 6503 "Item Tracking Doc. Management"
         exit(TempTrackingSpecBuffer.Count);
     end;
 
-    procedure RetrieveEntriesFromShptRcpt(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer)
+    procedure RetrieveEntriesFromShptRcpt(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger)
     var
         ItemEntryRelation: Record "Item Entry Relation";
         ItemLedgEntry: Record "Item Ledger Entry";
@@ -609,7 +609,7 @@ codeunit 6503 "Item Tracking Doc. Management"
         ShowItemTrackingForEntity(SourceType, SourceNo, ItemNo, VariantCode, LocationCode, DummyItemTrackingSetup);
     end;
 
-    internal procedure ShowItemTrackingForJobPlanningLine(Type: Integer; ID: Code[20]; RefNo: Integer): Boolean
+    internal procedure ShowItemTrackingForJobPlanningLine(Type: Integer; ID: Code[20]; RefNo: BigInteger): Boolean
     var
         ItemLedgEntry: Record "Item Ledger Entry";
         TempItemLedgEntry: Record "Item Ledger Entry" temporary;
@@ -642,7 +642,7 @@ codeunit 6503 "Item Tracking Doc. Management"
         exit(true);
     end;
 
-    procedure ShowItemTrackingForShptRcptLine(Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: Integer; RefNo: Integer): Boolean
+    procedure ShowItemTrackingForShptRcptLine(Type: Integer; Subtype: Integer; ID: Code[20]; BatchName: Code[10]; ProdOrderLine: BigInteger; RefNo: BigInteger): Boolean
     var
         TempItemLedgEntry: Record "Item Ledger Entry" temporary;
     begin

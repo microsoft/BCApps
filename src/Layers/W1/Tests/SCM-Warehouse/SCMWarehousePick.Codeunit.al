@@ -4563,7 +4563,7 @@ codeunit 137055 "SCM Warehouse Pick"
         WarehouseShipmentLine.FindFirst();
     end;
 
-    local procedure VerifySourceLineLotTracking(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; LotNo: Code[50]; Quantity: Decimal)
+    local procedure VerifySourceLineLotTracking(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; LotNo: Code[50]; Quantity: Decimal)
     var
         ReservationEntry: Record "Reservation Entry";
     begin

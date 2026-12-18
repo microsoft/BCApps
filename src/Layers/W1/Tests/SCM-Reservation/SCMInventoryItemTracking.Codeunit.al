@@ -3333,7 +3333,7 @@ codeunit 137260 "SCM Inventory Item Tracking"
         ReservationEntry.TestField("Quantity (Base)", QuantityBase);
     end;
 
-    local procedure FilterReservationBySource(var ReservEntry: Record "Reservation Entry"; SourceType: Integer; SourceNo: Code[20]; SourceRefNo: Integer)
+    local procedure FilterReservationBySource(var ReservEntry: Record "Reservation Entry"; SourceType: Integer; SourceNo: Code[20]; SourceRefNo: BigInteger)
     begin
         ReservEntry.SetRange("Source Type", SourceType);
         ReservEntry.SetRange("Source ID", SourceNo);

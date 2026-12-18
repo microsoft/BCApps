@@ -51,7 +51,7 @@ tableextension 20523 "Subc. DirectTrans. Line Ext" extends "Direct Trans. Line"
             DataClassification = CustomerContent;
             TableRelation = "Routing Header";
         }
-        field(20536; "Routing Reference No."; Integer)
+        field(20536; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             DataClassification = CustomerContent;

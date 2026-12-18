@@ -634,7 +634,7 @@ report 5913 "Service - Shipment"
         NoOfCopies: Integer;
         NoOfLoops: Integer;
         TrackingSpecCount: Integer;
-        OldRefNo: Integer;
+        OldRefNo: BigInteger;
         TotalQty: Decimal;
         OldNo: Code[20];
         CopyText: Text[30];

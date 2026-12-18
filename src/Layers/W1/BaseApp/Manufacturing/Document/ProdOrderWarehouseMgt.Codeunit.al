@@ -238,7 +238,7 @@ codeunit 5996 "Prod. Order Warehouse Mgt."
         end;
     end;
 
-    procedure GetPlanningRtngLastOperationFromBinCode(WkshTemplateName: Code[10]; WkshBatchName: Code[10]; WkshLineNo: Integer; LocationCode: Code[10]): Code[20]
+    procedure GetPlanningRtngLastOperationFromBinCode(WkshTemplateName: Code[10]; WkshBatchName: Code[10]; WkshLineNo: BigInteger; LocationCode: Code[10]): Code[20]
     var
         PlanningRoutingLine: Record "Planning Routing Line";
     begin
@@ -363,7 +363,7 @@ codeunit 5996 "Prod. Order Warehouse Mgt."
             exit(GetProdCenterLocationCode(RoutingLine.Type, RoutingLine."No."));
     end;
 
-    procedure GetProdRoutingLastOperationFromBinCode(ProdOrderStatus: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingRefNo: Integer; RoutingNo: Code[20]; LocationCode: Code[10]): Code[20]
+    procedure GetProdRoutingLastOperationFromBinCode(ProdOrderStatus: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingRefNo: BigInteger; RoutingNo: Code[20]; LocationCode: Code[10]): Code[20]
     var
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
     begin
@@ -1229,14 +1229,14 @@ codeunit 5996 "Prod. Order Warehouse Mgt."
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Warehouse Availability Mgt.", 'OnCalcLineReservQtyOnPicksShipsOnAfterCalcPickedNotYetShippedQty', '', true, false)]
-    local procedure OnCalcLineReservQtyOnPicksShipsOnAfterCalcPickedNotYetShippedQty(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceProdOrderLine: Integer; SourceRefNo: Integer; var PickedNotYetShippedQty: Decimal)
+    local procedure OnCalcLineReservQtyOnPicksShipsOnAfterCalcPickedNotYetShippedQty(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceProdOrderLine: BigInteger; SourceRefNo: BigInteger; var PickedNotYetShippedQty: Decimal)
     begin
         if SourceType = Database::"Prod. Order Component" then
             PickedNotYetShippedQty := CalcQtyPickedOnProdOrderComponentLine(SourceSubType, SourceID, SourceProdOrderLine, SourceRefNo)
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Warehouse Availability Mgt.", 'OnBeforeCalcQtyRegisteredPick', '', true, false)]
-    local procedure OnBeforeCalcQtyRegisteredPick(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLine: Integer; var Quantity: Decimal; var IsHandled: Boolean)
+    local procedure OnBeforeCalcQtyRegisteredPick(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLine: BigInteger; var Quantity: Decimal; var IsHandled: Boolean)
     begin
         if SourceType = Database::"Prod. Order Component" then begin
             Quantity := CalcQtyPickedOnProdOrderComponentLine(SourceSubType, SourceID, SourceProdOrderLine, SourceRefNo);
@@ -1244,7 +1244,7 @@ codeunit 5996 "Prod. Order Warehouse Mgt."
         end;
     end;
 
-    local procedure CalcQtyPickedOnProdOrderComponentLine(SourceSubtype: Option; SourceID: Code[20]; SourceProdOrderLineNo: Integer; SourceRefNo: Integer): Decimal
+    local procedure CalcQtyPickedOnProdOrderComponentLine(SourceSubtype: Option; SourceID: Code[20]; SourceProdOrderLineNo: BigInteger; SourceRefNo: BigInteger): Decimal
     var
         ProdOrderComponent: Record "Prod. Order Component";
     begin

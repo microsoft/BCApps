@@ -30,7 +30,7 @@ codeunit 99000772 "Prod. Order Route Management"
         Text009: Label 'This change may have caused bin codes on some production order component lines to be different from those on the production order routing line. Do you want to automatically align all of these unmatched bin codes?';
 #pragma warning restore AA0074
 
-    procedure NeedsCalculation(ProductionOrderStatus: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingRefNo: Integer; RoutingNo: Code[20]): Boolean
+    procedure NeedsCalculation(ProductionOrderStatus: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingRefNo: BigInteger; RoutingNo: Code[20]): Boolean
     var
         ProdOrderRtngLine: Record "Prod. Order Routing Line";
     begin
@@ -572,7 +572,7 @@ codeunit 99000772 "Prod. Order Route Management"
         ProdOrderComponent.SetRange("Location Code", ProdOrderLine."Location Code");
     end;
 
-    local procedure SetRoutingFilter(var ProdOrderRtngLine: Record "Prod. Order Routing Line"; Status: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingNo: Code[20]; RoutingRefNo: Integer)
+    local procedure SetRoutingFilter(var ProdOrderRtngLine: Record "Prod. Order Routing Line"; Status: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingNo: Code[20]; RoutingRefNo: BigInteger)
     begin
         ProdOrderRtngLine.SetRange(Status, Status);
         ProdOrderRtngLine.SetRange("Prod. Order No.", ProdOrderNo);
@@ -580,7 +580,7 @@ codeunit 99000772 "Prod. Order Route Management"
         ProdOrderRtngLine.SetRange("Routing No.", RoutingNo);
     end;
 
-    local procedure SetOrderLineRoutingFilter(var ProdOrderLine: Record "Prod. Order Line"; Status: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingNo: Code[20]; RoutingRefNo: Integer)
+    local procedure SetOrderLineRoutingFilter(var ProdOrderLine: Record "Prod. Order Line"; Status: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingNo: Code[20]; RoutingRefNo: BigInteger)
     begin
         ProdOrderLine.SetRange(Status, Status);
         ProdOrderLine.SetRange("Prod. Order No.", ProdOrderNo);

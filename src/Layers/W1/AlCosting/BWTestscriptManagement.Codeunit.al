@@ -1320,7 +1320,7 @@ codeunit 103307 "BW TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertResEntry(var NewResEntry: Record "Reservation Entry"; LocationCode: Code[10]; LineNo: Integer; ResStatus: Enum "Reservation Status"; Date: Date; ItemNo: Code[20]; VariantCode: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; Qty: Decimal; QtyBase: Decimal; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceRefNo: Integer; Pos: Boolean)
+    procedure InsertResEntry(var NewResEntry: Record "Reservation Entry"; LocationCode: Code[10]; LineNo: Integer; ResStatus: Enum "Reservation Status"; Date: Date; ItemNo: Code[20]; VariantCode: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; Qty: Decimal; QtyBase: Decimal; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceRefNo: BigInteger; Pos: Boolean)
     var
         ResEntry: Record "Reservation Entry";
         CreateResEntry: Codeunit "Create Reserv. Entry";

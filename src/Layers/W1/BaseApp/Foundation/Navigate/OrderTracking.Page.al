@@ -300,7 +300,7 @@ page 99000822 "Order Tracking"
         EndingDate := CurrentItemLedgEntry."Posting Date";
     end;
 
-    procedure SetMultipleItemLedgEntries(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer)
+    procedure SetMultipleItemLedgEntries(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger; SourceRefNo: BigInteger)
     begin
         // Used from posted shipment and receipt with item tracking.
 

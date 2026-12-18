@@ -226,7 +226,7 @@ codeunit 139984 "Subc. Library Mfg. Management"
             exit(RoutingLine."Operation No.");
     end;
 
-    local procedure SelectRoutingRefNo(ProductionOrderNo: Code[20]; ProdOrderRoutingNo: Code[20]): Integer
+    local procedure SelectRoutingRefNo(ProductionOrderNo: Code[20]; ProdOrderRoutingNo: Code[20]): BigInteger
     var
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
     begin
@@ -392,7 +392,7 @@ codeunit 139984 "Subc. Library Mfg. Management"
         SubcProdRtngComment.Insert();
     end;
 
-    procedure CreateProdOrderRtngCommentLine(Stat: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingRefNo: Integer; RoutingNo: Code[20]; OperationNo: Code[10])
+    procedure CreateProdOrderRtngCommentLine(Stat: Enum "Production Order Status"; ProdOrderNo: Code[20]; RoutingRefNo: BigInteger; RoutingNo: Code[20]; OperationNo: Code[10])
     var
         ProdOrderRtngCommentLine: Record "Prod. Order Rtng Comment Line";
 

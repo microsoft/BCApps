@@ -2279,7 +2279,7 @@ codeunit 137071 "SCM Supply Planning -II"
         Item: Record Item;
         Item2: Record Item;
         RequisitionLine: Record "Requisition Line";
-        LineNo: Integer;
+        LineNo: BigInteger;
     begin
         // Verify no extra empty line generated before the generated line with Item when re-calc Regenerative Plan in Planning Worksheet.
 
@@ -2556,7 +2556,7 @@ codeunit 137071 "SCM Supply Planning -II"
         RequisitionWkshName: Record "Requisition Wksh. Name";
         RequisitionLine: Record "Requisition Line";
         PlanningWorksheet: TestPage "Planning Worksheet";
-        ReqLineNo: Integer;
+        ReqLineNo: BigInteger;
     begin
         // [FEATURE] [Planning Component] [Reservation]
         // [SCENARIO 204345] Requisition line can be deleted with its planning components and their reservation entries from a worksheet having a filter-like name.
@@ -3607,7 +3607,7 @@ codeunit 137071 "SCM Supply Planning -II"
         CarryoutActionMessageForPlanWorksheet(RequisitionLine, Item."No.");
     end;
 
-    local procedure DeleteRequisitionLine(ItemNo: Code[20]): Integer
+    local procedure DeleteRequisitionLine(ItemNo: Code[20]): BigInteger
     var
         RequisitionLine: Record "Requisition Line";
     begin
@@ -4366,7 +4366,7 @@ codeunit 137071 "SCM Supply Planning -II"
         ReservationEntry.FindFirst();
     end;
 
-    local procedure VerifyPlanningComponentsAreEmpty(ReqWkshtTemplateName: Code[10]; ReqWkshtName: Code[10]; ReqWkshtLineNo: Integer)
+    local procedure VerifyPlanningComponentsAreEmpty(ReqWkshtTemplateName: Code[10]; ReqWkshtName: Code[10]; ReqWkshtLineNo: BigInteger)
     var
         PlanningComponent: Record "Planning Component";
     begin

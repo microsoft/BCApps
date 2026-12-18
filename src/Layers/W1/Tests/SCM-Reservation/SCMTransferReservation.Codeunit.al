@@ -3136,7 +3136,7 @@ codeunit 137269 "SCM Transfer Reservation"
         TransferLine.Insert();
     end;
 
-    local procedure MockReservationEntry(var ReservationEntry: Record "Reservation Entry"; ItemNo: Code[20]; IsPositive: Boolean; SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer; Qty: Decimal; ReservationStatus: Enum "Reservation Status"; ShipmentDate: Date)
+    local procedure MockReservationEntry(var ReservationEntry: Record "Reservation Entry"; ItemNo: Code[20]; IsPositive: Boolean; SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger; Qty: Decimal; ReservationStatus: Enum "Reservation Status"; ShipmentDate: Date)
     begin
         ReservationEntry."Item No." := ItemNo;
         ReservationEntry.Positive := IsPositive;
@@ -3194,7 +3194,7 @@ codeunit 137269 "SCM Transfer Reservation"
         TransferLine.Modify();
     end;
 
-    local procedure VerifyTrackingSpecification(var TempTrackingSpecification: Record "Tracking Specification" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[20]; SourceProdOrderLine: Integer; SourceRefNo: Integer; SignFactor: Integer)
+    local procedure VerifyTrackingSpecification(var TempTrackingSpecification: Record "Tracking Specification" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[20]; SourceProdOrderLine: BigInteger; SourceRefNo: BigInteger; SignFactor: Integer)
     var
         ReservationEntry: Record "Reservation Entry";
     begin

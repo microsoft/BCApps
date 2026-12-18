@@ -51,7 +51,7 @@ tableextension 20518 "Subc. Transfer Rcpt. Line Ext" extends "Transfer Receipt L
             DataClassification = CustomerContent;
             TableRelation = "Routing Header";
         }
-        field(20536; "Subc. Routing Reference No."; Integer)
+        field(20536; "Subc. Routing Reference No."; BigInteger)
         {
             Caption = 'Subc. Routing Reference No.';
             DataClassification = CustomerContent;

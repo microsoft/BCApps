@@ -1419,7 +1419,7 @@ codeunit 137045 "SCM Bugfixes"
         StockkeepingUnit: Record "Stockkeeping Unit";
         ItemNo: array[2] of Code[20];
         i: Integer;
-        FirstLineNo: Integer;
+        FirstLineNo: BigInteger;
     begin
         // [SCENARIO 622959] Tracking Reservation Entries are deleted when Requisition Line is deleted
         Initialize();

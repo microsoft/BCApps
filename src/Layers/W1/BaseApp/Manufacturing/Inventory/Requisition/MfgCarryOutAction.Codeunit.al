@@ -434,7 +434,7 @@ codeunit 99000818 "Mfg. Carry Out Action"
             MfgCarryOutActionPrint.PrintProdOrder(ProductionOrder);
     end;
 
-    procedure TransferRouting(RequisitionLine: Record "Requisition Line"; ProductionOrder: Record "Production Order"; RoutingNo: Code[20]; RoutingRefNo: Integer): Boolean
+    procedure TransferRouting(RequisitionLine: Record "Requisition Line"; ProductionOrder: Record "Production Order"; RoutingNo: Code[20]; RoutingRefNo: BigInteger): Boolean
     var
         WorkCenter: Record "Work Center";
         MachineCenter: Record "Machine Center";
@@ -489,7 +489,7 @@ codeunit 99000818 "Mfg. Carry Out Action"
         exit(not PlanningRoutingLine.IsEmpty);
     end;
 
-    local procedure UpdateQtyReadyToStart(ProductionOrder: Record "Production Order"; RoutingNo: Code[20]; RoutingRefNo: Integer)
+    local procedure UpdateQtyReadyToStart(ProductionOrder: Record "Production Order"; RoutingNo: Code[20]; RoutingRefNo: BigInteger)
     var
         ProdOrderRoutingLine: Record "Prod. Order Routing Line";
         QtyReadyToStartMgt: Codeunit "Qty. Ready to Start Mgt.";
@@ -543,7 +543,7 @@ codeunit 99000818 "Mfg. Carry Out Action"
             until PlanningComponent.Next() = 0;
     end;
 
-    procedure TransferCapNeed(RequisitionLine: Record "Requisition Line"; ProductionOrder: Record "Production Order"; RoutingNo: Code[20]; RoutingRefNo: Integer)
+    procedure TransferCapNeed(RequisitionLine: Record "Requisition Line"; ProductionOrder: Record "Production Order"; RoutingNo: Code[20]; RoutingRefNo: BigInteger)
     var
         ProdOrderCapacityNeed: Record "Prod. Order Capacity Need";
         NewProdOrderCapacityNeed: Record "Prod. Order Capacity Need";
@@ -725,7 +725,7 @@ codeunit 99000818 "Mfg. Carry Out Action"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Carry Out Action", 'OnAfterCarryOutToReqWksh', '', true, false)]
-    local procedure OnAfterCarryOutToReqWksh(var RequisitionLine: Record "Requisition Line"; RequisitionLine2: Record "Requisition Line"; ReqWkshTempName: Code[10]; ReqJournalName: Code[10]; LineNo: Integer)
+    local procedure OnAfterCarryOutToReqWksh(var RequisitionLine: Record "Requisition Line"; RequisitionLine2: Record "Requisition Line"; ReqWkshTempName: Code[10]; ReqJournalName: Code[10]; LineNo: BigInteger)
     var
         PlanningRoutingLine: Record "Planning Routing Line";
         PlanningRoutingLine2: Record "Planning Routing Line";
@@ -928,7 +928,7 @@ codeunit 99000818 "Mfg. Carry Out Action"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeTransferCapNeed(ReqLine: Record "Requisition Line"; ProdOrder: Record Microsoft.Manufacturing.Document."Production Order"; RoutingNo: Code[20]; RoutingRefNo: Integer; var IsHandled: Boolean)
+    local procedure OnBeforeTransferCapNeed(ReqLine: Record "Requisition Line"; ProdOrder: Record Microsoft.Manufacturing.Document."Production Order"; RoutingNo: Code[20]; RoutingRefNo: BigInteger; var IsHandled: Boolean)
     begin
     end;
 

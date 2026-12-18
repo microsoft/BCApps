@@ -84,11 +84,11 @@ table 6550 "Whse. Item Tracking Line"
         {
             Caption = 'Source Batch Name';
         }
-        field(14; "Source Prod. Order Line"; Integer)
+        field(14; "Source Prod. Order Line"; BigInteger)
         {
             Caption = 'Source Prod. Order Line';
         }
-        field(15; "Source Ref. No."; Integer)
+        field(15; "Source Ref. No."; BigInteger)
         {
             Caption = 'Source Ref. No.';
         }
@@ -622,7 +622,7 @@ table 6550 "Whse. Item Tracking Line"
         OnAfterCopyTrackingFromRelation(Rec, WhseItemEntryRelation);
     end;
 
-    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         "Source Type" := SourceType;
         "Source Subtype" := SourceSubtype;
@@ -632,7 +632,7 @@ table 6550 "Whse. Item Tracking Line"
         "Source Prod. Order Line" := SourceProdOrderLine;
     end;
 
-    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceKey: Boolean)
+    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceKey: Boolean)
     begin
         if SourceKey then
             SetCurrentKey(
@@ -648,7 +648,7 @@ table 6550 "Whse. Item Tracking Line"
         OnAfterSetSourceFilter(Rec, SourceType, SourceSubtype, SourceID, SourceRefNo, SourceKey);
     end;
 
-    procedure SetSourceFilter(SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSourceFilter(SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         SetRange("Source Batch Name", SourceBatchName);
         if SourceProdOrderLine >= 0 then
@@ -915,7 +915,7 @@ table 6550 "Whse. Item Tracking Line"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetSourceFilter(var WhseItemTrackingLine: Record "Whse. Item Tracking Line"; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceKey: Boolean)
+    local procedure OnAfterSetSourceFilter(var WhseItemTrackingLine: Record "Whse. Item Tracking Line"; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceKey: Boolean)
     begin
     end;
 }

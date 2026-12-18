@@ -135,7 +135,7 @@ codeunit 7320 "Whse. Undo Quantity"
         UpdateWhseRequestShpt(PostedWhseShptLine);
     end;
 
-    procedure FindPostedWhseRcptLine(var PostedWhseRcptLine: Record "Posted Whse. Receipt Line"; UndoType: Integer; UndoID: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer) Ok: Boolean
+    procedure FindPostedWhseRcptLine(var PostedWhseRcptLine: Record "Posted Whse. Receipt Line"; UndoType: Integer; UndoID: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger) Ok: Boolean
     var
         WhseManagement: Codeunit "Whse. Management";
         IsHandled: Boolean;
@@ -167,7 +167,7 @@ codeunit 7320 "Whse. Undo Quantity"
         end;
     end;
 
-    procedure FindPostedWhseShptLine(var PostedWhseShptLine: Record "Posted Whse. Shipment Line"; UndoType: Integer; UndoID: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer) Ok: Boolean
+    procedure FindPostedWhseShptLine(var PostedWhseShptLine: Record "Posted Whse. Shipment Line"; UndoType: Integer; UndoID: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger) Ok: Boolean
     var
         PostedWhseShptLine2: Record "Posted Whse. Shipment Line";
         WhseManagement: Codeunit "Whse. Management";
@@ -482,7 +482,7 @@ codeunit 7320 "Whse. Undo Quantity"
         end;
     end;
 
-    local procedure IsATO(UndoType: Integer; UndoID: Code[20]; SourceRefNo: Integer): Boolean
+    local procedure IsATO(UndoType: Integer; UndoID: Code[20]; SourceRefNo: BigInteger): Boolean
     var
         PostedATOLink: Record "Posted Assemble-to-Order Link";
     begin
@@ -530,12 +530,12 @@ codeunit 7320 "Whse. Undo Quantity"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeFindPostedWhseRcptLine(var PostedWhseRcptLine: Record "Posted Whse. Receipt Line"; UndoType: Integer; UndoID: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; var Ok: Boolean; var IsHandled: Boolean)
+    local procedure OnBeforeFindPostedWhseRcptLine(var PostedWhseRcptLine: Record "Posted Whse. Receipt Line"; UndoType: Integer; UndoID: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; var Ok: Boolean; var IsHandled: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeFindPostedWhseShptLine(var PostedWhseShptLine: Record "Posted Whse. Shipment Line"; UndoType: Integer; UndoID: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; var Ok: Boolean; var IsHandled: Boolean)
+    local procedure OnBeforeFindPostedWhseShptLine(var PostedWhseShptLine: Record "Posted Whse. Shipment Line"; UndoType: Integer; UndoID: Code[20]; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; var Ok: Boolean; var IsHandled: Boolean)
     begin
     end;
 

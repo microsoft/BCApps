@@ -77,7 +77,7 @@ codeunit 99000813 "Carry Out Action"
         TryChoice: Option;
         TryWkshTempl: Code[10];
         TryWkshName: Code[10];
-        LineNo: Integer;
+        LineNo: BigInteger;
         CouldNotChangeSupplyTxt: Label 'The supply type could not be changed in order %1, order line %2.', Comment = '%1 - Production Order No. or Assembly Header No. or Purchase Header No., %2 - Production Order Line or Assembly Line No. or Purchase Line No.';
 
     procedure TryCarryOutAction(SourceType: Enum "Planning Create Source Type"; var RequisitionLine: Record "Requisition Line"; Choice: Option; WkshTempl: Code[10]; WkshName: Code[10]): Boolean
@@ -150,7 +150,7 @@ codeunit 99000813 "Carry Out Action"
             if RequisitionLine3.FindLast() then
                 LineNo := RequisitionLine3."Line No.";
         end;
-        LineNo += 10000;
+        LineNo := RequisitionLine2.GetNextWorksheetLineNo(LineNo, 10000);
         RequisitionLine2."Line No." := LineNo;
 
         if RequisitionLine2."Planning Line Origin" = RequisitionLine2."Planning Line Origin"::"Order Planning" then begin
@@ -617,7 +617,7 @@ codeunit 99000813 "Carry Out Action"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterCarryOutToReqWksh(var RequisitionLine: Record "Requisition Line"; var RequisitionLine2: Record "Requisition Line"; ReqWkshTempName: Code[10]; ReqJournalName: Code[10]; LineNo: Integer)
+    local procedure OnAfterCarryOutToReqWksh(var RequisitionLine: Record "Requisition Line"; var RequisitionLine2: Record "Requisition Line"; ReqWkshTempName: Code[10]; ReqJournalName: Code[10]; LineNo: BigInteger)
     begin
     end;
 
@@ -682,7 +682,7 @@ codeunit 99000813 "Carry Out Action"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCarryOutToReqWkshOnBeforeReqLineInsert(var ReqLine: Record "Requisition Line"; var ReqWkshTempName: Code[10]; var ReqJournalName: Code[10]; var LineNo: Integer);
+    local procedure OnCarryOutToReqWkshOnBeforeReqLineInsert(var ReqLine: Record "Requisition Line"; var ReqWkshTempName: Code[10]; var ReqJournalName: Code[10]; var LineNo: BigInteger);
     begin
     end;
 

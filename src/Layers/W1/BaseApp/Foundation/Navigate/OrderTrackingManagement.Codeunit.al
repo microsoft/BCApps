@@ -51,8 +51,8 @@ codeunit 99000778 OrderTrackingManagement
         ID: Code[20];
         BatchName: Code[20];
         Subtype: Integer;
-        ProdOrderLineNo: Integer;
-        RefNo: Integer;
+        ProdOrderLineNo: BigInteger;
+        RefNo: BigInteger;
         EntryNo: BigInteger;
         MultipleSummedUpQty: Decimal;
         SearchUp: Boolean;
@@ -108,7 +108,7 @@ codeunit 99000778 OrderTrackingManagement
         ItemLedgEntry2.Mark(true);
     end;
 
-    procedure SetMultipleItemLedgEntries(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer)
+    procedure SetMultipleItemLedgEntries(var TempItemLedgEntry: Record "Item Ledger Entry" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger; SourceRefNo: BigInteger)
     var
         ItemTrackingMgt: Codeunit "Item Tracking Management";
     begin
@@ -710,7 +710,7 @@ codeunit 99000778 OrderTrackingManagement
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnInsertOrderTrackingEntry(var OrderTrackingEntry: Record "Order Tracking Entry"; Type: Option; Subtype: Integer; ID: Code[20]; RefNo: Integer; BatchName: Code[20]; ProdOrderLineNo: Integer)
+    local procedure OnInsertOrderTrackingEntry(var OrderTrackingEntry: Record "Order Tracking Entry"; Type: Option; Subtype: Integer; ID: Code[20]; RefNo: BigInteger; BatchName: Code[20]; ProdOrderLineNo: BigInteger)
     begin
     end;
 

@@ -50,7 +50,7 @@ table 5411 "Prod. Order Routing Tool"
             NotBlank = true;
             TableRelation = "Production Order"."No." where(Status = field(Status));
         }
-        field(24; "Routing Reference No."; Integer)
+        field(24; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             TableRelation = "Prod. Order Routing Line"."Routing Reference No." where("Routing No." = field("Routing No."),

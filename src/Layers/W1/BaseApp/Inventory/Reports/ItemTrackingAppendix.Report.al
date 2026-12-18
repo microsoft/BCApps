@@ -284,7 +284,7 @@ report 6521 "Item Tracking Appendix"
 #pragma warning disable AA0074
         Text004: Label 'Sales - Shipment';
 #pragma warning restore AA0074
-        OldRefNo: Integer;
+        OldRefNo: BigInteger;
         OldNo: Code[20];
         TotalQty: Decimal;
 #pragma warning disable AA0074
@@ -465,7 +465,7 @@ report 6521 "Item Tracking Appendix"
     procedure IsStartNewGroup(var TempTrackingSpecification: Record "Tracking Specification" temporary): Boolean
     var
         TempTrackingSpecification2: Record "Tracking Specification" temporary;
-        SourceRef: Integer;
+        SourceRef: BigInteger;
     begin
         TempTrackingSpecification2 := TempTrackingSpecification;
         SourceRef := TempTrackingSpecification2."Source Ref. No.";

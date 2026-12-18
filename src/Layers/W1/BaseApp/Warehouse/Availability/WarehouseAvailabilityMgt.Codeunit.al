@@ -166,7 +166,7 @@ codeunit 7314 "Warehouse Availability Mgt."
         exit(ResPickShipQty);
     end;
 
-    procedure CalcLineReservQtyOnPicksShips(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLine: Integer; ReservedQtyBase: Decimal; var WarehouseActivityLine: Record "Warehouse Activity Line"): Decimal
+    procedure CalcLineReservQtyOnPicksShips(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLine: BigInteger; ReservedQtyBase: Decimal; var WarehouseActivityLine: Record "Warehouse Activity Line"): Decimal
     var
         PickedNotYetShippedQty: Decimal;
         OutstandingQtyOnPickLines: Decimal;
@@ -717,7 +717,7 @@ codeunit 7314 "Warehouse Availability Mgt."
         exit(QtyBlocked);
     end;
 
-    local procedure CalcQtyPickedOnJobPlanningLine(SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer): Decimal
+    local procedure CalcQtyPickedOnJobPlanningLine(SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger): Decimal
     var
         JobPlanningLine: Record "Job Planning Line";
     begin
@@ -729,7 +729,7 @@ codeunit 7314 "Warehouse Availability Mgt."
             exit(JobPlanningLine."Qty. Picked (Base)");
     end;
 
-    local procedure CalcQtyPickedOnAssemblyLine(SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer): Decimal
+    local procedure CalcQtyPickedOnAssemblyLine(SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger): Decimal
     var
         AssemblyLine: Record "Assembly Line";
     begin
@@ -743,7 +743,7 @@ codeunit 7314 "Warehouse Availability Mgt."
         exit(0);
     end;
 
-    local procedure CalcQtyPickedOnWhseShipmentLine(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer): Decimal
+    local procedure CalcQtyPickedOnWhseShipmentLine(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger): Decimal
     var
         WhseShipmentLine: Record "Warehouse Shipment Line";
     begin
@@ -752,7 +752,7 @@ codeunit 7314 "Warehouse Availability Mgt."
         exit(WhseShipmentLine."Qty. Picked (Base)" - WhseShipmentLine."Qty. Shipped (Base)");
     end;
 
-    local procedure CalcQtyPickedNotShipped(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer): Decimal
+    local procedure CalcQtyPickedNotShipped(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger): Decimal
     var
         WarehouseEntry: Record "Warehouse Entry";
         QtyPickedBase: Decimal;
@@ -796,7 +796,7 @@ codeunit 7314 "Warehouse Availability Mgt."
                 ReservationEntry."Source Type", ReservationEntry."Source Subtype", ReservationEntry."Source ID", ReservationEntry."Source Ref. No.", ReservationEntry."Source Prod. Order Line", WarehouseActivityLine));
     end;
 
-    local procedure CalcQtyRegisteredPick(LocationCode: Code[10]; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLine: Integer): Decimal
+    local procedure CalcQtyRegisteredPick(LocationCode: Code[10]; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLine: BigInteger): Decimal
     var
         Location: Record Location;
         Quantity: Decimal;
@@ -830,7 +830,7 @@ codeunit 7314 "Warehouse Availability Mgt."
                 ReservationEntry."Location Code", ReservationEntry."Source Type", ReservationEntry."Source Subtype", ReservationEntry."Source ID", ReservationEntry."Source Ref. No.", ReservationEntry."Source Prod. Order Line"));
     end;
 
-    local procedure CalcQtyOutstandingPick(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLine: Integer; var WarehouseActivityLine: Record "Warehouse Activity Line"): Decimal
+    local procedure CalcQtyOutstandingPick(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLine: BigInteger; var WarehouseActivityLine: Record "Warehouse Activity Line"): Decimal
     var
         WarehouseActivityLineForCalc: Record "Warehouse Activity Line";
     begin
@@ -1060,7 +1060,7 @@ codeunit 7314 "Warehouse Availability Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCalcQtyOutstandingPickOnAfterSetFilters(var WarehouseActivityLine: Record "Warehouse Activity Line"; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLine: Integer)
+    local procedure OnCalcQtyOutstandingPickOnAfterSetFilters(var WarehouseActivityLine: Record "Warehouse Activity Line"; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLine: BigInteger)
     begin
     end;
 
@@ -1197,17 +1197,17 @@ codeunit 7314 "Warehouse Availability Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCalcQtyPickedNotShipped(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; var QtyPickedNotShippedBase: Decimal; var IsHandled: Boolean)
+    local procedure OnBeforeCalcQtyPickedNotShipped(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; var QtyPickedNotShippedBase: Decimal; var IsHandled: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeCalcQtyRegisteredPick(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLine: Integer; var Quantity: Decimal; var IsHandled: Boolean)
+    local procedure OnBeforeCalcQtyRegisteredPick(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLine: BigInteger; var Quantity: Decimal; var IsHandled: Boolean)
     begin
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCalcLineReservQtyOnPicksShipsOnAfterCalcPickedNotYetShippedQty(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLine: Integer; var PickedNotYetShippedQty: Decimal)
+    local procedure OnCalcLineReservQtyOnPicksShipsOnAfterCalcPickedNotYetShippedQty(SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLine: BigInteger; var PickedNotYetShippedQty: Decimal)
     begin
     end;
 

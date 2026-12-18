@@ -2582,7 +2582,7 @@ codeunit 137095 "SCM Kitting - Reservations"
     end;
 
     [Normal]
-    local procedure CreateReservationEntry(var TempReservationEntry: Record "Reservation Entry" temporary; ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; Quantity: Decimal; QtyToReserve: Decimal; SourceType: Integer; SourceID: Code[20]; SourceRefNo: Integer; ExpectedReceiptDate: Date)
+    local procedure CreateReservationEntry(var TempReservationEntry: Record "Reservation Entry" temporary; ItemNo: Code[20]; VariantCode: Code[10]; LocationCode: Code[10]; Quantity: Decimal; QtyToReserve: Decimal; SourceType: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; ExpectedReceiptDate: Date)
     var
         LastEntryNo: Integer;
     begin

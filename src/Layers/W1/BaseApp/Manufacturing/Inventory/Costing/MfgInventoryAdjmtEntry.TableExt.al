@@ -17,7 +17,7 @@ tableextension 99000800 "Mfg. Inventory Adjmt. Entry" extends "Inventory Adjmt. 
             DataClassification = CustomerContent;
             TableRelation = "Routing Header"."No.";
         }
-        field(8; "Routing Reference No."; Integer)
+        field(8; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             DataClassification = CustomerContent;

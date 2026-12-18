@@ -1490,7 +1490,7 @@ codeunit 137925 "SCM Assembly Reservation II"
         AssemblyLine.Insert();
     end;
 
-    local procedure MockReservEntry(var ReservEntry: Record "Reservation Entry"; SourceType: Option "0","1","2","3","4","5","6","7","8","9","10"; SourceID: Code[20]; SourceSubType: Integer; SourceRefNo: Integer; QtyBase: Decimal; Qty: Decimal)
+    local procedure MockReservEntry(var ReservEntry: Record "Reservation Entry"; SourceType: Option "0","1","2","3","4","5","6","7","8","9","10"; SourceID: Code[20]; SourceSubType: Integer; SourceRefNo: BigInteger; QtyBase: Decimal; Qty: Decimal)
     begin
         ReservEntry.Init();
         ReservEntry."Source Type" := SourceType;
@@ -1504,7 +1504,7 @@ codeunit 137925 "SCM Assembly Reservation II"
         ReservEntry.Insert();
     end;
 
-    local procedure FindLastRerservationByLink(SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceRefNo: Integer; var ReservEntry: Record "Reservation Entry"): Boolean
+    local procedure FindLastRerservationByLink(SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; var ReservEntry: Record "Reservation Entry"): Boolean
     begin
         ReservEntry.SetRange("Source Type", SourceType);
         ReservEntry.SetRange("Source Subtype", SourceSubType);

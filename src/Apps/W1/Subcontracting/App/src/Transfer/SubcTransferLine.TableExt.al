@@ -62,7 +62,7 @@ tableextension 20517 "Subc. Transfer Line" extends "Transfer Line"
             TableRelation = "Routing Header";
             ToolTip = 'Specifies the number of the related production routing.';
         }
-        field(20536; "Subc. Routing Reference No."; Integer)
+        field(20536; "Subc. Routing Reference No."; BigInteger)
         {
             Caption = 'Subc. Routing Reference No.';
             DataClassification = CustomerContent;

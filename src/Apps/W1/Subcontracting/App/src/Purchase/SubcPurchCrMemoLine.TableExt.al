@@ -35,7 +35,7 @@ tableextension 20515 "Subc. Purch. CrMemo Line" extends "Purch. Cr. Memo Line"
             Editable = false;
             TableRelation = "Routing Header";
         }
-        field(20546; "Subc. Rtng Reference No."; Integer)
+        field(20546; "Subc. Rtng Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No. (Sub)';
             DataClassification = CustomerContent;

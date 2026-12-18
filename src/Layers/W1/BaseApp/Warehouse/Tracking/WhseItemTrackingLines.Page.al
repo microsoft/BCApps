@@ -878,7 +878,7 @@ page 6550 "Whse. Item Tracking Lines"
         exit(Updated)
     end;
 
-    procedure UpdateReservEntry(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceProdOrderLine: Integer; SourceRefNo: Integer; TempSourceWhseItemTrackingLine: Record "Whse. Item Tracking Line" temporary; QuantityBase: Decimal; DueDate: Date): Boolean
+    procedure UpdateReservEntry(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceProdOrderLine: BigInteger; SourceRefNo: BigInteger; TempSourceWhseItemTrackingLine: Record "Whse. Item Tracking Line" temporary; QuantityBase: Decimal; DueDate: Date): Boolean
     var
         TempTrackingSpecification: Record "Tracking Specification" temporary;
         SourceTrackingSpecification: Record "Tracking Specification";
@@ -973,7 +973,7 @@ page 6550 "Whse. Item Tracking Lines"
         UpdateExpDateColor();
     end;
 
-    local procedure SetSourceSpecification(var SourceSpecification: Record "Tracking Specification"; TempSourceWhseItemTrackingLine: Record "Whse. Item Tracking Line" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceProdOrderLine: Integer; SourceRefNo: Integer; QuantityBase: Decimal)
+    local procedure SetSourceSpecification(var SourceSpecification: Record "Tracking Specification"; TempSourceWhseItemTrackingLine: Record "Whse. Item Tracking Line" temporary; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceProdOrderLine: BigInteger; SourceRefNo: BigInteger; QuantityBase: Decimal)
     begin
         SourceSpecification."Source Type" := SourceType;
         SourceSpecification."Source Subtype" := SourceSubtype;

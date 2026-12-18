@@ -3067,7 +3067,7 @@ codeunit 137034 "SCM Production Journal"
         LibraryDimension.CreateDefaultDimensionItem(DefaultDimension, Item."No.", Dimension.Code, DimensionValue.Code);
     end;
 
-    local procedure CreateProdOrderRoutingLine(var NewProdOrderRoutingLine: Record "Prod. Order Routing Line"; ProductionOrder: Record "Production Order"; RoutingReferenceNo: Integer; RoutingNo: Code[20]; NewOperationNo: Code[10]; WorkCenterNo: Code[20])
+    local procedure CreateProdOrderRoutingLine(var NewProdOrderRoutingLine: Record "Prod. Order Routing Line"; ProductionOrder: Record "Production Order"; RoutingReferenceNo: BigInteger; RoutingNo: Code[20]; NewOperationNo: Code[10]; WorkCenterNo: Code[20])
     begin
         NewProdOrderRoutingLine.Init();
         NewProdOrderRoutingLine.Validate(Status, ProductionOrder.Status);

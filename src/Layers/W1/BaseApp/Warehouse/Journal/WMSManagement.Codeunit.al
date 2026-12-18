@@ -1733,7 +1733,7 @@ codeunit 7302 "WMS Management"
         end;
     end;
 
-    procedure GetATOSalesLine(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: Integer; var SalesLine: Record "Sales Line"): Boolean
+    procedure GetATOSalesLine(SourceType: Integer; SourceSubtype: Option; SourceID: Code[20]; SourceRefNo: BigInteger; var SalesLine: Record "Sales Line"): Boolean
     begin
         if SourceType <> Database::"Sales Line" then
             exit(false);
@@ -1741,7 +1741,7 @@ codeunit 7302 "WMS Management"
             exit(SalesLine."Qty. to Asm. to Order (Base)" <> 0);
     end;
 
-    procedure GetATOJobPlanningLine(SourceType: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceLineNo: BigInteger; var JobPlanningLine: Record "Job Planning Line"): Boolean
+    procedure GetATOJobPlanningLine(SourceType: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceLineNo: BigInteger; var JobPlanningLine: Record "Job Planning Line"): Boolean
     begin
         if not (SourceType in [Database::Job, Database::"Job Planning Line"]) then
             exit(false);

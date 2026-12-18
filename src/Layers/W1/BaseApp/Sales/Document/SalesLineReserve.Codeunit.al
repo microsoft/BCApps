@@ -1074,7 +1074,7 @@ codeunit 99000832 "Sales Line-Reserve"
     /// <param name="TempReservationEntry">The temporary table containing the reservations.</param>
     /// <param name="OldSalesLine">The original sales line reference.</param>
     /// <param name="NewSourceRefNo">The new source reference number (line number).</param>
-    procedure CopyReservEntryFromTemp(var TempReservationEntry: Record "Reservation Entry" temporary; OldSalesLine: Record "Sales Line"; NewSourceRefNo: Integer)
+    procedure CopyReservEntryFromTemp(var TempReservationEntry: Record "Reservation Entry" temporary; OldSalesLine: Record "Sales Line"; NewSourceRefNo: BigInteger)
     var
         ReservationEntry: Record "Reservation Entry";
     begin
@@ -1235,7 +1235,7 @@ codeunit 99000832 "Sales Line-Reserve"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reservation Management", 'OnLookupLine', '', false, false)]
-    local procedure OnLookupLine(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer)
+    local procedure OnLookupLine(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger)
     var
         SalesLine: Record "Sales Line";
     begin

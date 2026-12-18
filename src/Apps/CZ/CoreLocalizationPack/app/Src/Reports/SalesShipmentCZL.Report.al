@@ -584,7 +584,7 @@ report 31191 "Sales Shipment CZL"
         FormatDocumentMgtCZL: Codeunit "Format Document Mgt. CZL";
         SegManagement: Codeunit SegManagement;
         ItemTrackingDocManagement: Codeunit "Item Tracking Doc. Management";
-        OldRefNo: Integer;
+        OldRefNo: BigInteger;
         OldNo: Code[20];
         LogInteractionEnable: Boolean;
         DocumentLbl: Label 'Shipment';

@@ -721,7 +721,7 @@ codeunit 20508 "Subc. Price Management"
                 GeneralLedgerSetup."Unit-Amount Rounding Precision"));
     end;
 
-    local procedure GetProdOrderRtngLine(ProdOrderNo: Code[20]; RtngRefNo: Integer; RoutingNo: Code[20]; OperationNo: Code[10]; var ProdOrderRoutingLine: Record "Prod. Order Routing Line")
+    local procedure GetProdOrderRtngLine(ProdOrderNo: Code[20]; RtngRefNo: BigInteger; RoutingNo: Code[20]; OperationNo: Code[10]; var ProdOrderRoutingLine: Record "Prod. Order Routing Line")
     begin
         ProdOrderRoutingLine.SetFilter(Status, '%1|%2', ProdOrderRoutingLine.Status::Released, ProdOrderRoutingLine.Status::Finished);
         ProdOrderRoutingLine.SetRange("Prod. Order No.", ProdOrderNo);

@@ -43,7 +43,7 @@ table 6507 "Item Entry Relation"
         {
             Caption = 'Source Batch Name';
         }
-        field(14; "Source Prod. Order Line"; Integer)
+        field(14; "Source Prod. Order Line"; BigInteger)
         {
             Caption = 'Source Prod. Order Line';
         }
@@ -203,7 +203,7 @@ table 6507 "Item Entry Relation"
         OnAfterSetSource(Rec, "Source Type", "Source Subtype", "Source ID", "Source Ref. No.")
     end;
 
-    procedure SetSource2(SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSource2(SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         "Source Batch Name" := SourceBatchName;
         "Source Prod. Order Line" := SourceProdOrderLine;
@@ -226,7 +226,7 @@ table 6507 "Item Entry Relation"
         OnAfterSetSourceFilter(Rec, SourceType, SourceSubtype, SourceID, SourceRefNo, SourceKey);
     end;
 
-    procedure SetSourceFilter2(SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSourceFilter2(SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         SetRange("Source Batch Name", SourceBatchName);
         SetRange("Source Prod. Order Line", SourceProdOrderLine);
@@ -266,7 +266,7 @@ table 6507 "Item Entry Relation"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetSource2(ItemEntryRelation: Record "Item Entry Relation"; var SourceBatchName: Code[10]; var SourceProdOrderLine: Integer)
+    local procedure OnAfterSetSource2(ItemEntryRelation: Record "Item Entry Relation"; var SourceBatchName: Code[10]; var SourceProdOrderLine: BigInteger)
     begin
     end;
 

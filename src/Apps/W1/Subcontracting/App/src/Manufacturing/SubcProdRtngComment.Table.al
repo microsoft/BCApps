@@ -26,7 +26,7 @@ table 20574 "Subc. Prod. Rtng. Comment"
             TableRelation = "Production Order"."No." where(Status = field(Status));
             ToolTip = 'Specifies the production order number for the subcontracting comment.';
         }
-        field(4; "Routing Reference No."; Integer)
+        field(4; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             Editable = false;

@@ -1998,7 +1998,7 @@ codeunit 137504 "SCM Warehouse Unit Tests"
         WarehouseShipmentLine.Insert();
     end;
 
-    local procedure VSTF330787CreateReservation(EntryNo: Integer; Positive: Boolean; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; Quantity: Decimal; QuantityBase: Decimal; QtyPerUOM: Decimal; LotNo: Code[10])
+    local procedure VSTF330787CreateReservation(EntryNo: Integer; Positive: Boolean; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; Quantity: Decimal; QuantityBase: Decimal; QtyPerUOM: Decimal; LotNo: Code[10])
     var
         ReservationEntry: Record "Reservation Entry";
     begin
@@ -2016,7 +2016,7 @@ codeunit 137504 "SCM Warehouse Unit Tests"
         ReservationEntry.Insert();
     end;
 
-    local procedure VSTF330787CreateWhseItemTrkgLine(EntryNo: Integer; LocationCode: Code[10]; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; Quantity: Decimal; QuantityBase: Decimal; QtyPerUOM: Decimal; LotNo: Code[10])
+    local procedure VSTF330787CreateWhseItemTrkgLine(EntryNo: Integer; LocationCode: Code[10]; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; Quantity: Decimal; QuantityBase: Decimal; QtyPerUOM: Decimal; LotNo: Code[10])
     var
         WhseItemTrackingLine: Record "Whse. Item Tracking Line";
     begin

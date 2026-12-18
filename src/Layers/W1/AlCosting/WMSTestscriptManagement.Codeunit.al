@@ -2595,7 +2595,7 @@ codeunit 103303 "WMS TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure InsertResEntry(var NewResEntry: Record "Reservation Entry"; LocationCode: Code[10]; LineNo: Integer; ResStatus: Enum "Reservation Status"; Date: Date; ItemNo: Code[20]; VariantCode: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; Qty: Decimal; QtyBase: Decimal; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceRefNo: Integer; Pos: Boolean)
+    procedure InsertResEntry(var NewResEntry: Record "Reservation Entry"; LocationCode: Code[10]; LineNo: Integer; ResStatus: Enum "Reservation Status"; Date: Date; ItemNo: Code[20]; VariantCode: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; Qty: Decimal; QtyBase: Decimal; SourceType: Integer; SourceSubType: Integer; SourceID: Code[20]; SourceBatchName: Code[10]; SourceRefNo: BigInteger; Pos: Boolean)
     var
         ResEntry: Record "Reservation Entry";
         CreateResEntry: Codeunit "Create Reserv. Entry";
@@ -2680,7 +2680,7 @@ codeunit 103303 "WMS TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure CreateReservation(Item: Code[20]; Variant: Code[10]; Location: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; QuantityBase: Decimal; QuantityperUoM: Decimal; ReservationStatus: Enum "Reservation Status"; SourceType: Integer; SourceSubType: Option; SourceRefNo: Integer; Date: Date; OldQuantityBase: Decimal; OldQuantityperUoM: Decimal; OldSourceType: Integer; OldSourceSubType: Option; SourceID: Code[20]; OldSourceRefNo: Integer)
+    procedure CreateReservation(Item: Code[20]; Variant: Code[10]; Location: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; QuantityBase: Decimal; QuantityperUoM: Decimal; ReservationStatus: Enum "Reservation Status"; SourceType: Integer; SourceSubType: Option; SourceRefNo: BigInteger; Date: Date; OldQuantityBase: Decimal; OldQuantityperUoM: Decimal; OldSourceType: Integer; OldSourceSubType: Option; SourceID: Code[20]; OldSourceRefNo: BigInteger)
     var
         ReservEntry: Record "Reservation Entry";
         ReservEntry2: Record "Reservation Entry";
@@ -2757,7 +2757,7 @@ codeunit 103303 "WMS TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure CreateWhseItemTrack(Item: Code[20]; Variant: Code[10]; Location: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; QuantityBase: Decimal; QuantityperUoM: Decimal; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdLine: Integer; SourceRefNo: Integer)
+    procedure CreateWhseItemTrack(Item: Code[20]; Variant: Code[10]; Location: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; QuantityBase: Decimal; QuantityperUoM: Decimal; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdLine: BigInteger; SourceRefNo: BigInteger)
     var
         WhseItemTrackEntry: Record "Whse. Item Tracking Line";
         LastEntryNo: Integer;
@@ -2788,7 +2788,7 @@ codeunit 103303 "WMS TestscriptManagement"
     end;
 
     [Scope('OnPrem')]
-    procedure CreateItemTrackfromJnlLine(Item: Code[20]; Variant: Code[10]; Location: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; QuantityBase: Decimal; QuantityperUoM: Decimal; ReservationStatus: Enum "Reservation Status"; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdLine: Integer; SourceRefNo: Integer; Positive2: Boolean)
+    procedure CreateItemTrackfromJnlLine(Item: Code[20]; Variant: Code[10]; Location: Code[10]; SerialNo: Code[20]; LotNo: Code[20]; QuantityBase: Decimal; QuantityperUoM: Decimal; ReservationStatus: Enum "Reservation Status"; SourceType: Integer; SourceSubType: Option; SourceID: Code[20]; SourceBatchName: Code[10]; SourceProdLine: BigInteger; SourceRefNo: BigInteger; Positive2: Boolean)
     var
         ReservEntry: Record "Reservation Entry";
         LastEntryNo: Integer;

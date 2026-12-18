@@ -1365,6 +1365,50 @@ codeunit 137049 "SCM Reservation"
 
     [Test]
     [Scope('OnPrem')]
+    procedure PlanningComponentReservationKeepsSignedWorksheetParent()
+    var
+        PlanningComponent: Record "Planning Component";
+        TempReservationEntry: Record "Reservation Entry" temporary;
+    begin
+        PlanningComponent."Worksheet Template Name" := 'PLAN';
+        PlanningComponent."Worksheet Batch Name" := 'BATCH';
+        PlanningComponent."Worksheet Line No." := -9007199254740993L;
+        PlanningComponent."Line No." := 10000;
+        PlanningComponent.SetReservationEntry(TempReservationEntry);
+        TempReservationEntry.Insert();
+
+        PlanningComponent.SetReservationFilters(TempReservationEntry);
+        TempReservationEntry.FindFirst();
+        TempReservationEntry.TestField("Source Prod. Order Line", -9007199254740993L);
+        TempReservationEntry.TestField("Source Ref. No.", 10000);
+        PlanningComponent."Worksheet Line No." := -9007199254740992L;
+        PlanningComponent.SetReservationFilters(TempReservationEntry);
+        Assert.IsTrue(TempReservationEntry.IsEmpty(), 'Another parent must not match the same component number.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RequisitionReservationFiltersSignedLineWithinBatch()
+    var
+        RequisitionLine: Record "Requisition Line";
+        TempReservationEntry: Record "Reservation Entry" temporary;
+    begin
+        RequisitionLine."Worksheet Template Name" := 'PLAN';
+        RequisitionLine."Journal Batch Name" := 'BATCH';
+        RequisitionLine."Line No." := -2147490000L;
+        RequisitionLine.SetReservationEntry(TempReservationEntry);
+        TempReservationEntry.Insert();
+
+        RequisitionLine.SetReservationFilters(TempReservationEntry);
+        TempReservationEntry.FindFirst();
+        TempReservationEntry.TestField("Source Ref. No.", -2147490000L);
+        RequisitionLine."Line No." := -1;
+        RequisitionLine.SetReservationFilters(TempReservationEntry);
+        Assert.IsTrue(TempReservationEntry.IsEmpty(), 'A negative worksheet line is an exact key.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure RoundingIssuesPlanningCompILE()
     begin
         RoundingIssuesRunScenario(DATABASE::"Item Ledger Entry", DATABASE::"Planning Component");
@@ -1555,8 +1599,8 @@ codeunit 137049 "SCM Reservation"
         QtyToReserveBase: Decimal;
         SourceSubType: Option;
         SourceID: Code[20];
-        SourceRefNo: Integer;
-        SourceProdOrderLineNo: Integer;
+        SourceRefNo: BigInteger;
+        SourceProdOrderLineNo: BigInteger;
     begin
         Initialize();
 
@@ -1667,7 +1711,7 @@ codeunit 137049 "SCM Reservation"
         end;
     end;
 
-    local procedure RoundingIssuesCreateDemand(SourceType: Option; ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; PreReserve: Boolean)
+    local procedure RoundingIssuesCreateDemand(SourceType: Option; ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; PreReserve: Boolean)
     begin
         // Create demand, Set item tracking if required, set source on Reservation Management codeunit
         case SourceType of
@@ -1698,7 +1742,7 @@ codeunit 137049 "SCM Reservation"
         end;
     end;
 
-    local procedure RoundingIssuesSetDemandSource(var ReservMgt: Codeunit "Reservation Management"; SourceType: Option; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLineNo: Integer)
+    local procedure RoundingIssuesSetDemandSource(var ReservMgt: Codeunit "Reservation Management"; SourceType: Option; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLineNo: BigInteger)
     var
         SalesLine: Record "Sales Line";
         PurchaseLine: Record "Purchase Line";
@@ -1806,7 +1850,7 @@ codeunit 137049 "SCM Reservation"
               0, '', PurchaseLine."Qty. per Unit of Measure", LotNo, 0D);
     end;
 
-    local procedure RoundingIssuesCreatePurchaseAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; CreateReservationEntry: Boolean)
+    local procedure RoundingIssuesCreatePurchaseAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; CreateReservationEntry: Boolean)
     var
         PurchaseLine: Record "Purchase Line";
     begin
@@ -1847,7 +1891,7 @@ codeunit 137049 "SCM Reservation"
               ProdOrderLine."Qty. per Unit of Measure", LotNo, 0D);
     end;
 
-    local procedure RoundingIssuesCreateProdOrderComp(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; CreateReservationEntry: Boolean)
+    local procedure RoundingIssuesCreateProdOrderComp(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; CreateReservationEntry: Boolean)
     var
         ProdOrderComp: Record "Prod. Order Component";
     begin
@@ -1873,7 +1917,7 @@ codeunit 137049 "SCM Reservation"
         SourceProdOrderLineNo := ProdOrderComp."Prod. Order Line No.";
     end;
 
-    local procedure RoundingIssuesCreatePlanningComp(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; CreateReservationEntry: Boolean)
+    local procedure RoundingIssuesCreatePlanningComp(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; CreateReservationEntry: Boolean)
     var
         PlanningComp: Record "Planning Component";
     begin
@@ -1926,7 +1970,7 @@ codeunit 137049 "SCM Reservation"
               AsmHeader."Qty. per Unit of Measure", LotNo, AsmHeader."Due Date");
     end;
 
-    local procedure RoundingIssuesCreateAsmLine(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; CreateReservationEntry: Boolean)
+    local procedure RoundingIssuesCreateAsmLine(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; CreateReservationEntry: Boolean)
     var
         AsmLine: Record "Assembly Line";
         RecRef: RecordRef;
@@ -1981,7 +2025,7 @@ codeunit 137049 "SCM Reservation"
               TransferLine."Qty. per Unit of Measure", LotNo, TransferLine."Receipt Date");
     end;
 
-    local procedure RoundingIssuesCreateTransferAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; CreateReservationEntry: Boolean)
+    local procedure RoundingIssuesCreateTransferAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; CreateReservationEntry: Boolean)
     var
         TransferLine: Record "Transfer Line";
     begin
@@ -2022,7 +2066,7 @@ codeunit 137049 "SCM Reservation"
               SalesLine."Qty. per Unit of Measure", LotNo, SalesLine."Shipment Date");
     end;
 
-    local procedure RoundingIssuesCreateSalesAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; CreateReservationEntry: Boolean)
+    local procedure RoundingIssuesCreateSalesAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; CreateReservationEntry: Boolean)
     var
         SalesLine: Record "Sales Line";
     begin
@@ -2047,7 +2091,7 @@ codeunit 137049 "SCM Reservation"
         SourceProdOrderLineNo := 0;
     end;
 
-    local procedure RoundingIssuesCreateService(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; CreateReservationEntry: Boolean)
+    local procedure RoundingIssuesCreateService(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; CreateReservationEntry: Boolean)
     var
         ServiceLine: Record "Service Line";
     begin
@@ -2071,7 +2115,7 @@ codeunit 137049 "SCM Reservation"
         SourceProdOrderLineNo := 0;
     end;
 
-    local procedure RoundingIssuesCreateJobPlanning(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; CreateReservationEntry: Boolean)
+    local procedure RoundingIssuesCreateJobPlanning(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var ShipmentDate: Date; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; CreateReservationEntry: Boolean)
     var
         JobPlanningLine: Record "Job Planning Line";
         LibraryJob: Codeunit "Library - Job";
@@ -2113,7 +2157,7 @@ codeunit 137049 "SCM Reservation"
         SourceProdOrderLineNo := 0;
     end;
 
-    local procedure RoundingIssuesCreateReservationEntry(Supply: Boolean; Reservation: Boolean; ItemNo: Code[20]; Quantity: Decimal; QuantityBase: Decimal; SourceType: Option; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLineNo: Integer; SourceBatchName: Code[10]; QtyPerUOM: Decimal; LotNo: Code[10]; ShipmentDate: Date)
+    local procedure RoundingIssuesCreateReservationEntry(Supply: Boolean; Reservation: Boolean; ItemNo: Code[20]; Quantity: Decimal; QuantityBase: Decimal; SourceType: Option; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLineNo: BigInteger; SourceBatchName: Code[10]; QtyPerUOM: Decimal; LotNo: Code[10]; ShipmentDate: Date)
     var
         ReservationEntry: Record "Reservation Entry";
         ReservationEntry2: Record "Reservation Entry";
@@ -2175,7 +2219,7 @@ codeunit 137049 "SCM Reservation"
           QtyPerUOM, LotNo, ShipmentDate);
     end;
 
-    local procedure RoundingIssuesSetValuesOnResEntry(var ReservationEntry: Record "Reservation Entry"; Supply: Boolean; Quantity: Decimal; QuantityBase: Decimal; SourceType: Option; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: Integer; SourceProdOrderLineNo: Integer; SourceBatchName: Code[10]; QtyPerUOM: Decimal; LotNo: Code[10]; ShipmentDate: Date)
+    local procedure RoundingIssuesSetValuesOnResEntry(var ReservationEntry: Record "Reservation Entry"; Supply: Boolean; Quantity: Decimal; QuantityBase: Decimal; SourceType: Option; SourceSubType: Option; SourceID: Code[20]; SourceRefNo: BigInteger; SourceProdOrderLineNo: BigInteger; SourceBatchName: Code[10]; QtyPerUOM: Decimal; LotNo: Code[10]; ShipmentDate: Date)
     begin
         ReservationEntry.Positive := Supply;
         ReservationEntry."Quantity (Base)" := QuantityBase;
@@ -2868,7 +2912,7 @@ codeunit 137049 "SCM Reservation"
         end;
     end;
 
-    local procedure CreateDemand(SourceType: Option; ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; ShipmentDate: Date)
+    local procedure CreateDemand(SourceType: Option; ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; ShipmentDate: Date)
     begin
         case SourceType of
             DATABASE::"Sales Line":
@@ -3078,7 +3122,7 @@ codeunit 137049 "SCM Reservation"
           0, '', PurchaseLine."Qty. per Unit of Measure", LotNo, PurchaseLine."Expected Receipt Date");
     end;
 
-    local procedure CreatePurchaseAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; ExpectedReceiptDate: Date)
+    local procedure CreatePurchaseAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; ExpectedReceiptDate: Date)
     var
         PurchaseLine: Record "Purchase Line";
     begin
@@ -3107,7 +3151,7 @@ codeunit 137049 "SCM Reservation"
           ProdOrderLine."Qty. per Unit of Measure", LotNo, ProdOrderLine."Due Date");
     end;
 
-    local procedure CreateProdOrderCompAsdemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; DueDate: Date)
+    local procedure CreateProdOrderCompAsdemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; DueDate: Date)
     var
         ProdOrderComp: Record "Prod. Order Component";
     begin
@@ -3125,7 +3169,7 @@ codeunit 137049 "SCM Reservation"
         SourceProdOrderLineNo := ProdOrderComp."Prod. Order Line No.";
     end;
 
-    local procedure CreatePlanningCompAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; DueDate: Date)
+    local procedure CreatePlanningCompAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; DueDate: Date)
     var
         PlanningComp: Record "Planning Component";
     begin
@@ -3152,7 +3196,7 @@ codeunit 137049 "SCM Reservation"
           TransferLine."Qty. per Unit of Measure", LotNo, TransferLine."Receipt Date");
     end;
 
-    local procedure CreateTransferAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; ShipmentDate: Date)
+    local procedure CreateTransferAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; ShipmentDate: Date)
     var
         TransferLine: Record "Transfer Line";
     begin
@@ -3180,7 +3224,7 @@ codeunit 137049 "SCM Reservation"
           SalesLine."Qty. per Unit of Measure", LotNo, SalesLine."Shipment Date");
     end;
 
-    local procedure CreateSalesAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; ShipmentDate: Date)
+    local procedure CreateSalesAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; ShipmentDate: Date)
     var
         SalesLine: Record "Sales Line";
     begin
@@ -3198,7 +3242,7 @@ codeunit 137049 "SCM Reservation"
         SourceProdOrderLineNo := 0;
     end;
 
-    local procedure CreateServiceAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: Integer; var SourceProdOrderLineNo: Integer; NeedByDate: Date)
+    local procedure CreateServiceAsDemand(ItemUnitOfMeasureCAS: Record "Item Unit of Measure"; Qty: Decimal; LocationCode: Code[10]; LotNo: Code[10]; var QtyToReserve: Decimal; var QtyToReserveBase: Decimal; var SourceSubType: Option; var SourceID: Code[20]; var SourceRefNo: BigInteger; var SourceProdOrderLineNo: BigInteger; NeedByDate: Date)
     var
         ServiceLine: Record "Service Line";
     begin
@@ -3559,8 +3603,8 @@ codeunit 137049 "SCM Reservation"
         QtyToReserveBase: Decimal;
         SourceSubType: Option;
         SourceID: Code[20];
-        SourceRefNo: Integer;
-        SourceProdOrderLineNo: Integer;
+        SourceRefNo: BigInteger;
+        SourceProdOrderLineNo: BigInteger;
         ShipmentDate: Date;
     begin
         // Setup: Create Supply and Demand with Lot.

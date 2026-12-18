@@ -121,7 +121,7 @@ table 20560 "Subcontractor WIP Ledger Entry"
             TableRelation = "Routing Header";
             ToolTip = 'Specifies the routing number.';
         }
-        field(16; "Routing Reference No."; Integer)
+        field(16; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             DataClassification = CustomerContent;

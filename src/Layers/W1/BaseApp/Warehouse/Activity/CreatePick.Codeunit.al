@@ -2242,7 +2242,7 @@ codeunit 7312 "Create Pick"
         OnAfterSetCustomWhseSourceLine(CustomWhseSourceLine2);
     end;
 
-    procedure SetTempWhseItemTrkgLine(SourceID: Code[20]; SrcType: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; LocationCode: Code[10])
+    procedure SetTempWhseItemTrkgLine(SourceID: Code[20]; SrcType: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger; SourceRefNo: BigInteger; LocationCode: Code[10])
     var
         WhseItemTrackingLine: Record "Whse. Item Tracking Line";
     begin
@@ -2271,7 +2271,7 @@ codeunit 7312 "Create Pick"
         SetSourceWhseItemTrkgLine(SourceID, SrcType, SourceBatchName, SourceProdOrderLine, SourceRefNo);
     end;
 
-    procedure SetTempWhseItemTrkgLineFromBuffer(var TempWhseItemTrackingLineBuffer: Record "Whse. Item Tracking Line" temporary; SourceID: Code[20]; SrcType: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer; LocationCode: Code[10])
+    procedure SetTempWhseItemTrkgLineFromBuffer(var TempWhseItemTrackingLineBuffer: Record "Whse. Item Tracking Line" temporary; SourceID: Code[20]; SrcType: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger; SourceRefNo: BigInteger; LocationCode: Code[10])
     begin
         TempWhseItemTrackingLine.DeleteAll();
         TempWhseItemTrackingLine.Init();
@@ -2308,7 +2308,7 @@ codeunit 7312 "Create Pick"
         WhseItemTrkgLineCount += 1;
     end;
 
-    local procedure SetSourceWhseItemTrkgLine(SourceID: Code[20]; SrcType: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: Integer; SourceRefNo: Integer)
+    local procedure SetSourceWhseItemTrkgLine(SourceID: Code[20]; SrcType: Integer; SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger; SourceRefNo: BigInteger)
     begin
         SourceWhseItemTrackingLine.Init();
         SourceWhseItemTrackingLine."Source Type" := SrcType;

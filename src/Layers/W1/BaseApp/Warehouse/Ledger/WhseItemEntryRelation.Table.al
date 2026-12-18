@@ -37,7 +37,7 @@ table 6509 "Whse. Item Entry Relation"
         {
             Caption = 'Source Batch Name';
         }
-        field(14; "Source Prod. Order Line"; Integer)
+        field(14; "Source Prod. Order Line"; BigInteger)
         {
             Caption = 'Source Prod. Order Line';
         }
@@ -95,7 +95,7 @@ table 6509 "Whse. Item Entry Relation"
         OnAfterInitFromTrackingSpec(Rec, TrackingSpecification);
     end;
 
-    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer)
+    procedure SetSource(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger)
     begin
         "Source Type" := SourceType;
         "Source Subtype" := SourceSubtype;
@@ -103,13 +103,13 @@ table 6509 "Whse. Item Entry Relation"
         "Source Ref. No." := SourceRefNo;
     end;
 
-    procedure SetSource(SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSource(SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         "Source Batch Name" := SourceBatchName;
         "Source Prod. Order Line" := SourceProdOrderLine;
     end;
 
-    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceKey: Boolean)
+    procedure SetSourceFilter(SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceKey: Boolean)
     begin
         if SourceKey then
             SetCurrentKey(
@@ -124,7 +124,7 @@ table 6509 "Whse. Item Entry Relation"
         OnAfterSetSourceFilter(Rec, SourceType, SourceSubtype, SourceID, SourceRefNo, SourceKey);
     end;
 
-    procedure SetSourceFilter(SourceBatchName: Code[10]; SourceProdOrderLine: Integer)
+    procedure SetSourceFilter(SourceBatchName: Code[10]; SourceProdOrderLine: BigInteger)
     begin
         SetRange("Source Batch Name", SourceBatchName);
         SetRange("Source Prod. Order Line", SourceProdOrderLine);
@@ -142,7 +142,7 @@ table 6509 "Whse. Item Entry Relation"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnAfterSetSourceFilter(var WhseItemEntryRelation: Record "Whse. Item Entry Relation"; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: Integer; SourceKey: Boolean)
+    local procedure OnAfterSetSourceFilter(var WhseItemEntryRelation: Record "Whse. Item Entry Relation"; SourceType: Integer; SourceSubtype: Integer; SourceID: Code[20]; SourceRefNo: BigInteger; SourceKey: Boolean)
     begin
     end;
 }
