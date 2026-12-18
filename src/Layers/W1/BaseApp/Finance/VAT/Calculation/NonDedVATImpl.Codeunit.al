@@ -44,8 +44,6 @@ codeunit 6201 "Non-Ded. VAT Impl."
         NonDeductibleVATRateNotAllowedErr: Label 'The non-deductible VAT percentage must be zero when non-deductible VAT is not allowed for this transaction.';
         UnsupportedNonDeductibleVATModeErr: Label 'The non-deductible VAT application mode %1 is not supported by fixed-rate resolution.', Comment = '%1 = non-deductible VAT application mode';
         UnsupportedNonDeductibleVATRateStateErr: Label 'The non-deductible VAT rate state %1 is not supported.', Comment = '%1 = non-deductible VAT rate state';
-        CapturedJournalDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on journal lines with deferrals.';
-        CapturedPurchaseDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on purchase lines with deferrals.';
 
     procedure IsNonDeductibleVATEnabled(): Boolean
     var
@@ -120,6 +118,23 @@ codeunit 6201 "Non-Ded. VAT Impl."
         if IsHandled then
             exit(NonDeductibleVATPct);
         exit(GetNonDeductibleVATPct(VATBusPostGroupCode, VATProdPostGroupCode, GetGeneralPostingTypeFromDeferralDocType(DeferralDocType)));
+    end;
+
+    procedure GetNonDeductibleVATPct(GenJournalLine: Record "Gen. Journal Line"; DeferralDocType: Enum "Deferral Document Type"): Decimal
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        DefaultGLAccount: Record "G/L Account";
+        GeneralPostingType: Enum "General Posting Type";
+        RateState: Enum "Non-Deductible VAT Rate State";
+        NonDeductibleVATPct: Decimal;
+    begin
+        if GenJournalLine."Non-Ded. VAT Rate State" = GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized then
+            exit(GetNonDeductibleVATPct(GenJournalLine."VAT Bus. Posting Group", GenJournalLine."VAT Prod. Posting Group", DeferralDocType));
+
+        GetGenJournalLineRateContext(GenJournalLine, false, VATPostingSetup, GeneralPostingType, NonDeductibleVATPct, RateState);
+        InitializeNonDeductibleVATRate(VATPostingSetup, GeneralPostingType, DefaultGLAccount, NonDeductibleVATPct, RateState);
+        CheckGenJournalLineRateCalculation(GenJournalLine, false, NonDeductibleVATPct);
+        exit(NonDeductibleVATPct);
     end;
 
     procedure GetNonDeductibleVATAccForDeferrals(DeferralDocType: Enum "Deferral Document Type"; PostingGLAccountNo: Code[20]; VATPostingSetup: Record "VAT Posting Setup") VATAcc: Code[20]
@@ -344,8 +359,6 @@ codeunit 6201 "Non-Ded. VAT Impl."
 
     local procedure CheckGenJournalLineRateCalculation(GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean; NonDeductibleVATPct: Decimal)
     begin
-        if GenJournalLine."Deferral Code" <> '' then
-            Error(CapturedJournalDeferralsErr);
         if NonDeductibleVATPct <> 0 then
             if BalancingAccount then begin
                 if not (GenJournalLine."Bal. VAT Calculation Type" in
@@ -354,7 +367,8 @@ codeunit 6201 "Non-Ded. VAT Impl."
                     Error(NonDeductibleVATRateNotAllowedErr);
             end else
                 if not (GenJournalLine."VAT Calculation Type" in
-                        [GenJournalLine."VAT Calculation Type"::"Normal VAT", GenJournalLine."VAT Calculation Type"::"Reverse Charge VAT", GenJournalLine."VAT Calculation Type"::"Full VAT"])
+                        [GenJournalLine."VAT Calculation Type"::"Normal VAT", GenJournalLine."VAT Calculation Type"::"Reverse Charge VAT", GenJournalLine."VAT Calculation Type"::"Full VAT"]) or
+                   ((GenJournalLine."Deferral Code" <> '') and (GenJournalLine."VAT Calculation Type" = GenJournalLine."VAT Calculation Type"::"Full VAT"))
                 then
                     Error(NonDeductibleVATRateNotAllowedErr);
     end;
@@ -457,13 +471,12 @@ codeunit 6201 "Non-Ded. VAT Impl."
 
     local procedure CheckPurchaseLineRateCalculation(PurchaseLine: Record "Purchase Line"; NonDeductibleVATPct: Decimal)
     begin
-        if PurchaseLine."Deferral Code" <> '' then
-            Error(CapturedPurchaseDeferralsErr);
         if NonDeductibleVATPct <> 0 then begin
             if PurchaseLine."Prepayment %" <> 0 then
                 Error(PrepaymentsWithNDVATErr);
             if not (PurchaseLine."VAT Calculation Type" in
-                    [PurchaseLine."VAT Calculation Type"::"Normal VAT", PurchaseLine."VAT Calculation Type"::"Reverse Charge VAT", PurchaseLine."VAT Calculation Type"::"Full VAT"])
+                    [PurchaseLine."VAT Calculation Type"::"Normal VAT", PurchaseLine."VAT Calculation Type"::"Reverse Charge VAT", PurchaseLine."VAT Calculation Type"::"Full VAT"]) or
+               ((PurchaseLine."Deferral Code" <> '') and (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT"))
             then
                 Error(NonDeductibleVATRateNotAllowedErr);
         end;
@@ -1382,11 +1395,10 @@ codeunit 6201 "Non-Ded. VAT Impl."
         RateState := InvoicePostingBuffer."Non-Ded. VAT Rate State";
         NonDeductibleVATPct := InvoicePostingBuffer."Non-Deductible VAT %";
         InitializeNonDeductibleVATRate(VATPostingSetup, Enum::"General Posting Type"::Purchase, DefaultGLAccount, NonDeductibleVATPct, RateState);
-        if InvoicePostingBuffer."Deferral Code" <> '' then
-            Error(CapturedPurchaseDeferralsErr);
         if NonDeductibleVATPct <> 0 then
             if not (InvoicePostingBuffer."VAT Calculation Type" in
-                    [InvoicePostingBuffer."VAT Calculation Type"::"Normal VAT", InvoicePostingBuffer."VAT Calculation Type"::"Reverse Charge VAT", InvoicePostingBuffer."VAT Calculation Type"::"Full VAT"])
+                    [InvoicePostingBuffer."VAT Calculation Type"::"Normal VAT", InvoicePostingBuffer."VAT Calculation Type"::"Reverse Charge VAT", InvoicePostingBuffer."VAT Calculation Type"::"Full VAT"]) or
+               ((InvoicePostingBuffer."Deferral Code" <> '') and (InvoicePostingBuffer."VAT Calculation Type" = InvoicePostingBuffer."VAT Calculation Type"::"Full VAT"))
             then
                 Error(NonDeductibleVATRateNotAllowedErr);
     end;

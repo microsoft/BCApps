@@ -2,7 +2,7 @@
 
 > Work package: WP03 of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation, opt-in journal/purchase lines and purchase posting propagation; upgrades and broad activation pending
+> Implementation: fixed-rate foundation, opt-in lines, purchase posting, posted-journal copying and deferrals; upgrades and broad activation pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -17,7 +17,10 @@ tests. The second slice adds persistent state and typed rate operations for
 both journal sides. The third adds purchase-line state, recalculation and
 context refresh, including currency-driven line recreation. The fourth
 propagates captured purchase rates through invoice buffers into generated
-journals as authoritative values, without refreshing defaults. Existing
+journals as authoritative values, without refreshing defaults. The fifth
+preserves posted-journal snapshots through ordinary copy-back. The sixth
+uses the captured source rate for purchase and direct-journal deferrals,
+without introducing another stored rate. Existing
 Uninitialized purchase lines and journal sides retain their legacy trigger
 behavior; the new contract is opt-in through the typed APIs. No account
 default is automatically applied by deployment, and no existing transaction
@@ -181,13 +184,11 @@ Charge VAT on both sides, plus Full VAT on the main side. Nonzero balancing
 Full VAT is rejected by the new contract rather than silently retaining stale
 amounts; adding that capability is not part of this slice.
 
-Captured-rate journals are temporarily blocked from using deferrals,
-including an explicit zero. Deferral posting still obtains its rate from
-VAT Posting Setup (`GenJnlPostLine.Codeunit.al`, `PostDeferral` and
-`PostDeferralPostBuffer`). Both opting in an existing deferral line and
-validating a deferral code on an initialized side raise an explicit error.
-Uninitialized legacy deferral journals are unchanged. Remove this guard only
-when source-rate propagation and deferral posting coverage are implemented.
+Captured Normal/Reverse Charge VAT journals support deferrals, including
+explicit zero and opting in an existing deferral line. Deferral posting
+consumes the main side's captured rate; the standard main-side-only schedule
+ownership is unchanged. See section 6.5. Nonzero captured Full VAT deferrals
+remain blocked; their VAT-only allocation needs a separate design.
 
 ### 6.2 Implemented: opt-in purchase lines
 
@@ -225,10 +226,10 @@ For initialized lines:
 
 Existing same-VAT-identifier mixed-rate checks and unsupported
 prepayment/unrealized-VAT restrictions remain in force. Initialized purchase
-lines are temporarily blocked from using deferrals, including explicit zero,
-for the same source-rate propagation reason as journals. No new UI activation,
-open-record classification or posted-copy semantics is implied by the
-purchase-line APIs.
+lines support Normal/Reverse Charge VAT deferrals, including explicit zero,
+under section 6.5. Nonzero captured Full VAT deferrals remain blocked.
+No new UI activation, open-record classification or posted-copy semantics
+is implied by the purchase-line APIs.
 
 ### 6.3 Implemented: authoritative purchase posting propagation
 
@@ -259,8 +260,8 @@ introduced.
   Its existing numeric copying and legacy journal validation remain intact.
   No sales/service source is implicitly initialized.
 
-The purchase and journal deferral guards remain in force, including captured
-zero and callers that assign a deferral code without field validation.
+Nonzero captured Full VAT deferral guards remain in force, including callers
+that assign a deferral code without field validation.
 Posted-journal/document copying and historical corrections are not activated
 by this transfer contract.
 
@@ -289,12 +290,40 @@ authoritative during subsequent VAT-context validation.
 This is the ordinary posted-journal copy contract, not exact historical
 ledger reversal. It does not restore old exchange rates or blindly reapply
 old LCY splits after changing the posting date. Historical corrections,
-purchase-document copying and deferral source-rate propagation remain
-separate work.
+purchase-document copying remain separate work.
 
-### 6.5 Remaining before broad activation
+### 6.5 Implemented: captured-rate deferral posting
 
-- Integrate captured rates into deferral posting before removing its guard.
+The existing purchase deferral buffers are owned by the generated journal's
+`Deferral Line No.`. Invoice-buffer grouping already separates captured and
+legacy intent and rejects different captured rates within a group. That
+ownership carries the authoritative rate without adding fields to deferral
+headers, lines or posting buffers.
+
+- A new read-only facade overload, `GetNonDeductibleVATPct(GenJournalLine,
+  DeferralDocType)`, validates and returns a captured main-side rate without
+  resolving defaults, recalculating amounts or changing source intent.
+  Uninitialized journals delegate to the original document-type-based
+  resolver, retaining its events and behavior.
+- `PostDeferral` and `PostDeferralPostBuffer` use captured rates, including
+  zero, instead of current setup/account percentages. Captured intent takes
+  precedence over the existing percentage callbacks; those callbacks retain
+  their legacy behavior for Uninitialized sources.
+- Captured direct-journal purchase deferrals use the configured non-deductible
+  purchase VAT expense account, falling back to the source posting account
+  when blank. They do not inherit a default from the deferral account.
+- Existing signed period allocation, LCY calculation and separate rounding
+  remainders remain in place. Normal and Reverse Charge VAT are supported.
+  Nonzero captured Full VAT deferrals are explicitly rejected in purchase,
+  journal and posting-buffer checks rather than applying a base-times-rate
+  calculation to a VAT-only source.
+
+The prior blanket guards are removed only for these supported paths. This
+does not enable prepayments, unsupported unrealized VAT, broad activation,
+dated-coefficient refresh or historical correction.
+
+### 6.6 Remaining before broad activation
+
 - Define reporting-date refresh with dated mode.
 - Preserve original splits for historical correction/reversal. Define
   ordinary new-document copying separately from historical correction.
@@ -351,8 +380,8 @@ direct override and reset; account changes including ineligible context;
 independent balancing intent; side exchange; unchanged Uninitialized behavior;
 zero split cleanup; rejection of an ineligible Explicit rate; account
 removal without losing the opposite side's override; rejection of an
-unsupported nonzero balancing Full VAT rate; and the temporary deferral guard
-for an initialized journal with an explicit zero.
+unsupported nonzero balancing Full VAT rate; and deferral-code validation
+preserving an initialized journal's explicit zero.
 
 ## 10. Purchase-line integration characterization
 
@@ -362,7 +391,8 @@ snapshots versus VAT-context refresh; configured account zero, direct override
 and reset; No. changes; explicit-zero currency recreation; multiple Automatic
 snapshots through currency recreation; unchanged Uninitialized behavior;
 zero split/difference/prepayment cleanup; ineligible Explicit rates; line
-clearing; the retained mixed-rate restriction; the deferral guard; and a
+clearing; the retained mixed-rate restriction; captured-zero deferral
+validation; and a
 nonzero explicit rate through item quantity/cost/discount recalculation.
 
 ## 11. Posting propagation characterization
@@ -374,8 +404,8 @@ snapshots despite changed setup/account defaults; preservation of rounded
 LCY/ACY splits and VAT difference; captured-rate discount amounts; separation
 of legacy/captured groups with equal captured rates combining; rejection of
 different captured percentages; reused legacy targets losing stale captured
-intent; ineligible buffer context; the buffer deferral guard; zero-residue
-cleanup at both boundaries; and the source-preparation deferral guard.
+intent; ineligible buffer context; captured-zero deferral transfer; zero-residue
+cleanup at both boundaries; and captured-zero deferral preparation.
 
 These are source integration cases, not a claim that full document posting
 or container tests have run. The user owns compilation, publication and
@@ -398,3 +428,20 @@ Three cases exercise the archive API directly; three use real general-journal
 posting and the public copy path with the existing modal-page infrastructure.
 These cases are added source, not executed results. The user owns compilation,
 publication and runtime validation.
+
+## 13. Deferral characterization
+
+Four previous blanket-guard cases now verify captured-zero validation and
+transfer. Six new `Non-Deductible UT` cases cover read-only Automatic/zero
+lookup, unchanged legacy resolution, rejection of an ineligible captured
+rate and the retained nonzero Full VAT deferral guards at all three boundaries.
+
+Ten new `Non Ded. VAT Misc.` cases exercise real purchase/journal posting:
+captured zero, Automatic snapshots, changed setup/source/deferral-account
+defaults, configured versus blank non-deductible accounts, Normal/Reverse
+Charge VAT, foreign currency, credit signs, partial deferrals and six-period
+rounding. They verify the initial allocation, complete deferral-account
+clearance and the original-versus-period expense allocations.
+
+No AL compilation, analyzer or runtime execution is claimed. These cases
+remain for user-owned validation.

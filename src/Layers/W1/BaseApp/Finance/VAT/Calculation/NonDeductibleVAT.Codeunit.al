@@ -100,6 +100,17 @@ codeunit 6200 "Non-Deductible VAT"
     end;
 
     /// <summary>
+    /// Returns the validated captured deferral rate, or the legacy default for an uninitialized journal.
+    /// </summary>
+    /// <param name="GenJournalLine">Posting journal carrying the source rate and VAT context.</param>
+    /// <param name="DeferralDocType">Deferral document type for legacy resolution.</param>
+    /// <returns>The non-deductible VAT percentage without changing the source journal.</returns>
+    procedure GetNonDeductibleVATPct(GenJournalLine: Record "Gen. Journal Line"; DeferralDocType: Enum "Deferral Document Type"): Decimal
+    begin
+        exit(NonDedVATImpl.GetNonDeductibleVATPct(GenJournalLine, DeferralDocType));
+    end;
+
+    /// <summary>
     /// Returns the Non-Deductible VAT account for deferrals
     /// </summary>
     /// <param name="DeferralDocType">Deferral document type</param>

@@ -29,8 +29,6 @@ codeunit 134282 "Non-Deductible UT"
         NonDeductibleVATRateStateErr: Label 'Unexpected non-deductible VAT rate state.';
         NonDeductibleVATRateRangeErr: Label 'must be between 0 and 100';
         NonDeductibleVATRateNotAllowedErr: Label 'must be zero when non-deductible VAT is not allowed';
-        CapturedJournalDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on journal lines with deferrals.';
-        CapturedPurchaseDeferralsErr: Label 'Captured non-deductible VAT rates are not supported on purchase lines with deferrals.';
 
     [Test]
     procedure NonDeductibleAmountsInPurchLineEndToEnd()
@@ -1028,21 +1026,21 @@ codeunit 134282 "Non-Deductible UT"
     end;
 
     [Test]
-    procedure CapturedJournalRateRejectsDeferrals()
+    procedure CapturedJournalZeroAllowsDeferrals()
     var
         VATPostingSetup: Record "VAT Posting Setup";
         GenJournalLine: Record "Gen. Journal Line";
         DeferralTemplate: Record "Deferral Template";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
-        // [SCENARIO] Even an explicit zero cannot enter deferral posting while that path still looks up current setup rates.
+        // [SCENARIO] Deferral validation preserves an explicit journal zero.
         CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 0);
         LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
 
-        asserterror GenJournalLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+        GenJournalLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
 
-        Assert.ExpectedError(CapturedJournalDeferralsErr);
+        GenJournalLine.TestField("Deferral Code", DeferralTemplate."Deferral Code");
         GenJournalLine.TestField("Non-Deductible VAT %", 0);
         GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
     end;
@@ -1347,7 +1345,7 @@ codeunit 134282 "Non-Deductible UT"
     end;
 
     [Test]
-    procedure CapturedPurchaseRateRejectsDeferrals()
+    procedure CapturedPurchaseZeroAllowsDeferrals()
     var
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
@@ -1355,14 +1353,14 @@ codeunit 134282 "Non-Deductible UT"
         DeferralTemplate: Record "Deferral Template";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
-        // [SCENARIO] An explicit purchase-line zero cannot enter deferral posting before source-rate propagation is implemented.
+        // [SCENARIO] Deferral validation preserves an explicit purchase-line zero.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 0);
         LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
 
-        asserterror PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+        PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
 
-        Assert.ExpectedError(CapturedPurchaseDeferralsErr);
+        PurchaseLine.TestField("Deferral Code", DeferralTemplate."Deferral Code");
         PurchaseLine.TestField("Non-Deductible VAT %", 0);
         PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Explicit);
     end;
@@ -1632,24 +1630,28 @@ codeunit 134282 "Non-Deductible UT"
     end;
 
     [Test]
-    procedure CapturedPostingBufferRejectsDeferrals()
+    procedure CapturedPostingBufferRetainsDeferralRate()
     var
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         InvoicePostingBuffer: Record "Invoice Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
+        DeferralTemplate: Record "Deferral Template";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
-        // [SCENARIO] A buffer cannot bypass the captured-zero deferral guard by avoiding field validation.
+        // [SCENARIO] Copying a deferral buffer retains captured zero without looking up today's default.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 0);
         PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
-        InvoicePostingBuffer."Deferral Code" := 'BLOCKED';
+        LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
+        InvoicePostingBuffer."Deferral Code" := DeferralTemplate."Deferral Code";
 
-        asserterror InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
 
-        Assert.ExpectedError(CapturedPurchaseDeferralsErr);
+        GenJournalLine.TestField("Deferral Code", DeferralTemplate."Deferral Code");
+        GenJournalLine.TestField("Non-Deductible VAT %", 0);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
     end;
 
     [Test]
@@ -1693,23 +1695,145 @@ codeunit 134282 "Non-Deductible UT"
     end;
 
     [Test]
-    procedure CapturedPurchasePreparationRejectsDeferrals()
+    procedure CapturedPurchasePreparationRetainsDeferralRate()
     var
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        DeferralTemplate: Record "Deferral Template";
         PurchPostInvoice: Codeunit "Purch. Post Invoice";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
-        // [SCENARIO] Preparation checks the deferral guard even when a caller assigns fields without validation.
+        // [SCENARIO] Preparation carries captured zero for a source with a deferral code.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 0);
-        PurchaseLine."Deferral Code" := 'BLOCKED';
+        LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
+        PurchaseLine."Deferral Code" := DeferralTemplate."Deferral Code";
 
-        asserterror PurchPostInvoice.PrepareInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        PurchPostInvoice.PrepareInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
 
-        Assert.ExpectedError(CapturedPurchaseDeferralsErr);
+        InvoicePostingBuffer.TestField("Non-Deductible VAT %", 0);
+        InvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", InvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure DeferralRateLookupPreservesCapturedIntent()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+
+        Assert.AreEqual(
+            50, NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine, Enum::"Deferral Document Type"::"G/L"), NonDeductibleVATRateErr);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+        GenJournalLine.TestField("Non-Deductible VAT %", 50);
+
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 0);
+        Assert.AreEqual(
+            0, NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine, Enum::"Deferral Document Type"::Purchase), NonDeductibleVATRateErr);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
+    end;
+
+    [Test]
+    procedure DeferralLegacyLookupDoesNotInitialize()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+
+        Assert.AreEqual(
+            80, NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine, Enum::"Deferral Document Type"::Purchase), NonDeductibleVATRateErr);
+        Assert.AreEqual(
+            0, NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine, Enum::"Deferral Document Type"::"G/L"), NonDeductibleVATRateErr);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized);
+    end;
+
+    [Test]
+    procedure DeferralCapturedLookupRejectsIneligibleRate()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.InitializeNonDeductibleVATRate(GenJournalLine, false);
+        VATPostingSetup.Validate("Allow Non-Deductible VAT", VATPostingSetup."Allow Non-Deductible VAT"::"Do not allow");
+        VATPostingSetup.Modify(true);
+
+        asserterror NonDeductibleVAT.GetNonDeductibleVATPct(GenJournalLine, Enum::"Deferral Document Type"::Purchase);
+
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+        GenJournalLine.TestField("Non-Deductible VAT %", 50);
+        GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Automatic);
+    end;
+
+    [Test]
+    procedure CapturedFullVATPostingDeferralRemainsBlocked()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        DeferralTemplate: Record "Deferral Template";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 25);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
+        InvoicePostingBuffer."Deferral Code" := DeferralTemplate."Deferral Code";
+        InvoicePostingBuffer."VAT Calculation Type" := InvoicePostingBuffer."VAT Calculation Type"::"Full VAT";
+
+        asserterror InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+    end;
+
+    [Test]
+    procedure CapturedFullVATPurchaseDeferralRemainsBlocked()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        DeferralTemplate: Record "Deferral Template";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 25);
+        LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
+        PurchaseLine."VAT Calculation Type" := PurchaseLine."VAT Calculation Type"::"Full VAT";
+
+        asserterror PurchaseLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
+    end;
+
+    [Test]
+    procedure CapturedFullVATJournalDeferralRemainsBlocked()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        DeferralTemplate: Record "Deferral Template";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 25);
+        LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
+        GenJournalLine."VAT Calculation Type" := GenJournalLine."VAT Calculation Type"::"Full VAT";
+
+        asserterror GenJournalLine.Validate("Deferral Code", DeferralTemplate."Deferral Code");
+
+        Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
     end;
 
     local procedure PrepareFixedRateInvoicePostingBuffer(var PurchaseLine: Record "Purchase Line"; var InvoicePostingBuffer: Record "Invoice Posting Buffer")

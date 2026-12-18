@@ -377,8 +377,12 @@ cases are added for user-owned validation.
 Uninitialized transactions retain legacy behavior. Safe open-record upgrades,
 purchase-document copy policies, historical corrections, broad activation
 and user-owned AL validation remain required before WP03 is complete.
-Deferrals remain guarded for initialized transactions until their source-rate
-propagation is implemented.
+Normal/Reverse Charge VAT deferrals now consume captured source rates,
+including zero, through the existing journal and buffer ownership.
+Direct-journal deferrals route non-deductible amounts to the configured
+expense account. Uninitialized behavior and existing rounding remain intact;
+nonzero captured Full VAT deferrals remain explicitly blocked. Focused
+lookup/validation and purchase/journal posting cases await user validation.
 
 - Specify meanings of the existing standard fields, signed split amounts,
   source-currency/LCY/ACY values, and original base.
