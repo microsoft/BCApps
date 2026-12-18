@@ -18,6 +18,7 @@ codeunit 144208 "FatturaPA Unit Tests"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryITLocalization: Codeunit "Library - IT Localization";
         IsInitialized: Boolean;
+        ProgressiveNoTooLongErr: Label 'The progressive number %1 is longer than %2 characters and cannot be used in the FatturaPA file name. Change the Fattura PA Nos. number series so that the numbers do not exceed %2 characters.', Comment = '%1 = Progressive No., %2 = Maximum number of characters';
 
     [Test]
     procedure FCYConvertsToLCYWhenPrepareDocumentToExport()
@@ -46,24 +47,45 @@ codeunit 144208 "FatturaPA Unit Tests"
     end;
 
     [Test]
-    procedure FatturaFileNameGotTenCharsFromProgresiveNo()
+    procedure FatturaFileNameGotFiveCharsFromProgressiveNo()
     var
         CompanyInformation: Record "Company Information";
         FatturaDocHelper: Codeunit "Fattura Doc. Helper";
-        ProgressiveNo: Code[10];
-        ZeroNo: Code[10];
+        ProgressiveNo: Code[20];
         BaseString: Text;
+        FileNamePrefix: Text;
     begin
-        // [SCENARIO 305855] When a file name generates by function GetFileName of "Fattura Doc. Helper" codeunit it takes ten chars from "Progressive No." passed as parameter
+        // [SCENARIO 660677] The progressive part of the FatturaPA file name has a maximum of 5 characters
 
         Initialize();
-        ProgressiveNo := CopyStr(LibraryUtility.GenerateRandomText(10), 1, MaxStrLen(ProgressiveNo));
         CompanyInformation.Get();
-        BaseString := CopyStr(DelChr(ProgressiveNo, '=', ',?;.:/-_ '), 1, 10);
-        ZeroNo := PadStr('', 10 - StrLen(BaseString), '0');
+        FileNamePrefix := CompanyInformation."Country/Region Code" + CompanyInformation."Fiscal Code" + '_';
+
+        // [WHEN] "Progressive No." has exactly 5 chars
+        // [THEN] It is used as is
+        ProgressiveNo := CopyStr(LibraryUtility.GenerateRandomNumericText(5), 1, MaxStrLen(ProgressiveNo));
+        Assert.AreEqual(FileNamePrefix + ProgressiveNo, FatturaDocHelper.GetFileName(ProgressiveNo), '');
+
+        // [WHEN] "Progressive No." is shorter than 5 chars
+        // [THEN] It is left-padded with zeros to 5 chars
+        ProgressiveNo := CopyStr(LibraryUtility.GenerateRandomNumericText(LibraryRandom.RandIntInRange(1, 4)), 1, MaxStrLen(ProgressiveNo));
         Assert.AreEqual(
-          CompanyInformation."Country/Region Code" + CompanyInformation."Fiscal Code" + '_' + ZeroNo + BaseString,
+          FileNamePrefix + PadStr('', 5 - StrLen(ProgressiveNo), '0') + ProgressiveNo,
           FatturaDocHelper.GetFileName(ProgressiveNo), '');
+
+        // [WHEN] "Progressive No." is longer than 5 chars, e.g. an open-ended number series grows from 99999 to 100000
+        // [THEN] An error is thrown instead of reusing the file name of an earlier progressive number
+        ProgressiveNo := '99999';
+        Assert.AreEqual(FileNamePrefix + ProgressiveNo, FatturaDocHelper.GetFileName(ProgressiveNo), '');
+        ProgressiveNo := '100000';
+        asserterror FatturaDocHelper.GetFileName(ProgressiveNo);
+        Assert.ExpectedError(StrSubstNo(ProgressiveNoTooLongErr, ProgressiveNo, 5));
+
+        // [WHEN] "Progressive No." contains separator chars
+        // [THEN] Separators are removed before the length check
+        BaseString := LibraryUtility.GenerateRandomNumericText(5);
+        ProgressiveNo := CopyStr(InsStr(BaseString, ',?;.:/-_ ', 3), 1, MaxStrLen(ProgressiveNo));
+        Assert.AreEqual(FileNamePrefix + BaseString, FatturaDocHelper.GetFileName(ProgressiveNo), '');
     end;
 
     [Test]
