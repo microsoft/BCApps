@@ -1783,26 +1783,26 @@ codeunit 18080 "GST Purchase Subscribers"
         ExportAsJson(PurchInvoiceHeader."No.", true);
     end;
 
-    procedure IsRCMInvoice(PurchInvHeader: Record "Purch. Inv. Header"): Boolean
+    procedure IsRCMInvoice(PostedPurchInvoiceHeader: Record "Purch. Inv. Header"): Boolean
     var
         PurchInvoiceLine: Record "Purch. Inv. Line";
         DetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry";
     begin
-        if not (PurchInvHeader."GST Vendor Type" in
-                [PurchInvHeader."GST Vendor Type"::Unregistered, PurchInvHeader."GST Vendor Type"::Import])
+        if not (PostedPurchInvoiceHeader."GST Vendor Type" in
+                [PostedPurchInvoiceHeader."GST Vendor Type"::Unregistered, PostedPurchInvoiceHeader."GST Vendor Type"::Import])
         then
             exit(false);
 
-        PurchInvoiceLine.SetRange("Document No.", PurchInvHeader."No.");
+        PurchInvoiceLine.SetRange("Document No.", PostedPurchInvoiceHeader."No.");
         PurchInvoiceLine.SetFilter(Type, '<>%1', PurchInvoiceLine.Type::" ");
         PurchInvoiceLine.SetFilter(Quantity, '<>%1', 0);
         DetailedGSTLedgerEntry.SetCurrentKey("Transaction Type", "Document Type", "Document No.", "Document Line No.");
         DetailedGSTLedgerEntry.SetRange("Transaction Type", DetailedGSTLedgerEntry."Transaction Type"::Purchase);
         DetailedGSTLedgerEntry.SetRange("Document Type", DetailedGSTLedgerEntry."Document Type"::Invoice);
-        DetailedGSTLedgerEntry.SetRange("Document No.", PurchInvHeader."No.");
+        DetailedGSTLedgerEntry.SetRange("Document No.", PostedPurchInvoiceHeader."No.");
         DetailedGSTLedgerEntry.SetRange("Entry Type", DetailedGSTLedgerEntry."Entry Type"::"Initial Entry");
         DetailedGSTLedgerEntry.SetRange("Reversal Entry", false);
-        if PurchInvHeader."GST Vendor Type" = PurchInvHeader."GST Vendor Type"::Unregistered then
+        if PostedPurchInvoiceHeader."GST Vendor Type" = PostedPurchInvoiceHeader."GST Vendor Type"::Unregistered then
             DetailedGSTLedgerEntry.SetRange("Reverse Charge", true);
         if PurchInvoiceLine.FindSet() then
             repeat
