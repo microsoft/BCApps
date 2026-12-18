@@ -220,6 +220,7 @@ page 6968 "Expense User Cons. API"
         if IsNullGuid(ConsumptionEntraPrincipalId) then
             Error(ConsumptionEntraPrincipalIdErr);
 
+        LogMismatchingEntraId(ConsumptionEntraPrincipalId);
         exit(ExpenseConsumptionHandler.CanConsume(ConsumptionEntraPrincipalId));
     end;
 
