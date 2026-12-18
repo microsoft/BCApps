@@ -39,6 +39,7 @@ codeunit 139611 "Shpfy Order Refund Test"
         ReturnsResponseTok: Label '{"nodes":[{"id":"gid://shopify/Return/%1"}],"pageInfo":{"hasNextPage":false}}', Locked = true, Comment = '%1 = Return Id';
         ReturnHeaderResponseTok: Label '{"data":{"return":{"order":{"legacyResourceId":%1},"name":"#R1","status":"CLOSED","totalQuantity":2,"returnShippingFees":%2}}}', Locked = true, Comment = '%1 = Order Id, %2 = Return shipping fees';
         ReturnLineResponseTok: Label '{"data":{"return":{"returnLineItems":{"nodes":[{"id":"gid://shopify/ReturnLineItem/%1","__typename":"ReturnLineItem","quantity":1,"refundableQuantity":0,"refundedQuantity":1,"fulfillmentLineItem":{"id":"gid://shopify/FulfillmentLineItem/%1","lineItem":{"id":"gid://shopify/LineItem/%2"}},"restockingFee":%3}],"pageInfo":{"hasNextPage":%4,"endCursor":"cursor"}}}}}', Locked = true, Comment = '%1 = Return line Id, %2 = Order line Id, %3 = Restocking fee, %4 = Has next page';
+        RefundHeaderResponseTok: Label '{"data":{"refund":{"order":{"legacyResourceId":%1},"createdAt":"%2","updatedAt":"%2","note":"Updated refund","totalRefundedSet":{"shopMoney":{"amount":"5.00","currencyCode":""},"presentmentMoney":{"amount":"5.00","currencyCode":""}},"transactions":{"nodes":[]}}}}', Locked = true, Comment = '%1 = Order Id, %2 = Updated at';
 
     trigger OnRun()
     begin
@@ -659,6 +660,287 @@ codeunit 139611 "Shpfy Order Refund Test"
         ResetProcessOnRefund(RefundId);
         Shop."Refund Account" := RefundAccount;
         Shop.Modify(false);
+    end;
+
+    [Test]
+    procedure RefundIsPutOnHoldAfterFiveFailedReleaseAttempts()
+    var
+        Shop: Record "Shpfy Shop";
+        OriginalShop: Record "Shpfy Shop";
+        RefundHeader: Record "Shpfy Refund Header";
+        SalesHeader: Record "Sales Header";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        ReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+        Refund: TestPage "Shpfy Refund";
+        OrderId: BigInteger;
+        OrderLineId: BigInteger;
+        AttemptNo: Integer;
+        LastErrorDescription: Text;
+        LastErrorCallStack: Text;
+    begin
+        // [SCENARIO] Five failed releases put the refund on hold and preserve the last error.
+        Initialize();
+        Shop := InitializeTest.CreateShop();
+        OriginalShop := Shop;
+        CerateProcessedShopifyOrder(OrderId, OrderLineId);
+        Shop."Process Returns As" := "Sales Document Type"::"Credit Memo";
+        Shop."Auto Release Sales Orders" := true;
+        Shop.Modify(false);
+        RefundHeader.Get(OrderRefundsHelper.CreateRefundHeader(OrderId, 0, 0, Shop.Code));
+        ReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+
+        for AttemptNo := 1 to 5 do begin
+            if AttemptNo < 5 then begin
+                SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, RefundHeader."Refund Id");
+                LibraryAssert.AreEqual('', SalesHeader."No.", 'A failed release must not return a sales document.');
+            end else begin
+                Refund.OpenEdit();
+                Refund.GoToRecord(RefundHeader);
+                Refund.CreateCreditMemo.Invoke();
+                Refund."Failed Attempts".AssertEquals(5);
+                Refund."On Hold".AssertEquals(true);
+                LibraryAssert.IsFalse(Refund.CreateCreditMemo.Enabled(), 'The fifth failure must immediately disable manual creation.');
+                Refund.Close();
+            end;
+
+            RefundHeader.Get(RefundHeader."Refund Id");
+            RefundHeader.TestField("Failed Attempts", AttemptNo);
+            RefundHeader.TestField("On Hold", AttemptNo = 5);
+            RefundHeader.CalcFields("Is Processed");
+            RefundHeader.TestField("Is Processed", false);
+            LibraryAssert.IsTrue(
+                RefundHeader.GetLastErrorDescription().Contains('There is nothing to release'),
+                'The failed attempt must retain the empty-document release error.');
+        end;
+
+        LastErrorDescription := RefundHeader.GetLastErrorDescription();
+        LastErrorCallStack := RefundHeader.GetLastErrorCallStack();
+        LibraryAssert.AreNotEqual('', LastErrorCallStack, 'The release error call stack must be retained.');
+
+        SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, RefundHeader."Refund Id");
+
+        LibraryAssert.AreEqual('', SalesHeader."No.", 'A refund on hold must not be retried.');
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.TestField("Failed Attempts", 5);
+        RefundHeader.TestField("On Hold", true);
+        LibraryAssert.AreEqual(LastErrorDescription, RefundHeader.GetLastErrorDescription(), 'Skipping a held refund must preserve its last error.');
+        LibraryAssert.AreEqual(LastErrorCallStack, RefundHeader.GetLastErrorCallStack(), 'Skipping a held refund must preserve its call stack.');
+
+        RefundHeader.Delete(true);
+        RestoreExchangeShopSettings(OriginalShop);
+    end;
+
+    [Test]
+    procedure RefundHoldCanBeEditedFromCard()
+    var
+        Shop: Record "Shpfy Shop";
+        RefundHeader: Record "Shpfy Refund Header";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        Refund: TestPage "Shpfy Refund";
+    begin
+        // [SCENARIO] Users can hold a refund and clear the hold without creating a document.
+        Initialize();
+        Shop := InitializeTest.CreateShop();
+        RefundHeader.Get(OrderRefundsHelper.CreateRefundHeader(ShopifyIds.Get('Order').Get(1), 0, 5, Shop.Code));
+        RefundHeader."Failed Attempts" := 2;
+        RefundHeader.Modify(false);
+
+        Refund.OpenEdit();
+        Refund.GoToRecord(RefundHeader);
+        LibraryAssert.IsTrue(Refund."On Hold".Editable(), 'The refund card must allow editing On Hold.');
+        LibraryAssert.IsFalse(Refund."Failed Attempts".Editable(), 'The failed-attempt count must be read-only.');
+        Refund."On Hold".SetValue(true);
+        LibraryAssert.IsFalse(Refund.CreateCreditMemo.Enabled(), 'Manual creation must be disabled while the refund is on hold.');
+        Refund.Close();
+
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.TestField("On Hold", true);
+        RefundHeader.TestField("Failed Attempts", 2);
+
+        Refund.OpenEdit();
+        Refund.GoToRecord(RefundHeader);
+        LibraryAssert.IsTrue(Refund."On Hold".Editable(), 'The refund card must allow editing On Hold.');
+        LibraryAssert.IsFalse(Refund."Failed Attempts".Editable(), 'The failed-attempt count must be read-only.');
+        Refund."On Hold".SetValue(false);
+        Refund."Failed Attempts".AssertEquals(0);
+        LibraryAssert.IsTrue(Refund.CreateCreditMemo.Enabled(), 'Clearing the hold must enable manual creation.');
+        Refund.Close();
+
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.TestField("On Hold", false);
+        RefundHeader.TestField("Failed Attempts", 0);
+        RefundHeader.CalcFields("Is Processed");
+        RefundHeader.TestField("Is Processed", false);
+
+        Refund.OpenEdit();
+        Refund.GoToRecord(RefundHeader);
+        Refund.CreateCreditMemo.Invoke();
+        Refund."Failed Attempts".AssertEquals(0);
+        Refund."Is Processed".AssertEquals(true);
+        Refund.Close();
+    end;
+
+    [Test]
+    procedure HeldRefundPreservesErrorAndDoesNotBlockNextRefund()
+    var
+        Shop: Record "Shpfy Shop";
+        HeldRefund: Record "Shpfy Refund Header";
+        ReadyRefund: Record "Shpfy Refund Header";
+        SalesHeader: Record "Sales Header";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        CreateSalesDocRefund: Codeunit "Shpfy Create Sales Doc. Refund";
+        ReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
+        ErrorInfo: ErrorInfo;
+    begin
+        // [SCENARIO] Held refunds are skipped; the next valid refund succeeds and resets its count.
+        Initialize();
+        Shop := InitializeTest.CreateShop();
+        HeldRefund.Get(OrderRefundsHelper.CreateRefundHeader(ShopifyIds.Get('Order').Get(1), 0, 5, Shop.Code));
+        HeldRefund."Failed Attempts" := 2;
+        HeldRefund.Validate("On Hold", true);
+        HeldRefund.SetLastErrorDescription('Previous processing failure');
+        HeldRefund.SetLastErrorCallStack('Previous processing call stack');
+        ReturnRefundProcess := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+
+        LibraryAssert.IsFalse(
+            ReturnRefundProcess.CanCreateSalesDocumentFor("Shpfy Source Document Type"::Refund, HeldRefund."Refund Id", ErrorInfo),
+            'A refund on hold must not allow manual creation.');
+        LibraryAssert.IsTrue(ErrorInfo.Message.Contains('on hold'), 'The validation message must explain the hold.');
+        SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, HeldRefund."Refund Id");
+        LibraryAssert.AreEqual('', SalesHeader."No.", 'Automatic creation must skip a refund on hold.');
+
+        CreateSalesDocRefund.SetSource(HeldRefund."Refund Id");
+        CreateSalesDocRefund.Run();
+        SalesHeader := CreateSalesDocRefund.GetSalesHeader();
+        LibraryAssert.AreEqual('', SalesHeader."No.", 'The document creator must also respect the hold.');
+        HeldRefund.Get(HeldRefund."Refund Id");
+        HeldRefund.TestField("On Hold", true);
+        HeldRefund.TestField("Failed Attempts", 2);
+        HeldRefund.TestField("Has Processing Error", true);
+        HeldRefund.CalcFields("Is Processed");
+        HeldRefund.TestField("Is Processed", false);
+        LibraryAssert.AreEqual('Previous processing failure', HeldRefund.GetLastErrorDescription(), 'Skipping must preserve the last error.');
+        LibraryAssert.AreEqual('Previous processing call stack', HeldRefund.GetLastErrorCallStack(), 'Skipping must preserve the call stack.');
+
+        ReadyRefund.Get(OrderRefundsHelper.CreateRefundHeader(ShopifyIds.Get('Order').Get(1), 0, 5, Shop.Code));
+        ReadyRefund."Failed Attempts" := 3;
+        ReadyRefund.SetLastErrorDescription('Previous processing failure');
+        SalesHeader := ReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, ReadyRefund."Refund Id");
+
+        LibraryAssert.AreNotEqual('', SalesHeader."No.", 'The next valid refund must still create a sales document.');
+        ReadyRefund.Get(ReadyRefund."Refund Id");
+        ReadyRefund.TestField("Failed Attempts", 0);
+        ReadyRefund.TestField("Has Processing Error", false);
+        ReadyRefund.CalcFields("Is Processed");
+        ReadyRefund.TestField("Is Processed", true);
+        HeldRefund.Delete(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('ReturnRefundHttpHandler')]
+    procedure RefundSyncPreservesHoldAndFailedAttempts()
+    var
+        RefundHeader: Record "Shpfy Refund Header";
+        CommunicationMgt: Codeunit "Shpfy Communication Mgt.";
+        RefundsAPI: Codeunit "Shpfy Refunds API";
+        JRefund: JsonObject;
+        JRefunds: JsonArray;
+        AccessToken: SecretText;
+        RefundId: BigInteger;
+        UpdatedAt: DateTime;
+        ImportNo: Integer;
+        ExpectedFailedAttempts: Integer;
+        ExpectedOnHold: Boolean;
+    begin
+        // [SCENARIO] Import initializes processing state; later syncs preserve it and the last error.
+        Initialize();
+        HttpShop := InitializeTest.CreateShop();
+        AccessToken := Any.AlphabeticText(20);
+        InitializeTest.RegisterAccessTokenForShop(HttpShop.GetStoreName(), AccessToken);
+        CommunicationMgt.SetShop(HttpShop);
+        RefundId := Any.IntegerInRange(10000000, 99999999);
+        UpdatedAt := CurrentDateTime();
+
+        for ImportNo := 1 to 3 do begin
+            if ImportNo > 1 then begin
+                ExpectedOnHold := ImportNo = 3;
+                ExpectedFailedAttempts := 2;
+                if ExpectedOnHold then
+                    ExpectedFailedAttempts := 5;
+                RefundHeader.Get(RefundId);
+                RefundHeader.Validate("On Hold", ExpectedOnHold);
+                RefundHeader."Failed Attempts" := ExpectedFailedAttempts;
+                RefundHeader.SetLastErrorDescription('Previous processing failure');
+            end;
+
+            Clear(JRefund);
+            Clear(JRefunds);
+            JRefund.Add('legacyResourceId', RefundId);
+            JRefund.Add('updatedAt', UpdatedAt);
+            JRefunds.Add(JRefund);
+            HttpResponses.Enqueue(StrSubstNo(RefundHeaderResponseTok, ShopifyIds.Get('Order').Get(1), Format(UpdatedAt, 0, 9)));
+            HttpResponses.Enqueue('{"data":{"refund":{"refundLineItems":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}}');
+            HttpResponses.Enqueue('{"data":{"refund":{"refundShippingLines":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}}');
+
+            Clear(RefundsAPI);
+            RefundsAPI.GetRefunds(JRefunds);
+
+            HttpResponses.AssertEmpty();
+            RefundHeader.Get(RefundId);
+            RefundHeader.TestField("Updated At", UpdatedAt);
+            RefundHeader.TestField("On Hold", ExpectedOnHold);
+            RefundHeader.TestField("Failed Attempts", ExpectedFailedAttempts);
+            if ImportNo > 1 then
+                LibraryAssert.AreEqual('Previous processing failure', RefundHeader.GetLastErrorDescription(), 'Synchronization must preserve the processing error.');
+            UpdatedAt += 1000;
+        end;
+
+        RefundHeader.Delete(true);
+    end;
+
+    [Test]
+    procedure RefundsOnHoldCueCountsOnlyUnprocessedHolds()
+    var
+        Shop: Record "Shpfy Shop";
+        Cue: Record "Shpfy Cue" temporary;
+        RefundHeader: Record "Shpfy Refund Header";
+        DocLink: Record "Shpfy Doc. Link To Doc.";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        RefundIds: List of [BigInteger];
+        RefundId: BigInteger;
+        RefundNo: Integer;
+        InitialCount: Integer;
+    begin
+        // [SCENARIO] The cue includes manual and automatic holds, but not processed or unheld refunds.
+        Initialize();
+        Shop := InitializeTest.CreateShop();
+        Cue.CalcFields("Refunds on Hold");
+        InitialCount := Cue."Refunds on Hold";
+
+        for RefundNo := 1 to 4 do begin
+            RefundHeader.Get(OrderRefundsHelper.CreateRefundHeader(ShopifyIds.Get('Order').Get(1), 0, 5, Shop.Code));
+            RefundIds.Add(RefundHeader."Refund Id");
+            RefundHeader.Validate("On Hold", RefundNo <> 4);
+            if RefundNo = 2 then
+                RefundHeader."Failed Attempts" := 5;
+            RefundHeader.Modify(false);
+            if RefundNo = 3 then begin
+                DocLink."Shopify Document Type" := "Shpfy Shop Document Type"::"Shopify Shop Refund";
+                DocLink."Shopify Document Id" := RefundHeader."Refund Id";
+                DocLink."Document Type" := "Shpfy Document Type"::"Sales Credit Memo";
+                DocLink."Document No." := CopyStr(Any.AlphabeticText(10), 1, MaxStrLen(DocLink."Document No."));
+                DocLink.Insert();
+            end;
+        end;
+
+        Cue.CalcFields("Refunds on Hold");
+
+        LibraryAssert.AreEqual(InitialCount + 2, Cue."Refunds on Hold", 'Only the unprocessed manual and automatic holds must be counted.');
+        DocLink.Delete();
+        foreach RefundId in RefundIds do begin
+            RefundHeader.Get(RefundId);
+            RefundHeader.Delete(true);
+        end;
     end;
 
     [Test]
@@ -1733,6 +2015,7 @@ codeunit 139611 "Shpfy Order Refund Test"
     var
         SalesHeader: Record "Sales Header";
         Shop: Record "Shpfy Shop";
+        RefundHeader: Record "Shpfy Refund Header";
         OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
         IReturnRefundProcess: Interface "Shpfy IReturnRefund Process";
         RefundId: BigInteger;
@@ -1754,6 +2037,9 @@ codeunit 139611 "Shpfy Order Refund Test"
         OrderRefundsHelper.CreateRefundLine(RefundId, OrderLineId, "Shpfy Restock Type"::Return);
         // [GIVEN] The refund still has a pending transaction in Shopify
         OrderRefundsHelper.CreateRefundTransaction(OrderId, RefundId, 156.38, "Shpfy Transaction Status"::Pending);
+        RefundHeader.Get(RefundId);
+        RefundHeader."Failed Attempts" := 2;
+        RefundHeader.Modify(false);
 
         // [WHEN] Execute IReturnRefundProcess.CreateSalesDocument(Enum::"Shpfy Source Document Type"::Refund, RefundId)
         IReturnRefundProcess := Enum::"Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
@@ -1761,6 +2047,10 @@ codeunit 139611 "Shpfy Order Refund Test"
 
         // [THEN] No sales document is created (creation is skipped and retried on a later sync)
         LibraryAssert.AreEqual('', SalesHeader."No.", 'No credit memo must be created while the refund has a pending transaction.');
+        RefundHeader.Get(RefundId);
+        RefundHeader.TestField("Failed Attempts", 2);
+        RefundHeader.TestField("On Hold", false);
+        RefundHeader.TestField("Has Processing Error", false);
     end;
 
     [Test]
@@ -1828,7 +2118,7 @@ codeunit 139611 "Shpfy Order Refund Test"
     end;
 
     [Test]
-    [HandlerFunctions('ReturnFeesHttpHandler')]
+    [HandlerFunctions('ReturnRefundHttpHandler')]
     procedure ImportReturnFeesRetainsBothCurrenciesAndRefreshesAmounts()
     var
         ReturnHeader: Record "Shpfy Return Header";
@@ -2108,7 +2398,7 @@ codeunit 139611 "Shpfy Order Refund Test"
     end;
 
     [HttpClientHandler]
-    internal procedure ReturnFeesHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    internal procedure ReturnRefundHttpHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
     begin
         LibraryAssert.IsTrue(InitializeTest.VerifyRequestUrl(Request.Path, HttpShop."Shopify URL"), 'Unexpected Shopify request URL.');
         Response.Content.WriteFrom(HttpResponses.DequeueText());

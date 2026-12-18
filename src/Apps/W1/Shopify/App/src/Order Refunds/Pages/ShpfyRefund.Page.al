@@ -76,6 +76,19 @@ page 30145 "Shpfy Refund"
                     ApplicationArea = All;
                     ToolTip = 'Specifies if this refunds already is processed into a Business Central document.';
                 }
+                field("On Hold"; Rec."On Hold")
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        CurrPage.Update(false);
+                    end;
+                }
+                field("Failed Attempts"; Rec."Failed Attempts")
+                {
+                    ApplicationArea = All;
+                }
                 field(CurrencyCode; Rec."Currency Code")
                 {
                     ToolTip = 'Specifies the currency code for the refund.';
@@ -184,6 +197,7 @@ page 30145 "Shpfy Refund"
                         IReturnRefundProcess.CreateSalesDocument("Shpfy Source Document Type"::Refund, Rec."Refund Id")
                     else
                         Error(ErrorInfo);
+                    CurrPage.Update(false);
                 end;
             }
             action(RetrievedShopifyData)
