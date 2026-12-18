@@ -34,6 +34,8 @@ codeunit 144521 "GovTalkMessage Management Test"
         EndpointNotAllowedErr: Label 'The GovTalk endpoint %1 is not allowed.', Comment = '%1 - the endpoint URL';
         MockServiceHostTok: Label 'localhost', Locked = true;
         ArchivedJsonSubmissionTxt: Label '{"periodKey":"18A1","vatDueSales":100.00,"finalised":true}', Locked = true;
+        ArchivedCorrelationIdTxt: Label 'B5D2C1E0A3F84E7B9C6D1A2B3C4D5E6F', Locked = true;
+        ArchivedBodyContentTxt: Label 'VAT return content', Locked = true;
         NilPaymentTxt: Label 'This is a repayment return. No payment is due.', Locked = true;
         ErrorResponseTxt: Label 'The VAT Period you have entered 2001-04 for the VRN 999900001 was not found, please check and resubmit if necessary.', Locked = true;
         ECSLLineResponse1Txt: Label 'Line No. 001 Acknowledged', Locked = true;
@@ -462,11 +464,13 @@ codeunit 144521 "GovTalkMessage Management Test"
         // [SCENARIO] Sender credentials are removed from GovTalk submissions that were archived before the fix
         Initialize();
 
-        // [GIVEN] An archived GovTalk VAT return submission that contains the sender credentials
+        // [GIVEN] An archived GovTalk VAT return submission with a correlation ID, report content and the sender credentials
         CreateVATReportHeaderForVATReturn(VATReportHeader);
+        VATReportHeader."Message Id" := ArchivedCorrelationIdTxt;
         Assert.IsTrue(
           GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true),
           'The GovTalk message must be created.');
+        BodyXMLNode.InnerText := ArchivedBodyContentTxt;
         InsertArchivedSubmission(GovTalkVATReportArchive, VATReportHeader."No.", GovTalkRequestXMLNode.OuterXml);
 
         // [GIVEN] An archived VAT return submission of another VAT reporting app, which is not GovTalk XML
@@ -487,9 +491,10 @@ codeunit 144521 "GovTalkMessage Management Test"
         XMLDOMManagement.FindNodeWithNamespace(ArchivedXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, ArchivedBodyXMLNode);
         XMLDOMManagement.FindNodeWithNamespace(GovTalkRequestXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, SentBodyXMLNode);
         Assert.AreEqual(SentBodyXMLNode.OuterXml, ArchivedBodyXMLNode.OuterXml, 'Unexpected archived message body.');
+        Assert.AreEqual(ArchivedBodyContentTxt, ArchivedBodyXMLNode.InnerText, 'The archived report content must be kept.');
         Assert.AreEqual(
-          VATReportHeader."Message Id",
-          XMLDOMManagement.FindNodeTextWithNamespace(ArchivedXMLNode, '//x:CorrelationID', 'x', GovTalkNameSpaceTxt), 'Unexpected archived message header.');
+          ArchivedCorrelationIdTxt,
+          XMLDOMManagement.FindNodeTextWithNamespace(ArchivedXMLNode, '//x:CorrelationID', 'x', GovTalkNameSpaceTxt), 'The archived correlation ID must be kept.');
 
         // [THEN] The archived submission of the other VAT reporting app is not changed
         Assert.AreEqual(ArchivedJsonSubmissionTxt, ReadArchivedSubmission(MTDVATReportArchive), 'The archived submission must not be changed.');
