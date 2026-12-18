@@ -2147,7 +2147,7 @@ table 167 Job
             if ReservationToDeleteExists then begin
                 IsHandled := false;
                 ConfirmationResponse := false;
-                OnCheckReservationEntriesOnBeforeConfirm(Rec, xRec, ConfirmationResponse, IsHandled);
+                OnCheckReservationEntriesOnBeforeConfirm(Rec, ConfirmationResponse, IsHandled);
                 if not IsHandled then
                     ConfirmationResponse := ConfirmManagement.GetResponseOrDefault(ReservEntriesItemTrackLinesDeleteQst, false);
                 if not ConfirmationResponse then
@@ -3486,7 +3486,7 @@ table 167 Job
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCheckReservationEntriesOnBeforeConfirm(var Job: Record Job; xJob: Record Job; var ConfirmationResponse: Boolean; var IsHandled: Boolean)
+    local procedure OnCheckReservationEntriesOnBeforeConfirm(Job: Record Job; var ConfirmationResponse: Boolean; var IsHandled: Boolean)
     begin
     end;
 }
