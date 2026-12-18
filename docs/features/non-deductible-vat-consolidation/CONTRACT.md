@@ -2,7 +2,7 @@
 
 > Work package: WP03 of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation, opt-in lines, purchase posting, posted-journal copying, deferrals and unposted purchase copying; upgrades and broad activation pending
+> Implementation: fixed-rate foundation, opt-in lines, purchase posting, posted-journal copying, deferrals and purchase-document snapshots/copying; upgrades and broad activation pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -22,7 +22,9 @@ preserves posted-journal snapshots through ordinary copy-back. The sixth
 uses the captured source rate for purchase and direct-journal deferrals,
 without introducing another stored rate. The seventh defines ordinary
 copying from unposted purchase documents, distinguishing snapshots from
-deliberate destination-context recalculation. Existing
+deliberate destination-context recalculation. The eighth persists purchase
+rate intent through posting/archiving and applies that ordinary-copy policy
+to posted and archived sources. Existing
 Uninitialized purchase lines and journal sides retain their legacy trigger
 behavior; the new contract is opt-in through the typed APIs. No account
 default is automatically applied by deployment, and no existing transaction
@@ -291,8 +293,8 @@ authoritative during subsequent VAT-context validation.
 
 This is the ordinary posted-journal copy contract, not exact historical
 ledger reversal. It does not restore old exchange rates or blindly reapply
-old LCY splits after changing the posting date. Historical corrections,
-posted purchase-document copying remain separate work.
+old LCY splits after changing the posting date. Historical corrections remain
+separate work; ordinary purchase-document copying is covered in section 6.7.
 
 ### 6.5 Implemented: captured-rate deferral posting
 
@@ -353,18 +355,49 @@ restriction. Normal copy amount, currency, discount and deferral behavior
 is retained; snapshot copying does not introduce a separate amount
 recalculation or promise exact historical LCY reversal.
 
-Posted receipt/invoice/return shipment/credit memo sources and archive
-copying remain on their existing paths. Their tables do not yet carry a
-proven captured-state snapshot. No state is inferred from old percentages,
-zeros or current setup; posted/archive snapshot persistence and historical
-correction remain separate work.
+The same policy extends to newly captured posted and archived purchase
+sources under section 6.7. No state is inferred from old percentages, zeros
+or current setup.
 
-### 6.7 Remaining before broad activation
+### 6.7 Implemented: posted/archive purchase snapshots and ordinary copying
+
+Purchase posting retains the original line's rate state on Purch. Inv. Line,
+Purch. Cr. Memo Line, Purch. Rcpt. Line and Return Shipment Line. Archiving
+retains it on Purchase Line Archive. Both Automatic and Explicit are stored
+without changing source intent or refreshing a default; zero is retained.
+Unlike posted journals, these document snapshots retain the original state
+so Recalculate Lines can distinguish an old default from an override.
+
+The state uses field 6250 except on Purch. Inv. Line, where Sustainability
+already owns 6250 (`CBAM Reported`). Invoice state uses 6251 and is assigned
+explicitly in `InitFromPurchLine` and both invoice-to-purchase copy transfers.
+Other state transfers use their matching field IDs. Receipt and return
+shipment lines additionally store percentage field 6200, matching Purchase
+Line. No new base/amount stores are introduced: invoices, credit memos and
+archives keep their existing numeric projections; receipts/shipments carry
+the rate needed for standard copy recalculation.
+
+The existing posted-document buffers and archive-copy path apply section
+6.6's policy, including freezing captured intent before snapshot validations
+and carrying it past the Type reset when rebuilding lines. Automatic rates
+refresh only on deliberate line rebuilding; Explicit rates, including zero,
+remain authoritative. Captured destinations are checked before insertion
+for eligibility and existing unsupported-context/mixed-rate restrictions.
+The persisted posted/archive source remains unchanged by copying.
+
+Existing records default to Uninitialized. Legacy sources continue through
+their existing copy/recalculation behavior and are not opted in because a
+percentage is zero, nonzero or equal to today's setup. This slice performs
+no migration, broad activation or reinterpretation of historical amounts.
+Ordinary currency/discount/sign handling is unchanged; exact historical
+correction/reversal and receipt-invoicing policy remain separate work.
+
+### 6.8 Remaining before broad activation
 
 - Define reporting-date refresh with dated mode.
-- Preserve original splits for historical correction/reversal. Define
-  posted/archive purchase snapshots and ordinary copying from those sources
-  separately from historical correction.
+- Preserve original splits for exact historical correction/reversal and
+  define any required receipt/return-shipment invoicing integration separately
+  from ordinary document copying.
 - Classify existing open W1 records as well as BE/NO/IT/CZ records before
   activation. Use proven source/initialization evidence; do not infer intent
   from zero or equality with today's setup. Ambiguous cases need diagnostics.
@@ -497,3 +530,19 @@ split amounts and that the source rate, state and split remain unchanged.
 
 These are source fixtures for user-owned AL validation; no compilation,
 analyzer or runtime execution is claimed.
+
+## 15. Posted/archive purchase-copy characterization
+
+Nineteen additional `Non-Deductible UT` cases use actual purchase posting
+or `ArchiveManagement.StorePurchDocument` followed by ordinary Copy Document.
+Thirteen cover all four posted source tables, retained Automatic intent,
+snapshot versus destination-default recalculation, Explicit nonzero/zero
+and legacy Uninitialized behavior. Six cover archived-order snapshots,
+Automatic recalculation, captured zero, Explicit overrides and legacy lines.
+They assert destination rate/state and amounts, and re-read persisted
+sources after copying to check that their captured intent is unchanged.
+
+The existing unposted-copy cases share the same capture/assertion helpers.
+The posting fixture temporarily disables document-total entry checks, with
+Purchases & Payables Setup included in suite setup restoration.
+These cases remain for user-owned compilation and runtime validation.
