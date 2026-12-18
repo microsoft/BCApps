@@ -594,8 +594,12 @@ codeunit 3326 "PA Test Fixtures"
     internal procedure SetWorkItemOutcomeForTest(WorkItemId: Guid; OutcomeId: RecordId)
     var
         StoredWorkItem: Record "Payables Agent Work Item";
+        DraftFixtures: Codeunit "PA Draft Based Test Fixtures";
     begin
-        StoredWorkItem.GetBySystemId(WorkItemId);
+        if not StoredWorkItem.GetBySystemId(WorkItemId) then begin
+            DraftFixtures.SetOutcomeForTest(WorkItemId, OutcomeId);
+            exit;
+        end;
         StoredWorkItem.Outcome := OutcomeId;
         StoredWorkItem.Modify();
     end;
