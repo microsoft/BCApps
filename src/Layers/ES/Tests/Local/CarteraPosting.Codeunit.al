@@ -1673,7 +1673,7 @@ codeunit 147305 "Cartera Posting"
         // [SCENARIO 660506] When applying a Payment to a Bill using Allow Multiple Posting Groups,
         // exactly 2 G/L entries are created (Credit Payables of the Payment's group, Debit Bills of the Bill's group)
         // and unapplying the Payment reverses them (flow: apply, then unapply).
-        VerifyApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups('');
+        VerifyApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups('', false);
     end;
 
     [Test]
@@ -1683,11 +1683,23 @@ codeunit 147305 "Cartera Posting"
         // [SCENARIO 660506] Same as above for an invoice, Bill and Payment in a foreign currency with the same exchange rate (flow: apply, then unapply).
         VerifyApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups(
             LibraryERM.CreateCurrencyWithExchangeRate(
-                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)));
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)), false);
     end;
 
-    local procedure VerifyApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups(CurrencyCode: Code[10])
+    [Test]
+    procedure ApplyAndUnapplyPaymentToVendorBillInFCYWithDiffExchRateWithMultiplePostingGroups()
+    begin
+        // [FEATURE] [Purchase] [Multiple Posting Groups] [FCY]
+        // [SCENARIO 660506] Same as above for an invoice, Bill and Payment in a foreign currency where the Payment has a different exchange rate,
+        // so the application posts a realized gain that is reversed on unapplication (flow: apply, then unapply).
+        VerifyApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups(
+            LibraryERM.CreateCurrencyWithExchangeRate(
+                WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)), true);
+    end;
+
+    local procedure VerifyApplyAndUnapplyPaymentToVendorBillWithMultiplePostingGroups(CurrencyCode: Code[10]; ChangePaymentExchRate: Boolean)
     var
+        Currency: Record Currency;
         GenJournalBatch: Record "Gen. Journal Batch";
         GenJournalLine: Record "Gen. Journal Line";
         GLEntry: Record "G/L Entry";
@@ -1743,12 +1755,15 @@ codeunit 147305 "Cartera Posting"
                 GenJournalLine."Account Type"::Vendor, Vendor."No.", -InvAmount, PurchInvoiceNo);
 
         // [GIVEN] A posted Payment with the alternative posting group (PG2).
+        // [GIVEN] When the exchange rate changes, the Payment's currency factor is 10% higher, so its LCY amount is lower than the Bill's (realized gain).
         LibraryERM.SelectGenJnlBatch(GenJournalBatch);
         LibraryERM.CreateGeneralJnlLine(
             GenJournalLine, GenJournalBatch."Journal Template Name", GenJournalBatch.Name,
             GenJournalLine."Document Type"::Payment, GenJournalLine."Account Type"::Vendor,
             Vendor."No.", InvAmount);
         GenJournalLine.Validate("Posting Group", VendorPostingGroup2.Code);
+        if ChangePaymentExchRate then
+            GenJournalLine.Validate("Currency Factor", GenJournalLine."Currency Factor" * 1.1);
         GenJournalLine.Validate("Bal. Account No.", LibraryERM.CreateGLAccountNoWithDirectPosting());
         GenJournalLine.Modify(true);
         PaymentAmountLCY := GenJournalLine."Amount (LCY)";
@@ -1768,25 +1783,36 @@ codeunit 147305 "Cartera Posting"
         GLEntry.CalcSums(Amount);
         Assert.AreEqual(0, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
 
-        // [THEN] Exactly 2 G/L entries are created (not 4 duplicated entries).
-        Assert.RecordCount(GLEntry, 2);
+        // [THEN] Without an exchange rate difference exactly 2 G/L entries are created (not 4 duplicated entries).
+        if not ChangePaymentExchRate then
+            Assert.RecordCount(GLEntry, 2);
 
         // [THEN] The Payment's posting group Payables Account is credited with the Payment amount.
         GLEntry.SetRange("G/L Account No.", VendorPostingGroup2."Payables Account");
         GLEntry.CalcSums(Amount);
         Assert.AreEqual(-PaymentAmountLCY, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
 
-        // [THEN] One G/L entry debits the Bill's posting group Bills Account with the Bill amount.
+        // [THEN] The Bill's posting group Bills Account is debited with the Bill amount (one G/L entry without an exchange rate difference).
         GLEntry.SetRange("G/L Account No.", VendorPostingGroup."Bills Account");
-        Assert.RecordCount(GLEntry, 1);
-        GLEntry.FindFirst();
+        if not ChangePaymentExchRate then
+            Assert.RecordCount(GLEntry, 1);
+        GLEntry.CalcSums(Amount);
         Assert.AreEqual(BillAmountLCY, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
+
+        // [THEN] With an exchange rate difference the realized gain (Bill LCY - Payment LCY) is credited to the currency's Realized Gains Account.
+        if ChangePaymentExchRate then begin
+            Currency.Get(CurrencyCode);
+            GLEntry.SetRange("G/L Account No.", Currency."Realized Gains Acc.");
+            GLEntry.CalcSums(Amount);
+            Assert.AreNotEqual(0, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
+            Assert.AreEqual(PaymentAmountLCY - BillAmountLCY, GLEntry.Amount, StrSubstNo(FieldErr, GLEntry.FieldCaption(Amount), GLEntry.TableCaption()));
+        end;
 
         // [WHEN] Unapply the Payment from the Bill.
         LibraryERM.FindVendorLedgerEntry(PaymentVendorLedgerEntry, PaymentVendorLedgerEntry."Document Type"::Payment, PaymentDocNo);
         LibraryERM.UnapplyVendorLedgerEntry(PaymentVendorLedgerEntry);
 
-        // [THEN] The unapplication reverses the application: the Bills account and both payables accounts net to zero.
+        // [THEN] The unapplication reverses the application: the Bills account, both payables accounts and the realized gain net to zero.
         GLEntry.Reset();
         GLEntry.SetFilter("Entry No.", '>%1', LastGLEntryNo);
         GLEntry.CalcSums(Amount);
@@ -1794,6 +1820,8 @@ codeunit 147305 "Cartera Posting"
         VerifyGLAccountNetAmountIsZero(LastGLEntryNo, VendorPostingGroup."Bills Account");
         VerifyGLAccountNetAmountIsZero(LastGLEntryNo, VendorPostingGroup."Payables Account");
         VerifyGLAccountNetAmountIsZero(LastGLEntryNo, VendorPostingGroup2."Payables Account");
+        if ChangePaymentExchRate then
+            VerifyGLAccountNetAmountIsZero(LastGLEntryNo, Currency."Realized Gains Acc.");
     end;
 
     local procedure VerifyGLAccountNetAmountIsZero(LastGLEntryNo: Integer; GLAccountNo: Code[20])
