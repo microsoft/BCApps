@@ -4,7 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Registration;
 
-enum 11708 "Unrel. Payer Account Type CZL" implements "Unreliable Account CZL"
+enum 11708 "Unrel. Payer Account Type CZL" implements "Unreliable Payer Account CZL"
 {
     Caption = 'Unreliable Payer Account Type';
     Extensible = true;
@@ -12,11 +12,11 @@ enum 11708 "Unrel. Payer Account Type CZL" implements "Unreliable Account CZL"
     value(0; "Vendor")
     {
         Caption = 'Vendor';
-        Implementation = "Unreliable Account CZL" = "Unrel. Account - Vendor CZL";
+        Implementation = "Unreliable Payer Account CZL" = "Unrel. Account - Vendor CZL";
     }
     value(1; "Customer")
     {
         Caption = 'Customer';
-        Implementation = "Unreliable Account CZL" = "Unrel. Account - Customer CZL";
+        Implementation = "Unreliable Payer Account CZL" = "Unrel. Account - Customer CZL";
     }
 }

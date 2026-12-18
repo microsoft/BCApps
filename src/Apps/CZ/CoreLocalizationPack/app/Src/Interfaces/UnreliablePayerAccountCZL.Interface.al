@@ -6,7 +6,7 @@ namespace Microsoft.Finance.VAT.Registration;
 
 using Microsoft.Purchases.Vendor;
 
-interface "Unreliable Account CZL"
+interface "Unreliable Payer Account CZL"
 {
     procedure CreateBankAccount(UnreliablePayerEntryCZL: Record "Unreliable Payer Entry CZL"; AccountNo: Code[20]; BankAccountCode: Code[10]; BankAccountName: Text[100]; PreferredBankAccount: Boolean): RecordId;
     procedure CheckBankAccountNotExists(UnreliablePayerEntryCZL: Record "Unreliable Payer Entry CZL"; AccountNo: Code[20]);

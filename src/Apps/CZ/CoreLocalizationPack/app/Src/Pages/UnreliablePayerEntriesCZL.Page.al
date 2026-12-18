@@ -34,6 +34,7 @@ page 11753 "Unreliable Payer Entries CZL"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the name of vendor.';
                     Visible = false;
+                    ObsoleteState = Pending;
                     ObsoleteTag = '30.0';
                     ObsoleteReason = 'Unreliable payer entries are shared by VAT registration number and are no longer linked to a specific vendor.';
                 }
@@ -107,7 +108,7 @@ page 11753 "Unreliable Payer Entries CZL"
                 Visible = false;
                 ObsoleteState = Pending;
                 ObsoleteTag = '30.0';
-                ObsoleteReason = 'Replaced by CreateBankAccountCZL action, which supports both vendors and customers.';
+                ObsoleteReason = 'Replaced by CreateBankAccount action, which supports both vendors and customers.';
 
                 trigger OnAction()
                 begin

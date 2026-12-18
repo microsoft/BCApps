@@ -363,21 +363,14 @@ tableextension 11705 "Purchase Header CZL" extends "Purchase Header"
         exit(CheckPossible);
     end;
 #if not CLEAN30
-    [Obsolete('Replaced by GetUnreliablePayerStatusCZL function with Enum "Unreliable Payer Status CZL".')]
+    [Obsolete('Replaced by GetLastUnreliablePayerStatusCZL function with Enum "Unreliable Payer Status CZL".', '30.0')]
     procedure GetUnreliablePayerStatusCZL(): Integer
-    var
-        UnreliablePayerEntryCZL: Record "Unreliable Payer Entry CZL";
     begin
-        UnreliablePayerEntryCZL.SetCurrentKey("VAT Registration No.");
-        UnreliablePayerEntryCZL.SetRange("VAT Registration No.", "VAT Registration No.");
-        UnreliablePayerEntryCZL.SetRange(Type, UnreliablePayerEntryCZL.Type::Payer);
-        if not UnreliablePayerEntryCZL.FindLast() then
-            exit(UnreliablePayerEntryCZL.Status::NOTFOUND);
-        exit(UnreliablePayerEntryCZL.Status);
+        exit(UnreliablePayerMgtCZL.GetLastUnreliablePayerStatus(GetVATRegistrationNo()));
     end;
 #endif
 
-    procedure GetUnreliablePayerStatusCZL(): Enum "Unreliable Payer Status CZL"
+    procedure GetLastUnreliablePayerStatusCZL(): Enum "Unreliable Payer Status CZL"
     begin
         exit(UnreliablePayerMgtCZL.GetLastUnreliablePayerStatus(GetVATRegistrationNo()));
     end;

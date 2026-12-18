@@ -4,9 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.Vendor;
 
-using Microsoft.Finance.Registration;
-using Microsoft.Sales.Customer;
 using Microsoft.Finance.VAT.Registration;
+using Microsoft.Sales.Customer;
 
 page 11752 "Get Vend. Bank Acc. Code CZL"
 {

@@ -7,7 +7,7 @@ namespace Microsoft.Finance.VAT.Registration;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 
-codeunit 31033 "Unrel. Account - Customer CZL" implements "Unreliable Account CZL"
+codeunit 31033 "Unrel. Account - Customer CZL" implements "Unreliable Payer Account CZL"
 {
     var
         VATRegNoMismatchErr: Label 'The VAT registration number of %1 %2 does not match the VAT registration number %3 of the entry.', Comment = '%1 = Partner table caption, %2 = Partner number, %3 = Entry VAT registration number';

@@ -289,24 +289,25 @@ codeunit 11758 "Unreliable Payer Mgt. CZL"
 #endif
 
     procedure IsPublicBankAccount(VATRegNo: Code[20]; BankAccountNo: Code[30]; IBAN: Code[50]) ReturnValue: Boolean
+    begin
+        if IsPublicBankAccount(VATRegNo, BankAccountNo) then
+            exit(true);
+        exit(IsPublicBankAccount(VATRegNo, IBAN));
+    end;
+
+    procedure IsPublicBankAccount(VATRegNo: Code[20]; FullBankAccountNo: Code[50]): Boolean
     var
         UnreliablePayerEntryCZL: Record "Unreliable Payer Entry CZL";
     begin
-        ReturnValue := false;
-        UnreliablePayerEntryCZL.SetCurrentKey("VAT Registration No.");
+        if FullBankAccountNo = '' then
+            exit(false);
+
+        UnreliablePayerEntryCZL.SetCurrentKey("VAT Registration No.", Type);
         UnreliablePayerEntryCZL.SetRange("VAT Registration No.", VATRegNo);
         UnreliablePayerEntryCZL.SetRange(Type, UnreliablePayerEntryCZL.Type::"Bank Account");
         UnreliablePayerEntryCZL.SetRange("End Public Date", 0D);
-        if BankAccountNo <> '' then begin
-            UnreliablePayerEntryCZL.SetRange("Full Bank Account No.", BankAccountNo);
-            ReturnValue := not UnreliablePayerEntryCZL.IsEmpty();
-        end;
-        if ReturnValue then
-            exit;
-        if IBAN <> '' then begin
-            UnreliablePayerEntryCZL.SetRange("Full Bank Account No.", IBAN);
-            ReturnValue := not UnreliablePayerEntryCZL.IsEmpty();
-        end;
+        UnreliablePayerEntryCZL.SetRange("Full Bank Account No.", FullBankAccountNo);
+        exit(not UnreliablePayerEntryCZL.IsEmpty());
     end;
 
     procedure PublicBankAccountCheckPossible(CheckDate: Date; AmountInclVAT: Decimal) CheckIsPossible: Boolean
@@ -436,7 +437,7 @@ codeunit 11758 "Unreliable Payer Mgt. CZL"
         Clear(PurchPost);
         PurchPost.SumPurchLinesTemp(PurchaseHeader, TempPurchaseLine, 0, TotalPurchaseLine, TotalLCYPurchaseLine, VATAmount, VATAmountText);
         if PurchaseHeader.IsUnreliablePayerCheckPossibleCZL() then begin
-            case PurchaseHeader.GetUnreliablePayerStatusCZL() of
+            case PurchaseHeader.GetLastUnreliablePayerStatusCZL() of
                 UnreliablePayerEntryCZL.Status::YES:
                     ConfirmProcess(StrSubstNo(VendUnrVATPayerQst, PurchaseHeader."Pay-to Vendor No.", PurchaseHeader."VAT Registration No."));
                 UnreliablePayerEntryCZL.Status::NOTFOUND:

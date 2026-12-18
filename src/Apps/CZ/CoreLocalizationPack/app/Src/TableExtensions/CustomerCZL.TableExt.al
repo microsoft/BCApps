@@ -153,7 +153,7 @@ tableextension 11701 "Customer CZL" extends Customer
         exit(UnreliablePayerMgtCZL.IsUnreliablePayerCheckPossible("VAT Registration No.", "Country/Region Code"));
     end;
 
-    procedure GetUnreliablePayerStatusCZL(): Enum "Unreliable Payer Status CZL"
+    procedure GetLastUnreliablePayerStatusCZL(): Enum "Unreliable Payer Status CZL"
     begin
         exit(UnreliablePayerMgtCZL.GetLastUnreliablePayerStatus("VAT Registration No."));
     end;
