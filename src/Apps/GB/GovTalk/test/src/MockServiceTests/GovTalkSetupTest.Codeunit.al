@@ -313,6 +313,7 @@ codeunit 144031 "GovTalk Setup Test"
 
         // [THEN] The change is not allowed
         Assert.ExpectedErrorCode('DB:ClientModifyDenied');
+        Assert.ExpectedError(GovTalkSetup.TableName());
     end;
 
     [MessageHandler]
