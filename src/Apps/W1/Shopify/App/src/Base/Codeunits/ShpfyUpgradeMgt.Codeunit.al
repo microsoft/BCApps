@@ -21,6 +21,8 @@ codeunit 30106 "Shpfy Upgrade Mgt."
     Access = Internal;
     Subtype = Upgrade;
     Permissions = tabledata "Shpfy Shop" = RM,
+                  tabledata "Shpfy Product" = rm,
+                  tabledata "Shpfy Order Header" = rm,
                   tabledata "Shpfy Store Authentication" = rim,
                   tabledata "Shpfy Tax Area" = rimd,
                   tabledata "Webhook Subscription" = rimd;
@@ -55,6 +57,10 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         ItalianSardinianProvinceRenameUpgrade();
         ProcessReturnsAsUpgrade();
         StoreAuthenticationUpgrade();
+#if not CLEANSCHEMA33
+        ProductTypeLengthUpgrade();
+        OrderNameLengthUpgrade();
+#endif
     end;
 
     internal procedure UpgradeTemplatesData()
@@ -766,6 +772,58 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         exit('MS-661521-StoreAuthenticationUpgrade-20261207');
     end;
 
+#if not CLEANSCHEMA33
+#pragma warning disable AL0432
+    internal procedure ProductTypeLengthUpgrade()
+    var
+        Product: Record "Shpfy Product";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetProductTypeLengthUpgradeTag()) then
+            exit;
+
+        CopyTextField(Database::"Shpfy Product", Product.FieldNo("Product Type"), Product.FieldNo("Full Product Type"));
+        UpgradeTag.SetUpgradeTag(GetProductTypeLengthUpgradeTag());
+    end;
+
+    internal procedure OrderNameLengthUpgrade()
+    var
+        OrderHeader: Record "Shpfy Order Header";
+        UpgradeTag: Codeunit "Upgrade Tag";
+    begin
+        if UpgradeTag.HasUpgradeTag(GetOrderNameLengthUpgradeTag()) then
+            exit;
+
+        CopyTextField(Database::"Shpfy Order Header", OrderHeader.FieldNo("Sell-to Customer Name"), OrderHeader.FieldNo("Sell-to Customer Full Name"));
+        CopyTextField(Database::"Shpfy Order Header", OrderHeader.FieldNo("Bill-to Name"), OrderHeader.FieldNo("Bill-to Full Name"));
+        CopyTextField(Database::"Shpfy Order Header", OrderHeader.FieldNo("Ship-to Name"), OrderHeader.FieldNo("Ship-to Full Name"));
+        UpgradeTag.SetUpgradeTag(GetOrderNameLengthUpgradeTag());
+    end;
+#pragma warning restore AL0432
+
+    local procedure CopyTextField(TableId: Integer; SourceFieldId: Integer; DestinationFieldId: Integer)
+    var
+        FieldDataTransfer: DataTransfer;
+    begin
+        FieldDataTransfer.SetTables(TableId, TableId);
+        FieldDataTransfer.AddSourceFilter(SourceFieldId, '<>%1', '');
+        FieldDataTransfer.AddSourceFilter(DestinationFieldId, '=%1', '');
+        FieldDataTransfer.AddFieldValue(SourceFieldId, DestinationFieldId);
+        FieldDataTransfer.UpdateAuditFields := false;
+        FieldDataTransfer.CopyFields();
+    end;
+
+    internal procedure GetProductTypeLengthUpgradeTag(): Code[250]
+    begin
+        exit('MS-665435-ProductTypeLengthUpgrade-20261217');
+    end;
+
+    internal procedure GetOrderNameLengthUpgradeTag(): Code[250]
+    begin
+        exit('MS-665445-OrderNameLengthUpgrade-20261217');
+    end;
+#endif
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerCompanyUpgradeTags', '', false, false)]
     local procedure RegisterPerCompanyTags(var PerCompanyUpgradeTags: List of [Code[250]])
     begin
@@ -785,5 +843,9 @@ codeunit 30106 "Shpfy Upgrade Mgt."
         PerCompanyUpgradeTags.Add(GetItalianSardinianProvinceRenameUpgradeTag());
         PerCompanyUpgradeTags.Add(GetProcessReturnsAsUpgradeTag());
         PerCompanyUpgradeTags.Add(GetStoreAuthenticationUpgradeTag());
+#if not CLEANSCHEMA33
+        PerCompanyUpgradeTags.Add(GetProductTypeLengthUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetOrderNameLengthUpgradeTag());
+#endif
     end;
 }

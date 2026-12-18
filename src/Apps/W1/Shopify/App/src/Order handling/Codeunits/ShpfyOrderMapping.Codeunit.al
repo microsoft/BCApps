@@ -98,7 +98,7 @@ codeunit 30163 "Shpfy Order Mapping"
             OrderEvents.OnBeforeMapCustomer(OrderHeader, IsHandled);
             if not IsHandled then begin
                 if OrderHeader."Sell-to Customer No." = '' then begin
-                    JCustomer.Add('Name', OrderHeader."Sell-to Customer Name");
+                    JCustomer.Add('Name', OrderHeader."Sell-to Customer Full Name");
                     JCustomer.Add('Name2', OrderHeader."Sell-to Customer Name 2");
                     JCustomer.Add('Address', OrderHeader."Sell-to Address");
                     JCustomer.Add('Address2', OrderHeader."Sell-to Address 2");
@@ -110,7 +110,7 @@ codeunit 30163 "Shpfy Order Mapping"
                 end;
 
                 Clear(JCustomer);
-                JCustomer.Add('Name', OrderHeader."Bill-to Name");
+                JCustomer.Add('Name', OrderHeader."Bill-to Full Name");
                 JCustomer.Add('Name2', OrderHeader."Bill-to Name 2");
                 JCustomer.Add('Address', OrderHeader."Bill-to Address");
                 JCustomer.Add('Address2', OrderHeader."Bill-to Address 2");

@@ -57,6 +57,32 @@ codeunit 139601 "Shpfy Create Product Test"
     end;
 
     [Test]
+    procedure UnitTestProductExportPreservesLongCategoryDescription()
+    var
+        Item: Record Item;
+        ItemCategory: Record "Item Category";
+        Shop: Record "Shpfy Shop";
+        TempShopifyProduct: Record "Shpfy Product" temporary;
+        ProductExport: Codeunit "Shpfy Product Export";
+        ProductInitTest: Codeunit "Shpfy Product Init Test";
+        InitializeTest: Codeunit "Shpfy Initialize Test";
+    begin
+        // [SCENARIO 665435] Export the full 100-character item category description as the product type.
+        Shop := InitializeTest.CreateShop();
+        Item := ProductInitTest.CreateItem(Shop."Item Templ. Code", 10, 20);
+        ItemCategory.Code := CopyStr(Any.AlphabeticText(MaxStrLen(ItemCategory.Code)), 1, MaxStrLen(ItemCategory.Code));
+        ItemCategory.Description := CopyStr(Any.AlphabeticText(100), 1, MaxStrLen(ItemCategory.Description));
+        ItemCategory.Insert(true);
+        Item.Validate("Item Category Code", ItemCategory.Code);
+        Item.Modify();
+
+        ProductExport.SetShop(Shop);
+        ProductExport.FillInProductFields(Item, TempShopifyProduct);
+
+        LibraryAssert.AreEqual(ItemCategory.Description, TempShopifyProduct."Full Product Type", 'The exported product type must retain the full category description.');
+    end;
+
+    [Test]
     procedure UnitTestCreateTempProductFromItem()
     var
         Item: Record Item;

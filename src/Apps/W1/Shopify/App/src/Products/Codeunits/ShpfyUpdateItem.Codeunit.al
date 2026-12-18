@@ -71,6 +71,7 @@ codeunit 30188 "Shpfy Update Item"
         ItemCategory: Record "Item Category";
         Vendor: Record Vendor;
         CreateItem: Codeunit "Shpfy Create Item";
+        FilterMgt: Codeunit "Shpfy Filter Mgt.";
         ProcessOrder: Codeunit "Shpfy Process Order";
         IsModified: Boolean;
         IsModifiedByEvent: Boolean;
@@ -81,8 +82,8 @@ codeunit 30188 "Shpfy Update Item"
             IsModified := true;
             Item.Description := ShopifyProduct.Title;
         end;
-        if ShopifyProduct."Product Type" <> '' then begin
-            ItemCategory.SetFilter(Description, '@' + ShopifyProduct."Product Type");
+        if ShopifyProduct."Full Product Type" <> '' then begin
+            ItemCategory.SetFilter(Description, FilterMgt.CleanFilterValue(ShopifyProduct."Full Product Type", MaxStrLen(ItemCategory.Description)));
             if ItemCategory.FindFirst() then
                 if Item."Item Category Code" <> ItemCategory.Code then begin
                     IsModified := true;

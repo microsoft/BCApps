@@ -325,7 +325,7 @@ codeunit 30178 "Shpfy Product Export"
             ShopifyProduct.Title := CopyStr(Title, 1, MaxStrLen(ShopifyProduct.Title));
         end;
         ShopifyProduct.Vendor := CopyStr(GetVendor(Item."Vendor No."), 1, MaxStrLen(ShopifyProduct.Vendor));
-        ShopifyProduct."Product Type" := CopyStr(GetProductType(Item."Item Category Code"), 1, MaxStrLen(ShopifyProduct."Product Type"));
+        ShopifyProduct.Validate("Full Product Type", CopyStr(GetProductType(Item."Item Category Code"), 1, MaxStrLen(ShopifyProduct."Full Product Type")));
         ShopifyProduct.SetDescriptionHtml(CreateProductBody(Item."No.", Shop."Language Code"));
         ShopifyProduct."Tags Hash" := ShopifyProduct.CalcTagsHash();
         if Item.Blocked then

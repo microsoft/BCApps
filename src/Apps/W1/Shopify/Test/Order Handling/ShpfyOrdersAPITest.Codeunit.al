@@ -373,6 +373,71 @@ codeunit 139608 "Shpfy Orders API Test"
 
     [Test]
     [HandlerFunctions('OrdersAPIHttpHandler')]
+    procedure UnitTestLongCompanyNamesReachSalesDocument()
+    var
+        OrderHeader: Record "Shpfy Order Header";
+        OrdersToImport: Record "Shpfy Orders to Import";
+        RefundHeader: Record "Shpfy Refund Header";
+        ReturnHeader: Record "Shpfy Return Header";
+        SalesHeader: Record "Sales Header";
+        CommunicationMgt: Codeunit "Shpfy Communication Mgt.";
+        ImportOrder: Codeunit "Shpfy Import Order";
+        ProcessOrders: Codeunit "Shpfy Process Orders";
+        OrderHandlingHelper: Codeunit "Shpfy Order Handling Helper";
+        JShopifyOrder: JsonObject;
+        JShopifyLineItems: JsonArray;
+        SellToCompanyName: Text;
+        BillToCompanyName: Text;
+        ShipToCompanyName: Text;
+    begin
+        // [SCENARIO 665445] Preserve company names up to 100 characters through order import and sales document creation.
+        Initialize();
+        Shop := CommunicationMgt.GetShopRecord();
+        Shop."Customer Mapping Type" := "Shpfy Customer Mapping"::"By EMail/Phone";
+        Shop."Name Source" := "Shpfy Name Source"::CompanyName;
+        Shop."Auto Create Orders" := false;
+        Shop.Modify();
+        SellToCompanyName := Any.AlphabeticText(100);
+        BillToCompanyName := Any.AlphabeticText(101);
+        ShipToCompanyName := 'Northwind International Manufacturing and Distribution Limited';
+        JShopifyOrder := OrderHandlingHelper.CreateShopifyOrderAsJson(Shop, OrdersToImport, JShopifyLineItems, false);
+        JShopifyOrder.GetObject('displayAddress').Replace('company', SellToCompanyName);
+        JShopifyOrder.GetObject('billingAddress').Replace('company', BillToCompanyName);
+        JShopifyOrder.GetObject('shippingAddress').Replace('company', ShipToCompanyName);
+
+        OrderHandlingHelper.ImportShopifyOrder(Shop, OrderHeader, OrdersToImport, ImportOrder, JShopifyOrder, JShopifyLineItems);
+
+        LibraryAssert.AreEqual(SellToCompanyName, OrderHeader."Sell-to Customer Full Name", 'Import must preserve the full sell-to company name.');
+        LibraryAssert.AreEqual(CopyStr(BillToCompanyName, 1, 100), OrderHeader."Bill-to Full Name", 'Import must truncate the bill-to company name only at 100 characters.');
+        LibraryAssert.AreEqual(ShipToCompanyName, OrderHeader."Ship-to Full Name", 'Import must preserve the full ship-to company name.');
+#if not CLEAN30
+#pragma warning disable AL0432
+        LibraryAssert.AreEqual(CopyStr(SellToCompanyName, 1, 50), OrderHeader."Sell-to Customer Name", 'Import must populate the legacy sell-to name.');
+        LibraryAssert.AreEqual(CopyStr(BillToCompanyName, 1, 50), OrderHeader."Bill-to Name", 'Import must populate the legacy bill-to name.');
+        LibraryAssert.AreEqual(CopyStr(ShipToCompanyName, 1, 50), OrderHeader."Ship-to Name", 'Import must populate the legacy ship-to name.');
+#pragma warning restore AL0432
+#endif
+        RefundHeader."Order Id" := OrderHeader."Shopify Order Id";
+        RefundHeader.CalcFields("Sell-to Customer Full Name", "Bill-to Customer Full Name");
+        LibraryAssert.AreEqual(OrderHeader."Sell-to Customer Full Name", RefundHeader."Sell-to Customer Full Name", 'Refunds must show the full sell-to name.');
+        LibraryAssert.AreEqual(OrderHeader."Bill-to Full Name", RefundHeader."Bill-to Customer Full Name", 'Refunds must show the full bill-to name.');
+        ReturnHeader."Order Id" := OrderHeader."Shopify Order Id";
+        ReturnHeader.CalcFields("Sell-to Customer Full Name", "Bill-to Customer Full Name");
+        LibraryAssert.AreEqual(OrderHeader."Sell-to Customer Full Name", ReturnHeader."Sell-to Customer Full Name", 'Returns must show the full sell-to name.');
+        LibraryAssert.AreEqual(OrderHeader."Bill-to Full Name", ReturnHeader."Bill-to Customer Full Name", 'Returns must show the full bill-to name.');
+        Commit();
+
+        ProcessOrders.ProcessShopifyOrder(OrderHeader);
+
+        SalesHeader.SetRange("Shpfy Order Id", OrderHeader."Shopify Order Id");
+        LibraryAssert.IsTrue(SalesHeader.FindLast(), 'A sales document must be created from the Shopify order.');
+        LibraryAssert.AreEqual(SellToCompanyName, SalesHeader."Sell-to Customer Name", 'The sales document must preserve the full sell-to company name.');
+        LibraryAssert.AreEqual(CopyStr(BillToCompanyName, 1, 100), SalesHeader."Bill-to Name", 'The sales document must preserve the imported bill-to company name.');
+        LibraryAssert.AreEqual(ShipToCompanyName, SalesHeader."Ship-to Name", 'The sales document must preserve the full ship-to company name.');
+    end;
+
+    [Test]
+    [HandlerFunctions('OrdersAPIHttpHandler')]
     procedure UnitTestImportB2BShopifyOrderAndCreateSalesDocument()
     var
         OrderHeader: Record "Shpfy Order Header";

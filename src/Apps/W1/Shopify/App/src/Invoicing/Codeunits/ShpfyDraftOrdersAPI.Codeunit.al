@@ -128,8 +128,8 @@ codeunit 30159 "Shpfy Draft Orders API"
             AddFieldToGraphQuery(GraphQuery, 'countryCode', TempOrderHeader."Ship-to Country/Region Code", false);
         if TempOrderHeader."Ship-to Post Code" <> '' then
             AddFieldToGraphQuery(GraphQuery, 'zip', TempOrderHeader."Ship-to Post Code", true);
-        if TempOrderHeader."Ship-to Name" <> '' then
-            AddFieldToGraphQuery(GraphQuery, 'firstName', TempOrderHeader."Ship-to Name", true);
+        if TempOrderHeader."Ship-to Full Name" <> '' then
+            AddFieldToGraphQuery(GraphQuery, 'firstName', TempOrderHeader."Ship-to Full Name", true);
         if TempOrderHeader."Ship-to Name 2" <> '' then
             AddFieldToGraphQuery(GraphQuery, 'lastName', TempOrderHeader."Ship-to Name 2", true);
         GraphQuery.Remove(GraphQuery.Length - 1, 2);
@@ -149,8 +149,8 @@ codeunit 30159 "Shpfy Draft Orders API"
             AddFieldToGraphQuery(GraphQuery, 'countryCode', TempOrderHeader."Bill-to Country/Region Code", false);
         if TempOrderHeader."Bill-to Post Code" <> '' then
             AddFieldToGraphQuery(GraphQuery, 'zip', TempOrderHeader."Bill-to Post Code", true);
-        if TempOrderHeader."Bill-to Name" <> '' then
-            AddFieldToGraphQuery(GraphQuery, 'firstName', TempOrderHeader."Bill-to Name", true);
+        if TempOrderHeader."Bill-to Full Name" <> '' then
+            AddFieldToGraphQuery(GraphQuery, 'firstName', TempOrderHeader."Bill-to Full Name", true);
         if TempOrderHeader."Bill-to Name 2" <> '' then
             AddFieldToGraphQuery(GraphQuery, 'lastName', TempOrderHeader."Bill-to Name 2", true);
         GraphQuery.Remove(GraphQuery.Length - 1, 2);

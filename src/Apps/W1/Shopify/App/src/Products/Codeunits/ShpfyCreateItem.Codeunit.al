@@ -280,8 +280,8 @@ codeunit 30171 "Shpfy Create Item"
             Item.Validate("Country/Region of Origin Code", ProcessOrder.GetCountryCode(ShopifyVariant."Country/Region of Origin Code"));
         end;
 
-        if ShopifyProduct."Product Type" <> '' then begin
-            ItemCategory.SetFilter(Description, FilterMgt.CleanFilterValue(ShopifyProduct."Product Type", MaxStrLen(ItemCategory.Description)));
+        if ShopifyProduct."Full Product Type" <> '' then begin
+            ItemCategory.SetFilter(Description, FilterMgt.CleanFilterValue(ShopifyProduct."Full Product Type", MaxStrLen(ItemCategory.Description)));
             if ItemCategory.FindFirst() then
                 Item."Item Category Code" := ItemCategory.Code;
         end;

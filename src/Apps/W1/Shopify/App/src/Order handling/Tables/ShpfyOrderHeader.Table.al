@@ -21,7 +21,7 @@ using System.Reflection;
 table 30118 "Shpfy Order Header"
 {
     Caption = 'Shopify Order Header';
-    DataCaptionFields = "Shopify Order No.", "Sell-to Customer Name";
+    DataCaptionFields = "Shopify Order No.", "Sell-to Customer Full Name";
     DataClassification = SystemMetadata;
     DrillDownPageID = "Shpfy Orders";
     LookupPageID = "Shpfy Orders";
@@ -208,11 +208,29 @@ table 30118 "Shpfy Order Header"
             Caption = 'Ship-to Last Name';
             DataClassification = CustomerContent;
         }
+#if not CLEANSCHEMA33
         field(50; "Ship-to Name"; Text[50])
         {
             Caption = 'Ship-to Name';
             DataClassification = CustomerContent;
+            ObsoleteReason = 'Use field "Ship-to Full Name" instead.';
+#if CLEAN30
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#else
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+
+            trigger OnValidate()
+            begin
+#pragma warning disable AL0432
+                if "Ship-to Name" <> CopyStr("Ship-to Full Name", 1, MaxStrLen("Ship-to Name")) then
+                    "Ship-to Full Name" := "Ship-to Name";
+#pragma warning restore AL0432
+            end;
+#endif
         }
+#endif
         field(51; "Ship-to Address"; Text[100])
         {
             Caption = 'Ship-to Address';
@@ -257,11 +275,29 @@ table 30118 "Shpfy Order Header"
             Editable = false;
             AutoFormatType = 0;
         }
+#if not CLEANSCHEMA33
         field(60; "Bill-to Name"; Text[50])
         {
             Caption = 'Bill-to Name';
             DataClassification = CustomerContent;
+            ObsoleteReason = 'Use field "Bill-to Full Name" instead.';
+#if CLEAN30
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#else
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+
+            trigger OnValidate()
+            begin
+#pragma warning disable AL0432
+                if "Bill-to Name" <> CopyStr("Bill-to Full Name", 1, MaxStrLen("Bill-to Name")) then
+                    "Bill-to Full Name" := "Bill-to Name";
+#pragma warning restore AL0432
+            end;
+#endif
         }
+#endif
         field(61; "Bill-to Address"; Text[100])
         {
             Caption = 'Bill-to Address';
@@ -769,18 +805,32 @@ table 30118 "Shpfy Order Header"
             Caption = 'Processed';
             DataClassification = SystemMetadata;
         }
+#if not CLEANSCHEMA33
         field(1005; "Sell-to Customer Name"; Text[50])
         {
             Caption = 'Sell-to Customer Name';
             DataClassification = CustomerContent;
+            ObsoleteReason = 'Use field "Sell-to Customer Full Name" instead.';
+#if CLEAN30
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#else
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
 
             trigger OnValidate();
             var
                 Customer: Record Customer;
             begin
+#pragma warning disable AL0432
+                if "Sell-to Customer Name" <> CopyStr("Sell-to Customer Full Name", 1, MaxStrLen("Sell-to Customer Name")) then
+                    "Sell-to Customer Full Name" := "Sell-to Customer Name";
                 Validate("Sell-to Customer No.", Customer.GetCustNo("Sell-to Customer Name"));
+#pragma warning restore AL0432
             end;
+#endif
         }
+#endif
 
         field(1006; "Sales Invoice No."; Code[20])
         {
@@ -945,6 +995,51 @@ table 30118 "Shpfy Order Header"
             Caption = 'Tax Exempt';
             DataClassification = CustomerContent;
             Editable = false;
+        }
+        field(1100; "Sell-to Customer Full Name"; Text[100])
+        {
+            Caption = 'Sell-to Customer Name';
+            DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            var
+                Customer: Record Customer;
+            begin
+#if not CLEAN30
+#pragma warning disable AL0432
+                "Sell-to Customer Name" := CopyStr("Sell-to Customer Full Name", 1, MaxStrLen("Sell-to Customer Name"));
+#pragma warning restore AL0432
+#endif
+                Validate("Sell-to Customer No.", Customer.GetCustNo("Sell-to Customer Full Name"));
+            end;
+        }
+        field(1110; "Bill-to Full Name"; Text[100])
+        {
+            Caption = 'Bill-to Name';
+            DataClassification = CustomerContent;
+
+#if not CLEAN30
+            trigger OnValidate()
+            begin
+#pragma warning disable AL0432
+                "Bill-to Name" := CopyStr("Bill-to Full Name", 1, MaxStrLen("Bill-to Name"));
+#pragma warning restore AL0432
+            end;
+#endif
+        }
+        field(1120; "Ship-to Full Name"; Text[100])
+        {
+            Caption = 'Ship-to Name';
+            DataClassification = CustomerContent;
+
+#if not CLEAN30
+            trigger OnValidate()
+            begin
+#pragma warning disable AL0432
+                "Ship-to Name" := CopyStr("Ship-to Full Name", 1, MaxStrLen("Ship-to Name"));
+#pragma warning restore AL0432
+            end;
+#endif
         }
     }
     keys

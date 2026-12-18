@@ -21,11 +21,59 @@ codeunit 139567 "Shpfy Create Item Test"
     Subtype = Test;
     TestType = Uncategorized;
     TestPermissions = Disabled;
+    TestHttpRequestPolicy = BlockOutboundRequests;
 
     var
         LibraryAssert: Codeunit "Library Assert";
         LibraryERM: Codeunit "Library - ERM";
         LibraryRandom: Codeunit "Library - Random";
+
+    [Test]
+    procedure UnitTestImportLongProductTypeAndUpdateItemCategory()
+    var
+        Item: Record Item;
+        ItemCategory: Record "Item Category";
+        Shop: Record "Shpfy Shop";
+        ShopifyProduct: Record "Shpfy Product";
+        ShopifyVariant: Record "Shpfy Variant";
+        ProductAPI: Codeunit "Shpfy Product API";
+        ProductInitTest: Codeunit "Shpfy Product Init Test";
+        InitializeTest: Codeunit "Shpfy Initialize Test";
+        JProduct: JsonObject;
+        ProductType: Text;
+    begin
+        // [SCENARIO 665435] Preserve the imported product type and truncate only the item category lookup.
+        Shop := InitializeTest.CreateShop();
+        Shop."SKU Mapping" := "Shpfy SKU Mapping"::"Item No.";
+        Shop.Modify();
+        ShopifyVariant := ProductInitTest.CreateStandardProduct(Shop);
+        ShopifyProduct.Get(ShopifyVariant."Product Id");
+        ProductType := LibraryRandom.RandText(250);
+        JProduct.Add('updatedAt', CurrentDateTime());
+        JProduct.Add('title', ShopifyProduct.Title);
+        JProduct.Add('hasOnlyDefaultVariant', true);
+        JProduct.Add('productType', ProductType);
+
+        ProductAPI.UpdateShopifyProductFields(ShopifyProduct, JProduct);
+        ShopifyProduct.Get(ShopifyProduct.Id);
+        LibraryAssert.AreEqual(ProductType, ShopifyProduct."Full Product Type", 'The full product type must be stored after import.');
+
+        ShopifyVariant.SetRecFilter();
+        Codeunit.Run(Codeunit::"Shpfy Create Item", ShopifyVariant);
+        LibraryAssert.IsTrue(Item.GetBySystemId(ShopifyVariant."Item SystemId"), 'Get Item');
+        LibraryAssert.AreEqual('', Item."Item Category Code", 'An unmatched product type must leave the item category empty.');
+
+        ItemCategory.Code := CopyStr(LibraryRandom.RandText(MaxStrLen(ItemCategory.Code)), 1, MaxStrLen(ItemCategory.Code));
+        ItemCategory.Description := CopyStr(ProductType, 1, MaxStrLen(ItemCategory.Description));
+        ItemCategory.Insert(true);
+
+        Codeunit.Run(Codeunit::"Shpfy Update Item", ShopifyVariant);
+
+        Item.GetBySystemId(ShopifyVariant."Item SystemId");
+        LibraryAssert.AreEqual(ItemCategory.Code, Item."Item Category Code", 'Updating the item must match the truncated product type.');
+        ShopifyProduct.Get(ShopifyProduct.Id);
+        LibraryAssert.AreEqual(ProductType, ShopifyProduct."Full Product Type", 'Item category lookup must not shorten the stored product type.');
+    end;
 
     [Test]
     procedure UnitTestCreateItemSKUIsItemNo()
