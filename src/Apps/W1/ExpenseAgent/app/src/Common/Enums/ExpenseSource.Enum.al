@@ -6,7 +6,6 @@ namespace Microsoft.ExpenseAgent;
 
 enum 6925 "Expense Source"
 {
-    Access = Internal;
     Extensible = false;
     Caption = 'Expense Source';
 

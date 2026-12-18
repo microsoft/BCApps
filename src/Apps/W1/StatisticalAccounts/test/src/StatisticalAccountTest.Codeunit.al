@@ -6,6 +6,7 @@ using Microsoft.Finance.Analysis.StatisticalAccount;
 using Microsoft.Finance.Dimension;
 using Microsoft.Finance.FinancialReports;
 using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Enums;
 using System.TestLibraries.Utilities;
@@ -67,6 +68,232 @@ codeunit 139683 "Statistical Account Test"
         // [THEN] Verify if the range expression is accepted and stored correctly on the Analysis View
         AnalysisViewCard.StatisticalAccountFilter.AssertEquals(StatisticalAccount[1]."No." + '..' + StatisticalAccount[3]."No.");
         AnalysisViewCard.Close();
+    end;
+
+    [Test]
+    procedure FinancialReportStatisticalAccountRespectsDimensionPerspectives()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        AccScheduleLine: Record "Acc. Schedule Line";
+        AnalysisView: Record "Analysis View";
+        AnalysisViewEntry: Record "Analysis View Entry";
+        ColumnLayout: Record "Column Layout";
+        DimPerspectiveName: Record "Dimension Perspective Name";
+        DimPerspectiveLine: Record "Dimension Perspective Line";
+        StatisticalAccount: Record "Statistical Account";
+        StatisticalLedgerEntry: Record "Statistical Ledger Entry";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        DimPerspectiveHandler: Codeunit DimPerspectiveAccSchMgtHandler;
+    begin
+        // [SCENARIO 657515] Dimension perspectives filter statistical account amounts with and without an analysis view.
+        Initialize();
+
+        // [GIVEN] A financial report row for a statistical account and a net change column.
+        CreateStatisticalAccount(StatisticalAccount);
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        AccScheduleLine."Schedule Name" := AccScheduleName.Name;
+        AccScheduleLine."Line No." := 10000;
+        AccScheduleLine."Totaling Type" := AccScheduleLine."Totaling Type"::"Statistical Account";
+        AccScheduleLine.Totaling := StatisticalAccount."No.";
+        AccScheduleLine."Row Type" := AccScheduleLine."Row Type"::"Net Change";
+        AccScheduleLine.SetRange("Date Filter", WorkDate(), WorkDate());
+        ColumnLayout."Line No." := 10000;
+        ColumnLayout."Column Type" := ColumnLayout."Column Type"::"Net Change";
+
+        // [GIVEN] Statistical entries for SALES and ADMIN with a combined amount of 15.
+        StatisticalLedgerEntry."Entry No." := 1;
+        StatisticalLedgerEntry."Statistical Account No." := StatisticalAccount."No.";
+        StatisticalLedgerEntry."Posting Date" := WorkDate();
+        StatisticalLedgerEntry."Global Dimension 1 Code" := 'SALES';
+        StatisticalLedgerEntry.Amount := 10;
+        StatisticalLedgerEntry.Insert();
+        StatisticalLedgerEntry."Entry No." := 2;
+        StatisticalLedgerEntry."Global Dimension 1 Code" := 'ADMIN';
+        StatisticalLedgerEntry.Amount := 5;
+        StatisticalLedgerEntry.Insert();
+
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(15, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Unfiltered amount is incorrect.');
+
+        // [WHEN] A custom perspective is applied to the financial report calculation.
+        DimPerspectiveName."Perspective Type" := DimPerspectiveName."Perspective Type"::Custom;
+        DimPerspectiveLine."Dimension 1 Totaling" := 'SALES';
+        DimPerspectiveHandler.SetDimPerspectiveName(DimPerspectiveName);
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        BindSubscription(DimPerspectiveHandler);
+
+        // [THEN] Each perspective filters statistical amounts and intersects with the report dimension filter.
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(10, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'SALES perspective amount is incorrect.');
+
+        DimPerspectiveLine."Dimension 1 Totaling" := 'ADMIN';
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(5, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'ADMIN perspective amount is incorrect.');
+
+        AccScheduleLine.SetRange("Dimension 1 Filter", 'SALES');
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(0, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Report and perspective filters must intersect.');
+
+        // Removing the perspective leaves the report dimension filter in effect.
+        UnbindSubscription(DimPerspectiveHandler);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(10, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Perspective filter remained active after unbinding.');
+
+        // The same perspectives also filter statistical amounts from an analysis view.
+        AnalysisView.Code := CopyStr(Any.AlphabeticText(10), 1, MaxStrLen(AnalysisView.Code));
+        AnalysisView."Account Source" := AnalysisView."Account Source"::"Statistical Account";
+        AnalysisView.Insert();
+        AccScheduleName."Analysis View Name" := AnalysisView.Code;
+        AccScheduleName.Modify();
+        AnalysisViewEntry."Analysis View Code" := AnalysisView.Code;
+        AnalysisViewEntry."Account Source" := AnalysisViewEntry."Account Source"::"Statistical Account";
+        AnalysisViewEntry."Account No." := StatisticalAccount."No.";
+        AnalysisViewEntry."Dimension 1 Value Code" := 'SALES';
+        AnalysisViewEntry."Posting Date" := WorkDate();
+        AnalysisViewEntry."Entry No." := 1;
+        AnalysisViewEntry.Amount := 10;
+        AnalysisViewEntry.Insert();
+        AnalysisViewEntry."Dimension 1 Value Code" := 'ADMIN';
+        AnalysisViewEntry."Entry No." := 2;
+        AnalysisViewEntry.Amount := 5;
+        AnalysisViewEntry.Insert();
+
+        AccScheduleLine.SetRange("Dimension 1 Filter");
+        DimPerspectiveLine."Dimension 1 Totaling" := 'SALES';
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        BindSubscription(DimPerspectiveHandler);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(10, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Analysis view SALES perspective amount is incorrect.');
+        DimPerspectiveLine."Dimension 1 Totaling" := 'ADMIN';
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(5, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), 'Analysis view ADMIN perspective amount is incorrect.');
+        UnbindSubscription(DimPerspectiveHandler);
+    end;
+
+    [Test]
+    procedure FinancialReportShortcutDimensionPerspectiveFiltersMixedRows()
+    var
+        AccScheduleName: Record "Acc. Schedule Name";
+        StatAccScheduleLine: Record "Acc. Schedule Line";
+        GLAccScheduleLine: Record "Acc. Schedule Line";
+        ColumnLayout: Record "Column Layout";
+        DimPerspectiveName: Record "Dimension Perspective Name";
+        DimPerspectiveLine: Record "Dimension Perspective Line";
+        ActiveDimPerspectiveName: Record "Dimension Perspective Name";
+        ActiveDimPerspectiveLine: Record "Dimension Perspective Line";
+        DimensionValue: array[2] of Record "Dimension Value";
+        GenJournalTemplate: Record "Gen. Journal Template";
+        GenJournalBatch: Record "Gen. Journal Batch";
+        GenJournalLine: Record "Gen. Journal Line";
+        StatisticalAccount: Record "Statistical Account";
+        StatisticalLedgerEntry: Record "Statistical Ledger Entry";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        DimPerspectiveHandler: Codeunit DimPerspectiveAccSchMgtHandler;
+        DimensionSetID: array[2] of Integer;
+        GLAccountNo: Code[20];
+        BalGLAccountNo: Code[20];
+    begin
+        // [SCENARIO 657515] A shortcut dimension perspective filters statistical and G/L rows in the same financial report.
+        Initialize();
+
+        // [GIVEN] Two values of shortcut dimension 3 stored in separate dimension sets.
+        LibraryDimension.CreateDimWithDimValue(DimensionValue[1]);
+        LibraryERM.SetShortcutDimensionCode(3, DimensionValue[1]."Dimension Code");
+        LibraryDimension.CreateDimensionValue(DimensionValue[2], DimensionValue[1]."Dimension Code");
+        DimensionSetID[1] := LibraryDimension.CreateDimSet(0, DimensionValue[1]."Dimension Code", DimensionValue[1].Code);
+        DimensionSetID[2] := LibraryDimension.CreateDimSet(0, DimensionValue[2]."Dimension Code", DimensionValue[2].Code);
+
+        // [GIVEN] A financial report with statistical account and G/L account rows.
+        CreateStatisticalAccount(StatisticalAccount);
+        LibraryERM.CreateAccScheduleName(AccScheduleName);
+        StatAccScheduleLine."Schedule Name" := AccScheduleName.Name;
+        StatAccScheduleLine."Line No." := 10000;
+        StatAccScheduleLine."Totaling Type" := StatAccScheduleLine."Totaling Type"::"Statistical Account";
+        StatAccScheduleLine.Totaling := StatisticalAccount."No.";
+        StatAccScheduleLine."Row Type" := StatAccScheduleLine."Row Type"::"Net Change";
+        StatAccScheduleLine.SetRange("Date Filter", WorkDate(), WorkDate());
+        GLAccScheduleLine := StatAccScheduleLine;
+        GLAccScheduleLine."Line No." := 20000;
+        GLAccScheduleLine."Totaling Type" := GLAccScheduleLine."Totaling Type"::"Posting Accounts";
+        GLAccountNo := LibraryERM.CreateGLAccountNo();
+        GLAccScheduleLine.Totaling := GLAccountNo;
+        GLAccScheduleLine.SetRange("Date Filter", WorkDate(), WorkDate());
+        ColumnLayout."Line No." := 10000;
+        ColumnLayout."Column Type" := ColumnLayout."Column Type"::"Net Change";
+
+        // [GIVEN] Statistical entries for both dimension sets, with working shortcut-dimension filtering.
+        StatisticalLedgerEntry."Entry No." := 1;
+        StatisticalLedgerEntry."Statistical Account No." := StatisticalAccount."No.";
+        StatisticalLedgerEntry."Posting Date" := WorkDate();
+        StatisticalLedgerEntry."Dimension Set ID" := DimensionSetID[1];
+        StatisticalLedgerEntry.Amount := 10;
+        StatisticalLedgerEntry.Insert();
+        StatisticalLedgerEntry."Entry No." := 2;
+        StatisticalLedgerEntry."Dimension Set ID" := DimensionSetID[2];
+        StatisticalLedgerEntry.Amount := 5;
+        StatisticalLedgerEntry.Insert();
+        StatisticalLedgerEntry.Get(1);
+        StatisticalLedgerEntry.CalcFields("Shortcut Dimension 3 Code");
+        Assert.AreEqual(DimensionValue[1].Code, StatisticalLedgerEntry."Shortcut Dimension 3 Code", 'First dimension set does not resolve shortcut dimension 3.');
+        StatisticalLedgerEntry.Get(2);
+        StatisticalLedgerEntry.CalcFields("Shortcut Dimension 3 Code");
+        Assert.AreEqual(DimensionValue[2].Code, StatisticalLedgerEntry."Shortcut Dimension 3 Code", 'Second dimension set does not resolve shortcut dimension 3.');
+        StatisticalLedgerEntry.Reset();
+        StatisticalLedgerEntry.SetRange("Statistical Account No.", StatisticalAccount."No.");
+        StatisticalLedgerEntry.FilterGroup(9);
+        StatisticalLedgerEntry.SetRange("Shortcut Dimension 3 Code", DimensionValue[1].Code);
+        StatisticalLedgerEntry.FilterGroup(0);
+        StatisticalLedgerEntry.CalcSums(Amount);
+        Assert.AreEqual(10, StatisticalLedgerEntry.Amount, 'Shortcut dimension filter does not restrict the statistical ledger sum.');
+        StatisticalLedgerEntry.Reset();
+
+        // [GIVEN] Posted G/L entries for the same dimension sets and unfiltered totals for both report rows.
+        LibraryERM.CreateGenJournalTemplate(GenJournalTemplate);
+        LibraryERM.CreateGenJournalBatch(GenJournalBatch, GenJournalTemplate.Name);
+        BalGLAccountNo := LibraryERM.CreateGLAccountNo();
+        LibraryERM.CreateGeneralJnlLineWithBalAcc(
+            GenJournalLine, GenJournalTemplate.Name, GenJournalBatch.Name, GenJournalLine."Document Type"::" ",
+            GenJournalLine."Account Type"::"G/L Account", GLAccountNo, GenJournalLine."Bal. Account Type"::"G/L Account", BalGLAccountNo, 1000);
+        GenJournalLine.Validate("Dimension Set ID", DimensionSetID[1]);
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+        LibraryERM.CreateGeneralJnlLineWithBalAcc(
+            GenJournalLine, GenJournalTemplate.Name, GenJournalBatch.Name, GenJournalLine."Document Type"::" ",
+            GenJournalLine."Account Type"::"G/L Account", GLAccountNo, GenJournalLine."Bal. Account Type"::"G/L Account", BalGLAccountNo, 500);
+        GenJournalLine.Validate("Dimension Set ID", DimensionSetID[2]);
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(15, AccSchedManagement.CalcCell(StatAccScheduleLine, ColumnLayout, false), 'Unfiltered statistical amount is incorrect.');
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(1500, AccSchedManagement.CalcCell(GLAccScheduleLine, ColumnLayout, false), 'Unfiltered G/L amount is incorrect.');
+
+        // [WHEN] The first shortcut-dimension value is selected as the perspective.
+        DimPerspectiveName."Perspective Type" := DimPerspectiveName."Perspective Type"::Custom;
+        DimPerspectiveLine."Dimension 3 Totaling" := DimensionValue[1].Code;
+        DimPerspectiveHandler.SetDimPerspectiveName(DimPerspectiveName);
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        BindSubscription(DimPerspectiveHandler);
+        Assert.IsTrue(AccSchedManagement.GetActiveDimPerspective(ActiveDimPerspectiveName, ActiveDimPerspectiveLine), 'The perspective handler is not bound.');
+        Assert.AreEqual(DimensionValue[1].Code, ActiveDimPerspectiveLine."Dimension 3 Totaling", 'The active perspective does not contain the expected shortcut dimension filter.');
+
+        // [THEN] Both rows show only amounts for the selected value, including after switching perspectives.
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(10, AccSchedManagement.CalcCell(StatAccScheduleLine, ColumnLayout, false), 'First perspective statistical amount is incorrect.');
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(1000, AccSchedManagement.CalcCell(GLAccScheduleLine, ColumnLayout, false), 'First perspective G/L amount is incorrect.');
+
+        // Switch to the second dimension value and check both report rows again.
+        DimPerspectiveLine."Dimension 3 Totaling" := DimensionValue[2].Code;
+        DimPerspectiveHandler.SetDimPerspectiveLine(DimPerspectiveLine);
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(5, AccSchedManagement.CalcCell(StatAccScheduleLine, ColumnLayout, false), 'Second perspective statistical amount is incorrect.');
+        AccSchedManagement.ForceRecalculate(true);
+        Assert.AreEqual(500, AccSchedManagement.CalcCell(GLAccScheduleLine, ColumnLayout, false), 'Second perspective G/L amount is incorrect.');
+        UnbindSubscription(DimPerspectiveHandler);
     end;
 
     local procedure Initialize()
