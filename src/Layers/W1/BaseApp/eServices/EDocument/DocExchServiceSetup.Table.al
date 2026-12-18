@@ -543,8 +543,19 @@ table 1275 "Doc. Exch. Service Setup"
 
     [Scope('OnPrem')]
     procedure SetURLsToDefault(Sandbox: Boolean)
+    var
+        OldServiceUrl: Text;
+        OldAuthUrl: Text;
+        OldTokenUrl: Text;
     begin
+        OldServiceUrl := "Service URL";
+        OldAuthUrl := "Auth URL";
+        OldTokenUrl := "Token URL";
+
         DocExchServiceMgt.SetURLsToDefault(Rec, Sandbox);
+
+        if ("Service URL" <> OldServiceUrl) or ("Auth URL" <> OldAuthUrl) or ("Token URL" <> OldTokenUrl) then
+            ClearTokens();
     end;
 
     [Scope('OnPrem')]

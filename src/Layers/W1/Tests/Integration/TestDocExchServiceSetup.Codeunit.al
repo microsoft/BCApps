@@ -579,6 +579,42 @@ codeunit 134413 "Test Doc. Exch. Service Setup"
 
     [Test]
     [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupSwitchDefaultUrlsClearsTokens()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] Switching the default URLs from production to sandbox removes the stored tokens
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+
+        // Execute
+        DocExchServiceSetup.SetURLsToDefault(true);
+
+        // Verify
+        Assert.AreEqual(ServiceUrlSandboxTxt, DocExchServiceSetup."Service URL", 'Service URL');
+        AssertTokensCleared(DocExchServiceSetup);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure TestDocExchServiceSetupUnchangedDefaultUrlsKeepTokens()
+    var
+        DocExchServiceSetup: Record "Doc. Exch. Service Setup";
+    begin
+        // [SCENARIO] Resetting to the default URLs that are already set keeps the stored tokens
+        // Init
+        CreateDisabledSetupWithTokens(DocExchServiceSetup);
+
+        // Execute
+        DocExchServiceSetup.SetURLsToDefault(false);
+
+        // Verify
+        Assert.IsFalse(DocExchServiceSetup.GetAccessTokenAsSecretText().IsEmpty(), 'Access token must be kept.');
+        Assert.IsFalse(DocExchServiceSetup.GetRefreshTokenAsSecretText().IsEmpty(), 'Refresh token must be kept.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure TestDocExchServiceMgtClientIdSecretEmpty()
     var
         DocExchServiceSetup: Record "Doc. Exch. Service Setup";
