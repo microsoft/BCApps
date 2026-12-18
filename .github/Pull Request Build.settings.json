@@ -1,6 +1,23 @@
 {
   "conditionalSettings": [
     {
+      "branches": [
+        "main"
+      ],
+      "triggers": [
+        "pull_request"
+      ],
+      "projects": [
+        "build/projects/Apps W1",
+        "build\\projects\\Apps W1"
+      ],
+      "settings": {
+        "gitHubRunner": "GitHub-BCAppsSwecFast2",
+        "MinimumDotNetRuntimeVersionStr": "10.0.16",
+        "MinimumDotNetRuntimeVersionUrl": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-win-x64.zip"
+      }
+    },
+    {
       "triggers": [
         "merge_group"
       ],
