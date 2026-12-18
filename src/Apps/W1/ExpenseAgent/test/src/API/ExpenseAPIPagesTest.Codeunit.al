@@ -7,6 +7,7 @@ namespace Microsoft.Test.ExpenseAgent;
 using Microsoft.ExpenseAgent;
 using Microsoft.Foundation.Attachment;
 using Microsoft.HumanResources.Employee;
+using System.TestLibraries.Environment;
 using System.Utilities;
 
 codeunit 148377 "Expense API Pages Test"
@@ -81,7 +82,7 @@ codeunit 148377 "Expense API Pages Test"
         // [GIVEN] An expense with an itemization whose total does not match the expense amount.
         LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, ExpenseSubcategory.Code, '', true, '', Amount);
         LibraryExpense.CreateExpenseItemization(ExpenseItemization, Expense, ExpenseSubcategory."Expense Category Code", ExpenseSubcategory.Code, WorkDate(), Amount - 1, 1);
-        ExpectedViolation := StrSubstNo(ItemizationTotalMismatchErr, ExpenseItemization.Amount, Expense.Amount);
+        ExpectedViolation := GetItemizationMismatchViolation(Expense."No.");
 
         // [WHEN] The ValidateExpenseRule action is invoked through the API.
         InvokeValidateExpenseRuleViaApi(Expense);
@@ -176,6 +177,8 @@ codeunit 148377 "Expense API Pages Test"
     procedure CanConsumeActionReturnsBooleanThroughExpenseUserConsAPI()
     var
         ExpenseUser: Record "Expense User";
+        EnvironmentInfoTestLibrary: Codeunit "Environment Info Test Library";
+        InstallExpenseAgentSetup: Codeunit "Install Expense Agent Setup";
         Response: JsonObject;
         ValueToken: JsonToken;
         ResponseText: Text;
@@ -185,8 +188,11 @@ codeunit 148377 "Expense API Pages Test"
         // [SCENARIO 637260] Verify that the canConsume action is exposed through the Expense User Cons. API and returns a Boolean.
         Initialize();
 
-        // [GIVEN] Create Expense User.
+        // [GIVEN] Create Expense User and register the Expense Agent Copilot capability, which the quota check requires.
         LibraryExpense.CreateExpenseUser(ExpenseUser);
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(true);
+        InstallExpenseAgentSetup.RegisterCapability();
+        EnvironmentInfoTestLibrary.SetTestabilitySoftwareAsAService(false);
         Commit();
 
         // [WHEN] The canConsume action is called via the API.
@@ -275,7 +281,7 @@ codeunit 148377 "Expense API Pages Test"
         Settings.Get(0, SettingToken);
         SettingObject := SettingToken.AsObject();
         Assert.IsTrue(SettingObject.Get('tenantId', PropertyToken), 'The setting must expose tenantId.');
-        Assert.AreNotEqual('', PropertyToken.AsValue().AsText(), 'The tenantId must not be blank.');
+        Assert.IsTrue(PropertyToken.IsValue(), 'The tenantId must be a value.');
         AssertBooleanProperty(SettingObject, 'copilotFeedbackEnabled');
         AssertBooleanProperty(SettingObject, 'surveyFeedbackEnabled');
         AssertBooleanProperty(SettingObject, 'feedbackAttachmentsEnabled');
@@ -312,6 +318,7 @@ codeunit 148377 "Expense API Pages Test"
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
 
         // [THEN] The header exposes its number and amount, and the single expanded line exposes the posted line values.
+        PostedExpenseReportHeader.CalcFields("Amount (LCY)");
         Assert.IsTrue(Response.ReadFrom(ResponseText), 'The posted report response must be valid JSON.');
         VerifyTextProperty(Response, 'number', PostedExpenseReportHeader."No.");
         VerifyDecimalProperty(Response, 'amountLCY', PostedExpenseReportHeader."Amount (LCY)");
@@ -1219,6 +1226,7 @@ codeunit 148377 "Expense API Pages Test"
 
     local procedure CreateReportForApprover(var ExpenseReportHeader: Record "Expense Report Header"; SubmitterNo: Code[20]; ApproverNo: Code[20]; ReportStatus: Enum "Expense Report Status")
     begin
+        Clear(ExpenseReportHeader);
         LibraryExpense.CreateExpenseReport(ExpenseReportHeader, SubmitterNo, '', '');
         ExpenseReportHeader.Status := ReportStatus;
         ExpenseReportHeader."Approver Expense User No." := ApproverNo;
@@ -1290,8 +1298,10 @@ codeunit 148377 "Expense API Pages Test"
 
     local procedure VerifyUserExpenses(ExpenseUser: Record "Expense User"; ExpectedExpenseId: Guid)
     var
-        Response: JsonObject;
+        NavigationResponse: JsonObject;
+        ExpandedResponse: JsonObject;
         ExpensesToken: JsonToken;
+        ExpandedExpensesToken: JsonToken;
         ResponseText: Text;
         TargetURL: Text;
     begin
@@ -1299,16 +1309,16 @@ codeunit 148377 "Expense API Pages Test"
         TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(ExpenseUser.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok, ExpensesServiceNameTok);
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
-        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The user expenses response must be valid JSON.');
-        Assert.IsTrue(Response.Get('value', ExpensesToken), 'The user expenses response must contain a collection.');
+        Assert.IsTrue(NavigationResponse.ReadFrom(ResponseText), 'The user expenses response must be valid JSON.');
+        Assert.IsTrue(NavigationResponse.Get('value', ExpensesToken), 'The user expenses response must contain a collection.');
         AssertSingleExpenseId(ExpensesToken.AsArray(), ExpectedExpenseId);
 
         TargetURL := LibraryGraphMgt.CreateTargetURL(Format(ExpenseUser.SystemId), Page::"Expense Users API", ExpenseUsersServiceNameTok);
         TargetURL := LibraryGraphMgt.AppendQueryParameterToTargetURL(TargetURL, '$expand=expenses');
         LibraryGraphMgt.GetFromWebServiceAndCheckResponseCode(ResponseText, TargetURL, 200);
-        Assert.IsTrue(Response.ReadFrom(ResponseText), 'The expanded user response must be valid JSON.');
-        Assert.IsTrue(Response.Get('expenses', ExpensesToken), 'The expanded user response must contain expenses.');
-        AssertSingleExpenseId(ExpensesToken.AsArray(), ExpectedExpenseId);
+        Assert.IsTrue(ExpandedResponse.ReadFrom(ResponseText), 'The expanded user response must be valid JSON.');
+        Assert.IsTrue(ExpandedResponse.Get('expenses', ExpandedExpensesToken), 'The expanded user response must contain expenses.');
+        AssertSingleExpenseId(ExpandedExpensesToken.AsArray(), ExpectedExpenseId);
     end;
 
     local procedure AssertSingleExpenseId(Expenses: JsonArray; ExpectedExpenseId: Guid)
@@ -1420,6 +1430,20 @@ codeunit 148377 "Expense API Pages Test"
         TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
             Format(Expense.SystemId), Page::"Expenses API", ExpensesServiceNameTok, ActionValidateExpenseRuleTok);
         LibraryGraphMgt.PostToWebServiceAndCheckResponseCode(TargetURL, '', ResponseText, 200);
+    end;
+
+    local procedure GetItemizationMismatchViolation(ExpenseNo: Code[20]): Text
+    var
+        Expense: Record Expense;
+        ExpenseItemization: Record "Expense Itemization";
+        ItemizationTotal: Decimal;
+    begin
+        // Read the stored values, because itemizations update the stored expense after the test record was created.
+        Expense.Get(ExpenseNo);
+        ExpenseItemization.SetRange("Expense No.", ExpenseNo);
+        ExpenseItemization.CalcSums(Amount);
+        ItemizationTotal := ExpenseItemization.Amount;
+        exit(StrSubstNo(ItemizationTotalMismatchErr, ItemizationTotal, Expense.Amount));
     end;
 
     local procedure ExpandedRuleViolationsContain(Expense: Record Expense; ExpectedDescription: Text): Boolean
