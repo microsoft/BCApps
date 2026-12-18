@@ -961,7 +961,7 @@ table 8063 "Vendor Subscription Contract"
         if NewParentDimSetID = OldParentDimSetID then
             exit;
 
-        OnBeforeConfirmUpdateAllLineDim(Rec, Confirmed, IsHandled);
+        OnUpdateAllLineDimOnBeforeConfirm(Rec, Confirmed, IsHandled);
         if not IsHandled then
             if GetHideValidationDialog() or not GuiAllowed then
                 Confirmed := true
@@ -1792,7 +1792,7 @@ table 8063 "Vendor Subscription Contract"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeConfirmUpdateAllLineDim(var VendorSubscriptionContract: Record "Vendor Subscription Contract"; var Confirmed: Boolean; var IsHandled: Boolean)
+    local procedure OnUpdateAllLineDimOnBeforeConfirm(var VendorSubscriptionContract: Record "Vendor Subscription Contract"; var Confirmed: Boolean; var IsHandled: Boolean)
     begin
     end;
 
