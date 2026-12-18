@@ -1025,7 +1025,7 @@ codeunit 13916 "Export XRechnung Document"
 
         OnInsertDeliveryOnBeforeCreateSalesInvDeliveryElement(SalesInvoiceHeader, ActualDeliveryDate, DeliveryAddress, DeliveryGLN);
 
-        if not CreateDeliveryElement(DeliveryElement, ActualDeliveryDate, DeliveryAddress, DeliveryGLN) then
+        if not CreateDeliveryElement(DeliveryElement, ActualDeliveryDate, SalesInvoiceHeader."Ship-to Name", DeliveryAddress, DeliveryGLN) then
             exit;
 
         OnInsertDeliveryOnBeforeAddSalesInvDeliveryElement(SalesInvoiceHeader, DeliveryElement);
@@ -1050,17 +1050,17 @@ codeunit 13916 "Export XRechnung Document"
 
         OnInsertDeliveryOnBeforeCreateSalesCrMemoDeliveryElement(SalesCrMemoHeader, ActualDeliveryDate, DeliveryAddress, DeliveryGLN);
 
-        if not CreateDeliveryElement(DeliveryElement, ActualDeliveryDate, DeliveryAddress, DeliveryGLN) then
+        if not CreateDeliveryElement(DeliveryElement, ActualDeliveryDate, SalesCrMemoHeader."Ship-to Name", DeliveryAddress, DeliveryGLN) then
             exit;
 
         OnInsertDeliveryOnBeforeAddSalesCrMemoDeliveryElement(SalesCrMemoHeader, DeliveryElement);
         RootXMLNode.Add(DeliveryElement);
     end;
 
-    local procedure CreateDeliveryElement(var DeliveryElement: XmlElement; ActualDeliveryDate: Date; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13]): Boolean
+    local procedure CreateDeliveryElement(var DeliveryElement: XmlElement; ActualDeliveryDate: Date; ShipToName: Text[100]; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13]): Boolean
     begin
         // The delivery information (BG-13) is optional: write it only when there is something to deliver to or a date to state.
-        if (ActualDeliveryDate = 0D) and (DeliveryGLN = '') and not HasDeliveryAddress(DeliveryAddress) then
+        if (ActualDeliveryDate = 0D) and (ShipToName = '') and (DeliveryGLN = '') and not HasDeliveryAddress(DeliveryAddress) then
             exit(false);
 
         DeliveryElement := XmlElement.Create('Delivery', XmlNamespaceCAC);
@@ -1071,7 +1071,23 @@ codeunit 13916 "Export XRechnung Document"
         if (DeliveryGLN <> '') or HasDeliveryAddress(DeliveryAddress) then
             InsertDeliveryLocation(DeliveryElement, DeliveryAddress, DeliveryGLN);
 
+        // UBL DeliveryType sequence: DeliveryParty follows DeliveryLocation.
+        if ShipToName <> '' then
+            InsertDeliveryParty(DeliveryElement, ShipToName);
+
         exit(true);
+    end;
+
+    local procedure InsertDeliveryParty(var DeliveryElement: XmlElement; ShipToName: Text[100])
+    var
+        DeliveryPartyElement, PartyNameElement : XmlElement;
+    begin
+        // Deliver to party name (BT-70)
+        PartyNameElement := XmlElement.Create('PartyName', XmlNamespaceCAC);
+        PartyNameElement.Add(XmlElement.Create('Name', XmlNamespaceCBC, ShipToName));
+        DeliveryPartyElement := XmlElement.Create('DeliveryParty', XmlNamespaceCAC);
+        DeliveryPartyElement.Add(PartyNameElement);
+        DeliveryElement.Add(DeliveryPartyElement);
     end;
 
     local procedure InsertDeliveryLocation(var DeliveryElement: XmlElement; DeliveryAddress: Record "Standard Address"; DeliveryGLN: Code[13]);
@@ -2632,7 +2648,7 @@ codeunit 13916 "Export XRechnung Document"
 
     /// <summary>
     /// Fires before the delivery element is added to the document root of a sales invoice.
-    /// Subscribe to add optional delivery elements, such as the deliver-to party (BT-70).
+    /// Subscribe to add optional delivery elements. The deliver-to party (BT-70) is already included when the Ship-to Name is filled.
     /// </summary>
     [IntegrationEvent(false, false)]
     local procedure OnInsertDeliveryOnBeforeAddSalesInvDeliveryElement(SalesInvoiceHeader: Record "Sales Invoice Header"; var DeliveryElement: XmlElement)
@@ -2641,7 +2657,7 @@ codeunit 13916 "Export XRechnung Document"
 
     /// <summary>
     /// Fires before the delivery element is added to the document root of a sales credit memo.
-    /// Subscribe to add optional delivery elements, such as the deliver-to party (BT-70).
+    /// Subscribe to add optional delivery elements. The deliver-to party (BT-70) is already included when the Ship-to Name is filled.
     /// </summary>
     [IntegrationEvent(false, false)]
     local procedure OnInsertDeliveryOnBeforeAddSalesCrMemoDeliveryElement(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var DeliveryElement: XmlElement)
