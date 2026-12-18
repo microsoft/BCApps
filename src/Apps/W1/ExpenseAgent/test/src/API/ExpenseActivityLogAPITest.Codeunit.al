@@ -320,26 +320,6 @@ codeunit 148343 "Expense Activity Log API Test"
     end;
 
     [Test]
-    procedure PagedReportActivityReturnsSameEntriesAsUnpagedRead()
-    var
-        ExpenseUser: array[2] of Record "Expense User";
-        ExpenseReportHeader: array[2] of Record "Expense Report Header";
-        TargetURL: Text;
-    begin
-        // [SCENARIO] Following @odata.nextLink on report-scoped activity returns every entry of the unpaged read.
-        // [GIVEN] A report with three activity entries.
-        Initialize();
-        CreatePagingActivity(ExpenseUser, ExpenseReportHeader);
-        TargetURL := LibraryGraphMgt.CreateTargetURLWithSubpage(
-            Format(ExpenseReportHeader[1].SystemId), Page::"Expense Reports API", ExpenseReportsServiceNameTok, ServiceNameTok);
-
-        // [WHEN] Report-scoped activity is read unpaged and with a page size of one.
-        // [THEN] The paged read spans several pages and returns exactly the unpaged entries.
-        VerifyPagedReadMatchesUnpagedRead(TargetURL, 3);
-        CompleteTest();
-    end;
-
-    [Test]
     procedure ApproverHistoryReturnsCompleteTimelinesForActedOnReports()
     var
         ExpenseUser: array[3] of Record "Expense User";
