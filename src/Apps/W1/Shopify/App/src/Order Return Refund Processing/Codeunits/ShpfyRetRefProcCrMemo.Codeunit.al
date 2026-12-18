@@ -106,17 +106,24 @@ codeunit 30243 "Shpfy RetRefProc Cr.Memo" implements "Shpfy IReturnRefund Proces
         Commit();
         if CreateSalesDocRefund.Run() then begin
             SalesHeader := CreateSalesDocRefund.GetSalesHeader();
-            if SalesHeader."No." <> '' then
+            if SalesHeader."No." <> '' then begin
+                if RefundHeader.Get(SourceDocumentId) then
+                    if RefundHeader."Failed Attempts" <> 0 then begin
+                        RefundHeader."Failed Attempts" := 0;
+                        RefundHeader.Modify();
+                    end;
                 IDocumentSource.SetErrorInfo(SourceDocumentId, '');
+            end;
         end else begin
             LastErrorDescription := GetLastErrorText(false);
             LastErrorCallStack := GetLastErrorCallStack();
             RefundHeader.LockTable();
-            RefundHeader.Get(SourceDocumentId);
-            RefundHeader."Failed Attempts" += 1;
-            if RefundHeader."Failed Attempts" >= 5 then
-                RefundHeader."On Hold" := true;
-            RefundHeader.Modify();
+            if RefundHeader.Get(SourceDocumentId) then begin
+                RefundHeader."Failed Attempts" += 1;
+                if RefundHeader."Failed Attempts" >= 5 then
+                    RefundHeader."On Hold" := true;
+                RefundHeader.Modify();
+            end;
             IDocumentSource.SetErrorInfo(SourceDocumentId, LastErrorDescription);
             if IDocumentSource is "Shpfy Extended IDocument Source" then
                 (IDocumentSource as "Shpfy Extended IDocument Source").SetErrorCallStack(SourceDocumentId, LastErrorCallStack);

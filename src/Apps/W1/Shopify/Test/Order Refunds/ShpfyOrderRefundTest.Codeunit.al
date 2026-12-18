@@ -944,6 +944,32 @@ codeunit 139611 "Shpfy Order Refund Test"
     end;
 
     [Test]
+    procedure ProcessOrdersSkipsRefundsOfOtherShops()
+    var
+        Shop: Record "Shpfy Shop";
+        OtherShop: Record "Shpfy Shop";
+        RefundHeader: Record "Shpfy Refund Header";
+        OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
+        ProcessOrders: Codeunit "Shpfy Process Orders";
+    begin
+        // [SCENARIO] Processing one shop does not touch refunds that belong to another shop.
+        Initialize();
+        Shop := InitializeTest.CreateShop();
+        RefundHeader.Get(OrderRefundsHelper.CreateRefundHeader(ShopifyIds.Get('Order').Get(1), 0, 5, Shop.Code));
+        OtherShop := Shop;
+        OtherShop.Code := 'OTHER-SHOP';
+        OtherShop."Return and Refund Process" := "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo";
+
+        ProcessOrders.Run(OtherShop);
+
+        RefundHeader.Get(RefundHeader."Refund Id");
+        RefundHeader.CalcFields("Is Processed");
+        RefundHeader.TestField("Is Processed", false);
+        RefundHeader.TestField("Failed Attempts", 0);
+        RefundHeader.Delete(true);
+    end;
+
+    [Test]
     procedure UnitTestMissingShopDoesNotBlockCrMemo()
     begin
         VerifyMissingShopDoesNotBlockRefund("Sales Document Type"::"Credit Memo");

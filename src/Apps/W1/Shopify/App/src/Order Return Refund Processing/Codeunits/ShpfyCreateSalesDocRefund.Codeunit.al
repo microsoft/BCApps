@@ -57,8 +57,6 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
                 CreateSalesLines(RefundHeader, ReturnHeader, OrderSalesHeader);
                 MoveNegativeSalesLines(OrderSalesHeader, ReplacementSalesHeader);
                 RefundHeader.Get(RefundHeader."Refund Id");
-                RefundHeader."Failed Attempts" := 0;
-                RefundHeader.Modify();
                 if Shop."Auto Release Sales Orders" then begin
                     ReleaseSalesDocument.Run(OrderSalesHeader);
                     if ReplacementSalesHeader."No." <> '' then

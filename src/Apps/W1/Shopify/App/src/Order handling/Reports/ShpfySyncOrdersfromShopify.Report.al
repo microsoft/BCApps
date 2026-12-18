@@ -155,6 +155,7 @@ report 30104 "Shpfy Sync Orders from Shopify"
     begin
         if Shop."Return and Refund Process" = "Shpfy ReturnRefund ProcessType"::"Auto Create Credit Memo" then begin
             IReturnRefundProcess := Shop."Return and Refund Process";
+            RefundHeader.SetRange("Shop Code", Shop.Code);
             RefundHeader.SetRange("Is Processed", false);
             RefundHeader.SetRange("On Hold", false);
             RefundHeader.SetLoadFields("Refund Id");
