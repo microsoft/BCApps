@@ -45,6 +45,11 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         TransferDateErr: Label 'The earliest possible transfer date is today.';
         XMLNoChildrenErr: Label 'XML Document has no child nodes.';
         XMLUnknownElementErr: Label 'Unknown element: %1.', Comment = '%1 = xml element name.';
+        UnexpectedXmlTextErr: Label 'Unexpected text ''%1'' in element <%2>.', Comment = '%1 = text, %2 = xml element name.';
+        UnexpectedXmlNamespaceErr: Label 'Element <%1> has namespace ''%2'' instead of ''%3''.', Comment = '%1 = xml element name, %2 = actual namespace, %3 = expected namespace.';
+        XmlElementNotFoundErr: Label 'Element <%1> was not found.', Comment = '%1 = xml element name.';
+        ForeignNamespaceTxt: Label 'urn:contoso:foreign', Locked = true;
+        UnexpectedTextTok: Label 'Unexpected text', Locked = true;
         DefaultLineAmount: Decimal;
         MessageIDErr: Label 'Wrong Message ID in Payment Export Data.';
         PaymentInformationIDErr: Label 'Wrong Payment Information ID in Payment Export Data.';
@@ -722,22 +727,62 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
 
     [Test]
     [Scope('OnPrem')]
+    procedure ValidateGrpHdrRejectsUnexpectedText()
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        GrpHdrNode: XmlNode;
+    begin
+        // [SCENARIO] Validating an exported group header fails when it contains non-whitespace text between its child elements
+        Init();
+
+        // [GIVEN] An exported SEPA credit transfer file with text added inside <GrpHdr>
+        ExportGrpHdrNode(GenJnlLine, GrpHdrNode);
+        GrpHdrNode.AsXmlElement().Add(XmlText.Create(UnexpectedTextTok));
+
+        // [WHEN] The group header is validated
+        asserterror ValidateGrpHdr(GrpHdrNode, GenJnlLine);
+
+        // [THEN] Validation fails on the unexpected text
+        Assert.ExpectedError(StrSubstNo(UnexpectedXmlTextErr, UnexpectedTextTok, 'GrpHdr'));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ValidateGrpHdrRejectsElementInForeignNamespace()
+    var
+        GenJnlLine: Record "Gen. Journal Line";
+        GrpHdrNode: XmlNode;
+    begin
+        // [SCENARIO] Validating an exported group header fails when a child element with a known name is in another namespace
+        Init();
+
+        // [GIVEN] An exported SEPA credit transfer file where <CtrlSum> in <GrpHdr> keeps its value but is moved to a foreign namespace
+        ExportGrpHdrNode(GenJnlLine, GrpHdrNode);
+        ReplaceWithForeignNamespaceElement(GrpHdrNode, 'CtrlSum');
+
+        // [WHEN] The group header is validated
+        asserterror ValidateGrpHdr(GrpHdrNode, GenJnlLine);
+
+        // [THEN] Validation fails on the namespace of <CtrlSum>
+        Assert.ExpectedError(StrSubstNo(UnexpectedXmlNamespaceErr, 'CtrlSum', ForeignNamespaceTxt, GetDocumentNamespace(GrpHdrNode)));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure TestXMLDocGrouping()
     var
         GenJnlLine: Record "Gen. Journal Line";
         TempBlob: Codeunit "Temp Blob";
-        XMLDOMManagement: Codeunit "XML DOM Management";
-        XMLDoc: DotNet XmlDocument;
-        XMLDocNode: DotNet XmlNode;
-        XMLNodes: DotNet XmlNodeList;
-        XMLNode: DotNet XmlNode;
+        XMLDoc: XmlDocument;
+        XMLDocElement: XmlElement;
+        CstmrCdtTrfInitnNode: XmlNode;
+        XMLNode: XmlNode;
         OutStr: OutStream;
         InStr: InStream;
         TransferDate: Date;
         ExpectedNoOfGroups: Integer;
         NoOfPmtsPerGroup: Integer;
         NoOfPmtInf: Integer;
-        i: Integer;
     begin
         Init();
 
@@ -752,17 +797,15 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
 
         // Validation of elements
         TempBlob.CreateInStream(InStr);
-        XMLDOMManagement.LoadXMLDocumentFromInStream(InStr, XMLDoc);
-        XMLDocNode := XMLDoc.DocumentElement;
-        if not XMLDocNode.HasChildNodes then
+        XmlDocument.ReadFrom(InStr, XMLDoc);
+        XMLDoc.GetRoot(XMLDocElement);
+        if XMLDocElement.GetChildElements().Count() = 0 then
             Error(XMLNoChildrenErr);
 
-        XMLNode := XMLDocNode.FirstChild;
-        Assert.AreEqual('CstmrCdtTrfInitn', XMLNode.Name, 'CstmrCdtTrfInitn');
-        XMLNodes := XMLNode.ChildNodes;
-        for i := 0 to XMLNodes.Count - 1 do begin
-            XMLNode := XMLNodes.ItemOf(i);
-            case XMLNode.Name of
+        CstmrCdtTrfInitnNode := GetFirstChildNode(XMLDocElement.AsXmlNode());
+        Assert.AreEqual('CstmrCdtTrfInitn', CstmrCdtTrfInitnNode.AsXmlElement().LocalName, 'CstmrCdtTrfInitn');
+        foreach XMLNode in GetVerifiedChildElements(CstmrCdtTrfInitnNode) do
+            case XMLNode.AsXmlElement().LocalName of
                 'GrpHdr':
                     ValidateGrpHdr(XMLNode, GenJnlLine);
                 'PmtInf':
@@ -772,9 +815,8 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
                         TransferDate += 1;
                     end;
                 else
-                    Error(XMLUnknownElementErr, XMLNode.Name);
+                    Error(XMLUnknownElementErr, XMLNode.AsXmlElement().LocalName);
             end;
-        end;
 
         Assert.AreEqual(ExpectedNoOfGroups, NoOfPmtInf, 'Wrong number of PmtInf nodes.');
 
@@ -1803,18 +1845,16 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         GenJnlLine: Record "Gen. Journal Line";
         GeneralLedgerSetup: Record "General Ledger Setup";
         TempBlob: Codeunit "Temp Blob";
-        XMLDOMManagement: Codeunit "XML DOM Management";
-        XMLDoc: DotNet XmlDocument;
-        XMLDocNode: DotNet XmlNode;
-        XMLNodes: DotNet XmlNodeList;
-        XMLNode: DotNet XmlNode;
+        XMLDoc: XmlDocument;
+        XMLDocElement: XmlElement;
+        CstmrCdtTrfInitnNode: XmlNode;
+        XMLNode: XmlNode;
         OutStr: OutStream;
         InStr: InStream;
         TransferDate: Date;
         ExpectedNoOfGroups: Integer;
         NoOfPmtsPerGroup: Integer;
         NoOfPmtInf: Integer;
-        i: Integer;
     begin
         // [SCENARIO 596199] Verify Export Non-Euro payment Transaction in SEPA Format should use 'SHAR' default for 'ChrgBr' tag and 
         // Grouping of payments in XML document.  
@@ -1836,18 +1876,16 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         TempBlob.CreateOutStream(OutStr);
         XMLPORT.Export(BankAccount.GetPaymentExportXMLPortID(), OutStr, GenJnlLine);
         TempBlob.CreateInStream(InStr);
-        XMLDOMManagement.LoadXMLDocumentFromInStream(InStr, XMLDoc);
-        XMLDocNode := XMLDoc.DocumentElement;
-        if not XMLDocNode.HasChildNodes then
+        XmlDocument.ReadFrom(InStr, XMLDoc);
+        XMLDoc.GetRoot(XMLDocElement);
+        if XMLDocElement.GetChildElements().Count() = 0 then
             Error(XMLNoChildrenErr);
 
         // [THEN] Verify Grouping of payments in XML document.
-        XMLNode := XMLDocNode.FirstChild;
-        Assert.AreEqual('CstmrCdtTrfInitn', XMLNode.Name, 'CstmrCdtTrfInitn');
-        XMLNodes := XMLNode.ChildNodes;
-        for i := 0 to XMLNodes.Count - 1 do begin
-            XMLNode := XMLNodes.ItemOf(i);
-            case XMLNode.Name of
+        CstmrCdtTrfInitnNode := GetFirstChildNode(XMLDocElement.AsXmlNode());
+        Assert.AreEqual('CstmrCdtTrfInitn', CstmrCdtTrfInitnNode.AsXmlElement().LocalName, 'CstmrCdtTrfInitn');
+        foreach XMLNode in GetVerifiedChildElements(CstmrCdtTrfInitnNode) do
+            case XMLNode.AsXmlElement().LocalName of
                 'GrpHdr':
                     ValidateGrpHdr(XMLNode, GenJnlLine);
                 'PmtInf':
@@ -1857,9 +1895,8 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
                         TransferDate += 1;
                     end;
                 else
-                    Error(XMLUnknownElementErr, XMLNode.Name);
+                    Error(XMLUnknownElementErr, XMLNode.AsXmlElement().LocalName);
             end;
-        end;
 
         // [THEN] Verify number of 'PmtInf' nodes are as expected.
         Assert.AreEqual(ExpectedNoOfGroups, NoOfPmtInf, NodeErr);
@@ -2289,141 +2326,192 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         VendorLedgerEntry.Modify();
     end;
 
-    local procedure ValidateGrpHdr(var XMLParentNode: DotNet XmlNode; var GenJnlLine: Record "Gen. Journal Line")
+    local procedure ValidateGrpHdr(XMLParentNode: XmlNode; var GenJnlLine: Record "Gen. Journal Line")
     var
-        XMLNodes: DotNet XmlNodeList;
-        XMLNode: DotNet XmlNode;
-        i: Integer;
+        XMLNode: XmlNode;
         dt: DateTime;
     begin
-        XMLNodes := XMLParentNode.ChildNodes;
-        for i := 0 to XMLNodes.Count - 1 do begin
-            XMLNode := XMLNodes.ItemOf(i);
-            case XMLNode.Name of
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
+            case XMLNode.AsXmlElement().LocalName of
                 'MsgId':
                     ;
                 'CreDtTm':
                     begin
-                        Assert.AreNotEqual('', XMLNode.InnerXml, 'Wrong CreDtTm.');
-                        Evaluate(dt, XMLNode.InnerXml, 9);
+                        Assert.AreNotEqual('', XMLNode.AsXmlElement().InnerXml, 'Wrong CreDtTm.');
+                        Evaluate(dt, XMLNode.AsXmlElement().InnerXml, 9);
                         Assert.AreNearlyEqual(0, CurrentDateTime - dt, 60000, 'Wrong CreDtTm.');
-                        Assert.AreEqual(19, StrLen(XMLNode.InnerXml), 'Wrong CreDtTm length');
+                        Assert.AreEqual(19, StrLen(XMLNode.AsXmlElement().InnerXml), 'Wrong CreDtTm length');
                     end;
                 'NbOfTxs':
-                    Assert.AreEqual(Format(GenJnlLine.Count, 0, 9), XMLNode.InnerXml, 'Wrong NbOfTxs.');
+                    Assert.AreEqual(Format(GenJnlLine.Count, 0, 9), XMLNode.AsXmlElement().InnerXml, 'Wrong NbOfTxs.');
                 'CtrlSum':
                     begin
                         GenJnlLine.CalcSums(Amount);
-                        Assert.AreEqual(Format(GenJnlLine.Amount, 0, 9), XMLNode.InnerXml, 'Wrong CtrlSum.');
+                        Assert.AreEqual(Format(GenJnlLine.Amount, 0, 9), XMLNode.AsXmlElement().InnerXml, 'Wrong CtrlSum.');
                     end;
                 'InitgPty':
                     ValidatePartyElement(XMLNode);
                 else
-                    Error(XMLUnknownElementErr, XMLNode.Name);
+                    Error(XMLUnknownElementErr, XMLNode.AsXmlElement().LocalName);
             end;
-        end;
     end;
 
-    local procedure ValidatePartyAddress(var XMLParentNode: DotNet XmlNode)
+    local procedure ValidatePartyAddress(XMLParentNode: XmlNode)
     var
-        XMLNodes: DotNet XmlNodeList;
-        XMLNode: DotNet XmlNode;
-        i: Integer;
+        XMLNode: XmlNode;
     begin
-        XMLNodes := XMLParentNode.ChildNodes;
-        for i := 0 to XMLNodes.Count - 1 do begin
-            XMLNode := XMLNodes.ItemOf(i);
-            case XMLNode.Name of
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
+            case XMLNode.AsXmlElement().LocalName of
                 'StrtNm', 'PstCd', 'TwnNm', 'Ctry':
                     ;
                 else
-                    Error(XMLUnknownElementErr, XMLNode.Name);
+                    Error(XMLUnknownElementErr, XMLNode.AsXmlElement().LocalName);
             end;
-        end;
     end;
 
-    local procedure ValidatePartyElement(var XMLParentNode: DotNet XmlNode)
+    local procedure ValidatePartyElement(XMLParentNode: XmlNode)
     var
-        XMLNodes: DotNet XmlNodeList;
-        XMLNode: DotNet XmlNode;
-        i: Integer;
+        XMLNode: XmlNode;
     begin
-        XMLNodes := XMLParentNode.ChildNodes;
-        for i := 0 to XMLNodes.Count - 1 do begin
-            XMLNode := XMLNodes.ItemOf(i);
-            case XMLNode.Name of
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
+            case XMLNode.AsXmlElement().LocalName of
                 'Nm':
-                    Assert.AreNotEqual('', XMLNode.InnerXml, '');
+                    Assert.AreNotEqual('', XMLNode.AsXmlElement().InnerXml, '');
                 'PstlAdr':
                     ValidatePartyAddress(XMLNode);
                 'Id':
                     ;
                 else
-                    Error(XMLUnknownElementErr, XMLNode.Name);
+                    Error(XMLUnknownElementErr, XMLNode.AsXmlElement().LocalName);
             end;
-        end;
     end;
 
-    local procedure ValidatePmtInf(var XMLParentNode: DotNet XmlNode; ExpectedNoOfCdtTrfTxInf: Integer; ExpectedCtrlSum: Decimal; ExpectedDate: Date)
+    local procedure ValidatePmtInf(XMLParentNode: XmlNode; ExpectedNoOfCdtTrfTxInf: Integer; ExpectedCtrlSum: Decimal; ExpectedDate: Date)
     var
-        XMLNodes: DotNet XmlNodeList;
-        XMLNode: DotNet XmlNode;
-        ReqdExctnDtXMLNodes: DotNet XmlNodeList;
-        DtXMLNode: DotNet XMLNode;
+        XMLNode: XmlNode;
+        DtXMLNode: XmlNode;
         ActualDate: Date;
         NoOfCdtTrfTxInf: Integer;
-        i: Integer;
         CtrlSum: Decimal;
         NbOfTxs: Integer;
     begin
-        XMLNodes := XMLParentNode.ChildNodes;
-        for i := 0 to XMLNodes.Count - 1 do begin
-            XMLNode := XMLNodes.ItemOf(i);
-            case XMLNode.Name of
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
+            case XMLNode.AsXmlElement().LocalName of
                 'PmtInfId', 'BtchBookg', 'PmtTpInf', 'Dbtr', 'DbtrAcct', 'DbtrAgt', 'CdtrAgt', 'FinInstnId', 'BICFI', 'AnyBIC':
                     ;
                 'PmtMtd':
-                    Assert.AreEqual('TRF', XMLNode.InnerXml, 'PmtMtd');
+                    Assert.AreEqual('TRF', XMLNode.AsXmlElement().InnerXml, 'PmtMtd');
                 'ChrgBr':
-                    Assert.AreEqual('SLEV', XMLNode.InnerXml, 'ChrgBr');
+                    Assert.AreEqual('SLEV', XMLNode.AsXmlElement().InnerXml, 'ChrgBr');
                 'CtrlSum':
                     begin
-                        Evaluate(CtrlSum, XMLNode.InnerXml, 9);
+                        Evaluate(CtrlSum, XMLNode.AsXmlElement().InnerXml, 9);
                         Assert.AreEqual(ExpectedCtrlSum, CtrlSum, 'CtrlSum');
                     end;
                 'NbOfTxs':
                     begin
-                        Evaluate(NbOfTxs, XMLNode.InnerXml, 9);
+                        Evaluate(NbOfTxs, XMLNode.AsXmlElement().InnerXml, 9);
                         Assert.AreEqual(ExpectedNoOfCdtTrfTxInf, NbOfTxs, 'NbOfTxs');
                     end;
                 'ReqdExctnDt':
                     begin
-                        ReqdExctnDtXMLNodes := XmlNode.ChildNodes;
-                        DtXMLNode := ReqdExctnDtXMLNodes.ItemOf(0);
-                        Evaluate(ActualDate, DtXMLNode.InnerXml, 9);
+                        DtXMLNode := GetFirstChildNode(XMLNode);
+                        Evaluate(ActualDate, DtXMLNode.AsXmlElement().InnerXml, 9);
                         Assert.AreEqual(ExpectedDate, ActualDate, 'ReqdExctnDt/Dt');
                     end;
                 'CdtTrfTxInf':
                     NoOfCdtTrfTxInf += 1;
                 else
-                    Error(XMLUnknownElementErr, XMLNode.Name);
+                    Error(XMLUnknownElementErr, XMLNode.AsXmlElement().LocalName);
             end;
-        end;
         Assert.AreEqual(ExpectedNoOfCdtTrfTxInf, NoOfCdtTrfTxInf, 'Wrong number of DrctDbtTxInf nodes.');
     end;
 
     local procedure VerifySvcLvlCodeIfPresent(var TempBlob: Codeunit "Temp Blob"; ExpectedSvcLvlCode: Text)
     var
-        SvcLvlCodeNodeList: DotNet XmlNodeList;
-        SvcLvlCdXPathTok: Label '//PmtInf/PmtTpInf/SvcLvl/Cd', Locked = true;
+        SvcLvlCdXPathTok: Label '//ns:PmtInf/ns:PmtTpInf/ns:SvcLvl/ns:Cd', Locked = true;
     begin
-        LibraryXPathXMLReader.InitializeWithBlob(TempBlob, NamespaceTxt);
-        LibraryXPathXMLReader.GetNodeList(SvcLvlCdXPathTok, SvcLvlCodeNodeList);
+        LibraryXPathXMLReader.InitializeXml(TempBlob, NamespaceTxt);
         // Some country layers (for example CH) intentionally omit the SvcLvl node for non-local exports.
-        if IsNull(SvcLvlCodeNodeList) then
-            exit;
-        if SvcLvlCodeNodeList.Count() > 0 then
-            LibraryXPathXMLReader.VerifyNodeValueByXPath(SvcLvlCdXPathTok, ExpectedSvcLvlCode);
+        if LibraryXPathXMLReader.GetXmlNodeCountByXPath(SvcLvlCdXPathTok) > 0 then
+            LibraryXPathXMLReader.VerifyXmlNodeValue(SvcLvlCdXPathTok, ExpectedSvcLvlCode);
+    end;
+
+    local procedure GetFirstChildNode(ParentNode: XmlNode) ChildNode: XmlNode
+    begin
+        GetVerifiedChildElements(ParentNode).Get(1, ChildNode);
+    end;
+
+    local procedure GetVerifiedChildElements(ParentNode: XmlNode): XmlNodeList
+    var
+        ChildNode: XmlNode;
+        ExpectedNamespace: Text;
+    begin
+        // Only whitespace text and comments may appear between elements, and every element must be in the document namespace
+        ExpectedNamespace := GetDocumentNamespace(ParentNode);
+        foreach ChildNode in ParentNode.AsXmlElement().GetChildNodes() do begin
+            if ChildNode.IsXmlText() then
+                VerifyWhitespaceOnly(ChildNode.AsXmlText().Value(), ParentNode);
+            if ChildNode.IsXmlCData() then
+                VerifyWhitespaceOnly(ChildNode.AsXmlCData().Value(), ParentNode);
+            if ChildNode.IsXmlElement() then
+                if ChildNode.AsXmlElement().NamespaceURI() <> ExpectedNamespace then
+                    Error(UnexpectedXmlNamespaceErr, ChildNode.AsXmlElement().LocalName(), ChildNode.AsXmlElement().NamespaceURI(), ExpectedNamespace);
+        end;
+        exit(ParentNode.AsXmlElement().GetChildElements());
+    end;
+
+    local procedure VerifyWhitespaceOnly(Value: Text; ParentNode: XmlNode)
+    var
+        WhitespaceChars: Text[4];
+    begin
+        WhitespaceChars[1] := 9;
+        WhitespaceChars[2] := 10;
+        WhitespaceChars[3] := 13;
+        WhitespaceChars[4] := 32;
+        if DelChr(Value, '=', WhitespaceChars) <> '' then
+            Error(UnexpectedXmlTextErr, Value, ParentNode.AsXmlElement().LocalName());
+    end;
+
+    local procedure GetDocumentNamespace(Node: XmlNode): Text
+    var
+        Document: XmlDocument;
+        RootElement: XmlElement;
+    begin
+        Node.GetDocument(Document);
+        Document.GetRoot(RootElement);
+        exit(RootElement.NamespaceURI());
+    end;
+
+    local procedure ReplaceWithForeignNamespaceElement(ParentNode: XmlNode; ElementName: Text)
+    var
+        ElementNode: XmlNode;
+    begin
+        Assert.IsTrue(
+          ParentNode.AsXmlElement().GetDescendantElements(ElementName, GetDocumentNamespace(ParentNode)).Get(1, ElementNode),
+          StrSubstNo(XmlElementNotFoundErr, ElementName));
+        ElementNode.ReplaceWith(XmlElement.Create(ElementName, ForeignNamespaceTxt, ElementNode.AsXmlElement().InnerText()));
+    end;
+
+    local procedure ExportGrpHdrNode(var GenJnlLine: Record "Gen. Journal Line"; var GrpHdrNode: XmlNode)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        XMLDoc: XmlDocument;
+        RootElement: XmlElement;
+        OutStr: OutStream;
+        InStr: InStream;
+    begin
+        CreateGenJnlLine(GenJnlLine);
+        GenJnlLine.SetRange("Document No.", GenJnlLine."Document No.");
+        GenJnlLine.SetRange("Document Type", GenJnlLine."Document Type");
+        TempBlob.CreateOutStream(OutStr);
+        XMLPORT.Export(BankAccount.GetPaymentExportXMLPortID(), OutStr, GenJnlLine);
+        TempBlob.CreateInStream(InStr);
+        XmlDocument.ReadFrom(InStr, XMLDoc);
+        XMLDoc.GetRoot(RootElement);
+        Assert.IsTrue(
+          RootElement.GetDescendantElements('GrpHdr', RootElement.NamespaceURI()).Get(1, GrpHdrNode),
+          StrSubstNo(XmlElementNotFoundErr, 'GrpHdr'));
     end;
 
     local procedure VerifyPaymentJnlExportErr(GenJnlLine: Record "Gen. Journal Line"; ErrText: Text)
@@ -2472,51 +2560,44 @@ codeunit 134403 "ERM Test SEPA Credit Transfers"
         PaymentJnlExportErrorText.SetRange("Journal Line No.", GenJnlLine."Line No.");
     end;
 
-    local procedure ValidatePmtInfForNonEuroPayment(var XMLParentNode: DotNet XmlNode; ExpectedNoOfCdtTrfTxInf: Integer; ExpectedCtrlSum: Decimal; ExpectedDate: Date)
+    local procedure ValidatePmtInfForNonEuroPayment(XMLParentNode: XmlNode; ExpectedNoOfCdtTrfTxInf: Integer; ExpectedCtrlSum: Decimal; ExpectedDate: Date)
     var
-        XMLNodes: DotNet XmlNodeList;
-        XMLNode: DotNet XmlNode;
-        ReqdExctnDtXMLNodes: DotNet XmlNodeList;
-        DtXMLNode: DotNet XMLNode;
+        XMLNode: XmlNode;
+        DtXMLNode: XmlNode;
         ActualDate: Date;
         NoOfCdtTrfTxInf: Integer;
-        i: Integer;
         CtrlSum: Decimal;
         NbOfTxs: Integer;
     begin
-        XMLNodes := XMLParentNode.ChildNodes;
-        for i := 0 to XMLNodes.Count - 1 do begin
-            XMLNode := XMLNodes.ItemOf(i);
-            case XMLNode.Name of
+        foreach XMLNode in GetVerifiedChildElements(XMLParentNode) do
+            case XMLNode.AsXmlElement().LocalName of
                 'PmtInfId', 'BtchBookg', 'PmtTpInf', 'Dbtr', 'DbtrAcct', 'DbtrAgt', 'CdtrAgt', 'FinInstnId', 'BICFI', 'AnyBIC':
                     ;
                 'PmtMtd':
-                    Assert.AreEqual('TRF', XMLNode.InnerXml, 'PmtMtd');
+                    Assert.AreEqual('TRF', XMLNode.AsXmlElement().InnerXml, 'PmtMtd');
                 'ChrgBr':
-                    Assert.AreEqual('SHAR', XMLNode.InnerXml, 'ChrgBr');
+                    Assert.AreEqual('SHAR', XMLNode.AsXmlElement().InnerXml, 'ChrgBr');
                 'CtrlSum':
                     begin
-                        Evaluate(CtrlSum, XMLNode.InnerXml, 9);
+                        Evaluate(CtrlSum, XMLNode.AsXmlElement().InnerXml, 9);
                         Assert.AreEqual(ExpectedCtrlSum, CtrlSum, 'CtrlSum');
                     end;
                 'NbOfTxs':
                     begin
-                        Evaluate(NbOfTxs, XMLNode.InnerXml, 9);
+                        Evaluate(NbOfTxs, XMLNode.AsXmlElement().InnerXml, 9);
                         Assert.AreEqual(ExpectedNoOfCdtTrfTxInf, NbOfTxs, 'NbOfTxs');
                     end;
                 'ReqdExctnDt':
                     begin
-                        ReqdExctnDtXMLNodes := XmlNode.ChildNodes;
-                        DtXMLNode := ReqdExctnDtXMLNodes.ItemOf(0);
-                        Evaluate(ActualDate, DtXMLNode.InnerXml, 9);
+                        DtXMLNode := GetFirstChildNode(XMLNode);
+                        Evaluate(ActualDate, DtXMLNode.AsXmlElement().InnerXml, 9);
                         Assert.AreEqual(ExpectedDate, ActualDate, 'ReqdExctnDt/Dt');
                     end;
                 'CdtTrfTxInf':
                     NoOfCdtTrfTxInf += 1;
                 else
-                    Error(XMLUnknownElementErr, XMLNode.Name);
+                    Error(XMLUnknownElementErr, XMLNode.AsXmlElement().LocalName);
             end;
-        end;
         Assert.AreEqual(ExpectedNoOfCdtTrfTxInf, NoOfCdtTrfTxInf, 'Wrong number of DrctDbtTxInf nodes.');
     end;
 
