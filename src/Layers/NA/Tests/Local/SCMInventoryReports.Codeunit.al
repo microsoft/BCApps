@@ -329,15 +329,15 @@ codeunit 144018 "SCM Inventory Reports"
 
         // [GIVEN] Sales shipment undone, which also reverses the linked purchase receipt
         SalesShipmentLine.SetRange("Order No.", SalesHeader."No.");
-        SalesShipmentLine.SetRange(Type, SalesShipmentLine.Type::Item);
+        SalesShipmentLine.SetRange("Order Line No.", SalesLine."Line No.");
         SalesShipmentLine.FindFirst();
         LibrarySales.UndoSalesShipmentLine(SalesShipmentLine);
 
         // [GIVEN] The sales correction entry has positive quantity but Positive = false
         ItemLedgerEntry.SetRange("Item No.", Item."No.");
         ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Sale);
-        ItemLedgerEntry.SetRange(Correction, true);
-        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.FindLast();
+        ItemLedgerEntry.TestField(Correction, true);
         Assert.IsTrue(ItemLedgerEntry.Quantity > 0, DropShptCorrectionEntryErr);
         Assert.IsFalse(ItemLedgerEntry.Positive, DropShptCorrectionEntryErr);
 
