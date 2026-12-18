@@ -59,6 +59,12 @@ page 5907 "Service Item Worksheet Subform"
                     QuickEntry = false;
                     Visible = ItemReferenceVisible;
 
+                    trigger OnValidate()
+                    begin
+                        NoOnAfterValidate();
+                        CurrPage.Update();
+                    end;
+
                     trigger OnLookup(var Text: Text): Boolean
                     var
                         ServItemReferenceMgt: Codeunit "Serv. Item Reference Mgt.";
