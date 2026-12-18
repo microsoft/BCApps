@@ -10,6 +10,7 @@ using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Setup;
 using Microsoft.Purchases.Document;
 using Microsoft.Warehouse.Ledger;
+using System.Environment;
 
 codeunit 137934 "Item Tracking Code Changes"
 {
