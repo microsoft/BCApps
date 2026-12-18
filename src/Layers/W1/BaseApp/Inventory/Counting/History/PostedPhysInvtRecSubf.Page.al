@@ -60,6 +60,10 @@ page 5889 "Posted Phys. Invt. Rec. Subf."
                 {
                     ApplicationArea = Warehouse;
                 }
+                field("Expiration Date"; Rec."Expiration Date")
+                {
+                    ApplicationArea = ItemTracking;
+                }
                 field("Unit of Measure"; Rec."Unit of Measure")
                 {
                     ApplicationArea = Warehouse;

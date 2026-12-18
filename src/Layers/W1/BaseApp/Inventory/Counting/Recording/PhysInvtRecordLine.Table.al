@@ -128,6 +128,7 @@ table 5878 "Phys. Invt. Record Line"
             begin
                 TestStatusOpen();
                 TestField("Item No.");
+                UpdateExpirationDate(xRec);
 
                 if Rec."Variant Code" = '' then begin
                     GetItem();
@@ -356,6 +357,7 @@ table 5878 "Phys. Invt. Record Line"
                 IsHandled: Boolean;
             begin
                 CheckSerialNo();
+                UpdateExpirationDate(xRec);
 
                 IsHandled := false;
                 OnValidateSerialNoOnAfterCheckSerialNo(Rec, IsHandled);
@@ -374,6 +376,11 @@ table 5878 "Phys. Invt. Record Line"
             begin
                 ShowUsedTrackLines();
             end;
+
+            trigger OnValidate()
+            begin
+                UpdateExpirationDate(xRec);
+            end;
         }
         field(132; "Package No."; Code[50])
         {
@@ -384,6 +391,37 @@ table 5878 "Phys. Invt. Record Line"
             trigger OnLookup()
             begin
                 ShowUsedTrackLines();
+            end;
+
+            trigger OnValidate()
+            begin
+                UpdateExpirationDate(xRec);
+            end;
+        }
+        field(133; "Expiration Date"; Date)
+        {
+            Caption = 'Expiration Date';
+            ToolTip = 'Specifies the expiration date for the serial, lot, or package number recorded on this line.';
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                ExistingExpirationDate: Date;
+                EntriesExist: Boolean;
+            begin
+                TestStatusOpen();
+                if "Expiration Date" = 0D then
+                    exit;
+
+                TestField("Item No.");
+                if not ItemUsesExpirationDates() then
+                    Error(ExpirationDatesNotUsedErr, "Item No.");
+                if not TrackingExists() then
+                    Error(TrackingRequiredForExpirationDateErr);
+
+                ExistingExpirationDate := GetExistingExpirationDate(EntriesExist);
+                if EntriesExist and ("Expiration Date" <> ExistingExpirationDate) then
+                    Error(ExpirationDateIsFixedErr, ExistingExpirationDate);
             end;
         }
         field(5725; "Item Reference No."; Code[50])
@@ -482,6 +520,9 @@ table 5878 "Phys. Invt. Record Line"
         CannotRenameErr: Label 'You cannot rename a %1.', Comment = '%1 = Table caption';
         SerialNoAlreadyExistErr: Label 'Serial No. %1 for item %2 already exists.', Comment = '%1 = serial no. %2 = item no.';
         QuantityCannotBeErr: Label 'Quantity cannot be larger than 1 when Serial No. is assigned.';
+        ExpirationDatesNotUsedErr: Label 'The item tracking code for item %1 does not use expiration dates.', Comment = '%1 = item no.';
+        TrackingRequiredForExpirationDateErr: Label 'You must specify a serial, lot, or package number before you enter an expiration date.';
+        ExpirationDateIsFixedErr: Label 'The expiration date of existing tracked inventory cannot be changed in a physical inventory recording. The established expiration date is %1.', Comment = '%1 = expiration date';
 
     protected var
         PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
@@ -555,7 +596,10 @@ table 5878 "Phys. Invt. Record Line"
                 repeat
                     OnBeforeInsertTrackingBufferLocationIsBinMandatory(WhseEntry, Rec);
                     ItemTrackingSetup.CopyTrackingFromWhseEntry(WhseEntry);
-                    InsertTrackingBuffer(TempInvtOrderTracking, ItemTrackingSetup, WhseEntry."Expiration Date", WhseEntry."Qty. (Base)");
+                    InsertTrackingBuffer(
+                      TempInvtOrderTracking, ItemTrackingSetup,
+                      PhysInvtTrackingMgt.GetCurrentExpirationDate("Item No.", "Variant Code", ItemTrackingSetup, WhseEntry."Expiration Date"),
+                      WhseEntry."Qty. (Base)");
                     OnShowUsedTrackLinesOnAfterInsertFromWhseEntry2(TempInvtOrderTracking, WhseEntry);
                 until WhseEntry.Next() = 0;
         end else begin
@@ -565,7 +609,10 @@ table 5878 "Phys. Invt. Record Line"
             if ItemLedgEntry.Find('-') then
                 repeat
                     ItemTrackingSetup.CopyTrackingFromItemLedgerEntry(ItemLedgEntry);
-                    InsertTrackingBuffer(TempInvtOrderTracking, ItemTrackingSetup, ItemLedgEntry."Expiration Date", ItemLedgEntry.Quantity);
+                    InsertTrackingBuffer(
+                      TempInvtOrderTracking, ItemTrackingSetup,
+                      PhysInvtTrackingMgt.GetCurrentExpirationDate("Item No.", "Variant Code", ItemTrackingSetup, ItemLedgEntry."Expiration Date"),
+                      ItemLedgEntry.Quantity);
                     OnShowUsedTrackLinesOnAfterInsertFromItemLedgEntry2(TempInvtOrderTracking, ItemLedgEntry);
                 until ItemLedgEntry.Next() = 0;
         end;
@@ -583,6 +630,8 @@ table 5878 "Phys. Invt. Record Line"
                     Validate("Serial No.", TempInvtOrderTracking."Serial No.");
                     Validate("Lot No.", TempInvtOrderTracking."Lot No.");
                     Validate("Package No.", TempInvtOrderTracking."Package No.");
+                    if ("Expiration Date" = 0D) and (TempInvtOrderTracking."Expiration Date" <> 0D) and ItemUsesExpirationDates() then
+                        "Expiration Date" := TempInvtOrderTracking."Expiration Date";
                     OnShowUsedTrackLinesOnAfterLookupOK2(Rec, TempInvtOrderTracking);
                 end;
             end;
@@ -648,6 +697,85 @@ table 5878 "Phys. Invt. Record Line"
     procedure TrackingExists() IsTrackingExist: Boolean
     begin
         IsTrackingExist := ("Serial No." <> '') or ("Lot No." <> '') or ("Package No." <> '');
+    end;
+
+    procedure ItemUsesExpirationDates(): Boolean
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        if not GetItemTrackingCode(ItemTrackingCode) then
+            exit(false);
+        exit(ItemTrackingCode."Use Expiration Dates");
+    end;
+
+    procedure GetExistingExpirationDate(var EntriesExist: Boolean): Date
+    var
+        TempItemTrackingSetup: Record "Item Tracking Setup";
+        ItemTrackingManagement: Codeunit "Item Tracking Management";
+    begin
+        EntriesExist := false;
+        if ("Item No." = '') or not TrackingExists() then
+            exit(0D);
+
+        TempItemTrackingSetup."Serial No." := "Serial No.";
+        TempItemTrackingSetup."Lot No." := "Lot No.";
+        TempItemTrackingSetup."Package No." := "Package No.";
+        exit(ItemTrackingManagement.ExistingExpirationDate("Item No.", "Variant Code", TempItemTrackingSetup, false, EntriesExist));
+    end;
+
+    procedure IsExpirationDateEditable(): Boolean
+    var
+        EntriesExist: Boolean;
+    begin
+        if not TrackingExists() then
+            exit(false);
+        if not ItemUsesExpirationDates() then
+            exit(false);
+        GetExistingExpirationDate(EntriesExist);
+        exit(not EntriesExist);
+    end;
+
+    procedure IsExpirationDateMandatory(): Boolean
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        if not GetItemTrackingCode(ItemTrackingCode) then
+            exit(false);
+        if not (ItemTrackingCode."Use Expiration Dates" and ItemTrackingCode."Man. Expir. Date Entry Reqd.") then
+            exit(false);
+        exit(IsExpirationDateEditable());
+    end;
+
+    local procedure GetItemTrackingCode(var ItemTrackingCode: Record "Item Tracking Code"): Boolean
+    begin
+        if "Item No." = '' then
+            exit(false);
+        GetItem();
+        if Item."Item Tracking Code" = '' then
+            exit(false);
+        exit(ItemTrackingCode.Get(Item."Item Tracking Code"));
+    end;
+
+    local procedure UpdateExpirationDate(OldPhysInvtRecordLine: Record "Phys. Invt. Record Line")
+    var
+        ExistingExpirationDate: Date;
+        EntriesExist: Boolean;
+        OldEntriesExist: Boolean;
+    begin
+        if not TrackingExists() then begin
+            "Expiration Date" := 0D;
+            exit;
+        end;
+
+        ExistingExpirationDate := GetExistingExpirationDate(EntriesExist);
+        if EntriesExist then begin
+            "Expiration Date" := ExistingExpirationDate;
+            exit;
+        end;
+
+        OldPhysInvtRecordLine.GetExistingExpirationDate(OldEntriesExist);
+        if OldEntriesExist then
+            "Expiration Date" := 0D;
     end;
 
     [IntegrationEvent(false, false)]

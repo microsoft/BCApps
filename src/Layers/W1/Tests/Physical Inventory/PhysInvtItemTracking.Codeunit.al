@@ -28,6 +28,8 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         BlockedItemMsg: Label 'There is at least one blocked item or item variant that was skipped.';//'There is at least one blocked item that was skipped.';
         OnlyInventoryTypeItemErr: Label 'Only one line can be created for inventory type items';
         ItemNotBeIncludedErr: Label '%1 item should not be included', Comment = '%1 = Item Type';
+        ExpirationDatesNotUsedErr: Label 'does not use expiration dates';
+        TrackingRequiredForExpirationDateErr: Label 'You must specify a serial, lot, or package number';
 
     [Test]
     [HandlerFunctions('CalcPhysOrderLinesRequestPageHandler,CalculateQuantityExpectedStrMenuHandler,ConfirmHandlerTRUE,MessageHandler')]
@@ -1016,6 +1018,1059 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         VerifyRecordLinkUrl(PstdPhysInvtRecordHdr.RecordId, RecordingLink);
     end;
 
+    [Test]
+    procedure NewLotWithExpirationDateRecordedAndPosted()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ReservationEntry: Record "Reservation Entry";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] A newly found lot that requires a manual expiration date can be recorded with the date and posted as a positive adjustment.
+        Initialize();
+
+        // [GIVEN] Lot-tracked item "I" with mandatory manual expiration date entry and no inventory.
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+
+        // [GIVEN] Physical inventory order line for "I" with calculated expected quantity 0.
+        CreatePhysInvtOrderWithCalculatedLine(PhysInvtOrderHeader, PhysInvtOrderLine, Item."No.", Location.Code);
+
+        // [GIVEN] Recording line for new lot "L" with expiration date "D".
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        LibraryInventory.CreatePhysInvtRecordHeader(PhysInvtRecordHeader, PhysInvtOrderHeader."No.");
+        CreatePhysInvtRecordLineWithLot(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", LotNo, LibraryRandom.RandInt(10));
+
+        // [THEN] Expiration Date is editable and shown as mandatory for the new lot.
+        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must be editable for a new lot.');
+        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date must be mandatory for a new lot.');
+
+        PhysInvtRecordLine.Validate("Expiration Date", ExpirationDate);
+        PhysInvtRecordLine.Modify(true);
+
+        // [WHEN] Finish the recording and the order.
+        FinishPhysInvtRecordingSilently(PhysInvtRecordHeader);
+        FinishPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] The positive difference reservation entry carries expiration date "D".
+        ReservationEntry.SetRange("Source Type", Database::"Phys. Invt. Order Line");
+        ReservationEntry.SetRange("Source ID", PhysInvtOrderHeader."No.");
+        ReservationEntry.SetRange("Lot No.", LotNo);
+        ReservationEntry.FindFirst();
+        ReservationEntry.TestField(Positive, true);
+        ReservationEntry.TestField("Expiration Date", ExpirationDate);
+
+        // [WHEN] Post the order.
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] Item ledger entry for lot "L" has expiration date "D".
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::"Positive Adjmt.");
+        ItemLedgerEntry.SetRange("Lot No.", LotNo);
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.TestField("Expiration Date", ExpirationDate);
+
+        // [THEN] Posted recording line keeps expiration date "D".
+        VerifyPostedRecordingLineExpirationDate(PhysInvtOrderHeader, PhysInvtRecordLine, ExpirationDate);
+    end;
+
+    [Test]
+    procedure ExistingLotExpirationDateIsTakenOverAndCannotBeChanged()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Selecting an existing lot fills its established expiration date, which cannot be changed on the recording line.
+        Initialize();
+
+        // [GIVEN] Lot-tracked item "I" with expiration dates. Lot "L" with expiration date "D" is in inventory.
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        PostTrackedInventory(Item."No.", Location.Code, '', '', LotNo, '', ExpirationDate, LibraryRandom.RandIntInRange(10, 20));
+
+        CreatePhysInvtOrderWithCalculatedLine(PhysInvtOrderHeader, PhysInvtOrderLine, Item."No.", Location.Code);
+        LibraryInventory.CreatePhysInvtRecordHeader(PhysInvtRecordHeader, PhysInvtOrderHeader."No.");
+
+        // [WHEN] Lot "L" is entered on a recording line.
+        CreatePhysInvtRecordLineWithLot(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", LotNo, LibraryRandom.RandInt(5));
+
+        // [THEN] Expiration Date is "D" and is neither editable nor mandatory.
+        PhysInvtRecordLine.TestField("Expiration Date", ExpirationDate);
+        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date of an existing lot must not be editable.');
+        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date of an existing lot must not be mandatory.');
+
+        // [THEN] A different expiration date cannot be entered.
+        asserterror PhysInvtRecordLine.Validate("Expiration Date", ExpirationDate + 1);
+        Assert.ExpectedError(Format(ExpirationDate));
+    end;
+
+    [Test]
+    procedure ConflictingExpirationDatesForSameNewLotBlockFinishingRecording()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: array[2] of Record "Phys. Invt. Record Line";
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Recording lines for the same newly found lot with different expiration dates cannot be finished.
+        Initialize();
+
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreatePhysInvtOrderWithCalculatedLine(PhysInvtOrderHeader, PhysInvtOrderLine, Item."No.", Location.Code);
+
+        // [GIVEN] Two recording lines for new lot "L" with expiration dates "D1" and "D2".
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        LibraryInventory.CreatePhysInvtRecordHeader(PhysInvtRecordHeader, PhysInvtOrderHeader."No.");
+        CreatePhysInvtRecordLineWithLot(PhysInvtRecordLine[1], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", LotNo, LibraryRandom.RandInt(5));
+        PhysInvtRecordLine[1].Validate("Expiration Date", ExpirationDate);
+        PhysInvtRecordLine[1].Modify(true);
+        CreatePhysInvtRecordLineWithLot(PhysInvtRecordLine[2], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", LotNo, LibraryRandom.RandInt(5));
+        PhysInvtRecordLine[2].Validate("Expiration Date", ExpirationDate + 1);
+        PhysInvtRecordLine[2].Modify(true);
+
+        // [WHEN] Finish the recording.
+        asserterror FinishPhysInvtRecordingSilently(PhysInvtRecordHeader);
+
+        // [THEN] Field-conflict error on Expiration Date.
+        Assert.ExpectedTestFieldError(PhysInvtRecordLine[1].FieldCaption("Expiration Date"), Format(ExpirationDate + 1));
+    end;
+
+    [Test]
+    [HandlerFunctions('CopyPhysInvtRecordingRequestPageHandler')]
+    procedure CopyLineKeepsExpirationDateAndClearsSerialNo()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        CopiedPhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        CopyPhysInvtRecording: Report "Copy Phys. Invt. Recording";
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Copy Line preserves Expiration Date and still clears Serial No.
+        Initialize();
+
+        // [GIVEN] Serial and lot tracked item with expiration dates, recording line for new serial no. and new lot "L" with expiration date "D".
+        CreateExpirationItemTrackingCode(ItemTrackingCode, true, true, false, true);
+        CreateItemWithItemTrackingCode(Item, ItemTrackingCode.Code);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        CreateRecordLine(
+          PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", LibraryUtility.GenerateGUID(), LotNo, '', 1, ExpirationDate);
+
+        // [WHEN] Copy the recording line.
+        Commit(); // Commit required before running a report with a request page.
+        CopyPhysInvtRecording.SetPhysInvtRecordLine(PhysInvtRecordLine);
+        CopyPhysInvtRecording.Run();
+
+        // [THEN] The copy has lot "L" and expiration date "D", but no serial no.
+        CopiedPhysInvtRecordLine.SetRange("Order No.", PhysInvtRecordLine."Order No.");
+        CopiedPhysInvtRecordLine.SetRange("Recording No.", PhysInvtRecordLine."Recording No.");
+        CopiedPhysInvtRecordLine.SetFilter("Line No.", '<>%1', PhysInvtRecordLine."Line No.");
+        CopiedPhysInvtRecordLine.FindFirst();
+        CopiedPhysInvtRecordLine.TestField("Lot No.", LotNo);
+        CopiedPhysInvtRecordLine.TestField("Expiration Date", ExpirationDate);
+        CopiedPhysInvtRecordLine.TestField("Serial No.", '');
+    end;
+
+    [Test]
+    procedure ExpirationDateNotAllowedForItemWithoutExpirationDates()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Expiration Date is neither editable nor mandatory and cannot be entered when the item tracking code doesn't use expiration dates.
+        Initialize();
+
+        // [GIVEN] Lot-tracked item whose item tracking code doesn't use expiration dates.
+        LibraryItemTracking.CreateLotItem(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+
+        // [WHEN] Record a new lot.
+        CreateRecordLine(
+          PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LibraryUtility.GenerateGUID(), '', LibraryRandom.RandInt(10), 0D);
+
+        // [THEN] Expiration Date is not editable and not mandatory, and a date cannot be entered.
+        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must not be editable.');
+        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date must not be mandatory.');
+        asserterror PhysInvtRecordLine.Validate("Expiration Date", WorkDate());
+        Assert.ExpectedError(ExpirationDatesNotUsedErr);
+    end;
+
+    [Test]
+    procedure ExpirationDateRequiresTrackingNo()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Expiration Date cannot be entered on a recording line without serial, lot or package no.
+        Initialize();
+
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+
+        // [GIVEN] Recording line without tracking.
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', '', '', LibraryRandom.RandInt(10), 0D);
+        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must not be editable without tracking.');
+
+        // [WHEN] Enter an expiration date.
+        asserterror PhysInvtRecordLine.Validate("Expiration Date", WorkDate());
+
+        // [THEN] An error is thrown.
+        Assert.ExpectedError(TrackingRequiredForExpirationDateErr);
+    end;
+
+    [Test]
+    procedure ChangingFromExistingToNewLotClearsExpirationDate()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ExistingLotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] The expiration date taken over from an existing lot is cleared and becomes editable when the lot is changed to a new one.
+        Initialize();
+
+        // [GIVEN] Existing lot "L1" with expiration date "D".
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        ExistingLotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        PostTrackedInventory(Item."No.", Location.Code, '', '', ExistingLotNo, '', ExpirationDate, LibraryRandom.RandIntInRange(10, 20));
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+
+        // [GIVEN] Recording line for lot "L1" gets expiration date "D".
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', ExistingLotNo, '', LibraryRandom.RandInt(5), 0D);
+        PhysInvtRecordLine.TestField("Expiration Date", ExpirationDate);
+
+        // [WHEN] Change the lot to a new lot "L2".
+        PhysInvtRecordLine.Validate("Lot No.", LibraryUtility.GenerateGUID());
+
+        // [THEN] Expiration Date is cleared and editable.
+        PhysInvtRecordLine.TestField("Expiration Date", 0D);
+        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must be editable for a new lot.');
+    end;
+
+    [Test]
+    [HandlerFunctions('InvtOrderTrackingLinesPageHandler')]
+    procedure RecordLineLookupFillsExpirationDateOfExistingLot()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Selecting an existing lot in the tracking lookup brings its expiration date back to the recording line.
+        Initialize();
+
+        // [GIVEN] Existing lot "L" with expiration date "D".
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        PostTrackedInventory(Item."No.", Location.Code, '', '', LotNo, '', ExpirationDate, LibraryRandom.RandIntInRange(10, 20));
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', '', '', LibraryRandom.RandInt(5), 0D);
+
+        // [WHEN] Select lot "L" in the tracking lookup.
+        PhysInvtRecordLine.ShowUsedTrackLines();
+
+        // [THEN] The recording line has lot "L" and expiration date "D".
+        PhysInvtRecordLine.TestField("Lot No.", LotNo);
+        PhysInvtRecordLine.TestField("Expiration Date", ExpirationDate);
+    end;
+
+    [Test]
+    procedure RecordingSubformShowsExpirationDateAsEditableAndMandatoryOnlyForNewTracking()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        NewLotPhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ExistingLotPhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        PhysInvtRecordingSubform: TestPage "Phys. Invt. Recording Subform";
+        ExistingLotNo: Code[50];
+        ExistingExpirationDate: Date;
+        NewExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date] [UI]
+        // [SCENARIO 361067] The recording subform shows Expiration Date as editable and mandatory for a new lot, and as read-only for an existing lot.
+        Initialize();
+
+        // [GIVEN] Item requiring manual expiration date entry. Existing lot "L1" with expiration date "D1".
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        ExistingLotNo := LibraryUtility.GenerateGUID();
+        ExistingExpirationDate := WorkDate() + 10;
+        NewExpirationDate := ExistingExpirationDate + 7;
+        PostTrackedInventory(Item."No.", Location.Code, '', '', ExistingLotNo, '', ExistingExpirationDate, LibraryRandom.RandIntInRange(10, 20));
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+
+        // [GIVEN] Recording lines for a new lot and for lot "L1".
+        CreateRecordLine(
+          NewLotPhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LibraryUtility.GenerateGUID(), '', LibraryRandom.RandInt(5), 0D);
+        CreateRecordLine(
+          ExistingLotPhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', ExistingLotNo, '', LibraryRandom.RandInt(5), 0D);
+
+        // [WHEN] Open the recording lines page on the new lot line.
+        PhysInvtRecordingSubform.OpenEdit();
+        PhysInvtRecordingSubform.GoToRecord(NewLotPhysInvtRecordLine);
+
+        // [THEN] Expiration Date is editable and mandatory, and a date can be entered.
+        Assert.IsTrue(PhysInvtRecordingSubform."Expiration Date".Editable(), 'Expiration Date must be editable for a new lot.');
+        Assert.IsTrue(PhysInvtRecordingSubform."Expiration Date".ShowMandatory(), 'Expiration Date must be mandatory for a new lot.');
+        PhysInvtRecordingSubform."Expiration Date".SetValue(NewExpirationDate);
+
+        // [WHEN] Move to the existing lot line.
+        PhysInvtRecordingSubform.GoToRecord(ExistingLotPhysInvtRecordLine);
+
+        // [THEN] Expiration Date is neither editable nor mandatory.
+        Assert.IsFalse(PhysInvtRecordingSubform."Expiration Date".Editable(), 'Expiration Date must not be editable for an existing lot.');
+        Assert.IsFalse(PhysInvtRecordingSubform."Expiration Date".ShowMandatory(), 'Expiration Date must not be mandatory for an existing lot.');
+        PhysInvtRecordingSubform.Close();
+
+        // [THEN] The date entered on the page is stored on the new lot line.
+        NewLotPhysInvtRecordLine.Get(NewLotPhysInvtRecordLine."Order No.", NewLotPhysInvtRecordLine."Recording No.", NewLotPhysInvtRecordLine."Line No.");
+        NewLotPhysInvtRecordLine.TestField("Expiration Date", NewExpirationDate);
+    end;
+
+    [Test]
+    procedure ExistingLotPositiveDifferenceKeepsEstablishedExpirationDate()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: array[2] of Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        PstdExpInvtOrderTracking: Record "Pstd.Exp.Invt.Order.Tracking";
+        OrderNo: Code[20];
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] A positive difference of an existing lot is posted with the established expiration date, which is not changed.
+        Initialize();
+
+        // [GIVEN] Item requiring manual expiration date entry. Lot "L" with expiration date "D" and quantity 10 is in inventory.
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        PostTrackedInventory(Item."No.", Location.Code, '', '', LotNo, '', ExpirationDate, 10);
+
+        // [GIVEN] The expected tracking line of the order line shows expiration date "D".
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        VerifyExpectedTrackingExpirationDate(PhysInvtOrderLine, '', LotNo, '', ExpirationDate);
+
+        // [GIVEN] Two recording lines for lot "L" with quantities 8 and 5.
+        CreateRecordLine(PhysInvtRecordLine[1], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', 8, 0D);
+        CreateRecordLine(PhysInvtRecordLine[2], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', 5, 0D);
+
+        // [THEN] Both recording lines have the established expiration date "D".
+        PhysInvtRecordLine[1].TestField("Expiration Date", ExpirationDate);
+        PhysInvtRecordLine[2].TestField("Expiration Date", ExpirationDate);
+
+        // [WHEN] Finish the recording and the order.
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+        OrderNo := PhysInvtOrderHeader."No.";
+
+        // [THEN] The positive difference reservation entry has expiration date "D".
+        VerifyReservationEntryExpirationDate(OrderNo, '', LotNo, '', true, ExpirationDate);
+
+        // [WHEN] Post the order.
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] The positive adjustment has expiration date "D" and no entry of lot "L" has another expiration date.
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo, '', ExpirationDate);
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        ItemLedgerEntry.SetRange("Lot No.", LotNo);
+        ItemLedgerEntry.SetFilter("Expiration Date", '<>%1', ExpirationDate);
+        Assert.RecordIsEmpty(ItemLedgerEntry);
+
+        // [THEN] The posted expected tracking line keeps expiration date "D".
+        PstdExpInvtOrderTracking.Get(GetPostedPhysInvtOrderNo(PhysInvtOrderHeader), PhysInvtOrderLine."Line No.", '', LotNo, '');
+        PstdExpInvtOrderTracking.TestField("Expiration Date", ExpirationDate);
+    end;
+
+    [Test]
+    procedure ExpectedTrackingAndPostingUseReclassifiedLotExpirationDate()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        PstdExpInvtOrderTracking: Record "Pstd.Exp.Invt.Order.Tracking";
+        OrderNo: Code[20];
+        LotNo: Code[50];
+        ExpirationDate: array[2] of Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Expected tracking, the recording line, the difference reservation and posting use the current expiration date of a lot whose date was changed by a reclassification.
+        Initialize();
+
+        // [GIVEN] Item requiring manual expiration date entry. Lot "L" with quantity 10 is posted with expiration date "D1".
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate[1] := WorkDate() + 10;
+        ExpirationDate[2] := ExpirationDate[1] + 7;
+        PostTrackedInventory(Item."No.", Location.Code, '', '', LotNo, '', ExpirationDate[1], 10);
+
+        // [GIVEN] The expiration date of lot "L" is changed to "D2" by an item reclassification journal.
+        ReclassifyLotExpirationDate(Item."No.", Location.Code, LotNo, 10, ExpirationDate[2]);
+
+        // [WHEN] Create a physical inventory order line and calculate the expected quantity.
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+
+        // [THEN] The expected tracking line has the current expiration date "D2".
+        VerifyExpectedTrackingExpirationDate(PhysInvtOrderLine, '', LotNo, '', ExpirationDate[2]);
+
+        // [GIVEN] Recording line for lot "L" with quantity 12.
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', 12, 0D);
+        PhysInvtRecordLine.TestField("Expiration Date", ExpirationDate[2]);
+
+        // [WHEN] Finish the recording and the order.
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+        OrderNo := PhysInvtOrderHeader."No.";
+
+        // [THEN] The positive difference reservation entry has expiration date "D2".
+        VerifyReservationEntryExpirationDate(OrderNo, '', LotNo, '', true, ExpirationDate[2]);
+
+        // [WHEN] Post the order.
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] The positive adjustment has expiration date "D2".
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo, '', ExpirationDate[2]);
+
+        // [THEN] The posted expected tracking line has expiration date "D2".
+        PstdExpInvtOrderTracking.Get(GetPostedPhysInvtOrderNo(PhysInvtOrderHeader), PhysInvtOrderLine."Line No.", '', LotNo, '');
+        PstdExpInvtOrderTracking.TestField("Expiration Date", ExpirationDate[2]);
+    end;
+
+    [Test]
+    procedure FinishingOrderUsesLotExpirationDateReclassifiedAfterExpectedQtyCalculation()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        LotNo: Code[50];
+        ExpirationDate: array[2] of Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] The difference reservation and posting use the current expiration date of a lot reclassified after Calculate Expected Qty.
+        Initialize();
+
+        // [GIVEN] Item requiring manual expiration date entry. Lot "L" with quantity 10 is posted with expiration date "D1".
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate[1] := WorkDate() + 10;
+        ExpirationDate[2] := ExpirationDate[1] + 7;
+        PostTrackedInventory(Item."No.", Location.Code, '', '', LotNo, '', ExpirationDate[1], 10);
+
+        // [GIVEN] Expected quantity is calculated, so the expected tracking line has expiration date "D1".
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        VerifyExpectedTrackingExpirationDate(PhysInvtOrderLine, '', LotNo, '', ExpirationDate[1]);
+
+        // [GIVEN] The expiration date of lot "L" is changed to "D2" by an item reclassification journal.
+        ReclassifyLotExpirationDate(Item."No.", Location.Code, LotNo, 10, ExpirationDate[2]);
+
+        // [GIVEN] Recording line for lot "L" with quantity 12 gets expiration date "D2".
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', 12, 0D);
+        PhysInvtRecordLine.TestField("Expiration Date", ExpirationDate[2]);
+
+        // [WHEN] Finish the recording and the order.
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+
+        // [THEN] The positive difference reservation entry has expiration date "D2".
+        VerifyReservationEntryExpirationDate(PhysInvtOrderHeader."No.", '', LotNo, '', true, ExpirationDate[2]);
+
+        // [WHEN] Post the order.
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] The positive adjustment has expiration date "D2".
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo, '', ExpirationDate[2]);
+    end;
+
+    [Test]
+    procedure ExistingLotNegativeDifferencePostsWithoutManualExpirationDate()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        OrderNo: Code[20];
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] A negative difference of an existing lot is posted without a new manual expiration date requirement.
+        Initialize();
+
+        // [GIVEN] Item requiring manual expiration date entry. Lot "L" with expiration date "D" and quantity 10 is in inventory.
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        PostTrackedInventory(Item."No.", Location.Code, '', '', LotNo, '', ExpirationDate, 10);
+
+        // [GIVEN] Recording line for lot "L" with quantity 4.
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', 4, 0D);
+
+        // [WHEN] Finish the recording and the order.
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+        OrderNo := PhysInvtOrderHeader."No.";
+
+        // [THEN] The negative difference reservation entry has expiration date "D".
+        VerifyReservationEntryExpirationDate(OrderNo, '', LotNo, '', false, ExpirationDate);
+
+        // [WHEN] Post the order.
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] A negative adjustment of 6 pcs is posted.
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::"Negative Adjmt.");
+        ItemLedgerEntry.SetRange("Lot No.", LotNo);
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.TestField(Quantity, -6);
+    end;
+
+    [Test]
+    procedure FinishingRecordingReplacesWrongExpirationDateOfExistingLot()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Physical inventory doesn't change the expiration date of existing tracked stock, even if the recording line holds another date.
+        Initialize();
+
+        // [GIVEN] Lot "L" with expiration date "D" in inventory.
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        PostTrackedInventory(Item."No.", Location.Code, '', '', LotNo, '', ExpirationDate, 10);
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', 12, 0D);
+
+        // [GIVEN] The recording line holds another expiration date (for example set by an extension).
+        PhysInvtRecordLine."Expiration Date" := ExpirationDate + 5;
+        PhysInvtRecordLine.Modify();
+
+        // [WHEN] Finish the recording.
+        FinishPhysInvtRecordingSilently(PhysInvtRecordHeader);
+
+        // [THEN] The recording line has the established expiration date "D".
+        PhysInvtRecordLine.Get(PhysInvtRecordLine."Order No.", PhysInvtRecordLine."Recording No.", PhysInvtRecordLine."Line No.");
+        PhysInvtRecordLine.TestField("Expiration Date", ExpirationDate);
+    end;
+
+    [Test]
+    procedure NewSerialWithExpirationDateRecordedAndPosted()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] A newly found serial no. with a manually entered expiration date can be finished and posted as a positive adjustment.
+        Initialize();
+
+        CreateExpirationItemTrackingCode(ItemTrackingCode, true, false, false, true);
+        RecordNewTrackingAndPost(
+          ItemTrackingCode, LibraryUtility.GenerateGUID(), '', '', 1, WorkDate() + 10);
+    end;
+
+    [Test]
+    procedure NewPackageWithExpirationDateRecordedAndPosted()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] A newly found package no. with a manually entered expiration date can be finished and posted as a positive adjustment.
+        Initialize();
+
+        CreateExpirationItemTrackingCode(ItemTrackingCode, false, false, true, true);
+        RecordNewTrackingAndPost(
+          ItemTrackingCode, '', '', LibraryUtility.GenerateGUID(), LibraryRandom.RandInt(10), WorkDate() + 10);
+    end;
+
+    [Test]
+    procedure NewSerialAndLotWithExpirationDateRecordedAndPosted()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] A newly found combination of serial no. and lot no. with a manually entered expiration date can be finished and posted.
+        Initialize();
+
+        CreateExpirationItemTrackingCode(ItemTrackingCode, true, true, false, true);
+        RecordNewTrackingAndPost(
+          ItemTrackingCode, LibraryUtility.GenerateGUID(), LibraryUtility.GenerateGUID(), '', 1, WorkDate() + 10);
+    end;
+
+    [Test]
+    procedure NewLotWithoutAnyExpirationRuleIsPostedWithBlankExpirationDate()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] When expiration dates are used but neither manual entry nor expiration calculation requires a value, a blank date remains allowed.
+        Initialize();
+
+        CreateExpirationItemTrackingCode(ItemTrackingCode, false, true, false, false);
+        RecordNewTrackingAndPost(ItemTrackingCode, '', LibraryUtility.GenerateGUID(), '', LibraryRandom.RandInt(10), 0D);
+    end;
+
+    [Test]
+    procedure ItemWithoutExpirationDatesIsRecordedAndPostedAsBefore()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Physical inventory of an item whose item tracking code doesn't use expiration dates behaves as before.
+        Initialize();
+
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, false, true);
+        RecordNewTrackingAndPost(ItemTrackingCode, '', LibraryUtility.GenerateGUID(), '', LibraryRandom.RandInt(10), 0D);
+    end;
+
+    [Test]
+    procedure BlankRequiredExpirationDateIsAllowedWhenFinishingButBlocksPosting()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        TrackingSpecification: Record "Tracking Specification";
+        LotNo: Code[50];
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] A blank mandatory expiration date adds no validation when finishing the recording and the order, but posting is blocked.
+        Initialize();
+
+        // [GIVEN] Item requiring manual expiration date entry. Recording line for a new lot "L" without expiration date.
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        LotNo := LibraryUtility.GenerateGUID();
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', LibraryRandom.RandInt(10), 0D);
+
+        // [THEN] Expiration Date is shown as mandatory.
+        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date must be mandatory for a new lot.');
+
+        // [WHEN] Finish the recording and the order.
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+
+        // [THEN] No error is thrown and the reservation entry has a blank expiration date.
+        VerifyReservationEntryExpirationDate(PhysInvtOrderHeader."No.", '', LotNo, '', true, 0D);
+
+        // [WHEN] Post the order.
+        asserterror PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] The existing posting validation requires the expiration date.
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError(TrackingSpecification.FieldCaption("Expiration Date"));
+    end;
+
+    [Test]
+    procedure NewLotWithExpirationCalculationPostsWithDateFromOrderPostingDate()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ExpirationCalculation: DateFormula;
+        LotNo: Code[50];
+        PostingDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] When manual entry isn't required and the item has an expiration calculation, posting calculates the date from the order posting date.
+        Initialize();
+
+        // [GIVEN] Item with expiration calculation "1M" and an item tracking code that doesn't require manual expiration date entry.
+        CreateExpirationItemTrackingCode(ItemTrackingCode, false, true, false, false);
+        CreateItemWithItemTrackingCode(Item, ItemTrackingCode.Code);
+        Evaluate(ExpirationCalculation, '<1M>');
+        Item.Validate("Expiration Calculation", ExpirationCalculation);
+        Item.Modify(true);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+
+        // [GIVEN] Recording line for a new lot "L" without expiration date.
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        LotNo := LibraryUtility.GenerateGUID();
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', LibraryRandom.RandInt(10), 0D);
+
+        // [THEN] Expiration Date is editable, but not mandatory.
+        Assert.IsTrue(PhysInvtRecordLine.IsExpirationDateEditable(), 'Expiration Date must be editable for a new lot.');
+        Assert.IsFalse(PhysInvtRecordLine.IsExpirationDateMandatory(), 'Expiration Date must not be mandatory.');
+
+        // [WHEN] Finish the recording and the order and post it.
+        PostingDate := PhysInvtOrderHeader."Posting Date";
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] The item ledger entry has the expiration date calculated from the order posting date.
+        VerifyItemLedgerEntryExpirationDate(
+          Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo, '', CalcDate(ExpirationCalculation, PostingDate));
+    end;
+
+    [Test]
+    procedure DifferentNewLotsOnOneOrderLineKeepTheirOwnExpirationDates()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: array[2] of Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        OrderNo: Code[20];
+        LotNo: array[2] of Code[50];
+        ExpirationDate: array[2] of Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] Several new lots on one order line retain different expiration dates through finishing and posting.
+        Initialize();
+
+        // [GIVEN] Item requiring manual expiration date entry. Recording lines for new lots "L1" and "L2" with expiration dates "D1" and "D2".
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        LotNo[1] := LibraryUtility.GenerateGUID();
+        LotNo[2] := LibraryUtility.GenerateGUID();
+        ExpirationDate[1] := WorkDate() + 10;
+        ExpirationDate[2] := ExpirationDate[1] + 7;
+        CreateRecordLine(PhysInvtRecordLine[1], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo[1], '', 3, ExpirationDate[1]);
+        CreateRecordLine(PhysInvtRecordLine[2], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo[2], '', 4, ExpirationDate[2]);
+
+        // [WHEN] Finish the recording and the order and post it.
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+        OrderNo := PhysInvtOrderHeader."No.";
+        VerifyReservationEntryExpirationDate(OrderNo, '', LotNo[1], '', true, ExpirationDate[1]);
+        VerifyReservationEntryExpirationDate(OrderNo, '', LotNo[2], '', true, ExpirationDate[2]);
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] Each lot has its own expiration date in the item ledger entries.
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo[1], '', ExpirationDate[1]);
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo[2], '', ExpirationDate[2]);
+    end;
+
+    [Test]
+    procedure ConflictingExpirationDatesAcrossRecordingsBlockFinishingRecording()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: array[2] of Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: array[2] of Record "Phys. Invt. Record Line";
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] A recording line with another expiration date for a new lot already recorded in a finished recording cannot be finished.
+        Initialize();
+
+        // [GIVEN] The first recording with a new lot "L" and expiration date "D1" is finished.
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader[1], Item."No.", Location.Code, '');
+        LibraryInventory.CreatePhysInvtRecordHeader(PhysInvtRecordHeader[2], PhysInvtOrderHeader."No.");
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        CreateRecordLine(PhysInvtRecordLine[1], PhysInvtOrderLine, PhysInvtRecordHeader[1]."Recording No.", '', LotNo, '', 3, ExpirationDate);
+        FinishPhysInvtRecordingSilently(PhysInvtRecordHeader[1]);
+
+        // [GIVEN] The second recording has lot "L" with expiration date "D2".
+        CreateRecordLine(PhysInvtRecordLine[2], PhysInvtOrderLine, PhysInvtRecordHeader[2]."Recording No.", '', LotNo, '', 2, ExpirationDate + 1);
+
+        // [WHEN] Finish the second recording.
+        asserterror FinishPhysInvtRecordingSilently(PhysInvtRecordHeader[2]);
+
+        // [THEN] Field-conflict error on Expiration Date.
+        Assert.ExpectedTestFieldError(PhysInvtRecordLine[2].FieldCaption("Expiration Date"), Format(ExpirationDate));
+    end;
+
+    [Test]
+    procedure BlankAndFilledExpirationDatesForSameNewLotBlockFinishingRecording()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: array[2] of Record "Phys. Invt. Record Line";
+        LotNo: Code[50];
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] All recording lines of a newly found lot must have the same nonblank date: a blank date next to a filled date is a conflict.
+        Initialize();
+
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+
+        // [GIVEN] Two recording lines for new lot "L", one with an expiration date and one without.
+        LotNo := LibraryUtility.GenerateGUID();
+        CreateRecordLine(
+          PhysInvtRecordLine[1], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', 3, WorkDate() + 10);
+        CreateRecordLine(PhysInvtRecordLine[2], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', 2, 0D);
+
+        // [WHEN] Finish the recording.
+        asserterror FinishPhysInvtRecordingSilently(PhysInvtRecordHeader);
+
+        // [THEN] Field-conflict error on Expiration Date.
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError(PhysInvtRecordLine[1].FieldCaption("Expiration Date"));
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerTRUE')]
+    procedure NewLotRecordedWithoutOrderLineKeepsExpirationDateAfterCalculatingExpectedQty()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        PhysInvtCalcQtyOne: Codeunit "Phys. Invt.-Calc. Qty. One";
+        OrderNo: Code[20];
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date]
+        // [SCENARIO 361067] An item recorded without an existing order line retains its expiration date after Calculate Expected Qty. establishes the zero expected quantity.
+        Initialize();
+
+        // [GIVEN] Item requiring manual expiration date entry, no inventory and no order line. Recording allows recording without order.
+        CreateItemWithExpirationDateTracking(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        LibraryInventory.CreatePhysInvtOrderHeader(PhysInvtOrderHeader);
+        LibraryInventory.CreatePhysInvtRecordHeader(PhysInvtRecordHeader, PhysInvtOrderHeader."No.");
+        PhysInvtRecordHeader.Validate("Allow Recording Without Order", true);
+        PhysInvtRecordHeader.Modify();
+
+        // [GIVEN] Recording line for a new lot "L" with expiration date "D".
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        CreateRecordLineWithoutOrderLine(
+          PhysInvtRecordLine, PhysInvtRecordHeader, Item."No.", Location.Code, LotNo, LibraryRandom.RandInt(10), ExpirationDate);
+
+        // [WHEN] Finish the recording, calculate the expected quantity of the generated order line, finish and post the order.
+        FinishPhysInvtRecordingSilently(PhysInvtRecordHeader);
+        PhysInvtOrderLine.SetRange("Document No.", PhysInvtOrderHeader."No.");
+        PhysInvtOrderLine.FindFirst();
+        PhysInvtOrderLine.TestField("Recorded Without Order", true);
+        PhysInvtCalcQtyOne.Run(PhysInvtOrderLine);
+        FinishPhysInvtOrderSilently(PhysInvtOrderHeader);
+        OrderNo := PhysInvtOrderHeader."No.";
+
+        // [THEN] The reservation entry and the item ledger entry have expiration date "D".
+        VerifyReservationEntryExpirationDate(OrderNo, '', LotNo, '', true, ExpirationDate);
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo, '', ExpirationDate);
+    end;
+
+    [Test]
+    procedure NewLotAtBinMandatoryLocationWithWarehouseTrackingPostsWarehouseEntryWithExpirationDate()
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+        Item: Record Item;
+        Location: Record Location;
+        Bin: Record Bin;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        WarehouseEntry: Record "Warehouse Entry";
+        LotNo: Code[50];
+        ExpirationDate: Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date] [Warehouse]
+        // [SCENARIO 361067] At a bin mandatory location with warehouse tracking, a newly found lot is posted with its expiration date in item and warehouse ledger entries.
+        Initialize();
+
+        // [GIVEN] Lot-tracked item with warehouse tracking requiring manual expiration date entry. Bin mandatory location.
+        CreateExpirationItemTrackingCode(ItemTrackingCode, false, true, false, true);
+        ItemTrackingCode.Validate("Lot Warehouse Tracking", true);
+        ItemTrackingCode.Modify(true);
+        CreateItemWithItemTrackingCode(Item, ItemTrackingCode.Code);
+        CreateLocationWithBin(Location, Bin);
+
+        // [GIVEN] Recording line for a new lot "L" in the bin with expiration date "D".
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, Bin.Code);
+        LotNo := LibraryUtility.GenerateGUID();
+        ExpirationDate := WorkDate() + 10;
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo, '', LibraryRandom.RandInt(10), ExpirationDate);
+
+        // [WHEN] Finish the recording and the order and post it.
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+        VerifyReservationEntryExpirationDate(PhysInvtOrderHeader."No.", '', LotNo, '', true, ExpirationDate);
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+
+        // [THEN] The item ledger entry and the warehouse entry have expiration date "D".
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo, '', ExpirationDate);
+        WarehouseEntry.SetRange("Item No.", Item."No.");
+        WarehouseEntry.SetRange("Lot No.", LotNo);
+        WarehouseEntry.SetRange("Entry Type", WarehouseEntry."Entry Type"::"Positive Adjmt.");
+        WarehouseEntry.FindFirst();
+        WarehouseEntry.TestField("Expiration Date", ExpirationDate);
+    end;
+
+    [Test]
+    procedure ExistingAndNewLotsAtBinMandatoryLocationWithoutWarehouseTrackingKeepTheirExpirationDates()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        Bin: Record Bin;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: array[2] of Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        OrderNo: Code[20];
+        LotNo: array[2] of Code[50];
+        ExpirationDate: array[2] of Date;
+    begin
+        // [FEATURE] [Item Tracking] [Expiration Date] [Warehouse]
+        // [SCENARIO 361067] At a bin mandatory location without warehouse tracking, an existing lot keeps its established date and a new lot gets the recorded date.
+        Initialize();
+
+        // [GIVEN] Lot-tracked item requiring manual expiration date entry. Lot "L1" with expiration date "D1" and quantity 10 is in the bin.
+        CreateItemWithExpirationDateTracking(Item);
+        CreateLocationWithBin(Location, Bin);
+        LotNo[1] := LibraryUtility.GenerateGUID();
+        LotNo[2] := LibraryUtility.GenerateGUID();
+        ExpirationDate[1] := WorkDate() + 10;
+        ExpirationDate[2] := ExpirationDate[1] + 7;
+        PostTrackedInventory(Item."No.", Location.Code, Bin.Code, '', LotNo[1], '', ExpirationDate[1], 10);
+
+        // [GIVEN] Recording lines for lot "L1" with quantity 12 and for new lot "L2" with expiration date "D2" and quantity 3.
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, Bin.Code);
+        CreateRecordLine(PhysInvtRecordLine[1], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo[1], '', 12, 0D);
+        CreateRecordLine(PhysInvtRecordLine[2], PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", '', LotNo[2], '', 3, ExpirationDate[2]);
+        PhysInvtRecordLine[1].TestField("Expiration Date", ExpirationDate[1]);
+
+        // [WHEN] Finish the recording and the order and post it.
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+        OrderNo := PhysInvtOrderHeader."No.";
+
+        // [THEN] The reservation entries have expiration dates "D1" and "D2".
+        VerifyReservationEntryExpirationDate(OrderNo, '', LotNo[1], '', true, ExpirationDate[1]);
+        VerifyReservationEntryExpirationDate(OrderNo, '', LotNo[2], '', true, ExpirationDate[2]);
+
+        // [THEN] The posted item ledger entries have expiration dates "D1" and "D2".
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo[1], '', ExpirationDate[1]);
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", '', LotNo[2], '', ExpirationDate[2]);
+    end;
+
+    local procedure RecordNewTrackingAndPost(ItemTrackingCode: Record "Item Tracking Code"; SerialNo: Code[50]; LotNo: Code[50]; PackageNo: Code[50]; Qty: Decimal; ExpirationDate: Date)
+    var
+        Item: Record Item;
+        Location: Record Location;
+        PhysInvtOrderHeader: Record "Phys. Invt. Order Header";
+        PhysInvtOrderLine: Record "Phys. Invt. Order Line";
+        PhysInvtRecordHeader: Record "Phys. Invt. Record Header";
+        PhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        CreateItemWithItemTrackingCode(Item, ItemTrackingCode.Code);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+        CreateOrderWithRecording(PhysInvtOrderHeader, PhysInvtOrderLine, PhysInvtRecordHeader, Item."No.", Location.Code, '');
+        CreateRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, PhysInvtRecordHeader."Recording No.", SerialNo, LotNo, PackageNo, Qty, ExpirationDate);
+
+        FinishRecordingAndOrder(PhysInvtRecordHeader, PhysInvtOrderHeader);
+        VerifyReservationEntryExpirationDate(PhysInvtOrderHeader."No.", SerialNo, LotNo, PackageNo, true, ExpirationDate);
+
+        PostPhysInvtOrderSilently(PhysInvtOrderHeader);
+        VerifyItemLedgerEntryExpirationDate(Item."No.", ItemLedgerEntry."Entry Type"::"Positive Adjmt.", SerialNo, LotNo, PackageNo, ExpirationDate);
+        VerifyPostedRecordingLineExpirationDate(PhysInvtOrderHeader, PhysInvtRecordLine, ExpirationDate);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -1408,6 +2463,229 @@ codeunit 137460 "Phys. Invt. Item Tracking"
         PhysInvtRecordLine.Validate(Quantity, Qty);
         PhysInvtRecordLine.Validate(Recorded, true);
         PhysInvtRecordLine.Insert(true);
+    end;
+
+    local procedure CreateItemWithExpirationDateTracking(var Item: Record Item)
+    var
+        ItemTrackingCode: Record "Item Tracking Code";
+    begin
+        CreateExpirationItemTrackingCode(ItemTrackingCode, false, true, false, true);
+        CreateItemWithItemTrackingCode(Item, ItemTrackingCode.Code);
+    end;
+
+    local procedure CreateExpirationItemTrackingCode(var ItemTrackingCode: Record "Item Tracking Code"; SNSpecific: Boolean; LotSpecific: Boolean; PackageSpecific: Boolean; ManualEntryReqd: Boolean)
+    begin
+        LibraryItemTracking.CreateItemTrackingCode(ItemTrackingCode, SNSpecific, LotSpecific, PackageSpecific);
+        ItemTrackingCode.Validate("Use Expiration Dates", true);
+        ItemTrackingCode.Validate("Man. Expir. Date Entry Reqd.", ManualEntryReqd);
+        ItemTrackingCode.Modify(true);
+    end;
+
+    local procedure CreateLocationWithBin(var Location: Record Location; var Bin: Record Bin)
+    begin
+        LibraryWarehouse.CreateLocationWMS(Location, true, false, false, false, false);
+        LibraryWarehouse.CreateBin(Bin, Location.Code, LibraryUtility.GenerateGUID(), '', '');
+    end;
+
+    local procedure CreatePhysInvtOrderWithCalculatedLine(var PhysInvtOrderHeader: Record "Phys. Invt. Order Header"; var PhysInvtOrderLine: Record "Phys. Invt. Order Line"; ItemNo: Code[20]; LocationCode: Code[10])
+    begin
+        CreatePhysInvtOrderWithCalculatedLine(PhysInvtOrderHeader, PhysInvtOrderLine, ItemNo, LocationCode, '');
+    end;
+
+    local procedure CreatePhysInvtOrderWithCalculatedLine(var PhysInvtOrderHeader: Record "Phys. Invt. Order Header"; var PhysInvtOrderLine: Record "Phys. Invt. Order Line"; ItemNo: Code[20]; LocationCode: Code[10]; BinCode: Code[20])
+    begin
+        LibraryInventory.CreatePhysInvtOrderHeader(PhysInvtOrderHeader);
+        LibraryInventory.CreatePhysInvtOrderLine(PhysInvtOrderLine, PhysInvtOrderHeader."No.", ItemNo);
+        PhysInvtOrderLine.Validate("Location Code", LocationCode);
+        PhysInvtOrderLine.Validate("Bin Code", BinCode);
+        PhysInvtOrderLine.CalcQtyAndTrackLinesExpected();
+        PhysInvtOrderLine.Modify(true);
+    end;
+
+    local procedure CreateOrderWithRecording(var PhysInvtOrderHeader: Record "Phys. Invt. Order Header"; var PhysInvtOrderLine: Record "Phys. Invt. Order Line"; var PhysInvtRecordHeader: Record "Phys. Invt. Record Header"; ItemNo: Code[20]; LocationCode: Code[10]; BinCode: Code[20])
+    begin
+        CreatePhysInvtOrderWithCalculatedLine(PhysInvtOrderHeader, PhysInvtOrderLine, ItemNo, LocationCode, BinCode);
+        LibraryInventory.CreatePhysInvtRecordHeader(PhysInvtRecordHeader, PhysInvtOrderHeader."No.");
+    end;
+
+    local procedure CreatePhysInvtRecordLineWithLot(var PhysInvtRecordLine: Record "Phys. Invt. Record Line"; PhysInvtOrderLine: Record "Phys. Invt. Order Line"; RecordingNo: Integer; LotNo: Code[50]; Qty: Decimal)
+    begin
+        Clear(PhysInvtRecordLine);
+        LibraryInventory.CreatePhysInvtRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, RecordingNo, Qty);
+        PhysInvtRecordLine.Validate("Location Code", PhysInvtOrderLine."Location Code");
+        PhysInvtRecordLine.Validate("Lot No.", LotNo);
+        PhysInvtRecordLine.Modify(true);
+    end;
+
+    local procedure CreateRecordLine(var PhysInvtRecordLine: Record "Phys. Invt. Record Line"; PhysInvtOrderLine: Record "Phys. Invt. Order Line"; RecordingNo: Integer; SerialNo: Code[50]; LotNo: Code[50]; PackageNo: Code[50]; Qty: Decimal; ExpirationDate: Date)
+    begin
+        Clear(PhysInvtRecordLine);
+        LibraryInventory.CreatePhysInvtRecordLine(PhysInvtRecordLine, PhysInvtOrderLine, RecordingNo, Qty);
+        PhysInvtRecordLine.Validate("Location Code", PhysInvtOrderLine."Location Code");
+        PhysInvtRecordLine.Validate("Bin Code", PhysInvtOrderLine."Bin Code");
+        if SerialNo <> '' then
+            PhysInvtRecordLine.Validate("Serial No.", SerialNo);
+        if LotNo <> '' then
+            PhysInvtRecordLine.Validate("Lot No.", LotNo);
+        if PackageNo <> '' then
+            PhysInvtRecordLine.Validate("Package No.", PackageNo);
+        if ExpirationDate <> 0D then
+            PhysInvtRecordLine.Validate("Expiration Date", ExpirationDate);
+        PhysInvtRecordLine.Modify(true);
+    end;
+
+    local procedure CreateRecordLineWithoutOrderLine(var PhysInvtRecordLine: Record "Phys. Invt. Record Line"; PhysInvtRecordHeader: Record "Phys. Invt. Record Header"; ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Qty: Decimal; ExpirationDate: Date)
+    begin
+        Clear(PhysInvtRecordLine);
+        PhysInvtRecordLine."Order No." := PhysInvtRecordHeader."Order No.";
+        PhysInvtRecordLine."Recording No." := PhysInvtRecordHeader."Recording No.";
+        PhysInvtRecordLine."Line No." := 10000;
+        PhysInvtRecordLine.Validate("Item No.", ItemNo);
+        PhysInvtRecordLine.Insert(true);
+        PhysInvtRecordLine.Validate("Location Code", LocationCode);
+        PhysInvtRecordLine.Validate("Lot No.", LotNo);
+        PhysInvtRecordLine.Validate(Quantity, Qty);
+        PhysInvtRecordLine.Validate("Expiration Date", ExpirationDate);
+        PhysInvtRecordLine.Modify(true);
+    end;
+
+    local procedure PostTrackedInventory(ItemNo: Code[20]; LocationCode: Code[10]; BinCode: Code[20]; SerialNo: Code[50]; LotNo: Code[50]; PackageNo: Code[50]; ExpirationDate: Date; Qty: Decimal)
+    var
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        ItemJournalLine.DeleteAll();
+        LibraryInventory.CreateItemJournalLineInItemTemplate(ItemJournalLine, ItemNo, LocationCode, BinCode, Qty);
+        LibraryItemTracking.CreateItemJournalLineItemTracking(ReservationEntry, ItemJournalLine, SerialNo, LotNo, PackageNo, Qty);
+        if ExpirationDate <> 0D then begin
+            ReservationEntry.Validate("Expiration Date", ExpirationDate);
+            ReservationEntry.Modify(true);
+        end;
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+    end;
+
+    local procedure ReclassifyLotExpirationDate(ItemNo: Code[20]; LocationCode: Code[10]; LotNo: Code[50]; Qty: Decimal; NewExpirationDate: Date)
+    var
+        ItemJournalTemplate: Record "Item Journal Template";
+        ItemJournalBatch: Record "Item Journal Batch";
+        ItemJournalLine: Record "Item Journal Line";
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        LibraryInventory.SelectItemJournalTemplateName(ItemJournalTemplate, ItemJournalTemplate.Type::Transfer);
+        LibraryInventory.SelectItemJournalBatchName(ItemJournalBatch, ItemJournalTemplate.Type::Transfer, ItemJournalTemplate.Name);
+        LibraryInventory.ClearItemJournal(ItemJournalTemplate, ItemJournalBatch);
+        LibraryInventory.CreateItemJournalLine(
+          ItemJournalLine, ItemJournalTemplate.Name, ItemJournalBatch.Name, ItemJournalLine."Entry Type"::Transfer, ItemNo, Qty);
+        ItemJournalLine.Validate("Location Code", LocationCode);
+        ItemJournalLine.Validate("New Location Code", LocationCode);
+        ItemJournalLine.Modify(true);
+        LibraryItemTracking.CreateItemReclassJnLineItemTracking(ReservationEntry, ItemJournalLine, '', LotNo, Qty);
+        ReservationEntry.Validate("New Lot No.", LotNo);
+        ReservationEntry.Validate("New Expiration Date", NewExpirationDate);
+        ReservationEntry.Modify(true);
+        LibraryInventory.PostItemJournalBatch(ItemJournalBatch);
+    end;
+
+    local procedure FinishRecordingAndOrder(var PhysInvtRecordHeader: Record "Phys. Invt. Record Header"; var PhysInvtOrderHeader: Record "Phys. Invt. Order Header")
+    begin
+        FinishPhysInvtRecordingSilently(PhysInvtRecordHeader);
+        FinishPhysInvtOrderSilently(PhysInvtOrderHeader);
+    end;
+
+    local procedure VerifyExpectedTrackingExpirationDate(PhysInvtOrderLine: Record "Phys. Invt. Order Line"; SerialNo: Code[50]; LotNo: Code[50]; PackageNo: Code[50]; ExpirationDate: Date)
+    var
+        ExpInvtOrderTracking: Record "Exp. Invt. Order Tracking";
+    begin
+        ExpInvtOrderTracking.Get(PhysInvtOrderLine."Document No.", PhysInvtOrderLine."Line No.", SerialNo, LotNo, PackageNo);
+        ExpInvtOrderTracking.TestField("Expiration Date", ExpirationDate);
+    end;
+
+    local procedure VerifyReservationEntryExpirationDate(OrderNo: Code[20]; SerialNo: Code[50]; LotNo: Code[50]; PackageNo: Code[50]; Positive: Boolean; ExpirationDate: Date)
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        ReservationEntry.SetRange("Source Type", Database::"Phys. Invt. Order Line");
+        ReservationEntry.SetRange("Source ID", OrderNo);
+        ReservationEntry.SetRange("Serial No.", SerialNo);
+        ReservationEntry.SetRange("Lot No.", LotNo);
+        ReservationEntry.SetRange("Package No.", PackageNo);
+        ReservationEntry.SetRange(Positive, Positive);
+        ReservationEntry.FindFirst();
+        ReservationEntry.TestField("Expiration Date", ExpirationDate);
+    end;
+
+    local procedure VerifyItemLedgerEntryExpirationDate(ItemNo: Code[20]; EntryType: Enum "Item Ledger Entry Type"; SerialNo: Code[50]; LotNo: Code[50]; PackageNo: Code[50]; ExpirationDate: Date)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        ItemLedgerEntry.SetRange("Item No.", ItemNo);
+        ItemLedgerEntry.SetRange("Entry Type", EntryType);
+        ItemLedgerEntry.SetRange("Serial No.", SerialNo);
+        ItemLedgerEntry.SetRange("Lot No.", LotNo);
+        ItemLedgerEntry.SetRange("Package No.", PackageNo);
+        ItemLedgerEntry.FindLast();
+        ItemLedgerEntry.TestField("Expiration Date", ExpirationDate);
+    end;
+
+    local procedure GetPostedPhysInvtOrderNo(PhysInvtOrderHeader: Record "Phys. Invt. Order Header"): Code[20]
+    begin
+        if PhysInvtOrderHeader."Posting No." <> '' then
+            exit(PhysInvtOrderHeader."Posting No.");
+        exit(PhysInvtOrderHeader."No.");
+    end;
+
+    local procedure VerifyPostedRecordingLineExpirationDate(PhysInvtOrderHeader: Record "Phys. Invt. Order Header"; PhysInvtRecordLine: Record "Phys. Invt. Record Line"; ExpirationDate: Date)
+    var
+        PstdPhysInvtRecordLine: Record "Pstd. Phys. Invt. Record Line";
+    begin
+        PstdPhysInvtRecordLine.Get(GetPostedPhysInvtOrderNo(PhysInvtOrderHeader), PhysInvtRecordLine."Recording No.", PhysInvtRecordLine."Line No.");
+        PstdPhysInvtRecordLine.TestField("Item No.", PhysInvtRecordLine."Item No.");
+        PstdPhysInvtRecordLine.TestField("Serial No.", PhysInvtRecordLine."Serial No.");
+        PstdPhysInvtRecordLine.TestField("Lot No.", PhysInvtRecordLine."Lot No.");
+        PstdPhysInvtRecordLine.TestField("Package No.", PhysInvtRecordLine."Package No.");
+        PstdPhysInvtRecordLine.TestField("Expiration Date", ExpirationDate);
+    end;
+
+    [ModalPageHandler]
+    [Scope('OnPrem')]
+    procedure InvtOrderTrackingLinesPageHandler(var InvtOrderTrackingLines: TestPage "Invt. Order Tracking Lines")
+    begin
+        InvtOrderTrackingLines.First();
+        InvtOrderTrackingLines.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    [Scope('OnPrem')]
+    procedure CopyPhysInvtRecordingRequestPageHandler(var CopyPhysInvtRecording: TestRequestPage "Copy Phys. Invt. Recording")
+    begin
+        CopyPhysInvtRecording.NoOfCopies.SetValue(1);
+        CopyPhysInvtRecording.OK().Invoke();
+    end;
+
+    local procedure FinishPhysInvtRecordingSilently(var PhysInvtRecordHeader: Record "Phys. Invt. Record Header")
+    var
+        PhysInvtRecFinish: Codeunit "Phys. Invt. Rec.-Finish";
+    begin
+        PhysInvtRecFinish.SetHideProgressWindow(true);
+        PhysInvtRecFinish.Run(PhysInvtRecordHeader);
+    end;
+
+    local procedure FinishPhysInvtOrderSilently(var PhysInvtOrderHeader: Record "Phys. Invt. Order Header")
+    var
+        PhysInvtOrderFinish: Codeunit "Phys. Invt. Order-Finish";
+    begin
+        PhysInvtOrderHeader.Get(PhysInvtOrderHeader."No.");
+        PhysInvtOrderFinish.SetHideProgressWindow(true);
+        PhysInvtOrderFinish.Run(PhysInvtOrderHeader);
+    end;
+
+    local procedure PostPhysInvtOrderSilently(var PhysInvtOrderHeader: Record "Phys. Invt. Order Header")
+    var
+        PhysInvtOrderPost: Codeunit "Phys. Invt. Order-Post";
+    begin
+        PhysInvtOrderHeader.Get(PhysInvtOrderHeader."No.");
+        PhysInvtOrderPost.SetHideProgressWindow(true);
+        PhysInvtOrderPost.Run(PhysInvtOrderHeader);
     end;
 
     [RequestPageHandler]

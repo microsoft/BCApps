@@ -109,6 +109,7 @@ codeunit 5876 "Phys. Invt. Rec.-Finish"
                             PhysInvtRecordLine.TestField("Bin Code", '');
                         end;
                     end;
+                    CheckAndUpdateExpirationDate();
                     IsHandled := false;
                     OnBeforeGetSamePhysInvtOrderLine(PhysInvtOrderLine, PhysInvtRecordLine, NoOfOrderLines, ErrorText, IsHandled);
                     if not IsHandled then
@@ -165,6 +166,42 @@ codeunit 5876 "Phys. Invt. Rec.-Finish"
             exit;
 
         Location.TestField("Directed Put-away and Pick", false);
+    end;
+
+    local procedure CheckAndUpdateExpirationDate()
+    var
+        OtherPhysInvtRecordLine: Record "Phys. Invt. Record Line";
+        ExistingExpirationDate: Date;
+        EntriesExist: Boolean;
+    begin
+        if not PhysInvtRecordLine.TrackingExists() then
+            exit;
+
+        ExistingExpirationDate := PhysInvtRecordLine.GetExistingExpirationDate(EntriesExist);
+        if EntriesExist then begin
+            PhysInvtRecordLine."Expiration Date" := ExistingExpirationDate;
+            exit;
+        end;
+
+        OtherPhysInvtRecordLine.SetLoadFields("Expiration Date");
+        OtherPhysInvtRecordLine.SetRange("Order No.", PhysInvtRecordLine."Order No.");
+        OtherPhysInvtRecordLine.SetRange("Item No.", PhysInvtRecordLine."Item No.");
+        OtherPhysInvtRecordLine.SetRange("Variant Code", PhysInvtRecordLine."Variant Code");
+        if PhysInvtRecordLine."Lot No." <> '' then
+            OtherPhysInvtRecordLine.SetRange("Lot No.", PhysInvtRecordLine."Lot No.")
+        else
+            if PhysInvtRecordLine."Serial No." <> '' then
+                OtherPhysInvtRecordLine.SetRange("Serial No.", PhysInvtRecordLine."Serial No.")
+            else
+                OtherPhysInvtRecordLine.SetRange("Package No.", PhysInvtRecordLine."Package No.");
+        OtherPhysInvtRecordLine.SetFilter("Expiration Date", '<>%1', PhysInvtRecordLine."Expiration Date");
+        if OtherPhysInvtRecordLine.FindSet() then
+            repeat
+                if (OtherPhysInvtRecordLine."Recording No." <> PhysInvtRecordLine."Recording No.") or
+                   (OtherPhysInvtRecordLine."Line No." <> PhysInvtRecordLine."Line No.")
+                then
+                    PhysInvtRecordLine.TestField("Expiration Date", OtherPhysInvtRecordLine."Expiration Date");
+            until OtherPhysInvtRecordLine.Next() = 0;
     end;
 
     procedure SetHideProgressWindow(NewHideProgressWindow: Boolean)
