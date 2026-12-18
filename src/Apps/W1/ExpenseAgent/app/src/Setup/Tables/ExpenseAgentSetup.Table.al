@@ -362,7 +362,7 @@ table 6930 "Expense Agent Setup"
         field(30; "Enable Anti-Corp. Statement"; Boolean)
         {
             Caption = 'Display anti-corruption attestation';
-            ToolTip = 'Specifies whether users must confirm an anti-corruption attestation before submitting expenses.';
+            ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
         }
         field(31; "Evaluate Policies"; Boolean)
         {
@@ -782,7 +782,6 @@ table 6930 "Expense Agent Setup"
         }
         field(106; "Allow No Receipt"; Boolean)
         {
-            Access = Internal;
             Caption = 'Allow No Receipt';
             ToolTip = 'Specifies whether users can replace a missing original receipt with a system-generated no receipt declaration.';
         }
