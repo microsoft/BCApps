@@ -861,7 +861,7 @@ table 6930 "Expense Agent Setup"
             Caption = 'Corp Card Default Provider';
             DataClassification = SystemMetadata;
             TableRelation = "EA Corp Card Provider".Code;
-            ToolTip = 'Specifies the default provider used for corporate card imports.';
+            ToolTip = 'Specifies the provider automatically selected when creating a corporate card without a provider supplied by the page filter. You can select a different provider on the new card.';
         }
         field(128; "Require Corporate Card"; Boolean)
         {
