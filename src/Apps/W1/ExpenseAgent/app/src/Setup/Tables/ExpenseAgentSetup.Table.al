@@ -312,7 +312,7 @@ table 6930 "Expense Agent Setup"
         field(30; "Enable Anti-Corp. Statement"; Boolean)
         {
             Caption = 'Display anti-corruption attestation';
-            ToolTip = 'Specifies whether users must confirm an anti-corruption attestation before submitting expenses.';
+            ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
         }
         field(31; "Evaluate Policies"; Boolean)
         {
@@ -794,6 +794,13 @@ table 6930 "Expense Agent Setup"
             Caption = 'Require Corporate Card';
             DataClassification = SystemMetadata;
             ToolTip = 'Specifies whether a corporate card must be selected for credit-card expenses before release or posting. This also applies to existing unposted expenses and expense reports.';
+        }
+        field(129; "Allow Interim Approvers"; Boolean)
+        {
+            Caption = 'Allow interim approvers';
+            DataClassification = SystemMetadata;
+            InitValue = true;
+            ToolTip = 'Specifies whether expense submitters can assign interim approvers to expense reports.';
         }
         field(150; "Use Canary Endpoint"; Boolean)
         {
