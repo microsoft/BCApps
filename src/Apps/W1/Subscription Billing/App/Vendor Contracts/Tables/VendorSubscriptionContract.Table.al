@@ -961,6 +961,7 @@ table 8063 "Vendor Subscription Contract"
         if NewParentDimSetID = OldParentDimSetID then
             exit;
 
+        IsHandled := false;
         OnUpdateAllLineDimOnBeforeConfirm(Rec, Confirmed, IsHandled);
         if not IsHandled then
             if GetHideValidationDialog() or not GuiAllowed then
