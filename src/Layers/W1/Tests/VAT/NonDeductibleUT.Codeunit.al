@@ -29,6 +29,9 @@ codeunit 134282 "Non-Deductible UT"
         NonDeductibleVATRateStateErr: Label 'Unexpected non-deductible VAT rate state.';
         NonDeductibleVATRateRangeErr: Label 'must be between 0 and 100';
         NonDeductibleVATRateNotAllowedErr: Label 'must be zero when non-deductible VAT is not allowed';
+        PreflightChangedRecordErr: Label 'Preflight must not change source or setup records.';
+        PreflightChangedFiltersErr: Label 'Preflight must preserve the caller''s filters.';
+        PreflightTemporaryBufferErr: Label 'requires a temporary Error Message record';
 
     [Test]
     procedure NonDeductibleAmountsInPurchLineEndToEnd()
@@ -2110,6 +2113,361 @@ codeunit 134282 "Non-Deductible UT"
     procedure ReturnShipmentInvoicingRejectsIneligibleRate()
     begin
         RunPostedPurchaseLineInvoicing(true, Enum::"Non-Deductible VAT Rate State"::Explicit, 25, true);
+    end;
+
+    [Test]
+    procedure PreflightLegacyZeroRequiresEvidence()
+    begin
+        RunPurchasePreflightClassification(Enum::"Non-Deductible VAT Rate State"::Uninitialized, 0, false);
+    end;
+
+    [Test]
+    procedure PreflightLegacyMatchingDefaultRequiresEvidence()
+    begin
+        RunPurchasePreflightClassification(Enum::"Non-Deductible VAT Rate State"::Uninitialized, 50, false);
+    end;
+
+    [Test]
+    procedure PreflightAutomaticRateDoesNotRefresh()
+    begin
+        RunPurchasePreflightClassification(Enum::"Non-Deductible VAT Rate State"::Automatic, 50, true);
+    end;
+
+    [Test]
+    procedure PreflightExplicitZeroRetainsIntent()
+    begin
+        RunPurchasePreflightClassification(Enum::"Non-Deductible VAT Rate State"::Explicit, 0, true);
+    end;
+
+    [Test]
+    procedure PreflightCollectsInvalidAndMissingRateContexts()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        FirstPurchaseLine: Record "Purchase Line";
+        SecondPurchaseLine: Record "Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+        TempErrorMessage: Record "Error Message" temporary;
+        VATSetup: Record "VAT Setup";
+        NonDedVATPreflight: Codeunit "Non-Ded. VAT Preflight";
+    begin
+        CreateFixedRatePurchaseContext(PurchaseHeader, FirstPurchaseLine, VATPostingSetup);
+        FirstPurchaseLine."Non-Deductible VAT %" := 101;
+        FirstPurchaseLine."Non-Ded. VAT Rate State" := FirstPurchaseLine."Non-Ded. VAT Rate State"::Explicit;
+        FirstPurchaseLine.Modify(true);
+        CreateFixedRatePurchaseContext(PurchaseHeader, SecondPurchaseLine, VATPostingSetup);
+        SecondPurchaseLine."VAT Prod. Posting Group" := '';
+        SecondPurchaseLine.Modify(true);
+        VATSetup.Get();
+        PurchaseLine.SetRange("Document Type", PurchaseLine."Document Type"::Invoice);
+        PurchaseLine.SetFilter("Document No.", '%1|%2', FirstPurchaseLine."Document No.", SecondPurchaseLine."Document No.");
+
+        NonDedVATPreflight.CheckPurchaseLines(PurchaseLine, TempErrorMessage);
+
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, FirstPurchaseLine.RecordId(), FirstPurchaseLine.FieldNo("Non-Deductible VAT %"), TempErrorMessage."Message Type"::Error);
+        Assert.ExpectedMessage(NonDeductibleVATRateRangeErr, TempErrorMessage."Message");
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, SecondPurchaseLine.RecordId(), SecondPurchaseLine.FieldNo("Non-Deductible VAT %"), TempErrorMessage."Message Type"::Error);
+        TempErrorMessage.SetRange("Message Type", TempErrorMessage."Message Type"::Error);
+        Assert.RecordCount(TempErrorMessage, 2);
+        VerifyPreflightRecordUnchanged(FirstPurchaseLine);
+        VerifyPreflightRecordUnchanged(SecondPurchaseLine);
+        VerifyPreflightRecordUnchanged(VATSetup);
+    end;
+
+    [Test]
+    procedure PreflightCollectsUnsupportedPurchaseContexts()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempErrorMessage: Record "Error Message" temporary;
+    begin
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        CapturePurchaseRateForCopy(PurchaseLine, VATPostingSetup, Enum::"Non-Deductible VAT Rate State"::Explicit, 25);
+        PurchaseLine."Prepayment %" := 10;
+        PurchaseLine."VAT Calculation Type" := PurchaseLine."VAT Calculation Type"::"Full VAT";
+        PurchaseLine."Deferral Code" := LibraryUtility.GenerateGUID();
+        PurchaseLine.Modify(true);
+        VATPostingSetup."Unrealized VAT Type" := VATPostingSetup."Unrealized VAT Type"::Percentage;
+        VATPostingSetup.Modify(true);
+
+        CheckPurchasePreflightReadOnly(PurchaseLine, TempErrorMessage);
+
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, PurchaseLine.RecordId(), PurchaseLine.FieldNo("Non-Deductible VAT %"), TempErrorMessage."Message Type"::Error);
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, PurchaseLine.RecordId(), PurchaseLine.FieldNo("Prepayment %"), TempErrorMessage."Message Type"::Error);
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, PurchaseLine.RecordId(), PurchaseLine.FieldNo("VAT Calculation Type"), TempErrorMessage."Message Type"::Error);
+        TempErrorMessage.SetRange("Message Type", TempErrorMessage."Message Type"::Error);
+        Assert.RecordCount(TempErrorMessage, 3);
+    end;
+
+    [Test]
+    procedure PreflightDetectsMixedRatesOutsideSelectedLines()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        OtherPurchaseLine: Record "Purchase Line";
+        TempErrorMessage: Record "Error Message" temporary;
+    begin
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        LibraryPurchase.CreatePurchaseLine(OtherPurchaseLine, PurchaseHeader, PurchaseLine.Type, PurchaseLine."No.", 1);
+        OtherPurchaseLine."Non-Deductible VAT %" := 25;
+        OtherPurchaseLine.Modify(true);
+
+        CheckPurchasePreflightReadOnly(PurchaseLine, TempErrorMessage);
+
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, PurchaseLine.RecordId(), PurchaseLine.FieldNo("Non-Deductible VAT %"), TempErrorMessage."Message Type"::Error);
+        VerifyPreflightRecordUnchanged(OtherPurchaseLine);
+    end;
+
+    [Test]
+    procedure PreflightJournalSidesKeepIndependentZeroIntent()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        TempErrorMessage: Record "Error Message" temporary;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GenJournalLine.Validate(
+            "Bal. Account No.", LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase));
+        GenJournalLine.Validate("Non-Deductible VAT %", 0);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, true, 0);
+        GenJournalLine.Modify(true);
+        VATPostingSetup.Validate("Non-Deductible VAT %", 80);
+        VATPostingSetup.Modify(true);
+
+        CheckJournalPreflightReadOnly(GenJournalLine, TempErrorMessage);
+
+        Assert.RecordCount(TempErrorMessage, 2);
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, GenJournalLine.RecordId(), GenJournalLine.FieldNo("Non-Ded. VAT Rate State"), TempErrorMessage."Message Type"::Warning);
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, GenJournalLine.RecordId(), GenJournalLine.FieldNo("Bal. Non-Ded. VAT Rate State"), TempErrorMessage."Message Type"::Information);
+    end;
+
+    [Test]
+    procedure PreflightInventoriesNonPurchaseBalancingAccount()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        TempErrorMessage: Record "Error Message" temporary;
+    begin
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GenJournalLine.TestField("Bal. Gen. Posting Type", GenJournalLine."Bal. Gen. Posting Type"::" ");
+        GenJournalLine.TestField("Bal. Non-Ded. VAT %", 0);
+        GenJournalLine.TestField("Bal. Non-Ded. VAT Rate State", GenJournalLine."Bal. Non-Ded. VAT Rate State"::Uninitialized);
+
+        CheckJournalPreflightReadOnly(GenJournalLine, TempErrorMessage);
+
+        Assert.RecordCount(TempErrorMessage, 2);
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, GenJournalLine.RecordId(), GenJournalLine.FieldNo("Non-Ded. VAT Rate State"), TempErrorMessage."Message Type"::Warning);
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, GenJournalLine.RecordId(), GenJournalLine.FieldNo("Bal. Non-Ded. VAT Rate State"), TempErrorMessage."Message Type"::Warning);
+    end;
+
+    [Test]
+    procedure PreflightCollectsUnsupportedJournalSides()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        TempErrorMessage: Record "Error Message" temporary;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        CreateFixedRateJournalContext(GenJournalLine, VATPostingSetup);
+        GenJournalLine.Validate(
+            "Bal. Account No.", LibraryERM.CreateGLAccountWithVATPostingSetup(VATPostingSetup, Enum::"General Posting Type"::Purchase));
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 50);
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, true, 25);
+        GenJournalLine."VAT Calculation Type" := GenJournalLine."VAT Calculation Type"::"Full VAT";
+        GenJournalLine."Bal. VAT Calculation Type" := GenJournalLine."Bal. VAT Calculation Type"::"Full VAT";
+        GenJournalLine."Deferral Code" := LibraryUtility.GenerateGUID();
+        GenJournalLine.Modify(true);
+
+        CheckJournalPreflightReadOnly(GenJournalLine, TempErrorMessage);
+
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, GenJournalLine.RecordId(), GenJournalLine.FieldNo("VAT Calculation Type"), TempErrorMessage."Message Type"::Error);
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, GenJournalLine.RecordId(), GenJournalLine.FieldNo("Bal. VAT Calculation Type"), TempErrorMessage."Message Type"::Error);
+        TempErrorMessage.SetRange("Message Type", TempErrorMessage."Message Type"::Error);
+        Assert.RecordCount(TempErrorMessage, 2);
+    end;
+
+    [Test]
+    procedure PreflightDoesNotActivateDisabledFeature()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VATSetup: Record "VAT Setup";
+        TempErrorMessage: Record "Error Message" temporary;
+    begin
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        CapturePurchaseRateForCopy(PurchaseLine, VATPostingSetup, Enum::"Non-Deductible VAT Rate State"::Explicit, 25);
+        VATSetup.Get();
+        VATSetup."Enable Non-Deductible VAT" := false;
+        VATSetup."Non-Deductible VAT Is Enabled" := false;
+        VATSetup.Modify(true);
+
+        CheckPurchasePreflightReadOnly(PurchaseLine, TempErrorMessage);
+
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, PurchaseLine.RecordId(), PurchaseLine.FieldNo("Non-Deductible VAT %"), TempErrorMessage."Message Type"::Error);
+        Assert.ExpectedMessage(NonDeductibleVATRateNotAllowedErr, TempErrorMessage."Message");
+        VerifyPreflightRecordUnchanged(VATSetup);
+    end;
+
+    [Test]
+    procedure PreflightRejectsPersistentDiagnosticBuffers()
+    var
+        PurchaseLine: Record "Purchase Line";
+        GenJournalLine: Record "Gen. Journal Line";
+        ErrorMessage: Record "Error Message";
+        NonDedVATPreflight: Codeunit "Non-Ded. VAT Preflight";
+    begin
+        Initialize();
+
+        asserterror NonDedVATPreflight.CheckPurchaseLines(PurchaseLine, ErrorMessage);
+        Assert.ExpectedError(PreflightTemporaryBufferErr);
+        asserterror NonDedVATPreflight.CheckGenJournalLines(GenJournalLine, ErrorMessage);
+        Assert.ExpectedError(PreflightTemporaryBufferErr);
+    end;
+
+    [Test]
+    procedure PreflightIncludesPartiallyReceivedOrders()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        TempErrorMessage: Record "Error Message" temporary;
+        ReceiptNo: Code[20];
+    begin
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup, Enum::"Purchase Document Type"::Order);
+        PurchaseLine.Validate(Quantity, 4);
+        PurchaseLine.Validate("Qty. to Receive", 2);
+        CapturePurchaseRateForCopy(PurchaseLine, VATPostingSetup, Enum::"Non-Deductible VAT Rate State"::Automatic, 50);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Check Doc. Total Amounts", false);
+        PurchasesPayablesSetup.Modify(true);
+        ReceiptNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Quantity Received", 2);
+        PurchRcptLine.SetRange("Document No.", ReceiptNo);
+        PurchRcptLine.SetRange("No.", PurchaseLine."No.");
+        PurchRcptLine.FindFirst();
+
+        CheckPurchasePreflightReadOnly(PurchaseLine, TempErrorMessage);
+
+        Assert.RecordCount(TempErrorMessage, 1);
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, PurchaseLine.RecordId(), PurchaseLine.FieldNo("Non-Ded. VAT Rate State"), TempErrorMessage."Message Type"::Information);
+        VerifyPreflightRecordUnchanged(PurchaseHeader);
+        VerifyPreflightRecordUnchanged(PurchRcptLine);
+    end;
+
+    local procedure RunPurchasePreflightClassification(SourceRateState: Enum "Non-Deductible VAT Rate State"; SourceRate: Decimal; ChangeDefaults: Boolean)
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        GLAccount: Record "G/L Account";
+        TempErrorMessage: Record "Error Message" temporary;
+        MessageType: Option Error,Warning,Information;
+    begin
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        if SourceRateState = SourceRateState::Uninitialized then begin
+            PurchaseLine.Validate("Non-Deductible VAT %", SourceRate);
+            PurchaseLine.Modify(true);
+        end else
+            CapturePurchaseRateForCopy(PurchaseLine, VATPostingSetup, SourceRateState, SourceRate);
+        if ChangeDefaults then
+            ChangePurchaseCopyDefaults(PurchaseLine, VATPostingSetup);
+        GLAccount.Get(PurchaseLine."No.");
+
+        CheckPurchasePreflightReadOnly(PurchaseLine, TempErrorMessage);
+
+        Assert.RecordCount(TempErrorMessage, 1);
+        MessageType := MessageType::Information;
+        if SourceRateState = SourceRateState::Uninitialized then
+            MessageType := MessageType::Warning;
+        VerifyPreflightDiagnostic(
+            TempErrorMessage, PurchaseLine.RecordId(), PurchaseLine.FieldNo("Non-Ded. VAT Rate State"), MessageType);
+        VerifyPreflightRecordUnchanged(GLAccount);
+    end;
+
+    local procedure CheckPurchasePreflightReadOnly(PurchaseLine: Record "Purchase Line"; var TempErrorMessage: Record "Error Message" temporary)
+    var
+        VATSetup: Record "VAT Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        NonDedVATPreflight: Codeunit "Non-Ded. VAT Preflight";
+        OriginalView: Text;
+    begin
+        VATSetup.Get();
+        VATPostingSetup.Get(PurchaseLine."VAT Bus. Posting Group", PurchaseLine."VAT Prod. Posting Group");
+        PurchaseLine.SetRecFilter();
+        OriginalView := PurchaseLine.GetView();
+
+        NonDedVATPreflight.CheckPurchaseLines(PurchaseLine, TempErrorMessage);
+
+        Assert.AreEqual(OriginalView, PurchaseLine.GetView(), PreflightChangedFiltersErr);
+        VerifyPreflightRecordUnchanged(PurchaseLine);
+        VerifyPreflightRecordUnchanged(VATSetup);
+        VerifyPreflightRecordUnchanged(VATPostingSetup);
+    end;
+
+    local procedure CheckJournalPreflightReadOnly(GenJournalLine: Record "Gen. Journal Line"; var TempErrorMessage: Record "Error Message" temporary)
+    var
+        VATSetup: Record "VAT Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        NonDedVATPreflight: Codeunit "Non-Ded. VAT Preflight";
+        OriginalView: Text;
+    begin
+        VATSetup.Get();
+        VATPostingSetup.Get(GenJournalLine."VAT Bus. Posting Group", GenJournalLine."VAT Prod. Posting Group");
+        GenJournalLine.SetRecFilter();
+        OriginalView := GenJournalLine.GetView();
+
+        NonDedVATPreflight.CheckGenJournalLines(GenJournalLine, TempErrorMessage);
+
+        Assert.AreEqual(OriginalView, GenJournalLine.GetView(), PreflightChangedFiltersErr);
+        VerifyPreflightRecordUnchanged(GenJournalLine);
+        VerifyPreflightRecordUnchanged(VATSetup);
+        VerifyPreflightRecordUnchanged(VATPostingSetup);
+    end;
+
+    local procedure VerifyPreflightDiagnostic(var TempErrorMessage: Record "Error Message" temporary; SourceRecordID: RecordId; FieldNo: Integer; MessageType: Option)
+    begin
+        TempErrorMessage.Reset();
+        TempErrorMessage.SetRange("Record ID", SourceRecordID);
+        TempErrorMessage.SetRange("Field Number", FieldNo);
+        TempErrorMessage.SetRange("Message Type", MessageType);
+        Assert.RecordCount(TempErrorMessage, 1);
+        TempErrorMessage.FindFirst();
+        TempErrorMessage.TestField("Table Number", SourceRecordID.TableNo());
+        Assert.IsSubstring(TempErrorMessage."Additional Information", CompanyName());
+        TempErrorMessage.Reset();
+    end;
+
+    local procedure VerifyPreflightRecordUnchanged(SourceRecord: Variant)
+    var
+        TempFieldToIgnore: Record "Field" temporary;
+        BeforeRecordRef: RecordRef;
+        AfterRecordRef: RecordRef;
+    begin
+        BeforeRecordRef.GetTable(SourceRecord);
+        AfterRecordRef.Get(BeforeRecordRef.RecordId());
+        Assert.RecordsAreEqualExceptCertainFields(BeforeRecordRef, AfterRecordRef, TempFieldToIgnore, PreflightChangedRecordErr);
     end;
 
     local procedure RunPostedPurchaseLineInvoicing(ReturnShipment: Boolean; SourceRateState: Enum "Non-Deductible VAT Rate State"; SourceRate: Decimal; RejectContext: Boolean)

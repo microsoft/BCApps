@@ -400,6 +400,13 @@ recalculation remains intact; legacy sources leave destinations Uninitialized
 even when the open order was subsequently opted in. Twelve additional cases
 cover both handoffs, partial invoicing, final posting and eligibility rejection
 for user-owned validation. Exact historical correction remains separate work.
+The conservative open-line preflight now inventories transactional purchase
+lines and journal sides without changing records. Uninitialized data requires
+evidence review even at zero or today's default; captured intent is reported
+separately from current-context errors. Filtered APIs and a VAT Setup action
+return temporary, record-specific diagnostics. Thirteen focused cases await
+user validation. Country evidence recovery, conversion, reconciliation and
+activation readiness are not implemented by this inventory.
 
 - Specify meanings of the existing standard fields, signed split amounts,
   source-currency/LCY/ACY values, and original base.
@@ -467,6 +474,11 @@ Exit: one reporting period can contain old and new representations without
 double counting or re-running a retired country calculation engine.
 
 ### WP07 - Build repeat-safe migration and activation
+
+An initial evidence-only open purchase/journal inventory is available under
+WP03 (CONTRACT section 6.9). It does not complete this package: country
+legacy/W1 conflict mappings, setup/account and historical inventories,
+conversion checkpoints, reconciliation and activation gates remain pending.
 
 - Implement read-only preflight with record-specific conflict diagnostics.
 - Define mappings for setup, accounts, line overrides, open journals/orders,

@@ -2,7 +2,7 @@
 
 > Work package: WP03 of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation, opt-in lines, purchase posting, posted-journal copying, deferrals and purchase-document snapshots/copying; upgrades and broad activation pending
+> Implementation: fixed-rate foundation, opt-in lines, purchase posting/copying, deferrals, receipt-invoicing handoffs and read-only evidence inventory; upgrades and broad activation pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -24,7 +24,9 @@ without introducing another stored rate. The seventh defines ordinary
 copying from unposted purchase documents, distinguishing snapshots from
 deliberate destination-context recalculation. The eighth persists purchase
 rate intent through posting/archiving and applies that ordinary-copy policy
-to posted and archived sources. Existing
+to posted and archived sources. The ninth freezes captured receipt/shipment
+rates during invoicing. The tenth adds a conservative read-only inventory
+of open-line evidence and unsupported contexts. Existing
 Uninitialized purchase lines and journal sides retain their legacy trigger
 behavior; the new contract is opt-in through the typed APIs. No account
 default is automatically applied by deployment, and no existing transaction
@@ -419,7 +421,52 @@ Captured destinations still require an eligible VAT context and satisfy
 existing prepayment, unsupported-calculation and same-VAT-identifier rate
 restrictions. No grouping relaxation or activation is introduced.
 
-### 6.9 Remaining before broad activation
+### 6.9 Implemented: conservative read-only open-line preflight
+
+VAT Setup exposes **Non-Deductible VAT Preflight**. Codeunit
+`Non-Ded. VAT Preflight` also exposes filtered `CheckPurchaseLines` and
+`CheckGenJournalLines` APIs for bounded inventories in the current company.
+Inputs switched to another company are rejected. Output uses temporary Error
+Message records with source record/field links
+and company/key details; persistent output buffers are rejected.
+
+The approved first-slice policy is deliberately conservative:
+
+- Every Uninitialized transactional line/side is reported as requiring
+  evidence review, including zero and equality with current defaults.
+  No new initialization candidate is inferred.
+- Automatic/Explicit metadata is reported as captured intent, not as
+  eligibility or activation approval. The scan does not refresh it.
+- All unposted transactional purchase lines with a number are included,
+  regardless of header status or partially posted quantities. Comment and
+  unfinished blank-number lines are outside this inventory.
+- Journal main and balancing sides are independent. Populated account
+  sides are inventoried even outside Purchase posting type; an otherwise
+  empty side is included only when it has a Purchase context, recorded
+  state, percentage or standard non-deductible split/difference data.
+
+The scan collects record-specific errors without stopping at the first
+invalid line. It reuses scalar rate validation and shared calculation guards
+for range/state, missing VAT setup, unsupported mode/context, unrealized VAT,
+purchase prepayments, balancing Full VAT and Full VAT deferrals. Purchase
+mixed-rate checks cover the whole document even when the input selects only
+one line. Captured intent and errors can therefore coexist for a record.
+
+Only temporary diagnostics are written. No transaction, setup, posted record,
+deferral schedule or activation flag is modified; no validation trigger or
+typed setter is run on a transaction. For legacy numeric validation only,
+a local scalar state is treated as Explicit so today's defaults are not read
+as initialization evidence. This does not classify the source record.
+Current enablement still applies: when W1 is disabled, nonzero rates can fail
+current-context eligibility. The UI warns that this is not simulated cutover.
+
+This is not WP07's complete company preflight or a readiness certificate.
+Country-specific legacy evidence/mappings, posted-source evidence recovery,
+setup/account inventory, amount/schedule reconciliation and actual conversion
+remain separate. No migration or activation is authorized by an empty error
+list or by captured-state information.
+
+### 6.10 Remaining before broad activation
 
 - Define reporting-date refresh with dated mode.
 - Preserve original splits for exact historical correction/reversal,
@@ -590,3 +637,19 @@ and unchanged source snapshot/open-order intent.
 
 These are source fixtures for user-owned compilation and runtime validation;
 no AL compilation, analyzer or runtime execution is claimed.
+
+## 17. Read-only preflight characterization
+
+Thirteen additional `Non-Deductible UT` cases cover ambiguous legacy zero and
+matching defaults, captured Automatic and Explicit zero without refresh,
+accumulated invalid/missing contexts, purchase prepayment/unrealized/deferral
+restrictions, purchase mixed rates outside the selected-line filter,
+independent journal-side zero intent, non-Purchase populated journal sides,
+unsupported journal sides, disabled
+feature preservation, persistent-output rejection and partially received
+orders. Record/field-linked diagnostics include company context.
+
+Focused helpers compare all normal source/setup fields before and after the
+scan, including recorded state and amounts, and check caller-filter
+preservation. The partial-order case also checks its header and posted receipt.
+These cases remain for user-owned AL compilation and runtime validation.

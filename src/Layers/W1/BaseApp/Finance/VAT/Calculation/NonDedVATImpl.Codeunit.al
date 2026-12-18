@@ -359,18 +359,20 @@ codeunit 6201 "Non-Ded. VAT Impl."
 
     local procedure CheckGenJournalLineRateCalculation(GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean; NonDeductibleVATPct: Decimal)
     begin
-        if NonDeductibleVATPct <> 0 then
-            if BalancingAccount then begin
-                if not (GenJournalLine."Bal. VAT Calculation Type" in
-                        [GenJournalLine."Bal. VAT Calculation Type"::"Normal VAT", GenJournalLine."Bal. VAT Calculation Type"::"Reverse Charge VAT"])
-                then
-                    Error(NonDeductibleVATRateNotAllowedErr);
-            end else
-                if not (GenJournalLine."VAT Calculation Type" in
-                        [GenJournalLine."VAT Calculation Type"::"Normal VAT", GenJournalLine."VAT Calculation Type"::"Reverse Charge VAT", GenJournalLine."VAT Calculation Type"::"Full VAT"]) or
-                   ((GenJournalLine."Deferral Code" <> '') and (GenJournalLine."VAT Calculation Type" = GenJournalLine."VAT Calculation Type"::"Full VAT"))
-                then
-                    Error(NonDeductibleVATRateNotAllowedErr);
+        if BalancingAccount then
+            CheckNonDeductibleVATRateCalculation(GenJournalLine."Bal. VAT Calculation Type", false, true, NonDeductibleVATPct)
+        else
+            CheckNonDeductibleVATRateCalculation(GenJournalLine."VAT Calculation Type", GenJournalLine."Deferral Code" <> '', false, NonDeductibleVATPct);
+    end;
+
+    procedure CheckNonDeductibleVATRateCalculation(CalculationType: Enum "Tax Calculation Type"; HasDeferral: Boolean; BalancingAccount: Boolean; NonDeductibleVATPct: Decimal)
+    begin
+        if NonDeductibleVATPct = 0 then
+            exit;
+        if CalculationType in [CalculationType::"Normal VAT", CalculationType::"Reverse Charge VAT"] then
+            exit;
+        if (CalculationType <> CalculationType::"Full VAT") or HasDeferral or BalancingAccount then
+            Error(NonDeductibleVATRateNotAllowedErr);
     end;
 
     local procedure ClearGenJournalLineNonDedAmounts(var GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean)
@@ -471,15 +473,9 @@ codeunit 6201 "Non-Ded. VAT Impl."
 
     local procedure CheckPurchaseLineRateCalculation(PurchaseLine: Record "Purchase Line"; NonDeductibleVATPct: Decimal)
     begin
-        if NonDeductibleVATPct <> 0 then begin
-            if PurchaseLine."Prepayment %" <> 0 then
-                Error(PrepaymentsWithNDVATErr);
-            if not (PurchaseLine."VAT Calculation Type" in
-                    [PurchaseLine."VAT Calculation Type"::"Normal VAT", PurchaseLine."VAT Calculation Type"::"Reverse Charge VAT", PurchaseLine."VAT Calculation Type"::"Full VAT"]) or
-               ((PurchaseLine."Deferral Code" <> '') and (PurchaseLine."VAT Calculation Type" = PurchaseLine."VAT Calculation Type"::"Full VAT"))
-            then
-                Error(NonDeductibleVATRateNotAllowedErr);
-        end;
+        if (NonDeductibleVATPct <> 0) and (PurchaseLine."Prepayment %" <> 0) then
+            Error(PrepaymentsWithNDVATErr);
+        CheckNonDeductibleVATRateCalculation(PurchaseLine."VAT Calculation Type", PurchaseLine."Deferral Code" <> '', false, NonDeductibleVATPct);
     end;
 
     procedure SetNonDeductiblePct(var PurchaseLine: Record "Purchase Line")
