@@ -1098,8 +1098,12 @@ codeunit 13917 "Export ZUGFeRD Document"
         if BillToContactNo <> '' then begin
             BuyerContact.SetLoadFields("Phone No.");
             if BuyerContact.Get(BillToContactNo) then
-                exit(BuyerContact."Phone No.");
+                if BuyerContact."Phone No." <> '' then
+                    exit(BuyerContact."Phone No.");
         end;
+        // Without a phone no. of the bill-to contact, the sell-to phone no. still belongs to the buyer when the bill-to customer is the sell-to customer
+        if BillToCustomerNo = SellToCustomerNo then
+            exit(SellToPhoneNo);
         BuyerCustomer.SetLoadFields("Phone No.");
         if BuyerCustomer.Get(BillToCustomerNo) then
             exit(BuyerCustomer."Phone No.");

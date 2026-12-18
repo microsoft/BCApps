@@ -1452,7 +1452,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
-    [HandlerFunctions('ConfirmHandlerYes')]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatUsesBillToContactPhoneForSameCustomer();
     var
         SalesHeader: Record "Sales Header";
@@ -1476,7 +1475,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
-    [HandlerFunctions('ConfirmHandlerYes')]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatUsesBillToContactPhoneForSameCustomer();
     var
         SalesHeader: Record "Sales Header";
