@@ -585,7 +585,7 @@ codeunit 144030 "GovTalkMessage Management Test"
 
         // [THEN] The archived GovTalk submission does not contain the sender credentials
         ArchivedSubmissionText := ReadArchivedSubmission(GovTalkVATReportArchive);
-        XMLDOMManagement.LoadXMLNodeFromText(ArchivedSubmissionText, ArchivedXMLNode);
+        LoadArchivedSubmission(GovTalkVATReportArchive, ArchivedXMLNode);
         Assert.IsFalse(
           XMLDOMManagement.FindNodeWithNamespace(ArchivedXMLNode, '//x:SenderDetails', 'x', GovTalkNameSpaceTxt, DummyXMLNode),
           'The archived submission must not contain the SenderDetails element.');
@@ -808,6 +808,16 @@ codeunit 144030 "GovTalkMessage Management Test"
         VATReportArchive.CalcFields("Submission Message BLOB");
         VATReportArchive."Submission Message BLOB".CreateInStream(InStream);
         InStream.Read(SubmissionText);
+    end;
+
+    local procedure LoadArchivedSubmission(var VATReportArchive: Record "VAT Report Archive"; var ArchivedXMLNode: DotNet XmlNode)
+    var
+        InStream: InStream;
+    begin
+        VATReportArchive.Find();
+        VATReportArchive.CalcFields("Submission Message BLOB");
+        VATReportArchive."Submission Message BLOB".CreateInStream(InStream);
+        XMLDOMManagement.LoadXMLNodeFromInStream(InStream, ArchivedXMLNode);
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gov Talk Setup", 'OnAfterIsEndpointAllowed', '', false, false)]
