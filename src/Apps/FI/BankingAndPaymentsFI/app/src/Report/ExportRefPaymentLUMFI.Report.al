@@ -30,7 +30,7 @@ report 13529 "Export Ref. Payment -  LUM FI"
                 Type: Option ,Boolean,"Integer",Decimal,Text,Date,Time;
             begin
                 RefPmtExport.SetCurrentKey("Payment Date", "Vendor No.", "Entry No.");
-                RefPmtExport.SetFilter("Payment Account", "Bank Account"."No.");
+                RefPmtExport.SetRange("Payment Account", "Bank Account"."No.");
                 RefPmtExport.SetRange("Foreign Payment", true);
                 RefPmtExport.SetRange(Transferred, false);
                 RefPmtExport.SetRange("Document Type", 2);
@@ -38,7 +38,7 @@ report 13529 "Export Ref. Payment -  LUM FI"
 
                 if RefPmtExport.FindSet() then begin
                     CreatedLines := true;
-                    RefFileSetup.SetFilter("No.", "Bank Account"."No.");
+                    RefFileSetup.SetRange("No.", "Bank Account"."No.");
                     if not RefFileSetup.FindFirst() then
                         Error(Text1090003Lbl, "Bank Account"."No.");
 

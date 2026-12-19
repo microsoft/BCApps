@@ -106,7 +106,7 @@ codeunit 13592 "Suggest Vendor Payments FI"
     begin
         Exported.Reset();
         if GenJournalLine."Bal. Account Type" = GenJournalLine."Bal. Account Type"::"Bank Account" then
-            Exported.SetFilter("Payment Account", GenJournalLine."Bal. Account No.");
+            Exported.SetRange("Payment Account", GenJournalLine."Bal. Account No.");
         Exported.SetRange(Transferred, true);
         Exported.SetRange("Posted to G/L", false);
         Exported.SetRange("Entry No.", EntryNo);

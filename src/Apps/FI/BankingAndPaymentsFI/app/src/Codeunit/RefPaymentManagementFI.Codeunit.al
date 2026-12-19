@@ -58,8 +58,8 @@ codeunit 13526 "Ref. Payment Management FI"
 
         GenJnlLine.Reset();
         GenJnlLine.SetCurrentKey("Journal Template Name", "Journal Batch Name", "Line No.");
-        GenJnlLine.SetFilter("Journal Template Name", JnlTemplateName);
-        GenJnlLine.SetFilter("Journal Batch Name", JnlBatchName);
+        GenJnlLine.SetRange("Journal Template Name", JnlTemplateName);
+        GenJnlLine.SetRange("Journal Batch Name", JnlBatchName);
         if GenJnlLine.FindLast() then
             LastDocNro := IncStr(GenJnlLine."Document No.")
         else
@@ -125,8 +125,8 @@ codeunit 13526 "Ref. Payment Management FI"
         Feature.EnsureEnabled();
 #endif
         LineNro := 10000;
-        GenJnlBatch.SetFilter("Journal Template Name", JnlTemplateName);
-        GenJnlBatch.SetFilter(Name, JnlBatchName);
+        GenJnlBatch.SetRange("Journal Template Name", JnlTemplateName);
+        GenJnlBatch.SetRange(Name, JnlBatchName);
         if GenJnlBatch.FindFirst() then
             LastDocNro := NoSeriesBatch.GetNextNo(GenJnlBatch."No. Series");
     end;
@@ -144,7 +144,7 @@ codeunit 13526 "Ref. Payment Management FI"
         if RefPmtImport.FindSet() then
             repeat
                 CustLedgEntry.Reset();
-                CustLedgEntry.SetFilter("Payment Reference No.", RefPmtImport."Reference No.");
+                CustLedgEntry.SetRange("Payment Reference No.", RefPmtImport."Reference No.");
                 CustLedgEntry.SetFilter("Document Type", '%1', 2);
                 CustLedgEntry.SetRange(Open, true);
                 OnMatchLinesOnAfterCustLedgEntrySetFilters(RefPmtImport, CustLedgEntry);
@@ -245,7 +245,7 @@ codeunit 13526 "Ref. Payment Management FI"
 #if not CLEAN30
         Feature.EnsureEnabled();
 #endif
-        VendLedgEntry.SetFilter("Vendor No.", VendNo);
+        VendLedgEntry.SetRange("Vendor No.", VendNo);
         VendLedgEntry.SetFilter("Document Type", '%1|%2', 2, 3);
         VendLedgEntry.SetRange(Open, true);
         ApplyVendLedgEntry.SetTableView(VendLedgEntry);

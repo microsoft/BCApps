@@ -55,7 +55,7 @@ report 13530 "Import Ref. Payment FI"
                 MatchPayments.GetRefPmtImportTemp(TempRefPmtImport);
                 if SelectedBankAccountCode = '' then
                     Error(Text1090000Lbl);
-                FileSetup.SetFilter("No.", SelectedBankAccountCode);
+                FileSetup.SetRange("No.", SelectedBankAccountCode);
                 if not FileSetup.FindFirst() then
                     Error(Text1090002Lbl, SelectedBankAccountCode);
 

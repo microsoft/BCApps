@@ -31,12 +31,12 @@ report 13528 "Export Ref. Payment -  LMP FI"
             trigger OnAfterGetRecord()
             begin
                 RefPmtExport.SetCurrentKey("Payment Date", "Vendor No.", "Entry No.");
-                RefPmtExport.SetFilter("Payment Account", "Bank Account"."No.");
+                RefPmtExport.SetRange("Payment Account", "Bank Account"."No.");
                 RefPmtExport.SetRange("Foreign Payment", false);
                 RefPmtExport.SetRange("Document Type", 2);
                 RefPmtExport.SetRange(Transferred, false);
                 if RefPmtExport.FindSet() then begin
-                    RefFileSetup.SetFilter("No.", "Bank Account"."No.");
+                    RefFileSetup.SetRange("No.", "Bank Account"."No.");
                     if not RefFileSetup.FindFirst() then
                         Error(Text1090000Lbl, "Bank Account"."No.");
 
@@ -418,7 +418,7 @@ report 13528 "Export Ref. Payment -  LMP FI"
     procedure GetVendAccount(AccountCode: Code[20]; VendNo: Code[20]) VendAccount: Text[14]
     begin
         VendBankAcc.Reset();
-        VendBankAcc.SetFilter("Vendor No.", VendNo);
+        VendBankAcc.SetRange("Vendor No.", VendNo);
         VendBankAcc.SetRange(Code, AccountCode);
         VendBankAcc.FindFirst();
         BankAccFormat.ConvertBankAccountNumber(VendBankAcc."Bank Account No.", VendBankAcc.Code);
