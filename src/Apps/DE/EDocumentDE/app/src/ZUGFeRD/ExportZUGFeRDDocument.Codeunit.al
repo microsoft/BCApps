@@ -6,6 +6,7 @@ namespace Microsoft.eServices.EDocument.Formats;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
+using Microsoft.CRM.Contact;
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.Finance.Currency;
@@ -634,8 +635,8 @@ codeunit 13917 "Export ZUGFeRD Document"
                     VATCountryCode := SalesInvoiceHeader."VAT Country/Region Code";
                     VATRegistrationNo := SalesInvoiceHeader."VAT Registration No.";
                     YourReference := SalesInvoiceHeader."Your Reference";
-                    Contact := SalesInvoiceHeader."Sell-to Contact";
-                    PhoneNumber := SalesInvoiceHeader."Sell-to Phone No.";
+                    Contact := SalesInvoiceHeader."Bill-to Contact";
+                    PhoneNumber := GetBuyerPhoneNo(SalesInvoiceHeader."Bill-to Customer No.", SalesInvoiceHeader."Bill-to Contact No.", SalesInvoiceHeader."Bill-to Contact", SalesInvoiceHeader."Sell-to Customer No.", SalesInvoiceHeader."Sell-to Contact No.", SalesInvoiceHeader."Sell-to Phone No.");
                     OrderNo := SalesInvoiceHeader."Order No.";
                     ExternalDocumentNo := SalesInvoiceHeader."External Document No.";
                     RespCentrCode := SalesInvoiceHeader."Responsibility Center";
@@ -655,8 +656,8 @@ codeunit 13917 "Export ZUGFeRD Document"
                     VATCountryCode := SalesCrMemoHeader."VAT Country/Region Code";
                     VATRegistrationNo := SalesCrMemoHeader."VAT Registration No.";
                     YourReference := SalesCrMemoHeader."Your Reference";
-                    Contact := SalesCrMemoHeader."Sell-to Contact";
-                    PhoneNumber := SalesCrMemoHeader."Sell-to Phone No.";
+                    Contact := SalesCrMemoHeader."Bill-to Contact";
+                    PhoneNumber := GetBuyerPhoneNo(SalesCrMemoHeader."Bill-to Customer No.", SalesCrMemoHeader."Bill-to Contact No.", SalesCrMemoHeader."Bill-to Contact", SalesCrMemoHeader."Sell-to Customer No.", SalesCrMemoHeader."Sell-to Contact No.", SalesCrMemoHeader."Sell-to Phone No.");
                     OrderNo := SalesCrMemoHeader."Return Order No.";
                     ExternalDocumentNo := SalesCrMemoHeader."External Document No.";
                     RespCentrCode := SalesCrMemoHeader."Responsibility Center";
@@ -1084,6 +1085,29 @@ codeunit 13917 "Export ZUGFeRD Document"
             SettlementElement.Add(InvoiceReferencedDocumentElement);
         end;
         RootXMLNode.Add(SettlementElement);
+    end;
+
+    local procedure GetBuyerPhoneNo(BillToCustomerNo: Code[20]; BillToContactNo: Code[20]; BillToContactName: Text[100]; SellToCustomerNo: Code[20]; SellToContactNo: Code[20]; SellToPhoneNo: Text[30]): Text[30]
+    var
+        BuyerContact: Record Contact;
+        BuyerCustomer: Record Customer;
+    begin
+        // The document only stores the sell-to phone no.; it belongs to the buyer contact only when bill-to customer and bill-to contact are the sell-to ones
+        if (BillToCustomerNo = SellToCustomerNo) and (BillToContactNo = SellToContactNo) then
+            exit(SellToPhoneNo);
+        if BillToContactNo <> '' then begin
+            BuyerContact.SetLoadFields("Phone No.");
+            if BuyerContact.Get(BillToContactNo) then
+                if BuyerContact."Phone No." <> '' then
+                    exit(BuyerContact."Phone No.");
+        end;
+        // Without a named bill-to contact, the sell-to phone no. still belongs to the buyer when the bill-to customer is the sell-to customer;
+        // a named bill-to contact without a phone no. must not get the direct phone no. of another contact
+        if (BillToCustomerNo = SellToCustomerNo) and (BillToContactName = '') then
+            exit(SellToPhoneNo);
+        BuyerCustomer.SetLoadFields("Phone No.");
+        if BuyerCustomer.Get(BillToCustomerNo) then
+            exit(BuyerCustomer."Phone No.");
     end;
 
     local procedure InsertBuyerContact(var BuyerTradePartyElement: XmlElement; ContactName: Text; PhoneNumber: Text; EmailAddress: Text)
