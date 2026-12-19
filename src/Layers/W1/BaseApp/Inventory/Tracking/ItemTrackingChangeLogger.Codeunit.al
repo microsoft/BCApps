@@ -4,17 +4,18 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Inventory.Tracking;
 
+using Microsoft.Inventory.Item;
 using System.Security.AccessControl;
 using System.Security.User;
 
 /// <summary>
 /// Checks that the user may change the item tracking code of an item with posting history, and writes the change to the audit log.
-/// Execute permission on this codeunit is granted only by the ITEM TRACKING CHANGE permission set.
+/// ITEM TRACKING CHANGE grants indirect insert permission on the audit log.
 /// </summary>
 codeunit 7050 "Item Tracking Change Logger"
 {
     Access = Internal;
-    Permissions = tabledata "Item Tracking Code Change Log" = i;
+    Permissions = tabledata "Item Tracking Code Change Log" = I;
 
     internal procedure TestPermission(ItemNo: Code[20])
     var
@@ -29,12 +30,13 @@ codeunit 7050 "Item Tracking Change Logger"
             Error(MissingItemTrackingChangePermissionErr, ItemNo, PermissionSetNameTxt);
     end;
 
-    internal procedure LogChange(ItemNo: Code[20]; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
+    internal procedure LogChange(Item: Record Item; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
     var
         ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
     begin
+        ItemTrackingCodeChangeLog.ChangeCompany(Item.CurrentCompany());
         ItemTrackingCodeChangeLog.Init();
-        ItemTrackingCodeChangeLog.Validate("Item No.", ItemNo);
+        ItemTrackingCodeChangeLog.Validate("Item No.", Item."No.");
         ItemTrackingCodeChangeLog.Validate("Change DateTime", CurrentDateTime());
         ItemTrackingCodeChangeLog.Validate("Previous Item Tracking Code", PreviousItemTrackingCode);
         ItemTrackingCodeChangeLog.Validate("New Item Tracking Code", NewItemTrackingCode);
