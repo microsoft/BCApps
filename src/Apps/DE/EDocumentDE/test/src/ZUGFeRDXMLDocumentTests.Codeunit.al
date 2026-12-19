@@ -30,12 +30,14 @@ using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
+using Microsoft.Sales.Receivables;
 using Microsoft.Sales.Setup;
 using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using Microsoft.Service.Setup;
 using Microsoft.Service.Test;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Utilities;
 
@@ -1447,6 +1449,133 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [THEN] Settlement contains the mandate reference (BT-89), creditor identifier (BT-90) and customer account as payer (BT-91), but no payee account (BR-DE-25-b)
         VerifyDirectDebitPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', SEPADirectDebitMandate.ID, BankAccount, CustomerBankAccount.IBAN);
+    end;
+
+    [Test]
+    procedure ExportsPostedPaymentDiscountWithLineFeed()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported ZUGFeRD invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 3, false, '3% within 30 days, net 31 days'));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] BT-20 carries the payment terms of the posted invoice.
+        Assert.AreEqual('3% within 30 days, net 31 days' + TypeHelper.LFSeparator() + '#SKONTO#TAGE=30#PROZENT=3.00#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, PaymentTermsTok + '/ram:Description'), 'Unexpected BT-20 payment terms.');
+    end;
+
+    [Test]
+    procedure DoesNotInferNetDiscountBase()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported ZUGFeRD invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 2.5, true, ''));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Excluding VAT at posting does not supply an explicit discount base in BT-20.
+        Assert.AreEqual('#SKONTO#TAGE=30#PROZENT=2.50#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, PaymentTermsTok + '/ram:Description'), 'Unexpected BT-20 payment terms.');
+    end;
+
+    [Test]
+    procedure PreservesExplicitFullPayableBase()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported ZUGFeRD invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 3, false, '#SKONTO#TAGE=30#PROZENT=3.00#BASISBETRAG=119.00#'));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] An explicit base equal to the full amount payable is preserved as configured.
+        Assert.AreEqual('#SKONTO#TAGE=30#PROZENT=3.00#BASISBETRAG=119.00#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, PaymentTermsTok + '/ram:Description'), 'Unexpected BT-20 payment terms.');
+    end;
+
+    [Test]
+    procedure ExportsRoundedForeignCurrencyDiscount()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CustLedgerEntry: Record "Cust. Ledger Entry";
+        TypeHelper: Codeunit "Type Helper";
+        CurrencyCode: Code[10];
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported ZUGFeRD invoice.
+        Initialize();
+
+        // [GIVEN] Net 98.17 and gross 116.82 in foreign currency. Posting rounds the discount to 2.94, while 3% of 98.17 rounds to 2.95.
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(20000101D, 10 / 9, 10 / 9);
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 3, true, '', CurrencyCode));
+
+        CustLedgerEntry.Get(SalesInvoiceHeader."Cust. Ledger Entry No.");
+        Assert.IsTrue(CustLedgerEntry."Original Pmt. Disc. Possible" = 2.94, 'Expected a posted discount of 2.94 in document currency.');
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Excluding VAT at posting does not supply an explicit discount base in BT-20.
+        Assert.AreEqual('#SKONTO#TAGE=30#PROZENT=3.00#' + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, PaymentTermsTok + '/ram:Description'), 'Unexpected BT-20 payment terms.');
+    end;
+
+    [Test]
+    procedure PreservesConfiguredDiscountBases()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TypeHelper: Codeunit "Type Helper";
+        FirstTier: Text;
+        SecondTier: Text;
+        Description: Text[100];
+        InvoiceNo: Code[20];
+    begin
+        // [SCENARIO] BR-DE-18 payment terms in the exported ZUGFeRD invoice.
+        Initialize();
+
+        // [GIVEN] A posted invoice with a net amount of 100 and a gross amount of 119.
+        FirstTier := '#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=70.00#';
+        SecondTier := '#SKONTO#TAGE=30#PROZENT=1.00#';
+        Description := CopyStr('  ' + FirstTier + TypeHelper.LFSeparator() + SecondTier, 1, MaxStrLen(Description));
+        InvoiceNo := CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostSalesInvoiceWithPaymentDiscount(InvoiceNo, 3, false, Description));
+
+        // [WHEN] Export the invoice after its payment terms setup has changed.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Both tiers are preserved once, including the configured partial base.
+        Assert.AreEqual(FirstTier + TypeHelper.LFSeparator() + SecondTier + TypeHelper.LFSeparator(),
+            GetNodeByPathWithError(TempXMLBuffer, PaymentTermsTok + '/ram:Description'), 'Unexpected BT-20 payment terms.');
     end;
 
     [Test]

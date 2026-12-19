@@ -7,9 +7,13 @@ namespace Microsoft.eServices.EDocument.Formats;
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
 using Microsoft.eServices.EDocument;
+using Microsoft.Finance.GeneralLedger.Setup;
+using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
+using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using Microsoft.Sales.Setup;
 using System.IO;
 using System.Reflection;
@@ -62,6 +66,78 @@ codeunit 13925 "Library - E-Doc DE"
         RAMNamespaceTxt: Label 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100', Locked = true;
         CACNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2', Locked = true;
         CBCNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2', Locked = true;
+
+    procedure CreatePaymentDiscountTerms(var PaymentTerms: Record "Payment Terms"; DiscountPercent: Decimal; Description: Text[100])
+    begin
+        LibraryERM.CreatePaymentTerms(PaymentTerms);
+        Evaluate(PaymentTerms."Discount Date Calculation", '<30D>');
+        Evaluate(PaymentTerms."Due Date Calculation", '<31D>');
+        PaymentTerms."Discount %" := DiscountPercent;
+        PaymentTerms.Description := Description;
+        PaymentTerms.Modify();
+    end;
+
+    procedure PostSalesInvoiceWithPaymentDiscount(InvoiceNo: Code[20]; DiscountPercent: Decimal; ExcludeVAT: Boolean; Description: Text[100]): Code[20]
+    begin
+        exit(PostSalesInvoiceWithPaymentDiscount(InvoiceNo, DiscountPercent, ExcludeVAT, Description, ''));
+    end;
+
+    procedure PostSalesInvoiceWithPaymentDiscount(InvoiceNo: Code[20]; DiscountPercent: Decimal; ExcludeVAT: Boolean; Description: Text[100]; CurrencyCode: Code[10]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PaymentTerms: Record "Payment Terms";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        OriginalGeneralLedgerSetup: Record "General Ledger Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PostedInvoiceNo: Code[20];
+    begin
+        GeneralLedgerSetup.Get();
+        OriginalGeneralLedgerSetup := GeneralLedgerSetup;
+        GeneralLedgerSetup."Adjust for Payment Disc." := false;
+        GeneralLedgerSetup."Pmt. Disc. Excl. VAT" := ExcludeVAT;
+        GeneralLedgerSetup.Modify();
+
+        CreatePaymentDiscountTerms(PaymentTerms, DiscountPercent, Description);
+        SalesHeader.Get(SalesHeader."Document Type"::Invoice, InvoiceNo);
+        if CurrencyCode <> '' then begin
+            SalesHeader.SetHideValidationDialog(true);
+            SalesHeader.Validate("Currency Code", CurrencyCode);
+        end;
+        SalesHeader.Validate("Document Date", SalesHeader."Posting Date" - 1);
+        SalesHeader.Validate("Payment Terms Code", PaymentTerms.Code);
+        SalesHeader.Modify(true);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 19);
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", InvoiceNo);
+        SalesLine.FindFirst();
+        SalesLine."VAT Bus. Posting Group" := VATPostingSetup."VAT Bus. Posting Group";
+        SalesLine.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
+        SalesLine.Validate(Quantity, 1);
+        if CurrencyCode <> '' then
+            if SalesHeader."Prices Including VAT" then
+                SalesLine.Validate("Unit Price", 116.82)
+            else
+                SalesLine.Validate("Unit Price", 98.17)
+        else
+            if SalesHeader."Prices Including VAT" then
+                SalesLine.Validate("Unit Price", 119)
+            else
+                SalesLine.Validate("Unit Price", 100);
+        SalesLine.Validate("Line Discount %", 0);
+        SalesLine.Modify(true);
+        PostedInvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
+
+        // A re-export must still describe the posted invoice after the payment terms change.
+        PaymentTerms."Discount %" := 7;
+        Evaluate(PaymentTerms."Discount Date Calculation", '<5D>');
+        PaymentTerms.Modify();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Pmt. Disc. Excl. VAT" := OriginalGeneralLedgerSetup."Pmt. Disc. Excl. VAT";
+        GeneralLedgerSetup."Adjust for Payment Disc." := OriginalGeneralLedgerSetup."Adjust for Payment Disc.";
+        GeneralLedgerSetup.Modify();
+        exit(PostedInvoiceNo);
+    end;
 
     /// <summary>
     /// Configures the customer identifier check override for a matching document, service and processing phase,
