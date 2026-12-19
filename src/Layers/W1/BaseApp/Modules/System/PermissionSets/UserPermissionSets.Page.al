@@ -56,6 +56,22 @@ page 9808 "User Permission Sets"
             group(ShowPermissions)
             {
                 Caption = 'Show Permissions';
+                action(AboutPermissionSet)
+                {
+                    ApplicationArea = All;
+                    Caption = 'About this permission set';
+                    Enabled = Rec."Role ID" <> '';
+                    Image = Info;
+                    Scope = Repeater;
+                    ToolTip = 'View additional information provided by the publisher of this permission set.';
+
+                    trigger OnAction()
+                    var
+                        PermissionSetAbout: Codeunit "Permission Set About";
+                    begin
+                        PermissionSetAbout.Show(Rec.Scope, Rec."App ID", Rec."Role ID");
+                    end;
+                }
                 action(Permissions)
                 {
                     ApplicationArea = Basic, Suite;
@@ -74,6 +90,9 @@ page 9808 "User Permission Sets"
                 Caption = 'Process';
 
                 actionref(Permissions_Promoted; Permissions)
+                {
+                }
+                actionref(AboutPermissionSet_Promoted; AboutPermissionSet)
                 {
                 }
             }

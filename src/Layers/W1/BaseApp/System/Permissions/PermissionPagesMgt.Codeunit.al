@@ -31,6 +31,20 @@ codeunit 9001 "Permission Pages Mgt."
         InvalidRoleIDErr: Label 'The permission set role ID cannot contain special characters such as ''&|()*@<>=.!?%.';
         RoleIDReservedCharactersTok: Label '''&|()*@<>=.!?%', Locked = true, Comment = 'Characters reserved for filter criterias or tokens.';
 
+    procedure ShowPermissionSetAbout(PermissionSetBuffer: Record "Permission Set Buffer")
+    var
+        PermissionSetAbout: Codeunit "Permission Set About";
+    begin
+        PermissionSetAbout.Show(PermissionSetBuffer.Scope, PermissionSetBuffer."App ID", PermissionSetBuffer."Role ID");
+    end;
+
+    procedure ReadPermissionSetAbout(PermissionSetBuffer: Record "Permission Set Buffer"; var AboutTitle: Text; var AboutText: Text): Boolean
+    var
+        PermissionSetAbout: Codeunit "Permission Set About";
+    begin
+        exit(PermissionSetAbout.Read(PermissionSetBuffer.Scope, PermissionSetBuffer."App ID", PermissionSetBuffer."Role ID", AboutTitle, AboutText));
+    end;
+
 
     procedure Init(NewNoOfRecords: Integer; NewNoOfColumns: Integer)
     begin
