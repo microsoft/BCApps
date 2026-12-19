@@ -12,6 +12,7 @@ using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Purchases.Vendor;
 using System.IO;
+using System.Telemetry;
 
 report 13529 "Export Ref. Payment -  LUM FI"
 {
@@ -148,6 +149,8 @@ report 13529 "Export Ref. Payment -  LUM FI"
     }
 
     trigger OnPostReport()
+    var
+        FeatureTelemetry: Codeunit "Feature Telemetry";
     begin
         if CreatedLines then begin
             TransferFile.Close();
@@ -161,6 +164,7 @@ report 13529 "Export Ref. Payment -  LUM FI"
             RefPmtExport.ModifyAll(Transferred, true);
             RefPmtExport.ModifyAll("Applied Payments", false);
             RefPmtExport.Modify();
+            FeatureTelemetry.LogUsage('1000HN9', FIBankTok, 'FI Electronic Banking Foreign Payments Created');
         end else
             Message(Text1090006Lbl);
     end;
@@ -216,6 +220,7 @@ report 13529 "Export Ref. Payment -  LUM FI"
         PaymentsQty: Text[5];
         PaymentsAmountSum: Text[15];
         PaymentsAmountDec: Decimal;
+        FIBankTok: Label 'FI Electronic Banking', Locked = true;
         Text1090000Lbl: Label 'Batch Payment Date';
         Text1090001Lbl: Label 'Creating Batch Lines         #3######\', Comment = '#3 = batch count';
         Text1090002Lbl: Label 'Creating Payment Lines       #4######', Comment = '#4 = payment count';

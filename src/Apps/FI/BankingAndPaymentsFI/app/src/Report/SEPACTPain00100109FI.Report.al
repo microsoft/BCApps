@@ -116,6 +116,7 @@ report 13514 "SEPA CT pain.001.001.09 FI"
 
     trigger OnPostReport()
     var
+        FeatureTelemetry: Codeunit "Feature Telemetry";
         BlobInStream: InStream;
         CancelDownload: Boolean;
     begin
@@ -124,6 +125,7 @@ report 13514 "SEPA CT pain.001.001.09 FI"
             TempBlob.CreateInStream(BlobInStream);
             DownloadFromStream(BlobInStream, '', '', '', FileName);
             Message(Text13400Lbl, FileName);
+            FeatureTelemetry.LogUsage('0000N2A', SEPAFeatureNameTok, 'Report (FI) Exp. SEPA CT pain.001.001.09');
         end;
     end;
 
@@ -135,7 +137,6 @@ report 13514 "SEPA CT pain.001.001.09 FI"
         BankingFeature.EnsureEnabled();
 #endif
         FeatureTelemetry.LogUptake('0000N29', SEPAFeatureNameTok, Enum::"Feature Uptake Status"::Used);
-        FeatureTelemetry.LogUsage('0000N2A', SEPAFeatureNameTok, 'Report (FI) Exp. SEPA CT pain.001.001.09');
 
         if FileName = '' then
             Error(Text13407Lbl);

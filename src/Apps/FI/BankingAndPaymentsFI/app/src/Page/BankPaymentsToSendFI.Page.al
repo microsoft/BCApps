@@ -229,7 +229,6 @@ page 13518 "Bank Payments to send FI"
                         if Confirm(Text001Lbl) then
                             CreateLMPFile.Run();
                         Clear(CreateLMPFile);
-                        FeatureTelemetry.LogUsage('1000HN7', FIBankTok, 'FI Electronic Banking Domestic Payments Created');
                     end;
                 }
                 action("Foreign payments")
@@ -245,7 +244,6 @@ page 13518 "Bank Payments to send FI"
                         if Confirm(Text001Lbl) then
                             CreateLUMFile.Run();
                         Clear(CreateLUMFile);
-                        FeatureTelemetry.LogUsage('1000HN9', FIBankTok, 'FI Electronic Banking Foreign Payments Created');
                     end;
                 }
                 action("SEPA Payments")

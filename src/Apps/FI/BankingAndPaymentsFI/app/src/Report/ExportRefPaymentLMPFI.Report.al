@@ -16,6 +16,7 @@ using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using System.IO;
+using System.Telemetry;
 
 report 13528 "Export Ref. Payment -  LMP FI"
 {
@@ -109,6 +110,8 @@ report 13528 "Export Ref. Payment -  LMP FI"
     }
 
     trigger OnPostReport()
+    var
+        FeatureTelemetry: Codeunit "Feature Telemetry";
     begin
         if CreatedLines then begin
             Transferfile.Close();
@@ -117,6 +120,7 @@ report 13528 "Export Ref. Payment -  LMP FI"
                     Error('');
                 Erase(ServerFileName);
             end;
+            FeatureTelemetry.LogUsage('1000HN7', FIBankTok, 'FI Electronic Banking Domestic Payments Created');
         end else
             Message(Text1090003Lbl);
     end;
@@ -175,6 +179,7 @@ report 13528 "Export Ref. Payment -  LMP FI"
         AmountSum: Decimal;
         AmountSum2: Text[13];
         PaymentQty: Text[6];
+        FIBankTok: Label 'FI Electronic Banking', Locked = true;
         Text1090000Lbl: Label 'Define the transfer settings for Bank Account  %1.', Comment = '%1 = bank account number';
         Text1090003Lbl: Label 'There is nothing to send.';
         Text1090005Lbl: Label 'Credit memo %1 ', Comment = '%1 = external document number';

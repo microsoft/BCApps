@@ -116,6 +116,7 @@ report 13516 "Export SEPA Payment File FI"
 
     trigger OnPostReport()
     var
+        FeatureTelemetry: Codeunit "Feature Telemetry";
         BlobInStream: InStream;
         CancelDownload: Boolean;
     begin
@@ -124,6 +125,7 @@ report 13516 "Export SEPA Payment File FI"
             TempBlob.CreateInStream(BlobInStream);
             DownloadFromStream(BlobInStream, '', '', '', FileName);
             Message(Text13400Lbl, FileName);
+            FeatureTelemetry.LogUsage('0000N2K', SEPAFeatureNameTok, 'Report (FI) Export SEPA Payment File');
         end;
     end;
 
@@ -135,7 +137,6 @@ report 13516 "Export SEPA Payment File FI"
         BankingFeature.EnsureEnabled();
 #endif
         FeatureTelemetry.LogUptake('0000N2J', SEPAFeatureNameTok, Enum::"Feature Uptake Status"::Used);
-        FeatureTelemetry.LogUsage('0000N2K', SEPAFeatureNameTok, 'Report (FI) Export SEPA Payment File');
 
         if FileName = '' then
             Error(Text13407Lbl);
