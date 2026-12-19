@@ -22,8 +22,8 @@ codeunit 6540 "E-Doc. Purchase Draft Writer"
     /// The internal draft utility assigns the E-Document linkage and new line numbers.
     /// Only lines visible under the temporary line buffer's current filters are persisted.
     /// The writer does not change import-processing status or run Prepare Draft / Finish Draft.
-    /// This low-level writer does not enforce import-processing states; lifecycle transitions belong to the import orchestrator.
-    /// Direct callers must coordinate reruns or resets before replacing prepared or finalized drafts.
+    /// Processed documents and documents linked to a BC record cannot be replaced.
+    /// Direct callers must coordinate reruns or resets with the import orchestrator.
     /// Any existing draft edits are lost unless they are represented in the supplied buffers.
     /// </summary>
     /// <param name="EDocument">An existing incoming E-Document for which to replace the purchase draft.</param>
@@ -32,9 +32,13 @@ codeunit 6540 "E-Doc. Purchase Draft Writer"
     procedure PersistDraft(EDocument: Record "E-Document"; var TempEDocPurchaseHeader: Record "E-Document Purchase Header" temporary; var TempEDocPurchaseLine: Record "E-Document Purchase Line" temporary)
     var
         ExistingEDocument: Record "E-Document";
+        EDocumentServiceStatus: Record "E-Document Service Status";
+        EmptyRecordId: RecordId;
         EDocPurchaseDraftUtility: Codeunit "E-Doc. Purchase Draft Utility";
         InvalidEDocumentErr: Label 'The E-Document must exist before its purchase draft can be persisted.';
         IncomingEDocumentRequiredErr: Label 'Purchase draft persistence requires an incoming E-Document.';
+        ProcessedEDocumentErr: Label 'The purchase draft of a processed E-Document cannot be replaced.';
+        LinkedEDocumentErr: Label 'The purchase draft of an E-Document linked to a document cannot be replaced.';
     begin
         if EDocument."Entry No" = 0 then
             Error(InvalidEDocumentErr);
@@ -47,6 +51,13 @@ codeunit 6540 "E-Doc. Purchase Draft Writer"
 
         if ExistingEDocument.Direction <> ExistingEDocument.Direction::Incoming then
             Error(IncomingEDocumentRequiredErr);
+
+        if ExistingEDocument."Document Record ID" <> EmptyRecordId then
+            Error(LinkedEDocumentErr);
+
+        if EDocumentServiceStatus.Get(ExistingEDocument."Entry No", ExistingEDocument.Service) then
+            if EDocumentServiceStatus."Import Processing Status" = EDocumentServiceStatus."Import Processing Status"::Processed then
+                Error(ProcessedEDocumentErr);
 
         EDocPurchaseDraftUtility.PersistDraft(ExistingEDocument, TempEDocPurchaseHeader, TempEDocPurchaseLine);
     end;
