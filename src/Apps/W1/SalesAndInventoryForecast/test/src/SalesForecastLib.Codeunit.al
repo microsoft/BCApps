@@ -77,7 +77,7 @@ codeunit 139542 "Sales Forecast Lib"
         MSSalesForecastSetup.GetSingleInstance();
         MSSalesForecastSetup.Validate("API URI", MockServiceURITxt);
         ApiKey := MockServiceKeyTxt;
-        MSSalesForecastSetup.SetUserDefinedAPIKey(ApiKey);
+        MSSalesForecastSetup.SetUserDefinedAPIKeyInternal(ApiKey);
         MSSalesForecastSetup.Modify(true);
     end;
 

@@ -33,7 +33,7 @@ page 1665 "MS - Ceridian Payroll Setup"
 
                     trigger OnValidate();
                     begin
-                        Rec.SavePassword(Rec."Password Key", Password);
+                        Rec.SavePasswordInternal(Rec."Password Key", Password);
                         if Password <> '' then
                             CheckEncryption();
                     end;
