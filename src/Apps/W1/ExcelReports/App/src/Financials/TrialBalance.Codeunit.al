@@ -252,8 +252,8 @@ codeunit 4410 "Trial Balance"
         TotalAccount: Record "G/L Account";
         PostingAccount: Record "G/L Account";
     begin
-        // For each Total/End-Total account we record which posting accounts fall inside its Totaling range. 
-        TotalAccount.SetFilter("Account Type", '%1|%2', "G/L Account Type"::"End-Total", "G/L Account Type"::Total);
+        // For each Total/End-Total account we record which posting accounts fall inside its Totaling range.
+        TotalAccount.SetFilter("Account Type", '%1|%2|%3', "G/L Account Type"::"End-Total", "G/L Account Type"::Total, "G/L Account Type"::Heading);
         if AccountNoFilter <> '' then
             TotalAccount.SetFilter("No.", AccountNoFilter);
         if not TotalAccount.FindSet() then
