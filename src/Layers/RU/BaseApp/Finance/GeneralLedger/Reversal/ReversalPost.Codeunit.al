@@ -23,12 +23,13 @@ codeunit 179 "Reversal-Post"
     trigger OnRun()
     var
         GLReg: Record "G/L Register";
+        GLEntry: Record "G/L Entry";
         GenJnlTemplate: Record "Gen. Journal Template";
-        PostedDeferralHeader: Record "Posted Deferral Header";
         GenJnlPostReverse: Codeunit "Gen. Jnl.-Post Reverse";
         Txt: Text[1024];
         WarningText: Text[250];
         Number: Integer;
+        IsTransactionReversal: Boolean;
         Handled: Boolean;
         VATAllocOnCost: Boolean;
     begin
@@ -57,6 +58,7 @@ codeunit 179 "Reversal-Post"
         if Handled then
             exit;
 
+    IsTransactionReversal := Rec."Reversal Type" = Rec."Reversal Type"::Transaction;
         if Rec."Reversal Type" = Rec."Reversal Type"::Register then begin
             TempGLReg.DeleteAll();
             FromRegNo := 0;
@@ -125,7 +127,18 @@ codeunit 179 "Reversal-Post"
         end;
         OnRunOnBeforeDeleteAll(Rec, Number);
         Rec.DeleteAll();
-        PostedDeferralHeader.DeleteForDoc("Deferral Document Type"::"G/L".AsInteger(), ReversalEntry."Document No.", '', 0, '');
+        if IsTransactionReversal then begin
+            GLEntry.SetCurrentKey("Transaction No.");
+            GLEntry.SetRange("Transaction No.", Number);
+            DeletePostedDeferrals(GLEntry);
+        end else
+            if TempGLReg.FindSet() then
+                repeat
+                    GLReg.Get(TempGLReg."No.");
+                    GLEntry.SetRange("Entry No.", GLReg."From Entry No.", GLReg."To Entry No.");
+                    GLEntry.SetFilter("G/L Register No.", '0|%1', GLReg."No.");
+                    DeletePostedDeferrals(GLEntry);
+                until TempGLReg.Next() = 0;
         if not HideDialog then
             Message(Text003);
     end;
@@ -159,6 +172,16 @@ codeunit 179 "Reversal-Post"
 #pragma warning disable AA0074
         Text008: Label 'Changes have been made to posted entries after the window was opened.\Close and reopen the window to continue.';
 #pragma warning restore AA0074
+
+    local procedure DeletePostedDeferrals(var GLEntry: Record "G/L Entry")
+    var
+        PostedDeferralHeader: Record "Posted Deferral Header";
+    begin
+        if GLEntry.FindSet() then
+            repeat
+                PostedDeferralHeader.DeleteForGLEntry(GLEntry."Entry No.");
+            until GLEntry.Next() = 0;
+    end;
 
     /// <summary>
     /// Sets whether to print the G/L register after posting reversal entries.
