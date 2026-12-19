@@ -1401,7 +1401,7 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
@@ -1410,15 +1410,15 @@ codeunit 134282 "Non-Deductible UT"
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 0);
         VATPostingSetup.Validate("Non-Deductible VAT %", 80);
         VATPostingSetup.Modify(true);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
         LibraryJournals.CreateGenJournalLineWithBatch(
             GenJournalLine, GenJournalLine."Document Type"::Invoice, GenJournalLine."Account Type"::"G/L Account", PurchaseLine."No.", 120);
 
-        InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        TempSourceInvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
         GenJournalLine.Validate("VAT Prod. Posting Group");
 
-        InvoicePostingBuffer.TestField("Non-Deductible VAT %", 0);
-        InvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", InvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
+        TempSourceInvoicePostingBuffer.TestField("Non-Deductible VAT %", 0);
+        TempSourceInvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
         GenJournalLine.TestField("Non-Deductible VAT %", 0);
         GenJournalLine.TestField("Non-Deductible VAT Base", 0);
         GenJournalLine.TestField("Non-Deductible VAT Amount", 0);
@@ -1432,7 +1432,7 @@ codeunit 134282 "Non-Deductible UT"
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
         GLAccount: Record "G/L Account";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
@@ -1445,18 +1445,18 @@ codeunit 134282 "Non-Deductible UT"
         GLAccount.Validate("Use Non-Ded. VAT Default", true);
         GLAccount.Validate("Default Non-Deductible VAT %", 60);
         GLAccount.Modify(true);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
         LibraryJournals.CreateGenJournalLineWithBatch(
             GenJournalLine, GenJournalLine."Document Type"::Invoice, GenJournalLine."Account Type"::"G/L Account", PurchaseLine."No.", 120);
 
-        InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        TempSourceInvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
         GenJournalLine.TestField("Non-Deductible VAT Base LCY", 50);
         GenJournalLine.TestField("Non-Deductible VAT Amount LCY", 10);
         GenJournalLine.Validate("VAT Prod. Posting Group");
 
         PurchaseLine.TestField("Non-Ded. VAT Rate State", PurchaseLine."Non-Ded. VAT Rate State"::Automatic);
-        InvoicePostingBuffer.TestField("Non-Deductible VAT %", 50);
-        InvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", InvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
+        TempSourceInvoicePostingBuffer.TestField("Non-Deductible VAT %", 50);
+        TempSourceInvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
         GenJournalLine.TestField("Non-Deductible VAT %", 50);
         GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
     end;
@@ -1467,21 +1467,21 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         // [SCENARIO] Copying an authoritative buffer does not recalculate its rounded LCY/ACY splits or VAT difference.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 25);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
-        InvoicePostingBuffer."Non-Deductible VAT Base" := 12.34;
-        InvoicePostingBuffer."Non-Deductible VAT Amount" := 2.48;
-        InvoicePostingBuffer."Non-Deductible VAT Base ACY" := 18.51;
-        InvoicePostingBuffer."Non-Deductible VAT Amount ACY" := 3.72;
-        InvoicePostingBuffer."Non-Deductible VAT Diff." := 0.01;
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Base" := 12.34;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Amount" := 2.48;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Base ACY" := 18.51;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Amount ACY" := 3.72;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Diff." := 0.01;
 
-        InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        TempSourceInvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
 
         GenJournalLine.TestField("Non-Deductible VAT %", 25);
         GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Explicit);
@@ -1500,19 +1500,19 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         // [SCENARIO] Separate discount postings retain the source rate rather than a changed setup rate.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
         VATPostingSetup.Validate("Non-Deductible VAT %", 80);
         VATPostingSetup.Modify(true);
 
-        InvoicePostingBuffer.CalcDiscount(false, -10, -20);
-        InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        TempSourceInvoicePostingBuffer.CalcDiscount(false, -10, -20);
+        TempSourceInvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
 
         GenJournalLine.TestField("Non-Deductible VAT %", 50);
         GenJournalLine.TestField("Non-Deductible VAT Base LCY", -5);
@@ -1528,22 +1528,22 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
-        LegacyInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempLegacyInvoicePostingBuffer: Record "Invoice Posting Buffer";
         TempInvoicePostingBuffer: Record "Invoice Posting Buffer" temporary;
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         // [SCENARIO] Equal legacy/captured rates do not merge, while Automatic and Explicit captured rates can share a group.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
-        LegacyInvoicePostingBuffer := InvoicePostingBuffer;
-        LegacyInvoicePostingBuffer."Non-Ded. VAT Rate State" := LegacyInvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized;
-        TempInvoicePostingBuffer.Update(LegacyInvoicePostingBuffer);
-        TempInvoicePostingBuffer.Update(InvoicePostingBuffer);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
+        TempLegacyInvoicePostingBuffer := TempSourceInvoicePostingBuffer;
+        TempLegacyInvoicePostingBuffer."Non-Ded. VAT Rate State" := TempLegacyInvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized;
+        TempInvoicePostingBuffer.Update(TempLegacyInvoicePostingBuffer);
+        TempInvoicePostingBuffer.Update(TempSourceInvoicePostingBuffer);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 50);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
-        TempInvoicePostingBuffer.Update(InvoicePostingBuffer);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
+        TempInvoicePostingBuffer.Update(TempSourceInvoicePostingBuffer);
 
         Assert.RecordCount(TempInvoicePostingBuffer, 2);
         TempInvoicePostingBuffer.SetRange("Non-Ded. VAT Rate State", TempInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
@@ -1563,20 +1563,20 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         TempInvoicePostingBuffer: Record "Invoice Posting Buffer" temporary;
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         // [SCENARIO] Buffer grouping must not bypass the existing mixed-rate restriction.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
-        TempInvoicePostingBuffer.Update(InvoicePostingBuffer);
-        InvoicePostingBuffer."Non-Deductible VAT %" := 25;
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
+        TempInvoicePostingBuffer.Update(TempSourceInvoicePostingBuffer);
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT %" := 25;
 
-        asserterror TempInvoicePostingBuffer.Update(InvoicePostingBuffer);
+        asserterror TempInvoicePostingBuffer.Update(TempSourceInvoicePostingBuffer);
 
-        Assert.ExpectedError(InvoicePostingBuffer.FieldCaption("Non-Deductible VAT %"));
+        Assert.ExpectedError(TempSourceInvoicePostingBuffer.FieldCaption("Non-Deductible VAT %"));
     end;
 
     [Test]
@@ -1585,22 +1585,22 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         // [SCENARIO] Reused buffers/journals must not activate a legacy source using stale captured metadata.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
-        InvoicePostingBuffer."Non-Ded. VAT Rate State" := InvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit;
-        NonDeductibleVAT.Copy(InvoicePostingBuffer, PurchaseLine);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
+        TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State" := TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit;
+        NonDeductibleVAT.Copy(TempSourceInvoicePostingBuffer, PurchaseLine);
         LibraryJournals.CreateGenJournalLineWithBatch(
             GenJournalLine, GenJournalLine."Document Type"::Invoice, GenJournalLine."Account Type"::"G/L Account", PurchaseLine."No.", 120);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(GenJournalLine, false, 0);
 
-        InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        TempSourceInvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
 
-        InvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", InvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized);
+        TempSourceInvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized);
         GenJournalLine.TestField("Non-Deductible VAT %", 50);
         GenJournalLine.TestField("Non-Ded. VAT Rate State", GenJournalLine."Non-Ded. VAT Rate State"::Uninitialized);
         VATPostingSetup.Validate("Non-Deductible VAT %", 80);
@@ -1616,18 +1616,18 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         // [SCENARIO] Posting validates a captured buffer without silently resetting a now-disallowed rate.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.InitializeNonDeductibleVATRate(PurchaseLine);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
         VATPostingSetup.Validate("Allow Non-Deductible VAT", VATPostingSetup."Allow Non-Deductible VAT"::"Do Not Allow");
         VATPostingSetup.Modify(true);
 
-        asserterror InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        asserterror TempSourceInvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
 
         Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
     end;
@@ -1638,7 +1638,7 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
         DeferralTemplate: Record "Deferral Template";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
@@ -1646,11 +1646,11 @@ codeunit 134282 "Non-Deductible UT"
         // [SCENARIO] Copying a deferral buffer retains captured zero without looking up today's default.
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 0);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
         LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
-        InvoicePostingBuffer."Deferral Code" := DeferralTemplate."Deferral Code";
+        TempSourceInvoicePostingBuffer."Deferral Code" := DeferralTemplate."Deferral Code";
 
-        InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        TempSourceInvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
 
         GenJournalLine.TestField("Deferral Code", DeferralTemplate."Deferral Code");
         GenJournalLine.TestField("Non-Deductible VAT %", 0);
@@ -1663,7 +1663,7 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         GenJournalLine: Record "Gen. Journal Line";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
@@ -1674,19 +1674,19 @@ codeunit 134282 "Non-Deductible UT"
         PurchaseLine."Non-Deductible VAT Amount" := 1;
         PurchaseLine."Non-Deductible VAT Diff." := 0.01;
 
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
 
-        InvoicePostingBuffer.TestField("Non-Deductible VAT Base", 0);
-        InvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 0);
-        InvoicePostingBuffer.TestField("Non-Deductible VAT Base ACY", 0);
-        InvoicePostingBuffer.TestField("Non-Deductible VAT Amount ACY", 0);
-        InvoicePostingBuffer.TestField("Non-Deductible VAT Diff.", 0);
-        InvoicePostingBuffer."Non-Deductible VAT Base" := 5;
-        InvoicePostingBuffer."Non-Deductible VAT Amount" := 1;
-        InvoicePostingBuffer."Non-Deductible VAT Base ACY" := 10;
-        InvoicePostingBuffer."Non-Deductible VAT Amount ACY" := 2;
-        InvoicePostingBuffer."Non-Deductible VAT Diff." := 0.01;
-        InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        TempSourceInvoicePostingBuffer.TestField("Non-Deductible VAT Base", 0);
+        TempSourceInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 0);
+        TempSourceInvoicePostingBuffer.TestField("Non-Deductible VAT Base ACY", 0);
+        TempSourceInvoicePostingBuffer.TestField("Non-Deductible VAT Amount ACY", 0);
+        TempSourceInvoicePostingBuffer.TestField("Non-Deductible VAT Diff.", 0);
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Base" := 5;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Amount" := 1;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Base ACY" := 10;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Amount ACY" := 2;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT Diff." := 0.01;
+        TempSourceInvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
         GenJournalLine.TestField("Non-Deductible VAT Base", 0);
         GenJournalLine.TestField("Non-Deductible VAT Amount", 0);
         GenJournalLine.TestField("Non-Deductible VAT Base LCY", 0);
@@ -1703,7 +1703,7 @@ codeunit 134282 "Non-Deductible UT"
         VATPostingSetup: Record "VAT Posting Setup";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         DeferralTemplate: Record "Deferral Template";
         PurchPostInvoice: Codeunit "Purch. Post Invoice";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
@@ -1714,10 +1714,10 @@ codeunit 134282 "Non-Deductible UT"
         LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
         PurchaseLine."Deferral Code" := DeferralTemplate."Deferral Code";
 
-        PurchPostInvoice.PrepareInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        PurchPostInvoice.PrepareInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
 
-        InvoicePostingBuffer.TestField("Non-Deductible VAT %", 0);
-        InvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", InvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
+        TempSourceInvoicePostingBuffer.TestField("Non-Deductible VAT %", 0);
+        TempSourceInvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
     end;
 
     [Test]
@@ -1787,18 +1787,18 @@ codeunit 134282 "Non-Deductible UT"
         GenJournalLine: Record "Gen. Journal Line";
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
-        InvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
         DeferralTemplate: Record "Deferral Template";
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
     begin
         CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
         NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 25);
-        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, InvoicePostingBuffer);
+        PrepareFixedRateInvoicePostingBuffer(PurchaseLine, TempSourceInvoicePostingBuffer);
         LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
-        InvoicePostingBuffer."Deferral Code" := DeferralTemplate."Deferral Code";
-        InvoicePostingBuffer."VAT Calculation Type" := InvoicePostingBuffer."VAT Calculation Type"::"Full VAT";
+        TempSourceInvoicePostingBuffer."Deferral Code" := DeferralTemplate."Deferral Code";
+        TempSourceInvoicePostingBuffer."VAT Calculation Type" := TempSourceInvoicePostingBuffer."VAT Calculation Type"::"Full VAT";
 
-        asserterror InvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
+        asserterror TempSourceInvoicePostingBuffer.CopyToGenJnlLine(GenJournalLine);
         Assert.ExpectedError(NonDeductibleVATRateNotAllowedErr);
     end;
 
