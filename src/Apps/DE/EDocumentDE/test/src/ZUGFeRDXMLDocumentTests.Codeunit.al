@@ -1498,6 +1498,54 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatUsesCustomerPhoneForBillToContactWithoutPhone();
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        BillToContact: Record Contact;
+        Customer: Record Customer;
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13173] ZUGFeRD buyer phone no. is not the sell-to phone no. when the bill-to contact of the same customer is another named contact without phone no.
+        Initialize();
+
+        // [GIVEN] Sales invoice for customer "A" with phone no. "P", sell-to contact and phone no., bill-to contact "C" of the same customer without phone no.
+        CreateSalesHeaderWithDifferentBillToContactWithoutPhone(SalesHeader, "Sales Document Type"::Invoice, BillToContact, Customer);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Buyer contact name is "C" and buyer phone no. is "P"
+        VerifyBuyerContactFromBillTo(TempXMLBuffer, BillToContact.Name, Customer."Phone No.", SalesInvoiceHeader."Sell-to Contact", SalesInvoiceHeader."Sell-to Phone No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInZUGFeRDFormatUsesCustomerPhoneForBillToContactWithoutPhone();
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        BillToContact: Record Contact;
+        Customer: Record Customer;
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13173] ZUGFeRD buyer phone no. of a credit memo is not the sell-to phone no. when the bill-to contact of the same customer is another named contact without phone no.
+        Initialize();
+
+        // [GIVEN] Sales credit memo for customer "A" with phone no. "P", sell-to contact and phone no., bill-to contact "C" of the same customer without phone no.
+        CreateSalesHeaderWithDifferentBillToContactWithoutPhone(SalesHeader, "Sales Document Type"::"Credit Memo", BillToContact, Customer);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export ZUGFeRD Electronic Document.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Buyer contact name is "C" and buyer phone no. is "P"
+        VerifyBuyerContactFromBillTo(TempXMLBuffer, BillToContact.Name, Customer."Phone No.", SalesCrMemoHeader."Sell-to Contact", SalesCrMemoHeader."Sell-to Phone No.");
+    end;
+
+    [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyPaymentMeans();
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -6929,6 +6977,16 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader."Bill-to Contact No." := BillToContact."No.";
         SalesHeader."Bill-to Contact" := BillToContact.Name;
         SalesHeader.Modify(true);
+    end;
+
+    local procedure CreateSalesHeaderWithDifferentBillToContactWithoutPhone(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; var BillToContact: Record Contact; var Customer: Record Customer)
+    begin
+        CreateSalesHeaderWithDifferentBillToContact(SalesHeader, DocumentType, BillToContact);
+        BillToContact."Phone No." := '';
+        BillToContact.Modify();
+        Customer.Get(SalesHeader."Bill-to Customer No.");
+        Customer."Phone No." := LibraryUtility.GenerateRandomPhoneNo();
+        Customer.Modify();
     end;
 
     local procedure CreateContactWithPhoneNo(var Contact: Record Contact)
