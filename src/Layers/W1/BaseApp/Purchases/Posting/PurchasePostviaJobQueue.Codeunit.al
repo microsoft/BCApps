@@ -42,6 +42,7 @@ codeunit 98 "Purchase Post via Job Queue"
         end;
         if PurchHeader."Document Type" = PurchHeader."Document Type"::"Credit Memo" then
             PurchHeader.UpdatePurchaseOrderLineIfExist();
+        OnRunOnAfterRunPurchPost(PurchHeader);
         if PurchHeader."Print Posted Documents" then begin
             RecRefToPrint.GetTable(PurchHeader);
             BatchPostingPrintMgt.PrintPurchaseDocument(RecRefToPrint);
@@ -220,6 +221,11 @@ codeunit 98 "Purchase Post via Job Queue"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeBatchProcessingErrorReset(var JobQueueEntry: Record "Job Queue Entry"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRunOnAfterRunPurchPost(var PurchaseHeader: Record "Purchase Header")
     begin
     end;
 }
