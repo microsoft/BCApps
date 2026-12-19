@@ -49,7 +49,7 @@ codeunit 11041 "E-Document ZUGFeRD Handler" implements IStructuredFormatReader, 
     /// <param name="EDocument">The E-Document record that contains the document metadata and information.</param>
     /// <param name="TempBlob">A temporary blob containing the ZUGFeRD PDF/A-3 file or its CII XML.</param>
     /// <returns>The draft preparation implementation that should process the created draft.</returns>
-    internal procedure ReadIntoDraft(EDocument: Record "E-Document"; TempBlob: Codeunit "Temp Blob"): Enum "E-Doc. Process Draft"
+    procedure ReadIntoDraft(EDocument: Record "E-Document"; TempBlob: Codeunit "Temp Blob"): Enum "E-Doc. Process Draft"
     var
         EDocumentPurchaseHeader: Record "E-Document Purchase Header";
         CIIXml: XmlDocument;
@@ -87,7 +87,7 @@ codeunit 11041 "E-Document ZUGFeRD Handler" implements IStructuredFormatReader, 
     /// </summary>
     /// <param name="EDocument">The E-Document record that contains the document to be displayed.</param>
     /// <param name="TempBlob">A temporary blob containing the document data. Not used by this implementation.</param>
-    internal procedure View(EDocument: Record "E-Document"; TempBlob: Codeunit "Temp Blob")
+    procedure View(EDocument: Record "E-Document"; TempBlob: Codeunit "Temp Blob")
     var
         EDocPurchaseHeader: Record "E-Document Purchase Header";
         EDocPurchaseLine: Record "E-Document Purchase Line";
@@ -120,7 +120,7 @@ codeunit 11041 "E-Document ZUGFeRD Handler" implements IStructuredFormatReader, 
     /// </summary>
     /// <param name="EDocumentDataStorage">The data storage entry that holds the received file.</param>
     /// <returns>The structured data that the Read into Draft stage consumes.</returns>
-    internal procedure StructureReceivedEDocument(EDocumentDataStorage: Record "E-Doc. Data Storage"): Interface IStructuredDataType
+    procedure StructureReceivedEDocument(EDocumentDataStorage: Record "E-Doc. Data Storage"): Interface IStructuredDataType
     var
         CIIXml: XmlDocument;
         XmlNamespaces: XmlNamespaceManager;
@@ -138,17 +138,17 @@ codeunit 11041 "E-Document ZUGFeRD Handler" implements IStructuredFormatReader, 
         SourceBlob.FromRecord(EDocumentDataStorage, EDocumentDataStorage.FieldNo("Data Storage"));
     end;
 
-    internal procedure GetFileFormat(): Enum "E-Doc. File Format"
+    procedure GetFileFormat(): Enum "E-Doc. File Format"
     begin
         exit("E-Doc. File Format"::XML);
     end;
 
-    internal procedure GetContent(): Text
+    procedure GetContent(): Text
     begin
         exit(StructuredData);
     end;
 
-    internal procedure GetReadIntoDraftImpl(): Enum "E-Doc. Read into Draft"
+    procedure GetReadIntoDraftImpl(): Enum "E-Doc. Read into Draft"
     begin
         exit("E-Doc. Read into Draft"::ZUGFeRD);
     end;
@@ -192,6 +192,42 @@ codeunit 11041 "E-Document ZUGFeRD Handler" implements IStructuredFormatReader, 
         Clear(GlobalEmbeddedBlob);
         if not PDFDocument.GetDocumentAttachmentStream(PdfInStream, GlobalEmbeddedBlob) then
             Error(NoEmbeddedInvoiceErr);
+    end;
+
+    /// <summary>
+    /// Lets Import Process Version 2.0 structure a received PDF as ZUGFeRD when the PDF embeds a ZUGFeRD invoice.
+    /// A PDF without one keeps the structure implementation chosen so far.
+    /// </summary>
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Import", OnAfterGetStructureDataImplementation, '', false, false)]
+    local procedure StructurePdfWithEmbeddedInvoiceAsZUGFeRD(EDocumentDataStorage: Record "E-Doc. Data Storage"; var StructureDataImpl: Enum "Structure Received E-Doc.")
+    begin
+        if EDocumentDataStorage."File Format" <> EDocumentDataStorage."File Format"::PDF then
+            exit;
+        if HasEmbeddedInvoice(EDocumentDataStorage) then
+            StructureDataImpl := "Structure Received E-Doc."::ZUGFeRD;
+    end;
+
+    /// <summary>
+    /// Returns whether the received file is a PDF/A-3 container that embeds a Cross Industry Invoice.
+    /// </summary>
+    /// <param name="EDocumentDataStorage">The data storage entry that holds the received file.</param>
+    /// <returns>True if the embedded attachment is a CII invoice.</returns>
+    internal procedure HasEmbeddedInvoice(EDocumentDataStorage: Record "E-Doc. Data Storage"): Boolean
+    var
+        SourceBlob: Codeunit "Temp Blob";
+        CIIXml: XmlDocument;
+        RootElement: XmlElement;
+        PdfInStream: InStream;
+    begin
+        SourceBlob := GetSourceBlob(EDocumentDataStorage);
+        SourceBlob.CreateInStream(PdfInStream);
+        if not TryGetEmbeddedAttachment(PdfInStream) then
+            exit(false);
+        if not XmlDocument.ReadFrom(GlobalEmbeddedBlob.CreateInStream(TextEncoding::UTF8), CIIXml) then
+            exit(false);
+        if not CIIXml.GetRoot(RootElement) then
+            exit(false);
+        exit(UpperCase(RootElement.LocalName()) = CrossIndustryInvoiceTok);
     end;
 
     #endregion CII document access
@@ -246,7 +282,7 @@ codeunit 11041 "E-Document ZUGFeRD Handler" implements IStructuredFormatReader, 
     begin
         Header."Sales Invoice No." := CopyStr(GetNodeValue(CIIXml, XmlNamespaces, '//rsm:ExchangedDocument/ram:ID'), 1, MaxStrLen(Header."Sales Invoice No."));
         Header."Purchase Order No." := CopyStr(GetNodeValue(CIIXml, XmlNamespaces, AgreementPathTok + '/ram:BuyerOrderReferencedDocument/ram:IssuerAssignedID'), 1, MaxStrLen(Header."Purchase Order No."));
-        Header."Applies-to Ext. Invoice No." := CopyStr(GetNodeValue(CIIXml, XmlNamespaces, SettlementPathTok + '/ram:InvoiceReferencedDocument/ram:IssuerAssignedID'), 1, MaxStrLen(Header."Applies-to Ext. Invoice No."));
+        Header."Vendor Invoice No." := CopyStr(GetNodeValue(CIIXml, XmlNamespaces, SettlementPathTok + '/ram:InvoiceReferencedDocument/ram:IssuerAssignedID'), 1, MaxStrLen(Header."Vendor Invoice No."));
         // BT-10 Buyer reference, which carries the Leitweg-ID for German public sector buyers
         Header."Buyer Reference DE" := CopyStr(GetNodeValue(CIIXml, XmlNamespaces, AgreementPathTok + '/ram:BuyerReference'), 1, MaxStrLen(Header."Buyer Reference DE"));
     end;
@@ -374,10 +410,26 @@ codeunit 11041 "E-Document ZUGFeRD Handler" implements IStructuredFormatReader, 
 
         Line.Quantity := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity'));
         Line."Unit of Measure" := CopyStr(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity/@unitCode'), 1, MaxStrLen(Line."Unit of Measure"));
-        Line."Unit Price" := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:ChargeAmount'));
+        Line."Unit Price" := GetNetUnitPrice(LineXml, XmlNamespaces);
         Line."Sub Total" := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount'));
         Line."VAT Rate" := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:RateApplicablePercent'));
         EDocumentXMLHelper.SetCurrencyIfForeign(GetNodeValue(LineXml, XmlNamespaces, LinePathTok + '/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation/ram:LineTotalAmount/@currencyID'), Line."Currency Code");
+    end;
+
+    local procedure GetNetUnitPrice(LineXml: XmlDocument; XmlNamespaces: XmlNamespaceManager): Decimal
+    var
+        NetPricePath: Text;
+        BasisQuantity: Decimal;
+    begin
+        NetPricePath := LinePathTok + '/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice';
+
+        // BT-149 is the number of units that the net price applies to, one if it is not stated
+        BasisQuantity := ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, NetPricePath + '/ram:BasisQuantity'));
+        if BasisQuantity = 0 then
+            BasisQuantity := 1;
+
+        // Not rounded, because the line amount is calculated from this price
+        exit(ReadDecimal(GetNodeValue(LineXml, XmlNamespaces, NetPricePath + '/ram:ChargeAmount')) / BasisQuantity);
     end;
 
     #endregion Lines

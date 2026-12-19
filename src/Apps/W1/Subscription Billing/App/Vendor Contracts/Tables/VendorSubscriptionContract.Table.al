@@ -699,13 +699,8 @@ table 8063 "Vendor Subscription Contract"
         {
             Caption = 'Without Contract Deferrals';
             ObsoleteReason = 'Removed in favor of Create Contract Deferrals.';
-#if not CLEAN27
-            ObsoleteState = Pending;
-            ObsoleteTag = '27.0';
-#else
             ObsoleteState = Removed;
             ObsoleteTag = '30.0';
-#endif
         }
 #endif
         field(8053; "Billing Rhythm Filter"; DateFormula)
@@ -958,7 +953,15 @@ table 8063 "Vendor Subscription Contract"
         if NewParentDimSetID = OldParentDimSetID then
             exit;
 
-        if not ConfirmManagement.GetResponse(UpdateDimensionsOnLinesQst, true) then
+        IsHandled := false;
+        Confirmed := false;
+        OnUpdateAllLineDimOnBeforeConfirm(Rec, Confirmed, IsHandled);
+        if not IsHandled then
+            if GetHideValidationDialog() or not GuiAllowed then
+                Confirmed := true
+            else
+                Confirmed := ConfirmManagement.GetResponse(UpdateDimensionsOnLinesQst, true);
+        if not Confirmed then
             exit;
 
         ServiceCommitment.Reset();
@@ -1784,6 +1787,11 @@ table 8063 "Vendor Subscription Contract"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeUpdateAllLineDim(var VendorSubscriptionContract: Record "Vendor Subscription Contract"; NewParentDimSetID: Integer; OldParentDimSetID: Integer)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnUpdateAllLineDimOnBeforeConfirm(var VendorSubscriptionContract: Record "Vendor Subscription Contract"; var Confirmed: Boolean; var IsHandled: Boolean)
     begin
     end;
 

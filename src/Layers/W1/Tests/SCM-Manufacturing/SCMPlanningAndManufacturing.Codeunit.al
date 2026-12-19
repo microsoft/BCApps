@@ -89,6 +89,8 @@ codeunit 137080 "SCM Planning And Manufacturing"
         ImpactMissingTransferLineErr: Label 'Impact list does not contain Transfer Order %1 line %2.', Comment = '%1 = Transfer Order No., %2 = Line No.';
         ImpactUnexpectedSalesLineErr: Label 'Impact list unexpectedly contains Sales Order %1 line %2.', Comment = '%1 = Sales Order No., %2 = Line No.';
         CannotFindImpactedDocumentsErr: Label 'Cannot find impacted documents. Please make sure the document line you are simulating on has reservations and try again.';
+        ExpectedCheckProdOrderStatusWarningErr: Label 'Expected Check Prod. Order Status warning to be displayed once.';
+        CheckProdOrderStatusWarningCount: Integer;
 
     [Test]
     [Scope('OnPrem')]
@@ -3316,6 +3318,239 @@ codeunit 137080 "SCM Planning And Manufacturing"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('SimpleMessageHandler,SalesOrderPlanningPageHandler,CreateReleasedOrderFromSalesModalPageHandler,CheckProdOrderStatusModalPageHandlerCount')]
+    procedure RevalidateItemNoOnSalesLineWithLinkedProdOrderDoesNotThrowWriteTransactionError()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Item: Record Item;
+        ProdOrder: Record "Production Order";
+        ManufacturingSetup: Record "Manufacturing Setup";
+        OldPlanningWarning: Boolean;
+    begin
+        // [SCENARIO] Re-entering the same manufactured item into Sales Line "No." when a Released Prod. Order is linked does not throw write transaction error.
+        Initialize();
+
+        ManufacturingSetup.Get();
+        OldPlanningWarning := ManufacturingSetup."Planning Warning";
+        ManufacturingSetup.Validate("Planning Warning", true);
+        ManufacturingSetup.Modify(true);
+
+        // [GIVEN] A manufactured item and a sales order with 1 line
+        CreateManufacturedItem(Item);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 1);
+
+        // [GIVEN] A Released Production Order linked to the Sales Line demand
+        CreateReleasedProdOrderForSalesLine(ProdOrder, SalesLine);
+        Commit();
+
+        // [WHEN] Clearing the Sales Line "No." and re-validating the same Item "No."
+        CheckProdOrderStatusWarningCount := 0;
+        LibraryVariableStorage.Enqueue(true);
+        asserterror SalesLine.Validate("No.", '');
+        SalesLine.Reset();
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        LibraryVariableStorage.Enqueue(true);
+        SalesLine.Validate("No.", SalesLine."No.");
+
+        // [THEN] The sales line is successfully updated without any transaction errors
+        SalesLine.TestField("No.", Item."No.");
+        SalesLine.TestField(Quantity, 1);
+        SalesLine.TestField("Quantity (Base)", 1);
+        Assert.AreEqual(1, CheckProdOrderStatusWarningCount, ExpectedCheckProdOrderStatusWarningErr);
+
+        ManufacturingSetup.Validate("Planning Warning", OldPlanningWarning);
+        ManufacturingSetup.Modify(true);
+    end;
+
+    [Test]
+    procedure QuantityRecalculationOccursCorrectlyWhenValidatingNoWithExistingQuantity()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Item: Record Item;
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+    begin
+        // [SCENARIO] Validating "No." on a line with existing quantity recalculates Quantity (Base) and unit of measure relations.
+        Initialize();
+
+        // [GIVEN] An item with an alternate UOM (Qty. per UOM = 5)
+        CreateManufacturedItem(Item);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, Item."No.", 5);
+        Item.Validate("Sales Unit of Measure", ItemUnitOfMeasure.Code);
+        Item.Modify(true);
+
+        // [GIVEN] A sales line with Quantity = 3
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 3);
+
+        // [WHEN] Re-validating "No."
+        SalesLine.Validate("No.", Item."No.");
+
+        // [THEN] Quantity (Base) is recalculated as 3 * 5 = 15
+        SalesLine.TestField(Quantity, 3);
+        SalesLine.TestField("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        SalesLine.TestField("Qty. per Unit of Measure", 5);
+        SalesLine.TestField("Quantity (Base)", 15);
+    end;
+
+    [Test]
+    [HandlerFunctions('SimpleMessageHandler,SalesOrderPlanningPageHandler,CreateReleasedOrderFromSalesModalPageHandler,CheckProdOrderStatusModalPageHandlerCount')]
+    procedure ProdOrderStatusWarningExecutesOnDirectQuantityValidationOnSalesLine()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Item: Record Item;
+        ProdOrder: Record "Production Order";
+        ManufacturingSetup: Record "Manufacturing Setup";
+        OldPlanningWarning: Boolean;
+    begin
+        // [SCENARIO] Modifying Quantity directly on a Sales Line linked to a Released Prod. Order triggers the status check warning.
+        Initialize();
+
+        ManufacturingSetup.Get();
+        OldPlanningWarning := ManufacturingSetup."Planning Warning";
+        ManufacturingSetup.Validate("Planning Warning", true);
+        ManufacturingSetup.Modify(true);
+
+        // [GIVEN] Sales Line linked to a Released Production Order
+        CreateManufacturedItem(Item);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 1);
+        CreateReleasedProdOrderForSalesLine(ProdOrder, SalesLine);
+        Commit();
+
+        // [WHEN] Directly validating Quantity
+        CheckProdOrderStatusWarningCount := 0;
+        LibraryVariableStorage.Enqueue(true);
+        SalesLine.Validate(Quantity, 2);
+
+        // [THEN] Warning handler was invoked and quantity was updated
+        SalesLine.TestField(Quantity, 2);
+        Assert.AreEqual(1, CheckProdOrderStatusWarningCount, ExpectedCheckProdOrderStatusWarningErr);
+
+        ManufacturingSetup.Validate("Planning Warning", OldPlanningWarning);
+        ManufacturingSetup.Modify(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('SimpleMessageHandler,SalesOrderPlanningPageHandler,CreateReleasedOrderFromSalesModalPageHandler,CheckProdOrderStatusModalPageHandlerCount')]
+    procedure Regression_ClearAndReenterManufacturedItemOnSalesLineWithReleasedProdOrder()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        Item: Record Item;
+        ProdOrder: Record "Production Order";
+        ManufacturingSetup: Record "Manufacturing Setup";
+        OldPlanningWarning: Boolean;
+    begin
+        // [SCENARIO] Full end-to-end repro of BC 28.4 bug report
+        Initialize();
+
+        ManufacturingSetup.Get();
+        OldPlanningWarning := ManufacturingSetup."Planning Warning";
+        ManufacturingSetup.Validate("Planning Warning", true);
+        ManufacturingSetup.Modify(true);
+
+        // Step 1-4: Create Sales Order and line with manufactured item
+        CreateManufacturedItem(Item);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 1);
+
+        // Step 5: Create Released Production Order from demand
+        CreateReleasedProdOrderForSalesLine(ProdOrder, SalesLine);
+        Commit();
+
+        // Step 6-10: Clear "No." and enter same item number again
+        CheckProdOrderStatusWarningCount := 0;
+        LibraryVariableStorage.Enqueue(true);
+        asserterror SalesLine.Validate("No.", '');
+        SalesLine.Reset();
+        SalesLine.Get(SalesLine."Document Type", SalesLine."Document No.", SalesLine."Line No.");
+        LibraryVariableStorage.Enqueue(true);
+        SalesLine.Validate("No.", Item."No.");
+
+        // Validation succeeds and fields are intact
+        SalesLine.TestField("No.", Item."No.");
+        SalesLine.TestField(Quantity, 1);
+        SalesLine.TestField("Outstanding Quantity", 1);
+        Assert.AreEqual(1, CheckProdOrderStatusWarningCount, ExpectedCheckProdOrderStatusWarningErr);
+
+        ManufacturingSetup.Validate("Planning Warning", OldPlanningWarning);
+        ManufacturingSetup.Modify(true);
+    end;
+
+    [Test]
+    procedure DefaultLocationPlanningSource()
+    var
+        Item: Record Item;
+        Component: Record Item;
+        DefaultLocation: Record Location;
+        SourceLocation: Record Location;
+        RequisitionLine: Record "Requisition Line";
+        PlanningComponent: Record "Planning Component";
+        ProductionOrder: Record "Production Order";
+        Observer: Codeunit "SCM Production Orders";
+        SourceCode: Code[10];
+        Iteration: Integer;
+        Direction: Option Forward,Backward;
+    begin
+        // [SCENARIO] Planning carry-out preserves the planning location, including blank, through forward flushing.
+        Initialize();
+        // [GIVEN] A default location and planning demand at a different or blank source location.
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(DefaultLocation);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(SourceLocation);
+        Observer.ConfigureDefaultLocation(DefaultLocation.Code, '');
+        for Iteration := 1 to 2 do begin
+            SourceCode := '';
+            if Iteration = 1 then
+                SourceCode := SourceLocation.Code;
+            CreateProdItemWithForwardFlushingComponent(Item, Component, 1);
+            RequisitionLine.Reset();
+            CreateRequisitionLine(RequisitionLine, Item."No.", 1);
+            RequisitionLine.Validate("Location Code", SourceCode);
+            RequisitionLine.Modify(true);
+            RequisitionLine.SetRecFilter();
+            LibraryPlanning.RefreshPlanningLine(RequisitionLine, Direction::Forward, false, true);
+            RequisitionLine.FindFirst();
+            PlanningComponent.SetRange("Worksheet Template Name", RequisitionLine."Worksheet Template Name");
+            PlanningComponent.SetRange("Worksheet Batch Name", RequisitionLine."Journal Batch Name");
+            PlanningComponent.SetRange("Worksheet Line No.", RequisitionLine."Line No.");
+            Assert.RecordCount(PlanningComponent, 1);
+            PlanningComponent.FindFirst();
+            PlanningComponent.TestField("Item No.", Component."No.");
+            PlanningComponent.TestField("Location Code", SourceCode);
+            PlanningComponent.TestField("Expected Quantity", 1);
+            Observer.PostDefaultLocationStock(Component."No.", SourceCode, 1);
+            Component.SetRange("Location Filter", SourceCode);
+            Component.CalcFields(Inventory);
+            Component.TestField(Inventory, 1);
+            RequisitionLine.Validate("Accept Action Message", true);
+            RequisitionLine.Modify();
+            Assert.RecordCount(RequisitionLine, 1);
+            Observer.StartDefaultLocationCapture(DefaultLocation.Code, '');
+            BindSubscription(Observer);
+            // [WHEN] Planning carry-out creates released production supply.
+            LibraryPlanning.CarryOutPlanWksh(
+                RequisitionLine,
+                Enum::"Planning Create Prod. Order"::Released.AsInteger(),
+                Enum::"Planning Create Purchase Order"::" ".AsInteger(),
+                Enum::"Planning Create Transfer Order"::" ".AsInteger(),
+                Enum::"Planning Create Assembly Order"::" ".AsInteger(),
+                '', '', '', '');
+            UnbindSubscription(Observer);
+            // [THEN] No setup-default validation occurs and supply and consumption retain the source location and quantity.
+            Observer.AssertDefaultLocationCapture();
+            Observer.FindDefaultLocationOrder(ProductionOrder, Item."No.");
+            ProductionOrder.TestField(Quantity, 1);
+            Observer.AssertDefaultLocationRelations(ProductionOrder, Item."No.", SourceCode, SourceCode, 1);
+            Observer.AssertDefaultLocationLedger(Component."No.", ProductionOrder."No.", SourceCode, Enum::"Item Ledger Entry Type"::Consumption, -1);
+        end;
+        LibrarySetupStorage.Restore();
+    end;
+
     local procedure Initialize()
     var
         PlanningErrorLog: Record "Planning Error Log";
@@ -3328,6 +3563,8 @@ codeunit 137080 "SCM Planning And Manufacturing"
         LibraryApplicationArea.EnablePremiumSetup();
 
         PlanningErrorLog.DeleteAll();
+
+        CheckProdOrderStatusWarningCount := 0;
 
         // Lazy Setup.
         if isInitialized then
@@ -4961,6 +5198,31 @@ codeunit 137080 "SCM Planning And Manufacturing"
         Assert.AreEqual(ExpectedStatus, ProdOrderLine.Status, 'Wrong status is set on production order.');
     end;
 
+    local procedure CreateManufacturedItem(var Item: Record Item)
+    begin
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Validate("Manufacturing Policy", Item."Manufacturing Policy"::"Make-to-Order");
+        Item.Modify(true);
+    end;
+
+    local procedure CreateReleasedProdOrderForSalesLine(var ProdOrder: Record "Production Order"; var SalesLine: Record "Sales Line")
+    var
+        SalesHeader: Record "Sales Header";
+        SalesOrder: TestPage "Sales Order";
+    begin
+        SalesHeader.Get(SalesLine."Document Type", SalesLine."Document No.");
+        SalesOrder.OpenEdit();
+        SalesOrder.GotoRecord(SalesHeader);
+        SalesOrder."Pla&nning".Invoke();
+        SalesOrder.Close();
+
+        ProdOrder.SetRange("Source Type", ProdOrder."Source Type"::Item);
+        ProdOrder.SetRange("Source No.", SalesLine."No.");
+        ProdOrder.SetRange(Status, ProdOrder.Status::Released);
+        ProdOrder.FindLast();
+    end;
+
     [ConfirmHandler]
     [Scope('OnPrem')]
     procedure ConfirmHandler(ConfirmMessage: Text[1024]; var Reply: Boolean)
@@ -5038,6 +5300,36 @@ codeunit 137080 "SCM Planning And Manufacturing"
     procedure CheckProdOrderStatusModalPageHandler(var CheckProdOrderStatus: TestPage "Check Prod. Order Status")
     begin
         CheckProdOrderStatus.Yes().Invoke();
+    end;
+
+    [ModalPageHandler]
+    [Scope('OnPrem')]
+    procedure CheckProdOrderStatusModalPageHandlerCount(var CheckProdOrderStatus: TestPage "Check Prod. Order Status")
+    var
+        UserResponse: Boolean;
+    begin
+        CheckProdOrderStatusWarningCount += 1;
+        UserResponse := LibraryVariableStorage.DequeueBoolean();
+        if UserResponse then
+            CheckProdOrderStatus.Yes().Invoke()
+        else
+            CheckProdOrderStatus.No().Invoke();
+    end;
+
+    [PageHandler]
+    [Scope('OnPrem')]
+    procedure SalesOrderPlanningPageHandler(var SalesOrderPlanning: TestPage "Sales Order Planning")
+    begin
+        SalesOrderPlanning."&Create Prod. Order".Invoke();
+    end;
+
+    [ModalPageHandler]
+    [Scope('OnPrem')]
+    procedure CreateReleasedOrderFromSalesModalPageHandler(var CreateOrderFromSales: TestPage "Create Order From Sales")
+    begin
+        CreateOrderFromSales.Status.SetValue(Enum::"Production Order Status"::Released);
+        CreateOrderFromSales.OrderType.SetValue(0);
+        CreateOrderFromSales.Yes().Invoke();
     end;
 
     [ReportHandler]

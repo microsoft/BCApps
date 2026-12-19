@@ -458,9 +458,7 @@ permissionset 209 "D365 Basic - Read"
 #endif
                   tabledata "Exchange Object" = R,
                   tabledata "Exchange Service Setup" = R,
-#if not CLEAN28
                   tabledata "Exchange Sync" = R,
-#endif
                   tabledata "Experience Tier Buffer" = R,
                   tabledata "Experience Tier Setup" = R,
                   tabledata "Extended Text Header" = R,
@@ -549,6 +547,7 @@ permissionset 209 "D365 Basic - Read"
                   tabledata "Item Statistics Buffer" = R,
                   tabledata "Item Substitution" = R,
                   tabledata "Item Templ." = R,
+                  tabledata "Item Tracking Code Change Log" = R,
                   tabledata "Item Tracking Comment" = R,
                   tabledata "Item Translation" = R,
                   tabledata "Item Turnover Buffer" = R,

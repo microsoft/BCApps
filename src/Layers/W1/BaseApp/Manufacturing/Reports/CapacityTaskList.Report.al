@@ -231,29 +231,31 @@ report 99000780 "Capacity Task List"
 
     rendering
     {
+#if not CLEAN30
         layout(WordLayout)
         {
             Type = Word;
             LayoutFile = './Manufacturing/Reports/CapacityTaskList.docx';
             Summary = 'Report layout made for print. Use a Word editor to modify the layout.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '30.0';
         }
+#endif
         layout(ExcelLayout)
         {
             Type = Excel;
             LayoutFile = './Manufacturing/Reports/CapacityTaskList.xlsx';
             Summary = 'Report layout primarily made for data analysis. Use an Excel editor to modify the layout.';
         }
-#if not CLEAN27
-        layout(RDLCLayout)
+        layout(WordBody)
         {
-            Type = RDLC;
-            LayoutFile = './Manufacturing/Reports/CapacityTaskList.rdlc';
-            ObsoleteState = Pending;
-            ObsoleteReason = 'The RDLC layout has been replaced by the Excel layout and will be removed in a future release.';
-            ObsoleteTag = '27.0';
-            Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Manufacturing/Reports/CapacityTaskListBody.docx';
+            Caption = 'Body-only: Capacity Task List Word';
+            Summary = 'Landscape oriented. Shows order and operation number, item, work or machine center, input quantity, start and end date and time, expected capacity need, and unit of measure for each production order routing line.';
         }
-#endif
     }
 
     labels

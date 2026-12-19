@@ -109,7 +109,28 @@ codeunit 30103 "Shpfy Communication Mgt."
         ResponseHeaders: HttpHeaders;
     begin
         GraphQLQuery := GraphQLQueries.GetQuery(GraphQLType, Parameters, ExpectedCost);
-        exit(ExecuteGraphQL(GraphQLQuery, ResponseHeaders, ExpectedCost, CheckOutgoingRequest));
+        exit(ExecuteGraphQL(GraphQLQuery, ResponseHeaders, ExpectedCost, CheckOutgoingRequest, GraphQLQueries.GetGraphQLTypeName(GraphQLType)));
+    end;
+
+    internal procedure CheckGraphQLAccess(GraphQLType: Enum "Shpfy GraphQL Type"; FieldName: Text): Boolean
+    var
+        ResponseHeaders: HttpHeaders;
+        ExpectedCost: Integer;
+        GraphQLQuery: Text;
+        JResponse: JsonToken;
+        JField: JsonToken;
+        InvalidAccessCheckResponseErr: Label 'The response from Shopify did not contain the expected %1 data.', Comment = '%1 = GraphQL field name';
+    begin
+        GraphQLQuery := GraphQLQueries.GetQueryWithCost(GraphQLType, ExpectedCost);
+        JResponse := ExecuteGraphQL(GraphQLQuery, ResponseHeaders, ExpectedCost, true, GraphQLQueries.GetGraphQLTypeName(GraphQLType), FieldName);
+        if JResponse.AsObject().Contains('errors') then
+            exit(false);
+
+        if not JResponse.SelectToken('data.' + FieldName, JField) then
+            Error(InvalidAccessCheckResponseErr, FieldName);
+        if not JField.IsObject() then
+            Error(InvalidAccessCheckResponseErr, FieldName);
+        exit(true);
     end;
 
     /// <summary> 
@@ -143,6 +164,16 @@ codeunit 30103 "Shpfy Communication Mgt."
     /// <param name="ExpectedCost">Parameter of type Decimal.</param>
     /// <returns>Return variable JResponse of type JsonToken.</returns>
     internal procedure ExecuteGraphQL(GraphQLQuery: Text; var ResponseHeaders: HttpHeaders; ExpectedCost: Decimal; CheckOutgoingRequest: Boolean) JResponse: JsonToken
+    begin
+        exit(ExecuteGraphQL(GraphQLQuery, ResponseHeaders, ExpectedCost, CheckOutgoingRequest, ''));
+    end;
+
+    local procedure ExecuteGraphQL(GraphQLQuery: Text; var ResponseHeaders: HttpHeaders; ExpectedCost: Decimal; CheckOutgoingRequest: Boolean; GraphQLTypeName: Text): JsonToken
+    begin
+        exit(ExecuteGraphQL(GraphQLQuery, ResponseHeaders, ExpectedCost, CheckOutgoingRequest, GraphQLTypeName, ''));
+    end;
+
+    local procedure ExecuteGraphQL(GraphQLQuery: Text; var ResponseHeaders: HttpHeaders; ExpectedCost: Decimal; CheckOutgoingRequest: Boolean; GraphQLTypeName: Text; AccessCheckField: Text) JResponse: JsonToken
     var
         ShpfyGraphQLRateLimit: Codeunit "Shpfy GraphQL Rate Limit";
         ShpfyJsonHelper: Codeunit "Shpfy Json Helper";
@@ -152,19 +183,51 @@ codeunit 30103 "Shpfy Communication Mgt."
     begin
         CheckQueryLength(GraphQLQuery);
         ShpfyGraphQLRateLimit.WaitForRequestAvailable(ExpectedCost);
-        ReceivedData := ExecuteWebRequest(CreateWebRequestURL('graphql.json'), 'POST', GraphQLQuery, ResponseHeaders, 3, CheckOutgoingRequest);
+        ReceivedData := ExecuteWebRequest(CreateWebRequestURL('graphql.json'), 'POST', GraphQLQuery, ResponseHeaders, 3, CheckOutgoingRequest, GraphQLTypeName);
         if JResponse.ReadFrom(ReceivedData) then begin
             ShpfyGraphQLRateLimit.SetQueryCost(ShpfyJsonHelper.GetJsonToken(JResponse, 'extensions.cost.throttleStatus'));
             while JResponse.AsObject().Contains('errors') and Format(JResponse).Contains('THROTTLED') do begin
                 LogGraphQLThrottledTelemetry(JResponse, ExpectedCost, ResponseHeaders);
                 ShpfyGraphQLRateLimit.WaitForRequestAvailable(ExpectedCost);
-                if JResponse.ReadFrom(ExecuteWebRequest(CreateWebRequestURL('graphql.json'), 'POST', GraphQLQuery, ResponseHeaders, 3, CheckOutgoingRequest)) then
+                if JResponse.ReadFrom(ExecuteWebRequest(CreateWebRequestURL('graphql.json'), 'POST', GraphQLQuery, ResponseHeaders, 3, CheckOutgoingRequest, GraphQLTypeName)) then
                     ShpfyGraphQLRateLimit.SetQueryCost(ShpfyJsonHelper.GetJsonToken(JResponse, 'extensions.cost.throttleStatus'));
             end;
             if JResponse.AsObject().Contains('errors') then
-                Error(ErrorOnShopifyErr, Format(ShpfyJsonHelper.GetJsonToken(JResponse, 'errors')));
+                if not IsAccessDeniedForField(JResponse, AccessCheckField) then
+                    Error(ErrorOnShopifyErr, Format(ShpfyJsonHelper.GetJsonToken(JResponse, 'errors')));
         end else
             Error(NoJsonErr, GraphQLQuery, ReceivedData);
+    end;
+
+    local procedure IsAccessDeniedForField(JResponse: JsonToken; FieldName: Text): Boolean
+    var
+        JsonHelper: Codeunit "Shpfy Json Helper";
+        JErrors: JsonArray;
+        JPath: JsonArray;
+        JError: JsonToken;
+        JField: JsonToken;
+    begin
+        if FieldName = '' then
+            exit(false);
+        if not JsonHelper.GetJsonArray(JResponse, JErrors, 'errors') then
+            exit(false);
+        if JErrors.Count() = 0 then
+            exit(false);
+
+        foreach JError in JErrors do begin
+            if not JError.IsObject() then
+                exit(false);
+            if JsonHelper.GetValueAsText(JError, 'extensions.code') <> 'ACCESS_DENIED' then
+                exit(false);
+            if not JsonHelper.GetJsonArray(JError, JPath, 'path') then
+                exit(false);
+            if JPath.Count() <> 1 then
+                exit(false);
+            JPath.Get(0, JField);
+            if JsonHelper.GetValueAsText(JField, '') <> FieldName then
+                exit(false);
+        end;
+        exit(true);
     end;
 
     /// <summary> 
@@ -205,6 +268,11 @@ codeunit 30103 "Shpfy Communication Mgt."
     /// <param name="CheckOutgoingRequest">Boolean.</param>
     /// <returns>Return variable Response of type Text.</returns>
     internal procedure ExecuteWebRequest(Url: Text; Method: Text; Request: Text; var ResponseHeaders: HttpHeaders; MaxRetries: Integer; CheckOutgoingRequest: Boolean) Response: Text
+    begin
+        exit(ExecuteWebRequest(Url, Method, Request, ResponseHeaders, MaxRetries, CheckOutgoingRequest, ''));
+    end;
+
+    local procedure ExecuteWebRequest(Url: Text; Method: Text; Request: Text; var ResponseHeaders: HttpHeaders; MaxRetries: Integer; CheckOutgoingRequest: Boolean; GraphQLTypeName: Text) Response: Text
     var
         FeatureTelemetry: Codeunit "Feature Telemetry";
         Wait: Duration;
@@ -213,12 +281,13 @@ codeunit 30103 "Shpfy Communication Mgt."
         HttpResponseMessage: HttpResponseMessage;
         RetryCounter: Integer;
         Sent: Boolean;
+        TokenGeneration: Guid;
     begin
         FeatureTelemetry.LogUptake('0000HUV', 'Shopify', Enum::"Feature Uptake Status"::Used);
         if CheckOutgoingRequest then
             CheckOutgoingRequests(Url, Method, Request);
 
-        CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage);
+        CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage, TokenGeneration);
 
         Wait := 100;
 
@@ -233,28 +302,28 @@ codeunit 30103 "Shpfy Communication Mgt."
 
         Sent := HttpClient.Send(HttpRequestMessage, HttpResponseMessage);
         if Sent then begin
-            if HandleUnauthorizedResponse(HttpResponseMessage) then begin
+            if HandleUnauthorizedResponse(HttpResponseMessage, TokenGeneration) then begin
                 Clear(HttpClient);
                 Clear(HttpRequestMessage);
                 Clear(HttpResponseMessage);
-                CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage);
+                CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage, TokenGeneration);
                 Sent := HttpClient.Send(HttpRequestMessage, HttpResponseMessage);
             end;
             Clear(RetryCounter);
             while Sent and (not HttpResponseMessage.IsBlockedByEnvironment) and (EvaluateResponse(HttpResponseMessage)) and (RetryCounter < MaxRetries) do begin
                 RetryCounter += 1;
                 Sleep(1000);
-                LogShopifyRequest(Url, Method, Request, HttpResponseMessage, Response, RetryCounter);
+                LogShopifyRequest(Url, Method, Request, HttpResponseMessage, Response, RetryCounter, GraphQLTypeName);
                 Clear(HttpClient);
                 Clear(HttpRequestMessage);
                 Clear(HttpResponseMessage);
-                CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage);
+                CreateHttpRequestMessage(Url, Method, Request, HttpRequestMessage, TokenGeneration);
                 Sent := HttpClient.Send(HttpRequestMessage, HttpResponseMessage);
             end;
         end;
         if GetContent(HttpResponseMessage, Response) then;
         ResponseHeaders := HttpResponseMessage.Headers();
-        LogShopifyRequest(Url, Method, Request, HttpResponseMessage, Response, RetryCounter);
+        LogShopifyRequest(Url, Method, Request, HttpResponseMessage, Response, RetryCounter, GraphQLTypeName);
         Commit();
     end;
 
@@ -340,7 +409,8 @@ codeunit 30103 "Shpfy Communication Mgt."
     /// <param name="Method">Parameter of type Text.</param>
     /// <param name="Request">Parameter of type Text.</param>
     /// <param name="HttpRequestMsg">Parameter of type HttpRequestMessage.</param>
-    local procedure CreateHttpRequestMessage(Url: text; Method: Text; Request: Text; var HttpRequestMsg: HttpRequestMessage)
+    /// <param name="TokenGeneration">Returns the generation of the access token added to the request.</param>
+    local procedure CreateHttpRequestMessage(Url: text; Method: Text; Request: Text; var HttpRequestMsg: HttpRequestMessage; var TokenGeneration: Guid)
     var
         HttpContent: HttpContent;
         ContentHttpHeaders: HttpHeaders;
@@ -350,7 +420,7 @@ codeunit 30103 "Shpfy Communication Mgt."
         HttpRequestMsg.SetRequestUri(url);
         HttpRequestMsg.GetHeaders(HttpHeaders);
 
-        AccessToken := GetAccessToken(Shop);
+        AccessToken := GetAccessToken(Shop, TokenGeneration);
 
         HttpHeaders.Add('X-Shopify-Access-Token', AccessToken);
         HttpRequestMsg.Method := Method;
@@ -365,17 +435,17 @@ codeunit 30103 "Shpfy Communication Mgt."
         end;
     end;
 
-    local procedure GetAccessToken(var ShopifyShop: Record "Shpfy Shop"): SecretText
+    local procedure GetAccessToken(var ShopifyShop: Record "Shpfy Shop"; var TokenGeneration: Guid): SecretText
     var
         Store: Text;
     begin
         ShopifyShop.Testfield(Enabled, true);
         Store := ShopifyShop.GetStoreName();
         if Store <> '' then
-            exit(GetAccessToken(Store));
+            exit(GetAccessToken(Store, TokenGeneration));
     end;
 
-    local procedure GetAccessToken(Store: Text): SecretText
+    local procedure GetAccessToken(Store: Text; var TokenGeneration: Guid): SecretText
     var
         RegisteredStoreNew: Record "Shpfy Registered Store New";
         AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
@@ -386,7 +456,7 @@ codeunit 30103 "Shpfy Communication Mgt."
         AuthenticationMgt.EnsureValidAccessToken(Store);
         if RegisteredStoreNew.Get(Store) then
             if RegisteredStoreNew."Requested Scope" = AuthenticationMgt.GetScope() then begin
-                AccessToken := RegisteredStoreNew.GetAccessToken();
+                AccessToken := AuthenticationMgt.GetAccessToken(Store, TokenGeneration);
                 if not AccessToken.IsEmpty() then
                     exit(AccessToken)
                 else
@@ -404,7 +474,7 @@ codeunit 30103 "Shpfy Communication Mgt."
     /// <param name="Request">Parameter of type Text.</param>
     /// <param name="HttpResponseMessage">Parameter of type HttpResponseMessage.</param>
     /// <param name="Response">Parameter of type text.</param>
-    local procedure LogShopifyRequest(Url: Text; Method: Text; Request: Text; var HttpResponseMessage: HttpResponseMessage; Response: Text; RetryCount: Integer)
+    local procedure LogShopifyRequest(Url: Text; Method: Text; Request: Text; var HttpResponseMessage: HttpResponseMessage; Response: Text; RetryCount: Integer; GraphQLTypeName: Text)
     begin
         case Shop."Logging Mode" of
             Shop."Logging Mode"::All:
@@ -414,7 +484,7 @@ codeunit 30103 "Shpfy Communication Mgt."
                     CreateShopifyLogEntry(Url, Method, Request, HttpResponseMessage, Response, RetryCount);
         end;
 
-        LogShopifyRequestTelemetry(Url, Method, HttpResponseMessage, RetryCount);
+        LogShopifyRequestTelemetry(Url, Method, HttpResponseMessage, RetryCount, GraphQLTypeName);
     end;
 
     local procedure CreateShopifyLogEntry(Url: text; Method: Text; Request: Text; var HttpResponseMessage: HttpResponseMessage; Response: Text; RetryCount: Integer)
@@ -449,7 +519,7 @@ codeunit 30103 "Shpfy Communication Mgt."
                 exit(true);
     end;
 
-    local procedure LogShopifyRequestTelemetry(Url: Text; Method: Text; var HttpResponseMessage: HttpResponseMessage; RetryCount: Integer)
+    local procedure LogShopifyRequestTelemetry(Url: Text; Method: Text; var HttpResponseMessage: HttpResponseMessage; RetryCount: Integer; GraphQLTypeName: Text)
     var
         CustomDimensions: Dictionary of [Text, Text];
         Values: array[10] of Text;
@@ -459,6 +529,7 @@ codeunit 30103 "Shpfy Communication Mgt."
         CustomDimensions.Add('Url', Url);
         CustomDimensions.Add('Response Code', Format(HttpResponseMessage.HttpStatusCode));
         CustomDimensions.Add('Retry Count', Format(RetryCount));
+        CustomDimensions.Add('GraphQL Type', GraphQLTypeName);
         if HttpResponseMessage.Headers().GetValues('X-Request-ID', Values) then
             RequestId := Values[1];
         Session.LogMessage('0000K8W', StrSubstNo(RequestTelemetryLbl, Method, RequestId), Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::ExtensionPublisher, CustomDimensions);
@@ -538,19 +609,19 @@ codeunit 30103 "Shpfy Communication Mgt."
         end;
     end;
 
-    local procedure HandleUnauthorizedResponse(HttpResponseMessage: HttpResponseMessage): Boolean
+    local procedure HandleUnauthorizedResponse(HttpResponseMessage: HttpResponseMessage; TokenGeneration: Guid): Boolean
     var
         AuthenticationMgt: Codeunit "Shpfy Authentication Mgt.";
         Store: Text;
     begin
-        // An expiring offline token may have been retired unexpectedly. Force a single refresh
-        // (or migration) so the request can be retried with a fresh token.
+        // An expiring offline token may have been retired unexpectedly, e.g. by another company
+        // reconnecting the store. Retry with the newer token, or force a single refresh (or migration).
         if HttpResponseMessage.HttpStatusCode() <> 401 then
             exit(false);
         Store := Shop.GetStoreName();
         if Store = '' then
             exit(false);
-        exit(AuthenticationMgt.ForceTokenRefresh(Store));
+        exit(AuthenticationMgt.ForceTokenRefresh(Store, TokenGeneration));
     end;
 
     /// <summary> 
@@ -745,4 +816,3 @@ codeunit 30103 "Shpfy Communication Mgt."
         exit(50000);
     end;
 }
-

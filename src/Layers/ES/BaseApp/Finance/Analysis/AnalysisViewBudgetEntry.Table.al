@@ -126,7 +126,7 @@ table 366 "Analysis View Budget Entry"
         /// Sequential entry number for unique identification within the analysis view.
         /// Part of the primary key to distinguish entries with identical dimension combinations.
         /// </summary>
-        field(10; "Entry No."; Integer)
+        field(10; "Entry No."; BigInteger)
         {
             Caption = 'Entry No.';
         }
@@ -156,6 +156,10 @@ table 366 "Analysis View Budget Entry"
         key(Key1; "Analysis View Code", "Budget Name", "G/L Account No.", "Dimension 1 Value Code", "Dimension 2 Value Code", "Dimension 3 Value Code", "Dimension 4 Value Code", "Business Unit Code", "Posting Date", "Entry No.", "Old G/L Account No.")
         {
             Clustered = true;
+        }
+        key(Key2; "Analysis View Code", "Business Unit Code", "Budget Name", "G/L Account No.", "Posting Date", "Dimension 1 Value Code", "Dimension 2 Value Code", "Dimension 3 Value Code", "Dimension 4 Value Code")
+        {
+            SumIndexFields = Amount;
         }
     }
 

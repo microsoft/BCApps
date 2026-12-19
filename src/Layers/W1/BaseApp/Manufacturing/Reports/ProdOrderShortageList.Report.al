@@ -37,86 +37,6 @@ report 99000788 "Prod. Order - Shortage List"
             column(DueDate_ProdOrder; Format("Due Date"))
             {
             }
-#if not CLEAN27
-            column(TodayFormatted; Format(Today, 0, 4))
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(CompanyName; COMPANYPROPERTY.DisplayName())
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(ShortageListCaption; ShortageListCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(PageNoCaption; PageNoCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(DueDateCaption; DueDateCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(NeededQtyCaption; NeededQtyCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(CompItemScheduledNeedQtyCaption; CompItemScheduledNeedQtyCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(CompItemInventoryCaption; CompItemInventoryCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(RemainingQtyBaseCaption; RemainingQtyBaseCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(RemQtyBaseCaption; RemQtyBaseCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(ReceiptQtyCaption; ReceiptQtyCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(QtyonPurchOrderCaption; QtyonPurchOrderCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-            column(QtyonSalesOrderCaption; QtyonSalesOrderCaptionLbl)
-            {
-                ObsoleteState = Pending;
-                ObsoleteReason = 'RDLC Only layout column. To be removed along with the RDLC layout.';
-                ObsoleteTag = '27.0';
-            }
-#endif
             dataitem("Prod. Order Line"; "Prod. Order Line")
             {
                 DataItemLink = Status = field(Status), "Prod. Order No." = field("No.");
@@ -356,13 +276,18 @@ report 99000788 "Prod. Order - Shortage List"
 
     rendering
     {
+#if not CLEAN30
         layout(Word)
         {
             Caption = 'Prod. Order - Shortage List Word';
             Type = Word;
             LayoutFile = './Manufacturing/Reports/ProdOrderShortageList.docx';
             Summary = 'Report layout made for print. Use a Word editor to modify the layout.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '30.0';
         }
+#endif
         layout(Excel)
         {
             Caption = 'Prod. Order - Shortage List Excel';
@@ -370,18 +295,14 @@ report 99000788 "Prod. Order - Shortage List"
             LayoutFile = './Manufacturing/Reports/ProdOrderShortageList.xlsx';
             Summary = 'Report layout primarily made for data analysis. Use an Excel editor to modify the layout.';
         }
-#if not CLEAN27
-        layout(RDLC)
+        layout(WordBody)
         {
-            Caption = 'Prod. Order - Shortage List RDLC';
-            Type = RDLC;
-            LayoutFile = './Manufacturing/Reports/ProdOrderShortageList.rdlc';
-            ObsoleteState = Pending;
-            ObsoleteReason = 'The RDLC layout has been replaced by the Excel layout and will be removed in a future release.';
-            ObsoleteTag = '27.0';
-            Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Manufacturing/Reports/ProdOrderShortageListBody.docx';
+            Caption = 'Body-only: Prod. Order - Shortage List Word';
+            Summary = 'Landscape oriented. Shows description, remaining quantity, inventory, scheduled receipt, and need for each production order component, together with the quantities on purchase and sales orders and the needed quantity.';
         }
-#endif
     }
 
     labels
@@ -424,19 +345,6 @@ report 99000788 "Prod. Order - Shortage List"
         NeededQty: Decimal;
         QtyOnHandAfterProd: Decimal;
         PostingDateFilter: Text;
-#if not CLEAN27
-        ShortageListCaptionLbl: Label 'Shortage List';
-        PageNoCaptionLbl: Label 'Page';
-        DueDateCaptionLbl: Label 'Due Date';
-        NeededQtyCaptionLbl: Label 'Needed Quantity';
-        CompItemScheduledNeedQtyCaptionLbl: Label 'Scheduled Need';
-        CompItemInventoryCaptionLbl: Label 'Quantity on Hand';
-        RemainingQtyBaseCaptionLbl: Label 'Qty. on Hand after Production';
-        RemQtyBaseCaptionLbl: Label 'Remaining Qty. (Base)';
-        ReceiptQtyCaptionLbl: Label 'Scheduled Receipt';
-        QtyonPurchOrderCaptionLbl: Label 'Qty. on Purch. Order';
-        QtyonSalesOrderCaptionLbl: Label 'Qty. on Sales Order';
-#endif
 
     local procedure CalcProdOrderLineFields(var ProdOrderLineFields: Record "Prod. Order Line")
     var

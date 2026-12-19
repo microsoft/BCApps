@@ -5,6 +5,8 @@
 namespace Microsoft.eServices.EDocument.Test;
 
 using Microsoft.eServices.EDocument;
+using Microsoft.eServices.EDocument.Processing.Import;
+using Microsoft.eServices.EDocument.Processing.Message;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Foundation.Company;
 using Microsoft.Purchases.Document;
@@ -21,6 +23,7 @@ codeunit 139630 "E-Doc. Impl. State"
         PurchDocTestBuffer: Codeunit "E-Doc. Test Buffer";
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         EnableOnCheck, DisableOnCreateOutput, DisableOnCreateBatch, IsAsync2, EnableHttpData, ThrowIntegrationRuntimeError, ThrowIntegrationLoggedError : Boolean;
+        ThrowPaymentOccurrenceProcessingError: Boolean;
         EnableSourceDocumentHeaderCapture: Boolean;
         ThrowRuntimeError, ThrowLoggedError, ThrowBasicInfoError, ThrowCompleteInfoError, OnGetResponseSuccess, ActionHasUpdate : Boolean;
 #if not CLEAN26
@@ -28,11 +31,24 @@ codeunit 139630 "E-Doc. Impl. State"
 #endif
         LocalHttpResponse: HttpResponseMessage;
         ActionStatus: Enum "E-Document Service Status";
+        StructureDataImplToChoose: Enum "Structure Received E-Doc.";
+        OfferedStructureDataImpl: Enum "Structure Received E-Doc.";
+        ChooseStructureDataImpl: Boolean;
+        StructureDataImplRequests: Integer;
+        RequestEDocumentEntryNo: Integer;
+        RequestDataStorageEntryNo: Integer;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Export", 'OnAfterCreateEDocument', '', false, false)]
     local procedure OnAfterCreateEDocument(var EDocument: Record "E-Document")
     begin
         LibraryVariableStorage.Enqueue(EDocument);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Payment Occurrence Mgt.", 'OnAfterCreatePaymentOccurrence', '', false, false)]
+    local procedure OnAfterCreatePaymentOccurrence(var EDocPaymentOccurrence: Record "E-Doc. Payment Occurrence")
+    begin
+        if ThrowPaymentOccurrenceProcessingError then
+            Error('TEST PAYMENT OCCURRENCE PROCESSING');
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Export", 'OnBeforeCreateEDocument', '', false, false)]
@@ -184,12 +200,6 @@ codeunit 139630 "E-Doc. Impl. State"
         IsAsync := IsAsync2;
         HttpResponse := LocalHttpResponse;
 
-        if ThrowIntegrationRuntimeError then
-            Error('TEST');
-
-        if ThrowIntegrationLoggedError then
-            EDocErrorHelper.LogSimpleErrorMessage(EDocument, 'TEST');
-
         if EnableHttpData then begin
             HttpRequest.SetRequestUri('http://cronus.test');
             HttpRequest.Method := 'POST';
@@ -198,6 +208,12 @@ codeunit 139630 "E-Doc. Impl. State"
             HttpResponse.Content.WriteFrom('Test response');
             HttpResponse.Headers.Add('Accept', '*');
         end;
+
+        if ThrowIntegrationRuntimeError then
+            Error('TEST');
+
+        if ThrowIntegrationLoggedError then
+            EDocErrorHelper.LogSimpleErrorMessage(EDocument, 'TEST');
 
     end;
 
@@ -233,12 +249,6 @@ codeunit 139630 "E-Doc. Impl. State"
         Success := OnGetResponseSuccess;
         HttpResponse := LocalHttpResponse;
 
-        if ThrowIntegrationRuntimeError then
-            Error('TEST');
-
-        if ThrowIntegrationLoggedError then
-            EDocErrorHelper.LogSimpleErrorMessage(EDocument, 'TEST');
-
         if EnableHttpData then begin
             HttpRequest.SetRequestUri('http://cronus.test');
             HttpRequest.Method := 'POST';
@@ -247,6 +257,12 @@ codeunit 139630 "E-Doc. Impl. State"
             HttpResponse.Content.WriteFrom('Test response');
             HttpResponse.Headers.Add('Accept', '*');
         end;
+
+        if ThrowIntegrationRuntimeError then
+            Error('TEST');
+
+        if ThrowIntegrationLoggedError then
+            EDocErrorHelper.LogSimpleErrorMessage(EDocument, 'TEST');
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Integration Mock V2", OnReceiveDocuments, '', false, false)]
@@ -490,6 +506,11 @@ codeunit 139630 "E-Doc. Impl. State"
         ThrowIntegrationRuntimeError := true;
     end;
 
+    internal procedure SetThrowPaymentOccurrenceProcessingError()
+    begin
+        ThrowPaymentOccurrenceProcessingError := true;
+    end;
+
     internal procedure SetHttpResponse(HttpResponse: HttpResponseMessage)
     begin
         LocalHttpResponse := HttpResponse;
@@ -503,6 +524,31 @@ codeunit 139630 "E-Doc. Impl. State"
     internal procedure GetVariableStorage(var NewLibraryVariableStorage: Codeunit "Library - Variable Storage")
     begin
         NewLibraryVariableStorage := LibraryVariableStorage;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Import", OnAfterGetStructureDataImplementation, '', false, false)]
+    local procedure OnAfterGetStructureDataImplementation(EDocument: Record "E-Document"; EDocumentDataStorage: Record "E-Doc. Data Storage"; var StructureDataImpl: Enum "Structure Received E-Doc.")
+    begin
+        StructureDataImplRequests += 1;
+        RequestEDocumentEntryNo := EDocument."Entry No";
+        RequestDataStorageEntryNo := EDocumentDataStorage."Entry No.";
+        OfferedStructureDataImpl := StructureDataImpl;
+        if ChooseStructureDataImpl then
+            StructureDataImpl := StructureDataImplToChoose;
+    end;
+
+    internal procedure SetStructureDataImplToChoose(StructureDataImpl: Enum "Structure Received E-Doc.")
+    begin
+        ChooseStructureDataImpl := true;
+        StructureDataImplToChoose := StructureDataImpl;
+    end;
+
+    internal procedure GetStructureDataImplRequest(var EDocumentEntryNo: Integer; var DataStorageEntryNo: Integer; var StructureDataImpl: Enum "Structure Received E-Doc."): Integer
+    begin
+        EDocumentEntryNo := RequestEDocumentEntryNo;
+        DataStorageEntryNo := RequestDataStorageEntryNo;
+        StructureDataImpl := OfferedStructureDataImpl;
+        exit(StructureDataImplRequests);
     end;
 
 

@@ -144,7 +144,7 @@ codeunit 148501 "E-Doc. DE Struct. Import Tests"
         Assert.AreEqual(Format("E-Doc. Process Draft"::"Purchase Credit Memo"), Format(EDocument."Process Draft Impl."), 'The draft should be processed as a purchase credit memo.');
         EDocumentPurchaseHeader.GetFromEDocument(EDocument);
         Assert.AreEqual('ZF-CRM-2001', EDocumentPurchaseHeader."Sales Invoice No.", 'Wrong document number.');
-        Assert.AreEqual('ZF-INV-1001', EDocumentPurchaseHeader."Applies-to Ext. Invoice No.", 'Wrong applies-to external invoice number.');
+        Assert.AreEqual('ZF-INV-1001', EDocumentPurchaseHeader."Vendor Invoice No.", 'Wrong vendor invoice number.');
     end;
 
     [Test]
@@ -192,6 +192,127 @@ codeunit 148501 "E-Doc. DE Struct. Import Tests"
         // [THEN] The draft still contains a single line
         EDocumentPurchaseLine.SetRange("E-Document Entry No.", EDocument."Entry No");
         Assert.AreEqual(1, EDocumentPurchaseLine.Count(), 'Re-reading the document should not duplicate the draft lines.');
+    end;
+
+    [Test]
+    procedure ZUGFeRDPriceForBasisQuantityIsReadAsUnitPrice()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+    begin
+        // [FEATURE] [E-Document] [ZUGFeRD] [Import]
+        // [SCENARIO] A net price that applies to a basis quantity is read into the draft as the price of one unit
+        Initialize();
+        SetReadIntoDraftImpl("E-Doc. Read into Draft"::ZUGFeRD);
+
+        // [GIVEN] A ZUGFeRD invoice with 100 pieces for a net price of 50 per 100 pieces
+        CreateInboundEDocumentWithLinePrice(EDocument, '<ram:ChargeAmount>50.00</ram:ChargeAmount><ram:BasisQuantity unitCode="H87">100</ram:BasisQuantity>', '100', '50.00');
+
+        // [WHEN] The document is read into draft
+        ReadIntoDraft(EDocument);
+
+        // [THEN] The draft line has 100 pieces for 0.50 each, which is the invoiced line amount of 50
+        FindDraftLine(EDocumentPurchaseLine, EDocument);
+        Assert.AreEqual(100, EDocumentPurchaseLine.Quantity, 'Wrong quantity.');
+        Assert.AreEqual(0.5, EDocumentPurchaseLine."Unit Price", 'The unit price must be the net price divided by the basis quantity.');
+        Assert.AreEqual(50, EDocumentPurchaseLine."Sub Total", 'Wrong line sub total.');
+    end;
+
+    [Test]
+    procedure ZUGFeRDPriceWithZeroBasisQuantityIsReadPerUnit()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+    begin
+        // [FEATURE] [E-Document] [ZUGFeRD] [Import]
+        // [SCENARIO] A net price with a basis quantity of zero is read as the price of one unit
+        Initialize();
+        SetReadIntoDraftImpl("E-Doc. Read into Draft"::ZUGFeRD);
+
+        // [GIVEN] A ZUGFeRD invoice with 2 pieces for a net price of 50 and a basis quantity of 0
+        CreateInboundEDocumentWithLinePrice(EDocument, '<ram:ChargeAmount>50.00</ram:ChargeAmount><ram:BasisQuantity unitCode="H87">0</ram:BasisQuantity>', '2', '100.00');
+
+        // [WHEN] The document is read into draft
+        ReadIntoDraft(EDocument);
+
+        // [THEN] The draft line has a unit price of 50
+        FindDraftLine(EDocumentPurchaseLine, EDocument);
+        Assert.AreEqual(50, EDocumentPurchaseLine."Unit Price", 'A basis quantity of zero must be read as one unit.');
+    end;
+
+    [Test]
+    procedure ZUGFeRDPriceWithUnreadableBasisQuantityIsReadPerUnit()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+    begin
+        // [FEATURE] [E-Document] [ZUGFeRD] [Import]
+        // [SCENARIO] A net price with a basis quantity that is not a number is read as the price of one unit
+        Initialize();
+        SetReadIntoDraftImpl("E-Doc. Read into Draft"::ZUGFeRD);
+
+        // [GIVEN] A ZUGFeRD invoice with 2 pieces for a net price of 50 and a basis quantity that is not a number
+        CreateInboundEDocumentWithLinePrice(EDocument, '<ram:ChargeAmount>50.00</ram:ChargeAmount><ram:BasisQuantity unitCode="H87">piece</ram:BasisQuantity>', '2', '100.00');
+
+        // [WHEN] The document is read into draft
+        ReadIntoDraft(EDocument);
+
+        // [THEN] The draft line has a unit price of 50
+        FindDraftLine(EDocumentPurchaseLine, EDocument);
+        Assert.AreEqual(50, EDocumentPurchaseLine."Unit Price", 'A basis quantity that is not a number must be read as one unit.');
+    end;
+
+    [Test]
+    procedure ZUGFeRDPriceForBasisQuantityCreatesPurchaseLineWithInvoicedAmount()
+    var
+        EDocument: Record "E-Document";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [E-Document] [ZUGFeRD] [Import]
+        // [SCENARIO] A purchase line created from a draft with a price per basis quantity has the invoiced line amount
+        Initialize();
+        SetReadIntoDraftImpl("E-Doc. Read into Draft"::ZUGFeRD);
+
+        // [GIVEN] A ZUGFeRD invoice with 100 pieces for a net price of 50 per 100 pieces
+        CreateInboundEDocumentWithLinePrice(EDocument, '<ram:ChargeAmount>50.00</ram:ChargeAmount><ram:BasisQuantity unitCode="H87">100</ram:BasisQuantity>', '100', '50.00');
+
+        // [WHEN] The document is read into draft
+        ReadIntoDraft(EDocument);
+
+        // [WHEN] The draft line is turned into a purchase line
+        CreatePurchaseLineFromDraft(PurchaseLine, EDocument);
+
+        // [THEN] The purchase line has 100 pieces for 0.50 each and a line amount of 50
+        Assert.AreEqual(100, PurchaseLine.Quantity, 'Wrong quantity on the purchase line.');
+        Assert.AreEqual(0.5, PurchaseLine."Direct Unit Cost", 'Wrong direct unit cost on the purchase line.');
+        Assert.AreEqual(50, PurchaseLine."Line Amount", 'The purchase line must have the invoiced line amount.');
+    end;
+
+    [Test]
+    procedure ZUGFeRDPriceThatCannotBeDividedEvenlyKeepsInvoicedAmount()
+    var
+        EDocument: Record "E-Document";
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [E-Document] [ZUGFeRD] [Import]
+        // [SCENARIO] A net price that cannot be divided evenly by its basis quantity is not rounded, so the invoiced line amount is kept for large quantities
+        Initialize();
+        SetReadIntoDraftImpl("E-Doc. Read into Draft"::ZUGFeRD);
+
+        // [GIVEN] A ZUGFeRD invoice with 30000 pieces for a net price of 10 per 3 pieces
+        CreateInboundEDocumentWithLinePrice(EDocument, '<ram:ChargeAmount>10.00</ram:ChargeAmount><ram:BasisQuantity unitCode="H87">3</ram:BasisQuantity>', '30000', '100000.00');
+
+        // [WHEN] The document is read into draft
+        ReadIntoDraft(EDocument);
+
+        // [THEN] Quantity and unit price of the draft line result in the invoiced line amount of 100000
+        FindDraftLine(EDocumentPurchaseLine, EDocument);
+        Assert.AreEqual(100000, Round(EDocumentPurchaseLine.Quantity * EDocumentPurchaseLine."Unit Price", 0.01), 'The draft line must result in the invoiced line amount.');
+
+        // [THEN] So does the purchase line created from it
+        CreatePurchaseLineFromDraft(PurchaseLine, EDocument);
+        Assert.AreEqual(100000, PurchaseLine."Line Amount", 'The purchase line must have the invoiced line amount.');
     end;
     #endregion
 
@@ -249,7 +370,11 @@ codeunit 148501 "E-Doc. DE Struct. Import Tests"
         EDocumentPurchaseLine: Record "E-Document Purchase Line";
         DocumentAttachment: Record "Document Attachment";
         Currency: Record Currency;
+#if not CLEAN28
+#pragma warning disable AL0432
         EDocumentsSetup: Record "E-Documents Setup";
+#pragma warning restore AL0432
+#endif
     begin
         LibraryLowerPermission.SetOutsideO365Scope();
 
@@ -269,7 +394,9 @@ codeunit 148501 "E-Doc. DE Struct. Import Tests"
         LibraryEDoc.SetupStandardPurchaseScenario(Vendor, EDocumentService, Enum::"E-Document Format"::Mock, Enum::"Service Integration"::"No Integration");
         EDocumentService."Import Process" := "E-Document Import Process"::"Version 2.0";
         EDocumentService.Modify();
+#if not CLEAN28
         EDocumentsSetup.InsertNewExperienceSetup();
+#endif
 
         // Set a currency that can be used across all localizations
         MockCurrencyCode := 'XYZ';
@@ -290,6 +417,52 @@ codeunit 148501 "E-Doc. DE Struct. Import Tests"
     local procedure CreateInboundEDocumentFromResource(var EDocument: Record "E-Document"; FilePath: Text)
     begin
         CreateInboundEDocumentFromText(EDocument, NavApp.GetResourceAsText(FilePath));
+    end;
+
+    local procedure CreateInboundEDocumentWithLinePrice(var EDocument: Record "E-Document"; NetPriceXml: Text; BilledQuantity: Text; LineTotalAmount: Text)
+    var
+        XmlContent: Text;
+    begin
+        XmlContent := NavApp.GetResourceAsText(ZUGFeRDInvoiceTok);
+        XmlContent := XmlContent.Replace('<ram:ChargeAmount>50.00</ram:ChargeAmount>', NetPriceXml);
+        XmlContent := XmlContent.Replace('<ram:BilledQuantity unitCode="H87">2<', '<ram:BilledQuantity unitCode="H87">' + BilledQuantity + '<');
+        XmlContent := XmlContent.Replace('<ram:LineTotalAmount>100.00<', '<ram:LineTotalAmount>' + LineTotalAmount + '<');
+        CreateInboundEDocumentFromText(EDocument, XmlContent);
+    end;
+
+    local procedure ReadIntoDraft(var EDocument: Record "E-Document")
+    begin
+        Assert.IsTrue(ProcessEDocumentToStep(EDocument, "Import E-Document Steps"::"Read into Draft"), EDocumentStatusNotUpdatedErr);
+    end;
+
+    local procedure FindDraftLine(var EDocumentPurchaseLine: Record "E-Document Purchase Line"; EDocument: Record "E-Document")
+    begin
+        EDocumentPurchaseLine.SetRange("E-Document Entry No.", EDocument."Entry No");
+        EDocumentPurchaseLine.FindFirst();
+    end;
+
+    local procedure CreatePurchaseLineFromDraft(var PurchaseLine: Record "Purchase Line"; EDocument: Record "E-Document")
+    var
+        EDocumentPurchaseLine: Record "E-Document Purchase Line";
+        GLAccount: Record "G/L Account";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseVendor: Record Vendor;
+        EDocPurchDocHelper: Codeunit "E-Doc. Purch. Doc. Helper";
+        LibraryERM: Codeunit "Library - ERM";
+        LibraryPurchase: Codeunit "Library - Purchase";
+    begin
+        GLAccount.Get(LibraryERM.CreateGLAccountWithPurchSetup());
+        LibraryPurchase.CreateVendor(PurchaseVendor);
+        PurchaseVendor.Validate("Gen. Bus. Posting Group", GLAccount."Gen. Bus. Posting Group");
+        PurchaseVendor.Validate("VAT Bus. Posting Group", GLAccount."VAT Bus. Posting Group");
+        PurchaseVendor.Modify(true);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, PurchaseVendor."No.");
+
+        FindDraftLine(EDocumentPurchaseLine, EDocument);
+        EDocumentPurchaseLine."[BC] Purchase Line Type" := "Purchase Line Type"::"G/L Account";
+        EDocumentPurchaseLine."[BC] Purchase Type No." := GLAccount."No.";
+        EDocPurchDocHelper.CreatePurchaseLineFromDraft(PurchaseHeader, EDocumentPurchaseLine, false, 10000);
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", 10000);
     end;
 
     local procedure CreateInboundEDocumentFromText(var EDocument: Record "E-Document"; Content: Text)

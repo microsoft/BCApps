@@ -13,6 +13,7 @@ codeunit 134468 "ERM Matched Order Line Tests"
         Assert: Codeunit Assert;
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibraryERM: Codeunit "Library - ERM";
+        LibraryDimension: Codeunit "Library - Dimension";
         LibraryInventory: Codeunit "Library - Inventory";
         LibraryItemTracking: Codeunit "Library - Item Tracking";
         LibraryPurchase: Codeunit "Library - Purchase";
@@ -24,6 +25,12 @@ codeunit 134468 "ERM Matched Order Line Tests"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         IsInitialized: Boolean;
         EmptyGuid: Guid;
+        ReceiptOnInvoicePostFromMatchedInvoiceErr: Label 'Purchase Order with %1 selected can only be posted from matched purchase invoice', Comment = '%1 = Receipt on Invoice field name';
+        WrongQtyReceivedErr: Label 'Wrong Quantity Received on order line %1.', Comment = '%1 = Line No.';
+        WrongQtyInvoicedErr: Label 'Wrong Quantity Invoiced on order line %1.', Comment = '%1 = Line No.';
+        ReceiptOnInvoiceLocationErr: Label 'You cannot use %1 with Location %2 on %3 because the location requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Location Code, %3 = Document type, document number and line number, e.g. Order 106001, Line 10000';
+        ReceiptOnInvoiceBlankLocationErr: Label 'You cannot use %1 on %2 without a location because Warehouse Setup requires a warehouse receipt.', Comment = '%1 = Receipt on Invoice field name, %2 = Document type, document number and line number, e.g. Order 106001, Line 10000';
+        DocumentLineLbl: Label '%1 %2, Line %3', Comment = '%1 = Document Type, %2 = Document No., %3 = Line No.';
 
     // ============================================================================
     // REGION: E2E-1 Standard Invoice Matching Flow (No Receipt on Invoice)
@@ -1459,6 +1466,8 @@ codeunit 134468 "ERM Matched Order Line Tests"
         // [GIVEN] Create Location with Directed Put-away and Pick = TRUE
         LibraryWarehouse.CreateLocation(WMSLocation);
         WMSLocation."Directed Put-away and Pick" := true;
+        // Validating Directed Put-away and Pick sets Require Receive
+        WMSLocation."Require Receive" := true;
         WMSLocation.Modify();
 
         // [GIVEN] Create non-WMS location
@@ -4605,6 +4614,463 @@ codeunit 134468 "ERM Matched Order Line Tests"
 
     [Test]
     [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceInvoiceMatchedToSomeOrderLines()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] Posting an invoice matched to only some lines of a purchase order with Receipt on Invoice
+        Initialize();
+        SetDefaultQtyToReceiveRemainder();
+
+        // [GIVEN] Purchase order with Receipt on Invoice and two lines "L1" and "L2"
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseHeaderOrder.Validate("Receipt on Invoice", true);
+        PurchaseHeaderOrder.Modify(true);
+
+        // [GIVEN] Purchase invoice matched to line "L1" only
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder[1], Quantity[1]);
+
+        // [WHEN] Post the purchase invoice
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] Line "L1" is received and invoiced
+        PurchaseLineOrder[1].Find();
+        Assert.AreEqual(Quantity[1], PurchaseLineOrder[1]."Quantity Received", 'Matched order line should be auto-received');
+        Assert.AreEqual(Quantity[1], PurchaseLineOrder[1]."Quantity Invoiced", 'Matched order line should be invoiced');
+
+        // [THEN] Line "L2" is not received and its Qty. to Receive is kept
+        PurchaseLineOrder[2].Find();
+        Assert.AreEqual(0, PurchaseLineOrder[2]."Quantity Received", 'Unmatched order line must not be received');
+        Assert.AreEqual(0, PurchaseLineOrder[2]."Quantity Invoiced", 'Unmatched order line must not be invoiced');
+        Assert.AreEqual(Quantity[2], PurchaseLineOrder[2]."Qty. to Receive", 'Qty. to Receive on unmatched order line should be kept');
+        PurchRcptLine.SetRange("Order No.", PurchaseLineOrder[2]."Document No.");
+        PurchRcptLine.SetRange("Order Line No.", PurchaseLineOrder[2]."Line No.");
+        PurchRcptLine.SetFilter(Quantity, '<>0');
+        Assert.RecordIsEmpty(PurchRcptLine);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceDoesNotReceiveUnmatchedLineWithoutReceiptOnInvoice()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] Posting an invoice matched to a Receipt on Invoice line does not receive other lines of the order
+        Initialize();
+        SetDefaultQtyToReceiveRemainder();
+
+        // [GIVEN] Purchase order with line "L1" with Receipt on Invoice and line "L2" without Receipt on Invoice
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
+        PurchaseLineOrder[1].Modify(true);
+
+        // [GIVEN] Purchase invoice matched to line "L1"
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder[1], Quantity[1]);
+
+        // [WHEN] Post the purchase invoice
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] Line "L1" is received and invoiced
+        PurchaseLineOrder[1].Find();
+        Assert.AreEqual(Quantity[1], PurchaseLineOrder[1]."Quantity Received", 'Matched order line should be auto-received');
+        Assert.AreEqual(Quantity[1], PurchaseLineOrder[1]."Quantity Invoiced", 'Matched order line should be invoiced');
+
+        // [THEN] Line "L2" is not received
+        PurchaseLineOrder[2].Find();
+        Assert.AreEqual(0, PurchaseLineOrder[2]."Quantity Received", 'Order line not matched to the invoice must not be received');
+        Assert.AreEqual(Quantity[2], PurchaseLineOrder[2]."Qty. to Receive", 'Qty. to Receive on unmatched order line should be kept');
+        PurchRcptLine.SetRange("Order No.", PurchaseLineOrder[2]."Document No.");
+        PurchRcptLine.SetRange("Order Line No.", PurchaseLineOrder[2]."Line No.");
+        PurchRcptLine.SetFilter(Quantity, '<>0');
+        Assert.RecordIsEmpty(PurchRcptLine);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiveOrderWithReceiptOnInvoiceLineWithQtyToReceiveFails()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] Purchase order cannot be received directly while a Receipt on Invoice line has quantity to receive
+        Initialize();
+        SetDefaultQtyToReceiveRemainder();
+
+        // [GIVEN] Purchase order with line "L1" with Receipt on Invoice and line "L2" without Receipt on Invoice
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
+        PurchaseLineOrder[1].Modify(true);
+
+        // [WHEN] Receive the order while line "L1" has Qty. to Receive
+        asserterror LibraryPurchase.PostPurchaseDocument(PurchaseHeaderOrder, true, false);
+
+        // [THEN] Error: the Receipt on Invoice line can only be posted from a matched invoice
+        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoicePostFromMatchedInvoiceErr, PurchaseLineOrder[1].FieldCaption("Receipt on Invoice")));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiveOrderWithReceiptOnInvoiceLineWithZeroQtyToReceive()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] Purchase order with a Receipt on Invoice line can be received directly when the line has nothing to receive
+        Initialize();
+        SetDefaultQtyToReceiveRemainder();
+
+        // [GIVEN] Purchase order with line "L1" with Receipt on Invoice and Qty. to Receive = 0, and line "L2" without Receipt on Invoice
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
+        PurchaseLineOrder[1].Validate("Qty. to Receive", 0);
+        PurchaseLineOrder[1].Modify(true);
+
+        // [WHEN] Receive the order
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderOrder, true, false);
+
+        // [THEN] Line "L2" is received, line "L1" is not
+        PurchaseLineOrder[1].Find();
+        Assert.AreEqual(0, PurchaseLineOrder[1]."Quantity Received", 'Receipt on Invoice line must not be received');
+        PurchaseLineOrder[2].Find();
+        Assert.AreEqual(Quantity[2], PurchaseLineOrder[2]."Quantity Received", 'Order line without Receipt on Invoice should be received');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceSuccessivePartialInvoicesOnMultiLineOrder()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+        FirstPartQty: Decimal;
+    begin
+        // [SCENARIO 660778] Successive partial invoices matched to different lines of a purchase order with Receipt on Invoice
+        Initialize();
+        SetDefaultQtyToReceiveRemainder();
+
+        // [GIVEN] Purchase order with Receipt on Invoice and two lines "L1" (quantity Q1) and "L2" (quantity Q2)
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseHeaderOrder.Validate("Receipt on Invoice", true);
+        PurchaseHeaderOrder.Modify(true);
+        FirstPartQty := Round(Quantity[1] / 2, 1);
+
+        // [WHEN] Post invoice "I1" matched to line "L1" with part "P1" of Q1
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder[1], FirstPartQty);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] Line "L1" is received and invoiced with P1, line "L2" is not touched
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder[1], FirstPartQty);
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder[2], 0);
+        Assert.AreEqual(Quantity[1] - FirstPartQty, PurchaseLineOrder[1]."Qty. to Receive", 'Qty. to Receive on line "L1" should be reset to the remaining quantity');
+
+        // [WHEN] Post invoice "I2" matched to line "L2" with Q2, while line "L1" still has quantity to receive
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder[2], Quantity[2]);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] Line "L2" is fully received and invoiced, line "L1" is not changed
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder[1], FirstPartQty);
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder[2], Quantity[2]);
+
+        // [WHEN] Post invoice "I3" matched to line "L1" with the rest of Q1
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder[1], Quantity[1] - FirstPartQty);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] Both lines are fully received and invoiced
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder[1], Quantity[1]);
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder[2], Quantity[2]);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceUnmatchedLineWithInventoryPutAway()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        Location: Record Location;
+        WarehouseEmployee: Record "Warehouse Employee";
+        WarehouseActivityLine: Record "Warehouse Activity Line";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] Posting an invoice matched to a Receipt on Invoice line is not blocked by an inventory put-away on another line of the order
+        Initialize();
+        SetDefaultQtyToReceiveRemainder();
+
+        // [GIVEN] Location "L" with Require Put-away
+        LibraryWarehouse.CreateLocationWMS(Location, false, true, false, false, false);
+        LibraryWarehouse.CreateWarehouseEmployee(WarehouseEmployee, Location.Code, false);
+
+        // [GIVEN] Purchase order with line "L1" with Receipt on Invoice and line "L2" without Receipt on Invoice at location "L"
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
+        PurchaseLineOrder[1].Modify(true);
+        PurchaseLineOrder[2].Validate("Location Code", Location.Code);
+        PurchaseLineOrder[2].Modify(true);
+
+        // [GIVEN] Inventory put-away created for line "L2"
+        LibraryPurchase.ReleasePurchaseDocument(PurchaseHeaderOrder);
+        LibraryWarehouse.CreateInvtPutPickMovement("Warehouse Request Source Document"::"Purchase Order", PurchaseHeaderOrder."No.", true, false, false);
+        WarehouseActivityLine.SetRange("Source Type", Database::"Purchase Line");
+        WarehouseActivityLine.SetRange("Source No.", PurchaseHeaderOrder."No.");
+        WarehouseActivityLine.SetRange("Source Line No.", PurchaseLineOrder[2]."Line No.");
+        WarehouseActivityLine.SetRange("Activity Type", WarehouseActivityLine."Activity Type"::"Invt. Put-away");
+        Assert.RecordIsNotEmpty(WarehouseActivityLine);
+
+        // [GIVEN] Purchase invoice matched to line "L1"
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder[1], Quantity[1]);
+
+        // [WHEN] Post the purchase invoice
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] Line "L1" is received and invoiced, line "L2" is not received and its inventory put-away is kept
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder[1], Quantity[1]);
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder[2], 0);
+        Assert.RecordIsNotEmpty(WarehouseActivityLine);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ReceiptOnInvoiceAllowedOnLineAtRequirePutAwayLocation()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        Location: Record Location;
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] Receipt on Invoice stays selected on an order line moved to a location with Require Put-away only
+        Initialize();
+
+        // [GIVEN] Location "L" with Require Put-away and without Require Receive
+        LibraryWarehouse.CreateLocationWMS(Location, false, true, false, false, false);
+
+        // [GIVEN] Purchase order line "L1" with Receipt on Invoice
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
+        PurchaseLineOrder[1].Modify(true);
+
+        // [WHEN] Set location "L" on line "L1"
+        PurchaseLineOrder[1].Validate("Location Code", Location.Code);
+
+        // [THEN] Receipt on Invoice is still selected on line "L1"
+        Assert.IsTrue(PurchaseLineOrder[1]."Receipt on Invoice", 'Receipt on Invoice should stay selected on a location that requires put-away only');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ReceiptOnInvoiceDisabledOnLineAtRequireReceiveLocation()
+    var
+        Location: Record Location;
+    begin
+        // [SCENARIO 660778] Receipt on Invoice is turned off on an order line moved to a location with Require Receive
+        Initialize();
+
+        // [GIVEN] Location "L" with Require Receive
+        LibraryWarehouse.CreateLocationWMS(Location, false, false, false, true, false);
+
+        // [WHEN] / [THEN] Setting location "L" on an order line with Receipt on Invoice turns Receipt on Invoice off
+        VerifyReceiptOnInvoiceDisabledByLocation(Location.Code);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ReceiptOnInvoiceAllowedOnServiceItemLineAtRequireReceiveLocation()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        Location: Record Location;
+        Item: Record Item;
+        Vendor: Record Vendor;
+    begin
+        // [SCENARIO 660778] Receipt on Invoice stays selected on a service item line moved to a location with Require Receive
+        Initialize();
+
+        // [GIVEN] Location "L" with Require Receive
+        LibraryWarehouse.CreateLocationWMS(Location, false, false, false, true, false);
+
+        // [GIVEN] Purchase order line for a service item with Receipt on Invoice
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryInventory.CreateServiceTypeItem(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineOrder, PurchaseHeaderOrder, PurchaseLineOrder.Type::Item, Item."No.", LibraryRandom.RandIntInRange(10, 100));
+        PurchaseLineOrder.Validate("Receipt on Invoice", true);
+        PurchaseLineOrder.Modify(true);
+
+        // [WHEN] Set location "L" on the line
+        PurchaseLineOrder.Validate("Location Code", Location.Code);
+
+        // [THEN] Receipt on Invoice is still selected, because a service item is never received through a warehouse receipt
+        Assert.IsTrue(PurchaseLineOrder."Receipt on Invoice", 'Receipt on Invoice should stay selected on a service item line');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceNonInventoryItemAtRequireReceiveLocation()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        Location: Record Location;
+        Item: Record Item;
+        Vendor: Record Vendor;
+        Quantity: Decimal;
+    begin
+        // [SCENARIO 660778] A matched invoice auto-receives a non-inventory item line at a location with Require Receive
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] Location "L" with Require Receive
+        LibraryWarehouse.CreateLocationWMS(Location, false, false, false, true, false);
+
+        // [GIVEN] Purchase order line for a non-inventory item at location "L" with Receipt on Invoice
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryInventory.CreateNonInventoryTypeItem(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineOrder, PurchaseHeaderOrder, PurchaseLineOrder.Type::Item, Item."No.", Quantity);
+        PurchaseLineOrder.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 100, 2));
+        PurchaseLineOrder.Validate("Location Code", Location.Code);
+        PurchaseLineOrder.Validate("Receipt on Invoice", true);
+        PurchaseLineOrder.Modify(true);
+
+        // [GIVEN] Purchase invoice matched to the order line
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder, Quantity);
+
+        // [WHEN] Post the purchase invoice
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] The order line is received and invoiced
+        VerifyOrderLineReceivedAndInvoiced(PurchaseLineOrder, Quantity);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ReceiptOnInvoiceFailsOnLineWithoutLocationWhenWarehouseSetupRequiresReceive()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        WarehouseSetup: Record "Warehouse Setup";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] Receipt on Invoice cannot be used on a line without location when Warehouse Setup requires receive
+        Initialize();
+
+        // [GIVEN] Warehouse Setup with Require Receive
+        WarehouseSetup.Get();
+        WarehouseSetup."Require Receive" := true;
+        WarehouseSetup.Modify();
+
+        // [GIVEN] Purchase order line "L1" without location
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+
+        // [WHEN] Select Receipt on Invoice on line "L1"
+        asserterror PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
+
+        // [THEN] Error: Receipt on Invoice cannot be used on line "L1" without a location
+        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceBlankLocationErr, PurchaseLineOrder[1].FieldCaption("Receipt on Invoice"), GetDocumentLineText(PurchaseLineOrder[1])));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ReceiptOnInvoiceOnHeaderFailsForLineAtWarehouseLocation()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        Location: Record Location;
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] Receipt on Invoice cannot be selected on an order that has a line at a location requiring a warehouse receipt
+        Initialize();
+
+        // [GIVEN] Location "L" with Require Receive
+        LibraryWarehouse.CreateLocationWMS(Location, false, false, false, true, false);
+
+        // [GIVEN] Purchase order with line "L2" at location "L"
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseLineOrder[2].Validate("Location Code", Location.Code);
+        PurchaseLineOrder[2].Modify(true);
+
+        // [WHEN] Select Receipt on Invoice on the order header
+        asserterror PurchaseHeaderOrder.Validate("Receipt on Invoice", true);
+
+        // [THEN] Error: Receipt on Invoice cannot be used with location "L" on line "L2"
+        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLineOrder[2].FieldCaption("Receipt on Invoice"), Location.Code, GetDocumentLineText(PurchaseLineOrder[2])));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure E2E_ReceiptOnInvoiceAutoReceiveFailsWhenLocationRequiresWarehouseHandling()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        Location: Record Location;
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        // [SCENARIO 660778] A matched invoice does not auto-receive an order line whose location started to require a warehouse receipt
+        Initialize();
+
+        // [GIVEN] Location "L" without warehouse handling
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(Location);
+
+        // [GIVEN] Purchase order with line "L1" at location "L" with Receipt on Invoice
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseLineOrder[1].Validate("Location Code", Location.Code);
+        PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
+        PurchaseLineOrder[1].Modify(true);
+
+        // [GIVEN] Location "L" is changed to Require Receive after Receipt on Invoice was selected
+        Location."Require Receive" := true;
+        Location.Modify();
+
+        // [GIVEN] Purchase invoice matched to line "L1"
+        CreateInvoiceMatchedToOrderLine(PurchaseHeaderInvoice, PurchaseLineInvoice, Vendor."No.", PurchaseLineOrder[1], Quantity[1]);
+
+        // [WHEN] Post the purchase invoice
+        asserterror LibraryPurchase.PostPurchaseDocument(PurchaseHeaderInvoice, false, true);
+
+        // [THEN] Error: Receipt on Invoice cannot be used with location "L" on line "L1"
+        Assert.ExpectedError(StrSubstNo(ReceiptOnInvoiceLocationErr, PurchaseLineOrder[1].FieldCaption("Receipt on Invoice"), Location.Code, GetDocumentLineText(PurchaseLineOrder[1])));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure VendorAutomaticReceiptOnInvoicePolicyInitializesOrderAndLine()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -4624,6 +5090,40 @@ codeunit 134468 "ERM Matched Order Line Tests"
 
         Assert.IsTrue(PurchaseHeader."Receipt on Invoice", 'Vendor policy should enable receipt on invoice on the order');
         Assert.IsTrue(PurchaseLine."Receipt on Invoice", 'Order line should inherit receipt on invoice from the order');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure VendorAutomaticReceiptOnInvoicePolicyNotInheritedByLineAtRequireReceiveLocation()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        Location: Record Location;
+        Item: Record Item;
+        Vendor: Record Vendor;
+    begin
+        // [SCENARIO 660778] A new order line at a Require Receive location does not inherit Receipt on Invoice from the order
+        Initialize();
+
+        // [GIVEN] Location "L" with Require Receive
+        LibraryWarehouse.CreateLocationWMS(Location, false, false, false, true, false);
+
+        // [GIVEN] Vendor with Location Code = "L" and Receipt on Invoice Policy = Automatic
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Location Code", Location.Code);
+        Vendor.Validate("Receipt on Invoice Policy", Vendor."Receipt on Invoice Policy"::Automatic);
+        Vendor.Modify(true);
+        LibraryInventory.CreateItem(Item);
+
+        // [GIVEN] Purchase order for the vendor, so the order has Location Code = "L" and Receipt on Invoice selected
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
+
+        // [WHEN] Add an item line to the order
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::Item, Item."No.", LibraryRandom.RandInt(10));
+
+        // [THEN] The line is at location "L" and does not have Receipt on Invoice
+        Assert.AreEqual(Location.Code, PurchaseLine."Location Code", 'Order line should take the location from the order');
+        Assert.IsFalse(PurchaseLine."Receipt on Invoice", 'Order line at a location that requires a warehouse receipt must not inherit Receipt on Invoice');
     end;
 
     [Test]
@@ -4682,9 +5182,412 @@ codeunit 134468 "ERM Matched Order Line Tests"
         Assert.IsTrue(MatchedOrderLine."Receipt on Invoice", 'Match should use the order line receipt-on-invoice setting');
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    [HandlerFunctions('PurchaseOrderLinesLookupHandler')]
+    procedure GetOrderLinesCopiesDimensionsToInvoiceLine()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        DimensionValue: Record "Dimension Value";
+        Item: Record Item;
+        Vendor: Record Vendor;
+        PurchaseInvoicePage: TestPage "Purchase Invoice";
+        Quantity: Decimal;
+        DimSetID: Integer;
+    begin
+        // [FEATURE] [Dimension]
+        // [SCENARIO 643374] "Get Order Lines" on a purchase invoice copies the order line dimensions to the created invoice line.
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] A received purchase order whose line has a specific dimension set
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryInventory.CreateItem(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineOrder, PurchaseHeaderOrder, PurchaseLineOrder.Type::Item, Item."No.", Quantity);
+        PurchaseLineOrder.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 100, 2));
+        LibraryDimension.CreateDimWithDimValue(DimensionValue);
+        DimSetID := LibraryDimension.CreateDimSet(PurchaseLineOrder."Dimension Set ID", DimensionValue."Dimension Code", DimensionValue.Code);
+        PurchaseLineOrder.Validate("Dimension Set ID", DimSetID);
+        PurchaseLineOrder.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderOrder, true, false);
+
+        // [GIVEN] A purchase invoice for the same vendor with no lines
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, Vendor."No.");
+
+        // [WHEN] Running "Get Order Lines" and selecting the order line
+        LibraryVariableStorage.Enqueue(PurchaseHeaderOrder."No.");
+        PurchaseInvoicePage.OpenEdit();
+        PurchaseInvoicePage.GoToRecord(PurchaseHeaderInvoice);
+        PurchaseInvoicePage.PurchLines.GetOrderLines.Invoke();
+        PurchaseInvoicePage.Close();
+
+        // [THEN] The created invoice line inherits the order line dimension set
+        PurchaseLineInvoice.SetRange("Document Type", PurchaseHeaderInvoice."Document Type");
+        PurchaseLineInvoice.SetRange("Document No.", PurchaseHeaderInvoice."No.");
+        PurchaseLineInvoice.SetRange(Type, PurchaseLineInvoice.Type::Item);
+        PurchaseLineInvoice.FindFirst();
+        Assert.AreNotEqual(0, DimSetID, 'Order line should have a non-default dimension set');
+        Assert.AreEqual(DimSetID, PurchaseLineInvoice."Dimension Set ID", 'Invoice line should inherit the order line dimension set');
+
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [HandlerFunctions('PurchaseOrderLinesLookupHandler')]
+    procedure GetOrderLinesCopiesVATGroupFromReceivedOrder()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseLineInvoice: Record "Purchase Line";
+    begin
+        // [SCENARIO 659469] Get Order Lines uses the VAT product posting group from the received order, not the item default.
+        Initialize();
+
+        // [GIVEN] Two units at 100 excluding VAT, received but not invoiced, at the overridden 25% VAT rate (item default 10%).
+        CreateOrderWithOverriddenVAT(PurchaseHeaderOrder, PurchaseLineOrder, false);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderOrder, true, false);
+        PurchaseLineOrder.Get(PurchaseLineOrder."Document Type", PurchaseLineOrder."Document No.", PurchaseLineOrder."Line No.");
+        PurchaseLineOrder.TestField("Qty. Rcd. Not Invoiced", 2);
+        CreatePurchaseHeaderWithoutVATBaseDiscount(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, PurchaseLineOrder."Buy-from Vendor No.");
+
+        // [WHEN] Getting the received order line on a new purchase invoice.
+        GetOrderLineOnPurchaseInvoice(PurchaseHeaderInvoice, PurchaseLineOrder."Document No.");
+
+        // [THEN] The new invoice line retains the override and has 50 VAT on a 200 base.
+        PurchaseLineInvoice.SetRange("Document Type", PurchaseHeaderInvoice."Document Type");
+        PurchaseLineInvoice.SetRange("Document No.", PurchaseHeaderInvoice."No.");
+        PurchaseLineInvoice.SetRange(Type, PurchaseLineInvoice.Type::Item);
+        PurchaseLineInvoice.FindFirst();
+        PurchaseLineInvoice.TestField(Quantity, 2);
+        PurchaseLineInvoice.TestField("Direct Unit Cost", 100);
+        PurchaseLineInvoice.TestField("VAT Prod. Posting Group", PurchaseLineOrder."VAT Prod. Posting Group");
+        PurchaseLineInvoice.TestField("VAT %", 25);
+        PurchaseLineInvoice.TestField("VAT Base Amount", 200);
+        PurchaseLineInvoice.TestField("Amount Including VAT", 250);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [HandlerFunctions('PurchaseOrderLinesLookupHandler')]
+    procedure GetOrderLinesAppendsVATInclusiveOrderLine()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        ExistingPurchaseLine: Record "Purchase Line";
+        NewPurchaseLine: Record "Purchase Line";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        ExistingVATGroup: Code[20];
+    begin
+        // [SCENARIO 659469] Appending an unreceived order preserves both the source VAT-inclusive cost and the existing invoice line.
+        Initialize();
+
+        // [GIVEN] Two unreceived units at 125 including 25% VAT, and an invoice with an existing line using the item default of 10%.
+        CreateOrderWithOverriddenVAT(PurchaseHeaderOrder, PurchaseLineOrder, true);
+        CreatePurchaseHeaderWithoutVATBaseDiscount(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, PurchaseLineOrder."Buy-from Vendor No.");
+        PurchaseHeaderInvoice.TestField("Prices Including VAT", true);
+        LibraryPurchase.CreatePurchaseLine(ExistingPurchaseLine, PurchaseHeaderInvoice, ExistingPurchaseLine.Type::Item, PurchaseLineOrder."No.", 1);
+        ExistingPurchaseLine.Validate("Direct Unit Cost", 110);
+        ExistingPurchaseLine.Modify(true);
+        ExistingVATGroup := ExistingPurchaseLine."VAT Prod. Posting Group";
+
+        // [WHEN] Getting the outstanding order line on the populated purchase invoice.
+        GetOrderLineOnPurchaseInvoice(PurchaseHeaderInvoice, PurchaseLineOrder."Document No.");
+
+        // [THEN] Only the appended line uses 25% VAT, with the original gross unit cost and the correct VAT base.
+        NewPurchaseLine.SetRange("Document Type", PurchaseHeaderInvoice."Document Type");
+        NewPurchaseLine.SetRange("Document No.", PurchaseHeaderInvoice."No.");
+        Assert.RecordCount(NewPurchaseLine, 2);
+        NewPurchaseLine.FindLast();
+        NewPurchaseLine.TestField(Quantity, 2);
+        NewPurchaseLine.TestField("VAT Prod. Posting Group", PurchaseLineOrder."VAT Prod. Posting Group");
+        NewPurchaseLine.TestField("VAT %", 25);
+        NewPurchaseLine.TestField("Direct Unit Cost", 125);
+        NewPurchaseLine.TestField("VAT Base Amount", 200);
+        NewPurchaseLine.TestField("Amount Including VAT", 250);
+        if NonDeductibleVAT.IsNonDeductibleVATEnabled() then begin
+            NewPurchaseLine.TestField("Non-Deductible VAT %", 50);
+            NewPurchaseLine.TestField("Non-Deductible VAT Base", 100);
+            NewPurchaseLine.TestField("Non-Deductible VAT Amount", 25);
+        end;
+        ExistingPurchaseLine.Get(ExistingPurchaseLine."Document Type", ExistingPurchaseLine."Document No.", ExistingPurchaseLine."Line No.");
+        ExistingPurchaseLine.TestField("VAT Prod. Posting Group", ExistingVATGroup);
+        ExistingPurchaseLine.TestField("VAT %", 10);
+        ExistingPurchaseLine.TestField("Amount Including VAT", 110);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [HandlerFunctions('PurchaseOrderLinesLookupHandler')]
+    procedure GetOrderLinesRejectsMissingInvoiceVATSetup()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseLineInvoice: Record "Purchase Line";
+        Item: Record Item;
+        InvoiceVATBusinessPostingGroup: Record "VAT Business Posting Group";
+        VATPostingSetup: Record "VAT Posting Setup";
+        MatchedOrderLine: Record "Matched Order Line";
+        PurchaseInvoicePage: TestPage "Purchase Invoice";
+    begin
+        // [SCENARIO 659469] Get Order Lines fails if the invoice VAT business group isn't configured for the order VAT product group.
+        Initialize();
+
+        // [GIVEN] A purchase invoice for the same vendor whose VAT business group only supports the item default.
+        CreateOrderWithOverriddenVAT(PurchaseHeaderOrder, PurchaseLineOrder, false);
+        Item.Get(PurchaseLineOrder."No.");
+        LibraryERM.CreateVATBusinessPostingGroup(InvoiceVATBusinessPostingGroup);
+        CreateOrderLineVATPostingSetup(VATPostingSetup, InvoiceVATBusinessPostingGroup.Code, Item."VAT Prod. Posting Group", 10);
+        CreatePurchaseHeaderWithoutVATBaseDiscount(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, PurchaseLineOrder."Buy-from Vendor No.");
+        PurchaseHeaderInvoice.Validate("VAT Bus. Posting Group", InvoiceVATBusinessPostingGroup.Code);
+        PurchaseHeaderInvoice.Modify(true);
+        // Preserve the fixture across asserterror. The default test runner rolls it back after the codeunit.
+        Commit();
+
+        // [WHEN] Trying to get that order line on the invoice.
+        LibraryVariableStorage.Enqueue(PurchaseLineOrder."Document No.");
+        PurchaseInvoicePage.OpenEdit();
+        PurchaseInvoicePage.GoToRecord(PurchaseHeaderInvoice);
+        asserterror PurchaseInvoicePage.PurchLines.GetOrderLines.Invoke();
+
+        // [THEN] The missing VAT setup is reported, and no invoice line or match is created.
+        Assert.ExpectedError(VATPostingSetup.TableCaption());
+        Assert.ExpectedError(InvoiceVATBusinessPostingGroup.Code);
+        Assert.ExpectedError(PurchaseLineOrder."VAT Prod. Posting Group");
+        PurchaseHeaderInvoice.Get(PurchaseHeaderInvoice."Document Type", PurchaseHeaderInvoice."No.");
+        PurchaseLineOrder.Get(PurchaseLineOrder."Document Type", PurchaseLineOrder."Document No.", PurchaseLineOrder."Line No.");
+        PurchaseLineInvoice.SetRange("Document Type", PurchaseHeaderInvoice."Document Type");
+        PurchaseLineInvoice.SetRange("Document No.", PurchaseHeaderInvoice."No.");
+        Assert.RecordIsEmpty(PurchaseLineInvoice);
+        MatchedOrderLine.SetRange("Matched Order Line SystemId", PurchaseLineOrder.SystemId);
+        Assert.RecordIsEmpty(MatchedOrderLine);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    [HandlerFunctions('MatchedOrderLinesModalHandler,PurchaseOrderLinesLookupHandler')]
+    procedure MatchingOrderLinesDoesNotRewriteInvoiceVAT()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchaseInvoicePage: TestPage "Purchase Invoice";
+        InvoiceVATGroup: Code[20];
+    begin
+        // [SCENARIO 659469] Matching an order to an existing invoice line does not change the invoice line's VAT.
+        Initialize();
+
+        // [GIVEN] A received order with the overridden VAT group and an invoice line with the item default.
+        CreateOrderWithOverriddenVAT(PurchaseHeaderOrder, PurchaseLineOrder, false);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderOrder, true, false);
+        CreatePurchaseHeaderWithoutVATBaseDiscount(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, PurchaseLineOrder."Buy-from Vendor No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineInvoice, PurchaseHeaderInvoice, PurchaseLineInvoice.Type::Item, PurchaseLineOrder."No.", 2);
+        PurchaseLineInvoice.Validate("Direct Unit Cost", 100);
+        PurchaseLineInvoice.Modify(true);
+        InvoiceVATGroup := PurchaseLineInvoice."VAT Prod. Posting Group";
+        Assert.AreNotEqual(PurchaseLineOrder."VAT Prod. Posting Group", InvoiceVATGroup, 'The fixture must use different order and invoice VAT groups.');
+
+        // [WHEN] Matching the existing line to the order via Matched Order Lines.
+        LibraryVariableStorage.Enqueue(PurchaseLineOrder."Document No.");
+        LibraryVariableStorage.Enqueue(0);
+        PurchaseInvoicePage.OpenEdit();
+        PurchaseInvoicePage.GoToRecord(PurchaseHeaderInvoice);
+        PurchaseInvoicePage.PurchLines.First();
+        PurchaseInvoicePage.PurchLines.MatchedOrdLines.Invoke();
+        PurchaseInvoicePage.Close();
+
+        // [THEN] A match is recorded without changing the existing line's VAT group or amount.
+        PurchaseLineInvoice.Get(PurchaseLineInvoice."Document Type", PurchaseLineInvoice."Document No.", PurchaseLineInvoice."Line No.");
+        PurchaseLineInvoice.CalcFields("Matched Order Lines");
+        PurchaseLineInvoice.TestField("Matched Order Lines", 1);
+        PurchaseLineInvoice.TestField("VAT Prod. Posting Group", InvoiceVATGroup);
+        PurchaseLineInvoice.TestField("Amount Including VAT", 220);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure MatchingRejectedForInvoiceLineCreatedByGetReceiptLines()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        Item: Record Item;
+        Vendor: Record Vendor;
+        MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
+        PurchGetReceipt: Codeunit "Purch.-Get Receipt";
+        Quantity: Decimal;
+    begin
+        // [SCENARIO] An invoice line created by Get Receipt Lines cannot be opened for order matching.
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] A received purchase order
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryInventory.CreateItem(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineOrder, PurchaseHeaderOrder, PurchaseLineOrder.Type::Item, Item."No.", Quantity);
+        PurchaseLineOrder.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 100, 2));
+        PurchaseLineOrder.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderOrder, true, false);
+
+        PurchRcptLine.SetRange("Order No.", PurchaseLineOrder."Document No.");
+        PurchRcptLine.SetRange("Order Line No.", PurchaseLineOrder."Line No.");
+        PurchRcptLine.FindFirst();
+
+        // [GIVEN] A purchase invoice line created via Get Receipt Lines (has a Receipt No.)
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, Vendor."No.");
+        PurchGetReceipt.SetPurchHeader(PurchaseHeaderInvoice);
+        PurchGetReceipt.CreateInvLines(PurchRcptLine);
+
+        PurchaseLineInvoice.SetRange("Document Type", PurchaseHeaderInvoice."Document Type");
+        PurchaseLineInvoice.SetRange("Document No.", PurchaseHeaderInvoice."No.");
+        PurchaseLineInvoice.SetFilter("Receipt No.", '<>%1', '');
+        PurchaseLineInvoice.FindFirst();
+
+        // [WHEN] Opening order matching for that invoice line
+        asserterror MatchedOrderLineMgmt.CheckLineCanBeMatched(PurchaseLineInvoice);
+
+        // [THEN] It is rejected because the combination is not supported
+        Assert.ExpectedError('created with the Get Receipt Lines function');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure GetOrderLinesRejectedForInvoiceLineCreatedByGetReceiptLines()
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: Record "Purchase Line";
+        PurchaseHeaderInvoice: Record "Purchase Header";
+        PurchaseLineInvoice: Record "Purchase Line";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        TempDetailedMatchedOrderLine: Record "Detailed Matched Order Line";
+        Item: Record Item;
+        Vendor: Record Vendor;
+        MatchedOrderLineMgmt: Codeunit "Matched Order Line Mgmt.";
+        PurchGetReceipt: Codeunit "Purch.-Get Receipt";
+        Quantity: Decimal;
+    begin
+        // [SCENARIO] Get Order Lines cannot match order lines to an invoice line created by Get Receipt Lines, even when opened from the header.
+        Initialize();
+        Quantity := LibraryRandom.RandIntInRange(10, 100);
+
+        // [GIVEN] A received purchase order
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryInventory.CreateItem(Item);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineOrder, PurchaseHeaderOrder, PurchaseLineOrder.Type::Item, Item."No.", Quantity);
+        PurchaseLineOrder.Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 100, 2));
+        PurchaseLineOrder.Modify(true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeaderOrder, true, false);
+
+        PurchRcptLine.SetRange("Order No.", PurchaseLineOrder."Document No.");
+        PurchRcptLine.SetRange("Order Line No.", PurchaseLineOrder."Line No.");
+        PurchRcptLine.FindFirst();
+
+        // [GIVEN] A purchase invoice line created via Get Receipt Lines (has a Receipt No.)
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, Vendor."No.");
+        PurchGetReceipt.SetPurchHeader(PurchaseHeaderInvoice);
+        PurchGetReceipt.CreateInvLines(PurchRcptLine);
+
+        PurchaseLineInvoice.SetRange("Document Type", PurchaseHeaderInvoice."Document Type");
+        PurchaseLineInvoice.SetRange("Document No.", PurchaseHeaderInvoice."No.");
+        PurchaseLineInvoice.SetFilter("Receipt No.", '<>%1', '');
+        PurchaseLineInvoice.FindFirst();
+
+        TempDetailedMatchedOrderLine.Init();
+        TempDetailedMatchedOrderLine."Document Line SystemId" := PurchaseLineInvoice.SystemId;
+
+        // [WHEN] Getting order lines for that invoice line
+        asserterror MatchedOrderLineMgmt.GetOrderLines("Matched Order Line Source"::"Purchase Invoice", TempDetailedMatchedOrderLine);
+
+        // [THEN] It is rejected because the combination is not supported
+        Assert.ExpectedError('created with the Get Receipt Lines function');
+    end;
+
     // ============================================================================
     // REGION: Local Helper Functions
     // ============================================================================
+
+    local procedure CreateOrderWithOverriddenVAT(var PurchaseHeaderOrder: Record "Purchase Header"; var PurchaseLineOrder: Record "Purchase Line"; PricesIncludingVAT: Boolean)
+    var
+        DefaultVATPostingSetup: Record "VAT Posting Setup";
+        OverrideVATPostingSetup: Record "VAT Posting Setup";
+        VATProductPostingGroup: Record "VAT Product Posting Group";
+        Vendor: Record Vendor;
+        Item: Record Item;
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        LibraryERM.CreateVATPostingSetupWithAccounts(DefaultVATPostingSetup, DefaultVATPostingSetup."VAT Calculation Type"::"Normal VAT", 10);
+        LibraryERM.CreateVATProductPostingGroup(VATProductPostingGroup);
+        CreateOrderLineVATPostingSetup(OverrideVATPostingSetup, DefaultVATPostingSetup."VAT Bus. Posting Group", VATProductPostingGroup.Code, 25);
+        if PricesIncludingVAT and NonDeductibleVAT.IsNonDeductibleVATEnabled() then begin
+            OverrideVATPostingSetup.Validate("Allow Non-Deductible VAT", OverrideVATPostingSetup."Allow Non-Deductible VAT"::Allow);
+            OverrideVATPostingSetup.Validate("Non-Deductible VAT %", 50);
+            OverrideVATPostingSetup.Modify(true);
+        end;
+
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("VAT Bus. Posting Group", DefaultVATPostingSetup."VAT Bus. Posting Group");
+        Vendor.Validate("Prices Including VAT", PricesIncludingVAT);
+        Vendor.Modify(true);
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("VAT Prod. Posting Group", DefaultVATPostingSetup."VAT Prod. Posting Group");
+        Item.Modify(true);
+
+        CreatePurchaseHeaderWithoutVATBaseDiscount(PurchaseHeaderOrder, PurchaseHeaderOrder."Document Type"::Order, Vendor."No.");
+        PurchaseHeaderOrder.TestField("Prices Including VAT", PricesIncludingVAT);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineOrder, PurchaseHeaderOrder, PurchaseLineOrder.Type::Item, Item."No.", 2);
+        PurchaseLineOrder.TestField("VAT %", 10);
+        PurchaseLineOrder.Validate("VAT Prod. Posting Group", OverrideVATPostingSetup."VAT Prod. Posting Group");
+        if PricesIncludingVAT then
+            PurchaseLineOrder.Validate("Direct Unit Cost", 125)
+        else
+            PurchaseLineOrder.Validate("Direct Unit Cost", 100);
+        PurchaseLineOrder.Modify(true);
+    end;
+
+    local procedure CreateOrderLineVATPostingSetup(var VATPostingSetup: Record "VAT Posting Setup"; VATBusinessPostingGroupCode: Code[20]; VATProductPostingGroupCode: Code[20]; VATPercent: Decimal)
+    begin
+        LibraryERM.CreateVATPostingSetup(VATPostingSetup, VATBusinessPostingGroupCode, VATProductPostingGroupCode);
+        VATPostingSetup.Validate("VAT Calculation Type", VATPostingSetup."VAT Calculation Type"::"Normal VAT");
+        VATPostingSetup.Validate("VAT %", VATPercent);
+        VATPostingSetup.Validate("VAT Identifier", CopyStr(LibraryERM.CreateRandomVATIdentifierAndGetCode(), 1, MaxStrLen(VATPostingSetup."VAT Identifier")));
+        VATPostingSetup.Validate("Purchase VAT Account", LibraryERM.CreateGLAccountNo());
+        VATPostingSetup.Modify(true);
+    end;
+
+    local procedure CreatePurchaseHeaderWithoutVATBaseDiscount(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20])
+    begin
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, DocumentType, VendorNo);
+        if PurchaseHeader."VAT Base Discount %" <> 0 then begin
+            PurchaseHeader.Validate("VAT Base Discount %", 0);
+            PurchaseHeader.Modify(true);
+        end;
+    end;
+
+    local procedure GetOrderLineOnPurchaseInvoice(PurchaseHeaderInvoice: Record "Purchase Header"; OrderNo: Code[20])
+    var
+        PurchaseInvoicePage: TestPage "Purchase Invoice";
+    begin
+        LibraryVariableStorage.Enqueue(OrderNo);
+        PurchaseInvoicePage.OpenEdit();
+        PurchaseInvoicePage.GoToRecord(PurchaseHeaderInvoice);
+        PurchaseInvoicePage.PurchLines.GetOrderLines.Invoke();
+        PurchaseInvoicePage.Close();
+        LibraryVariableStorage.AssertEmpty();
+    end;
 
     local procedure Initialize()
     var
@@ -4701,11 +5604,85 @@ codeunit 134468 "ERM Matched Order Line Tests"
 
         LibraryERMCountryData.UpdatePurchasesPayablesSetup();
         LibrarySetupStorage.Save(Database::"Purchases & Payables Setup");
+        LibrarySetupStorage.Save(Database::"Warehouse Setup");
 
         IsInitialized := true;
         Commit();
 
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"ERM Matched Order Line Tests");
+    end;
+
+    local procedure SetDefaultQtyToReceiveRemainder()
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+    begin
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup.Validate("Default Qty. to Receive", PurchasesPayablesSetup."Default Qty. to Receive"::Remainder);
+        PurchasesPayablesSetup.Modify(true);
+    end;
+
+    local procedure CreatePurchaseOrderWithTwoItemLines(var PurchaseHeader: Record "Purchase Header"; var PurchaseLine: array[2] of Record "Purchase Line"; var Item: array[2] of Record Item; var Vendor: Record Vendor; var Quantity: array[2] of Decimal)
+    var
+        i: Integer;
+    begin
+        LibraryPurchase.CreateVendor(Vendor);
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, Vendor."No.");
+        for i := 1 to ArrayLen(PurchaseLine) do begin
+            LibraryInventory.CreateItem(Item[i]);
+            Quantity[i] := LibraryRandom.RandIntInRange(10, 100);
+            LibraryPurchase.CreatePurchaseLine(PurchaseLine[i], PurchaseHeader, PurchaseLine[i].Type::Item, Item[i]."No.", Quantity[i]);
+            PurchaseLine[i].Validate("Direct Unit Cost", LibraryRandom.RandDecInRange(10, 100, 2));
+            PurchaseLine[i].Modify(true);
+        end;
+    end;
+
+    local procedure CreateInvoiceMatchedToOrderLine(var PurchaseHeaderInvoice: Record "Purchase Header"; var PurchaseLineInvoice: Record "Purchase Line"; VendorNo: Code[20]; PurchaseLineOrder: Record "Purchase Line"; Quantity: Decimal)
+    var
+        MatchedOrderLine: Record "Matched Order Line";
+    begin
+        PurchaseLineOrder.Get(PurchaseLineOrder."Document Type", PurchaseLineOrder."Document No.", PurchaseLineOrder."Line No.");
+        LibraryPurchase.CreatePurchHeader(PurchaseHeaderInvoice, PurchaseHeaderInvoice."Document Type"::Invoice, VendorNo);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLineInvoice, PurchaseHeaderInvoice, PurchaseLineInvoice.Type::Item, PurchaseLineOrder."No.", Quantity);
+        PurchaseLineInvoice.Validate("Direct Unit Cost", PurchaseLineOrder."Direct Unit Cost");
+        PurchaseLineInvoice.Modify(true);
+
+        MatchedOrderLine.Init();
+        MatchedOrderLine."Document Line SystemId" := PurchaseLineInvoice.SystemId;
+        MatchedOrderLine."Matched Order Line SystemId" := PurchaseLineOrder.SystemId;
+        MatchedOrderLine."Matched Rcpt./Shpt. Line SysId" := EmptyGuid;
+        MatchedOrderLine."Qty. to Invoice" := Quantity;
+        MatchedOrderLine."Qty. to Invoice (Base)" := PurchaseLineInvoice."Quantity (Base)";
+        MatchedOrderLine."Receipt on Invoice" := true;
+        MatchedOrderLine.Insert();
+    end;
+
+    local procedure VerifyOrderLineReceivedAndInvoiced(var PurchaseLine: Record "Purchase Line"; ExpectedQuantity: Decimal)
+    begin
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        Assert.AreEqual(ExpectedQuantity, PurchaseLine."Quantity Received", StrSubstNo(WrongQtyReceivedErr, PurchaseLine."Line No."));
+        Assert.AreEqual(ExpectedQuantity, PurchaseLine."Quantity Invoiced", StrSubstNo(WrongQtyInvoicedErr, PurchaseLine."Line No."));
+    end;
+
+    local procedure GetDocumentLineText(PurchaseLine: Record "Purchase Line"): Text
+    begin
+        exit(StrSubstNo(DocumentLineLbl, PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No."));
+    end;
+
+    local procedure VerifyReceiptOnInvoiceDisabledByLocation(LocationCode: Code[10])
+    var
+        PurchaseHeaderOrder: Record "Purchase Header";
+        PurchaseLineOrder: array[2] of Record "Purchase Line";
+        Item: array[2] of Record Item;
+        Vendor: Record Vendor;
+        Quantity: array[2] of Decimal;
+    begin
+        CreatePurchaseOrderWithTwoItemLines(PurchaseHeaderOrder, PurchaseLineOrder, Item, Vendor, Quantity);
+        PurchaseLineOrder[1].Validate("Receipt on Invoice", true);
+        PurchaseLineOrder[1].Modify(true);
+
+        PurchaseLineOrder[1].Validate("Location Code", LocationCode);
+
+        Assert.IsFalse(PurchaseLineOrder[1]."Receipt on Invoice", 'Receipt on Invoice should be turned off on a location that requires a warehouse receipt');
     end;
 
     [RequestPageHandler]
@@ -4748,5 +5725,11 @@ codeunit 134468 "ERM Matched Order Line Tests"
         PurchaseLines.Filter.SetFilter("Document No.", OrderNo);
         PurchaseLines.First();
         PurchaseLines.OK().Invoke();
+    end;
+
+    [MessageHandler]
+    [Scope('OnPrem')]
+    procedure MessageHandler(Message: Text[1024])
+    begin
     end;
 }

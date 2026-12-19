@@ -50,10 +50,198 @@ codeunit 137088 "SCM Order Planning - III"
         RelesedProdOrderComponentExpQtyRoundingErr: Label 'Relesed Production Order Item Component Expected Quantity %1 Not Match With Expected Result %2';
         RequisitionLineQuantityMismatchErr: Label 'Mismatch in Requisition Line Quantity';
         RequisitionLinesShouldBeEmptyErr: Label 'Requisition lines should be empty.';
+        SharedOrderPlanningBatchErr: Label 'Order planning must not use another user''s batch.';
+        OrderPlanningLineNoErr: Label 'There is not enough space to insert another order planning line';
+        MakeToOrderLineSpaceErr: Label 'There is not enough space to insert lower level Make-to-Order lines.';
         NotAllItemsWerePlannedMsg: Label 'Not all items were planned. A total of %1 items were not planned.', Comment = '%1 = Number of items not planned';
-        PlanningParametersTakenFromItemCardTxt: Label 'Item %3 at Location %4 was planned using the planning parameters from the Item Card, because no stockkeeping unit exists and %1 is set to %2.', Comment = '%1: Field Caption, %2: Missing SKU Policy, %3: Item No., %4: Location Code';
+        ProdBOMMustBeCertifiedErr: Label '%1 %2 %3 is not certified.', Comment = '%1 = Table caption, %2 = No. field caption, %3 = Production BOM number';
+        PlanningParametersTakenFromItemCardTxt: Label 'Attention: No stockkeeping unit exists for Item %1 at Location %2. The item was planned using planning parameters from the Item Card, as configured by Missing SKU Planning Policy.', Comment = '%1: Item No., %2: Location Code';
+        MinimalSupplyAttentionTxt: Label 'Attention: Missing stockkeeping unit. The item is planned to cover the exact demand.';
         SKUNotPlannedTxt: Label 'Item %1 at Location %2 was not planned, because no stockkeeping unit exists and %3 is set to %4.', Comment = '%1: Item No., %2: Location Code, %3: Field Caption, %4: Missing SKU Policy';
         MinTotalQuantityMismatchErr: Label 'Expected total quantity >= %1, but got %2', Comment = '%1 = minimum expected quantity, %2 = actual summed quantity';
+        WrongProdCopyDestErr: Label 'The field Prod. Planning Wksh. Template of table Manufacturing User Template contains a value (%1) that cannot be found in the related table (Req. Wksh. Template).', Comment = '%1 = worksheet template name';
+
+    [Test]
+    procedure CopyToReqWkshTemplate_Fails_ForProductionSupply()
+    var
+        Item: Record Item;
+        ProdItem: Record Item;
+        ProdOrderComponent: Record "Prod. Order Component";
+        RequisitionLine: Record "Requisition Line";
+        ProdOrder: Record "Production Order";
+        ReqWkshTemplateType: Enum "Req. Worksheet Template Type";
+        ReqWkshTemplateName: Code[10];
+        ReqWkshName: Code[10];
+    begin
+        // [SCENARIO 649861] Copying a production supply suggestion to a Req.-type worksheet
+        // template/batch is rejected, since Req. Wksh. cannot create production orders.
+        Initialize();
+
+        // [GIVEN] A production supply suggestion in Order Planning -- the requisition line
+        // produced by CalculateOrderPlanProduction is for the BOM COMPONENT (Item, Purchase-
+        // replenished), not the produced parent (ProdItem); mirrors ReserveProdOrderPlanCopyToReq.
+        CreateItem(Item, Item."Replenishment System"::Purchase, '', '');
+        CreateItemWithProductionBOM(ProdItem, Item, '', LibraryRandom.RandIntInRange(1, 5));
+        CreateAndRefreshProdOrder(ProdOrder, ProdOrder.Status::Released, ProdItem."No.", '', LibraryRandom.RandIntInRange(10, 20));
+        ProdOrderComponent.SetRange("Prod. Order No.", ProdOrder."No.");
+        ProdOrderComponent.SetRange("Item No.", Item."No.");
+        ProdOrderComponent.FindFirst();
+        ProdOrderComponent.Validate("Location Code", LocationBlue.Code);
+        ProdOrderComponent.Modify(true);
+        LibraryPlanning.CalculateOrderPlanProduction(RequisitionLine);
+        FindRequisitionLine(RequisitionLine, ProdOrder."No.", Item."No.", LocationBlue.Code);
+
+        // [GIVEN] A nonrecurring Req.-type worksheet template/batch
+        ReqWkshTemplateName := GetReqWkshTemplateName(ReqWkshTemplateType::"Req.");
+        ReqWkshName := GetReqWkshName(ReqWkshTemplateName, ReqWkshTemplateType::"Req.");
+
+        // [WHEN] Attempting to copy the production proposal to that Req.-type destination
+        asserterror MakeSupplyOrdersCopyToProdWksh(RequisitionLine, ReqWkshTemplateName, ReqWkshName);
+
+        // [THEN] The copy is rejected -- Req.-type template is not a valid production destination
+        Assert.ExpectedError(StrSubstNo(WrongProdCopyDestErr, ReqWkshTemplateName));
+
+        // Tear Down
+        ProdOrderComponent.SetRange("Prod. Order No.", ProdOrder."No.");
+        if ProdOrderComponent.FindFirst() then
+            ProdOrderComponent.Delete();
+        ProdOrder.Get(ProdOrder.Status::Released, ProdOrder."No.");
+        ProdOrder.Delete(true);
+        ProdItem.Delete();
+        Item.Delete();
+    end;
+
+    [Test]
+    procedure CopyToPlanningWkshTemplate_Fails_ForRecurringBatch()
+    var
+        Item: Record Item;
+        ProdItem: Record Item;
+        ProdOrderComponent: Record "Prod. Order Component";
+        RequisitionLine: Record "Requisition Line";
+        ProdOrder: Record "Production Order";
+        ReqWkshTemplate: Record "Req. Wksh. Template";
+        RequisitionWkshName: Record "Requisition Wksh. Name";
+    begin
+        // [SCENARIO 649861] Copying a production supply suggestion to a Planning-type worksheet
+        // whose batch is recurring is rejected -- only a nonrecurring Planning batch is valid.
+        Initialize();
+
+        // [GIVEN] A production supply suggestion in Order Planning -- requisition line is for
+        // the BOM COMPONENT (Item, Purchase-replenished), not the produced parent (ProdItem).
+        CreateItem(Item, Item."Replenishment System"::Purchase, '', '');
+        CreateItemWithProductionBOM(ProdItem, Item, '', LibraryRandom.RandIntInRange(1, 5));
+        CreateAndRefreshProdOrder(ProdOrder, ProdOrder.Status::Released, ProdItem."No.", '', LibraryRandom.RandIntInRange(10, 20));
+        ProdOrderComponent.SetRange("Prod. Order No.", ProdOrder."No.");
+        ProdOrderComponent.SetRange("Item No.", Item."No.");
+        ProdOrderComponent.FindFirst();
+        ProdOrderComponent.Validate("Location Code", LocationBlue.Code);
+        ProdOrderComponent.Modify(true);
+        LibraryPlanning.CalculateOrderPlanProduction(RequisitionLine);
+        FindRequisitionLine(RequisitionLine, ProdOrder."No.", Item."No.", LocationBlue.Code);
+
+        // [GIVEN] A Planning-type worksheet template with a RECURRING batch
+#pragma warning disable AA0210
+        ReqWkshTemplate.SetRange(Type, ReqWkshTemplate.Type::Planning);
+#pragma warning restore AA0210
+        ReqWkshTemplate.FindFirst();
+        ReqWkshTemplate.Validate(Recurring, true);
+        ReqWkshTemplate.Modify(true);
+        RequisitionWkshName.Init();
+        RequisitionWkshName.Validate("Worksheet Template Name", ReqWkshTemplate.Name);
+        RequisitionWkshName.Validate(
+          Name,
+          CopyStr(
+            LibraryUtility.GenerateRandomCode(RequisitionWkshName.FieldNo(Name), DATABASE::"Requisition Wksh. Name"),
+            1, LibraryUtility.GetFieldLength(DATABASE::"Requisition Wksh. Name", RequisitionWkshName.FieldNo(Name))));
+        RequisitionWkshName.Insert(true);
+        Commit();
+
+        // [WHEN] Attempting to copy the production proposal to that recurring Planning-type destination
+        asserterror MakeSupplyOrdersCopyToProdWksh(RequisitionLine, ReqWkshTemplate.Name, RequisitionWkshName.Name);
+
+        // [THEN] The copy is rejected -- a recurring batch cannot be used as a production copy destination
+        Assert.ExpectedError(StrSubstNo(WrongProdCopyDestErr, ReqWkshTemplate.Name));
+
+        // Tear Down]
+#pragma warning disable AA0210
+        ReqWkshTemplate.SetRange(Type, ReqWkshTemplate.Type::Planning);
+#pragma warning restore AA0210
+        ReqWkshTemplate.FindFirst();
+        ReqWkshTemplate.Validate(Recurring, false);
+        ReqWkshTemplate.Modify(true);
+        ProdOrderComponent.SetRange("Prod. Order No.", ProdOrder."No.");
+        if ProdOrderComponent.FindFirst() then
+            ProdOrderComponent.Delete();
+        ProdOrder.Get(ProdOrder.Status::Released, ProdOrder."No.");
+        ProdOrder.Delete(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('MakeSupplyOrdersPageHandler')]
+    procedure CopyToPlanningWkshTemplate_Succeeds_ForProductionSupply()
+    var
+        ProdItem: Record Item;
+        ComponentItem: Record Item;
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        SalesHeader: Record "Sales Header";
+        RequisitionLine: Record "Requisition Line";
+        DestRequisitionLine: Record "Requisition Line";
+        ProdOrderLine: Record "Prod. Order Line";
+        ReqWkshTemplateType: Enum "Req. Worksheet Template Type";
+        PlanningWkshTemplateName: Code[10];
+        PlanningWkshName: Code[10];
+    begin
+        // [SCENARIO 649861] A Prod.-Order supply suggestion, generated from sales demand,
+        // copied to a valid nonrecurring Planning-type worksheet succeeds end-to-end
+        // and creates a production order on Carry Out.
+        Initialize();
+
+        // [GIVEN] An item with Prod. Order replenishment and a certified production BOM
+        LibraryInventory.CreateItem(ComponentItem);
+        LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, ComponentItem."Base Unit of Measure");
+        LibraryManufacturing.CreateProductionBOMLine(ProductionBOMHeader, ProductionBOMLine, '', ProductionBOMLine.Type::Item, ComponentItem."No.", LibraryRandom.RandIntInRange(1, 5));
+        ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::Certified);
+        ProductionBOMHeader.Modify(true);
+
+        LibraryInventory.CreateItem(ProdItem);
+        ProdItem.Validate("Replenishment System", ProdItem."Replenishment System"::"Prod. Order");
+        ProdItem.Validate("Production BOM No.", ProductionBOMHeader."No.");
+        ProdItem.Modify(true);
+
+        // [GIVEN] A released sales order creating demand for the Prod. item
+        CreateSalesOrder(SalesHeader, ProdItem."No.", LocationBlue.Code, LibraryRandom.RandDec(10, 2) + 10, 0);
+        LibrarySales.ReleaseSalesDocument(SalesHeader);
+
+        // [GIVEN] Order Planning calculated for the sales demand
+        LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+        FindRequisitionLine(RequisitionLine, SalesHeader."No.", ProdItem."No.", LocationBlue.Code);
+
+        // [GIVEN] A nonrecurring Planning-type worksheet template/batch
+        ReqWkshTemplateType := ReqWkshTemplateType::Planning;
+        PlanningWkshTemplateName := GetReqWkshTemplateName(ReqWkshTemplateType);
+        PlanningWkshName := GetReqWkshName(PlanningWkshTemplateName, ReqWkshTemplateType);
+
+        // [WHEN] Copying to a valid nonrecurring Planning-type destination
+        MakeSupplyOrdersCopyToProdWksh(RequisitionLine, PlanningWkshTemplateName, PlanningWkshName);
+
+        // [THEN] The line lands in the destination Planning worksheet
+        DestRequisitionLine.SetRange("Worksheet Template Name", PlanningWkshTemplateName);
+        DestRequisitionLine.SetRange("Journal Batch Name", PlanningWkshName);
+        DestRequisitionLine.SetRange(Type, DestRequisitionLine.Type::Item);
+        DestRequisitionLine.SetRange("No.", ProdItem."No.");
+        Assert.RecordIsNotEmpty(DestRequisitionLine);
+        DestRequisitionLine.FindFirst();
+
+        // [THEN] Carry Out on the copied line creates the production order
+        Commit();
+        RunRequisitionCarryOutReportProdOrder(DestRequisitionLine);
+        ProdOrderLine.SetRange("Item No.", ProdItem."No.");
+        Assert.IsFalse(ProdOrderLine.IsEmpty(), 'Expected Carry Out to create a production order.');
+
+        // Tear Down
+        SalesHeader.Delete(true);
+    end;
 
     [Test]
     [HandlerFunctions('MakeSupplyOrdersPageHandler')]
@@ -687,6 +875,8 @@ codeunit 137088 "SCM Order Planning - III"
         ReservationEntry: Record "Reservation Entry";
         ReqWkshTemplateName: Code[10];
         ReqWkshName: Code[10];
+        PlanWkshTemplateName: Code[10];
+        PlanWkshName: Code[10];
         Qty: Decimal;
         QtyPer: Decimal;
     begin
@@ -712,9 +902,11 @@ codeunit 137088 "SCM Order Planning - III"
 
         ReqWkshTemplateName := GetReqWkshTemplateName(ReqWkshTemplateType);
         ReqWkshName := GetReqWkshName(ReqWkshTemplateName, ReqWkshTemplateType);
+        PlanWkshTemplateName := GetReqWkshTemplateName(ReqWkshTemplateType::Planning);
+        PlanWkshName := GetReqWkshName(PlanWkshTemplateName, ReqWkshTemplateType::Planning);
 
         // Exercise : Run Make order from Order Planning.
-        MakeSupplyOrdersCopyToWkshActiveOrder(ProdOrder."No.", ReqWkshTemplateName, ReqWkshName);
+        MakeSupplyOrdersCopyToWkshActiveOrder(ProdOrder."No.", ReqWkshTemplateName, ReqWkshName, PlanWkshTemplateName, PlanWkshName);
 
         // Verify : Check That Reservation Entry Created after Make Supply Order.
         // 246 indicates reserved from requisition line
@@ -812,6 +1004,8 @@ codeunit 137088 "SCM Order Planning - III"
         TempSalesReceivablesSetup: Record "Sales & Receivables Setup" temporary;
         ReqWkshTemplateName: Code[10];
         ReqWkshName: Code[10];
+        PlanWkshTemplateName: Code[10];
+        PlanWkshName: Code[10];
         Quantity: Decimal;
     begin
         // Setup : Create Sales Order and Calculate Plan
@@ -829,9 +1023,11 @@ codeunit 137088 "SCM Order Planning - III"
 
         ReqWkshTemplateName := GetReqWkshTemplateName(ReqWkshTemplateType);
         ReqWkshName := GetReqWkshName(ReqWkshTemplateName, ReqWkshTemplateType);
+        PlanWkshTemplateName := GetReqWkshTemplateName(ReqWkshTemplateType::Planning);
+        PlanWkshName := GetReqWkshName(PlanWkshTemplateName, ReqWkshTemplateType::Planning);
 
         // Exercise : Run Make order from Order Planning.
-        MakeSupplyOrdersCopyToWkshActiveOrder(SalesHeader."No.", ReqWkshTemplateName, ReqWkshName);
+        MakeSupplyOrdersCopyToWkshActiveOrder(SalesHeader."No.", ReqWkshTemplateName, ReqWkshName, PlanWkshTemplateName, PlanWkshName);
 
         // Verify : Check That Reservation Entry Created after Make Supply Order.
         // 246 indicates reserved from requisition line
@@ -1442,15 +1638,14 @@ codeunit 137088 "SCM Order Planning - III"
         // [SCENARIO 358664] New batch name on Order Planning for the first time.
         Initialize();
 
+        // [GIVEN] There are no requisition lines.
         RequisitionLine.DeleteAll();
 
+        // [WHEN] The user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
-        RequisitionLine.SetRange("Journal Batch Name", '0');
-        Assert.RecordIsNotEmpty(RequisitionLine);
-
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '0');
-        Assert.RecordIsEmpty(RequisitionLine);
+        // [THEN] All planning lines belong to one nonblank batch owned by the user.
+        VerifySingleOrderPlanningBatch();
     end;
 
     [Test]
@@ -1463,20 +1658,18 @@ codeunit 137088 "SCM Order Planning - III"
         // [SCENARIO 358664] New batch name on Order Planning when earlier created planning lines with blank batch name exist.
         Initialize();
 
+        // [GIVEN] A legacy planning line has a blank batch name.
         RequisitionLine.DeleteAll();
 
         RequisitionLine.Init();
         RequisitionLine."Line No." := LibraryUtility.GetNewRecNo(RequisitionLine, RequisitionLine.FieldNo("Line No."));
         RequisitionLine.Insert();
 
+        // [WHEN] The user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
-        RequisitionLine.SetRange("User ID", UserId);
-        RequisitionLine.SetRange("Journal Batch Name", '0');
-        Assert.RecordIsNotEmpty(RequisitionLine);
-
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '0');
-        Assert.RecordIsEmpty(RequisitionLine);
+        // [THEN] The new plan uses one nonblank batch owned by the user.
+        VerifySingleOrderPlanningBatch();
     end;
 
     [Test]
@@ -1484,24 +1677,23 @@ codeunit 137088 "SCM Order Planning - III"
     procedure NewBatchNoOnOrderPlanningHavingOtherUserLines()
     var
         RequisitionLine: Record "Requisition Line";
+        OtherBatchName: Code[10];
     begin
         // [FEATURE] [Order Planning] [Requisition Line] [UT]
         // [SCENARIO 358664] New batch name on Order Planning when planning lines created by another user exist.
         Initialize();
 
+        // [GIVEN] Another user owns the batch from the first sales plan.
         RequisitionLine.DeleteAll();
-
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+        OtherBatchName := VerifySingleOrderPlanningBatch();
         RequisitionLine.ModifyAll("User ID", LibraryUtility.GenerateGUID());
 
+        // [WHEN] The current user calculates a sales plan.
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
 
-        RequisitionLine.SetRange("User ID", UserId);
-        RequisitionLine.SetRange("Journal Batch Name", '1');
-        Assert.RecordIsNotEmpty(RequisitionLine);
-
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '1');
-        Assert.RecordIsEmpty(RequisitionLine);
+        // [THEN] The current user's plan uses a different batch.
+        Assert.AreNotEqual(OtherBatchName, VerifySingleOrderPlanningBatch(), SharedOrderPlanningBatchErr);
     end;
 
     [Test]
@@ -1509,24 +1701,380 @@ codeunit 137088 "SCM Order Planning - III"
     procedure RunningOrderPlanningTwiceForDifferentSources()
     var
         RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
     begin
         // [FEATURE] [Order Planning] [Requisition Line] [UT]
         // [SCENARIO 358664] Find batch name on Order Planning when planning lines created for another source exist.
         Initialize();
 
+        // [GIVEN] A line filter preserves the user's existing sales plan.
         RequisitionLine.DeleteAll();
-
         LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+        BatchName := VerifySingleOrderPlanningBatch();
         RequisitionLine.FindLast();
-
         RequisitionLine.SetFilter("Line No.", '>%1', RequisitionLine."Line No.");
+
+        // [WHEN] The same user plans production demand.
         LibraryPlanning.CalculateOrderPlanProduction(RequisitionLine);
 
-        RequisitionLine.SetRange("User ID", UserId);
-        RequisitionLine.SetRange("Journal Batch Name", '0');
-        Assert.RecordIsNotEmpty(RequisitionLine);
+        // [THEN] Both sources use the original batch.
+        Assert.AreEqual(BatchName, VerifySingleOrderPlanningBatch(), RequisitionLine.FieldCaption("Journal Batch Name"));
+    end;
 
-        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '0');
+    [Test]
+    procedure OrderPlanningSkipsOccupiedBatchAtDigitBoundary()
+    var
+        RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+    begin
+        // [SCENARIO 659694] Incrementing the last batch in text order must not select an occupied batch.
+        Initialize();
+
+        // [GIVEN] Batch 99 sorts after 100, and another user's batch 100 is nearly full.
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('99', 10000, 0, LibraryUtility.GenerateGUID());
+        InsertOrderPlanningLine('100', 2147480000, 0, LibraryUtility.GenerateGUID());
+
+        // [WHEN] The current user calculates a sales plan.
+        LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+
+        // [THEN] The new batch starts at 10000 and both existing lines remain.
+        BatchName := VerifySingleOrderPlanningBatch();
+        Assert.AreNotEqual('100', BatchName, SharedOrderPlanningBatchErr);
+        RequisitionLine.Get('', BatchName, 10000);
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.Get('', '100', 2147480000);
+        RequisitionLine.Get('', '99', 10000);
+    end;
+
+    [Test]
+    procedure SalesOrderPlanningReusesExclusiveBatch()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+    begin
+        // [SCENARIO 659694] Reuse an exclusive batch without carrying over its last line number.
+        Initialize();
+
+        // [GIVEN] The current user owns BATCH01 and its last line is close to the Integer limit.
+        LibraryInventory.CreateItem(Item);
+        CreateSalesOrder(SalesHeader, Item."No.", '', 1, 0);
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('BATCH01', 2147480000, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+
+        // [WHEN] The user plans a single sales order.
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+
+        // [THEN] The header and detail restart at 10000 and 20000 in BATCH01.
+        Assert.AreEqual('BATCH01', VerifySingleOrderPlanningBatch(), RequisitionLine.FieldCaption("Journal Batch Name"));
+        RequisitionLine.Get('', 'BATCH01', 10000);
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.Get('', 'BATCH01', 20000);
+        RequisitionLine.TestField("No.", Item."No.");
+    end;
+
+    [Test]
+    procedure OrderPlanningLeavesOtherUsersSharedBatchLinesIntact()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OtherUser: Code[50];
+    begin
+        // [SCENARIO 659694] Recalculating a shared batch must preserve another user's details.
+        Initialize();
+
+        // [GIVEN] Another user's detail immediately follows the current user's header in batch 100.
+        RequisitionLine.DeleteAll();
+        OtherUser := LibraryUtility.GenerateGUID();
+        InsertOrderPlanningLine('100', 10000, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        InsertOrderPlanningLine('100', 20000, 1, OtherUser);
+
+        // [WHEN] The current user recalculates the sales plan.
+        LibraryPlanning.CalculateOrderPlanSales(RequisitionLine);
+
+        // [THEN] Only the header is removed from batch 100 and the new plan uses a different batch.
+        Assert.AreNotEqual('100', VerifySingleOrderPlanningBatch(), SharedOrderPlanningBatchErr);
+        RequisitionLine.Get('', '100', 20000);
+        RequisitionLine.TestField("User ID", OtherUser);
+        Assert.IsFalse(RequisitionLine.Get('', '100', 10000), RequisitionLinesShouldBeEmptyErr);
+    end;
+
+    [Test]
+    procedure OrderPlanningRollsOverBeforeHeaderWhenOnlyHeaderFits()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+        NewBatchName: Code[10];
+    begin
+        // [SCENARIO 659694] Move the entire order to a new batch when only the header fits.
+        Initialize();
+
+        // [GIVEN] A retained line leaves room for just one more increment in BATCH01.
+        SalesOrderNo := CreateSalesOrderWithRetainedLine(RequisitionLine, 2147463648);
+
+        // [WHEN] The user plans an order requiring a header and one detail.
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesOrderNo);
+
+        // [THEN] Both lines start in a new batch and the retained line stays in BATCH01.
+        Assert.RecordCount(RequisitionLine, 2);
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Journal Batch Name");
+        NewBatchName := RequisitionLine."Journal Batch Name";
+        Assert.AreNotEqual('BATCH01', NewBatchName, RequisitionLine.FieldCaption("Journal Batch Name"));
+        RequisitionLine.TestField(Level, 0);
+        RequisitionLine.TestField("Line No.", 10000);
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField("Journal Batch Name", NewBatchName);
+        RequisitionLine.TestField(Level, 1);
+        RequisitionLine.TestField("Line No.", 20000);
+        RequisitionLine.Get('', 'BATCH01', 2147463648);
+        RequisitionLine.TestField("User ID", UserId());
+    end;
+
+    [Test]
+    procedure OrderPlanningDeductsRetainedTransferAfterRollover()
+    var
+        Item: Record Item;
+        SupplyLocation: Record Location;
+        SalesHeader: Record "Sales Header";
+        RequisitionLine: Record "Requisition Line";
+        RetainedLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        AvailableQty: Decimal;
+    begin
+        // [SCENARIO 659694] Rollover can reuse a line number from a retained transfer.
+        Initialize();
+
+        // [GIVEN] Five of the ten units at the supply location are promised on the old batch's line 20000.
+        LibraryInventory.CreateItem(Item);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(SupplyLocation);
+        LibraryInventory.PostPositiveAdjustment(Item, SupplyLocation.Code, '', '', 10, WorkDate(), 1);
+        CreateSalesOrder(SalesHeader, Item."No.", LocationBlue.Code, 3, 0);
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        RequisitionLine.DeleteAll();
+        RetainedLine."Journal Batch Name" := LibraryUtility.GenerateGUID();
+        RetainedLine."Line No." := 20000;
+        RetainedLine."User ID" := CopyStr(UserId(), 1, MaxStrLen(RetainedLine."User ID"));
+        RetainedLine.Type := RetainedLine.Type::Item;
+        RetainedLine."No." := Item."No.";
+        RetainedLine."Replenishment System" := RetainedLine."Replenishment System"::Transfer;
+        RetainedLine."Supply From" := SupplyLocation.Code;
+        RetainedLine."Quantity (Base)" := 5;
+        RetainedLine.Insert();
+
+        // [GIVEN] The retained batch cannot fit another header and detail.
+        InsertOrderPlanningLine(RetainedLine."Journal Batch Name", 2147463648, 0, RetainedLine."User ID");
+        RequisitionLine.SetFilter("Line No.", '>%1', 2147463648);
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesHeader."No.");
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField("Line No.", RetainedLine."Line No.");
+        Assert.AreNotEqual(RetainedLine."Journal Batch Name", RequisitionLine."Journal Batch Name", RequisitionLine.FieldCaption("Journal Batch Name"));
+        RequisitionLine."Replenishment System" := RequisitionLine."Replenishment System"::Transfer;
+        RequisitionLine."Supply From" := SupplyLocation.Code;
+        RequisitionLine.Modify();
+
+        // [GIVEN] A different line in the new batch promises two more units.
+        RetainedLine."Journal Batch Name" := RequisitionLine."Journal Batch Name";
+        RetainedLine."Line No." := 30000;
+        RetainedLine."Quantity (Base)" := 2;
+        RetainedLine.Insert();
+
+        // [WHEN] Availability is calculated for the new batch's transfer.
+        AvailableQty := OrderPlanningMgt.AvailQtyOnOtherLocations(RequisitionLine);
+
+        // [THEN] Deduct both other promises, excluding only the current line's three units.
+        Assert.AreEqual(10 - 5 - 2, AvailableQty, QuantityError);
+    end;
+
+    [Test]
+    procedure OrderPlanningKeepsMakeToOrderComponentsInTheirBatchAfterRollover()
+    var
+        RetainedParent: Record "Requisition Line";
+        NewParent: Record "Requisition Line";
+        ChildLine: Record "Requisition Line";
+        RetainedComponent: Record "Planning Component";
+        NewComponent: Record "Planning Component";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+        RetainedChildNo: Code[20];
+        NewChildNo: Code[20];
+        RetainedSupplyLineNo: Integer;
+    begin
+        // [SCENARIO 659694] Two batches with parent line 20000 must not share make-to-order components.
+        Initialize();
+
+        // [GIVEN] The first order has a linked child and its batch has no room for another order.
+        RetainedParent.SetRange("Worksheet Template Name", '');
+        RetainedParent.SetRange("User ID", UserId());
+        RetainedParent.DeleteAll(true);
+        SalesOrderNo := CreateMakeToOrderSalesOrder(RetainedChildNo);
+        OrderPlanningMgt.PlanSpecificSalesOrder(RetainedParent, SalesOrderNo);
+        RetainedParent.SetRange("Line No.", 20000);
+        RetainedParent.FindFirst();
+        FindPlanningComponent(RetainedComponent, RetainedParent);
+        RetainedComponent.FindFirst();
+        RetainedComponent.TestField("Item No.", RetainedChildNo);
+        RetainedComponent.TestField("Supplied-by Line No.");
+        RetainedSupplyLineNo := RetainedComponent."Supplied-by Line No.";
+        InsertOrderPlanningLine(RetainedParent."Journal Batch Name", 2147463648, 0, RetainedParent."User ID");
+
+        // [WHEN] A filtered calculation rolls a different BOM into a new batch.
+        SalesOrderNo := CreateMakeToOrderSalesOrder(NewChildNo);
+        NewParent.SetFilter("Line No.", '>%1', 2147463648);
+        Clear(OrderPlanningMgt);
+        OrderPlanningMgt.PlanSpecificSalesOrder(NewParent, SalesOrderNo);
+
+        // [THEN] Only the new BOM's child supplies the new parent at the same line number.
+        NewParent.SetRange("Line No.", RetainedParent."Line No.");
+        NewParent.FindFirst();
+        Assert.AreNotEqual(RetainedParent."Journal Batch Name", NewParent."Journal Batch Name", NewParent.FieldCaption("Journal Batch Name"));
+        FindPlanningComponent(NewComponent, NewParent);
+        NewComponent.FindFirst();
+        NewComponent.TestField("Item No.", NewChildNo);
+        ChildLine.SetRange("Worksheet Template Name", NewParent."Worksheet Template Name");
+        ChildLine.SetRange("Journal Batch Name", NewParent."Journal Batch Name");
+        ChildLine.SetFilter("Line No.", '>%1', NewParent."Line No.");
+        Assert.RecordCount(ChildLine, 1);
+        ChildLine.FindFirst();
+        ChildLine.TestField("Related to Planning Line", NewParent."Line No.");
+        ChildLine.TestField("No.", NewChildNo);
+        NewComponent.TestField("Supplied-by Line No.", ChildLine."Line No.");
+
+        // [THEN] The retained component still points to its original supply.
+        RetainedComponent.FindFirst();
+        RetainedComponent.TestField("Supplied-by Line No.", RetainedSupplyLineNo);
+        ChildLine.Get(RetainedParent."Worksheet Template Name", RetainedParent."Journal Batch Name", RetainedSupplyLineNo);
+        ChildLine.TestField("No.", RetainedChildNo);
+    end;
+
+    [Test]
+    procedure OrderPlanningReportsNoSpaceForMakeToOrderChild()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+        ChildItemNo: Code[20];
+    begin
+        // [SCENARIO 659694] A header and parent fit exactly, but a make-to-order child needs another line.
+        Initialize();
+
+        // [GIVEN] The parent will use the last representable line number.
+        SalesOrderNo := CreateMakeToOrderSalesOrder(ChildItemNo);
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        RequisitionLine.DeleteAll(true);
+        InsertOrderPlanningLine(LibraryUtility.GenerateGUID(), 2147463647, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        RequisitionLine.SetFilter("Line No.", '>%1', 2147463647);
+
+        // [WHEN] Planning expands the parent's BOM.
+        asserterror OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesOrderNo);
+
+        // [THEN] The standard make-to-order capacity error replaces the arithmetic overflow.
+        Assert.ExpectedError(MakeToOrderLineSpaceErr);
+    end;
+
+    local procedure CreateMakeToOrderSalesOrder(var ChildItemNo: Code[20]): Code[20]
+    var
+        ParentItem: Record Item;
+        ChildItem: Record Item;
+        SalesHeader: Record "Sales Header";
+    begin
+        CreateItem(ChildItem, ChildItem."Replenishment System"::"Prod. Order", '', '');
+        ChildItem.Validate("Manufacturing Policy", ChildItem."Manufacturing Policy"::"Make-to-Order");
+        ChildItem.Modify(true);
+        ChildItemNo := ChildItem."No.";
+        CreateItemWithProductionBOM(ParentItem, ChildItem, '', 1);
+        ParentItem.Validate("Manufacturing Policy", ParentItem."Manufacturing Policy"::"Make-to-Order");
+        ParentItem.Modify(true);
+        CreateSalesOrder(SalesHeader, ParentItem."No.", '', 1, 0);
+        exit(SalesHeader."No.");
+    end;
+
+    [Test]
+    procedure OrderPlanningKeepsBatchWhenDemandFitsExactly()
+    var
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+        SalesOrderNo: Code[20];
+    begin
+        // [SCENARIO 659694] Keep the batch when the last detail fits exactly.
+        Initialize();
+
+        // [GIVEN] A retained line leaves room for exactly two more increments in BATCH01.
+        SalesOrderNo := CreateSalesOrderWithRetainedLine(RequisitionLine, 2147463647);
+
+        // [WHEN] The user plans an order requiring a header and one detail.
+        OrderPlanningMgt.PlanSpecificSalesOrder(RequisitionLine, SalesOrderNo);
+
+        // [THEN] Both lines stay in BATCH01 and the detail uses the maximum Integer value.
+        Assert.RecordCount(RequisitionLine, 2);
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Journal Batch Name", 'BATCH01');
+        RequisitionLine.TestField("Line No.", 2147473647);
+        RequisitionLine.FindLast();
+        RequisitionLine.TestField("Journal Batch Name", 'BATCH01');
+        RequisitionLine.TestField("Line No.", 2147483647);
+    end;
+
+    local procedure CreateSalesOrderWithRetainedLine(var RequisitionLine: Record "Requisition Line"; LastLineNo: Integer): Code[20]
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+    begin
+        LibraryInventory.CreateItem(Item);
+        CreateSalesOrder(SalesHeader, Item."No.", '', 1, 0);
+        RequisitionLine.DeleteAll();
+        InsertOrderPlanningLine('BATCH01', LastLineNo, 0, CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID")));
+        RequisitionLine.SetFilter("Line No.", '>%1', LastLineNo);
+        exit(SalesHeader."No.");
+    end;
+
+    [Test]
+    procedure OrderPlanningDetailRejectsExhaustedLineNumbers()
+    var
+        RequisitionLine: Record "Requisition Line";
+        TempUnplannedDemand: Record "Unplanned Demand" temporary;
+    begin
+        // [SCENARIO 659694] Reject the first unsafe increment before validating the demand.
+        Initialize();
+
+        // [GIVEN] Adding 10000 to the current line number would exceed the Integer limit by one.
+        RequisitionLine."Line No." := 2147473648;
+
+        // [WHEN] The user transfers demand to a planning detail line.
+        asserterror RequisitionLine.TransferFromUnplannedDemand(TempUnplannedDemand);
+
+        // [THEN] Planning reports insufficient space instead of an arithmetic overflow.
+        Assert.ExpectedError(OrderPlanningLineNoErr);
+    end;
+
+    local procedure InsertOrderPlanningLine(BatchName: Code[10]; LineNo: Integer; LineLevel: Integer; PlanningUser: Code[50])
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine."Journal Batch Name" := BatchName;
+        RequisitionLine."Line No." := LineNo;
+        RequisitionLine.Level := LineLevel;
+        RequisitionLine."User ID" := PlanningUser;
+        RequisitionLine.Insert();
+    end;
+
+    local procedure VerifySingleOrderPlanningBatch() BatchName: Code[10]
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        RequisitionLine.SetRange("User ID", UserId());
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Journal Batch Name");
+        BatchName := RequisitionLine."Journal Batch Name";
+        RequisitionLine.SetFilter("Journal Batch Name", '<>%1', BatchName);
+        Assert.RecordIsEmpty(RequisitionLine);
+        RequisitionLine.SetRange("Journal Batch Name", BatchName);
+        RequisitionLine.SetFilter("User ID", '<>%1', UserId());
         Assert.RecordIsEmpty(RequisitionLine);
     end;
 
@@ -1610,6 +2158,42 @@ codeunit 137088 "SCM Order Planning - III"
         ReservationEntry.SetSourceFilter('', 0);
         ReservationEntry.SetRange("Lot No.", LotNo);
         Assert.RecordIsNotEmpty(ReservationEntry);
+    end;
+
+    [Test]
+    [HandlerFunctions('PurchOrderFromSalesOrderVerifyBinModalPageHandler')]
+    procedure CreatePurchaseOrderFromDropShipmentWithDefaultBin()
+    begin
+        // [SCENARIO] Creating a drop shipment purchase order leaves the bin blank despite an item's default bin.
+        Initialize();
+        VerifyCreatePurchaseOrderWithDefaultBin(true, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('PurchOrderFromSalesOrderVerifyBinModalPageHandler')]
+    procedure CreatePurchaseOrderFromDropShipmentVariantWithDefaultBin()
+    begin
+        // [SCENARIO] Creating a drop shipment purchase order leaves the bin blank despite a variant's default bin.
+        Initialize();
+        VerifyCreatePurchaseOrderWithDefaultBin(true, true);
+    end;
+
+    [Test]
+    [HandlerFunctions('PurchOrderFromSalesOrderVerifyBinModalPageHandler')]
+    procedure CreatePurchaseOrderFromSalesWithDefaultBin()
+    begin
+        // [SCENARIO] Creating an ordinary purchase order retains the item's default bin.
+        Initialize();
+        VerifyCreatePurchaseOrderWithDefaultBin(false, false);
+    end;
+
+    [Test]
+    [HandlerFunctions('PurchOrderFromSalesOrderVerifyBinModalPageHandler')]
+    procedure CreatePurchaseOrderFromSalesVariantWithDefaultBin()
+    begin
+        // [SCENARIO] Creating an ordinary purchase order retains the variant's default bin.
+        Initialize();
+        VerifyCreatePurchaseOrderWithDefaultBin(false, true);
     end;
 
     [Test]
@@ -1835,7 +2419,7 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine.Modify(true);
 
         // [WHEN] Make a line in requisition worksheet to supply the assembly line.
-        LibraryPlanning.SelectRequisitionWkshName(RequisitionWkshName, RequisitionWkshName."Template Type"::"Req.");
+        LibraryPlanning.SelectRequisitionWkshName(RequisitionWkshName, RequisitionWkshName."Template Type"::Planning);
         GetManufacturingUserTemplate(
           ManufacturingUserTemplate, ManufacturingUserTemplate."Make Orders"::"The Active Order",
           ManufacturingUserTemplate."Create Production Order"::"Copy to Req. Wksh");
@@ -2025,7 +2609,7 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine.Modify(true);
 
         // [WHEN] Make a line in requisition worksheet to supply the job planning line.
-        LibraryPlanning.SelectRequisitionWkshName(RequisitionWkshName, RequisitionWkshName."Template Type"::"Req.");
+        LibraryPlanning.SelectRequisitionWkshName(RequisitionWkshName, RequisitionWkshName."Template Type"::Planning);
         GetManufacturingUserTemplate(
           ManufacturingUserTemplate, ManufacturingUserTemplate."Make Orders"::"The Active Order",
           ManufacturingUserTemplate."Create Production Order"::"Copy to Req. Wksh");
@@ -2250,7 +2834,7 @@ codeunit 137088 "SCM Order Planning - III"
         ItemVendor.Validate("Lead Time Calculation", LeadTimeFormula);
         ItemVendor.Modify(true);
 
-        CreateSalesOrder(SalesHeader, Item."No.", '', Qty, Qty);
+        CreateSalesOrderWithShipmentDate(SalesHeader, Item."No.", '', Qty, Qty, CalcDate('<1M>', WorkDate()));
         FindSalesLine(SalesLine, SalesHeader, Item."No.");
 
         LibraryVariableStorage.Enqueue(Vendor."No.");
@@ -2293,7 +2877,7 @@ codeunit 137088 "SCM Order Planning - III"
         ItemVendor.Validate("Lead Time Calculation", LeadTimeFormula);
         ItemVendor.Modify(true);
 
-        CreateSalesOrder(SalesHeader, Item."No.", '', Qty, Qty);
+        CreateSalesOrderWithShipmentDate(SalesHeader, Item."No.", '', Qty, Qty, CalcDate('<1M>', WorkDate()));
         FindSalesLine(SalesLine, SalesHeader, Item."No.");
 
         LibraryVariableStorage.Enqueue(Vendor."No.");
@@ -3391,7 +3975,6 @@ codeunit 137088 "SCM Order Planning - III"
     end;
 
     [Test]
-    [HandlerFunctions('PlanningErrorLogModalPageHandler,ErrorMessageHandler')]
     procedure VerifyPlanningWorksheetWithItemCardPolicyDifferentAsComponentLocationWithSKUDontExist()
     var
         Location: array[2] of Record Location;
@@ -3430,6 +4013,8 @@ codeunit 137088 "SCM Order Planning - III"
         ReqLine.SetRange("Location Code", Location[2].Code);
         ReqLine.CalcSums(Quantity);
         Assert.AreEqual(300, ReqLine.Quantity, RequisitionLineQuantityMismatchErr);
+        VerifyItemCardAttention(Item."No.", Location[2].Code, '', 1);
+        VerifyPlanningErrorCount(Item."No.", 0);
     end;
 
     [Test]
@@ -3463,13 +4048,11 @@ codeunit 137088 "SCM Order Planning - III"
         // [GIVEN] Created Sales Order with Items and Locations.
         CreateSalesOrder(SalesHeader, Item, Location, LocationQuantity[1], LocationQuantity[2], LocationQuantity[3]);
 
-        // [GIVEN] Enqueue Expected Error Message for Item with "Dont Plan" policy, and Planning Parameters taken from Item Card for "Item Card" policy.
+        // [GIVEN] Only the two items at the "Dont Plan" location are reported as failures.
         LibraryVariableStorage.Enqueue(StrSubstNo(NotAllItemsWerePlannedMsg, 2));
-        LibraryVariableStorage.Enqueue(4);
+        LibraryVariableStorage.Enqueue(2);
         LibraryVariableStorage.Enqueue(StrSubstNo(SKUNotPlannedTxt, Item[1]."No.", Location[1].Code, Location[1].FieldCaption("Missing SKU Planning Policy"), Location[1]."Missing SKU Planning Policy"));
-        LibraryVariableStorage.Enqueue(StrSubstNo(PlanningParametersTakenFromItemCardTxt, Location[2].FieldCaption("Missing SKU Planning Policy"), Location[2]."Missing SKU Planning Policy", Item[1]."No.", Location[2].Code));
         LibraryVariableStorage.Enqueue(StrSubstNo(SKUNotPlannedTxt, Item[2]."No.", Location[1].Code, Location[1].FieldCaption("Missing SKU Planning Policy"), Location[1]."Missing SKU Planning Policy"));
-        LibraryVariableStorage.Enqueue(StrSubstNo(PlanningParametersTakenFromItemCardTxt, Location[2].FieldCaption("Missing SKU Planning Policy"), Location[2]."Missing SKU Planning Policy", Item[2]."No.", Location[2].Code));
 
         // [WHEN] Calculate regenerative plan in planning worksheet update Planning Worksheet.
         Item[1].SetFilter("No.", '%1|%2', Item[1]."No.", Item[2]."No.");
@@ -3488,6 +4071,18 @@ codeunit 137088 "SCM Order Planning - III"
 
         // [THEN] Verify combined quantity in Requisition Line for Items.
         VerifyMinTotalQuantityInRequisitionLine(Item[1]."No." + '|' + Item[2]."No.", '', LocationQuantity[2] * 2 + LocationQuantity[3] * 2 + 190);
+
+        // [THEN] Each fallback line has its own Attention; only genuine errors remain.
+        VerifyItemCardAttention(Item[1]."No.", Location[2].Code, '', 1);
+        VerifyItemCardAttention(Item[2]."No.", Location[2].Code, '', 1);
+        // Order policy is retained at Minimal locations; only the Fixed Reorder Qty. item needs minimal-supply fallback.
+        VerifyPlanningWarning(Item[1]."No.", Location[3].Code, '', MinimalSupplyAttentionTxt, 0);
+        VerifyPlanningWarning(Item[2]."No.", Location[3].Code, '', MinimalSupplyAttentionTxt, 1);
+        VerifyItemCardAttention(Item[1]."No.", Location[3].Code, '', 0);
+        VerifyItemCardAttention(Item[2]."No.", Location[3].Code, '', 0);
+        VerifyItemCardAttention(Item[2]."No.", '', '', 0);
+        VerifyPlanningErrorCount(Item[1]."No." + '|' + Item[2]."No.", 2);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
@@ -3580,7 +4175,6 @@ codeunit 137088 "SCM Order Planning - III"
     end;
 
     [Test]
-    [HandlerFunctions('ExpectedErrorMessageHandler,ExpectedPlanningErrorLogModalPageHandler')]
     procedure VerifyRequisitionLineAreCreatedForMissingSKUPolicyItemCard()
     var
         Location: array[3] of Record Location;
@@ -3610,12 +4204,6 @@ codeunit 137088 "SCM Order Planning - III"
         // [GIVEN] Created Sales Order with Items and Locations.
         CreateSalesOrder(SalesHeader, Item, Location, LocationQuantity[1], LocationQuantity[2], LocationQuantity[3]);
 
-        // [GIVEN] Enqueue Expected Error Message for Item withPlanning Parameters taken from Item Card for "Item Card" policy.
-        LibraryVariableStorage.Enqueue(StrSubstNo(NotAllItemsWerePlannedMsg, 2));
-        LibraryVariableStorage.Enqueue(2);
-        LibraryVariableStorage.Enqueue(StrSubstNo(PlanningParametersTakenFromItemCardTxt, Location[2].FieldCaption("Missing SKU Planning Policy"), Location[2]."Missing SKU Planning Policy", Item[1]."No.", Location[2].Code));
-        LibraryVariableStorage.Enqueue(StrSubstNo(PlanningParametersTakenFromItemCardTxt, Location[2].FieldCaption("Missing SKU Planning Policy"), Location[2]."Missing SKU Planning Policy", Item[2]."No.", Location[2].Code));
-
         // [WHEN] Calculate regenerative plan in planning worksheet update Planning Worksheet.
         Item[1].SetFilter("No.", '%1|%2', Item[1]."No.", Item[2]."No.");
         Item[1].SetRange("Location Filter", Location[2].Code);
@@ -3627,10 +4215,12 @@ codeunit 137088 "SCM Order Planning - III"
 
         // [THEN] Verify combined quantity in Requisition Line for Items.
         VerifyMinTotalQuantityInRequisitionLine(Item[1]."No." + '|' + Item[2]."No.", Location[2].Code, LocationQuantity[2] * 2);
+        VerifyItemCardAttention(Item[1]."No.", Location[2].Code, '', 1);
+        VerifyItemCardAttention(Item[2]."No.", Location[2].Code, '', 1);
+        VerifyPlanningErrorCount(Item[1]."No." + '|' + Item[2]."No.", 0);
     end;
 
     [Test]
-    [HandlerFunctions('ExpectedErrorMessageHandler,ExpectedPlanningErrorLogModalPageHandler')]
     procedure ItemCardFixedReorderQtyUsedWithMissingSKUPolicyItemCard()
     var
         Location: Record Location;
@@ -3655,11 +4245,6 @@ codeunit 137088 "SCM Order Planning - III"
         // [GIVEN] Create Sales Order with demand of 50 units at Location "L".
         CreateSalesOrder(SalesHeader, Item."No.", Location.Code, 50, 50);
 
-        // [GIVEN] Expected planning warning message for Item Card policy.
-        LibraryVariableStorage.Enqueue(StrSubstNo(NotAllItemsWerePlannedMsg, 1));
-        LibraryVariableStorage.Enqueue(1);
-        LibraryVariableStorage.Enqueue(StrSubstNo(PlanningParametersTakenFromItemCardTxt, Location.FieldCaption("Missing SKU Planning Policy"), Location."Missing SKU Planning Policy", Item."No.", Location.Code));
-
         // [WHEN] Calculate regenerative plan in planning worksheet.
         CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false);
 
@@ -3668,12 +4253,12 @@ codeunit 137088 "SCM Order Planning - III"
         ReqLine.SetRange("Location Code", Location.Code);
         ReqLine.FindFirst();
         Assert.AreEqual(200, ReqLine.Quantity, RequisitionLineQuantityMismatchErr);
-
+        VerifyItemCardAttention(Item."No.", Location.Code, '', 1);
+        VerifyPlanningErrorCount(Item."No.", 0);
         LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
-    [HandlerFunctions('ExpectedErrorMessageHandler,ExpectedPlanningErrorLogModalPageHandler')]
     procedure ItemCardMaximumQtyUsedWithMissingSKUPolicyItemCard()
     var
         Location: Record Location;
@@ -3698,11 +4283,6 @@ codeunit 137088 "SCM Order Planning - III"
         // [GIVEN] Create Sales Order with demand of 150 units at Location "L".
         CreateSalesOrder(SalesHeader, Item."No.", Location.Code, 150, 150);
 
-        // [GIVEN] Expected planning warning message for Item Card policy.
-        LibraryVariableStorage.Enqueue(StrSubstNo(NotAllItemsWerePlannedMsg, 1));
-        LibraryVariableStorage.Enqueue(1);
-        LibraryVariableStorage.Enqueue(StrSubstNo(PlanningParametersTakenFromItemCardTxt, Location.FieldCaption("Missing SKU Planning Policy"), Location."Missing SKU Planning Policy", Item."No.", Location.Code));
-
         // [WHEN] Calculate regenerative plan in planning worksheet.
         CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false);
 
@@ -3711,11 +4291,12 @@ codeunit 137088 "SCM Order Planning - III"
         ReqLine.SetRange("Location Code", Location.Code);
         ReqLine.FindFirst();
         Assert.AreEqual(500, ReqLine.Quantity, RequisitionLineQuantityMismatchErr);
+        VerifyItemCardAttention(Item."No.", Location.Code, '', 1);
+        VerifyPlanningErrorCount(Item."No.", 0);
         LibraryVariableStorage.AssertEmpty();
     end;
 
     [Test]
-    [HandlerFunctions('ExpectedErrorMessageHandler,ExpectedPlanningErrorLogModalPageHandler')]
     procedure ItemCardOrderPolicyUsedWithMissingSKUPolicyItemCard()
     var
         Location: Record Location;
@@ -3738,11 +4319,6 @@ codeunit 137088 "SCM Order Planning - III"
         // [GIVEN] Create Sales Order with demand of 75 units at Location "L".
         CreateSalesOrder(SalesHeader, Item."No.", Location.Code, 75, 75);
 
-        // [GIVEN] Create Expected planning warning message for Item Card policy.
-        LibraryVariableStorage.Enqueue(StrSubstNo(NotAllItemsWerePlannedMsg, 1));
-        LibraryVariableStorage.Enqueue(1);
-        LibraryVariableStorage.Enqueue(StrSubstNo(PlanningParametersTakenFromItemCardTxt, Location.FieldCaption("Missing SKU Planning Policy"), Location."Missing SKU Planning Policy", Item."No.", Location.Code));
-
         // [WHEN] Calculate regenerative plan in planning worksheet.
         CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false);
 
@@ -3751,7 +4327,8 @@ codeunit 137088 "SCM Order Planning - III"
         ReqLine.SetRange("Location Code", Location.Code);
         ReqLine.FindFirst();
         Assert.AreEqual(75, ReqLine.Quantity, RequisitionLineQuantityMismatchErr);
-
+        VerifyItemCardAttention(Item."No.", Location.Code, '', 1);
+        VerifyPlanningErrorCount(Item."No.", 0);
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -3788,6 +4365,9 @@ codeunit 137088 "SCM Order Planning - III"
         ReqLine.SetRange("Location Code", Location.Code);
         ReqLine.FindFirst();
         Assert.AreEqual(50, ReqLine.Quantity, RequisitionLineQuantityMismatchErr);
+        VerifyPlanningWarning(Item."No.", Location.Code, '', MinimalSupplyAttentionTxt, 1);
+        VerifyItemCardAttention(Item."No.", Location.Code, '', 0);
+        VerifyPlanningErrorCount(Item."No.", 0);
     end;
 
     [Test]
@@ -3819,6 +4399,208 @@ codeunit 137088 "SCM Order Planning - III"
         ReqLine.SetRange("Location Code", '');
         ReqLine.FindFirst();
         Assert.AreEqual(200, ReqLine.Quantity, RequisitionLineQuantityMismatchErr);
+        VerifyItemCardAttention(Item."No.", '', '', 0);
+        VerifyPlanningErrorCount(Item."No.", 0);
+    end;
+
+    [Test]
+    procedure ExistingSKUDoesNotReceiveItemCardAttention()
+    var
+        Location: Record Location;
+        Item: Record Item;
+        StockkeepingUnit: Record "Stockkeeping Unit";
+        SalesHeader: Record "Sales Header";
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO] An existing SKU at an Item Card policy location is not fallback planning.
+        Initialize();
+
+        // [GIVEN] Item "I" has a persisted SKU at location "L".
+        CreateLocationWithMissingSKUPlanningPolicy(Location, Location."Missing SKU Planning Policy"::"Item Card");
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Reordering Policy", Item."Reordering Policy"::Order);
+        Item.Modify(true);
+        LibraryInventory.CreateStockkeepingUnitForLocationAndVariant(StockkeepingUnit, Location.Code, Item."No.", '');
+        StockkeepingUnit.Validate("Reordering Policy", StockkeepingUnit."Reordering Policy"::Order);
+        StockkeepingUnit.Modify(true);
+        CreateSalesOrder(SalesHeader, Item."No.", Location.Code, 50, 50);
+
+        // [WHEN] Planning runs with resiliency enabled.
+        CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false);
+
+        // [THEN] The SKU supplies demand without fallback Attention or planning errors.
+        VerifyQuantityInRequisitionLine(Item."No.", Location.Code, 50);
+        VerifyItemCardAttention(Item."No.", Location.Code, '', 0);
+        VerifyPlanningErrorCount(Item."No.", 0);
+    end;
+
+    [Test]
+    procedure ItemCardAttentionWithoutPlanningResiliency()
+    var
+        Location: Record Location;
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO] Item Card fallback Attention does not depend on planning resiliency.
+        Initialize();
+
+        // [GIVEN] Item "I" has demand at location "L" without a SKU.
+        CreateLocationWithMissingSKUPlanningPolicy(Location, Location."Missing SKU Planning Policy"::"Item Card");
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Reordering Policy", Item."Reordering Policy"::Order);
+        Item.Modify(true);
+        CreateSalesOrder(SalesHeader, Item."No.", Location.Code, 50, 50);
+
+        // [WHEN] Planning resiliency is disabled.
+        CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false, true);
+
+        // [THEN] Planning retains the quantity and attaches fallback Attention to its line.
+        VerifyQuantityInRequisitionLine(Item."No.", Location.Code, 50);
+        VerifyItemCardAttention(Item."No.", Location.Code, '', 1);
+        VerifyPlanningErrorCount(Item."No.", 0);
+    end;
+
+    [Test]
+    procedure ItemCardAttentionIsLinkedToEveryMissingSKULine()
+    var
+        Location: array[2] of Record Location;
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        StockkeepingUnit: Record "Stockkeeping Unit";
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO] Multiple fallback lines have separate warnings without affecting an existing SKU.
+        Initialize();
+
+        // [GIVEN] Item "I" has two demands at "L1" without a SKU and one at "L2" with a SKU.
+        CreateLocationWithMissingSKUPlanningPolicy(Location[1], Location[1]."Missing SKU Planning Policy"::"Item Card");
+        CreateLocationWithMissingSKUPlanningPolicy(Location[2], Location[2]."Missing SKU Planning Policy"::"Item Card");
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Reordering Policy", Item."Reordering Policy"::Order);
+        Item.Modify(true);
+        LibraryInventory.CreateStockkeepingUnitForLocationAndVariant(StockkeepingUnit, Location[2].Code, Item."No.", '');
+        StockkeepingUnit.Validate("Reordering Policy", StockkeepingUnit."Reordering Policy"::Order);
+        StockkeepingUnit.Modify(true);
+        CreateSalesOrder(SalesHeader, Item."No.", Location[1].Code, 20, 20);
+        CreateSalesOrder(SalesHeader, Item."No.", Location[1].Code, 30, 30);
+        CreateSalesOrder(SalesHeader, Item."No.", Location[2].Code, 40, 40);
+
+        // [WHEN] All locations are planned together.
+        CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false);
+
+        // [THEN] Both fallback lines, and only those lines, have their own Attention.
+        VerifyRecordCountAndQuantityInRequisitionLine(Item."No.", 3, 90);
+        VerifyItemCardAttention(Item."No.", Location[1].Code, '', 1);
+        VerifyItemCardAttention(Item."No.", Location[2].Code, '', 0);
+        VerifyPlanningErrorCount(Item."No.", 0);
+    end;
+
+    [Test]
+    procedure ItemCardAttentionUsesFullSKUVariantKey()
+    var
+        Location: Record Location;
+        Item: Record Item;
+        ItemVariant: array[2] of Record "Item Variant";
+        StockkeepingUnit: Record "Stockkeeping Unit";
+        SalesHeader: Record "Sales Header";
+    begin
+        // [FEATURE] [AI test 0.3]
+        // [SCENARIO] A SKU for one variant must not hide fallback Attention for another variant.
+        Initialize();
+
+        // [GIVEN] Only variant "V1" of item "I" has a SKU at location "L".
+        CreateLocationWithMissingSKUPlanningPolicy(Location, Location."Missing SKU Planning Policy"::"Item Card");
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Reordering Policy", Item."Reordering Policy"::Order);
+        Item.Modify(true);
+        LibraryInventory.CreateItemVariant(ItemVariant[1], Item."No.");
+        LibraryInventory.CreateItemVariant(ItemVariant[2], Item."No.");
+        LibraryInventory.CreateStockkeepingUnitForLocationAndVariant(StockkeepingUnit, Location.Code, Item."No.", ItemVariant[1].Code);
+        StockkeepingUnit.Validate("Reordering Policy", StockkeepingUnit."Reordering Policy"::Order);
+        StockkeepingUnit.Modify(true);
+        CreateSalesOrderWithItemVariant(SalesHeader, Item."No.", ItemVariant[1].Code, Location.Code, 20, 20);
+        CreateSalesOrderWithItemVariant(SalesHeader, Item."No.", ItemVariant[2].Code, Location.Code, 30, 30);
+
+        // [WHEN] Both variants are planned together.
+        CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false);
+
+        // [THEN] Only variant "V2" has fallback Attention and quantities are preserved.
+        VerifyRecordCountAndQuantityInRequisitionLine(Item."No.", 2, 50);
+        VerifyItemCardAttention(Item."No.", Location.Code, ItemVariant[1].Code, 0);
+        VerifyItemCardAttention(Item."No.", Location.Code, ItemVariant[2].Code, 1);
+        VerifyPlanningErrorCount(Item."No.", 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('CapturePlanningFailureMessage,PlanningErrorLogModalPageHandler')]
+    procedure ItemCardMissingSKUReportsUncertifiedProductionBOM()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        ProductionBOMHeader: Record "Production BOM Header";
+    begin
+        // [FEATURE] [AI test 0.3] [Planning] [Missing SKU]
+        // [SCENARIO] Item Card fallback preserves the actual production BOM certification error.
+        Initialize();
+
+        // [GIVEN] Item "I" has sales demand at location "L", no SKU, and an uncertified BOM "B".
+        CreateMissingSKUProductionDemand(Item, Location, ProductionBOMHeader, Location."Missing SKU Planning Policy"::"Item Card");
+        ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::New);
+        ProductionBOMHeader.Modify(true);
+
+        // [WHEN] Calculate the plan with planning resiliency enabled.
+        CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false);
+
+        // [THEN] The certification error identifies "B", and no invalid planning line remains.
+        VerifyUncertifiedBOMPlanningFailure(Item, ProductionBOMHeader);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure ItemCardMissingSKUPlansCertifiedProductionBOMWithoutErrors()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        ProductionBOMHeader: Record "Production BOM Header";
+    begin
+        // [FEATURE] [AI test 0.3] [Planning] [Missing SKU]
+        // [SCENARIO] Item Card fallback plans a certified production BOM without a failure dialog or log.
+        Initialize();
+
+        // [GIVEN] Item "I" has sales demand of 50 at location "L", no SKU, and a certified BOM "B".
+        CreateMissingSKUProductionDemand(Item, Location, ProductionBOMHeader, Location."Missing SKU Planning Policy"::"Item Card");
+
+        // [WHEN] Calculate the plan with planning resiliency enabled.
+        CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false);
+
+        // [THEN] A production planning line covers demand using the item card and there are no planning errors.
+        VerifyCertifiedBOMPlanningSuccess(Item, Location);
+    end;
+
+    [Test]
+    [HandlerFunctions('CapturePlanningFailureMessage,PlanningErrorLogModalPageHandler')]
+    procedure MinimalMissingSKUReportsUncertifiedProductionBOM()
+    var
+        Item: Record Item;
+        Location: Record Location;
+        ProductionBOMHeader: Record "Production BOM Header";
+    begin
+        // [FEATURE] [AI test 0.3] [Planning] [Missing SKU]
+        // [SCENARIO] Minimal fallback continues to report the actual production BOM certification error.
+        Initialize();
+
+        // [GIVEN] Item "I" has sales demand at location "L", no SKU, and an uncertified BOM "B".
+        CreateMissingSKUProductionDemand(Item, Location, ProductionBOMHeader, Location."Missing SKU Planning Policy"::Minimal);
+        ProductionBOMHeader.Validate(Status, ProductionBOMHeader.Status::New);
+        ProductionBOMHeader.Modify(true);
+
+        // [WHEN] Calculate the plan with planning resiliency enabled.
+        CalculateRegenerativePlanningWorksheet(Item, WorkDate(), WorkDate(), true, false);
+
+        // [THEN] The certification error identifies "B", and no invalid planning line remains.
+        VerifyUncertifiedBOMPlanningFailure(Item, ProductionBOMHeader);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     local procedure Initialize()
@@ -3844,14 +4626,44 @@ codeunit 137088 "SCM Order Planning - III"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"SCM Order Planning - III");
     end;
 
+    local procedure MakeSupplyOrdersCopyToProdWksh(var RequisitionLine: Record "Requisition Line"; ProdWkshTemplateName: Code[10]; ProdWkshName: Code[10])
+    var
+        ManufacturingUserTemplate: Record "Manufacturing User Template";
+    begin
+        GetManufacturingUserTemplate(ManufacturingUserTemplate, ManufacturingUserTemplate."Make Orders"::"The Active Order",
+          ManufacturingUserTemplate."Create Production Order"::"Copy to Req. Wksh");
+        ManufacturingUserTemplate.Validate("Prod. Req. Wksh. Template", ProdWkshTemplateName);
+        ManufacturingUserTemplate.Validate("Prod. Wksh. Name", ProdWkshName);
+        ManufacturingUserTemplate.Modify(true);
+        Commit();
+        LibraryPlanning.MakeSupplyOrders(ManufacturingUserTemplate, RequisitionLine);
+    end;
+
     local procedure ClearGlobals()
     var
         RequisitionLine: Record "Requisition Line";
+        ReservationEntry: Record "Reservation Entry";
+        ReservEntryNos: List of [Integer];
+        ReservEntryNo: Integer;
     begin
         Clear(VerifyOnGlobal);
         Clear(DemandTypeGlobal);
         Clear(GlobalChildItemNo);
         Clear(ExpectedQuantity);
+        // Requisition lines are deleted without triggers, so remove their reservations (both sides) explicitly;
+        // otherwise a new line reusing the same template/batch/line no. inherits them.
+        ReservationEntry.SetRange("Source Type", Database::"Requisition Line");
+        ReservationEntry.SetRange("Reservation Status", ReservationEntry."Reservation Status"::Reservation);
+        ReservationEntry.SetLoadFields("Entry No.");
+        if ReservationEntry.FindSet() then
+            repeat
+                ReservEntryNos.Add(ReservationEntry."Entry No.");
+            until ReservationEntry.Next() = 0;
+        ReservationEntry.Reset();
+        foreach ReservEntryNo in ReservEntryNos do begin
+            ReservationEntry.SetRange("Entry No.", ReservEntryNo);
+            ReservationEntry.DeleteAll();
+        end;
         RequisitionLine.Reset();
         RequisitionLine.DeleteAll();
         ClearManufacturingUserTemplate();
@@ -4145,6 +4957,15 @@ codeunit 137088 "SCM Order Planning - III"
         SalesLine.Modify(true);
     end;
 
+    local procedure CreateSalesOrderWithShipmentDate(var SalesHeader: Record "Sales Header"; ItemNo: Code[20]; LocationCode: Code[10]; Quantity: Decimal; QtyToShip: Decimal; ShipmentDate: Date)
+    begin
+        Clear(SalesHeader);
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        SalesHeader.Validate("Location Code", LocationCode);
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader, ItemNo, LocationCode, ShipmentDate, Quantity, QtyToShip);
+    end;
+
     local procedure CreateLocation(var Location: Record Location)
     begin
         Clear(Location);
@@ -4185,6 +5006,97 @@ codeunit 137088 "SCM Order Planning - III"
         JobPlanningLine.Validate("Usage Link", true);
         JobPlanningLine.Validate(Quantity, LibraryRandom.RandIntInRange(11, 20));
         JobPlanningLine.Modify(true);
+    end;
+
+    local procedure VerifyCreatePurchaseOrderWithDefaultBin(DropShipment: Boolean; WithVariant: Boolean)
+    var
+        Item: Record Item;
+        ItemVariant: Record "Item Variant";
+        ItemJournalLine: Record "Item Journal Line";
+        Location: Record Location;
+        Bin: Record Bin;
+        BinContent: Record "Bin Content";
+        Purchasing: Record Purchasing;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SalesOrder: TestPage "Sales Order";
+        PurchaseOrder: TestPage "Purchase Order";
+        ExpectedBinCode: Code[20];
+        StockQuantity: Decimal;
+        ExpectedPurchaseQuantity: Decimal;
+    begin
+        // [GIVEN] A bin-mandatory warehouse and an item with stock in its default bin.
+        LibraryWarehouse.CreateLocationWMS(Location, true, true, true, true, true);
+        Location.TestField("Directed Put-away and Pick", false);
+        LibraryWarehouse.CreateBin(Bin, Location.Code, 'B003', '', '');
+        LibraryInventory.CreateItem(Item);
+        Item.Validate("Vendor No.", LibraryPurchase.CreateVendorNo());
+        Item.Modify(true);
+        if WithVariant then
+            LibraryInventory.CreateItemVariant(ItemVariant, Item."No.");
+        LibraryWarehouse.CreateBinContent(
+            BinContent, Location.Code, '', Bin.Code, Item."No.", ItemVariant.Code, Item."Base Unit of Measure");
+        BinContent.Validate(Default, true);
+        BinContent.Modify(true);
+        StockQuantity := LibraryRandom.RandIntInRange(2, 10);
+        LibraryInventory.CreateItemJournalLineInItemTemplate(
+            ItemJournalLine, Item."No.", Location.Code, Bin.Code, StockQuantity);
+        ItemJournalLine.Validate("Variant Code", ItemVariant.Code);
+        ItemJournalLine.Validate("Bin Code", Bin.Code);
+        ItemJournalLine.Modify(true);
+        LibraryInventory.PostItemJournalLine(ItemJournalLine."Journal Template Name", ItemJournalLine."Journal Batch Name");
+
+        // [GIVEN] A sales order for more than the stock, optionally marked as a drop shipment.
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Order, '');
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 2 * StockQuantity);
+        SalesLine.Validate("Variant Code", ItemVariant.Code);
+        SalesLine.Validate("Location Code", Location.Code);
+        if DropShipment then begin
+            LibraryPurchase.CreateDropShipmentPurchasingCode(Purchasing);
+            SalesLine.Validate("Purchasing Code", Purchasing.Code);
+        end;
+        SalesLine.Modify(true);
+        SalesLine.TestField("Drop Shipment", DropShipment);
+        if DropShipment then begin
+            SalesLine.TestField("Bin Code", '');
+            ExpectedPurchaseQuantity := SalesLine.Quantity;
+        end else begin
+            ExpectedBinCode := Bin.Code;
+            ExpectedPurchaseQuantity := SalesLine.Quantity - StockQuantity;
+        end;
+
+        // [WHEN] Create Purchase Orders is invoked; the handler checks the requisition line before accepting it.
+        LibraryVariableStorage.Enqueue(Item."No.");
+        LibraryVariableStorage.Enqueue(ItemVariant.Code);
+        LibraryVariableStorage.Enqueue(DropShipment);
+        LibraryVariableStorage.Enqueue(ExpectedBinCode);
+        LibraryVariableStorage.Enqueue(ExpectedPurchaseQuantity);
+        PurchaseOrder.Trap();
+        SalesOrder.OpenEdit();
+        SalesOrder.GoToRecord(SalesHeader);
+        SalesOrder.CreatePurchaseOrder.Invoke();
+
+        // [THEN] The purchase line has the expected bin, variant, quantity and drop shipment link.
+        FindPurchaseDocumentByItemNo(PurchaseHeader, PurchaseLine, Item."No.");
+        PurchaseHeader.TestField("Document Type", PurchaseHeader."Document Type"::Order);
+        PurchaseHeader.TestField("Buy-from Vendor No.", Item."Vendor No.");
+        PurchaseLine.TestField("Location Code", Location.Code);
+        PurchaseLine.TestField("Variant Code", ItemVariant.Code);
+        PurchaseLine.TestField("Bin Code", ExpectedBinCode);
+        PurchaseLine.TestField("Drop Shipment", DropShipment);
+        PurchaseLine.TestField(Quantity, ExpectedPurchaseQuantity);
+        if DropShipment then begin
+            PurchaseLine.TestField("Sales Order No.", SalesHeader."No.");
+            PurchaseLine.TestField("Sales Order Line No.", SalesLine."Line No.");
+            SalesLine.Find();
+            SalesLine.TestField("Purchase Order No.", PurchaseLine."Document No.");
+            SalesLine.TestField("Purch. Order Line No.", PurchaseLine."Line No.");
+        end;
+        PurchaseOrder.Close();
+        SalesOrder.Close();
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     local procedure CreatePurchaseOrderFromSalesOrder(SalesOrderNo: Code[20]; MakePurchOrders: Boolean)
@@ -4398,7 +5310,9 @@ codeunit 137088 "SCM Order Planning - III"
     var
         ReqWkshTemplate: Record "Req. Wksh. Template";
     begin
+#pragma warning disable AA0210
         ReqWkshTemplate.SetRange(Type, TemplateType);
+#pragma warning restore AA0210
         ReqWkshTemplate.FindFirst();
         exit(ReqWkshTemplate.Name);
     end;
@@ -4425,7 +5339,7 @@ codeunit 137088 "SCM Order Planning - III"
           ManufacturingUserTemplate."Create Production Order"::"Firm Planned");
     end;
 
-    local procedure MakeSupplyOrdersCopyToWkshActiveOrder(DemandOrderNo: Code[20]; WkshTemplateName: Code[10]; WkshName: Code[10])
+    local procedure MakeSupplyOrdersCopyToWkshActiveOrder(DemandOrderNo: Code[20]; WkshTemplateName: Code[10]; WkshName: Code[10]; PlanWkshTemplateName: Code[10]; PlanWkshName: Code[10])
     var
         ManufacturingUserTemplate: Record "Manufacturing User Template";
         RequisitionLine: Record "Requisition Line";
@@ -4433,7 +5347,7 @@ codeunit 137088 "SCM Order Planning - III"
         RequisitionLine.SetRange("Demand Order No.", DemandOrderNo);
         RequisitionLine.FindFirst();
         MakeSupplyOrdersCopyToWksh(
-          RequisitionLine, ManufacturingUserTemplate."Make Orders"::"The Active Order", WkshTemplateName, WkshName);
+          RequisitionLine, ManufacturingUserTemplate."Make Orders"::"The Active Order", WkshTemplateName, WkshName, PlanWkshTemplateName, PlanWkshName);
     end;
 
     local procedure MakeSupplyOrders(var RequisitionLine: Record "Requisition Line"; MakeOrders: Option; CreateProductionOrder: Enum "Planning Create Prod. Order")
@@ -4444,7 +5358,7 @@ codeunit 137088 "SCM Order Planning - III"
         LibraryPlanning.MakeSupplyOrders(ManufacturingUserTemplate, RequisitionLine);
     end;
 
-    local procedure MakeSupplyOrdersCopyToWksh(var RequisitionLine: Record "Requisition Line"; MakeOrders: Option; WkshTemplateName: Code[10]; WkshName: Code[10])
+    local procedure MakeSupplyOrdersCopyToWksh(var RequisitionLine: Record "Requisition Line"; MakeOrders: Option; WkshTemplateName: Code[10]; WkshName: Code[10]; PlanWkshTemplateName: Code[10]; PlanWkshName: Code[10])
     var
         ManufacturingUserTemplate: Record "Manufacturing User Template";
     begin
@@ -4456,8 +5370,8 @@ codeunit 137088 "SCM Order Planning - III"
         ManufacturingUserTemplate.Validate("Purchase Req. Wksh. Template", WkshTemplateName);
         ManufacturingUserTemplate.Validate("Purchase Wksh. Name", WkshName);
 
-        ManufacturingUserTemplate.Validate("Prod. Req. Wksh. Template", WkshTemplateName);
-        ManufacturingUserTemplate.Validate("Prod. Wksh. Name", WkshName);
+        ManufacturingUserTemplate.Validate("Prod. Req. Wksh. Template", PlanWkshTemplateName);
+        ManufacturingUserTemplate.Validate("Prod. Wksh. Name", PlanWkshName);
 
         ManufacturingUserTemplate.Validate("Create Transfer Order",
           ManufacturingUserTemplate."Create Transfer Order"::"Copy to Req. Wksh");
@@ -4647,6 +5561,11 @@ codeunit 137088 "SCM Order Planning - III"
     end;
 
     local procedure CalculateRegenerativePlanningWorksheet(var ItemRec: Record Item; OrderDate: Date; ToDate: Date; RespectPlanningParameters: Boolean; Regenerative: Boolean)
+    begin
+        CalculateRegenerativePlanningWorksheet(ItemRec, OrderDate, ToDate, RespectPlanningParameters, Regenerative, false);
+    end;
+
+    local procedure CalculateRegenerativePlanningWorksheet(var ItemRec: Record Item; OrderDate: Date; ToDate: Date; RespectPlanningParameters: Boolean; Regenerative: Boolean; NoPlanningResiliency: Boolean)
     var
         TmpItemRec: Record Item;
         RequisitionWkshName: Record "Requisition Wksh. Name";
@@ -4654,7 +5573,7 @@ codeunit 137088 "SCM Order Planning - III"
     begin
         LibraryPlanning.SelectRequisitionWkshName(RequisitionWkshName, RequisitionWkshName."Template Type"::Planning);  // Find Requisition Worksheet Name to Calculate Plan.
         Commit();
-        CalculatePlanPlanWksh.InitializeRequest(OrderDate, ToDate, RespectPlanningParameters, true, true, '', 0D, false);
+        CalculatePlanPlanWksh.InitializeRequest(OrderDate, ToDate, RespectPlanningParameters, true, true, '', 0D, NoPlanningResiliency);
         CalculatePlanPlanWksh.SetTemplAndWorksheet(RequisitionWkshName."Worksheet Template Name", RequisitionWkshName.Name, Regenerative);
         if ItemRec.HasFilter then
             TmpItemRec.CopyFilters(ItemRec)
@@ -4672,6 +5591,58 @@ codeunit 137088 "SCM Order Planning - III"
         LibraryWarehouse.CreateLocation(Location);
         Location.Validate("Missing SKU Planning Policy", MissingSKUPlanningPolicy);
         Location.Modify(true);
+    end;
+
+    local procedure CreateMissingSKUProductionDemand(var Item: Record Item; var Location: Record Location; var ProductionBOMHeader: Record "Production BOM Header"; MissingSKUPlanningPolicy: Enum "Missing SKU Planning Policy")
+    var
+        ComponentItem: Record Item;
+        SalesHeader: Record "Sales Header";
+    begin
+        LibraryManufacturing.SetComponentsAtLocation('');
+        CreateLocationWithMissingSKUPlanningPolicy(Location, MissingSKUPlanningPolicy);
+        LibraryInventory.CreateItem(ComponentItem);
+        CreateAndCertifyProductionBOM(ProductionBOMHeader, ComponentItem, '', 1);
+        CreateItem(Item, Item."Replenishment System"::"Prod. Order", '', ProductionBOMHeader."No.");
+        Item.Validate("Reordering Policy", Item."Reordering Policy"::"Lot-for-Lot");
+        Item.Modify(true);
+        CreateSalesOrder(SalesHeader, Item."No.", Location.Code, 50, 50);
+        Item.SetRange("No.", Item."No.");
+        Item.SetRange("Location Filter", Location.Code);
+    end;
+
+    local procedure VerifyUncertifiedBOMPlanningFailure(Item: Record Item; ProductionBOMHeader: Record "Production BOM Header")
+    var
+        PlanningErrorLog: Record "Planning Error Log";
+    begin
+#pragma warning disable AA0210
+        PlanningErrorLog.SetRange("Item No.", Item."No.");
+#pragma warning restore AA0210
+        Assert.RecordCount(PlanningErrorLog, 1);
+        PlanningErrorLog.FindFirst();
+        Assert.AreEqual(
+            StrSubstNo(ProdBOMMustBeCertifiedErr, ProductionBOMHeader.TableCaption(), ProductionBOMHeader.FieldCaption("No."), ProductionBOMHeader."No."),
+            PlanningErrorLog."Error Description", 'Planning must report the production BOM certification error.');
+        Assert.AreEqual(Database::"Production BOM Header", PlanningErrorLog."Table ID", 'The error must refer to the production BOM.');
+        Assert.AreEqual(ProductionBOMHeader.GetPosition(), PlanningErrorLog."Table Position", 'The error must identify the uncertified BOM.');
+        Assert.AreEqual(StrSubstNo(NotAllItemsWerePlannedMsg, 1), LibraryVariableStorage.DequeueText(), 'Only the item with the uncertified BOM must fail planning.');
+        VerifyRecordCountAndQuantityInRequisitionLine(Item."No.", 0, 0);
+    end;
+
+    local procedure VerifyCertifiedBOMPlanningSuccess(Item: Record Item; Location: Record Location)
+    var
+        RequisitionLine: Record "Requisition Line";
+        StockkeepingUnit: Record "Stockkeeping Unit";
+    begin
+        StockkeepingUnit.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(StockkeepingUnit);
+        VerifyPlanningErrorCount(Item."No.", 0);
+        RequisitionLine.SetRange("No.", Item."No.");
+        Assert.RecordCount(RequisitionLine, 1);
+        RequisitionLine.FindFirst();
+        Assert.AreEqual(Location.Code, RequisitionLine."Location Code", 'Planning must use the demand location.');
+        Assert.AreEqual(RequisitionLine."Replenishment System"::"Prod. Order", RequisitionLine."Replenishment System", 'Planning must use production replenishment.');
+        Assert.AreEqual(Item."Production BOM No.", RequisitionLine."Production BOM No.", 'Planning must use the item BOM.');
+        Assert.AreEqual(50, RequisitionLine.Quantity, RequisitionLineQuantityMismatchErr);
     end;
 
     local procedure CreateMultipleItemWithReOrderPolicy(var Item: array[2] of Record Item; ReorderPoint: Integer; ReorderQuantity: Integer)
@@ -4735,6 +5706,44 @@ codeunit 137088 "SCM Order Planning - III"
         Assert.IsTrue(
           RequisitionLine.Quantity >= MinExpectedQuantity,
                     StrSubstNo(MinTotalQuantityMismatchErr, MinExpectedQuantity, RequisitionLine.Quantity));
+    end;
+
+    local procedure VerifyItemCardAttention(ItemNo: Code[20]; LocationCode: Code[10]; VariantCode: Code[10]; ExpectedCountPerLine: Integer)
+    begin
+        VerifyPlanningWarning(ItemNo, LocationCode, VariantCode, StrSubstNo(PlanningParametersTakenFromItemCardTxt, ItemNo, LocationCode), ExpectedCountPerLine);
+    end;
+
+    local procedure VerifyPlanningWarning(ItemNo: Code[20]; LocationCode: Code[10]; VariantCode: Code[10]; ExpectedSource: Text; ExpectedCountPerLine: Integer)
+    var
+        RequisitionLine: Record "Requisition Line";
+        UntrackedPlanningElement: Record "Untracked Planning Element";
+    begin
+        RequisitionLine.SetRange("No.", ItemNo);
+        RequisitionLine.SetRange("Location Code", LocationCode);
+        RequisitionLine.SetRange("Variant Code", VariantCode);
+        Assert.IsTrue(RequisitionLine.FindSet(), 'Expected planning lines for the item, location and variant.');
+        repeat
+            UntrackedPlanningElement.SetRange("Worksheet Template Name", RequisitionLine."Worksheet Template Name");
+            UntrackedPlanningElement.SetRange("Worksheet Batch Name", RequisitionLine."Journal Batch Name");
+            UntrackedPlanningElement.SetRange("Worksheet Line No.", RequisitionLine."Line No.");
+            UntrackedPlanningElement.SetRange(Source, CopyStr(ExpectedSource, 1, MaxStrLen(UntrackedPlanningElement.Source)));
+            Assert.RecordCount(UntrackedPlanningElement, ExpectedCountPerLine);
+            if ExpectedCountPerLine > 0 then begin
+                UntrackedPlanningElement.FindFirst();
+                Assert.AreEqual(UntrackedPlanningElement."Warning Level"::Attention, UntrackedPlanningElement."Warning Level", 'Fallback must be an Attention on this planning line.');
+                Assert.AreEqual(CopyStr(ExpectedSource, 1, MaxStrLen(UntrackedPlanningElement.Source)), UntrackedPlanningElement.Source, 'Unexpected fallback explanation.');
+            end;
+        until RequisitionLine.Next() = 0;
+    end;
+
+    local procedure VerifyPlanningErrorCount(ItemNoFilter: Text; ExpectedCount: Integer)
+    var
+        PlanningErrorLog: Record "Planning Error Log";
+    begin
+#pragma warning disable AA0210
+        PlanningErrorLog.SetFilter("Item No.", ItemNoFilter);
+#pragma warning restore AA0210
+        Assert.RecordCount(PlanningErrorLog, ExpectedCount);
     end;
 
     [ModalPageHandler]
@@ -4801,6 +5810,22 @@ codeunit 137088 "SCM Order Planning - III"
     end;
 
     [ModalPageHandler]
+    procedure PurchOrderFromSalesOrderVerifyBinModalPageHandler(var PurchOrderFromSalesOrder: TestPage "Purch. Order From Sales Order")
+    var
+        RequisitionLine: Record "Requisition Line";
+    begin
+        RequisitionLine.SetRange(Type, RequisitionLine.Type::Item);
+        RequisitionLine.SetRange("No.", LibraryVariableStorage.DequeueText());
+        Assert.RecordCount(RequisitionLine, 1);
+        RequisitionLine.FindFirst();
+        RequisitionLine.TestField("Variant Code", LibraryVariableStorage.DequeueText());
+        RequisitionLine.TestField("Drop Shipment", LibraryVariableStorage.DequeueBoolean());
+        RequisitionLine.TestField("Bin Code", LibraryVariableStorage.DequeueText());
+        RequisitionLine.TestField(Quantity, LibraryVariableStorage.DequeueDecimal());
+        PurchOrderFromSalesOrder.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
     procedure PurchOrderFromSalesOrderWithVendorNoModalPageHandler(var PurchOrderFromSalesOrder: TestPage "Purch. Order From Sales Order")
     begin
         PurchOrderFromSalesOrder.Vendor.SetValue(LibraryVariableStorage.DequeueText());
@@ -4856,6 +5881,12 @@ codeunit 137088 "SCM Order Planning - III"
     end;
 
     [MessageHandler]
+    procedure CapturePlanningFailureMessage(Message: Text[1024])
+    begin
+        LibraryVariableStorage.Enqueue(Message);
+    end;
+
+    [MessageHandler]
     procedure ExpectedErrorMessageHandler(Message: Text[1024])
     begin
         Assert.IsTrue(StrPos(Message, LibraryVariableStorage.DequeueText()) > 0, StrSubstNo(UnexpectedMessageDialog, Message));
@@ -4882,4 +5913,3 @@ codeunit 137088 "SCM Order Planning - III"
         PlanningErrorLog.OK().Invoke();
     end;
 }
-

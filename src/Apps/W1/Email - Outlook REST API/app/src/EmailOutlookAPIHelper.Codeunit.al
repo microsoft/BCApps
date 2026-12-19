@@ -398,6 +398,7 @@ codeunit 4509 "Email - Outlook API Helper"
     local procedure CreateEmailInboxFromJsonObject(var EmailInbox: Record "Email Inbox"; OutlookAccount: Record "Email - Outlook Account"; var Filters: Record "Email Retrieval Filters"; EmailJsonObject: JsonObject)
     var
         EmailMessage: Codeunit "Email Message";
+        Email: Codeunit Email;
         BodyObject: JsonObject;
         SenderObject: JsonObject;
         ReceivedDateTime: DateTime;
@@ -408,7 +409,6 @@ codeunit 4509 "Email - Outlook API Helper"
         Body: Text;
         SenderName: Text;
         SenderEmail: Text;
-        HasAttachments: Boolean;
         HTMLBody: Boolean;
         IsRead: Boolean;
         IsDraft: Boolean;
@@ -418,9 +418,14 @@ codeunit 4509 "Email - Outlook API Helper"
         ExternalMessageId := GetTextFromJsonObject(EmailJsonObject, 'id');
         ConversationId := GetTextFromJsonObject(EmailJsonObject, 'conversationId');
         Subject := GetTextFromJsonObject(EmailJsonObject, 'subject');
-        HasAttachments := GetBooleanFromJsonObject(EmailJsonObject, 'hasAttachments');
         IsRead := GetBooleanFromJsonObject(EmailJsonObject, 'isRead');
         IsDraft := GetBooleanFromJsonObject(EmailJsonObject, 'isDraft');
+
+        if Email.FindRetrievedEmail(OutlookAccount.Id, ExternalMessageId, EmailInbox) then begin
+            if Filters."Load Attachments" then
+                LoadMissingAttachments(EmailInbox."Message Id", EmailJsonObject);
+            exit;
+        end;
 
         BodyObject := GetJsonObjectFromJsonObject(EmailJsonObject, 'body');
         Body := GetTextFromJsonObject(BodyObject, 'content');
@@ -434,9 +439,10 @@ codeunit 4509 "Email - Outlook API Helper"
         if Filters."Last Message Only" then
             Body := KeepLastMessageOnly(Body);
         EmailMessage.Create('', Subject, Body, HTMLBody, not Filters.GetBypassBodySanitization());
+        EmailMessage.SetRecipients(Enum::"Email Recipient Type"::"To", GetRecipientsFromJsonObject(EmailJsonObject, 'toRecipients'));
+        EmailMessage.SetRecipients(Enum::"Email Recipient Type"::Cc, GetRecipientsFromJsonObject(EmailJsonObject, 'ccRecipients'));
 
-        if HasAttachments then
-            AddAttachmentsToMessage(EmailJsonObject, EmailMessage);
+        AddAttachmentsToMessage(EmailJsonObject, EmailMessage, false);
 
         if Filters."Load Headers" then
             SetMessageHeaders(EmailJsonObject, EmailMessage);
@@ -574,7 +580,20 @@ codeunit 4509 "Email - Outlook API Helper"
         exit(Value);
     end;
 
-    local procedure AddAttachmentsToMessage(EmailJsonObject: JsonObject; var EmailMessage: Codeunit "Email Message")
+    local procedure LoadMissingAttachments(MessageId: Guid; EmailJsonObject: JsonObject)
+    var
+        EmailMessage: Codeunit "Email Message";
+    begin
+        if not EmailMessage.Get(MessageId) then
+            exit;
+
+        if EmailMessage.Attachments_First() then
+            exit;
+
+        AddAttachmentsToMessage(EmailJsonObject, EmailMessage, true);
+    end;
+
+    local procedure AddAttachmentsToMessage(EmailJsonObject: JsonObject; var EmailMessage: Codeunit "Email Message"; MessageAlreadyRetrieved: Boolean)
     var
         Base64Convert: Codeunit "Base64 Convert";
         TempBlob: Codeunit "Temp Blob";
@@ -614,7 +633,7 @@ codeunit 4509 "Email - Outlook API Helper"
             TempBlob.CreateOutStream(AttachmentOutStream);
             Base64Convert.FromBase64(ContentBytesBase64, AttachmentOutStream);
             TempBlob.CreateInStream(AttachmentInStream);
-            EmailMessage.AddAttachment(AttachmentName, ContentType, IsInline, ContentId, AttachmentInStream);
+            EmailMessage.AddAttachment(AttachmentName, ContentType, IsInline, ContentId, AttachmentInStream, MessageAlreadyRetrieved);
         end;
     end;
 
@@ -640,6 +659,40 @@ codeunit 4509 "Email - Outlook API Helper"
                 GetTextFromJsonObject(HeaderObject, 'value'));
         end;
         EmailMessage.FlushHeaders();
+    end;
+
+    local procedure GetRecipientsFromJsonObject(EmailJsonObject: JsonObject; KeyName: Text): List of [Text]
+    var
+        Recipients: List of [Text];
+        RecipientsArray: JsonArray;
+        RecipientObject: JsonObject;
+        JsonToken: JsonToken;
+        Counter: Integer;
+    begin
+        if not EmailJsonObject.Get(KeyName, JsonToken) then
+            exit(Recipients);
+        if not JsonToken.IsArray() then
+            exit(Recipients);
+        RecipientsArray := JsonToken.AsArray();
+        for Counter := 0 to RecipientsArray.Count() - 1 do begin
+            RecipientsArray.Get(Counter, JsonToken);
+            if not JsonToken.IsObject() then
+                continue;
+            RecipientObject := JsonToken.AsObject();
+            if not RecipientObject.Get('emailAddress', JsonToken) then
+                continue;
+            if not JsonToken.IsObject() then
+                continue;
+            RecipientObject := JsonToken.AsObject();
+            if not RecipientObject.Get('address', JsonToken) then
+                continue;
+            if not JsonToken.IsValue() then
+                continue;
+            if JsonToken.AsValue().IsNull() then
+                continue;
+            Recipients.Add(GetTextFromJsonObject(RecipientObject, 'address'));
+        end;
+        exit(Recipients);
     end;
 
     local procedure GetIntegerFromJsonObject(JsonObject: JsonObject; KeyName: Text): Integer

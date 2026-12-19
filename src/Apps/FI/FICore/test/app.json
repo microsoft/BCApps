@@ -32,7 +32,7 @@
     }
   ],
   "screenshots": [],
-  "platform": "29.0.0.0",
+  "platform": "30.0.0.0",
   "application": "30.0.0.0",
   "idRanges": [
     {
@@ -42,6 +42,10 @@
     {
       "from": 148171,
       "to": 148171
+    },
+    {
+      "from": 148173,
+      "to": 148174
     }
   ],
   "resourceExposurePolicy": {

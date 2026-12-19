@@ -85,7 +85,7 @@ codeunit 1314 "Purch. Doc. From Sales Doc."
         PurchOrderFromSalesOrder.LookupMode(true);
         PurchOrderFromSalesOrder.SetSalesOrderNo(SalesHeader."No.");
         if PurchOrderFromSalesOrder.RunModal() <> ACTION::LookupOK then begin
-            OrderPlanningMgt.PrepareRequisitionRecord(RequisitionLine);
+            OrderPlanningMgt.DeleteOrderPlanningLines(RequisitionLine);
             exit;
         end;
 
@@ -106,7 +106,7 @@ codeunit 1314 "Purch. Doc. From Sales Doc."
             until TempDocumentEntry.Next() = 0;
 
         Clear(RequisitionLine);
-        OrderPlanningMgt.PrepareRequisitionRecord(RequisitionLine);
+        OrderPlanningMgt.DeleteOrderPlanningLines(RequisitionLine);
 
         if NoFilter = '' then begin
             Message(NoPurchaseOrdersCreatedMsg);

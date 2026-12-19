@@ -10,7 +10,7 @@ using System.AI;
 using System.Reflection;
 using System.Security.AccessControl;
 
-codeunit 133952 "Mock Agent Meta. Prov." implements IAgentMetadata, IAgentFactory
+codeunit 133952 "Mock Agent Meta. Prov." implements IAgentMetadata, IAgentFactory, IAgentArchiving
 {
     InherentEntitlements = X;
     InherentPermissions = X;
@@ -21,6 +21,11 @@ codeunit 133952 "Mock Agent Meta. Prov." implements IAgentMetadata, IAgentFactor
         MockAgentSetup: Codeunit "Mock Agent Setup";
         MockAgentInitialLbl: Label 'MA', MaxLength = 4;
 
+    procedure IsArchivingSupported(): Boolean
+    begin
+        exit(false);
+    end;
+
     procedure GetDefaultInitials(): Text[4]
     begin
         exit(MockAgentInitialLbl);
@@ -29,6 +34,17 @@ codeunit 133952 "Mock Agent Meta. Prov." implements IAgentMetadata, IAgentFactor
     procedure GetInitials(AgentUserId: Guid): Text[4]
     begin
         exit('MOCK');
+    end;
+
+    procedure GetDescription(AgentUserId: Guid): Text
+    var
+        MockAgentSetupRecord: Record "Mock Agent Setup";
+    begin
+        MockAgentSetupRecord.SetLoadFields(Description);
+        if not MockAgentSetupRecord.Get(AgentUserId) then
+            exit('');
+
+        exit(MockAgentSetupRecord.Description);
     end;
 
     procedure GetFirstTimeSetupPageId(): Integer

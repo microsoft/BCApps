@@ -251,29 +251,31 @@ report 99000789 "Subcontractor - Dispatch List"
 
     rendering
     {
+#if not CLEAN30
         layout(WordLayout)
         {
             Type = Word;
             LayoutFile = './Manufacturing/Reports/SubcontractorDispatchList.docx';
             Summary = 'Report layout made for print. Use a Word editor to modify the layout.';
+            ObsoleteState = Pending;
+            ObsoleteReason = 'This Word layout will be replaced by the Document Report Experience. Use the corresponding composite (body) layout instead. It will be removed in a future release.';
+            ObsoleteTag = '30.0';
         }
+#endif
         layout(ExcelLayout)
         {
             Type = Excel;
             LayoutFile = './Manufacturing/Reports/SubcontractorDispatchList.xlsx';
             Summary = 'Report layout primarily made for data analysis. Use an Excel editor to modify the layout.';
         }
-#if not CLEAN27
-        layout(RDLCLayout)
+        layout(WordBody)
         {
-            Type = RDLC;
-            LayoutFile = './Manufacturing/Reports/SubcontractorDispatchList.rdlc';
-            ObsoleteState = Pending;
-            ObsoleteReason = 'The RDLC layout has been replaced by the Excel layout and will be removed in a future release.';
-            ObsoleteTag = '27.0';
-            Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Manufacturing/Reports/SubcontractorDispatchListBody.docx';
+            Caption = 'Body-only: Subcontractor Dispatch List Word';
+            Summary = 'Landscape oriented. Shows the routing line for each vendor and work center with operation, dates, remaining and outstanding purchase quantity, and unit of measure, together with the components that are needed.';
         }
-#endif
     }
 
     labels

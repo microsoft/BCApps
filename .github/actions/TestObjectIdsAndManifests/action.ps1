@@ -82,3 +82,18 @@ Test-ApplicationManifests -Path $allPaths -ExpectedAppVersion "$($currentMajorMi
 
 # Test that we are not adding new uncategorized tests (W1 only) - Disabled for now
 # Test-ApplicationTestTypes -SourceCodePaths $w1OnlyPaths -Exceptions $allowedUncategorizedTests
+
+# Validate production ranges across all source manifests, including unchanged apps.
+$repositoryRoot = (Resolve-Path -Path (Get-BaseFolder)).Path
+$projectsJsonPath = Join-Path -Path $repositoryRoot -ChildPath 'build\projects.json'
+$getALGoTestFoldersParams = @{
+    ProjectsPath   = Join-Path -Path $repositoryRoot -ChildPath 'build\projects'
+    RepositoryRoot = $repositoryRoot
+}
+if (Test-Path -LiteralPath $projectsJsonPath) {
+    $getALGoTestFoldersParams['ProjectsJsonPath'] = $projectsJsonPath
+}
+$testFolderPaths = @(Get-ALGoTestFolders @getALGoTestFoldersParams)
+$policy = Get-ObjectIdRangePolicy
+Write-Host "Validating production object ID ranges in all manifests under '$sourceCodeFolder'."
+Test-ApplicationObjectIdRanges -SourceCodePath $sourceCodeFolder -TestFolderPaths $testFolderPaths -AllowedRanges $policy.AllowedRanges -ManifestRangeExceptions $policy.ManifestRangeExceptions -LegacyObjectIdRanges $policy.LegacyObjectIdRanges

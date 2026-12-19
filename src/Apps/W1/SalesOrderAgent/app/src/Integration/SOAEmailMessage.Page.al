@@ -53,7 +53,7 @@ page 4404 "SOA Email Message"
                         {
                             ShowCaption = false;
                             Visible = FromGroupVisible;
-                            field(MessageFrom; SOAEmail."Sender Address")
+                            field(MessageFrom; GlobalFromAddress)
                             {
                                 Caption = 'From';
                                 ToolTip = 'Specifies the sender of the message.';
@@ -135,6 +135,18 @@ page 4404 "SOA Email Message"
                                     Editable = false;
                                     Style = Attention;
                                 }
+                            }
+                        }
+                        group(CcGroup)
+                        {
+                            ShowCaption = false;
+
+                            field(MessageCc; GlobalCcRecipients)
+                            {
+                                Caption = 'Cc';
+                                ToolTip = 'Specifies the email CC recipients.';
+                                Editable = false;
+                                Importance = Additional;
                             }
                         }
                         group(AttachmentsGroup)
@@ -232,6 +244,13 @@ page 4404 "SOA Email Message"
                     end;
                 }
             }
+            part(Attachments; "SOA Email Attachments")
+            {
+                ApplicationArea = All;
+                Caption = 'Attachments';
+                SubPageLink = "Task ID" = field("Task ID");
+                Editable = false;
+            }
             group(PreviousMessages)
             {
                 Caption = 'Previous Messages';
@@ -255,13 +274,6 @@ page 4404 "SOA Email Message"
                         CurrPage.Update(false);
                     end;
                 }
-            }
-            part(Attachments; "SOA Email Attachments")
-            {
-                ApplicationArea = All;
-                Caption = 'Attachments';
-                SubPageLink = "Task ID" = field("Task ID");
-                Editable = false;
             }
         }
     }
@@ -341,6 +353,7 @@ page 4404 "SOA Email Message"
     begin
         GlobalMessageText := AgentMessage.GetText(Rec);
         GlobalPreviousMessageText := SOATaskMessage.GetPreviousText(Rec);
+        GlobalCcRecipients := SOATaskMessage.GetMessageCcRecipients(Rec);
         PreviousMessagesVisible := GlobalPreviousMessageText <> '';
         IsMessageEditable := AgentMessage.IsEditable(Rec);
         AttachmentCount := SOAEmailSetup.GetNumberOfAttachments(Rec);
@@ -348,15 +361,14 @@ page 4404 "SOA Email Message"
         AttachmentsVisible := AttachmentCount > 0;
 
         if not GetSOAEmail(Rec) then
-            Clear(SOAEmail)
-        else begin
-            ReceivedDateTimeVisible := SOAEmail."Received DateTime" <> 0DT;
-            SentDateTimeVisible := SOAEmail."Sent DateTime" <> 0DT;
-        end;
+            Clear(SOAEmail);
+        ReceivedDateTimeVisible := SOAEmail."Received DateTime" <> 0DT;
+        SentDateTimeVisible := SOAEmail."Sent DateTime" <> 0DT;
 
         if Rec.Type = Rec.Type::Input then begin
             ToGroupVisible := false;
-            FromGroupVisible := (Rec.Type = Rec.Type::Input) and (SOAEmail."Sender Address" <> '');
+            GlobalFromAddress := GetContactEmail();
+            FromGroupVisible := GlobalFromAddress <> '';
             EmailAddress := Rec.From;
             exit;
         end;
@@ -382,6 +394,7 @@ page 4404 "SOA Email Message"
     var
         SOAFiltersImpl: Codeunit "SOA Filters Impl.";
         ContactCount: Integer;
+        HasAmbiguousContacts: Boolean;
     begin
         ContactVisible := false;
         ContactOverrideActive := false;
@@ -395,7 +408,7 @@ page 4404 "SOA Email Message"
             BlockedStatusVisible := GlobalCustomer.Blocked <> GlobalCustomer.Blocked::" ";
         end;
 
-        if CustomerVisible and (not ContactOverrideActive) then
+        if CustomerVisible and (not ContactOverrideActive) and (ContactCount = 1) then
             if GlobalContact.Name = GlobalCustomer.Name then
                 ContactVisible := false;
 
@@ -404,7 +417,11 @@ page 4404 "SOA Email Message"
         else
             SOAFiltersImpl.RecallMissingContactNotification();
 
-        if ContactCount >= 2 then
+        HasAmbiguousContacts := (Rec.Type = Rec.Type::Input) and (ContactCount >= 2);
+        if HasAmbiguousContacts and CustomerVisible then
+            HasAmbiguousContacts := not SOAFiltersImpl.ContactsResolveToCustomer(EmailAddress, GlobalCustomer."No.");
+
+        if HasAmbiguousContacts then
             SOAFiltersImpl.ShowDuplicateContactNotification(EmailAddress, ContactCount, Rec."Task ID", GetInputTaskMessageID())
         else
             SOAFiltersImpl.RecallDuplicateContactNotification();
@@ -497,7 +514,9 @@ page 4404 "SOA Email Message"
         CustomerVisible: Boolean;
         FromGroupVisible: Boolean;
         ToGroupVisible: Boolean;
+        GlobalFromAddress: Text;
         GlobalSendToAddress: Text;
+        GlobalCcRecipients: Text;
         GlobalMessageText: Text;
         GlobalPreviousMessageText: Text;
         PreviousMessagesVisible: Boolean;

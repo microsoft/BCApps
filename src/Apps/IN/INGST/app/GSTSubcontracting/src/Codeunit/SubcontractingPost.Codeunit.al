@@ -399,7 +399,13 @@ codeunit 18466 "Subcontracting Post"
     var
         PurchHeader: Record "Purchase Header";
         PurchPost: Codeunit "Purch.-Post";
+        IsHandled: Boolean;
     begin
+        IsHandled := false;
+        OnBeforePostPurchOrder(PurchLine, IsHandled);
+        if IsHandled then
+            exit;
+
         if not Confirm(PostConfirmationQst) then
             exit;
 
@@ -1355,6 +1361,7 @@ codeunit 18466 "Subcontracting Post"
                                             ItemLedgerEntry,
                                             TypeQty::Receive);
 
+                                    OnRecieveBackCompOnBeforePostItemJnlLine(ItemJnlLine, AppliedDeliveryChallan, SubOrderCompListVendLocal, ReceiptNo);
                                     PostItemJnlLine(ItemJnlLine);
                                 end;
                             end;
@@ -1623,7 +1630,6 @@ codeunit 18466 "Subcontracting Post"
         end else begin
             ItemLedgerEntry.Reset();
             ItemLedgerEntry.SetCurrentKey("Entry Type", "Location Code", "External Document No.", "Item No.");
-            ItemLedgerEntry.SetRange("Entry No.", AppDelChallan."Applies-to Entry");
             ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Transfer);
             ItemLedgerEntry.SetRange("Location Code", SubOrderCompVend."Vendor Location");
             ItemLedgerEntry.SetRange("External Document No.", AppDelChallan."Applied Delivery Challan No.");
@@ -1632,20 +1638,6 @@ codeunit 18466 "Subcontracting Post"
             ItemLedgerEntry.SetRange(Open, true);
             ItemLedgerEntry.SetRange(Positive, true);
             ItemLedgerEntry.SetFilter("Remaining Quantity", '>0');
-
-            // Fallback to re-resolve from the selected challan line when stored entry becomes stale.
-            if not ItemLedgerEntry.FindFirst() then begin
-                ItemLedgerEntry.Reset();
-                ItemLedgerEntry.SetCurrentKey("Entry Type", "Location Code", "External Document No.", "Item No.");
-                ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Transfer);
-                ItemLedgerEntry.SetRange("Location Code", SubOrderCompVend."Vendor Location");
-                ItemLedgerEntry.SetRange("External Document No.", AppDelChallan."Applied Delivery Challan No.");
-                ItemLedgerEntry.SetRange("Item No.", AppDelChallan."Item No.");
-                ItemLedgerEntry.SetRange("Variant Code", VariantCode);
-                ItemLedgerEntry.SetRange(Open, true);
-                ItemLedgerEntry.SetRange(Positive, true);
-                ItemLedgerEntry.SetFilter("Remaining Quantity", '>0');
-            end;
         end;
     end;
 
@@ -1653,8 +1645,13 @@ codeunit 18466 "Subcontracting Post"
     var
         PurchHeader: Record "Purchase Header";
         SubconCompListVend: Record "Sub Order Comp. List Vend";
-
+        IsHandled: Boolean;
     begin
+        IsHandled := false;
+        OnBeforeCreatePostedReceipt(PurchLine, IsHandled);
+        if IsHandled then
+            exit;
+
         SubconCompListVend.Reset();
         SubconCompListVend.SetRange("Document No.", PurchLine."Document No.");
         SubconCompListVend.SetRange("Document Line No.", PurchLine."Line No.");
@@ -2093,6 +2090,7 @@ codeunit 18466 "Subcontracting Post"
                 OldReservEntry.TestField("Location Code", TransferLocation);
                 OldReservEntry."New Serial No." := OldReservEntry."Serial No.";
                 OldReservEntry."New Lot No." := OldReservEntry."Lot No.";
+                OldReservEntry."New Package No." := OldReservEntry."Package No.";
 
                 TransferQty := CreateReservEntry.TransferReservEntry(Database::"Item Journal Line",
                     ItemJournalLineEntryTypeEnum2EntryTypeOption(ItemJnlLine."Entry Type"), ItemJnlLine."Journal Template Name",
@@ -2596,8 +2594,10 @@ codeunit 18466 "Subcontracting Post"
         if ItemJnlLine."Entry Type" <> ItemJnlLine."Entry Type"::Output then
             exit;
 
-        if (PurchLine."Prod. Order No." <> '') and (PurchLine."Subcon. Receiving") then
+        if (PurchLine."Prod. Order No." <> '') and (PurchLine."Subcon. Receiving") then begin
             ItemJnlLine."Posting Date" := PurchLine."Posting Date";
+            ItemJnlLine."Subcon Order No." := PurchLine."Document No.";
+        end;
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purchase Line", 'OnBeforeValidateQtyToInvoice', '', false, false)]
@@ -2684,6 +2684,21 @@ codeunit 18466 "Subcontracting Post"
             var ItemJrnlLine: Record "Item Journal Line";
             DeliveryChallanHeader: Record "Delivery Challan Header";
             SubOrderCompList: Record "Sub Order Component List"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforePostPurchOrder(var PurchaseLine: Record "Purchase Line"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRecieveBackCompOnBeforePostItemJnlLine(var ItemJournalLine: Record "Item Journal Line"; AppliedDeliveryChallan: Record "Applied Delivery Challan"; SubOrderCompListVend: Record "Sub Order Comp. List Vend"; ReceiptNo: Code[20])
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnBeforeCreatePostedReceipt(PurchaseLine: Record "Purchase Line"; var IsHandled: Boolean)
     begin
     end;
 }
