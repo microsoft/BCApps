@@ -164,7 +164,10 @@ codeunit 31083 "EET Management CZP"
                 end;
             until PostedCashDocumentLineCZP.Next() = 0;
 
+        EETEntryCZL."Amt. For Subseq. Draw/Settle" := Round(EETEntryCZL."Amt. For Subseq. Draw/Settle", 1);
+        EETEntryCZL."Amt. Subseq. Drawn/Settled" := Round(EETEntryCZL."Amt. Subseq. Drawn/Settled", 1);
         EETEntryCZL.RoundAmounts();
+        EETEntryCZL.Description := CopyStr(PostedCashDocumentHdrCZP."Payment Purpose", 1, MaxStrLen(EETEntryCZL.Description));
         if EETEntryCZL."Applied Document No." <> '' then
             EETEntryCZL.Description := StrSubstNo(EntryDescriptionTxt, EETEntryCZL."Applied Document Type", EETEntryCZL."Applied Document No.");
 
