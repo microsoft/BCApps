@@ -37,6 +37,9 @@ codeunit 122003 "Create Purchase Document"
 
     local procedure CreatePurchaseHeader(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type"; VendorNo: Code[20]; PostingDate: Date)
     var
+#if not CLEAN30
+        BankingDemo: Codeunit "Banking Payments Demo FI";
+#endif
         VendorInvoiceNo: Code[35];
         YourReference: Text[35];
     begin
@@ -60,8 +63,19 @@ codeunit 122003 "Create Purchase Document"
             PurchaseHeader.Validate("Vendor Invoice No.", VendorInvoiceNo)
         else
             PurchaseHeader.Validate("Vendor Invoice No.", PurchaseHeader."No.");
-        PurchaseHeader.Validate("Message Type", PurchaseHeader."Message Type"::Message);
-        PurchaseHeader.Validate("Invoice Message", PurchaseHeader."No.");
+#if not CLEAN30
+        if not BankingDemo.IsEnabled() then begin
+#pragma warning disable AL0432
+            PurchaseHeader.Validate("Message Type", PurchaseHeader."Message Type"::Message);
+            PurchaseHeader.Validate("Invoice Message", PurchaseHeader."No.");
+#pragma warning restore AL0432
+        end else begin
+#endif
+            PurchaseHeader.Validate("Bank Message Type", PurchaseHeader."Bank Message Type"::Message);
+            PurchaseHeader.Validate("Payment Message", PurchaseHeader."No.");
+#if not CLEAN30
+        end;
+#endif
         PurchaseHeader.Modify();
     end;
 

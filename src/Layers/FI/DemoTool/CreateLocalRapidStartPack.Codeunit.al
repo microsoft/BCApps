@@ -30,6 +30,9 @@ codeunit 101931 "Create Local RapidStart Pack"
         CustomerBankAccount: Record "Customer Bank Account";
         VendorBankAccount: Record "Vendor Bank Account";
         PurchaseHeader: Record "Purchase Header";
+#if not CLEAN30
+        BankingDemo: Codeunit "Banking Payments Demo FI";
+#endif
     begin
         case TableID of
             DATABASE::"Bank Account":
@@ -45,9 +48,18 @@ codeunit 101931 "Create Local RapidStart Pack"
                     CreateConfigPackageHelper.ValidateField(VendorBankAccount.FieldNo("Country/Region Code"), false);
                 end;
             DATABASE::"Purchase Header":
-                begin
+#if not CLEAN30
+                if not BankingDemo.IsEnabled() then begin
+#pragma warning disable AL0432
                     CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Message Type"), true);
                     CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Invoice Message"), true);
+#pragma warning restore AL0432
+                end else begin
+#else
+                begin
+#endif
+                    CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Bank Message Type"), true);
+                    CreateConfigPackageHelper.IncludeField(PurchaseHeader.FieldNo("Payment Message"), true);
                 end;
         end;
     end;

@@ -5,6 +5,7 @@
 
 namespace Microsoft.Bank.Reports;
 
+#if not CLEAN30
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Payment;
 using Microsoft.Bank.Setup;
@@ -12,9 +13,14 @@ using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Purchases.Vendor;
 using System.IO;
+#endif
 
+#if not CLEAN30
 report 32000004 "Export Ref. Payment -  LUM"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to Banking and Payments FI app.';
     Caption = 'Export Ref. Payment -  LUM';
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -145,6 +151,13 @@ report 32000004 "Export Ref. Payment -  LUM"
     {
     }
 
+    trigger OnInitReport()
+    var
+        Feature: Codeunit "FI Banking Payment Feature";
+    begin
+        Feature.EnsureLegacyProcessingAllowed();
+    end;
+
     trigger OnPostReport()
     begin
         if CreatedLines then begin
@@ -222,7 +235,10 @@ report 32000004 "Export Ref. Payment -  LUM"
 
     [Scope('OnPrem')]
     procedure CreatePaymentRecord()
+    var
+        Feature: Codeunit "FI Banking Payment Feature";
     begin
+        Feature.EnsureLegacyProcessingAllowed();
         if RefPmtExport.FindSet() then
             repeat
                 RefPmtExport.TestField("Vendor No.");
@@ -335,4 +351,5 @@ report 32000004 "Export Ref. Payment -  LUM"
         HideFileDialog := NewHideFileDialog;
     end;
 }
+#endif
 

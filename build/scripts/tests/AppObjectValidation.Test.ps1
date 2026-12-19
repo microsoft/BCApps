@@ -569,5 +569,35 @@ Describe "AppObjectValidation" {
 
             { Test-ApplicationObjectIdRanges -SourceCodePath $layout.Source -AllowedRanges $script:AllowedRanges -TestFolderPaths @() } | Should -Not -Throw
         }
+
+        It "accepts FI DemoTool legacy objects without granting their IDs to production apps" {
+            $layout = New-ValidationLayout
+            $policy = Get-ObjectIdRangePolicy
+            $demoTool = Join-Path $layout.Source 'Layers\FI\DemoTool'
+            New-TestManifest -Folder $demoTool | Out-Null
+            New-TestAlFile -Path (Join-Path $demoTool 'PaymentTerms.al') -Declaration 'codeunit 101003 "Create Payment Terms"' | Out-Null
+            New-TestAlFile -Path (Join-Path $demoTool 'BankingPayments.al') -Declaration 'codeunit 160901 "Banking Payments Demo FI"' | Out-Null
+
+            { Invoke-ManifestRangeValidation -Layout $layout -LegacyObjectIdRanges $policy.LegacyObjectIdRanges } | Should -Not -Throw
+
+            New-TestManifest -Folder $layout.Production | Out-Null
+            New-TestAlFile -Path (Join-Path $layout.Production 'Invalid.al') -Declaration 'codeunit 160901 "Not Demo Data"' | Out-Null
+
+            { Invoke-ManifestRangeValidation -Layout $layout -LegacyObjectIdRanges $policy.LegacyObjectIdRanges } | Should -Throw '*Apps/W1/Example/App/app.json*'
+        }
+
+        It "rejects FI DemoTool IDs outside its legacy span (<ObjectId>)" -TestCases @(
+            @{ ObjectId = 101002 }
+            @{ ObjectId = 160902 }
+        ) {
+            param($ObjectId)
+            $layout = New-ValidationLayout
+            $policy = Get-ObjectIdRangePolicy
+            $demoTool = Join-Path $layout.Source 'Layers\FI\DemoTool'
+            New-TestManifest -Folder $demoTool | Out-Null
+            New-TestAlFile -Path (Join-Path $demoTool 'Invalid.al') -Declaration "codeunit $ObjectId `"Not Legacy`"" | Out-Null
+
+            { Invoke-ManifestRangeValidation -Layout $layout -LegacyObjectIdRanges $policy.LegacyObjectIdRanges } | Should -Throw "*$ObjectId*"
+        }
     }
 }
