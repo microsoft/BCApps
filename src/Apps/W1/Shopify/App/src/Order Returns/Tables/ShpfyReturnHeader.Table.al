@@ -114,23 +114,55 @@ table 30147 "Shpfy Return Header"
             FieldClass = FlowField;
             CalcFormula = lookup("Shpfy Order Header"."Bill-to Customer No." where("Shopify Order Id" = field("Order Id")));
         }
+#if not CLEANSCHEMA33
+#pragma warning disable AL0432
         field(103; "Sell-to Customer Name"; Text[50])
         {
             Caption = 'Sell-to Customer Name';
             FieldClass = FlowField;
             CalcFormula = lookup("Shpfy Order Header"."Sell-to Customer Name" where("Shopify Order Id" = field("Order Id")));
+            ObsoleteReason = 'Use field "Sell-to Customer Full Name" instead.';
+#if CLEAN30
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#else
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#endif
         }
         field(104; "Bill-to Customer Name"; Text[50])
         {
             Caption = 'Bill-to Customer Name';
             FieldClass = FlowField;
             CalcFormula = lookup("Shpfy Order Header"."Bill-to Name" where("Shopify Order Id" = field("Order Id")));
+            ObsoleteReason = 'Use field "Bill-to Customer Full Name" instead.';
+#if CLEAN30
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#else
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#endif
         }
+#pragma warning restore AL0432
+#endif
         field(105; "Shopify Order No."; Text[50])
         {
             Caption = 'Shopify Order No.';
             FieldClass = FlowField;
             CalcFormula = lookup("Shpfy Order Header"."Shopify Order No." where("Shopify Order Id" = field("Order Id")));
+        }
+        field(106; "Sell-to Customer Full Name"; Text[100])
+        {
+            Caption = 'Sell-to Customer Name';
+            FieldClass = FlowField;
+            CalcFormula = lookup("Shpfy Order Header"."Sell-to Customer Full Name" where("Shopify Order Id" = field("Order Id")));
+        }
+        field(107; "Bill-to Customer Full Name"; Text[100])
+        {
+            Caption = 'Bill-to Customer Name';
+            FieldClass = FlowField;
+            CalcFormula = lookup("Shpfy Order Header"."Bill-to Full Name" where("Shopify Order Id" = field("Order Id")));
         }
     }
     keys

@@ -57,7 +57,7 @@ page 30115 "Shpfy Orders"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the number of the customer who will buy the products and be billed by default.';
                 }
-                field(SellToCustomerName; Rec."Sell-to Customer Name")
+                field(SellToCustomerName; Rec."Sell-to Customer Full Name")
                 {
                     ApplicationArea = All;
                     ToolTip = 'Specifies the name of the customer who will buy the products and be billed by default.';
@@ -74,7 +74,7 @@ page 30115 "Shpfy Orders"
                     Visible = false;
                     ToolTip = 'Specifies country/region code of the buy address.';
                 }
-                field(BillToName; Rec."Bill-to Name")
+                field(BillToName; Rec."Bill-to Full Name")
                 {
                     ApplicationArea = All;
                     Visible = false;
@@ -92,7 +92,7 @@ page 30115 "Shpfy Orders"
                     Visible = false;
                     ToolTip = 'Specifies the country/region code of the billing address.';
                 }
-                field(ShipToName; Rec."Ship-to Name")
+                field(ShipToName; Rec."Ship-to Full Name")
                 {
                     ApplicationArea = All;
                     Visible = false;
