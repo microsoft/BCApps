@@ -157,7 +157,7 @@ codeunit 139785 "SLS Test Utility"
         CopilotTestLibrary.RegisterCopilotCapabilityWithAppId(Enum::"Copilot Capability"::"Sales Lines Suggestions", CurrentModuleInfo.Id());
 
         // Select the judge separately from the app's model configuration.
-        Deployment := AOAIDeployments.GetGPT56CeresLatest();
+        Deployment := AOAIDeployments.GetGPT6ChatLatest();
         AzureOpenAI.SetAuthorization(Enum::"AOAI Model Type"::"Chat Completions", Deployment);
         AzureOpenAI.SetCopilotCapability(Enum::"Copilot Capability"::"Sales Lines Suggestions");
         AOAIChatCompletionParams.SetMaxTokens(1500);
