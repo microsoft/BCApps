@@ -83,7 +83,7 @@ page 30145 "Shpfy Refund"
                     trigger OnValidate()
                     begin
                         CanCreateDocument := Rec.CheckCanCreateDocument();
-                        CurrPage.Update(false);
+                        CurrPage.Update(true);
                     end;
                 }
                 field("Failed Attempts"; Rec."Failed Attempts")
