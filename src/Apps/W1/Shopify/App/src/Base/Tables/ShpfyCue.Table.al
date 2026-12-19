@@ -97,6 +97,13 @@ table 30100 "Shpfy Cue"
             Caption = 'API Errors';
             FieldClass = FlowField;
         }
+        field(12; "Refunds on Hold"; Integer)
+        {
+            CalcFormula = count("Shpfy Refund Header" where("On Hold" = const(true), "Is Processed" = const(false)));
+            Caption = 'Refunds on Hold';
+            Editable = false;
+            FieldClass = FlowField;
+        }
     }
 
     keys

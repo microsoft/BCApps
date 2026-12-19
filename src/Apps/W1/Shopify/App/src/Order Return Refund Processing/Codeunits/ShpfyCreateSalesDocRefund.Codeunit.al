@@ -22,6 +22,7 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
 
     trigger OnRun()
     begin
+        Clear(OrderSalesHeader);
         CreateSalesDocument();
     end;
 
@@ -43,6 +44,9 @@ codeunit 30246 "Shpfy Create Sales Doc. Refund"
         ReleaseSalesDocument: Codeunit "Release Sales Document";
     begin
         if RefundHeader.Get(RefundId) then begin
+            if RefundHeader."On Hold" then
+                exit;
+
             Shop.Get(RefundHeader."Shop Code");
             if (RefundHeader."Return Id" <> 0) and RefundHeader.CheckCanCreateDocument() then begin
                 // Serialize refunds for the same return before creating document links.
