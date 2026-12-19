@@ -461,8 +461,8 @@ codeunit 40030 "Table and Field Move Mappings"
         exit(InstalledApp.Get(AppId));
     end;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Hybrid Deployment", OnGetCloudMigrationSourceContext, '', false, false)]
-    local procedure OnGetCloudMigrationSourceContext(UpgradeTag: Code[250]; CompanyName: Text; var SourceVersion: Decimal; var SourceTagNotInTargetBackup: Boolean; var Handled: Boolean)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Hybrid Deployment", OnGetCloudMigrationSourceContextOnBeforeReturn, '', false, false)]
+    local procedure OnGetCloudMigrationSourceContextOnBeforeReturn(UpgradeTag: Code[250]; CompanyName: Text; var SourceVersion: Decimal; var SourceTagNotInTargetBackup: Boolean; var Handled: Boolean)
     var
         IntelligentCloudSetup: Record "Intelligent Cloud Setup";
         HybridBCLastManagement: Codeunit "Hybrid BC Last Management";

@@ -701,12 +701,12 @@ codeunit 6060 "Hybrid Deployment"
         Clear(SourceTagNotInTargetBackup);
         if not IsCloudMigrationEnabled() then
             exit(false);
-        OnGetCloudMigrationSourceContext(UpgradeTag, CompanyName(), SourceVersion, SourceTagNotInTargetBackup, Handled);
+        OnGetCloudMigrationSourceContextOnBeforeReturn(UpgradeTag, CompanyName(), SourceVersion, SourceTagNotInTargetBackup, Handled);
         exit(Handled);
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnGetCloudMigrationSourceContext(UpgradeTag: Code[250]; CompanyName: Text; var SourceVersion: Decimal; var SourceTagNotInTargetBackup: Boolean; var Handled: Boolean)
+    local procedure OnGetCloudMigrationSourceContextOnBeforeReturn(UpgradeTag: Code[250]; CompanyName: Text; var SourceVersion: Decimal; var SourceTagNotInTargetBackup: Boolean; var Handled: Boolean)
     begin
     end;
 
