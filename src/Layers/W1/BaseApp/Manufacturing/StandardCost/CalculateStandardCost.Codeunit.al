@@ -1339,6 +1339,8 @@ codeunit 5812 "Calculate Standard Cost"
         else
             IncrCost(SLCap, DirUnitCost, CostTime);
         IncrCost(SLCapOvhd, CostCalcMgt.CalcOvhdCost(DirUnitCost, IndirCostPct, OvhdRate, 1), CostTime);
+
+        OnAfterCalcRtngLineCostSKU(RoutingLine, MfgItemQtyBase, SLCap, SLSub, SLCapOvhd, StdCostWkshName, CostTime, DirUnitCost);
     end;
 
     local procedure TestRtngVersionIsCertified(RtngVersionCode: Code[20]; RtngHeader: Record "Routing Header")
@@ -1360,6 +1362,11 @@ codeunit 5812 "Calculate Standard Cost"
 
     [IntegrationEvent(false, false)]
     local procedure OnAfterCalcRtngLineCost(RoutingLine: Record "Routing Line"; MfgItemQtyBase: Decimal; var SLCap: Decimal; var SLSub: Decimal; var SLCapOvhd: Decimal; var StdCostWkshName: Text[50]; var ParentItem: Record Item; CostTime: Decimal; var DirUnitCost: Decimal)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterCalcRtngLineCostSKU(RoutingLine: Record "Routing Line"; ManufacturingItemQuantityBase: Decimal; var SingleLevelCapacityCost: Decimal; var SingleLevelSubcontractedCost: Decimal; var SingleLevelCapacityOverheadCost: Decimal; var StandardCostWorksheetName: Text[50]; CostTime: Decimal; var DirectUnitCost: Decimal)
     begin
     end;
 
