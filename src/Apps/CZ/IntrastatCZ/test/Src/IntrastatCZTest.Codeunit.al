@@ -4427,6 +4427,43 @@ codeunit 148125 "Intrastat CZ Test"
     end;
 
     [Test]
+    procedure ExportLineReadsPreservePositionAndEncoding()
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Content: TextBuilder;
+        OutStrm: OutStream;
+        DetailLine: Text;
+        SpecialChar: Char;
+    begin
+        // [FEATURE] [Intrastat] [Export]
+        // [SCENARIO] Export line reads preserve empty lines, MS-DOS characters, and random-access positions.
+        // [GIVEN] An MS-DOS export with an empty line and a final line without a newline.
+        SpecialChar := 233;
+        DetailLine := 'DETAIL' + Format(SpecialChar);
+        Content.AppendLine('HEADER');
+        Content.AppendLine('');
+        Content.Append(DetailLine);
+        TempBlob.CreateOutStream(OutStrm, TextEncoding::MSDos);
+        OutStrm.WriteText(Content.ToText());
+
+        // [WHEN] Lines are read out of order and the final line is read repeatedly.
+        // [THEN] Each read returns the same line and preserves its original characters.
+        Assert.AreEqual(DetailLine, ReadExportLine(TempBlob, 3), 'The last line must retain MS-DOS characters without a final newline.');
+        Assert.AreEqual('HEADER', ReadExportLine(TempBlob, 1), 'Reading an earlier line must restart from the beginning.');
+        Assert.AreEqual('', ReadExportLine(TempBlob, 2), 'An empty line must not be skipped.');
+        Assert.AreEqual(DetailLine, ReadExportLine(TempBlob, 3), 'Repeated reads must return the same line.');
+    end;
+
+    local procedure ReadExportLine(TempBlob: Codeunit "Temp Blob"; LineNumber: Integer): Text
+    var
+        LibraryTextFileValidation: Codeunit "Library - Text File Validation";
+        InStrm: InStream;
+    begin
+        TempBlob.CreateInStream(InStrm, TextEncoding::MSDos);
+        exit(LibraryTextFileValidation.ReadLineFromStream(InStrm, LineNumber));
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     internal procedure CountryOfOriginSetupDefaultAndPage()
     var
@@ -5826,10 +5863,8 @@ codeunit 148125 "Intrastat CZ Test"
     local procedure CheckFileContent(var IntrastatReportPage: TestPage "Intrastat Report"; TabChar: Char)
     var
         DataExch: Record "Data Exch.";
-        FileMgt: Codeunit "File Management";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         TempBlob: Codeunit "Temp Blob";
-        FileName: Text;
         Line: Text;
         DecVar: Decimal;
     begin
@@ -5838,10 +5873,7 @@ codeunit 148125 "Intrastat CZ Test"
             DataExch.CalcFields("File Content");
             TempBlob.FromRecord(DataExch, DataExch.FieldNo("File Content"));
 
-            FileName := FileMgt.ServerTempFileName('txt');
-            FileMgt.BLOBExportToServerFile(TempBlob, FileName);
-
-            Line := LibraryTextFileValidation.ReadLine(FileName, 1);
+            Line := ReadExportLine(TempBlob, 1);
 
             IntrastatReportPage.IntrastatLines."Tariff No.".AssertEquals(LibraryTextFileValidation.ReadField(Line, 1, TabChar).Trim());
             IntrastatReportPage.IntrastatLines."Country/Region Code".AssertEquals(LibraryTextFileValidation.ReadField(Line, 2, TabChar).Trim());
@@ -5860,13 +5892,11 @@ codeunit 148125 "Intrastat CZ Test"
     local procedure CheckOneFileContent(var IntrastatReportPage: TestPage "Intrastat Report"; TabChar: Char)
     var
         DataExch: Record "Data Exch.";
-        FileMgt: Codeunit "File Management";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         TempBlob: Codeunit "Temp Blob";
-        FileName: Text;
+        ExportInStream: InStream;
         Line: Text;
         DecVar: Decimal;
-        I: Integer;
     begin
         DataExch.FindLast();
         IntrastatReportPage.IntrastatLines.First();
@@ -5874,12 +5904,9 @@ codeunit 148125 "Intrastat CZ Test"
             DataExch.CalcFields("File Content");
             TempBlob.FromRecord(DataExch, DataExch.FieldNo("File Content"));
 
-            FileName := FileMgt.ServerTempFileName('txt');
-            FileMgt.BLOBExportToServerFile(TempBlob, FileName);
-
-            I := 1;
-            while LibraryTextFileValidation.ReadLine(FileName, I) <> '' do begin
-                Line := LibraryTextFileValidation.ReadLine(FileName, I);
+            TempBlob.CreateInStream(ExportInStream, TextEncoding::MSDos);
+            ExportInStream.ReadText(Line);
+            while Line <> '' do begin
 
                 IntrastatReportPage.IntrastatLines."Tariff No.".AssertEquals(LibraryTextFileValidation.ReadField(Line, 1, TabChar).Trim());
                 IntrastatReportPage.IntrastatLines."Country/Region Code".AssertEquals(LibraryTextFileValidation.ReadField(Line, 2, TabChar).Trim());
@@ -5893,7 +5920,9 @@ codeunit 148125 "Intrastat CZ Test"
                 IntrastatReportPage.IntrastatLines."Partner VAT ID".AssertEquals(LibraryTextFileValidation.ReadField(Line, 8, TabChar).Trim());
                 IntrastatReportPage.IntrastatLines."Country/Region of Origin Code".AssertEquals(LibraryTextFileValidation.ReadField(Line, 9, TabChar).Trim());
                 if IntrastatReportPage.IntrastatLines.Next() then;
-                I += 1;
+                Clear(Line);
+                if not ExportInStream.EOS() then
+                    ExportInStream.ReadText(Line);
             end;
         end;
     end;
@@ -5901,13 +5930,11 @@ codeunit 148125 "Intrastat CZ Test"
     local procedure CheckSplitFileContent(var IntrastatReportPage: TestPage "Intrastat Report"; TabChar: Char)
     var
         DataExch: Record "Data Exch.";
-        FileMgt: Codeunit "File Management";
         LibraryTextFileValidation: Codeunit "Library - Text File Validation";
         TempBlob: Codeunit "Temp Blob";
-        FileName: Text;
+        ExportInStream: InStream;
         Line: Text;
         DecVar: Decimal;
-        I: Integer;
     begin
         DataExch.FindSet();
         DataExch.Next(DataExch.Count() - 3);
@@ -5917,12 +5944,9 @@ codeunit 148125 "Intrastat CZ Test"
                 DataExch.CalcFields("File Content");
                 TempBlob.FromRecord(DataExch, DataExch.FieldNo("File Content"));
 
-                FileName := FileMgt.ServerTempFileName('txt');
-                FileMgt.BLOBExportToServerFile(TempBlob, FileName);
-
-                I := 1;
-                while LibraryTextFileValidation.ReadLine(FileName, I) <> '' do begin
-                    Line := LibraryTextFileValidation.ReadLine(FileName, I);
+                TempBlob.CreateInStream(ExportInStream, TextEncoding::MSDos);
+                ExportInStream.ReadText(Line);
+                while Line <> '' do begin
 
                     IntrastatReportPage.IntrastatLines."Tariff No.".AssertEquals(LibraryTextFileValidation.ReadField(Line, 1, TabChar).Trim());
                     IntrastatReportPage.IntrastatLines."Country/Region Code".AssertEquals(LibraryTextFileValidation.ReadField(Line, 2, TabChar).Trim());
@@ -5936,7 +5960,9 @@ codeunit 148125 "Intrastat CZ Test"
                     IntrastatReportPage.IntrastatLines."Partner VAT ID".AssertEquals(LibraryTextFileValidation.ReadField(Line, 8, TabChar).Trim());
                     IntrastatReportPage.IntrastatLines."Country/Region of Origin Code".AssertEquals(LibraryTextFileValidation.ReadField(Line, 9, TabChar).Trim());
                     if IntrastatReportPage.IntrastatLines.Next() then;
-                    i += 1;
+                    Clear(Line);
+                    if not ExportInStream.EOS() then
+                        ExportInStream.ReadText(Line);
                 end;
             end;
         until DataExch.Next() = 0;
