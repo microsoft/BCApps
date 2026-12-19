@@ -874,6 +874,55 @@ codeunit 139018 "Job Queue Entry Tests"
         JobQueueEntry.TestField("System Task ID", TaskId);
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure DispatcherDoesNotRunEntryPutOnHoldAfterItWasRead()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        StaleJobQueueEntry: Record "Job Queue Entry";
+        JobQueueLogEntry: Record "Job Queue Log Entry";
+    begin
+        // [SCENARIO] The dispatcher respects a hold placed after the caller read a Ready entry.
+        CreateJobQueueEntry(JobQueueEntry, JobQueueEntry.Status::Ready);
+        JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
+        JobQueueEntry."Object ID to Run" := Codeunit::"Notification Entry Dispatcher";
+        JobQueueEntry.Modify();
+        StaleJobQueueEntry := JobQueueEntry;
+
+        JobQueueEntry.Status := JobQueueEntry.Status::"On Hold";
+        JobQueueEntry.Modify();
+        Commit();
+
+        Codeunit.Run(Codeunit::"Job Queue Dispatcher", StaleJobQueueEntry);
+
+        JobQueueEntry.Get(JobQueueEntry.ID);
+        JobQueueEntry.TestField(Status, JobQueueEntry.Status::"On Hold");
+        JobQueueLogEntry.SetRange(ID, JobQueueEntry.ID);
+        Assert.IsTrue(JobQueueLogEntry.IsEmpty(), 'An entry put on hold must not be run.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DispatcherResumesFinalizationWithStaleReadyEntry()
+    var
+        JobQueueEntry: Record "Job Queue Entry";
+        StaleJobQueueEntry: Record "Job Queue Entry";
+        JobQueueLogEntry: Record "Job Queue Log Entry";
+    begin
+        // [SCENARIO] A stale Ready buffer must not rerun a job whose result was already committed.
+        CreateFinishedJobQueueEntryWithUnfinalizedLog(JobQueueEntry, JobQueueLogEntry, false);
+        StaleJobQueueEntry := JobQueueEntry;
+        StaleJobQueueEntry.Status := StaleJobQueueEntry.Status::Ready;
+
+        Codeunit.Run(Codeunit::"Job Queue Dispatcher", StaleJobQueueEntry);
+
+        JobQueueLogEntry.SetRange(ID, JobQueueEntry.ID);
+        Assert.AreEqual(1, JobQueueLogEntry.Count(), 'The completed job must not be run again.');
+        JobQueueLogEntry.FindFirst();
+        JobQueueLogEntry.TestField(Status, JobQueueLogEntry.Status::Success);
+        Assert.IsFalse(JobQueueEntry.Get(JobQueueEntry.ID), 'The completed non-recurring entry must be deleted.');
+    end;
+
     local procedure CreateFinishedJobQueueEntryWithUnfinalizedLog(var JobQueueEntry: Record "Job Queue Entry"; var JobQueueLogEntry: Record "Job Queue Log Entry"; Recurring: Boolean)
     begin
         JobQueueEntry.Init();

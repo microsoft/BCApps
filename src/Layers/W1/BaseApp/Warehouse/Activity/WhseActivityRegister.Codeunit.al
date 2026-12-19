@@ -635,6 +635,7 @@ codeunit 7307 "Whse.-Activity-Register"
     var
         WhseShptLine: Record "Warehouse Shipment Line";
     begin
+        WhseShptLine.ReadIsolation(IsolationLevel::UpdLock);
         WhseShptLine.Get(WhseDocNo, WhseDocLineNo);
         OnBeforeUpdateWhseShptLine(WhseShptLine, QtyToHandle, QtyToHandleBase, QtyPerUOM);
         WhseShptLine."Qty. Picked (Base)" :=
