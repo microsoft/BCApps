@@ -66,7 +66,7 @@ Describe "TestTolerance" {
   "branch": "main",
   "updatedAt": "2026-04-24T00:00:00Z",
   "tests": [
-    { "extensionId": "ext-1", "codeunitId": 100, "codeunitName": "My Codeunit", "testMethod": "TestA", "reason": "timing", "linkedIssue": "https://example/issues/1" },
+    { "extensionId": "ext-1", "codeunitId": 100, "codeunitName": "My Codeunit", "testMethod": "TestA", "reason": "timing", "linkedIssue": "https://example/issues/1", "unstableSince": "2026-04-24T00:00:00.0000000Z" },
     { "codeunitId": 200, "codeunitName": "Other Codeunit", "testMethod": "TestB" }
   ]
 }
@@ -350,6 +350,97 @@ Describe "TestTolerance" {
                 $env:_token = $savedToken
             }
         }
+
+        It "throws on a retrieval failure rather than reporting the artifact as absent" {
+            $savedGhToken = $env:GH_TOKEN
+            $savedRepo = $env:GITHUB_REPOSITORY
+            try {
+                $env:GH_TOKEN = 'fake-token'
+                $env:GITHUB_REPOSITORY = 'owner/repo'
+                Mock -ModuleName TestTolerance Invoke-RestMethod { throw 'simulated API failure' }
+                { Receive-UnstableTestsArtifact -Branch 'main' -OutputDirectory $script:tempRoot } | Should -Throw
+                Should -Invoke -ModuleName TestTolerance Invoke-RestMethod -Times 1 -Exactly
+            }
+            finally {
+                $env:GH_TOKEN = $savedGhToken
+                $env:GITHUB_REPOSITORY = $savedRepo
+            }
+        }
+
+        It "returns null when the artifact is <Scenario>" -ForEach @(
+            @{ Scenario = 'missing'; Response = @{ total_count = 0; artifacts = @() } },
+            @{ Scenario = 'expired'; Response = @{ total_count = 1; artifacts = @(@{ id = 1; expired = $true }) } }
+        ) {
+            $savedGhToken = $env:GH_TOKEN
+            try {
+                $env:GH_TOKEN = 'fake-token'
+                Mock -ModuleName TestTolerance Invoke-RestMethod { $Response }.GetNewClosure()
+                Receive-UnstableTestsArtifact -Branch 'main' -OutputDirectory $TestDrive | Should -BeNullOrEmpty
+                Should -Invoke -ModuleName TestTolerance Invoke-RestMethod -Times 1 -Exactly
+            }
+            finally {
+                $env:GH_TOKEN = $savedGhToken
+            }
+        }
+
+        It "throws when downloading or extracting an existing artifact fails" -ForEach @(
+            @{ Stage = 'download'; Message = '*simulated download failure*' },
+            @{ Stage = 'extract'; Message = '*simulated extraction failure*' },
+            @{ Stage = 'missing JSON'; Message = '*did not contain unstable-tests.json*' }
+        ) {
+            $savedGhToken = $env:GH_TOKEN
+            try {
+                $env:GH_TOKEN = 'fake-token'
+                Mock -ModuleName TestTolerance Invoke-RestMethod {
+                    @{ total_count = 1; artifacts = @(@{ id = 1; expired = $false }) }
+                }
+                Mock -ModuleName TestTolerance Invoke-WebRequest {
+                    if ($Stage -eq 'download') { throw 'simulated download failure' }
+                }.GetNewClosure()
+                Mock -ModuleName TestTolerance Expand-Archive {
+                    if ($Stage -eq 'extract') { throw 'simulated extraction failure' }
+                }.GetNewClosure()
+
+                { Receive-UnstableTestsArtifact -Branch 'main' -OutputDirectory $TestDrive } |
+                    Should -Throw $Message
+                Should -Invoke -ModuleName TestTolerance Invoke-WebRequest -Times 1 -Exactly
+            }
+            finally {
+                $env:GH_TOKEN = $savedGhToken
+            }
+        }
+
+        It "enables native retries for both requests and returns the extracted artifact" {
+            $savedGhToken = $env:GH_TOKEN
+            $savedRepo = $env:GITHUB_REPOSITORY
+            try {
+                $env:GH_TOKEN = 'fake-token'
+                $env:GITHUB_REPOSITORY = 'owner/repo'
+                Mock -ModuleName TestTolerance Invoke-RestMethod {
+                    @{ total_count = 1; artifacts = @(@{ id = 1; expired = $false }) }
+                }
+                Mock -ModuleName TestTolerance Invoke-WebRequest {}
+                Mock -ModuleName TestTolerance Expand-Archive {
+                    param($DestinationPath)
+                    '{"tests":[]}' | Set-Content (Join-Path $DestinationPath 'unstable-tests.json')
+                }
+
+                $path = Receive-UnstableTestsArtifact -Branch 'main' -OutputDirectory $TestDrive
+
+                $path | Should -Be (Join-Path $TestDrive 'unstable-tests.json')
+                Get-Content -Raw $path | ConvertFrom-Json | Should -Not -BeNullOrEmpty
+                Should -Invoke -ModuleName TestTolerance Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+                    $MaximumRetryCount -gt 0 -and $RetryIntervalSec -gt 0
+                }
+                Should -Invoke -ModuleName TestTolerance Invoke-WebRequest -Times 1 -Exactly -ParameterFilter {
+                    $MaximumRetryCount -gt 0 -and $RetryIntervalSec -gt 0
+                }
+            }
+            finally {
+                $env:GH_TOKEN = $savedGhToken
+                $env:GITHUB_REPOSITORY = $savedRepo
+            }
+        }
     }
 
     Context "Update-UnstableTestsList" {
@@ -400,6 +491,76 @@ Describe "TestTolerance" {
             $result['ext-2::400::t2'].ExtensionId | Should -Be 'ext-2'
             $result['ext-1::300::t1'].FailureMessage | Should -Be 'm1'
             $result['ext-1::300::t1'].FailureDetail | Should -Be 's1'
+        }
+
+        It "stamps UnstableSince with the current UTC time for a newly unstable test with no prior entry" {
+            $failed = @{
+                'ext-1::300::t1' = [pscustomobject]@{ ExtensionId = 'ext-1'; CodeunitId = 300; CodeunitName = 'A'; TestMethod = 'T1'; FailureMessage = 'm' }
+            }
+            $before = (Get-Date).ToUniversalTime()
+
+            $result = Update-UnstableTestsList -FailedTests $failed
+            $result['ext-1::300::t1'].UnstableSince | Should -Not -BeNullOrEmpty
+            $parsed = [datetimeoffset]::Parse($result['ext-1::300::t1'].UnstableSince).UtcDateTime
+            $parsed | Should -BeGreaterOrEqual $before.AddSeconds(-5)
+            $parsed | Should -BeLessOrEqual (Get-Date).ToUniversalTime().AddSeconds(5)
+        }
+
+        It "carries forward UnstableSince from the existing artifact for a still-unstable test (survives full recompute)" {
+            $failed = @{
+                'ext-1::300::t1' = [pscustomobject]@{ ExtensionId = 'ext-1'; CodeunitId = 300; CodeunitName = 'A'; TestMethod = 'T1'; FailureMessage = 'm' }
+            }
+            $existing = @(
+                $null,
+                [pscustomobject]@{ extensionId = 'ext-1'; codeunitId = 300; codeunitName = 'A'; testMethod = 'T1'; unstableSince = '2025-12-31T00:00:00.0000000Z' }
+            )
+
+            $result = Update-UnstableTestsList -FailedTests $failed -ExistingTests $existing
+            $result['ext-1::300::t1'].UnstableSince | Should -Be '2025-12-31T00:00:00.0000000Z'
+        }
+
+        It "carries forward unstableSince as ISO 8601 UTC when JSON parsing hydrated it into a DateTime" {
+            $failed = @{
+                'ext-1::300::t1' = [pscustomobject]@{ ExtensionId = 'ext-1'; CodeunitId = 300; CodeunitName = 'A'; TestMethod = 'T1'; FailureMessage = 'm' }
+            }
+            # Round-trip through JSON so the timestamp arrives as whatever ConvertFrom-Json produces
+            # (a DateTime on PowerShell 7.5+ / Windows PowerShell), exercising the normalization path.
+            $existing = @((@{ tests = @(@{ extensionId = 'ext-1'; codeunitId = 300; codeunitName = 'A'; testMethod = 'T1'; unstableSince = '2025-12-31T00:00:00.0000000Z' }) } | ConvertTo-Json -Depth 5 | ConvertFrom-Json).tests)
+
+            $result = Update-UnstableTestsList -FailedTests $failed -ExistingTests $existing
+            $result['ext-1::300::t1'].UnstableSince | Should -Be '2025-12-31T00:00:00.0000000Z'
+        }
+    }
+
+    Context "ConvertTo-UnstableTestEntry" {
+        It "stamps UnstableSince with the current UTC time for a test that has none" {
+            $test = [pscustomobject]@{ ExtensionId = 'ext-1'; CodeunitId = 300; CodeunitName = 'A'; TestMethod = 'T1' }
+            $before = (Get-Date).ToUniversalTime()
+
+            $entry = ConvertTo-UnstableTestEntry -Test $test -Repository 'owner/repo'
+
+            $entry.unstableSince | Should -Not -BeNullOrEmpty
+            $parsed = [datetimeoffset]::Parse($entry.unstableSince).UtcDateTime
+            $parsed | Should -BeGreaterOrEqual $before.AddSeconds(-5)
+            $parsed | Should -BeLessOrEqual (Get-Date).ToUniversalTime().AddSeconds(5)
+        }
+
+        It "keeps the test's own UnstableSince when it already has one" {
+            $test = [pscustomobject]@{ ExtensionId = 'ext-1'; CodeunitId = 300; CodeunitName = 'A'; TestMethod = 'T1'; UnstableSince = '2026-02-02T00:00:00.0000000Z' }
+
+            $entry = ConvertTo-UnstableTestEntry -Test $test -Repository 'owner/repo'
+            $entry.unstableSince | Should -Be '2026-02-02T00:00:00.0000000Z'
+        }
+
+        It "serializes a hydrated <Kind> timestamp as ISO 8601 UTC" -ForEach @(
+            @{ Kind = 'DateTime'; Value = [datetime]::new(2026, 2, 2, 0, 0, 0, [System.DateTimeKind]::Utc) },
+            @{ Kind = 'DateTimeOffset'; Value = [datetimeoffset]::new(2026, 2, 2, 2, 0, 0, [timespan]::FromHours(2)) }
+        ) {
+            $test = [pscustomobject]@{ CodeunitId = 300; TestMethod = 'T1'; UnstableSince = $Value }
+
+            $entry = ConvertTo-UnstableTestEntry -Test $test
+
+            $entry.unstableSince | Should -BeExactly '2026-02-02T00:00:00.0000000Z'
         }
     }
 
@@ -472,6 +633,23 @@ Describe "TestTolerance" {
             $merged[2].testMethod | Should -Be 'T2'
         }
 
+        It "preserves an existing entry's unstableSince and stamps new entries with the current time" {
+            $existing = @(
+                [pscustomobject]@{ extensionId = 'ext-1'; codeunitId = 300; codeunitName = 'A'; testMethod = 'T1'; reason = 'pre-existing'; unstableSince = '2026-01-01T00:00:00.0000000Z' }
+            )
+            $failed = @{
+                'ext-2::400::t2' = [pscustomobject]@{ ExtensionId = 'ext-2'; CodeunitId = 400; CodeunitName = 'B'; TestMethod = 'T2'; FailureMessage = 'm2'; SourceRunId = '1000' }
+            }
+            $before = (Get-Date).ToUniversalTime()
+
+            $merged = @(Add-FailedTestsToUnstableTests -ExistingTests $existing -FailedTests $failed -Repository 'owner/repo')
+            $merged[0].unstableSince | Should -Be '2026-01-01T00:00:00.0000000Z'
+            $merged[1].unstableSince | Should -Not -BeNullOrEmpty
+            $parsed = [datetimeoffset]::Parse($merged[1].unstableSince).UtcDateTime
+            $parsed | Should -BeGreaterOrEqual $before.AddSeconds(-5)
+            $parsed | Should -BeLessOrEqual (Get-Date).ToUniversalTime().AddSeconds(5)
+        }
+
         It "uses the test's own Reason when the failed test carries one" {
             $failed = @{
                 'ext-1::300::t1' = [pscustomobject]@{ ExtensionId = 'ext-1'; CodeunitId = 300; CodeunitName = 'A'; TestMethod = 'T1'; FailureMessage = 'm1'; SourceRunId = '2001'; Reason = 'Auto-detected: failed on 3 distinct PRs' }
@@ -480,6 +658,142 @@ Describe "TestTolerance" {
             $merged = @(Add-FailedTestsToUnstableTests -ExistingTests @() -FailedTests $failed -Repository 'owner/repo')
             $merged.Count | Should -Be 1
             $merged[0].reason | Should -Be 'Auto-detected: failed on 3 distinct PRs'
+        }
+
+        It "recovers unstableSince from PriorTests for a re-added test absent from the base list" {
+            # Combined driver shape: the base list is a CI/CD-only recompute that dropped a cross-PR-only
+            # test, but the previous artifact still had it with its original unstableSince.
+            $prior = @(
+                [pscustomobject]@{ extensionId = 'ext-1'; codeunitId = 300; codeunitName = 'A'; testMethod = 'T1'; reason = 'Auto-detected'; unstableSince = '2025-06-15T08:30:00.0000000Z' }
+            )
+            $failed = @{
+                'ext-1::300::t1' = [pscustomobject]@{ ExtensionId = 'ext-1'; CodeunitId = 300; CodeunitName = 'A'; TestMethod = 'T1'; FailureMessage = 'm1'; SourceRunId = '3001'; Reason = 'Auto-detected' }
+            }
+
+            $merged = @(Add-FailedTestsToUnstableTests -ExistingTests @() -FailedTests $failed -Repository 'owner/repo' -PriorTests $prior)
+            $merged.Count | Should -Be 1
+            $merged[0].unstableSince | Should -Be '2025-06-15T08:30:00.0000000Z'
+            $failed['ext-1::300::t1'].PSObject.Properties.Name | Should -Not -Contain 'UnstableSince'
+        }
+
+        It "recovers unstableSince from PriorTests even when the prior value is a hydrated DateTime" {
+            # ConvertFrom-Json hydrates ISO strings into DateTime; the recovered value must be normalized.
+            $prior = @(
+                [pscustomobject]@{ extensionId = 'ext-1'; codeunitId = 300; codeunitName = 'A'; testMethod = 'T1'; unstableSince = ([datetime]::SpecifyKind([datetime]'2025-06-15T08:30:00', [System.DateTimeKind]::Utc)) }
+            )
+            $failed = @{
+                'ext-1::300::t1' = [pscustomobject]@{ ExtensionId = 'ext-1'; CodeunitId = 300; CodeunitName = 'A'; TestMethod = 'T1'; FailureMessage = 'm1'; SourceRunId = '3002'; Reason = 'Auto-detected' }
+            }
+
+            $merged = @(Add-FailedTestsToUnstableTests -ExistingTests @() -FailedTests $failed -Repository 'owner/repo' -PriorTests $prior)
+            [datetimeoffset]::Parse($merged[0].unstableSince).UtcDateTime | Should -Be ([datetime]::SpecifyKind([datetime]'2025-06-15T08:30:00', [System.DateTimeKind]::Utc))
+        }
+
+        It "stamps the current time for a genuinely new test not present in PriorTests" {
+            $prior = @(
+                [pscustomobject]@{ extensionId = 'ext-1'; codeunitId = 300; codeunitName = 'A'; testMethod = 'T1'; unstableSince = '2025-06-15T08:30:00.0000000Z' }
+            )
+            $failed = @{
+                'ext-2::400::t2' = [pscustomobject]@{ ExtensionId = 'ext-2'; CodeunitId = 400; CodeunitName = 'B'; TestMethod = 'T2'; FailureMessage = 'm2'; SourceRunId = '3003' }
+            }
+            $before = (Get-Date).ToUniversalTime()
+
+            $merged = @(Add-FailedTestsToUnstableTests -ExistingTests @() -FailedTests $failed -Repository 'owner/repo' -PriorTests $prior)
+            $merged.Count | Should -Be 1
+            $parsed = [datetimeoffset]::Parse($merged[0].unstableSince).UtcDateTime
+            $parsed | Should -BeGreaterOrEqual $before.AddSeconds(-5)
+            $parsed | Should -BeLessOrEqual (Get-Date).ToUniversalTime().AddSeconds(5)
+        }
+
+        It "does not restore a prior test that is no longer detected" {
+            # Only currently detected failures are added; a prior entry absent from both the base list and
+            # the current failures must not reappear.
+            $prior = @(
+                [pscustomobject]@{ extensionId = 'ext-9'; codeunitId = 900; codeunitName = 'Z'; testMethod = 'Gone'; unstableSince = '2025-01-01T00:00:00.0000000Z' }
+            )
+            $failed = @{
+                'ext-2::400::t2' = [pscustomobject]@{ ExtensionId = 'ext-2'; CodeunitId = 400; CodeunitName = 'B'; TestMethod = 'T2'; FailureMessage = 'm2'; SourceRunId = '3004' }
+            }
+
+            $merged = @(Add-FailedTestsToUnstableTests -ExistingTests @() -FailedTests $failed -Repository 'owner/repo' -PriorTests $prior)
+            $merged.Count | Should -Be 1
+            $merged[0].testMethod | Should -Be 'T2'
+        }
+    }
+
+    Context "UpdateUnstableTestsCombined" {
+        BeforeEach {
+            $script:savedCombinedRepository = $env:GITHUB_REPOSITORY
+            $env:GITHUB_REPOSITORY = 'owner/repo'
+            Mock Import-Module {}
+            Mock Find-UnstableTestRunIds { '100' }
+            Mock Get-FailedTestsFromRuns { @{} }
+            Mock Find-CrossPrUnstableTests {
+                @{
+                    'ext-1::300::t1' = [pscustomobject]@{
+                        ExtensionId = 'ext-1'; CodeunitId = 300; TestMethod = 'T1'; SourceRunId = '200'
+                    }
+                }
+            }
+            $combinedPath = Join-Path $TestDrive 'unstable-tests.json'
+            $script:combinedPath = $combinedPath
+            Mock Receive-UnstableTestsArtifact { $combinedPath }.GetNewClosure()
+            @{
+                tests = @(
+                    @{ extensionId = 'ext-1'; codeunitId = 300; testMethod = 'T1'; unstableSince = '2025-06-15T08:30:00.0000000Z' }
+                )
+            } | ConvertTo-Json -Depth 5 | Set-Content $script:combinedPath
+        }
+
+        AfterEach {
+            $env:GITHUB_REPOSITORY = $script:savedCombinedRepository
+        }
+
+        It "preserves cross-PR-only timestamps across consecutive recomputes and resets them after self-healing" {
+            1..2 | ForEach-Object {
+                & "$PSScriptRoot\UpdateUnstableTestsCombined.ps1" -Branch main -RunLimit 3 -WindowHours 6 -MinDistinctPrs 3 -OutputPath $script:combinedPath
+                $artifact = Get-Content -Raw $script:combinedPath | ConvertFrom-Json
+                @($artifact.tests).Count | Should -Be 1
+                ([datetimeoffset]$artifact.tests[0].unstableSince).UtcDateTime |
+                    Should -Be ([datetime]::new(2025, 6, 15, 8, 30, 0, [System.DateTimeKind]::Utc))
+            }
+
+            Mock Find-CrossPrUnstableTests { @{} }
+            & "$PSScriptRoot\UpdateUnstableTestsCombined.ps1" -Branch main -RunLimit 3 -WindowHours 6 -MinDistinctPrs 3 -OutputPath $script:combinedPath
+            @((Get-Content -Raw $script:combinedPath | ConvertFrom-Json).tests).Count | Should -Be 0
+
+            Mock Find-CrossPrUnstableTests {
+                @{ 'ext-1::300::t1' = [pscustomobject]@{ ExtensionId = 'ext-1'; CodeunitId = 300; TestMethod = 'T1'; SourceRunId = '201' } }
+            }
+            $before = [datetime]::UtcNow
+            & "$PSScriptRoot\UpdateUnstableTestsCombined.ps1" -Branch main -RunLimit 3 -WindowHours 6 -MinDistinctPrs 3 -OutputPath $script:combinedPath
+            $artifact = Get-Content -Raw $script:combinedPath | ConvertFrom-Json
+            ([datetimeoffset]$artifact.tests[0].unstableSince).UtcDateTime | Should -BeGreaterOrEqual $before
+        }
+
+        It "preserves the prior list when no CI/CD window or cross-PR failures are available" {
+            Mock Find-UnstableTestRunIds { @() }
+            Mock Find-CrossPrUnstableTests { @{} }
+            Mock Save-UnstableTestsArtifact {}
+            $before = Get-Content -Raw $script:combinedPath
+
+            & "$PSScriptRoot\UpdateUnstableTestsCombined.ps1" -Branch main -RunLimit 3 -WindowHours 6 -MinDistinctPrs 3 -OutputPath $script:combinedPath
+
+            Get-Content -Raw $script:combinedPath | Should -BeExactly $before
+            Should -Invoke Save-UnstableTestsArtifact -Times 0 -Exactly
+        }
+
+        It "<Driver> does not publish when the previous artifact cannot be retrieved" -ForEach @(
+            @{ Driver = 'UpdateUnstableTestsCombined.ps1'; Arguments = @{ RunLimit = 3; WindowHours = 6; MinDistinctPrs = 3 } },
+            @{ Driver = 'UpdateUnstableTestsArtifact.ps1'; Arguments = @{ RunIds = @('100') } }
+        ) {
+            Mock Receive-UnstableTestsArtifact { throw 'simulated retrieval failure' }
+            Mock Save-UnstableTestsArtifact {}
+
+            { & "$PSScriptRoot\$Driver" -Branch main -OutputPath $script:combinedPath @Arguments } |
+                Should -Throw '*simulated retrieval failure*'
+
+            Should -Invoke Save-UnstableTestsArtifact -Times 0 -Exactly
         }
     }
 
