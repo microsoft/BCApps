@@ -543,6 +543,9 @@ table 55 "Invoice Posting Buffer"
     var
         TempInvoicePostingBufferRounding: Record "Invoice Posting Buffer" temporary;
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+        NonDeductibleVATGroupLengthErr: Label 'The posting group is too long to retain the captured non-deductible VAT rate. Shorten the additional grouping information.';
+        NonDeductibleVATGroupChangedErr: Label 'An extension changed the captured non-deductible VAT posting identity. Preserve its complete suffix and rate.';
+        NonDeductibleVATRateRangeErr: Label 'must be between 0 and 100';
 
     protected var
         GeneralLedgerSetup: Record "General Ledger Setup";
@@ -740,10 +743,14 @@ table 55 "Invoice Posting Buffer"
     end;
 
     procedure Update(InvoicePostingBuffer: Record "Invoice Posting Buffer"; var InvDefLineNo: Integer; var DeferralLineNo: Integer)
+    var
+        GroupSuffix: Text;
     begin
         InvoicePostingBuffer.BuildPrimaryKey();
+        GroupSuffix := GetNonDeductibleVATGroupSuffix(InvoicePostingBuffer);
 
         OnBeforeUpdate(Rec, InvoicePostingBuffer);
+        CheckNonDeductibleVATGroup(InvoicePostingBuffer, GroupSuffix);
 
         Rec := InvoicePostingBuffer;
         if Find() then begin
@@ -786,6 +793,7 @@ table 55 "Invoice Posting Buffer"
     procedure BuildPrimaryKey()
     var
         GroupID: Text;
+        GroupSuffix: Text;
         TypeValue: Integer;
         RefersToPeriod: Integer;
     begin
@@ -815,12 +823,48 @@ table 55 "Invoice Posting Buffer"
           PadField("Spend Request No.", MaxStrLen("Spend Request No."));
         OnBuildPrimaryKeyAfterDeferralCode(GroupID, Rec);
         GroupID := GroupID + PadField("Additional Grouping Identifier", MaxStrLen("Additional Grouping Identifier"));
-        if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then
-            GroupID := GroupID + PadField(Format("Non-Ded. VAT Rate State".AsInteger()), 10);
+        GroupSuffix := GetNonDeductibleVATGroupSuffix(Rec);
+        if GroupSuffix <> '' then begin
+            if StrLen(GroupID) + StrLen(GroupSuffix) > MaxStrLen("Group ID") then
+                Error(NonDeductibleVATGroupLengthErr);
+            GroupID += GroupSuffix;
+        end;
 
         "Group ID" := CopyStr(GroupID, 1, MaxStrLen("Group ID"));
 
         OnAfterBuildPrimaryKey(Rec);
+        CheckNonDeductibleVATGroup(Rec, GroupSuffix);
+    end;
+
+    local procedure GetNonDeductibleVATGroupSuffix(TempInvoicePostingBuffer: Record "Invoice Posting Buffer"): Text
+    var
+        RateText: Text;
+    begin
+        if TempInvoicePostingBuffer."Non-Ded. VAT Rate State" = TempInvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized then
+            exit('');
+
+        if (TempInvoicePostingBuffer."Non-Deductible VAT %" < 0) or (TempInvoicePostingBuffer."Non-Deductible VAT %" > 100) then
+            TempInvoicePostingBuffer.FieldError("Non-Deductible VAT %", NonDeductibleVATRateRangeErr);
+
+        RateText := Format(TempInvoicePostingBuffer."Non-Deductible VAT %", 0, 9);
+        if StrPos(RateText, '.') <> 0 then begin
+            RateText := DelChr(RateText, '>', '0');
+            RateText := DelChr(RateText, '>', '.');
+        end;
+        exit(PadField(Format(TempInvoicePostingBuffer."Non-Ded. VAT Rate State".AsInteger(), 0, 9), 10) + '|NDV:' + RateText + '|');
+    end;
+
+    local procedure CheckNonDeductibleVATGroup(TempInvoicePostingBuffer: Record "Invoice Posting Buffer"; GroupSuffix: Text)
+    begin
+        if GetNonDeductibleVATGroupSuffix(TempInvoicePostingBuffer) <> GroupSuffix then
+            Error(NonDeductibleVATGroupChangedErr);
+        if GroupSuffix = '' then
+            exit;
+
+        if StrLen(TempInvoicePostingBuffer."Group ID") < StrLen(GroupSuffix) then
+            Error(NonDeductibleVATGroupChangedErr);
+        if CopyStr(TempInvoicePostingBuffer."Group ID", StrLen(TempInvoicePostingBuffer."Group ID") - StrLen(GroupSuffix) + 1) <> GroupSuffix then
+            Error(NonDeductibleVATGroupChangedErr);
     end;
 
     procedure PadField(TextField: Text; MaxLength: Integer): Text

@@ -161,10 +161,48 @@ full VAT 40, deductible VAT 30, ND VAT 10, cost 210 and supplier=-240.
 Preserve the per-line rates through partial invoicing and posted statistics.
 
 Current W1 rejects this combination. Existing BE behavior allows it.
-Do not add an unconditional passing W1 test before rate-safe grouping is
-implemented. WP03 defines override intent; D03/WP04 must still establish
+Do not add an unconditional passing W1 posting test before rate-safe grouping
+is integrated. WP03 defines override intent; D03/WP04 must still establish
 rate-safe grouping. The first partial invoice must not consume the other
 rate's remainder.
+
+WP04 first-slice trace and proposed identity are in CONTRACT section 6.12.
+Section 6.13 selects an internal side buffer with the public key unchanged.
+Section 6.14 implements the internal purchase calculation/redistribution
+foundation and twelve focused source cases, not ordinary mixed-rate posting.
+AL/runtime acceptance and downstream integration are still pending.
+Section 6.15 adds captured-rate table-55 keys, seven focused key/event source
+cases, and separate valid 50%/25% buffer aggregation. These do not exercise
+ordinary mixed-rate posting or rate-specific posting remainders.
+Extend F11's acceptance coverage before removing the restriction:
+
+- Automatic and Explicit sources at the same captured rate aggregate without
+  changing source intent; captured zero and legacy zero remain separate.
+- Partial invoice/credit quantities retain their rate-specific ND base, VAT
+  and difference residues; a subsequent posting cannot consume another rate's.
+- Positive and negative half-cent cases, including prices including VAT,
+  preserve the existing full-tax envelope total. Changing line insertion/rate
+  order must not change total full/deductible/ND amounts; document correction
+  has a deterministic eligible owner rather than the first rate row.
+- Line/invoice discounts, edited VAT and ND differences, and posted/live
+  statistics preserve each group's identity and reconcile to document totals.
+- LCY/ACY and reverse-charge cases conserve each currency/component separately.
+  Final LCY-only residue cannot move to a different rate/account group, and
+  full reverse-charge output liability is independent of the input ND share.
+- Feature-off/legacy, sales/service and supported prepayment callers retain
+  their existing results; nonzero ND prepayments remain blocked.
+- Group-aware calculation and redistribution carry the same explicit pair
+  through posting and statistics edits. Three order-statistics quantity
+  scopes and consecutive documents cannot leak groups/remainders into each
+  other; clearing a codeunit or copying a tax envelope cannot lose or recover
+  hidden grouping state.
+- Old public single-rate APIs retain their supported results and reject mixed
+  inputs explicitly. A table-290-only editor cannot overwrite or recalculate
+  mixed groups using one scalar rate; updated group detail retains edits.
+
+Use F07/F08 and F12 for rounding/currency inputs rather than inventing a second
+rounding convention. These are acceptance requirements, not passing test or
+runtime evidence. BE statistics/difference behavior still needs rollout sign-off.
 
 ### F12 - Currency conservation without rounding ambiguity
 

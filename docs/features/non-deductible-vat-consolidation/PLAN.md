@@ -2,7 +2,7 @@
 
 > Status: Architecture direction agreed; detailed design and accounting approvals pending
 > Reviewed baseline: `main`, commit `4e2fd308b7`
-> Last updated: 2026-12-18
+> Last updated: 2026-12-19
 
 WP01 repository inventory is complete in
 [REQUIREMENTS.md](REQUIREMENTS.md), including proposed dispositions,
@@ -455,6 +455,42 @@ or become implicitly delivered by it. WP04 follows WP03 acceptance.
 Deliverable: shared mixed-rate calculation and approved rounding behavior.
 Exit: mixed rates produce correct totals without changing default W1 results
 or introducing incompatible key/API changes unintentionally.
+
+First slice completed: W1 grouping/lookups and remainder ownership are traced
+in CONTRACT section 6.12, with a proposed Legacy/Captured + captured-rate
+logical identity. This is documentation only; aggregation and mixed-rate
+validation are unchanged.
+
+Second slice completed: the user selected an internal temporary rate-group
+side buffer, retaining table 290's public five-field key. CONTRACT section
+6.13 defines its typed identity, explicit operation-local transport and
+bounded legacy API behavior. No hidden state follows record copies, and
+an old scalar-rate API is not silently promoted to mixed-rate support.
+This is a representation decision, not production implementation.
+
+Third slice implemented: internal paired purchase calculation and
+redistribution (CONTRACT section 6.14), with temporary rate groups,
+tax-envelope-first allocation, operation-local remainders and source/scope
+guards. Twelve focused source cases are added for user-owned AL/runtime
+validation. Existing public APIs and ordinary posting/statistics callers
+remain on their old route; mixed-rate restrictions are unchanged.
+
+Fourth slice implemented: table-55 captured-rate identity (CONTRACT section
+6.15), preserving legacy/business/extension grouping with invariant decimal
+serialization, explicit overflow errors and grouping/before-update event
+guards. Seven new source cases and an updated different-rate buffer case
+are prepared for user-owned validation. All country copies are propagated.
+This does not enable ordinary mixed-rate posting.
+
+Next: integrate paired purchase posting and source-aware `DivideAmount`
+lookups, then partition posting/shadow/final-rounding remainders and complete
+statistics/report/editing transport and live-editor behavior before switching
+ordinary callers. General difference edits remain gated in the internal route.
+F11 defines remaining acceptance cases. Grouping-event compatibility and
+external additive APIs still require review.
+Full-tax rounding stays separate from rate-specific ND allocation; splitting
+rows alone is insufficient. Country/external compatibility and user-owned
+AL/runtime acceptance precede relaxing both validation and preflight.
 
 ### WP05 - Route forward posting through W1 only
 

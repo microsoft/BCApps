@@ -1,8 +1,8 @@
 # Non-Deductible VAT - Canonical Rate Contract
 
-> Work package: WP03 of `PLAN.md`
+> Work packages: WP03 implementation and WP04 grouping design of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation, opt-in lines, purchase posting/copying, deferrals, receipt-invoicing handoffs and read-only evidence inventory; upgrades and broad activation pending
+> Implementation: fixed-rate foundation, opt-in lifecycle handoffs, read-only evidence inventory and internal paired purchase VAT groups; mixed-rate posting, upgrades and broad activation pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -331,13 +331,14 @@ introduced.
 - Existing discount and reverse-charge preparation carries the buffer field
   through the normal record operations. Discount amounts use its captured
   percentage, not a discount account's current default.
-- Captured groups have a state suffix in their buffer key; Uninitialized
+- Captured groups have a bounded state/rate suffix in their buffer key
+  (section 6.15); Uninitialized
   keys remain unchanged. This minimum ownership partition prevents a legacy
   line from acquiring captured intent (or a captured line from losing it).
   Equal Automatic/Explicit source rates can combine because both become
-  Explicit in the buffer. Combining different captured percentages within
-  a group errors before amount aggregation; general mixed-rate grouping is
-  still WP04 work.
+  Explicit in the buffer. Different captured percentages now have distinct
+  keys; a forged collision still errors before amount aggregation. Complete
+  mixed-rate posting and rounding remain WP04 work.
 - Copying an Uninitialized source clears stale target rate-state metadata.
   Its existing numeric copying and legacy journal validation remain intact.
   No sales/service source is implicitly initialized.
@@ -589,6 +590,305 @@ conversion, dated-rate engine or exact historical reversal implementation
 is required to close WP03. WP04 follows its acceptance; company activation
 still requires the downstream gates in section 6.10.
 
+### 6.12 WP04 first slice: grouping trace and logical identity proposal
+
+This slice is a source trace and design proposal, not mixed-rate support.
+No table key, aggregation, rounding implementation or validation is changed.
+The existing purchase and preflight mixed-rate restrictions remain in force.
+
+The following evidence is from `src\Layers\W1\BaseApp`; line references are
+to the source at the start of this slice. Country/application/extension
+consumers are not an exhaustive compatibility audit.
+
+| Source / procedure | Current identity or ownership | Required follow-through |
+|---|---|---|
+| `Finance\VAT\Calculation\VATAmountLine.Table.al:323,396` / key, `InsertLine` | Identifier, calculation type, tax group, use tax and Positive; `Find` merges rows without captured intent/rate identity | Live and posted purchase producers must supply the same logical identity before insert/lookup |
+| `Finance\VAT\Calculation\VATAmountLine.Table.al:840` / `UpdateLines` | Previous-row full-VAT residue follows the tax tuple, deliberately across negative/positive rows; ND amounts are calculated from each grouped row | Keep the full-tax rounding envelope distinct from rate-specific ND allocation |
+| `Purchases\Document\PurchaseLine.Table.al:5730` / `UpdateVATAmounts` | Other-line sums filter the document, VAT identifier, tax group and tax area, not ND state/rate | Audit live editing as well as temporary-table calculation; do not partition full VAT blindly |
+| `Purchases\Document\PurchaseLine.Table.al:7191,7430,7535,7546` / redistribution, calculation, finder, insertion | Old five-field lookup for totals/remainders; remainder rows are copied then initialized | Use one source-aware identity in both buffers and preserve it through `Init` |
+| `Purchases\Document\PurchaseLine.Table.al:7605` / `GetVATAmountLineOfMaxAmt` | Compares the first negative and positive row under the old tax filters | Select the document correction owner over all eligible rows, not the first rate group |
+| `Purchases\Posting\PurchPost.Codeunit.al:3328,3355` / `DivideAmount` | Positional five-argument `Get`; remainder uses copied record, `Find`, `Init` | Replace ambiguous source lookups coherently with purchase calculation/redistribution |
+| `Finance\VAT\Calculation\NonDedVATImpl.Codeunit.al:506,534,650` / purchase update/divide/difference helpers | Allocate from the row/remainder supplied by the caller | Correct caller identity is mandatory; helpers cannot recover an already merged rate group |
+| `Finance\ReceivablesPayables\InvoicePostingBuffer.Table.al:685,729` / `Update`, `BuildPrimaryKey` | Text Group ID contains business/account/tax/dimension/deferral/extension grouping and a captured-state suffix, but no rate; unequal captured rates fail `TestField` | Add a collision-safe captured-rate discriminator without changing legacy keys or losing extension grouping |
+| `Finance\ReceivablesPayables\InvoicePostingBuffer.Table.al:794,811` / rounding adjustment/final posting | A record-level accumulator removes LCY-only residues and later applies them to an eligible posting row | Prevent ND residue from being consumed by a different rate/account group; preserve standard full-amount behavior |
+| `Purchases\Posting\PurchPostInvoice.Codeunit.al:318,510,887,930,966` / shadow insertion, update, reverse-charge calculation | Reverse-charge shadow uses the same Group ID; full VAT has LCY/ACY scalar residues and ND update receives one shared remainder record | Keep shadow identity aligned and partition ND residue explicitly; do not reduce full output liability by the ND rate |
+| `Finance\VAT\Calculation\NonDedVATImpl.Codeunit.al:1090,1482,1525` / buffer split and final rounding | Separate base/VAT and LCY/ACY fields, but callers/accumulators do not provide a rate-aware remainder lookup | Identify remainder ownership and final eligible recipient; never transfer captured ND residue into legacy/zero groups |
+| `Finance\VAT\Calculation\VATAmountLine.Table.al:1009,1038` and `NonDedVATImpl.Codeunit.al:742,767` / posted purchase copying | Copy numeric rate/splits, then posted lines aggregate through `InsertLine`; no captured-state discriminator in table 290 | Carry posted source authority without reading current defaults or reclassifying legacy snapshots |
+| `Sales\Document\SalesLine.Table.al:7655,7771`; `Service\Posting\ServAmountsMgt.Codeunit.al:86` | Shared old-key filters/max selection and positional `Get` | Preserve sales/service behavior and include these callers in the physical-key compatibility decision |
+
+**Recommended logical identity.** Retain the existing tax tuple and Positive
+for VAT amount rows, then distinguish Legacy from Captured and, only for
+Captured, the authoritative ND percentage. Captured Automatic and Explicit
+at the same rate may share an aggregate; aggregation must not change the
+source line's state. Posting handoffs already normalize known authority to
+Explicit. Captured zero must remain distinct from legacy zero. A legacy
+group retains its old behavior, not a new rate inferred from its numeric
+percentage. Never encode the rate by rewriting VAT Identifier.
+
+For invoice posting buffers, retain the complete existing business grouping
+and add captured identity/rate; do not discard account, dimension, deferral,
+additional identifier or event-supplied grouping. Sign is not currently a
+posting-buffer key component and must not be added unconditionally. Document,
+currency and posting operation scope the buffers; LCY and ACY are separate
+amount/remainder components of the same source group, not different rates.
+
+**Physical representation selected.** Section 6.13 records the approved
+internal rate-group side buffer. Table 290's public five-field key stays
+unchanged. Appending a canonical Legacy/zero suffix is rejected for this
+implementation: old five-argument `Get` would address only default suffix
+values and filtered `FindFirst` could silently select one captured rate.
+The side-buffer choice avoids that key break; it does not by itself solve
+API transport, mixed-rate editing or external consumer compatibility.
+
+The Group ID rate encoding must be deterministic and locale-independent,
+preserve the supported decimal precision, and use unambiguous boundaries.
+Reserve space for the complete discriminator within Text[1000]. Existing
+`CopyStr` truncation and both grouping events must not remove it or collide
+different rates; reject unrepresentable captured identities explicitly.
+Increasing the field length or replacing the existing extension contract
+is not authorized by this proposal.
+
+**Rounding ownership.** First establish the existing signed full-tax total
+under its tax envelope, including prices-including-VAT, invoice/base discounts
+and document correction. Then allocate that full amount to rate groups and
+calculate/redistribute their ND parts with independent remainders. Splitting
+rows and rounding every group independently can change the full VAT total.
+Adding rate to the `PrevVATAmountLine` reset comparison, or merely changing
+key traversal order, is not a sufficient algorithm.
+
+Rate-specific remainders must also distinguish the relevant sign, tax
+component and calculation/posting scope. Base, VAT, VAT difference and ND
+difference are not interchangeable; document currency, LCY and ACY residues
+must not mix. Preserve existing negative-to-positive full-tax carry where
+required, without allowing one rate's ND residue to fund another. Partial
+invoicing consumes only its selected source group/quantity. Reverse-charge
+full-output rounding and deductible-input splitting need separate ownership.
+Final posting must consume every applicable residue in an identified eligible
+group or report an error, not donate it to the next unrelated nonzero row.
+
+**Implementation sequence and gates.** Follow section 6.13's selected
+representation. Implement purchase live calculation, VAT amount producers,
+finders, totals/remainders and document correction as one coherent path.
+Then align posting-buffer keys, discount/account/deferral paths, reverse-charge
+shadow and final LCY/ACY rounding. Complete posted statistics, reports and
+editable VAT/ND-difference redistribution using the selected row's full
+identity, with visible rates distinguishing multiple rows. Preserve legacy,
+sales/service and supported prepayment behavior; nonzero ND prepayments stay
+unsupported. Review country copies and external consumers under D11, including
+BE statistics policy, before claiming compatibility.
+
+F11 plus signed half-cent, partial-posting, discount/difference and currency
+fixtures must pass user-owned AL/runtime validation with unchanged default W1
+totals. Only after these paths are safe may the purchase restriction and its
+preflight diagnostic be relaxed together. WP04 remains pending implementation
+and acceptance; this design does not authorize country activation.
+
+### 6.13 WP04 second slice: selected internal rate-group representation
+
+The user selected **preserve the public key with an internal rate-group
+buffer**. This closed the table-290 physical representation choice before
+production changes. Section 6.14 records the subsequent internal purchase
+implementation; mixed-rate posting and runtime acceptance remain separate.
+
+**Storage and identity.** Use a new internal `TableType = Temporary` rate-group
+table; no persistent split, upgrade classification or second editable source
+percentage is introduced. Its primary key is the existing VAT amount tuple
+(`VAT Identifier`, `VAT Calculation Type`, `Tax Group Code`, `Use Tax`,
+`Positive`) followed by a Captured Boolean and a Decimal captured rate.
+Use typed fields, not a formatted compound text key. Automatic and Explicit
+both map to Captured=true without changing source metadata. Legacy maps to
+Captured=false and key rate zero; any existing legacy numeric rate remains
+payload handled by the old route, never initialization evidence.
+
+Group payload contains only the transient inputs/results needed for quantity,
+line and discount bases/amounts, full base/VAT, ND base/VAT and their calculated
+amounts/differences. Rates are copied from source authority, not editable in
+the group buffer and not resolved from destination accounts. Source-line
+intent remains on the source record. One instance represents exactly one
+company, document, filtered source set and quantity/calculation operation.
+Separate temporary instances hold group totals and allocation remainders;
+all identity fields are explicitly restored after initialization.
+
+Table 290 remains the signed **full-tax envelope**, one row per existing key.
+It owns existing full-VAT rounding and document correction. The side table
+owns rate-specific results and ND allocation, not another full-tax engine.
+When more than one logical group exists, the envelope cannot represent their
+authority through its single `Non-Deductible VAT %` field. Never invent a
+weighted percentage, treat zero as a mixed-rate authority or pick the first
+group's rate. Known internal consumers may use the envelope for full totals
+only; scalar-rate calculations and edits use the side table.
+
+**Explicit transport, not hidden state.** Add internal paired-buffer
+calculation/redistribution entry points for purchase callers. Pass the
+envelope, group totals and operation-local group remainders explicitly where
+required. Do not attach a hidden codeunit-global buffer to a VAT Amount Line
+variable, use SingleInstance/session caches or derive ownership from temporary
+SystemId. Record assignment, `Copy`, `Copy(..., true)` and `Clear(PurchPost)`
+do not provide a side-buffer lifetime/transport contract.
+
+The owner clears/rebuilds both outputs at the beginning of calculation,
+preserves the caller's source filters and cannot reuse a group buffer for a
+different document, currency, company or quantity scope. Posting owns its
+pair through the complete operation; General/Invoicing/Shipping statistics
+own independent pairs. Redistribution consumes the exact calculated pair,
+including any accepted group edits, rather than recalculating it from changed
+source lines and losing edits. Missing/mismatched groups are explicit errors.
+
+**Legacy API boundary.** Keep existing public signatures and five-field
+lookups usable for their existing supported single-rate/legacy inputs.
+Existing public APIs that have no group parameter must not become an
+alternative mixed-rate calculation/editing route after validation relaxation.
+Require an explicit unsupported-mixed-input error at those boundaries;
+do not silently return a first-rate projection or recreate groups from an
+edited envelope. Existing mixed-rate rejection is therefore not removed
+indiscriminately: updated internal callers become group-aware, while old
+callers retain a bounded capability. A future external group-aware API is
+additive work under D11, not exposure of the internal table by accident.
+
+**Calculation integration.** Gather the old-key tax envelope and source-aware
+groups in the same purchase traversal, preserving selected quantities,
+discounts and event-adjusted source inputs. Reuse/refactor the existing
+full-VAT calculation worker so the new route does not first calculate ND
+amounts at a fictitious envelope rate. The existing public single-rate route
+and its events retain their behavior. Calculate the envelope and document
+correction once, allocate its full results to eligible groups, then calculate
+and redistribute ND results per group. Aggregate only completed group results
+for totals; never recalculate their sum with one scalar percentage.
+
+The precise full-result allocation and tie-breaking must be implemented and
+characterized against F07/F08/F11 before enabling mixed rates. Discount bases,
+VAT/ND differences, prices including VAT and zero-denominator groups need
+explicit rules; the storage choice alone does not approve proportional
+allocation of every component. Group sums must reconcile to their envelope
+and the selected source quantities without cross-rate ND remainder transfers.
+
+**Statistics and copying.** Existing VAT Specification Subform and VAT Amount
+Lines pages copy only table-290 records. Purchase Statistics passes that
+projection back to `UpdateVATOnLines`; Purchase Order Statistics holds three
+sets and clears Purch.-Post during refresh. These paths require explicit
+paired setters/getters or a dedicated internal rate-group detail page, not
+reuse of the old setters to carry hidden state. Retain the old tax-envelope
+view for existing callers; updated mixed-rate purchase UI shows distinct
+group rates and edits the selected group's discount/difference only.
+Posted purchase statistics/reports must build groups from stored source
+authority and amounts; they must not refresh defaults or recalculate history.
+
+**Posting identity remains separate.** Table 55 keeps its Text[1000] Group ID
+key; section 6.15 implements the captured-rate suffix described in section 6.12.
+The side-table key is not a replacement for business/account grouping.
+Use invariant decimal serialization (the existing AL `Format(Value, 0, 9)`
+pattern), an unambiguous bounded suffix and explicit length/extension-event
+collision checks. Preserve legacy Group IDs. Reverse-charge shadow and
+rate/account-specific posting remainders use the same finalized identity.
+Neither field length changes nor silent truncation are approved.
+
+### 6.14 Implemented: internal paired purchase calculation/redistribution
+
+Table 6266 `Non-Ded. VAT Group` and codeunit 6267 `Non-Ded. VAT Group Mgt.`
+provide the temporary internal representation. Purchase Line has internal
+paired-buffer overloads of `CalcVATAmountLines` and `UpdateVATOnLines`.
+The existing public signatures still use their old route; table 290's key,
+sales/service callers and ordinary posting/statistics entry points are
+unchanged. No mixed-rate purchase/preflight/setup restriction is removed.
+
+The paired calculation gathers group inputs in the existing purchase
+traversal, retaining selected quantities, discounts and source authority.
+Captured Automatic/Explicit at the same rate share a group; legacy and
+captured zero do not. The table uses a separate captured-rate key field so
+legacy numeric percentages remain payload, not inferred captured identity.
+Outputs are reset/rebuilt completely, including previously filtered buffers.
+Company, document, quantity scope, currency, date, tax context and source
+filters travel with every group. Captured contexts reuse scalar eligibility
+and calculation guards; nonzero prepayments remain blocked.
+
+Table 290's existing full-VAT worker is reused with its ND stage disabled,
+so a mixed envelope is never split at a fictitious scalar percentage.
+Its existing signed carry, tax rounding and document correction run first.
+Group allocation uses cumulative absolute net-line weights, with the largest
+group last to close the envelope and primary-key order breaking ties.
+VAT differences stay with their source groups rather than becoming weights.
+VAT-inclusive bases retain gross-minus-VAT behavior without a base discount;
+with a base discount their difference-free base is allocated separately.
+The group also carries its adjusted **Taxable Base**: cumulative base-discount
+rounding closes this component independently of table 290's unadjusted base.
+F13's net 100 / taxable 98 therefore splits base 98, not 100. Deductible plus
+ND base reconciles to that taxable component; consumers must not equate it
+with the legacy tax-envelope base when a base discount applies.
+Full VAT retains zero base. ND amounts are calculated once per completed
+rate group, with explicit-zero cleanup and signed split/conservation checks.
+The envelope's scalar ND percentage is not authority for mixed groups.
+
+Redistribution validates the complete pair before writes. A fresh internal
+calculation checks source group membership, quantities, raw line amounts,
+rates, prepayment context and original discount/difference snapshots without
+replacing the supplied results. This detects stale source data while keeping
+the buffers explicitly owned by their caller. A reserved, initially empty
+filter group isolates each rate/sign group without overwriting caller filters.
+Existing purchase redistribution handles full amounts, discounts and ND VAT
+inside that group; a separate operation-local pass allocates ND base and
+checks that both ND components reconcile. No rate is refreshed or source
+intent reclassified. Shipping retains the existing no-redistribution behavior.
+
+General-scope edits to VAT/ND differences after calculation are explicitly
+rejected until group-aware statistics integrates their complete update policy.
+Existing source differences captured before calculation are supported.
+Extension-handled calculation without groups, mismatched scopes, missing
+groups, impossible zero-denominator allocations and invalid splits are
+errors, not first-group or zero fallbacks. The new route does not certify
+external/country event compatibility.
+
+Twelve new `Non-Deductible UT` source cases cover the isolated internal path:
+F11 zero/50 totals; equal-rate authority normalization and legacy separation;
+half-cent conservation/source-order independence; signed full-tax carry;
+redistribution and filters; discounts/differences; adjusted taxable bases;
+partial invoice quantities;
+wrong scope/stale sources; gated general difference editing; reused filtered
+outputs; and signed VAT-inclusive amounts. These are not ordinary mixed-rate
+posting tests and no AL/runtime pass is claimed.
+
+W1 deltas are propagated while retaining country-specific legacy calculation
+logic. Section 6.15 adds table-55 rate identity. The next slices still need
+posting remainders and reverse-charge shadow/final posting, statistics/report/editing transport,
+live-editor alignment and coordinated validation/preflight relaxation.
+LCY/ACY posting allocation and country activation are not delivered here.
+
+### 6.15 Implemented: captured-rate invoice posting identity
+
+Table 55 keeps its Text[1000] primary key and all existing business, account,
+tax, dimension, job, deferral and additional/extension grouping. Uninitialized
+keys, including their legacy truncation behavior, are unchanged. Captured
+keys retain the ten-character state discriminator and append
+`|NDV:<invariant rate>|`. The percentage is serialized with
+`Format(Value, 0, 9)` and fractional trailing zeroes are removed without
+rounding. Captured zero remains distinct from legacy zero, equal rates
+combine, and different supported fractional rates cannot collide.
+Purchase preparation still normalizes Automatic/Explicit authority to
+Explicit; direct buffer state grouping is not relaxed.
+
+The complete captured prefix and suffix must fit before assigning the key;
+overflow is an explicit error rather than truncation. Both grouping events
+remain available. The before-build event may supply additional grouping and
+the after-build event may customize the prefix, but the latter must retain
+the complete suffix and captured authority. The before-update event is
+checked against the finalized identity before any buffer insert or amount
+aggregation. Existing state/rate checks still reject forged collisions with
+legacy or other captured rows. Direct captured rates outside 0..100 are
+rejected; legacy numeric payload is not reclassified or range-checked here.
+
+Seven new `Non-Deductible UT` cases cover legacy/explicit-zero keys,
+fractional precision and equivalent decimal values, invalid rates and 100%,
+exact length/overflow boundaries, permitted extension prefix customization,
+lost suffixes, and rate replacement after build/before update. The previous
+different-rate rejection case now verifies separate valid 50%/25% buffers
+and their amounts. Manual subscribers are bound only inside the relevant
+cases. These are source cases for user-owned AL/runtime validation.
+
+Miapp propagation preserves all six country copies' existing fields and
+logic. This slice does not switch purchase callers to paired groups, partition
+posting/LCY/ACY remainders, complete reverse-charge shadow handling, or enable
+mixed-rate documents. Those integrations and statistics/editing remain
+prerequisites for coordinated validation/preflight relaxation.
+
 ## 7. Dated rates and rollout boundaries
 
 The full resolver context includes VAT Reporting Date: from the purchase
@@ -658,8 +958,8 @@ buffer-preparation, grouping, discount-calculation and journal-copy paths:
 explicit zero through subsequent journal context validation; Automatic
 snapshots despite changed setup/account defaults; preservation of rounded
 LCY/ACY splits and VAT difference; captured-rate discount amounts; separation
-of legacy/captured groups with equal captured rates combining; rejection of
-different captured percentages; reused legacy targets losing stale captured
+of legacy/captured groups with equal captured rates combining; separate
+different-rate buffers (updated in section 6.15); reused legacy targets losing stale captured
 intent; ineligible buffer context; captured-zero deferral transfer; zero-residue
 cleanup at both boundaries; and captured-zero deferral preparation.
 
