@@ -241,6 +241,7 @@ report 13527 "Suggest Bank Payments FI"
             VendLedgEntry.SetRange("Due Date", 0D, LastDueDateToPayReq);
         VendLedgEntry.SetRange("On Hold", '');
         VendLedgEntry.SetFilter("Currency Code", Vendor.GetFilter("Currency Filter"));
+        VendLedgEntry.SetAutoCalcFields("Amount (LCY)");
         if VendLedgEntry.FindSet() then
             repeat
                 SaveAmount();
@@ -249,7 +250,6 @@ report 13527 "Suggest Bank Payments FI"
 
     local procedure SaveAmount()
     begin
-        VendLedgEntry.CalcFields("Amount (LCY)");
         if UseVendorPriority then
             TempPayableVendLedgEntry.Priority := Vendor.Priority
         else
