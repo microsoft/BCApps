@@ -19,12 +19,21 @@ codeunit 149043 "AIT Test Context Impl."
         AITTestSuiteMgt: Codeunit "AIT Test Suite Mgt.";
         GlobalTestOutputJson: Codeunit "Test Output Json";
         GlobalSuiteSetupJson: Codeunit "Test Input Json";
+        GlobalEvaluation: JsonObject;
         GlobalAccuracy: Decimal;
         CurrentTurn: Integer;
         NumberOfTurns: Integer;
         IsMultiTurn: Boolean;
         AccuracySetManually: Boolean;
         AccuracyErr: Label 'Accuracy must be between 0 and 1.';
+        ScoreRangeErr: Label 'The score %1 must be between 0 and 1. The value was %2.', Comment = '%1 = score name, %2 = value';
+        EvalNameErr: Label 'The name of a score, metric, tag or group must not be empty.';
+        ReservedGroupErr: Label 'The group %1 is set with SetScore, SetCoreScore, SetMetric or SetTag.', Comment = '%1 = group name';
+        EvalValueTypeErr: Label 'The value %1 must be text, a number or a boolean.', Comment = '%1 = value name';
+        ScoresTok: Label 'scores', Locked = true;
+        CoreScoreTok: Label 'coreScore', Locked = true;
+        MetricsTok: Label 'metrics', Locked = true;
+        TagsTok: Label 'tags', Locked = true;
         OnlySingleTurnErr: Label 'A query-and-response pair cannot be used in multi-turn evals. Use AddMessage instead.';
         AnswerTok: Label 'answer', Locked = true;
         ContextTok: Label 'context', Locked = true;
@@ -316,6 +325,84 @@ codeunit 149043 "AIT Test Context Impl."
         exit(false);
     end;
 
+    procedure SetEvalScore(Name: Text; Value: Decimal; IsCoreScore: Boolean)
+    begin
+        if (Value < 0) or (Value > 1) then
+            Error(ScoreRangeErr, Name, Value);
+        SetEvalValue(ScoresTok, Name, Value);
+        if IsCoreScore then
+            SetJsonValue(GlobalEvaluation, CoreScoreTok, Name);
+    end;
+
+    procedure SetCustomEvalValue(GroupName: Text; Name: Text; Value: Variant)
+    begin
+        if GroupName in [ScoresTok, CoreScoreTok, MetricsTok, TagsTok] then
+            Error(ReservedGroupErr, GroupName);
+        SetEvalValue(GroupName, Name, Value);
+    end;
+
+    procedure SetEvalValue(GroupName: Text; Name: Text; Value: Variant)
+    var
+        Group: JsonObject;
+        Token: JsonToken;
+    begin
+        if (GroupName = '') or (Name = '') then
+            Error(EvalNameErr);
+        if GlobalEvaluation.Get(GroupName, Token) then
+            if Token.IsObject() then
+                Group := Token.AsObject();
+        SetJsonValue(Group, Name, Value);
+        if GlobalEvaluation.Contains(GroupName) then
+            GlobalEvaluation.Replace(GroupName, Group)
+        else
+            GlobalEvaluation.Add(GroupName, Group);
+    end;
+
+    procedure GetEvaluation(): JsonObject
+    begin
+        exit(GlobalEvaluation.Clone().AsObject());
+    end;
+
+    /// <summary>
+    /// Adds what the current eval reported through AIT Eval Scores to the eval's log entry, before the log entry is inserted.
+    /// </summary>
+    /// <param name="AITLogEntry">The log entry of the eval.</param>
+    internal procedure TransferEvaluation(var AITLogEntry: Record "AIT Log Entry")
+    begin
+        if GlobalEvaluation.Keys().Count() = 0 then
+            exit;
+        AITLogEntry.SetEvaluation(GlobalEvaluation);
+        Clear(GlobalEvaluation);
+    end;
+
+    local procedure SetJsonValue(var Target: JsonObject; Name: Text; Value: Variant)
+    var
+        JsonValue: JsonValue;
+        Number: Decimal;
+        Flag: Boolean;
+    begin
+        case true of
+            Value.IsDecimal(), Value.IsInteger(), Value.IsBigInteger():
+                begin
+                    Number := Value;
+                    JsonValue.SetValue(Number);
+                end;
+            Value.IsBoolean():
+                begin
+                    Flag := Value;
+                    JsonValue.SetValue(Flag);
+                end;
+            Value.IsText(), Value.IsCode():
+                JsonValue.SetValue(Format(Value));
+            else
+                Error(EvalValueTypeErr, Name);
+        end;
+        if Target.Contains(Name) then
+            Target.Replace(Name, JsonValue)
+        else
+            Target.Add(Name, JsonValue);
+    end;
+
     /// <summary>
     /// Sets to next turn for multiturn eval.
     /// </summary>
@@ -397,6 +484,7 @@ codeunit 149043 "AIT Test Context Impl."
     begin
         AccuracySetManually := false;
         GlobalAccuracy := 0;
+        Clear(GlobalEvaluation);
         CurrentTurn := 1;
         GlobalTestOutputJson.Initialize();
         TurnsInputJson := TestInput.GetTestInput().ElementExists(TurnsTok, IsMultiTurn);

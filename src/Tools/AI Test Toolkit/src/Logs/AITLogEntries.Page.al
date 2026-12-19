@@ -130,6 +130,17 @@ page 149033 "AIT Log Entries"
                         Page.Run(Page::"AIT Test Data Compare", Rec);
                     end;
                 }
+                field("Evaluation Text"; EvaluationText)
+                {
+                    Caption = 'Evaluation';
+                    ToolTip = 'Specifies the scores, metrics and tags that the eval reported.';
+                    Editable = false;
+
+                    trigger OnDrillDown()
+                    begin
+                        Message(EvaluationText);
+                    end;
+                }
                 field("Tokens Consumed"; Rec."Tokens Consumed")
                 {
                 }
@@ -367,6 +378,7 @@ page 149033 "AIT Log Entries"
         InputText: Text;
         TurnsText: Text;
         OutputText: Text;
+        EvaluationText: Text;
         ErrorMessage: Text;
         ErrorCallStack: Text;
         ErrorMessageWithCallStack: Text;
@@ -433,6 +445,8 @@ page 149033 "AIT Log Entries"
     end;
 
     local procedure SetInputOutputDataFields()
+    var
+        Evaluation: JsonObject;
     begin
         InputText := '';
         OutputText := '';
@@ -446,5 +460,9 @@ page 149033 "AIT Log Entries"
             InputText := Rec.GetInputBlob();
             OutputText := Rec.GetOutputBlob();
         end;
+        EvaluationText := '';
+        Evaluation := Rec.GetEvaluation();
+        if Evaluation.Keys().Count() > 0 then
+            Evaluation.WriteTo(EvaluationText);
     end;
 }

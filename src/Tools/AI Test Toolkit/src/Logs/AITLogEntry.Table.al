@@ -181,6 +181,11 @@ table 149034 "AIT Log Entry"
             Caption = 'Total Tokens Consumed';
             ToolTip = 'Specifies the aggregated number of tokens consumed by the eval. This is applicable only when using Microsoft AI Module. Tokens consumed by agent sessions are not included in this number.';
         }
+        field(60; "Evaluation Data"; Blob)
+        {
+            DataClassification = CustomerContent;
+            Caption = 'Evaluation Data';
+        }
     }
 
     keys
@@ -210,6 +215,35 @@ table 149034 "AIT Log Entry"
             "Start Time" := "End Time" - "Duration (ms)";
         if "Duration (ms)" = 0 then
             "Duration (ms)" := "End Time" - "Start Time";
+    end;
+
+    /// <summary>
+    /// Stores the scores, metrics, tags and other values the eval reported, as JSON.
+    /// </summary>
+    /// <param name="Evaluation">The evaluation JSON.</param>
+    internal procedure SetEvaluation(Evaluation: JsonObject)
+    var
+        OutStream: OutStream;
+    begin
+        Clear("Evaluation Data");
+        "Evaluation Data".CreateOutStream(OutStream, TextEncoding::UTF8);
+        Evaluation.WriteTo(OutStream);
+    end;
+
+    /// <summary>
+    /// Gets the scores, metrics, tags and other values the eval reported: a JSON object with the groups scores, coreScore, metrics, tags and any custom groups.
+    /// </summary>
+    /// <returns>The evaluation, or an empty JSON object if the eval reported nothing.</returns>
+    internal procedure GetEvaluation() Evaluation: JsonObject
+    var
+        InStream: InStream;
+    begin
+        CalcFields("Evaluation Data");
+        if not "Evaluation Data".HasValue() then
+            exit;
+        "Evaluation Data".CreateInStream(InStream, TextEncoding::UTF8);
+        if not Evaluation.ReadFrom(InStream) then
+            Clear(Evaluation);
     end;
 
     procedure SetInputBlob(NewInput: Text)

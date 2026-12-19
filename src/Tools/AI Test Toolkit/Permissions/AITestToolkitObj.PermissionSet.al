@@ -20,6 +20,7 @@ permissionset 149031 "AI Test Toolkit - Obj"
         codeunit "AIT Eval Monthly Copilot Cred." = X,
         codeunit "AIT Upgrade" = X,
         codeunit "AIT AL Test Suite Mgt" = X,
+        codeunit "AIT Eval Scores" = X,
         codeunit "AIT Install" = X,
         codeunit "AIT Log Entry" = X,
         codeunit "AIT Test Data" = X,
