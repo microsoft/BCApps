@@ -11,6 +11,7 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.SpendRequest;
+using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.FixedAssets.Depreciation;
 using Microsoft.FixedAssets.FixedAsset;
@@ -1071,6 +1072,12 @@ table 5110 "Purchase Line Archive"
             AutoFormatType = 1;
             AutoFormatExpression = Rec."Currency Code";
             Caption = 'Non-Deductible VAT Difference';
+        }
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
+            Editable = false;
         }
         field(6600; "Return Shipment No."; Code[20])
         {

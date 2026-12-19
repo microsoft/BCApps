@@ -50,6 +50,34 @@ codeunit 148065 "VAT Fields CZL"
     end;
 
     [Test]
+    procedure NonDeductibleCoefficientLookupUsesInclusivePeriods()
+    var
+        TempNonDeductibleVATSetupCZL: Record "Non-Deductible VAT Setup CZL" temporary;
+    begin
+        // [SCENARIO] Coefficient lookup includes both period boundaries and rejects dates outside the intervals.
+        TempNonDeductibleVATSetupCZL."From Date" := 20260101D;
+        TempNonDeductibleVATSetupCZL."To Date" := 20260630D;
+        TempNonDeductibleVATSetupCZL."Advance Coefficient" := 20;
+        TempNonDeductibleVATSetupCZL."Settlement Coefficient" := 30;
+        TempNonDeductibleVATSetupCZL.Insert();
+        TempNonDeductibleVATSetupCZL.Init();
+        TempNonDeductibleVATSetupCZL."From Date" := 20260701D;
+        TempNonDeductibleVATSetupCZL."To Date" := 20261231D;
+        TempNonDeductibleVATSetupCZL."Advance Coefficient" := 40;
+        TempNonDeductibleVATSetupCZL."Settlement Coefficient" := 50;
+        TempNonDeductibleVATSetupCZL.Insert();
+
+        Assert.IsTrue(TempNonDeductibleVATSetupCZL.FindToDate(20260630D), TempNonDeductibleVATSetupCZL.TableCaption());
+        TempNonDeductibleVATSetupCZL.TestField("Advance Coefficient", 20);
+        TempNonDeductibleVATSetupCZL.TestField("Settlement Coefficient", 30);
+        Assert.IsTrue(TempNonDeductibleVATSetupCZL.FindToDate(20260701D), TempNonDeductibleVATSetupCZL.TableCaption());
+        TempNonDeductibleVATSetupCZL.TestField("Advance Coefficient", 40);
+        TempNonDeductibleVATSetupCZL.TestField("Settlement Coefficient", 50);
+        Assert.IsFalse(TempNonDeductibleVATSetupCZL.FindToDate(20251231D), TempNonDeductibleVATSetupCZL.TableCaption());
+        Assert.IsFalse(TempNonDeductibleVATSetupCZL.FindToDate(20270101D), TempNonDeductibleVATSetupCZL.TableCaption());
+    end;
+
+    [Test]
     procedure EU3PartyIntermediateRoleCopiedToPurchaseVATEntry()
     var
         Vendor: Record Vendor;

@@ -165,6 +165,8 @@ table 39 "Purchase Line"
 
                 Type := TempPurchLine.Type;
                 "System-Created Entry" := TempPurchLine."System-Created Entry";
+                if TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized then
+                    "Non-Ded. VAT Rate State" := "Non-Ded. VAT Rate State"::Automatic;
                 OnValidateTypeOnCopyFromTempPurchLine(Rec, TempPurchLine, xRec);
                 Validate("FA Posting Type");
 
@@ -265,8 +267,11 @@ table 39 "Purchase Line"
                 OnValidateNoOnCopyFromTempPurchLine(Rec, TempPurchLine, xRec, IsHandled);
                 if IsHandled then
                     exit;
-                if "No." = '' then
+                if "No." = '' then begin
+                    if TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized then
+                        "Non-Ded. VAT Rate State" := "Non-Ded. VAT Rate State"::Automatic;
                     exit;
+                end;
 
                 if HasTypeToFillMandatoryFields() then begin
                     Quantity := TempPurchLine.Quantity;
@@ -294,11 +299,24 @@ table 39 "Purchase Line"
                     Type::Resource:
                         CopyFromResource();
                     Type::"Fixed Asset":
-                        CopyFromFixedAsset();
+                        begin
+                            if TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized then begin
+                                "Non-Ded. VAT Rate State" := TempPurchLine."Non-Ded. VAT Rate State";
+                                "Non-Deductible VAT %" := TempPurchLine."Non-Deductible VAT %";
+                            end;
+                            CopyFromFixedAsset();
+                        end;
                     Type::"Charge (Item)":
                         CopyFromItemCharge(TempPurchLine);
                 end;
                 Validate("FA Charge No.");
+
+                if (Type <> Type::"Fixed Asset") and
+                   (TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized)
+                then begin
+                    "Non-Ded. VAT Rate State" := TempPurchLine."Non-Ded. VAT Rate State";
+                    "Non-Deductible VAT %" := TempPurchLine."Non-Deductible VAT %";
+                end;
 
                 OnAfterAssignFieldsForNo(Rec, xRec, PurchHeader);
 
@@ -312,6 +330,9 @@ table 39 "Purchase Line"
                 if not IsHandled then
                     if HasTypeToFillMandatoryFields() then
                         ValidateVATProdPostingGroup();
+
+                if (Type = Type::"Fixed Asset") and ("Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized) then
+                    NonDeductibleVAT.RefreshNonDeductibleVATRate(Rec);
 
                 UpdatePrepmtSetupFields();
 
@@ -2661,6 +2682,9 @@ table 39 "Purchase Line"
                     PurchHeader.TestField(Status, PurchHeader.Status::Open);
                 DeferralPostDate := GetDeferralPostDate(PurchHeader);
 
+                if ("Deferral Code" <> '') and ("Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized) then
+                    NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(Rec);
+
                 DeferralUtilities.DeferralCodeOnValidate(
                   "Deferral Code", Enum::"Deferral Document Type"::Purchase.AsInteger(), '', '',
                   "Document Type".AsInteger(), "Document No.", "Line No.",
@@ -3725,7 +3749,18 @@ table 39 "Purchase Line"
             DecimalPlaces = 0 : 5;
 
             trigger OnValidate()
+            var
+                RateVATPostingSetup: Record "VAT Posting Setup";
             begin
+                if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+                    TestStatusOpen();
+                    if HasTypeToFillMandatoryFields() and ("No." <> '') then
+                        RateVATPostingSetup.Get("VAT Bus. Posting Group", "VAT Prod. Posting Group");
+                    NonDeductibleVAT.SetExplicitNonDeductibleVATRate(
+                        RateVATPostingSetup, Enum::"General Posting Type"::Purchase, "Non-Deductible VAT %", "Non-Deductible VAT %", "Non-Ded. VAT Rate State");
+                    if "Non-Deductible VAT %" <> xRec."Non-Deductible VAT %" then
+                        NonDeductibleVAT.InitNonDeductibleVATDiff(Rec);
+                end;
                 NonDeductibleVAT.CheckPrepmtWithNonDeductubleVATInPurchaseLine(Rec);
                 NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(Rec);
                 UpdateAmounts();
@@ -3771,6 +3806,12 @@ table 39 "Purchase Line"
         field(6206; "Item Charge Has Non.Ded. VAT"; Boolean)
         {
             Caption = 'Item Charge Has Non-Deductible VAT';
+            Editable = false;
+        }
+        field(6250; "Non-Ded. VAT Rate State"; Enum "Non-Deductible VAT Rate State")
+        {
+            Caption = 'Non-Deductible VAT Rate State';
+            DataClassification = CustomerContent;
             Editable = false;
         }
         field(6600; "Return Shipment No."; Code[20])
@@ -5900,6 +5941,12 @@ table 39 "Purchase Line"
         OnBeforeUpdateVATAmounts(Rec, IsHandled);
         if IsHandled then
             exit;
+
+        if "Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized then begin
+            NonDeductibleVAT.CheckNonDeductibleVATPctIsAllowed(Rec);
+            if "Non-Deductible VAT %" = 0 then
+                NonDeductibleVAT.ClearNonDeductibleVAT(Rec);
+        end;
 
         GetPurchHeader();
         PurchLine2.SetRange("Document Type", "Document Type");

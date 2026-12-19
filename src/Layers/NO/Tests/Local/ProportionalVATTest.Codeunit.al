@@ -21,6 +21,43 @@ codeunit 144000 "Proportional VAT Test"
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         IsInitialized: Boolean;
         DeferralAmountErr: Label 'Amount to defer';
+        DeductibleVATAmountErr: Label 'Unexpected deductible VAT amount.';
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure ProportionalDeductionRoundsDeductibleHalfCentFirst()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NorwegianVATTools: Codeunit "Norwegian VAT Tools";
+    begin
+        // [SCENARIO] Legacy NO rounds the deductible half cent away from zero without a shared line remainder.
+        Initialize();
+        LibraryERM.SetAmountRoundingPrecision(0.01);
+        VATPostingSetup."Calc. Prop. Deduction VAT" := true;
+        VATPostingSetup."Proportional Deduction VAT %" := 50;
+        GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
+
+        Assert.AreEqual(0.01, NorwegianVATTools.AdjustForPropDeduction(0.01, GenJournalLine, VATPostingSetup), DeductibleVATAmountErr);
+        Assert.AreEqual(-0.01, NorwegianVATTools.AdjustForPropDeduction(-0.01, GenJournalLine, VATPostingSetup), DeductibleVATAmountErr);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure DisabledProportionalDeductionIgnoresStoredPercentage()
+    var
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJournalLine: Record "Gen. Journal Line";
+        NorwegianVATTools: Codeunit "Norwegian VAT Tools";
+    begin
+        // [SCENARIO] A stale percentage must not reduce VAT when proportional deduction is disabled.
+        Initialize();
+        VATPostingSetup."Calc. Prop. Deduction VAT" := false;
+        VATPostingSetup."Proportional Deduction VAT %" := 40;
+        GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
+
+        Assert.AreEqual(20, NorwegianVATTools.AdjustForPropDeduction(20, GenJournalLine, VATPostingSetup), DeductibleVATAmountErr);
+    end;
 
     [Test]
     [Scope('OnPrem')]

@@ -38,6 +38,54 @@ codeunit 144000 "Non-Deductible VAT Tests"
 
     [Test]
     [Scope('OnPrem')]
+    procedure LegacyNonDeductibleVATPreservesGrossStoredBase()
+    var
+        GLAccount: Record "G/L Account";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VATSetup: Record "VAT Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        VATEntry: Record "VAT Entry";
+        GLEntry: Record "G/L Entry";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        DocumentNo: Code[20];
+    begin
+        // [SCENARIO] Legacy BE stores base plus non-deductible VAT, not the canonical deductible base.
+        Initialize();
+        if VATSetup.Get() then begin
+            LibrarySetupStorage.Save(Database::"VAT Setup");
+            VATSetup."Enable Non-Deductible VAT" := false;
+            VATSetup.Modify();
+        end;
+        LibraryERM.SetAmountRoundingPrecision(0.01);
+        LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
+        CreateGLAccount(GLAccount, VATPostingSetup, GLAccount."Gen. Posting Type"::Purchase, 50);
+        CreatePurchaseInvoiceHeader(PurchaseHeader, VATPostingSetup."VAT Bus. Posting Group");
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccount."No.", 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
+
+        DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+
+        VATEntry.SetRange("Document No.", DocumentNo);
+        VATEntry.FindFirst();
+        VATEntry.TestField(Base, 110);
+        VATEntry.TestField(Amount, 10);
+        VATEntry.TestField("Non Ded. VAT Amount", 10);
+
+        GLEntry.SetRange("Document No.", DocumentNo);
+        GLEntry.SetRange("G/L Account No.", GLAccount."No.");
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, 110);
+
+        VendorLedgerEntry.SetRange("Document No.", DocumentNo);
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.CalcFields(Amount);
+        VendorLedgerEntry.TestField(Amount, -120);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure ReverseChargeVATWithLCY()
     begin
         Initialize();

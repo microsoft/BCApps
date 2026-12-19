@@ -3766,6 +3766,14 @@ table 38 "Purchase Header"
                         PurchLine."Price Calculation Method" := "Price Calculation Method";
                         PurchLine.Validate(Type, TempPurchLine.Type);
                         OnRecreatePurchLinesOnAfterValidateType(PurchLine, TempPurchLine);
+                        if TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized then begin
+                            PurchLine.SetPurchHeader(Rec);
+                            PurchLine."Non-Ded. VAT Rate State" := TempPurchLine."Non-Ded. VAT Rate State";
+                            PurchLine."Non-Deductible VAT %" := TempPurchLine."Non-Deductible VAT %";
+                            // Currency recreation must not refresh a captured Automatic rate through No. validation.
+                            if ChangedFieldName = FieldCaption("Currency Code") then
+                                PurchLine."Non-Ded. VAT Rate State" := PurchLine."Non-Ded. VAT Rate State"::Explicit;
+                        end;
                         if TempPurchLine."No." = '' then begin
                             PurchLine.Description := TempPurchLine.Description;
                             PurchLine."Description 2" := TempPurchLine."Description 2";
@@ -3783,6 +3791,14 @@ table 38 "Purchase Header"
                                         else
                                             TransferSavedFields(PurchLine, TempPurchLine);
                                     end;
+                        end;
+
+                        if (ChangedFieldName = FieldCaption("Currency Code")) and
+                           (TempPurchLine."Non-Ded. VAT Rate State" <> TempPurchLine."Non-Ded. VAT Rate State"::Uninitialized)
+                        then begin
+                            PurchLine."Non-Ded. VAT Rate State" := TempPurchLine."Non-Ded. VAT Rate State";
+                            PurchLine."Non-Deductible VAT %" := TempPurchLine."Non-Deductible VAT %";
+                            PurchLine.UpdateAmounts();
                         end;
 
                         OnRecreatePurchLinesOnBeforeInsertPurchLine(PurchLine, TempPurchLine, ChangedFieldName);
