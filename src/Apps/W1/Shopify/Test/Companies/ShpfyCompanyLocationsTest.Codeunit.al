@@ -209,8 +209,10 @@ codeunit 139539 "Shpfy Company Locations Test"
         SkippedRecord: Record "Shpfy Skipped Record";
         Location: Record "Shpfy Company Location";
     begin
+#pragma warning disable AA0210
         SkippedRecord.SetRange("Table ID", Database::Customer);
         SkippedRecord.SetRange("Record ID", Customer.RecordId);
+#pragma warning restore AA0210
         Assert.RecordCount(SkippedRecord, 1);
         SkippedRecord.FindFirst();
         Assert.AreEqual(StrSubstNo(UnsupportedPaymentTermsLbl, PaymentTermsName), SkippedRecord."Skipped Reason", 'Unsupported location terms must be explained.');

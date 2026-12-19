@@ -452,8 +452,10 @@ codeunit 139636 "Shpfy Company Export Test"
     var
         SkippedRecord: Record "Shpfy Skipped Record";
     begin
+#pragma warning disable AA0210
         SkippedRecord.SetRange("Table ID", Database::Customer);
         SkippedRecord.SetRange("Record ID", Customer.RecordId);
+#pragma warning restore AA0210
         LibraryAssert.RecordCount(SkippedRecord, 1);
         SkippedRecord.FindFirst();
         LibraryAssert.AreEqual(StrSubstNo(UnsupportedPaymentTermsLbl, PaymentTermsName), SkippedRecord."Skipped Reason", 'Unsupported company terms must be explained.');
