@@ -689,13 +689,16 @@ codeunit 144004 "Bank Payments - SEPA V2"
     end;
 
     [Test]
-    [HandlerFunctions('RPHSuggestBankPayments,MessageHandler')]
+    [HandlerFunctions('RPHSuggestBankPayments')]
     [Scope('OnPrem')]
     procedure SEPAExportV02HasStructuredInitgPtyAddress()
     var
         PurchaseHeader: Record "Purchase Header";
         CompanyInfo: Record "Company Information";
+        RefPaymentExported: Record "Ref. Payment - Exported";
         LibraryXPathXMLReader: Codeunit "Library - XPath XML Reader";
+        SEPABankPaymentExport: Codeunit "SEPA Bank Payment Export";
+        TempBlob: Codeunit "Temp Blob";
         BankAccountNo: Code[20];
         VendorNo: Code[20];
     begin
@@ -719,10 +722,14 @@ codeunit 144004 "Bank Payments - SEPA V2"
         CreateRefPaymentExportLines(BankAccountNo, VendorNo, PurchaseHeader, PurchaseHeader."Message Type"::Message);
 
         // [WHEN] Export is run
-        RunExport(BankAccountNo);
+        BindSubscription(SEPABankPaymentExport);
+        RefPaymentExported.FindFirst();
+        RefPaymentExported.ExportToFile();
+        UnbindSubscription(SEPABankPaymentExport);
 
         // [THEN] InitgPty postal address uses structured elements instead of AdrLine
-        LibraryXPathXMLReader.Initialize(GetSEPAFile(BankAccountNo), 'urn:iso:std:iso:20022:tech:xsd:pain.001.001.02');
+        SEPABankPaymentExport.GetBlobWithXmlDocContent(TempBlob);
+        LibraryXPathXMLReader.InitializeWithBlob(TempBlob, 'urn:iso:std:iso:20022:tech:xsd:pain.001.001.02');
         VerifyValue(LibraryXPathXMLReader, 'GrpHdr/InitgPty/PstlAdr/StrtNm[1]', 'Test Street 1 Floor 2');
         VerifyValue(LibraryXPathXMLReader, 'GrpHdr/InitgPty/PstlAdr/PstCd[1]', '00100');
         VerifyValue(LibraryXPathXMLReader, 'GrpHdr/InitgPty/PstlAdr/TwnNm[1]', 'Helsinki');

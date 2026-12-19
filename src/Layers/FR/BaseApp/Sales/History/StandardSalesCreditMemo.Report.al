@@ -17,6 +17,7 @@ using Microsoft.Finance.VAT.Clause;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Foundation.Registration;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Foundation.Shipping;
 using Microsoft.Foundation.UOM;
@@ -130,7 +131,7 @@ report 1307 "Standard Sales - Credit Memo"
             column(CompanyLogoPosition; CompanyLogoPosition)
             {
             }
-            column(CompanyRegistrationNumber; CompanyInfo.GetRegistrationNumber())
+            column(CompanyRegistrationNumber; RegistrationNoMgt.GetCompanyRegistrationForReport(Header.GetCompanyRegistrationNumber(), CompanyInfo))
             {
             }
             column(CompanyRegistrationNumber_Lbl; CompanyInfo.GetRegistrationNumberLbl())
@@ -284,7 +285,7 @@ report 1307 "Standard Sales - Credit Memo"
             {
             }
 #if not CLEAN30
-            column(CustomerSirenNo; Cust.GetSIRENNoWithCaption())
+            column(CustomerSirenNo; RegistrationNoMgtFR.GetRegistrationNoForReport(Header."Bill-to Registration No.", Cust.GetSIRENNoWithCaption()))
             {
             }
             column(GoodsAndServices_Lbl; GetGoodsAndServicesText())
@@ -1114,6 +1115,10 @@ report 1307 "Standard Sales - Credit Memo"
         LanguageMgt: Codeunit Language;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
+        RegistrationNoMgt: Codeunit "Registration No. Mgt.";
+#if not CLEAN30
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
+#endif
         SegManagement: Codeunit SegManagement;
         AutoFormat: Codeunit "Auto Format";
         WorkDescriptionInstream: InStream;

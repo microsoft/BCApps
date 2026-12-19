@@ -5,6 +5,7 @@
 namespace Microsoft.Inventory.Intrastat;
 
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using System.IO;
 using System.Utilities;
 
@@ -104,10 +105,12 @@ codeunit 10851 IntrastatReportManagementFR
     end;
 
     local procedure CheckMandatoryCompanyInfo()
+    var
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
     begin
         CompanyInformation.Get();
         CompanyInformation.TestField(CISD);
-        CompanyInformation.TestField("Registration No.");
+        RegistrationNoMgtFR.CheckCompanyRegistrationNo(CompanyInformation);
         CompanyInformation.TestField("VAT Registration No.");
         CompanyInformation.TestField(Name);
     end;

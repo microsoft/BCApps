@@ -11,6 +11,7 @@ using Microsoft.CRM.Team;
 using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using Microsoft.Inventory.Location;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
@@ -101,7 +102,7 @@ report 6636 "Purchase - Return Shipment"
                     column(CompanyInfoEMail; CompanyInfo."E-Mail")
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; RegistrationNoMgtBE.GetPostedCompanyRegistrationNumber(CompanyInfo, "Return Shipment Header".GetCompanyRegistrationNumber()))
                     {
                     }
                     column(CompanyPicture; DummyCompanyInfo.Picture)
@@ -188,7 +189,7 @@ report 6636 "Purchase - Return Shipment"
                     column(CompanyInfoVATRegNoCaption; CompanyInfoVATRegNoCaptionLbl)
                     {
                     }
-                    column(CompanyInfoEnterpriseNoCaption; CompanyInfoEnterpriseNoCaptionLbl)
+                    column(CompanyInfoEnterpriseNoCaption; CompanyInfo.GetRegistrationNumberLbl())
                     {
                     }
                     column(CompanyInfoGiroNoCaption; CompanyInfoGiroNoCaptionLbl)
@@ -583,6 +584,7 @@ report 6636 "Purchase - Return Shipment"
         PayToContact: Record Contact;
         FormatAddr: Codeunit "Format Address";
         FormatDocument: Codeunit "Format Document";
+        RegistrationNoMgtBE: Codeunit "Registration No. Mgt. BE";
         SegManagement: Codeunit SegManagement;
         ShptBuyFromAddr: array[8] of Text[100];
         PurchaserText: Text[50];
@@ -605,7 +607,6 @@ report 6636 "Purchase - Return Shipment"
         LogInteractionEnable: Boolean;
         CompanyInfoPhoneNoCaptionLbl: Label 'Phone No.';
         CompanyInfoVATRegNoCaptionLbl: Label 'VAT Reg. No.';
-        CompanyInfoEnterpriseNoCaptionLbl: Label 'Enterprise No.';
         CompanyInfoGiroNoCaptionLbl: Label 'Giro No.';
         CompanyInfoBankNameCaptionLbl: Label 'Bank';
         CompanyInfoBankAccountNoCaptionLbl: Label 'Account No.';

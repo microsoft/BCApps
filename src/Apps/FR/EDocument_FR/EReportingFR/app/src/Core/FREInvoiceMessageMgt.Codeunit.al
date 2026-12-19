@@ -11,6 +11,7 @@ using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Ledger;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.Registration;
 using Microsoft.Sales.Receivables;
 using Microsoft.Utilities;
 using System.Utilities;
@@ -158,6 +159,7 @@ codeunit 10975 "FR E-Invoice Message Mgt."
     var
         CompanyInformation: Record "Company Information";
         EDocumentService: Record "E-Document Service";
+        RegistrationNoMgtFR: Codeunit "Registration No. Mgt. FR";
     begin
         EDocumentService.Get(EDocument.Service);
         FREInvoiceMessage."Sender Platform ID" := EDocumentService."FR Sender Platform ID";
@@ -171,11 +173,11 @@ codeunit 10975 "FR E-Invoice Message Mgt."
         EDocumentService.TestField("FR Sender Platform Scheme");
         EDocumentService.TestField("FR Sender Platform Name");
         CompanyInformation.Get();
-        CompanyInformation.TestField("Registration No.");
+        RegistrationNoMgtFR.CheckCompanyRegistrationNo(CompanyInformation);
         CompanyInformation.TestField(Name);
         FREInvoiceMessage."Invoice Issue Date" := EDocument."Document Date";
         FREInvoiceMessage."Invoice Receipt At" := EDocument."Clearance Date";
-        FREInvoiceMessage."Invoice Issuer ID" := NormalizeSIREN(CompanyInformation."Registration No.");
+        FREInvoiceMessage."Invoice Issuer ID" := NormalizeSIREN(CompanyInformation.GetRegistrationNumber());
         FREInvoiceMessage."Invoice Issuer Scheme" := SIRENSchemeTok;
         FREInvoiceMessage."Invoice Issuer Name" := CompanyInformation.Name;
     end;

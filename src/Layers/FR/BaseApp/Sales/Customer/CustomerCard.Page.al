@@ -16,6 +16,9 @@ using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Calendar;
 using Microsoft.Foundation.Comment;
+#if not CLEAN30
+using Microsoft.Foundation.Registration;
+#endif
 using Microsoft.Foundation.Reporting;
 using Microsoft.Integration.D365Sales;
 using Microsoft.Integration.Dataverse;
@@ -410,6 +413,7 @@ page 21 "Customer Card"
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the SIREN No. for the customer.';
+                    Visible = not GlobalRegistrationNumbersEnabled;
                     ObsoleteReason = 'Moved to Sales FR app.';
                     ObsoleteState = Pending;
                     ObsoleteTag = '30.0';
@@ -2518,7 +2522,14 @@ page 21 "Customer Card"
     end;
 
     trigger OnOpenPage()
+#if not CLEAN30
+    var
+        RegistrationNoFeature: Codeunit "Registration No. Feature";
+#endif
     begin
+#if not CLEAN30
+        GlobalRegistrationNumbersEnabled := RegistrationNoFeature.IsEnabled();
+#endif
         OnBeforeOnOpenPage(Rec);
 
         if Rec.GetFilter("Date Filter") = '' then
@@ -2775,6 +2786,9 @@ page 21 "Customer Card"
         OpenApprovalEntriesExist: Boolean;
         ShowWorkflowStatus: Boolean;
         NoFieldVisible: Boolean;
+#if not CLEAN30
+        GlobalRegistrationNumbersEnabled: Boolean;
+#endif
         BalanceExhausted: Boolean;
         Totals: Decimal;
         AmountOnPostedInvoices: Decimal;

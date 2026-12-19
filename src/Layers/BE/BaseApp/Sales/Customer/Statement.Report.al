@@ -87,7 +87,7 @@ report 116 Statement
                 column(CompanyInfoHomePage; CompanyInfo."Home Page")
                 {
                 }
-                column(EnterpriseNo_CompanyInfo; CompanyInfo."Enterprise No.")
+                column(EnterpriseNo_CompanyInfo; CompanyInfo.GetRegistrationNumber())
                 {
                 }
                 column(GiroNo_CompanyInfo; CompanyInfo."Giro No.")
@@ -132,7 +132,7 @@ report 116 Statement
                 column(PhoneNo_CompanyInfoCaption; PhoneNo_CompanyInfoCaptionLbl)
                 {
                 }
-                column(VATRegNo_CompanyInfoCaption; EnterpriseNo_CompanyInfoCaptionLbl)
+                column(VATRegNo_CompanyInfoCaption; CompanyInfo.GetRegistrationNumberLbl())
                 {
                 }
                 column(GiroNo_CompanyInfoCaption; GiroNo_CompanyInfoCaptionLbl)
@@ -914,7 +914,6 @@ report 116 Statement
         Text036Txt: Label '-%1', Comment = 'Negating the period length: %1 is the period length';
         StatementCaptionLbl: Label 'Statement';
         PhoneNo_CompanyInfoCaptionLbl: Label 'Phone No.';
-        EnterpriseNo_CompanyInfoCaptionLbl: Label 'Enterprise No';
         GiroNo_CompanyInfoCaptionLbl: Label 'Giro No.';
         BankName_CompanyInfoCaptionLbl: Label 'Bank';
         BankAccNo_CompanyInfoCaptionLbl: Label 'Account No.';

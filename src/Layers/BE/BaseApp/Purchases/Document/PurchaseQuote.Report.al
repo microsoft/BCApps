@@ -44,7 +44,7 @@ report 404 "Purchase - Quote"
             column(CompanyInfoPhoneNoCap; CompanyInfoPhoneNoCapLbl)
             {
             }
-            column(CompanyInfoEnterpriseNoCap; CompanyInfoEnterpriseNoCapLbl)
+            column(CompanyInfoEnterpriseNoCap; CompanyInfo.GetRegistrationNumberLbl())
             {
             }
             column(CompanyInfoGiroNoCap; CompanyInfoGiroNoCapLbl)
@@ -174,7 +174,7 @@ report 404 "Purchase - Quote"
                     column(VendAddr6; VendAddr[6])
                     {
                     }
-                    column(CompanyInfoEnterpriseNo; CompanyInfo."Enterprise No.")
+                    column(CompanyInfoEnterpriseNo; CompanyInfo.GetRegistrationNumber())
                     {
                         IncludeCaption = false;
                     }
@@ -733,7 +733,6 @@ report 404 "Purchase - Quote"
         LineDimensionsCaptionLbl: Label 'Line Dimensions';
         ShiptoAddressCaptionLbl: Label 'Ship-to Address';
         CompanyInfoPhoneNoCapLbl: Label 'Phone No.';
-        CompanyInfoEnterpriseNoCapLbl: Label 'Enterprise No.';
         CompanyInfoGiroNoCapLbl: Label 'Giro No.';
         CompanyInfoBankNameCapLbl: Label 'Bank';
         CompInfoBankAccNoCapLbl: Label 'Account No.';
