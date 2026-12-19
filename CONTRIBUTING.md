@@ -85,6 +85,8 @@ BCApps spans the whole Business Central application platform, so the right start
 
 **Working on the Base Application, a first-party app, or a developer tool?** Many apps under `src/Apps` and `src/Tools` ship their own `README.md` describing their architecture and test setup — start there. The whole repository is built and tested with [AL-Go for GitHub](https://github.com/microsoft/AL-Go); the AL-Go projects are defined under `build/projects`.
 
+For extracting localized Base Application functionality into a first-party app, see [Delocalization design patterns](docs/features/delocalization/README.md), covering feature activation, obsoletion, cleanup symbols, and data migration with GB and FR examples.
+
 ## More Resources
 * This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
 For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/)
