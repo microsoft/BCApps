@@ -23,7 +23,7 @@ codeunit 13515 "Export SEPA Payment File FI"
         RefPmtExp.SetRange(Transferred, false);
         RefPmtExp.SetRange("Applied Payments", false);
         RefPmtExp.SetRange("SEPA Payment", true);
-        REPORT.Run(REPORT::"Export SEPA Payment File FI", false, false, RefPmtExp);
+        Report.Run(Report::"Export SEPA Payment File FI", false, false, RefPmtExp);
     end;
 
     var

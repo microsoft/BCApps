@@ -37,6 +37,7 @@ codeunit 148232 "Banking FI Posting Tests"
         RequestBankNo: Code[20];
         FailOnSave: Boolean;
         MissingVendorInvoiceMsg: Label 'Enter %1 for vendor %2.', Comment = '%1 = vendor invoice number caption, %2 = vendor number';
+        StopSuggestionAfterAmountCalculationErr: Label 'Stop the suggestion after amount calculation.';
 
     [Test]
     procedure PurchaseMessagesCopyToJournal()
@@ -274,7 +275,7 @@ codeunit 148232 "Banking FI Posting Tests"
         BindSubscription(Observer);
         Commit();
         asserterror RunSuggestion(Entry, Journal, Bank."No.", true, false, true, false);
-        Assert.ExpectedError('Stop the suggestion after amount calculation.');
+        Assert.ExpectedError(StopSuggestionAfterAmountCalculationErr);
         UnbindSubscription(Observer);
         Exported.SetRange("Entry No.", Entry."Entry No.");
         Exported.DeleteAll();
@@ -618,7 +619,7 @@ codeunit 148232 "Banking FI Posting Tests"
         CapturedJournal := GenJournalLine;
         TempCapturedPayable := TempPayableVendorLedgerEntry;
         if FailOnSave then
-            Error('Stop the suggestion after amount calculation.');
+            Error(StopSuggestionAfterAmountCalculationErr);
     end;
 
     [RequestPageHandler]

@@ -610,6 +610,6 @@ table 13521 "Ref. Payment - Exported FI"
         GenJnlLine."Bal. Account No." := BankAccount."No.";
         GenJnlLine.SetRange("Journal Template Name", '');
         GenJnlLine.SetRange("Journal Batch Name", '');
-        CODEUNIT.Run(BankAccount.GetPaymentExportCodeunitID(), GenJnlLine);
+        Codeunit.Run(BankAccount.GetPaymentExportCodeunitID(), GenJnlLine);
     end;
 }

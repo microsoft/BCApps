@@ -38,6 +38,7 @@ codeunit 148233 "Banking FI Reference Tests"
         LibraryService: Codeunit "Library - Service";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryUtility: Codeunit "Library - Utility";
         ServiceInvoiceNo: Code[20];
         ReferenceMustBeNumericErr: Label 'The value string must be numeric';
         MissingReferenceSetupErr: Label 'Reference Nos. must have a value in Sales & Receivables Setup';
@@ -54,6 +55,7 @@ codeunit 148233 "Banking FI Reference Tests"
         Batch: Record "Gen. Journal Batch";
         Bank: Record "Bank Account";
         Payments: Codeunit "Ref. Payment Management FI";
+        ImportedPaymentNo: Integer;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] An actual prepayment invoice carries its reference through the customer entry and receipt matching.
@@ -79,7 +81,9 @@ codeunit 148233 "Banking FI Reference Tests"
         LibraryERM.CreateGenJournalBatch(Batch, JournalTemplate.Name);
         Batch."No. Series" := LibraryBanking.CreatePostingNoSeries();
         Batch.Modify();
-        Imported."No." := 9197001;
+        Imported.LockTable();
+        Imported."No." := LibraryUtility.GetNewRecNo(Imported, Imported.FieldNo("No."));
+        ImportedPaymentNo := Imported."No.";
         Imported."Record ID" := 3;
         Imported."Reference No." := Invoice."Payment Reference No.";
         Imported."Filing Code" := 'FI-PREPAYMENT';
@@ -93,7 +97,7 @@ codeunit 148233 "Banking FI Reference Tests"
         Payments.MatchLines(JournalTemplate.Name, Batch.Name);
 
         // [THEN] Both the imported payment and journal apply to the prepayment entry.
-        Imported.Get(9197001);
+        Imported.Get(ImportedPaymentNo);
         Assert.IsTrue(Imported.Matched, 'The prepayment must be discoverable by its replacement reference.');
         Assert.AreEqual(Entry."Entry No.", Imported."Entry No.", 'The bank receipt must match the prepayment customer entry.');
         Journal.SetRange("Journal Template Name", JournalTemplate.Name);

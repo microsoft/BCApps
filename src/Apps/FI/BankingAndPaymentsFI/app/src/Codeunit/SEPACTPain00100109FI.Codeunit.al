@@ -23,7 +23,7 @@ codeunit 13513 "SEPA CT pain.001.001.09 FI"
         RefPmtExp.SetRange(Transferred, false);
         RefPmtExp.SetRange("Applied Payments", false);
         RefPmtExp.SetRange("SEPA Payment", true);
-        REPORT.Run(REPORT::"SEPA CT pain.001.001.09 FI", false, false, RefPmtExp);
+        Report.Run(Report::"SEPA CT pain.001.001.09 FI", false, false, RefPmtExp);
     end;
 
     var

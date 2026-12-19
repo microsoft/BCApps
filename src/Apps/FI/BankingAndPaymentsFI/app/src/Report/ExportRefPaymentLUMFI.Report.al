@@ -186,7 +186,7 @@ report 13529 "Export Ref. Payment -  LUM FI"
         Spear1: Text[250];
         Spear2: Text[250];
         Spear3: Text[250];
-        DueDateType: Option "Eräkohtainen",Maksukohtainen;
+        DueDateType: Option PerBatch,PerPayment;
         BatchDate: Date;
         CreatedLines: Boolean;
         HideFileDialog: Boolean;

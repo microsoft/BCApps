@@ -12,7 +12,10 @@ using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
+using Microsoft.Service.Document;
 using Microsoft.Service.History;
+using Microsoft.Service.Setup;
+using Microsoft.Service.Test;
 #if not CLEAN30
 using System.Environment.Configuration;
 #endif
@@ -27,6 +30,7 @@ codeunit 148237 "Banking FI UI Tests"
     var
         LibraryBankingFixture: Codeunit "Library - Banking FI";
         LibraryPurchase: Codeunit "Library - Purchase";
+        LibraryService: Codeunit "Library - Service";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
         LibraryAssert: Codeunit Assert;
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
@@ -85,16 +89,26 @@ codeunit 148237 "Banking FI UI Tests"
         Assert: Codeunit Assert;
         Invoice: TestPage "Posted Service Invoice";
     begin
-        ApplicationArea('');
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A genuinely posted service invoice shows the replacement reference after cutover.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" is created through the standard service posting library.
+        LibrarySetupStorage.SaveSalesSetup();
+        LibrarySetupStorage.SaveServiceMgtSetup();
+        LibraryBankingFixture.SetInvoiceReferenceSetup();
 #if not CLEAN30
         LibraryBanking.SetFeatureEnabled(true);
         BindSubscription(LibraryBanking);
 #endif
-        Header."No." := 'FI-REFERENCE-UI';
-        Header."Payment Reference No." := '268745';
-        Header.Insert();
+        CreatePostedServiceInvoice(Header);
+        LibraryAssert.AreNotEqual('', Header."Payment Reference No.", 'The posted fixture must carry a generated payment reference.');
+
+        // [WHEN] The posted invoice page displays invoice "SI".
         Invoice.OpenView();
         Invoice.GoToRecord(Header);
+
+        // [THEN] The replacement reference is visible and agrees with the posted invoice.
         Assert.IsTrue(Invoice."Payment Reference No.".Visible(), 'The replacement service reference must be visible after cutover.');
         Invoice."Payment Reference No.".AssertEquals(Header."Payment Reference No.");
 #if not CLEAN30
@@ -106,6 +120,7 @@ codeunit 148237 "Banking FI UI Tests"
 #if not CLEAN30
         UnbindSubscription(LibraryBanking);
 #endif
+        LibrarySetupStorage.Restore();
     end;
 
 #if not CLEAN30
@@ -321,6 +336,20 @@ codeunit 148237 "Banking FI UI Tests"
         PurchasesSetup.Get();
         PurchasesSetup."Ext. Doc. No. Mandatory" := true;
         PurchasesSetup.Modify();
+    end;
+
+    local procedure CreatePostedServiceInvoice(var Invoice: Record "Service Invoice Header")
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceSetup: Record "Service Mgt. Setup";
+    begin
+        ServiceSetup.Get();
+        ServiceSetup."Posted Service Invoice Nos." := LibraryBankingFixture.CreatePostingNoSeries();
+        ServiceSetup.Modify();
+        LibraryService.CreateServiceDocumentWithItemServiceLine(ServiceHeader, ServiceHeader."Document Type"::Invoice);
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        Invoice.SetRange("Customer No.", ServiceHeader."Customer No.");
+        Invoice.FindFirst();
     end;
 
     local procedure CreateReferencePurchaseInvoice(var PurchaseHeader: Record "Purchase Header")
