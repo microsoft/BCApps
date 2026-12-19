@@ -2234,7 +2234,7 @@ codeunit 136103 "Service Items"
         Assert.IsTrue(ServiceItemCard."No.".Visible(), 'No. field should be visible');
 
         if OldServiceItemNoSeries <> '' then begin
-            ServiceMgtSetup.Validate("Service Contract Nos.", OldServiceItemNoSeries);
+            ServiceMgtSetup.Validate("Service Item Nos.", OldServiceItemNoSeries);
             ServiceMgtSetup.Modify(true);
         end;
     end;
