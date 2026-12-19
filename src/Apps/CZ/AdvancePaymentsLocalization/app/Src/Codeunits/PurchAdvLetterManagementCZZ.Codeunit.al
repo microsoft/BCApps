@@ -1081,7 +1081,7 @@ codeunit 31019 "PurchAdvLetterManagement CZZ"
         if not ConfirmManagement.GetResponseOrDefault(ApplyAdvanceLetterQst, false) then
             exit;
 
-        CheckAdvanceLetterApplication(AdvanceLetterApplicationCZZ, PurchInvHeader."Posting Date");
+        CheckAdvancePayment("Adv. Letter Usage Doc.Type CZZ"::"Posted Purchase Invoice", PurchInvHeader);
         AdvanceLetterApplicationCZZ.CalcSums(Amount);
         VendorLedgerEntry.SetCurrentKey("Document No.");
         VendorLedgerEntry.SetRange("Document No.", PurchInvHeader."No.");

@@ -1072,7 +1072,7 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         if not ConfirmManagement.GetResponseOrDefault(ApplyAdvanceLetterQst, false) then
             exit;
 
-        CheckAdvanceLetterApplication(AdvanceLetterApplicationCZZ, SalesInvoiceHeader."Posting Date");
+        CheckAdvancePayment("Adv. Letter Usage Doc.Type CZZ"::"Posted Sales Invoice", SalesInvoiceHeader);
         AdvanceLetterApplicationCZZ.CalcSums(Amount);
         CustLedgerEntry.SetCurrentKey("Document No.");
         CustLedgerEntry.SetRange("Document No.", SalesInvoiceHeader."No.");
