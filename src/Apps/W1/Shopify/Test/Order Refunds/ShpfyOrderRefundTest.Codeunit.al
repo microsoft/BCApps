@@ -902,7 +902,7 @@ codeunit 139611 "Shpfy Order Refund Test"
     procedure RefundsOnHoldCueCountsOnlyUnprocessedHolds()
     var
         Shop: Record "Shpfy Shop";
-        Cue: Record "Shpfy Cue" temporary;
+        TempCue: Record "Shpfy Cue" temporary;
         RefundHeader: Record "Shpfy Refund Header";
         DocLink: Record "Shpfy Doc. Link To Doc.";
         OrderRefundsHelper: Codeunit "Shpfy Order Refunds Helper";
@@ -914,8 +914,8 @@ codeunit 139611 "Shpfy Order Refund Test"
         // [SCENARIO] The cue includes manual and automatic holds, but not processed or unheld refunds.
         Initialize();
         Shop := InitializeTest.CreateShop();
-        Cue.CalcFields("Refunds on Hold");
-        InitialCount := Cue."Refunds on Hold";
+        TempCue.CalcFields("Refunds on Hold");
+        InitialCount := TempCue."Refunds on Hold";
 
         for RefundNo := 1 to 4 do begin
             RefundHeader.Get(OrderRefundsHelper.CreateRefundHeader(ShopifyIds.Get('Order').Get(1), 0, 5, Shop.Code));
@@ -933,9 +933,9 @@ codeunit 139611 "Shpfy Order Refund Test"
             end;
         end;
 
-        Cue.CalcFields("Refunds on Hold");
+        TempCue.CalcFields("Refunds on Hold");
 
-        LibraryAssert.AreEqual(InitialCount + 2, Cue."Refunds on Hold", 'Only the unprocessed manual and automatic holds must be counted.');
+        LibraryAssert.AreEqual(InitialCount + 2, TempCue."Refunds on Hold", 'Only the unprocessed manual and automatic holds must be counted.');
         DocLink.Delete();
         foreach RefundId in RefundIds do begin
             RefundHeader.Get(RefundId);
