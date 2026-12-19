@@ -158,6 +158,7 @@ pageextension 18081 "GST Posted Purch. Invoice Ext" extends "Posted Purchase Inv
             action("Generate E-Invoice")
             {
                 ApplicationArea = Basic, Suite;
+                Caption = 'Generate e-invoice';
                 Image = ExportFile;
                 ToolTip = 'Exports an e-invoice JSON file for an unregistered vendor or an import of services under reverse charge.';
 
