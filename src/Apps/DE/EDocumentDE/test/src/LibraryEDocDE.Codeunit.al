@@ -78,6 +78,11 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
     procedure PostSalesInvoiceWithPaymentDiscount(InvoiceNo: Code[20]; DiscountPercent: Decimal; ExcludeVAT: Boolean; Description: Text[100]): Code[20]
+    begin
+        exit(PostSalesInvoiceWithPaymentDiscount(InvoiceNo, DiscountPercent, ExcludeVAT, Description, ''));
+    end;
+
+    procedure PostSalesInvoiceWithPaymentDiscount(InvoiceNo: Code[20]; DiscountPercent: Decimal; ExcludeVAT: Boolean; Description: Text[100]; CurrencyCode: Code[10]): Code[20]
     var
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
@@ -95,6 +100,10 @@ codeunit 13925 "Library - E-Doc DE"
 
         CreatePaymentDiscountTerms(PaymentTerms, DiscountPercent, Description);
         SalesHeader.Get(SalesHeader."Document Type"::Invoice, InvoiceNo);
+        if CurrencyCode <> '' then begin
+            SalesHeader.SetHideValidationDialog(true);
+            SalesHeader.Validate("Currency Code", CurrencyCode);
+        end;
         SalesHeader.Validate("Document Date", SalesHeader."Posting Date" - 1);
         SalesHeader.Validate("Payment Terms Code", PaymentTerms.Code);
         SalesHeader.Modify(true);
@@ -105,10 +114,16 @@ codeunit 13925 "Library - E-Doc DE"
         SalesLine."VAT Bus. Posting Group" := VATPostingSetup."VAT Bus. Posting Group";
         SalesLine.Validate("VAT Prod. Posting Group", VATPostingSetup."VAT Prod. Posting Group");
         SalesLine.Validate(Quantity, 1);
-        if SalesHeader."Prices Including VAT" then
-            SalesLine.Validate("Unit Price", 119)
+        if CurrencyCode <> '' then
+            if SalesHeader."Prices Including VAT" then
+                SalesLine.Validate("Unit Price", 116.82)
+            else
+                SalesLine.Validate("Unit Price", 98.17)
         else
-            SalesLine.Validate("Unit Price", 100);
+            if SalesHeader."Prices Including VAT" then
+                SalesLine.Validate("Unit Price", 119)
+            else
+                SalesLine.Validate("Unit Price", 100);
         SalesLine.Validate("Line Discount %", 0);
         SalesLine.Modify(true);
         PostedInvoiceNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
