@@ -107,6 +107,7 @@ codeunit 144005 "Report Layout - Local"
         LibraryReportDataSet.LoadDataSetFile();
 
         // [THEN] Each posted installment exposes its due date and calculated amount
+        ResidualAmount := 0;
         PostedPaymentLines.FindSet();
         repeat
             PostedPaymentLines2.Copy(PostedPaymentLines);
