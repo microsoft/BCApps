@@ -493,6 +493,7 @@ codeunit 134161 "Pmt Export Mgt Gen. Jnl Test"
     procedure PreparedPaymentDataFromPmtJournalWithEmployee()
     var
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         GenJournalBatch: Record "Gen. Journal Batch";
         GenJournalLine: Record "Gen. Journal Line";
         TempPaymentExportData: Record "Payment Export Data" temporary;
@@ -526,9 +527,10 @@ codeunit 134161 "Pmt Export Mgt Gen. Jnl Test"
         TempPaymentExportData.TestField("Recipient Post Code", Employee."Post Code");
         TempPaymentExportData.TestField("Recipient Country/Region Code", Employee."Country/Region Code");
         TempPaymentExportData.TestField("Recipient Email Address", Employee."E-Mail");
-        TempPaymentExportData.TestField("Recipient Bank Acc. No.", Employee.GetBankAccountNo());
-        TempPaymentExportData.TestField("Recipient Reg. No.", Employee."Bank Branch No.");
-        TempPaymentExportData.TestField("Recipient Acc. No.", Employee."Bank Account No.");
+        EmployeeBankAccount.Get(Employee."No.", GenJournalLine."Recipient Bank Account Code");
+        TempPaymentExportData.TestField("Recipient Bank Acc. No.", EmployeeBankAccount.GetBankAccountNo());
+        TempPaymentExportData.TestField("Recipient Reg. No.", EmployeeBankAccount."Bank Branch No.");
+        TempPaymentExportData.TestField("Recipient Acc. No.", EmployeeBankAccount."Bank Account No.");
     end;
 
     [Test]

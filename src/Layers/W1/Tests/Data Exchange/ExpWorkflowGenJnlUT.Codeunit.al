@@ -195,7 +195,7 @@ codeunit 132560 "Exp. Workflow Gen. Jnl. UT"
         CreditTransferEntry.CreateNew(CreditTransferRegister."No.", 1,
           GenJnlLine."Account Type", GenJnlLine."Account No.", GenJnlLine.GetAppliesToDocEntryNo(),
           GenJnlLine."Posting Date", GenJnlLine."Currency Code", GenJnlLine.Amount, '',
-          GenJnlLine."Recipient Bank Account", GenJnlLine."Message to Recipient");
+          GenJnlLine."Recipient Bank Account Code", GenJnlLine."Message to Recipient");
 
         // Post-Setup
         GenJnlLineLineNo := GenJnlLine."Line No.";
@@ -227,6 +227,7 @@ codeunit 132560 "Exp. Workflow Gen. Jnl. UT"
     var
         BankAccount: Record "Bank Account";
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         GenJournalLine: Record "Gen. Journal Line";
         GenJournalBatch: Record "Gen. Journal Batch";
         PaymentExportData: Record "Payment Export Data";
@@ -253,8 +254,9 @@ codeunit 132560 "Exp. Workflow Gen. Jnl. UT"
 
         PaymentExportData.SetRange("Data Exch Entry No.", GenJournalLine."Data Exch. Entry No.");
         PaymentExportData.FindFirst();
-        PaymentExportData.TestField("Recipient Acc. No.", Employee."Bank Account No.");
-        PaymentExportData.TestField("Recipient Reg. No.", Employee."Bank Branch No.");
+        EmployeeBankAccount.Get(Employee."No.", GenJournalLine."Recipient Bank Account Code");
+        PaymentExportData.TestField("Recipient Acc. No.", EmployeeBankAccount."Bank Account No.");
+        PaymentExportData.TestField("Recipient Reg. No.", EmployeeBankAccount."Bank Branch No.");
     end;
 
     local procedure PrepareDataExchDefWithBankAccountsSetupForExport(PaymentType: Code[20]; var BankAccount: Record "Bank Account")

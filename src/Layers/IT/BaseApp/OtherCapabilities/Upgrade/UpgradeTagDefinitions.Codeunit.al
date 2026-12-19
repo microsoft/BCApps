@@ -185,6 +185,7 @@ codeunit 9998 "Upgrade Tag Definitions"
         PerCompanyUpgradeTags.Add(GetPurchLineReceiptOnInvoiceUpgradeTag());
         PerCompanyUpgradeTags.Add(GetWarehouseActivitySourceTypeForJobPlanningLineUpgradeTag());
         PerCompanyUpgradeTags.Add(GetRemittanceAdviceReportSelectionUpgradeTag());
+        PerCompanyUpgradeTags.Add(GetEmployeeBankAccountsUpgradeTag());
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Upgrade Tag", 'OnGetPerDatabaseUpgradeTags', '', false, false)]
@@ -1296,5 +1297,9 @@ codeunit 9998 "Upgrade Tag Definitions"
     begin
         // Upgrade legacy Job-related warehouse records from (Database::Job, 0) to (Database::"Job Planning Line", Order)
         exit('MS-625654-WarehouseActivitySourceTypeForJobPlanningLineUpgradeTag-20260518');
+    end;
+    internal procedure GetEmployeeBankAccountsUpgradeTag(): Code[250]
+    begin
+        exit('MS-638371-EmployeeBankAccounts-20261214');
     end;
 }

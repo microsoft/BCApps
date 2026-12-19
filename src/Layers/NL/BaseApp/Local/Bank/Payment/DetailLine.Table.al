@@ -159,14 +159,21 @@ table 11000003 "Detail Line"
             OptionCaption = 'Proposal,In process,Posted,Correction';
             OptionMembers = Proposal,"In process",Posted,Correction;
         }
+#if not CLEANSCHEMA33
         field(6; Bank; Code[20])
         {
             Caption = 'Bank';
             Editable = false;
-            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
-            else
-            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."));
+            ObsoleteReason = 'Replaced by the Bank Account Code field, which holds a bank account code for customers, vendors and employees.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         field(7; "Our Bank"; Code[20])
         {
             Caption = 'Our Bank';
@@ -301,6 +308,16 @@ table 11000003 "Detail Line"
             Caption = 'Currency Code (Entry)';
             Editable = false;
         }
+        field(18; "Bank Account Code"; Code[20])
+        {
+            Caption = 'Bank Account Code';
+            Editable = false;
+            TableRelation = if ("Account Type" = const(Customer)) "Customer Bank Account".Code where("Customer No." = field("Account No."))
+            else
+            if ("Account Type" = const(Vendor)) "Vendor Bank Account".Code where("Vendor No." = field("Account No."))
+            else
+            if ("Account Type" = const(Employee)) "Employee Bank Account".Code where("Employee No." = field("Account No."));
+        }
     }
 
     keys
@@ -313,7 +330,7 @@ table 11000003 "Detail Line"
         {
             SumIndexFields = Amount, "Amount (Entry)";
         }
-        key(Key3; "Account Type", "Account No.", Bank, "Transaction Mode", "Currency Code", Date)
+        key(Key3; "Account Type", "Account No.", "Bank Account Code", "Transaction Mode", "Currency Code", Date)
         {
         }
         key(Key4; "Our Bank", Status, "Connect Batches", "Connect Lines", Date)

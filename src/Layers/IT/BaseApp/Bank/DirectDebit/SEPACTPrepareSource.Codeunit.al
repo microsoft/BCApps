@@ -123,7 +123,7 @@ codeunit 1222 "SEPA CT-Prepare Source"
         TempGenJnlLine."Currency Code" := VendorBillHeader."Currency Code";
         TempGenJnlLine."Due Date" := VendorBillLine."Due Date";
         TempGenJnlLine."Posting Date" := VendorBillHeader."Posting Date";
-        TempGenJnlLine."Recipient Bank Account" := VendorBillLine."Vendor Bank Acc. No.";
+        TempGenJnlLine."Recipient Bank Account Code" := VendorBillLine."Vendor Bank Acc. No.";
         if CumulativeCnt > 1 then begin
             TempGenJnlLine."Applies-to Ext. Doc. No." := '';
             TempGenJnlLine.Description := CumulativeInvoiceTxt;

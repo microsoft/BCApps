@@ -308,7 +308,7 @@ codeunit 144032 "ERM Purchase Doc. Amounts"
         VendorLedgerEntry.SetRange("Document No.", AppliestoDoc);
         VendorLedgerEntry.FindFirst();
         Assert.AreEqual(
-            GenJournalLine."Recipient Bank Account",
+            GenJournalLine."Recipient Bank Account Code",
             VendorLedgerEntry."Recipient Bank Account",
             StrSubstNo(
                 RecipientBankErr,

@@ -1395,7 +1395,7 @@ codeunit 444 "Purchase-Post Prepayments"
             GenJnlLine."Journal Template Name" := GenJournalTemplate.Name;
 
         GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
-        GenJnlLine."Recipient Bank Account" := PurchHeader."Bank Account";
+        GenJnlLine."Recipient Bank Account Code" := PurchHeader."Bank Account";
         GenJnlLine."Deductible %" := TotalPrepmtInvLineBuffer."Deductible %";
 
         OnBeforePostVendorEntry(GenJnlLine, TotalPrepmtInvLineBuffer, TotalPrepmtInvLineBufferLCY, SuppressCommit, PurchHeader, DocumentType);

@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.HumanResources.Employee;
 
+using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.Setup;
 using Microsoft.CostAccounting.Account;
 using Microsoft.CRM.Team;
@@ -13,7 +14,9 @@ using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Foundation.Address;
+#if not CLEAN30
 using Microsoft.Foundation.Company;
+#endif
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.Period;
 using Microsoft.HumanResources.Absence;
@@ -490,22 +493,48 @@ table 5200 Employee
             ToolTip = 'Specifies the employee''s type to link business transactions made for the employee with the appropriate account in the general ledger.';
             TableRelation = "Employee Posting Group";
         }
+#if not CLEANSCHEMA33
         field(56; "Bank Branch No."; Text[20])
         {
             Caption = 'Bank Branch No.';
             ToolTip = 'Specifies a number of the bank branch.';
+            ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(57; "Bank Account No."; Text[30])
         {
             Caption = 'Bank Account No.';
-            MaskType = Concealed;
             ToolTip = 'Specifies the number used by the bank for the bank account.';
+            MaskType = Concealed;
+            ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
         field(58; IBAN; Code[50])
         {
             Caption = 'IBAN';
-            MaskType = Concealed;
             ToolTip = 'Specifies the bank account''s international bank account number.';
+            MaskType = Concealed;
+            ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
+#if not CLEAN30
 
             trigger OnValidate()
             var
@@ -513,7 +542,9 @@ table 5200 Employee
             begin
                 CompanyInfo.CheckIBAN(IBAN);
             end;
+#endif
         }
+#endif
         field(59; Balance; Decimal)
         {
             AutoFormatExpression = "Currency Code";
@@ -528,13 +559,23 @@ table 5200 Employee
             FieldClass = FlowField;
             ToolTip = 'Specifies the amount the employee owes the company, or the company owes them. For example, for an overpayment, or for expenses, respectively. The word "balance" indicates the amount can be positive (employee owes the company) or negative (the company owes the employee).';
         }
+#if not CLEANSCHEMA33
         field(60; "SWIFT Code"; Code[20])
         {
             Caption = 'SWIFT Code';
             ToolTip = 'Specifies the SWIFT code (international bank identifier code) of the bank where the employee has the account.';
             TableRelation = "SWIFT Code";
             ValidateTableRelation = false;
+            ObsoleteReason = 'Replaced by the Employee Bank Account table.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         field(70; "Balance (LCY)"; Decimal)
         {
             AutoFormatType = 1;
@@ -554,6 +595,12 @@ table 5200 Employee
             Caption = 'Currency Code';
             ToolTip = 'Specifies the currency code that is inserted by default when you create entries for the employee.';
             TableRelation = Currency;
+        }
+        field(76; "Payment Method Code"; Code[10])
+        {
+            Caption = 'Payment Method Code';
+            ToolTip = 'Specifies how to make payment, such as with bank transfer, cash, or check.';
+            TableRelation = "Payment Method";
         }
         field(80; "Application Method"; Enum "Application Method")
         {
@@ -672,6 +719,12 @@ table 5200 Employee
             DataClassification = SystemMetadata;
             ToolTip = 'Specifies if multiple posting groups can be used for posting business transactions for this customer.';
         }
+        field(288; "Preferred Bank Account Code"; Code[20])
+        {
+            Caption = 'Preferred Bank Account Code';
+            ToolTip = 'Specifies the employee bank account that will be used by default on payment journal lines for export to a payment bank file.';
+            TableRelation = "Employee Bank Account".Code where("Employee No." = field("No."));
+        }
         field(1100; "Cost Center Code"; Code[20])
         {
             Caption = 'Cost Center Code';
@@ -767,6 +820,7 @@ table 5200 Employee
     trigger OnDelete()
     var
         EmployeeLedgerEntry: Record "Employee Ledger Entry";
+        EmployeeBankAccount: Record "Employee Bank Account";
     begin
         EmployeeLedgerEntry.Reset();
         EmployeeLedgerEntry.SetCurrentKey("Employee No.", "Posting Date");
@@ -792,6 +846,9 @@ table 5200 Employee
 
         ConfidentialInformation.SetRange("Employee No.", "No.");
         ConfidentialInformation.DeleteAll();
+
+        EmployeeBankAccount.SetRange("Employee No.", "No.");
+        EmployeeBankAccount.DeleteAll();
 
         HumanResComment.SetRange("No.", "No.");
         HumanResComment.DeleteAll();
@@ -1035,6 +1092,9 @@ table 5200 Employee
         exit(FullName() + ' ' + Initials);
     end;
 
+#if not CLEAN30
+#pragma warning disable AL0432
+    [Obsolete('Bank account information of employees is stored in the Employee Bank Account table. Use the GetBankAccountNo procedure on the Employee Bank Account table instead.', '30.0')]
     procedure GetBankAccountNo(): Text
     begin
         if IBAN <> '' then
@@ -1043,6 +1103,8 @@ table 5200 Employee
         if "Bank Account No." <> '' then
             exit("Bank Account No.");
     end;
+#pragma warning restore AL0432
+#endif
 
     [Scope('OnPrem')]
     procedure GetIdentityDoc(CurrDate: Date; var PersonDoc: Record "Person Document")

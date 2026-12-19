@@ -178,8 +178,8 @@ report 11509 "Vendor Payment Order"
                     Text2 := '';
                 end;
 
-                if "Recipient Bank Account" <> '' then
-                    VendBank.Get("Account No.", "Recipient Bank Account")
+                if "Recipient Bank Account Code" <> '' then
+                    VendBank.Get("Account No.", "Recipient Bank Account Code")
                 else
                     VendBank.Get(Vendor."No.", Vendor."Preferred Bank Account Code");
 

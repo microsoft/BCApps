@@ -88,7 +88,7 @@ report 3010545 "DTA Payment Journal"
             column(xTxt; xTxt)
             {
             }
-            column(BankCode_GenJournalLine; "Recipient Bank Account")
+            column(BankCode_GenJournalLine; "Recipient Bank Account Code")
             {
             }
             column(DebitBank_GenJournalLine; "Debit Bank")
@@ -237,7 +237,10 @@ report 3010545 "DTA Payment Journal"
                         begin
                             Employee.Get("Account No.");
                             AccountName := Employee.FullName();
-                            xAcc := Employee.GetBankAccountNo();
+                            if EmployeeBankAccount.Get(Employee."No.", "Recipient Bank Account Code") then
+                                xAcc := EmployeeBankAccount.GetBankAccountNo()
+                            else
+                                xAcc := '';
                         end;
                     "Account Type"::Vendor:
                         begin
@@ -297,10 +300,10 @@ report 3010545 "DTA Payment Journal"
                             end;
 
                             // Vendor Bank Account
-                            if "Recipient Bank Account" = '' then
+                            if "Recipient Bank Account Code" = '' then
                                 xTxt := Text003Err
                             else
-                                if not VendorBankAccount.Get("Account No.", "Recipient Bank Account") then
+                                if not VendorBankAccount.Get("Account No.", "Recipient Bank Account Code") then
                                     xTxt := Text004Err;
                             PaymentFormTxt := Format(VendorBankAccount."Payment Form");
                             if xTxt = '' then
@@ -426,6 +429,7 @@ report 3010545 "DTA Payment Journal"
         GLSetup: Record "General Ledger Setup";
         Vendor: Record Vendor;
         Employee: Record Employee;
+        EmployeeBankAccount: Record "Employee Bank Account";
         DTAMgt: Codeunit DtaMgt;
         n: Integer;
         "Layout": Option Amounts,Bank;
@@ -471,4 +475,3 @@ report 3010545 "DTA Payment Journal"
         NoOfPaymentsCaptionLbl: Label 'No. of payments';
         PostingDateCaptionLbl: Label 'Posting Date';
 }
-

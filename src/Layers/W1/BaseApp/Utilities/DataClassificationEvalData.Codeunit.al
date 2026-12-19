@@ -249,6 +249,7 @@ codeunit 1751 "Data Classification Eval. Data"
         ClassifyEmployeeAbsence();
         ClassifyWorkflowStepInstanceArchive();
         ClassifyAlternativeAddress();
+        ClassifyEmployeeBankAccount();
         ClassifyWorkflowStepArgument();
         ClassifyPageDataPersonalization();
         ClassifySentNotificationEntry();
@@ -1962,6 +1963,22 @@ codeunit 1751 "Data Classification Eval. Data"
         SetFieldToPersonal(TableNo, DummyAlternativeAddress.FieldNo(Address));
         SetFieldToPersonal(TableNo, DummyAlternativeAddress.FieldNo("Name 2"));
         SetFieldToPersonal(TableNo, DummyAlternativeAddress.FieldNo(Name));
+    end;
+
+    local procedure ClassifyEmployeeBankAccount()
+    var
+        DummyEmployeeBankAccount: Record "Employee Bank Account";
+        TableNo: Integer;
+    begin
+        TableNo := DATABASE::"Employee Bank Account";
+        SetTableFieldsToNormal(TableNo);
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo(Name));
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("Bank Branch No."));
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("Bank Account No."));
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("Transit No."));
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo(IBAN));
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("SWIFT Code"));
+        SetFieldToPersonal(TableNo, DummyEmployeeBankAccount.FieldNo("Bank Clearing Code"));
     end;
 
     local procedure ClassifyWorkflowStepArgument()

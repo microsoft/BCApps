@@ -72,6 +72,7 @@ table 31253 "Bank Statement Line CZB"
                 BankAcc: Record "Bank Account";
                 Cust: Record Customer;
                 Employee: Record Employee;
+                EmployeeBankAccount: Record "Employee Bank Account";
                 Vend: Record Vendor;
             begin
                 if "No." <> xRec."No." then
@@ -102,9 +103,11 @@ table 31253 "Bank Statement Line CZB"
                         begin
                             if not Employee.Get("No.") then
                                 Employee.Init();
-                            "Account No." := Employee."Bank Account No.";
-                            IBAN := Employee.IBAN;
-                            "SWIFT Code" := Employee."SWIFT Code";
+                            if not EmployeeBankAccount.Get(Employee."No.", Employee."Preferred Bank Account Code") then
+                                EmployeeBankAccount.Init();
+                            "Account No." := EmployeeBankAccount."Bank Account No.";
+                            IBAN := EmployeeBankAccount.IBAN;
+                            "SWIFT Code" := EmployeeBankAccount."SWIFT Code";
                             Name := Employee.FullName();
                         end;
                 end;
