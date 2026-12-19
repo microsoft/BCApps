@@ -437,7 +437,10 @@ table 222 "Ship-to Address"
         if IsHandled then
             exit;
 
-        MailManagement.ValidateEmailAddressField("E-Mail");
+        if "E-Mail" = '' then
+            exit;
+
+        MailManagement.CheckValidEmailAddresses("E-Mail");
     end;
 
     local procedure ValidateSalesPersonCode()
