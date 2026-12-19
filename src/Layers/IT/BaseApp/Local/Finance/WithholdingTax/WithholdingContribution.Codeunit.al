@@ -683,9 +683,9 @@ codeunit 12101 "Withholding - Contribution"
     begin
         VendLedgEntry.SetCurrentKey("Document No.");
         VendLedgEntry.SetRange("Document No.", ComputedWithholdingTax."Document No.");
+        VendLedgEntry.SetAutoCalcFields(Amount);
         if VendLedgEntry.FindSet() then
             repeat
-                VendLedgEntry.CalcFields(Amount);
                 TotalPaymentAmt := TotalPaymentAmt + Abs(VendLedgEntry.Amount);
             until VendLedgEntry.Next() = 0;
         if TotalPaymentAmt = 0 then
@@ -762,5 +762,12 @@ codeunit 12101 "Withholding - Contribution"
     local procedure OnPostPaymentsOnBeforeComputedWithholdingTaxModify(var TempWithholdingSocSec: Record "Tmp Withholding Contribution"; var ComputedWithholdingTax: Record "Computed Withholding Tax")
     begin
     end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Manual vendor Payment Line", 'OnInsertLineActionOnBeforeVendorBillLineInsert', '', true, false)]
+    local procedure OnInsertLineActionOnBeforeVendorBillLineInsert(sender: Page "Manual vendor Payment Line"; var VendorBillLine: Record "Vendor Bill Line"; VendorBillNo: Code[20]; PostingDate: Date; VendorNo: Code[20]; TotalAmount: Decimal; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; DocumentDate: Date)
+    begin
+        sender.ApplyWithholdingCodes(VendorBillLine);
+    end;
+
 }
 
