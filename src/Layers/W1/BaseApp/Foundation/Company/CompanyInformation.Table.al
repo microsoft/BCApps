@@ -679,6 +679,32 @@ table 79 "Company Information"
         OnAfterGetRegistrationNumberLbl(Result);
     end;
 
+    procedure TestRegistrationNumber()
+    var
+        IsHandled: Boolean;
+    begin
+        OnBeforeTestRegistrationNumber(IsHandled);
+        if IsHandled then
+            exit;
+
+        TestField("Registration No.");
+    end;
+
+    [IntegrationEvent(true, false)]
+    local procedure OnBeforeTestRegistrationNumber(var IsHandled: Boolean)
+    begin
+    end;
+
+    procedure SetRegistrationInformation(RegistrationNumber: Code[20]; RegisteredOffice: Text[50])
+    begin
+        OnSetRegistrationInformation(Rec, RegistrationNumber, RegisteredOffice);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnSetRegistrationInformation(var CompanyInformation: Record "Company Information"; RegistrationNumber: Code[20]; RegisteredOffice: Text[50])
+    begin
+    end;
+
     procedure GetCompanyDescription(): Text
     var
         DescriptionInStream: InStream;

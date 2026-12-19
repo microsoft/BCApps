@@ -68,7 +68,7 @@ report 32000004 "Export Ref. Payment -  LUM"
                     FileID := 'LUM2';
                     RecID := '0';
                     EventType := '0';
-                    CustomerID := CompanyInfo."Business Identity Code";
+                    CustomerID := CopyStr(CompanyInfo.GetRegistrationNumber(), 1, MaxStrLen(CustomerID));
                     LinePos := StrPos(CustomerID, '-');
                     if LinePos > 0 then
                         CustomerID := CopyStr(CustomerID, 1, LinePos - 1) + CopyStr(CustomerID, LinePos + 1);
@@ -122,7 +122,7 @@ report 32000004 "Export Ref. Payment -  LUM"
             trigger OnPreDataItem()
             begin
                 CompanyInfo.Get();
-                CompanyInfo.TestField("Business Identity Code");
+                CompanyInfo.TestRegistrationNumber();
                 TransferFile.TextMode := true;
                 ServerFileName := FileMgt.ServerTempFileName('txt');
             end;

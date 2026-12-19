@@ -512,14 +512,32 @@ table 79 "Company Information"
         {
             Caption = 'Company Reg. No.';
         }
+#if not CLEANSCHEMA33
         field(13401; "Business Identity Code"; Code[20])
         {
             Caption = 'Business Identity Code';
+            ObsoleteReason = 'Moved to the FI Core app.';
+            ObsoleteTag = '30.0';
+            MovedTo = '8038abf4-6fc9-4212-ac03-1137b06ca8ca';
+#if not CLEAN30
+            ObsoleteState = PendingMove;
+#else
+            ObsoleteState = Moved;
+#endif
         }
         field(13402; "Registered Home City"; Text[50])
         {
             Caption = 'Registered Home City';
+            ObsoleteReason = 'Moved to the FI Core app.';
+            ObsoleteTag = '30.0';
+            MovedTo = '8038abf4-6fc9-4212-ac03-1137b06ca8ca';
+#if not CLEAN30
+            ObsoleteState = PendingMove;
+#else
+            ObsoleteState = Moved;
+#endif
         }
+#endif
         field(7612; "Company Description"; Blob)
         {
             Caption = 'Company Description';
@@ -681,15 +699,115 @@ table 79 "Company Information"
     end;
 
     procedure GetRegistrationNumber() Result: Text
+#if not CLEAN30
+    var
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
     begin
-        Result := "Business Identity Code";
+        Result := "Registration No.";
+#if not CLEAN30
+#pragma warning disable AL0432
+        if not FICompanyDocumentsFeature.IsEnabled() then
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+            Result := "Business Identity Code";
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#pragma warning restore AL0432
+#endif
         OnAfterGetRegistrationNumber(Result);
     end;
 
     procedure GetRegistrationNumberLbl() Result: Text
+#if not CLEAN30
+    var
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
     begin
-        Result := FieldCaption("Business Identity Code");
+        Result := FieldCaption("Registration No.");
+#if not CLEAN30
+#pragma warning disable AL0432
+        if not FICompanyDocumentsFeature.IsEnabled() then
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+            Result := FieldCaption("Business Identity Code");
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#pragma warning restore AL0432
+#endif
         OnAfterGetRegistrationNumberLbl(Result);
+    end;
+
+    procedure TestRegistrationNumber()
+    var
+        IsHandled: Boolean;
+#if not CLEAN30
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
+    begin
+#if not CLEAN30
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
+#pragma warning disable AL0432
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+            TestField("Business Identity Code");
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#pragma warning restore AL0432
+            exit;
+        end;
+#endif
+        OnBeforeTestRegistrationNumber(IsHandled);
+        if IsHandled then
+            exit;
+
+        TestField("Registration No.");
+    end;
+
+    [IntegrationEvent(true, false)]
+    local procedure OnBeforeTestRegistrationNumber(var IsHandled: Boolean)
+    begin
+    end;
+
+    procedure SetRegistrationInformation(RegistrationNumber: Code[20]; RegisteredOffice: Text[50])
+#if not CLEAN30
+    var
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
+    begin
+#if not CLEAN30
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
+#pragma warning disable AL0432
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+            "Business Identity Code" := RegistrationNumber;
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+            "Registered Home City" := RegisteredOffice;
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#pragma warning restore AL0432
+            exit;
+        end;
+#endif
+        OnSetRegistrationInformation(Rec, RegistrationNumber, RegisteredOffice);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnSetRegistrationInformation(var CompanyInformation: Record "Company Information"; RegistrationNumber: Code[20]; RegisteredOffice: Text[50])
+    begin
     end;
 
     procedure GetCompanyDescription(): Text

@@ -5,6 +5,7 @@
 namespace Microsoft.Finance.Core;
 
 #if not CLEAN30
+using Microsoft.Finance.FinancialReports;
 using Microsoft.Finance.GeneralLedger.Reports;
 #endif
 using System.Environment.Configuration;
@@ -12,6 +13,14 @@ using System.Environment.Configuration;
 enumextension 13520 "FI Core Features" extends "Feature To Update"
 {
 #if not CLEAN30
+    value(13547; FICompanyLegalDocuments)
+    {
+        Implementation = "Feature Data Update" = "Feature - FI Company Documents";
+        ObsoleteState = Pending;
+        ObsoleteReason = 'Finnish company documents will be enabled by default in version 30.0.';
+        ObsoleteTag = '30.0';
+    }
+
     value(13521; FIGLRegister)
     {
         Implementation = "Feature Data Update" = "Feature - FI G/L Register";

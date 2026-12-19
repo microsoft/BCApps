@@ -1,3 +1,4 @@
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,9 @@ using System.Utilities;
 
 report 13414 "Service Quote (FI)"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to the FI Core app.';
     DefaultLayout = RDLC;
     RDLCLayout = './Service/Local/Document/ServiceQuoteFI.rdlc';
     Caption = 'Service Quote (FI)';
@@ -162,10 +166,14 @@ report 13414 "Service Quote (FI)"
                     column(No1_ServHeaderCaption; "Service Header".FieldCaption("No."))
                     {
                     }
+#pragma warning disable AL0801
                     column(CompanyInfoBusinessIdCode; CompanyInfo."Business Identity Code")
+#pragma warning restore AL0801
                     {
                     }
+#pragma warning disable AL0801
                     column(CompanyInfoRegHomeCity; CompanyInfo."Registered Home City")
+#pragma warning restore AL0801
                     {
                     }
                     column(CompanyInfoBusinessIdentityCodeCaption; CompanyInfoBusinessIdentityCodeLbl)
@@ -769,4 +777,5 @@ report 13414 "Service Quote (FI)"
             ServiceFormatAddress.ServiceOrderShipto(ShipToAddr, ServiceHeader);
     end;
 }
+#endif
 

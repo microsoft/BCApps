@@ -1,3 +1,4 @@
+#if not CLEAN30
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,9 @@ using System.Utilities;
 
 report 13411 "Service - Invoice (FI)"
 {
+    ObsoleteState = Pending;
+    ObsoleteTag = '30.0';
+    ObsoleteReason = 'Moved to the FI Core app.';
     DefaultLayout = RDLC;
     RDLCLayout = './Service/Local/History/ServiceInvoiceFI.rdlc';
     Caption = 'Service - Invoice (FI)';
@@ -117,10 +121,14 @@ report 13411 "Service - Invoice (FI)"
                     column(CompanyInfoBankAccountNo; CompanyBankAccount."Bank Account No.")
                     {
                     }
+#pragma warning disable AL0801
                     column(CompanyInfoBusinessIDCode; CompanyInfo."Business Identity Code")
+#pragma warning restore AL0801
                     {
                     }
+#pragma warning disable AL0801
                     column(CompanyInfoRegHomeCity; CompanyInfo."Registered Home City")
+#pragma warning restore AL0801
                     {
                     }
                     column(CompanyInfoBusinessIdentityCodeCaption; CompanyInfoBusinessIdentityCodeCaptionLbl)
@@ -1190,4 +1198,5 @@ report 13411 "Service - Invoice (FI)"
     begin
     end;
 }
+#endif
 

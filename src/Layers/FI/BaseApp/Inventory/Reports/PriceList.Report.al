@@ -1,4 +1,4 @@
-﻿// ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -137,16 +137,16 @@ report 715 "Price List"
             column(VATTextCaption; VATTextCaptionLbl)
             {
             }
-            column(CompanyInfoBusinessIdCode; CompanyInfo."Business Identity Code")
+            column(CompanyInfoBusinessIdCode; GetCompanyIdentityValue(1))
             {
             }
-            column(CompanyInfoRegHomeCity; CompanyInfo."Registered Home City")
+            column(CompanyInfoRegHomeCity; GetCompanyIdentityValue(2))
             {
             }
-            column(CompanyInfoBusinessIdentityCodeCaption; CompanyInfoBusinessIdentityCodeLbl)
+            column(CompanyInfoBusinessIdentityCodeCaption; GetCompanyIdentityValue(3))
             {
             }
-            column(CompanyInfoRegisteredHomeCityCaption; CompanyInfoRegisteredHomeCityLbl)
+            column(CompanyInfoRegisteredHomeCityCaption; GetCompanyIdentityValue(4))
             {
             }
             dataitem(SalesPrices; "Integer")
@@ -580,8 +580,10 @@ report 715 "Price List"
         MinimumQuantityCaptionLbl: Label 'Minimum Quantity';
         VATTextCaptionLbl: Label 'VAT';
         NativeCalculationErr: Label 'The Business Central (Version 15.0) must be selected on the Price Calculation Method page.';
+#if not CLEAN30
         CompanyInfoBusinessIdentityCodeLbl: Label 'Business Identity Code';
         CompanyInfoRegisteredHomeCityLbl: Label 'Registered Home City';
+#endif
 
     local procedure VerifyPriceSetup()
     var
@@ -751,5 +753,55 @@ report 715 "Price List"
             SalesPriceType::Campaign:
                 Campaign.Get(SalesCode);
         end;
+    end;
+
+    local procedure GetCompanyIdentityValue(ValueIndex: Integer): Text
+    var
+        BusinessIdentityCode: Text;
+        RegisteredHomeCity: Text;
+        BusinessIdentityCodeCaption: Text;
+        RegisteredHomeCityCaption: Text;
+#if not CLEAN30
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
+    begin
+#if not CLEAN30
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
+#pragma warning disable AL0432
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+            BusinessIdentityCode := CompanyInfo."Business Identity Code";
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+            RegisteredHomeCity := CompanyInfo."Registered Home City";
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#pragma warning restore AL0432
+            BusinessIdentityCodeCaption := CompanyInfoBusinessIdentityCodeLbl;
+            RegisteredHomeCityCaption := CompanyInfoRegisteredHomeCityLbl;
+        end;
+#endif
+        OnGetCompanyIdentity(CompanyInfo, BusinessIdentityCode, RegisteredHomeCity, BusinessIdentityCodeCaption, RegisteredHomeCityCaption);
+        case ValueIndex of
+            1:
+                exit(BusinessIdentityCode);
+            2:
+                exit(RegisteredHomeCity);
+            3:
+                exit(BusinessIdentityCodeCaption);
+            4:
+                exit(RegisteredHomeCityCaption);
+        end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetCompanyIdentity(CompanyInformation: Record "Company Information"; var BusinessIdentityCode: Text; var RegisteredHomeCity: Text; var BusinessIdentityCodeCaption: Text; var RegisteredHomeCityCaption: Text)
+    begin
     end;
 }

@@ -32,8 +32,7 @@ codeunit 13443 "Create Company Information FI"
         CompanyInformation.Validate("Ship-to City", City);
         CompanyInformation.Validate("Ship-to Post Code", PostCode);
         CompanyInformation.Validate("Bank Account No.", BankAccountNo);
-        CompanyInformation.Validate("Business Identity Code", BusinessIdentityCode);
-        CompanyInformation.Validate("Registered Home City", City);
+        CompanyInformation.SetRegistrationInformation(BusinessIdentityCode, City);
         CompanyInformation.Modify(true);
     end;
 

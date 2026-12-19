@@ -268,16 +268,16 @@ report 404 "Purchase - Quote"
                     column(BuyfromVendNo_PurchHdrCaption; "Purchase Header".FieldCaption("Buy-from Vendor No."))
                     {
                     }
-                    column(CompanyInfoBusinessIdCode; CompanyInfo."Business Identity Code")
+                    column(CompanyInfoBusinessIdCode; GetCompanyIdentityValue(1))
                     {
                     }
-                    column(CompanyInfoRegHomeCity; CompanyInfo."Registered Home City")
+                    column(CompanyInfoRegHomeCity; GetCompanyIdentityValue(2))
                     {
                     }
-                    column(BusinessIdentityCodeCaption; BusinessIdentityCodeLbl)
+                    column(BusinessIdentityCodeCaption; GetCompanyIdentityValue(3))
                     {
                     }
-                    column(RegisteredHomeCityCaption; RegisteredHomeCityLbl)
+                    column(RegisteredHomeCityCaption; GetCompanyIdentityValue(4))
                     {
                     }
                     dataitem(DimensionLoop1; "Integer")
@@ -753,8 +753,10 @@ report 404 "Purchase - Quote"
         PayToContactPhoneNoLbl: Label 'Pay-to Contact Phone No.';
         PayToContactMobilePhoneNoLbl: Label 'Pay-to Contact Mobile Phone No.';
         PayToContactEmailLbl: Label 'Pay-to Contact E-Mail';
+#if not CLEAN30
         BusinessIdentityCodeLbl: Label 'Business Identity Code';
         RegisteredHomeCityLbl: Label 'Registered Home City';
+#endif
 
     protected var
         CompanyInfo: Record "Company Information";
@@ -814,5 +816,54 @@ report 404 "Purchase - Quote"
     local procedure OnRoundLoopOnAfterGetRecordOnBeforeAssignPurchaseLine(var TempPurchaseLine: Record "Purchase Line" temporary; var PurchaseLine: Record "Purchase Line")
     begin
     end;
-}
 
+    local procedure GetCompanyIdentityValue(ValueIndex: Integer): Text
+    var
+        BusinessIdentityCode: Text;
+        RegisteredHomeCity: Text;
+        BusinessIdentityCodeCaption: Text;
+        RegisteredHomeCityCaption: Text;
+#if not CLEAN30
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
+    begin
+#if not CLEAN30
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
+#pragma warning disable AL0432
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+            BusinessIdentityCode := CompanyInfo."Business Identity Code";
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+            RegisteredHomeCity := CompanyInfo."Registered Home City";
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+#pragma warning restore AL0432
+            BusinessIdentityCodeCaption := BusinessIdentityCodeLbl;
+            RegisteredHomeCityCaption := RegisteredHomeCityLbl;
+        end;
+#endif
+        OnGetCompanyIdentity(CompanyInfo, BusinessIdentityCode, RegisteredHomeCity, BusinessIdentityCodeCaption, RegisteredHomeCityCaption);
+        case ValueIndex of
+            1:
+                exit(BusinessIdentityCode);
+            2:
+                exit(RegisteredHomeCity);
+            3:
+                exit(BusinessIdentityCodeCaption);
+            4:
+                exit(RegisteredHomeCityCaption);
+        end;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetCompanyIdentity(CompanyInformation: Record "Company Information"; var BusinessIdentityCode: Text; var RegisteredHomeCity: Text; var BusinessIdentityCodeCaption: Text; var RegisteredHomeCityCaption: Text)
+    begin
+    end;
+}

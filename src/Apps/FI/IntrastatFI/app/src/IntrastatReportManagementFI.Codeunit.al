@@ -96,7 +96,7 @@ codeunit 13406 "Intrastat Report Management FI"
         CompanyInformation: Record "Company Information";
     begin
         CompanyInformation.Get();
-        CompanyInformation.TestField("Business Identity Code");
+        CompanyInformation.TestRegistrationNumber();
 
         IntrastatReportSetup.Get();
         IntrastatReportSetup.TestField("Custom Code");

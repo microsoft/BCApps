@@ -22,6 +22,9 @@ using Microsoft.Finance.SalesTax;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.AuditCodes;
+#if not CLEAN30
+using Microsoft.Foundation.Company;
+#endif
 using Microsoft.Foundation.Navigate;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.PaymentTerms;
@@ -1660,10 +1663,30 @@ table 112 "Sales Invoice Header"
     /// Gets the legal statement from sales setup for printing on invoices.
     /// </summary>
     /// <returns>The legal statement text.</returns>
-    procedure GetLegalStatement(): Text
+    procedure GetLegalStatement() Result: Text
+#if not CLEAN30
+    var
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
     begin
-        if "EU 3-Party Trade" then
-            exit(FieldCaption("EU 3-Party Trade"));
+#if not CLEAN30
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
+            if "EU 3-Party Trade" then
+                Result := FieldCaption("EU 3-Party Trade");
+        end else begin
+            SalesSetup.Get();
+            Result := SalesSetup.GetLegalStatement();
+        end;
+#else
+        SalesSetup.Get();
+        Result := SalesSetup.GetLegalStatement();
+#endif
+        OnAfterGetLegalStatement(Rec, Result);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnAfterGetLegalStatement(SalesInvoiceHeader: Record "Sales Invoice Header"; var Result: Text)
+    begin
     end;
 
     /// <summary>

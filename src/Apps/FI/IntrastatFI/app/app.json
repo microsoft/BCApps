@@ -13,6 +13,12 @@
   "contextSensitiveHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2212316",
   "dependencies": [
     {
+      "id": "8038abf4-6fc9-4212-ac03-1137b06ca8ca",
+      "name": "FI Core",
+      "publisher": "Microsoft",
+      "version": "30.0.0.0"
+    },
+    {
       "id": "70912191-3c4c-49fc-a1de-bc6ea1ac9da6",
       "name": "Intrastat Core",
       "publisher": "Microsoft",
