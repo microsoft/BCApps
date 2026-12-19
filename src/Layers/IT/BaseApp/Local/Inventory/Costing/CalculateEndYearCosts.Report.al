@@ -319,7 +319,7 @@ report 12115 "Calculate End Year Costs"
                 until (BefStartItemCost.Next() = 0) or (EndYearInv <= 0);
         end;
         if EndYearInv > 0 then
-            if ItemCostHistPrevYear.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 CalcCosts(
                   false, EndYearInv, FIFOCost, ItemCostHistPrevYear."End Year Inventory",
                   ItemCostHistPrevYear."End Year Inventory" * ItemCostHistPrevYear."FIFO Cost");
@@ -336,13 +336,14 @@ report 12115 "Calculate End Year Costs"
         BefStartItemCost: Record "Before Start Item Cost";
         ItemCostHistPrevYear: Record "Item Cost History";
         StartDate: Date;
+        LedgerEntryStartDate: Date;
         EndYearInv: Decimal;
         LIFOCost: Decimal;
         PurchAmt: Decimal;
     begin
         EndYearInv := ItemCostHistory."End Year Inventory";
         if EndYearInv > 0 then
-            if ItemCostHistPrevYear.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 CalcCosts(
                   false, EndYearInv, LIFOCost, ItemCostHistPrevYear."End Year Inventory",
                   ItemCostHistPrevYear."End Year Inventory" * ItemCostHistPrevYear."LIFO Cost");
@@ -365,12 +366,16 @@ report 12115 "Calculate End Year Costs"
                 until (BefStartItemCost.Next() = 0) or (EndYearInv <= 0);
 
         if EndYearInv > 0 then begin
-            SetItemLedgerEntryFilters(ItemLedgEntry, StartDate, ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Purchase);
+            LedgerEntryStartDate := GetLIFOLedgerEntryStartDate(StartDate);
+            SetItemLedgerEntryFilters(ItemLedgEntry, LedgerEntryStartDate, ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Purchase);
             if ItemLedgEntry.FindSet() then
                 repeat
                     PurchAmt := GetPurchAmt(ItemLedgEntry);
                     CalcCosts(true, EndYearInv, LIFOCost, ItemLedgEntry.Quantity, PurchAmt);
-                until (EndYearInv <= 0) or (ItemLedgEntry.Next() = 0);
+                until (EndYearInv <= 0) or (ItemLedgEntry.Next() = 0)
+            else
+                if LedgerEntryStartDate > StartDate then
+                    ValueRemainingInvAtLastHistoricalPurchCost(EndYearInv, LIFOCost, StartDate);
         end;
         if ItemCostHistory."End Year Inventory" <> 0 then
             LIFOCost := LIFOCost / ItemCostHistory."End Year Inventory";
@@ -407,7 +412,7 @@ report 12115 "Calculate End Year Costs"
                 until (BefStartItemCost.Next() = 0) or (EndYearInv <= 0);
         end;
         if EndYearInv > 0 then
-            if ItemCostHistPrevYear.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 CalcCosts(
                   false, EndYearInv, FIFOCost, ItemCostHistPrevYear."End Year Inventory",
                   ItemCostHistPrevYear."End Year Inventory" * ItemCostHistPrevYear."FIFO Cost");
@@ -428,11 +433,17 @@ report 12115 "Calculate End Year Costs"
         EndYearInv: Decimal;
         LIFOCost: Decimal;
         ProdAmt: Decimal;
+        OutputQty: Decimal;
         StartDate: Date;
+        LedgerEntryStartDate: Date;
+        LastLIFOEntryNo: Integer;
+        HistOutputQty: Dictionary of [Integer, Decimal];
+        HistOutputAmt: Dictionary of [Integer, Decimal];
+        HistOutputReversals: List of [Integer];
     begin
         EndYearInv := ItemCostHistory."End Year Inventory";
         if EndYearInv > 0 then
-            if ItemCostHistPrevYear.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
                 CalcCosts(
                   false, EndYearInv, LIFOCost, ItemCostHistPrevYear."End Year Inventory",
                   ItemCostHistPrevYear."End Year Inventory" * ItemCostHistPrevYear."LIFO Cost");
@@ -455,11 +466,19 @@ report 12115 "Calculate End Year Costs"
                 until (BefStartItemCost.Next() = 0) or (EndYearInv <= 0);
 
         if EndYearInv > 0 then begin
-            SetItemLedgerEntryFilters(ItemLedgEntry, StartDate, ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Output);
+            LedgerEntryStartDate := GetLIFOLedgerEntryStartDate(StartDate);
+            LoadHistoricalOutputs(LedgerEntryStartDate, HistOutputQty, HistOutputAmt, HistOutputReversals);
+            SetItemLedgerEntryFilters(ItemLedgEntry, LedgerEntryStartDate, ReferenceDate, '%1', ItemLedgEntry."Entry Type"::Output);
+            LastLIFOEntryNo := FindLastLIFOProdEntryNo(HistOutputQty, HistOutputReversals);
             if ItemLedgEntry.FindSet() then
                 repeat
-                    ProdAmt := GetProdAmt(ItemLedgEntry, true);
-                    CalcCosts(true, EndYearInv, LIFOCost, ItemLedgEntry.Quantity, ProdAmt);
+                    if IsLIFOProdEntry(ItemLedgEntry, HistOutputQty, HistOutputReversals, OutputQty) then begin
+                        if ItemLedgEntry."Posting Date" < StartingDate then
+                            ProdAmt := HistOutputAmt.Get(ItemLedgEntry."Entry No.") * OutputQty / ItemLedgEntry.Quantity
+                        else
+                            ProdAmt := GetProdAmt(ItemLedgEntry, true);
+                        AddLIFOCost(EndYearInv, LIFOCost, OutputQty, ProdAmt, ItemLedgEntry."Entry No." = LastLIFOEntryNo);
+                    end;
                 until (EndYearInv <= 0) or (ItemLedgEntry.Next() = 0);
         end;
         if ItemCostHistory."End Year Inventory" <> 0 then
@@ -537,7 +556,7 @@ report 12115 "Calculate End Year Costs"
         InvWeighCost: Decimal;
         EndYearInv: Decimal;
     begin
-        if ItemCostHistory2.Get(Item."No.", CalcDate('<-1Y>', ReferenceDate)) then begin
+        if ItemCostHistory2.Get(Item."No.", GetPrevFiscalYearEndDate()) then begin
             InvWeighCost := ItemCostHistory2."Weighted Average Cost" * ItemCostHistory2."End Year Inventory";
             EndYearInv := ItemCostHistory2."End Year Inventory";
             if Item."Replenishment System" = Item."Replenishment System"::Purchase then begin
@@ -757,19 +776,31 @@ report 12115 "Calculate End Year Costs"
         ItemLedgEntry2: Record "Item Ledger Entry";
         UnitCost: Decimal;
     begin
-        if Qty <> 0 then
-            UnitCost := Amt / Qty;
         if CalcLIFO then begin
             ItemLedgEntry2.Copy(ItemLedgEntry);
-            if (Qty < EndYearInv) and (ItemLedgEntry2.Next() <> 0) then
-                Cost += UnitCost * Qty
-            else
-                Cost += UnitCost * EndYearInv;
-        end else
-            if Qty <= EndYearInv then
-                Cost += UnitCost * Qty
-            else
-                Cost += UnitCost * EndYearInv;
+            AddLIFOCost(EndYearInv, Cost, Qty, Amt, ItemLedgEntry2.Next() = 0);
+            exit;
+        end;
+        if Qty <> 0 then
+            UnitCost := Amt / Qty;
+        if Qty <= EndYearInv then
+            Cost += UnitCost * Qty
+        else
+            Cost += UnitCost * EndYearInv;
+        EndYearInv -= Qty;
+    end;
+
+    local procedure AddLIFOCost(var EndYearInv: Decimal; var Cost: Decimal; Qty: Decimal; Amt: Decimal; IsLastEntry: Boolean)
+    var
+        UnitCost: Decimal;
+    begin
+        // The last costing entry also values any remaining inventory not covered by the scanned entries.
+        if Qty <> 0 then
+            UnitCost := Amt / Qty;
+        if (Qty < EndYearInv) and not IsLastEntry then
+            Cost += UnitCost * Qty
+        else
+            Cost += UnitCost * EndYearInv;
         EndYearInv -= Qty;
     end;
 
@@ -954,6 +985,105 @@ report 12115 "Calculate End Year Costs"
         end else
             ProdAmt := UpdateCosts(UpdateItemCostHistory);
         exit(ProdAmt);
+    end;
+
+    local procedure GetPrevFiscalYearEndDate(): Date
+    begin
+        exit(StartingDate - 1);
+    end;
+
+    local procedure GetLIFOLedgerEntryStartDate(StartDate: Date): Date
+    var
+        ItemCostHistPrevYear: Record "Item Cost History";
+    begin
+        if StartDate < StartingDate then
+            if ItemCostHistPrevYear.Get(Item."No.", GetPrevFiscalYearEndDate()) then
+                exit(StartingDate);
+        exit(StartDate);
+    end;
+
+    local procedure ValueRemainingInvAtLastHistoricalPurchCost(var EndYearInv: Decimal; var LIFOCost: Decimal; StartDate: Date)
+    var
+        PurchItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        PurchItemLedgerEntry.SetCurrentKey("Item No.", "Posting Date");
+        PurchItemLedgerEntry.SetRange("Item No.", Item."No.");
+        PurchItemLedgerEntry.SetRange("Posting Date", StartDate, GetPrevFiscalYearEndDate());
+        PurchItemLedgerEntry.SetRange("Entry Type", PurchItemLedgerEntry."Entry Type"::Purchase);
+        if not PurchItemLedgerEntry.FindLast() then
+            exit;
+        if PurchItemLedgerEntry.Quantity = 0 then
+            exit;
+        LIFOCost += GetPurchAmt(PurchItemLedgerEntry) / PurchItemLedgerEntry.Quantity * EndYearInv;
+        EndYearInv := 0;
+    end;
+
+    local procedure LoadHistoricalOutputs(LedgerEntryStartDate: Date; var HistOutputQty: Dictionary of [Integer, Decimal]; var HistOutputAmt: Dictionary of [Integer, Decimal]; var HistOutputReversals: List of [Integer])
+    var
+        OutputItemLedgerEntry: Record "Item Ledger Entry";
+        ReversalItemLedgerEntry: Record "Item Ledger Entry";
+        NotReversedQty: Decimal;
+    begin
+        if LedgerEntryStartDate >= StartingDate then
+            exit;
+
+        OutputItemLedgerEntry.SetCurrentKey("Item No.", "Posting Date");
+        OutputItemLedgerEntry.SetRange("Item No.", Item."No.");
+        OutputItemLedgerEntry.SetRange("Posting Date", LedgerEntryStartDate, GetPrevFiscalYearEndDate());
+        OutputItemLedgerEntry.SetRange("Entry Type", OutputItemLedgerEntry."Entry Type"::Output);
+        OutputItemLedgerEntry.SetRange(Positive, true);
+        OutputItemLedgerEntry.SetLoadFields(Quantity);
+        OutputItemLedgerEntry.SetAutoCalcFields("Cost Amount (Actual)", "Cost Amount (Expected)");
+        if not OutputItemLedgerEntry.FindSet() then
+            exit;
+        repeat
+            HistOutputQty.Add(OutputItemLedgerEntry."Entry No.", OutputItemLedgerEntry.Quantity);
+            HistOutputAmt.Add(
+              OutputItemLedgerEntry."Entry No.", OutputItemLedgerEntry."Cost Amount (Actual)" + OutputItemLedgerEntry."Cost Amount (Expected)");
+        until OutputItemLedgerEntry.Next() = 0;
+
+        ReversalItemLedgerEntry.SetCurrentKey("Item No.", "Posting Date");
+        ReversalItemLedgerEntry.SetRange("Item No.", Item."No.");
+        ReversalItemLedgerEntry.SetRange("Posting Date", LedgerEntryStartDate, ReferenceDate);
+        ReversalItemLedgerEntry.SetRange("Entry Type", ReversalItemLedgerEntry."Entry Type"::Output);
+        ReversalItemLedgerEntry.SetRange(Positive, false);
+        ReversalItemLedgerEntry.SetFilter("Applies-to Entry", '<>0');
+        ReversalItemLedgerEntry.SetLoadFields(Quantity, "Applies-to Entry");
+        if ReversalItemLedgerEntry.FindSet() then
+            repeat
+                if HistOutputQty.Get(ReversalItemLedgerEntry."Applies-to Entry", NotReversedQty) then begin
+                    HistOutputQty.Set(ReversalItemLedgerEntry."Applies-to Entry", NotReversedQty + ReversalItemLedgerEntry.Quantity);
+                    HistOutputReversals.Add(ReversalItemLedgerEntry."Entry No.");
+                end;
+            until ReversalItemLedgerEntry.Next() = 0;
+    end;
+
+    local procedure IsLIFOProdEntry(OutputItemLedgerEntry: Record "Item Ledger Entry"; HistOutputQty: Dictionary of [Integer, Decimal]; HistOutputReversals: List of [Integer]; var OutputQty: Decimal): Boolean
+    begin
+        // Previous-year output is costed net of its reversals, so the reversals themselves are skipped.
+        if OutputItemLedgerEntry."Posting Date" < StartingDate then begin
+            if not HistOutputQty.Get(OutputItemLedgerEntry."Entry No.", OutputQty) then
+                exit(false);
+            exit(OutputQty > 0);
+        end;
+        OutputQty := OutputItemLedgerEntry.Quantity;
+        exit(not HistOutputReversals.Contains(OutputItemLedgerEntry."Entry No."));
+    end;
+
+    local procedure FindLastLIFOProdEntryNo(HistOutputQty: Dictionary of [Integer, Decimal]; HistOutputReversals: List of [Integer]): Integer
+    var
+        OutputItemLedgerEntry: Record "Item Ledger Entry";
+        OutputQty: Decimal;
+    begin
+        OutputItemLedgerEntry.CopyFilters(ItemLedgEntry);
+        OutputItemLedgerEntry.SetCurrentKey("Item No.", "Posting Date");
+        OutputItemLedgerEntry.SetLoadFields("Posting Date", Quantity);
+        if OutputItemLedgerEntry.FindLast() then
+            repeat
+                if IsLIFOProdEntry(OutputItemLedgerEntry, HistOutputQty, HistOutputReversals, OutputQty) then
+                    exit(OutputItemLedgerEntry."Entry No.");
+            until OutputItemLedgerEntry.Next(-1) = 0;
+        exit(0);
     end;
 
     [Scope('OnPrem')]
