@@ -22,6 +22,7 @@ permissionset 6953 "Expense Agent - Data"
                   tabledata "Expense Per Diem" = RIMD,
                   tabledata "Expense Report Header" = RIMD,
                   tabledata "Expense Report Line" = RIMD,
+                  tabledata "Expense Split Line" = RIMD,
                   tabledata "Expense Report Line Particip." = RIMD,
                   tabledata "Expense Report Line Per Diem" = RIMD,
                   tabledata "Expense Report Rule Violation" = RID,
