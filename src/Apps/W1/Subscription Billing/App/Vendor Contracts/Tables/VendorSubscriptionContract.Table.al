@@ -947,6 +947,7 @@ table 8063 "Vendor Subscription Contract"
     var
         ServiceCommitment: Record "Subscription Line";
         NewDimSetID: Integer;
+        IsHandled: Boolean;
     begin
         OnBeforeUpdateAllLineDim(Rec, NewParentDimSetID, OldParentDimSetID);
 
