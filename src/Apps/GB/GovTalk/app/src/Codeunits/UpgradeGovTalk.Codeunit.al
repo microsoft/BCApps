@@ -26,6 +26,21 @@ codeunit 10587 "Upgrade GovTalk"
             exit;
 
         UpgradeGovTalk();
+        SecureSubmissionData();
+    end;
+
+    local procedure SecureSubmissionData()
+    var
+        GovTalkMessageManagement: Codeunit "GovTalk Message Management";
+        GovTalkSetupMgt: Codeunit "Gov Talk Setup";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgTagGovTalk.GetGovTalkSecureSubmissionDataUpgradeTag()) then
+            exit;
+
+        GovTalkMessageManagement.RemoveSenderCredentialsFromArchive();
+        GovTalkSetupMgt.ResetNotAllowedEndpoints();
+
+        UpgradeTag.SetUpgradeTag(UpgTagGovTalk.GetGovTalkSecureSubmissionDataUpgradeTag());
     end;
 
     local procedure UpgradeGovTalk()

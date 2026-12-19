@@ -9,6 +9,7 @@ using System.DataAdministration;
 #pragma warning disable AA0247
 codeunit 10585 "Sandbox Cleanup"
 {
+    Permissions = tabledata "Gov Talk Setup" = rm;
 
     trigger OnRun()
     begin

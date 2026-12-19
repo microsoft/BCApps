@@ -16,6 +16,7 @@ codeunit 144030 "GovTalkMessage Management Test"
                   TableData "GovTalk Message" = rim;
     Subtype = Test;
     TestType = Uncategorized;
+    EventSubscriberInstance = Manual;
 
     trigger OnRun()
     begin
@@ -31,7 +32,6 @@ codeunit 144030 "GovTalkMessage Management Test"
         LibraryUtility: Codeunit "Library - Utility";
         XMLDOMManagement: Codeunit "XML DOM Management";
         Assert: Codeunit Assert;
-        Initialized: Boolean;
         VATDeclarationMessageClassTxt: Label 'HMRC-VAT-DEC', Locked = true;
         GovTalkNameSpaceTxt: Label 'http://www.govtalk.gov.uk/CM/envelope', Locked = true;
         ServiceResponseURLTxt: Label 'https://localhost:8080/GovTalkGateway/response', Locked = true;
@@ -39,6 +39,12 @@ codeunit 144030 "GovTalkMessage Management Test"
         ECSLServiceResponseURLTxt: Label 'https://localhost:8080/GovTalkGateway/ECSLresponse', Locked = true;
         ECSLErrorResponseURLTxt: Label 'https://localhost:8080/GovTalkGateway/ECSLerror', Locked = true;
         GatewayURLTxt: Label 'https://transaction-engine.tax.service.gov.uk/submission', Locked = true;
+        NotAllowedEndpointURLTxt: Label 'https://attacker.example/submission', Locked = true;
+        EndpointNotAllowedErr: Label 'The GovTalk endpoint %1 is not allowed.', Comment = '%1 - the endpoint URL';
+        MockServiceHostTok: Label 'localhost', Locked = true;
+        ArchivedJsonSubmissionTxt: Label '{"periodKey":"18A1","vatDueSales":100.00,"finalised":true}', Locked = true;
+        ArchivedCorrelationIdTxt: Label 'B5D2C1E0A3F84E7B9C6D1A2B3C4D5E6F', Locked = true;
+        ArchivedBodyContentTxt: Label 'VAT return content', Locked = true;
         LastRequestPath: Text;
         LastRequestWasPost: Boolean;
         NilPaymentTxt: Label 'This is a repayment return. No payment is due.', Locked = true;
@@ -217,6 +223,9 @@ codeunit 144030 "GovTalkMessage Management Test"
         BodyXMLNode: DotNet XmlNode;
         GovTalkRequestXMLNode: DotNet XmlNode;
         BlobLoadedXMLNode: DotNet XmlNode;
+        ArchivedBodyXMLNode: DotNet XmlNode;
+        SentBodyXMLNode: DotNet XmlNode;
+        DummyXMLNode: DotNet XmlNode;
         SubmissionMessageText: Text;
     begin
         Initialize();
@@ -243,7 +252,23 @@ codeunit 144030 "GovTalkMessage Management Test"
         VATReportArchive."Submission Message BLOB".CreateInStream(InStream);
         InStream.Read(SubmissionMessageText);
         XMLDOMManagement.LoadXMLNodeFromText(SubmissionMessageText, BlobLoadedXMLNode);
-        Assert.AreEqual(GovTalkRequestXMLNode.OuterXml, BlobLoadedXMLNode.OuterXml, '');
+
+        // [THEN] The archived message does not contain the sender credentials
+        Assert.IsFalse(
+          XMLDOMManagement.FindNodeWithNamespace(BlobLoadedXMLNode, '//x:SenderDetails', 'x', GovTalkNameSpaceTxt, DummyXMLNode),
+          'The archived submission must not contain the SenderDetails element.');
+        Assert.IsFalse(SubmissionMessageText.Contains(GovTalkSetup.Username), 'The archived submission must not contain the sender ID.');
+        Assert.IsFalse(SubmissionMessageText.Contains(GovTalkSetup.GetPassword()), 'The archived submission must not contain the password.');
+
+        // [THEN] The archived message body is the submitted body
+        XMLDOMManagement.FindNodeWithNamespace(BlobLoadedXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, ArchivedBodyXMLNode);
+        XMLDOMManagement.FindNodeWithNamespace(GovTalkRequestXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, SentBodyXMLNode);
+        Assert.AreEqual(SentBodyXMLNode.OuterXml, ArchivedBodyXMLNode.OuterXml, 'Unexpected archived message body.');
+
+        // [THEN] The message sent to the gateway still contains the sender credentials
+        Assert.IsTrue(
+          XMLDOMManagement.FindNodeWithNamespace(GovTalkRequestXMLNode, '//x:SenderDetails', 'x', GovTalkNameSpaceTxt, DummyXMLNode),
+          'The submitted message must contain the SenderDetails element.');
 
         // [THEN] An information message is logged
         ErrorMessage.SetContext(VATReportHeader);
@@ -501,12 +526,133 @@ codeunit 144030 "GovTalkMessage Management Test"
         Assert.RecordCount(ErrorMessage, 1);
     end;
 
+    [Test]
+    [Scope('OnPrem')]
+    procedure CreateGovTalkHttpRequestRejectsNotAllowedEndpoint()
+    var
+        VATReportHeader: Record "VAT Report Header";
+        RequestMessage: HttpRequestMessage;
+        BodyXMLNode: DotNet XmlNode;
+        GovTalkRequestXMLNode: DotNet XmlNode;
+    begin
+        // [SCENARIO] A GovTalk message with sender credentials is never sent to an endpoint outside of the HMRC Transaction Engine
+        // [GIVEN] A GovTalk VAT return message with sender details
+        Initialize();
+        CreateVATReportHeaderForVATReturn(VATReportHeader);
+        Assert.IsTrue(
+          GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true),
+          'The GovTalk message must be created.');
+
+        // [WHEN] The HTTP request is built for an endpoint that is not an HMRC endpoint
+        asserterror GovTalkMessageManagement.CreateGovTalkHttpRequest(GovTalkRequestXMLNode, NotAllowedEndpointURLTxt, RequestMessage);
+
+        // [THEN] An error is thrown
+        Assert.ExpectedError(StrSubstNo(EndpointNotAllowedErr, NotAllowedEndpointURLTxt));
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure RemoveSenderCredentialsFromArchive()
+    var
+        VATReportHeader: Record "VAT Report Header";
+        MTDVATReportArchive: Record "VAT Report Archive";
+        GovTalkVATReportArchive: Record "VAT Report Archive";
+        BodyXMLNode: DotNet XmlNode;
+        GovTalkRequestXMLNode: DotNet XmlNode;
+        ArchivedXMLNode: DotNet XmlNode;
+        ArchivedBodyXMLNode: DotNet XmlNode;
+        SentBodyXMLNode: DotNet XmlNode;
+        DummyXMLNode: DotNet XmlNode;
+        ArchivedSubmissionText: Text;
+    begin
+        // [SCENARIO] Sender credentials are removed from GovTalk submissions that were archived before the fix
+        Initialize();
+
+        // [GIVEN] An archived GovTalk VAT return submission with a correlation ID, report content and the sender credentials
+        CreateVATReportHeaderForVATReturn(VATReportHeader);
+        VATReportHeader."Message Id" := ArchivedCorrelationIdTxt;
+        Assert.IsTrue(
+          GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true),
+          'The GovTalk message must be created.');
+        BodyXMLNode.InnerText := ArchivedBodyContentTxt;
+        InsertArchivedSubmission(GovTalkVATReportArchive, VATReportHeader."No.", GovTalkRequestXMLNode.OuterXml);
+
+        // [GIVEN] An archived VAT return submission of another VAT reporting app, which is not GovTalk XML
+        InsertArchivedSubmission(MTDVATReportArchive, LibraryUtility.GenerateGUID(), ArchivedJsonSubmissionTxt);
+
+        // [WHEN] Sender credentials are removed from the archive
+        GovTalkMessageManagement.RemoveSenderCredentialsFromArchive();
+
+        // [THEN] The archived GovTalk submission does not contain the sender credentials
+        ArchivedSubmissionText := ReadArchivedSubmission(GovTalkVATReportArchive);
+        LoadArchivedSubmission(GovTalkVATReportArchive, ArchivedXMLNode);
+        Assert.IsFalse(
+          XMLDOMManagement.FindNodeWithNamespace(ArchivedXMLNode, '//x:SenderDetails', 'x', GovTalkNameSpaceTxt, DummyXMLNode),
+          'The archived submission must not contain the SenderDetails element.');
+        Assert.IsFalse(ArchivedSubmissionText.Contains(GovTalkSetup.GetPassword()), 'The archived submission must not contain the password.');
+
+        // [THEN] The rest of the archived GovTalk submission is kept
+        XMLDOMManagement.FindNodeWithNamespace(ArchivedXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, ArchivedBodyXMLNode);
+        XMLDOMManagement.FindNodeWithNamespace(GovTalkRequestXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, SentBodyXMLNode);
+        Assert.AreEqual(SentBodyXMLNode.OuterXml, ArchivedBodyXMLNode.OuterXml, 'Unexpected archived message body.');
+        Assert.AreEqual(ArchivedBodyContentTxt, ArchivedBodyXMLNode.InnerText, 'The archived report content must be kept.');
+        Assert.AreEqual(
+          ArchivedCorrelationIdTxt,
+          XMLDOMManagement.FindNodeTextWithNamespace(ArchivedXMLNode, '//x:CorrelationID', 'x', GovTalkNameSpaceTxt), 'The archived correlation ID must be kept.');
+
+        // [THEN] The archived submission of the other VAT reporting app is not changed
+        Assert.AreEqual(ArchivedJsonSubmissionTxt, ReadArchivedSubmission(MTDVATReportArchive), 'The archived submission must not be changed.');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure CreateMessageForArchiveRemovesSenderDetails()
+    var
+        VATReportHeader: Record "VAT Report Header";
+        BodyXMLNode: DotNet XmlNode;
+        GovTalkRequestXMLNode: DotNet XmlNode;
+        ArchiveXmlDoc: DotNet XmlDocument;
+        ArchivedXMLNode: DotNet XmlNode;
+        ArchivedBodyXMLNode: DotNet XmlNode;
+        SentBodyXMLNode: DotNet XmlNode;
+        DummyXMLNode: DotNet XmlNode;
+        ArchivedMessageText: Text;
+    begin
+        // [SCENARIO] The archived copy of a GovTalk message has no sender details, and the message sent to the gateway is not changed
+        // [GIVEN] A GovTalk VAT return message with sender details
+        Initialize();
+        CreateVATReportHeaderForVATReturn(VATReportHeader);
+        Assert.IsTrue(
+          GovTalkMessageManagement.CreateBlankGovTalkXmlMessage(GovTalkRequestXMLNode, BodyXMLNode, VATReportHeader, 'request', 'submit', true),
+          'The GovTalk message must be created.');
+
+        // [WHEN] The message is prepared for the archive
+        GovTalkMessageManagement.CreateMessageForArchive(GovTalkRequestXMLNode, ArchiveXmlDoc);
+
+        // [THEN] The archive copy does not contain the sender details
+        ArchivedMessageText := ArchiveXmlDoc.OuterXml;
+        XMLDOMManagement.LoadXMLNodeFromText(ArchivedMessageText, ArchivedXMLNode);
+        Assert.IsFalse(
+          XMLDOMManagement.FindNodeWithNamespace(ArchivedXMLNode, '//x:SenderDetails', 'x', GovTalkNameSpaceTxt, DummyXMLNode),
+          'The archived message must not contain the SenderDetails element.');
+        Assert.IsFalse(ArchivedMessageText.Contains(GovTalkSetup.GetPassword()), 'The archived message must not contain the password.');
+
+        // [THEN] The archive copy has the body of the message
+        XMLDOMManagement.FindNodeWithNamespace(ArchivedXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, ArchivedBodyXMLNode);
+        XMLDOMManagement.FindNodeWithNamespace(GovTalkRequestXMLNode, '//x:Body', 'x', GovTalkNameSpaceTxt, SentBodyXMLNode);
+        Assert.AreEqual(SentBodyXMLNode.OuterXml, ArchivedBodyXMLNode.OuterXml, 'Unexpected archived message body.');
+
+        // [THEN] The message sent to the gateway still contains the sender details
+        Assert.IsTrue(
+          XMLDOMManagement.FindNodeWithNamespace(GovTalkRequestXMLNode, '//x:SenderDetails', 'x', GovTalkNameSpaceTxt, DummyXMLNode),
+          'The submitted message must contain the SenderDetails element.');
+    end;
+
     local procedure Initialize()
     begin
-        if not Initialized then begin
-            SetupGovTalkParameters();
-            Initialized := true;
-        end;
+        if BindSubscription(this) then;
+        // Tests clear the company information and GovTalk setup, and asserterror rolls back changes, so the data is created for every test.
+        SetupGovTalkParameters();
     end;
 
     local procedure CreateVATReportHeaderForVATReturn(var VATReportHeader: Record "VAT Report Header")
@@ -601,7 +747,6 @@ codeunit 144030 "GovTalkMessage Management Test"
         Clear(GovTalkSetup.Password);
         Clear(GovTalkSetup.Endpoint);
         GovTalkSetup.Modify();
-        Initialized := false;
     end;
 
     local procedure ClearCompanyInformation()
@@ -611,7 +756,6 @@ codeunit 144030 "GovTalkMessage Management Test"
         Clear(CompanyInformation."Branch Number GB");
         Clear(CompanyInformation."Post Code");
         CompanyInformation.Modify();
-        Initialized := false;
     end;
 
     local procedure GetPeriodID(PeriodEnd: Date): Code[10]
@@ -642,6 +786,48 @@ codeunit 144030 "GovTalkMessage Management Test"
     begin
         LastRequestWasPost := Request.RequestType = HttpRequestType::POST;
         LastRequestPath := Request.Path;
+    end;
+
+    local procedure InsertArchivedSubmission(var VATReportArchive: Record "VAT Report Archive"; VATReportNo: Code[20]; SubmissionText: Text)
+    var
+        OutStream: OutStream;
+    begin
+        VATReportArchive.Init();
+        VATReportArchive."VAT Report Type" := VATReportArchive."VAT Report Type"::"VAT Return";
+        VATReportArchive."VAT Report No." := VATReportNo;
+        VATReportArchive."Submission Message BLOB".CreateOutStream(OutStream);
+        OutStream.WriteText(SubmissionText);
+        VATReportArchive.Insert();
+    end;
+
+    local procedure ReadArchivedSubmission(var VATReportArchive: Record "VAT Report Archive") SubmissionText: Text
+    var
+        InStream: InStream;
+    begin
+        VATReportArchive.Find();
+        VATReportArchive.CalcFields("Submission Message BLOB");
+        VATReportArchive."Submission Message BLOB".CreateInStream(InStream);
+        InStream.Read(SubmissionText);
+    end;
+
+    local procedure LoadArchivedSubmission(var VATReportArchive: Record "VAT Report Archive"; var ArchivedXMLNode: DotNet XmlNode)
+    var
+        InStream: InStream;
+    begin
+        VATReportArchive.Find();
+        VATReportArchive.CalcFields("Submission Message BLOB");
+        VATReportArchive."Submission Message BLOB".CreateInStream(InStream);
+        XMLDOMManagement.LoadXMLNodeFromInStream(InStream, ArchivedXMLNode);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Gov Talk Setup", 'OnAfterIsEndpointAllowed', '', false, false)]
+    local procedure AllowMockServiceEndpoint(EndpointUrl: Text; var IsAllowed: Boolean)
+    var
+        Uri: Codeunit Uri;
+    begin
+        Uri.Init(EndpointUrl);
+        if Uri.GetHost() = MockServiceHostTok then
+            IsAllowed := true;
     end;
 }
 
