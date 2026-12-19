@@ -162,8 +162,9 @@ Preserve the per-line rates through partial invoicing and posted statistics.
 
 Current W1 rejects this combination. Existing BE behavior allows it.
 Do not add an unconditional passing W1 test before rate-safe grouping is
-implemented. D02/D03 must establish the override and grouping contract;
-the first partial invoice must not consume the other rate's remainder.
+implemented. WP03 defines override intent; D03/WP04 must still establish
+rate-safe grouping. The first partial invoice must not consume the other
+rate's remainder.
 
 ### F12 - Currency conservation without rounding ambiguity
 
@@ -318,6 +319,19 @@ Dependencies: D01, D05, D07, D10, D11.
 Characterize no data writes from preflight; reject conflicting local/W1
 setup, invalid rates, unsupported combinations and unresolvable source
 formats with record-specific diagnostics.
+
+Apply CONTRACT section 3.1 to future WP07 recovery/conversion fixtures.
+Without provenance, an Uninitialized zero or a rate matching today's default
+remains ambiguous.
+Proven final default resolution at an original zero remains Automatic zero
+even if today's default is 80%; a proven final zero override is Explicit.
+Proof on only one journal side does not classify the other. Insufficient
+source links/options or conflicting normalized evidence leave data unchanged
+and block the affected conversion/cutover. A reviewed new forward-looking
+choice is recorded as such, not presented as recovered historical intent.
+A proven not-applicable side with no captured state remains Uninitialized.
+These are migration acceptance requirements, not additional recovery
+capabilities claimed for WP03's current read-only inventory.
 
 Prepare, convert, reconcile and activate separately. A failure before
 activation leaves the company non-active; retry does not convert an inverse

@@ -264,7 +264,7 @@ information, rather than restart the retired country calculation engine.
 | ID | Decision | Direction / status | Blocks |
 |---|---|---|---|
 | D01 | BE VAT-entry base | User approved W1 split for new entries; historical entries unchanged. Statement/API compatibility sign-off remains open | BE posting and reporting |
-| D02 | Rate precedence and overrides | Approved fixed-rate precedence and three-state contract in CONTRACT.md; transaction integration/upgrades and BE VAT-difference policy remain open | Transaction integration and field migration |
+| D02 | Rate precedence and overrides | Fixed-rate/state and initialization evidence policy defined in CONTRACT.md sections 3.1/6.11; opt-in integration implemented pending user validation. WP07 evidence mappings/conversion and BE VAT-difference policy remain open | WP03 validation; WP04/BE rollout policy and WP07 mappings |
 | D03 | Mixed-rate grouping | Design safe grouping before relaxing validation | BE cutover and potentially NO setup migration |
 | D04 | NO rounding | User approved W1 non-deductible-first rounding for new entries; signed/currency/remainder validation remains open | NO cutover validation |
 | D05 | IT integration | Canonical fields plus required VAT-book and reverse-charge integration; assess prepayments | IT rollout |
@@ -292,7 +292,7 @@ from enabling the posting route.
 |---|---|---|
 | WP01 | Cross-country requirements and disposition matrix | None |
 | WP02 | Approved accounting fixtures and characterization coverage | WP01 |
-| WP03 | Canonical contract and shared rate resolution | WP02 |
+| WP03 | Fixed-rate opt-in contract/resolution, lifecycle handoffs and initialization evidence policy | WP02 |
 | WP04 | Mixed-rate grouping and rounding | WP03 |
 | WP05 | Shared posting and costing route | WP04 |
 | WP06 | Reporting normalization and historical readers | WP03; complete against WP05 |
@@ -375,8 +375,9 @@ Date/sign copy options retain standard recalculation at the captured rate;
 this is not exact historical ledger reversal. Six focused archive/post/copy
 cases are added for user-owned validation.
 Uninitialized transactions retain legacy behavior. Safe open-record upgrades,
-historical corrections, broad activation
-and user-owned AL validation remain required before WP03 is complete.
+historical corrections and broad activation are downstream rollout gates,
+not prerequisites for accepting this opt-in package. User-owned AL validation
+remains part of WP03 acceptance.
 Normal/Reverse Charge VAT deferrals now consume captured source rates,
 including zero, through the existing journal and buffer ownership.
 Direct-journal deferrals route non-deductible amounts to the configured
@@ -416,13 +417,29 @@ activation readiness are not implemented by this inventory.
 - Define when normal revalidation may refresh defaults and when an existing
   override must remain authoritative.
 - Implement generic account defaults and an unambiguous explicit-zero
-  override contract. Normalize NO/IT percentages at migration boundaries.
+  override contract. Define initialization evidence requirements; leave
+  NO/IT percentage normalization and actual conversion to WP07/country work.
 - Specify the effective-date input needed by coefficient-based rate selection,
   even if its implementation lands in WP12.
 
-Deliverable: one W1 rate-resolution contract and canonical field contract.
-Exit: new transaction creation does not require a country subscriber to
-choose an equivalent rate or translate an opposite percentage.
+Deliverable: one W1 fixed-rate opt-in implementation and canonical contract,
+including the supported lifecycle handoffs, initialization evidence policy
+and read-only open-line inventory. CONTRACT sections 3.1 and 6.11 define the
+policy and acceptance gate; section 6.10 assigns downstream ownership.
+New creation callers deliberately initialize once their context is known;
+copy/import/generated lines follow their source handoff instead. Existing
+Uninitialized values are never classified from zero or today's defaults.
+Reviewed recovery of original intent and conversion writes belong to WP07.
+
+Exit: supported opt-in fixed-rate callers do not require a country subscriber
+to choose a rate or translate its percentage direction; lifecycle authority
+and unchanged legacy behavior pass user-owned AL/runtime validation. This
+does not claim country amount/posting hooks have been retired.
+The policy/package boundary is closed; latest preflight compilation/runtime
+acceptance remains unreported. WP03 is not yet marked fully accepted.
+Exact historical operations (WP06), conversion/cutover (WP07), broad country
+activation and dated coefficients (WP12) do not block this bounded acceptance
+or become implicitly delivered by it. WP04 follows WP03 acceptance.
 
 ### WP04 - Make grouping and rounding safe
 
@@ -483,6 +500,10 @@ conversion checkpoints, reconciliation and activation gates remain pending.
 - Implement read-only preflight with record-specific conflict diagnostics.
 - Define mappings for setup, accounts, line overrides, open journals/orders,
   partially invoiced documents, deferrals, and extension-facing fields.
+- Apply CONTRACT section 3.1's evidence policy per record and journal side.
+  Recover original intent only from sufficient provenance, retain ambiguous
+  or conflicting data unchanged, and record approved not-applicable or new
+  forward-looking review decisions rather than inferring intent from rates.
 - Implement conversion checkpoints, reconciliation, and posting exclusion
   suitable for company size; preserve original values needed for recovery.
 - Separate prepared, converted, reconciled, and activated states where
@@ -585,6 +606,10 @@ when the company remains partly migrated.
   coefficients only after the shared rate/correction lifecycle is ready.
 - Recalculate open amounts and dependent deferral schedules through supported
   validation paths, preserving document totals and discount behavior.
+- Admit state/rate changes only under CONTRACT section 3.1's evidence and
+  disposition rules; record company/record/side provenance, original values,
+  percentage direction and the approved mapping/review decision. Current
+  preflight output alone is not conversion authority.
 - Handle partially received/invoiced orders explicitly: posted portions retain
   their interpretation and remaining quantities must not receive VAT twice.
 - Preserve historical entries; do not backfill inferred amounts unless exact

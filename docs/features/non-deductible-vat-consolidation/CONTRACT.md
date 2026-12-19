@@ -33,9 +33,13 @@ default is automatically applied by deployment, and no existing transaction
 is reclassified.
 
 This boundary is deliberate. Broad activation on purchase/journal lines
-requires the open-record upgrade and remaining copy/rollout rules below.
+requires WP07's open-record conversion and the downstream rollout gates.
 The implementation must not infer the intent of an old zero merely because
 a new state field defaults to Uninitialized.
+WP03 closes the fixed-rate opt-in contract, supported lifecycle handoffs and
+initialization evidence policy; it does not deliver company conversion or
+certify a country as consolidated. Package acceptance is defined in section
+6.11 and is separate from permission to activate.
 
 Work stays on the existing PR branch. No assistant-owned build, publishing,
 container execution, PR update, or country activation is part of this slice.
@@ -94,6 +98,78 @@ field 6250 `Non-Ded. VAT Rate State` with the same enum and default.
 Temporary Invoice Posting Buffer also uses field 6250 with the same enum.
 These allocations avoid the Sustainability app's existing journal fields
 6214-6222, purchase-line fields 6210-6242 and invoice-buffer fields 6210-6215.
+
+### 3.1 Initialization policy and admissible evidence
+
+Initialization is a deliberate operation, not a deployment side effect.
+For a genuinely new transaction, a creation caller may invoke the typed
+Initialize operation once the actual account and VAT context are available;
+this resolves Automatic intent. An authoritative supplied rate uses the
+typed SetExplicit operation, including zero. These opt-in calls do not
+require a country percentage-replacement subscriber for fixed-rate choice.
+They do not retire country amount/posting hooks or enable a company cutover.
+
+A row being newly inserted, temporary, Uninitialized, or created after
+deployment is not proof that its contents describe a new transaction.
+Copy/import/generated-line callers must first apply the relevant source
+handoff contract. They must not replace inherited authority with today's
+defaults merely because they are constructing a new destination record.
+There is no blanket OnInsert initialization or automatic legacy backfill.
+
+Existing open records require the following evidence policy. The candidate
+outcomes describe a future reviewed conversion under WP07, not behavior
+implemented by the current read-only preflight.
+
+| Evidence for the exact record and journal side | Permitted disposition |
+|---|---|
+| Valid persisted Automatic/Explicit metadata from the new contract | Retain its state and captured rate; do not resolve today's defaults |
+| Proven final default-resolution operation and its original effective rate | Automatic at that captured rate, including zero; not a new default lookup |
+| Proven final supplied override or authoritative source handoff | Explicit at the proven rate, including zero, subject to the applicable lifecycle policy |
+| An Uninitialized side has an approved mapping proving it outside the applicable conversion scope | Leave Uninitialized and record the not-applicable disposition; do not manufacture Automatic zero |
+| Missing, incomplete or contradictory evidence | Leave unchanged and Uninitialized where not already captured; report an unresolved blocker |
+
+Evidence must establish intent as well as the effective percentage.
+An original default-resolution record must also establish that a later
+override did not supersede it. A known rate with unknown intent does not
+become Explicit merely to make conversion pass. Current or historical
+percentage equality, zero/nonzero amounts, document/posting dates, existing
+enable flags and a setup/account percentage alone are insufficient.
+Do not derive an original rate by dividing rounded split amounts.
+
+Source recovery additionally requires a reliable source-to-target link and
+the actual operation/options that determine the target's authority. Apply
+sections 6.4 and 6.6-6.8: ordinary recalculated Automatic copying is not the
+same as a frozen snapshot or receipt-invoicing handoff. A source number or
+source Automatic state alone cannot establish the target state. A changed
+open-order rate and a different posted receipt rate are not intrinsically
+conflicting; the lifecycle contract determines which governs the handoff.
+Posted-source evidence recovery is not implemented by the current preflight.
+
+Treat journal main and balancing sides independently. Proof on one side
+does not justify initializing both. Side exchange carries each side's state
+with its rate; it must not manufacture missing intent. Country percentage
+direction must be known before comparison or conversion; NO/IT inverse
+percentages are normalized only by their approved migration mappings.
+If applicable legacy and W1 evidence disagree after that normalization and
+the lifecycle rules, preserve both, diagnose the conflict and block the
+affected conversion/cutover. Invalid captured data is an error, not permission
+to fall back to defaults or erase its recorded state.
+A not-applicable disposition must not erase existing captured metadata.
+
+A deliberate user/API decision to set an override or resolve/reset a default
+on an existing unposted line remains possible through the typed operations.
+It is a new forward-looking decision with normal validation/recalculation,
+not proof of the old intent or an automatic migration shortcut. WP07 must
+record such a decision when used to resolve a conversion ambiguity.
+
+The WP07 evidence/disposition record must identify company, target record,
+journal side, original field IDs/values and percentage direction, supporting
+source/provenance and relevant lifecycle options, the proposed state/rate,
+and the approved mapping or explicit review decision. It must retain the
+original values and identify unresolved conflicts. Evidence admission does
+not waive eligibility, amount/schedule reconciliation or partial-posting
+checks; posted portions and historical records remain unchanged.
+WP03 adds no conversion writes, audit schema or evidence-recovery mapper.
 
 ## 4. Fixed-rate default and validation rules
 
@@ -466,18 +542,52 @@ setup/account inventory, amount/schedule reconciliation and actual conversion
 remain separate. No migration or activation is authorized by an empty error
 list or by captured-state information.
 
-### 6.10 Remaining before broad activation
+### 6.10 Downstream ownership and activation gates
 
-- Define reporting-date refresh with dated mode.
-- Preserve original splits for exact historical correction/reversal,
-  separately from ordinary copying and receipt/return-shipment invoicing.
-- Classify existing open W1 records as well as BE/NO/IT/CZ records before
-  activation. Use proven source/initialization evidence; do not infer intent
-  from zero or equality with today's setup. Ambiguous cases need diagnostics.
+| Work outside WP03's fixed-rate opt-in acceptance | Owning package |
+|---|---|
+| General mixed-rate identities, grouping, remainders and grouping-dependent VAT-difference behavior | WP04; BE-specific statistics/UI policy also requires BE rollout sign-off |
+| Complete shared forward posting/costing and exclusion of duplicate country adjustments | WP05 |
+| Exact original-split recovery for historical corrections/reversals and representation-aware historical readers | WP06, completed against WP05 |
+| Evidence recovery/mappings, full company preflight, open-record conversion, reconciliation and guarded cutover | WP07; country mappings/rollout in WP08-WP10 and WP12 |
+| Statutory and standard-field consumer compatibility across cutover | WP11 and the applicable country rollout |
+| Dated modes, VAT Reporting Date refresh, coefficient corrections and CZ capability/rollout | WP12 |
+
+WP07 must apply section 3.1 to existing W1 and BE/NO/IT/CZ records.
+The current inventory diagnoses uncertainty; it does not implement that
+classification or provide a conversion-ready company assessment. NO/IT
+percentage complementation belongs to migration, not fixed-rate resolution.
+Completion of WP03 does not waive any downstream accounting, statutory,
+compatibility or unsupported-scenario approval.
 
 Keep the current mixed-rate restriction until WP04 establishes safe grouping.
 Do not bypass it just to make a new account default pass document validation.
 Existing unsupported prepayment/unrealized combinations remain blocked.
+
+### 6.11 WP03 acceptance and handoff
+
+WP03's deliverable is the fixed-rate opt-in implementation and canonical
+contract, including the supported posting/copy/deferral/receipt handoffs,
+the evidence policy in section 3.1 and the conservative read-only inventory.
+Its exit criteria are:
+
+- Supported opt-in callers resolve fixed rates through the shared APIs,
+  preserve authoritative overrides/zero and refresh only as specified.
+- Uninitialized persisted data retains legacy behavior until a deliberate
+  operation; deployment and preflight do not initialize or convert it.
+- The implemented lifecycle handoffs preserve the contracted rate/state
+  authority and ordinary amount/quantity behavior, with existing unsupported
+  contexts and mixed-rate restrictions still enforced.
+- User-owned AL compilation, applicable analyzers/propagation checks and
+  focused runtime validation pass for the WP03 changes, and acceptance
+  evidence is recorded. Source fixtures or a commit alone are not a pass.
+
+The fixed-rate initialization/evidence policy and package ownership are
+defined by this contract. The latest preflight AL/runtime acceptance has not
+been reported here, so WP03 is not marked fully accepted. No additional
+conversion, dated-rate engine or exact historical reversal implementation
+is required to close WP03. WP04 follows its acceptance; company activation
+still requires the downstream gates in section 6.10.
 
 ## 7. Dated rates and rollout boundaries
 
@@ -494,9 +604,11 @@ country-code switch is part of that contract.
 NO/IT percentage complementation is migration work, not runtime resolution.
 Approved new BE base semantics and NO W1 rounding remain unchanged.
 
-WP03 is not complete until safe upgrade/copy behavior, remaining rollout
-boundaries and user-owned AL validation are complete. The opt-in posting
-integration is not permission to activate a country.
+The VAT Reporting Date input contract is specified for WP03; consuming it
+through dated overloads and refresh is WP12 work. WP03 acceptance follows
+section 6.11 and does not depend on downstream conversion or country
+activation. The opt-in posting integration is not permission to activate a
+country.
 
 ## 8. Foundation characterization
 

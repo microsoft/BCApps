@@ -201,14 +201,17 @@ remaining D01/D04 review/validation gates below remain open.
 
 The subsequent WP03 fixed-rate design was approved in
 [CONTRACT.md](CONTRACT.md): explicit overrides, optional account defaults,
-three-state rate handling and deliberate refresh/reset. Transaction
-integration, existing-record upgrades and the remaining D02 policy gates
-are not closed by the additive foundation.
+three-state rate handling and deliberate refresh/reset. Subsequent opt-in
+transaction integration is implemented, and CONTRACT sections 3.1/6.11
+define the initialization evidence policy and bounded WP03 acceptance.
+User-owned AL/runtime acceptance remains required. Country evidence mappings,
+actual conversion and BE VAT-difference policy are separate outstanding
+gates, not implicitly delivered by the fixed-rate foundation.
 
 | ID | Decision and direction/status | Required approving roles | Blocks |
 |---|---|---|---|
 | D01 | Design approved: W1 persisted base split for new BE entries; historical bases untouched. Exact statement presentation and external API compatibility approval remain open. | BE accounting/localization, shared VAT, compatibility | BE posting/reporting sign-off |
-| D02 | Fixed-rate precedence and Uninitialized/Automatic/Explicit state design approved in CONTRACT.md. Existing-record classification, transaction/balancing-side integration and BE VAT-difference policy remain open. Zero must not mean absent. | Shared VAT/accounting, BE/NO/IT/CZ maintainers | Transaction integration and migration mappings |
+| D02 | Fixed-rate/state and initialization evidence policy defined in CONTRACT.md sections 3.1/6.11. Opt-in purchase and independent journal-side integration is implemented pending user validation; no legacy intent is inferred from zero/default equality. WP07 must implement evidence recovery/mappings and conversion. BE VAT-difference/statistics policy remains open for grouping and BE rollout sign-off. | Shared VAT/accounting, BE/NO/IT/CZ maintainers | WP03 validation; WP04/BE rollout policy and WP07 migration mappings |
 | D03 | Mixed-rate identity and aggregation: choose rate-safe grouping/remainders without an unapproved public key change. | Shared VAT, posting and platform compatibility | BE mixed rates and shared aggregation |
 | D04 | Design approved: existing W1 non-deductible-first rounding for new NO entries; no deductible-first compatibility policy. Signed/currency/remainder and full-posting validation remain open. | Shared accounting, NO/IT/ES maintainers | NO cutover and shared rounding validation |
 | D05 | IT required VAT-book grouping, extra reverse-sale entries, numbering, account destinations and service/sales metadata. Confirm required results independently of local field storage. | IT accounting/VAT books/e-document, shared posting | IT fixtures, remapping and rollout |

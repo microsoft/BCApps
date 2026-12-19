@@ -9337,6 +9337,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
     local procedure InsertDeferralNonDeductibleVATGLEntries(NonDeductibleVATPct: Decimal; DeferralPostingBuffer: Record "Deferral Posting Buffer"; VATPostingSetup: Record "VAT Posting Setup"; GenJournalLine: Record "Gen. Journal Line"; DeferralTemplate: Record "Deferral Template"; var PositiveVATAmountRounding: Decimal; var NegativeVATAmountRounding: Decimal; var PositiveNDVATAmountRounding: Decimal; var NegativeNDVATAmountRounding: Decimal)
     var
         GLEntry: Record "G/L Entry";
+        NonDeductibleVATDocType: Enum "Deferral Document Type";
         NonDeductibleVATAmount: Decimal;
         VATAmount: Decimal;
         UnroundedVATAmount: Decimal;
@@ -9344,7 +9345,6 @@ codeunit 12 "Gen. Jnl.-Post Line"
         DeferralVATAmountRounding: Decimal;
         PostingGLAccountNo: Code[20];
         DeferralGLAccountNo: Code[20];
-        NonDeductibleVATDocType: Enum "Deferral Document Type";
         Sign: Decimal;
         IsHandled: Boolean;
     begin
