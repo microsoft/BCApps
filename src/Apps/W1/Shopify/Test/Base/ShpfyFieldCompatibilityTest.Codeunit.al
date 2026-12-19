@@ -7,6 +7,7 @@
 namespace Microsoft.Integration.Shopify.Test;
 
 using Microsoft.Integration.Shopify;
+using System.TestLibraries.Upgrade;
 using System.TestLibraries.Utilities;
 using System.Upgrade;
 

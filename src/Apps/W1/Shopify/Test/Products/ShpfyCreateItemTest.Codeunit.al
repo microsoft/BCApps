@@ -76,6 +76,18 @@ codeunit 139567 "Shpfy Create Item Test"
     end;
 
     [Test]
+    procedure UnitTestItemCategoryMatchesLiteralDot()
+    begin
+        VerifyLiteralItemCategoryMatch('A.B', 'A-B');
+    end;
+
+    [Test]
+    procedure UnitTestItemCategoryMatchesLiteralWildcard()
+    begin
+        VerifyLiteralItemCategoryMatch('A*B', 'A-B');
+    end;
+
+    [Test]
     procedure UnitTestCreateItemSKUIsItemNo()
     var
         Item: Record Item;
@@ -820,6 +832,52 @@ codeunit 139567 "Shpfy Create Item Test"
         // [THEN] The existing Tariff No. on the item is preserved (not wiped by the unmapped value).
         Item.GetBySystemId(ShopifyVariant."Item SystemId");
         LibraryAssert.AreEqual(ExistingTariffNo, Item."Tariff No.", 'Existing Tariff No. must be preserved when the Shopify value is not in BC.');
+    end;
+
+    local procedure VerifyLiteralItemCategoryMatch(CategorySuffix: Text; OtherCategorySuffix: Text)
+    var
+        Item: Record Item;
+        ItemCategory: Record "Item Category";
+        OtherItemCategory: Record "Item Category";
+        Shop: Record "Shpfy Shop";
+        ShopifyProduct: Record "Shpfy Product";
+        ShopifyVariant: Record "Shpfy Variant";
+        ProductInitTest: Codeunit "Shpfy Product Init Test";
+        InitializeTest: Codeunit "Shpfy Initialize Test";
+        CategoryPrefix: Text;
+        ProductType: Text;
+    begin
+        // [SCENARIO] Create and update match literal descriptions case-insensitively, not a wildcard collision.
+        Shop := InitializeTest.CreateShop();
+        Shop."SKU Mapping" := "Shpfy SKU Mapping"::"Item No.";
+        Shop.Modify();
+        CategoryPrefix := LibraryRandom.RandText(18);
+        OtherItemCategory.Code := CopyStr(CategoryPrefix + 'A', 1, MaxStrLen(OtherItemCategory.Code));
+        OtherItemCategory.Description := CopyStr(CategoryPrefix + OtherCategorySuffix, 1, MaxStrLen(OtherItemCategory.Description));
+        OtherItemCategory.Insert(true);
+        ItemCategory.Code := CopyStr(CategoryPrefix + 'B', 1, MaxStrLen(ItemCategory.Code));
+        ItemCategory.Description := CopyStr(CategoryPrefix + CategorySuffix, 1, MaxStrLen(ItemCategory.Description));
+        ItemCategory.Insert(true);
+        ShopifyVariant := ProductInitTest.CreateStandardProduct(Shop);
+        ShopifyProduct.Get(ShopifyVariant."Product Id");
+        ProductType := ItemCategory.Description.ToLower();
+        ShopifyProduct.Validate("Full Product Type", ProductType);
+        ShopifyProduct.Modify();
+        ShopifyVariant.SetRecFilter();
+
+        Codeunit.Run(Codeunit::"Shpfy Create Item", ShopifyVariant);
+
+        LibraryAssert.IsTrue(Item.GetBySystemId(ShopifyVariant."Item SystemId"), 'Get Item');
+        LibraryAssert.AreEqual(ItemCategory.Code, Item."Item Category Code", 'Creation must match the literal category, not the earlier wildcard collision.');
+
+        Item.Validate("Item Category Code", OtherItemCategory.Code);
+        Item.Modify();
+        Codeunit.Run(Codeunit::"Shpfy Update Item", ShopifyVariant);
+
+        Item.GetBySystemId(ShopifyVariant."Item SystemId");
+        LibraryAssert.AreEqual(ItemCategory.Code, Item."Item Category Code", 'Update must match the literal category, not the earlier wildcard collision.');
+        ShopifyProduct.Get(ShopifyProduct.Id);
+        LibraryAssert.AreEqual(ProductType, ShopifyProduct."Full Product Type", 'Category matching must preserve the stored product type.');
     end;
 
     local procedure CreateCountryRegionWithISOCode() CountryRegion: Record "Country/Region"
