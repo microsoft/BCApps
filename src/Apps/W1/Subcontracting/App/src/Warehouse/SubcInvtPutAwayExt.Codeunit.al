@@ -18,6 +18,13 @@ using Microsoft.Warehouse.Journal;
 
 codeunit 20575 "Subc. Invt. Put-away Ext"
 {
+#if not CLEAN28
+    var
+#pragma warning disable AL0432
+        SubcFeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
+#pragma warning restore AL0432
+#endif
+
     // Last-operation lines need the item's quantity per unit of measure for base-quantity calculation.
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Create Inventory Put-away", OnBeforeNewWhseActivLineInsertFromPurchase, '', false, false)]
     local procedure SetSubcLineTypeAndQtyPerUoM_OnBeforeNewWhseActivLineInsertFromPurchase(var WarehouseActivityLine: Record "Warehouse Activity Line"; PurchaseLine: Record "Purchase Line")
@@ -71,6 +78,12 @@ codeunit 20575 "Subc. Invt. Put-away Ext"
     var
         Location: Record Location;
     begin
+#if not CLEAN28
+#pragma warning disable AL0432
+        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
+#pragma warning restore AL0432
+            exit;
+#endif
         if not ItemJournalLine.Subcontracting then
             exit;
         Location.SetLoadFields("Require Put-away");
