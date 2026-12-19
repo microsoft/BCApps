@@ -379,7 +379,7 @@ codeunit 452 "Report Distribution Management"
         if SendToEmailAddress = '' then
             SendToEmailAddress := DocumentMailing.GetToAddressFromCustomer(Customer."No.");
 
-        DocumentSendingProfile.Get(Customer."Document Sending Profile");
+        DocumentSendingProfile.GetDefaultForCustomer(Customer."No.", DocumentSendingProfile);
         if DocumentSendingProfile.Usage = "Document Sending Profile Usage"::"Job Quote" then
             ReportUsage := ReportSelections.Usage::JQ;
 
