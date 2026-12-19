@@ -738,6 +738,80 @@ codeunit 136305 "Job Journal"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandlerTrue,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure PostingGroupOnJobJournalLineFromPlanningLineWithItem()
+    var
+        Item: Record Item;
+        JobJournalLine: Record "Job Journal Line";
+        JobLedgerEntry: Record "Job Ledger Entry";
+        JobTask: Record "Job Task";
+    begin
+        // [FEATURE] [Job Posting Group]
+        // [SCENARIO] Project journal line created from an item planning line gets the item's Inventory Posting Group as Posting Group, and so does the project ledger entry.
+        Initialize();
+
+        // [GIVEN] A project task with a Project Posting Group different from the item's Inventory Posting Group
+        // [GIVEN] A project planning line of type Item
+        // [WHEN] Create the project journal line from the planning line and post it
+        TransferPlanningLineToJobJournalAndPost(LibraryJob.ItemType(), JobTask, JobJournalLine, JobLedgerEntry);
+
+        // [THEN] Posting Group on the journal line and Project Posting Group on the ledger entry are the item's Inventory Posting Group
+        Item.Get(JobJournalLine."No.");
+        Assert.AreNotEqual(JobTask."Job Posting Group", Item."Inventory Posting Group", 'The project task and the item must have different posting groups.');
+        JobJournalLine.TestField("Posting Group", Item."Inventory Posting Group");
+        JobLedgerEntry.TestField("Job Posting Group", Item."Inventory Posting Group");
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerTrue,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure PostingGroupOnJobJournalLineFromPlanningLineWithResource()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobLedgerEntry: Record "Job Ledger Entry";
+        JobTask: Record "Job Task";
+    begin
+        // [FEATURE] [Job Posting Group]
+        // [SCENARIO] Project journal line created from a resource planning line has a blank Posting Group, and so does the project ledger entry.
+        Initialize();
+
+        // [GIVEN] A project task with a Project Posting Group
+        // [GIVEN] A project planning line of type Resource
+        // [WHEN] Create the project journal line from the planning line and post it
+        TransferPlanningLineToJobJournalAndPost(LibraryJob.ResourceType(), JobTask, JobJournalLine, JobLedgerEntry);
+
+        // [THEN] Posting Group on the journal line and Project Posting Group on the ledger entry are blank
+        JobTask.TestField("Job Posting Group");
+        JobJournalLine.TestField("Posting Group", '');
+        JobLedgerEntry.TestField("Job Posting Group", '');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerTrue,MessageHandler')]
+    [Scope('OnPrem')]
+    procedure PostingGroupOnJobJournalLineFromPlanningLineWithGLAccount()
+    var
+        JobJournalLine: Record "Job Journal Line";
+        JobLedgerEntry: Record "Job Ledger Entry";
+        JobTask: Record "Job Task";
+    begin
+        // [FEATURE] [Job Posting Group]
+        // [SCENARIO] Project journal line created from a G/L account planning line has a blank Posting Group, and so does the project ledger entry.
+        Initialize();
+
+        // [GIVEN] A project task with a Project Posting Group
+        // [GIVEN] A project planning line of type G/L Account
+        // [WHEN] Create the project journal line from the planning line and post it
+        TransferPlanningLineToJobJournalAndPost(LibraryJob.GLAccountType(), JobTask, JobJournalLine, JobLedgerEntry);
+
+        // [THEN] Posting Group on the journal line and Project Posting Group on the ledger entry are blank
+        JobTask.TestField("Job Posting Group");
+        JobJournalLine.TestField("Posting Group", '');
+        JobLedgerEntry.TestField("Job Posting Group", '');
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure JobResourcePricesWithTypeResource()
     var
@@ -3705,6 +3779,42 @@ codeunit 136305 "Job Journal"
         JobLedgerEntry.SetRange("Job No.", JobNo);
         JobLedgerEntry.SetRange(Type, ConsumableType);
         JobLedgerEntry.SetRange("No.", No);
+        JobLedgerEntry.FindFirst();
+    end;
+
+    local procedure TransferPlanningLineToJobJournalAndPost(ConsumableType: Enum "Job Planning Line Type"; var JobTask: Record "Job Task"; var JobJournalLine: Record "Job Journal Line"; var JobLedgerEntry: Record "Job Ledger Entry")
+    var
+        Item: Record Item;
+        JobPlanningLine: Record "Job Planning Line";
+        JobJournalTemplate: Record "Job Journal Template";
+        JobJournalBatch: Record "Job Journal Batch";
+        JobPostingGroup: Record "Job Posting Group";
+        JobTransferLine: Codeunit "Job Transfer Line";
+    begin
+        CreateJobWithJobTask(JobTask);
+        LibraryJob.CreateJobPostingGroup(JobPostingGroup);
+        JobTask.Validate("Job Posting Group", JobPostingGroup.Code);
+        JobTask.Modify(true);
+
+        LibraryJob.CreateJobPlanningLine(LibraryJob.PlanningLineTypeBoth(), ConsumableType, JobTask, JobPlanningLine);
+        JobPlanningLine.Validate("Usage Link", true);
+        JobPlanningLine.Validate("Qty. to Transfer to Journal", JobPlanningLine.Quantity);
+        JobPlanningLine.Modify(true);
+
+        if ConsumableType = LibraryJob.ItemType() then begin
+            Item.Get(JobPlanningLine."No.");
+            LibraryInventory.PostPositiveAdjustment(Item, '', '', '', JobPlanningLine.Quantity, WorkDate(), LibraryRandom.RandDec(10, 2));
+        end;
+
+        LibraryJob.GetJobJournalTemplate(JobJournalTemplate);
+        LibraryJob.CreateJobJournalBatch(JobJournalTemplate.Name, JobJournalBatch);
+        JobTransferLine.FromPlanningLineToJnlLine(JobPlanningLine, WorkDate(), JobJournalTemplate.Name, JobJournalBatch.Name, JobJournalLine);
+        LibraryJob.PostJobJournal(JobJournalLine);
+
+        JobLedgerEntry.SetRange("Job No.", JobTask."Job No.");
+        JobLedgerEntry.SetRange("Job Task No.", JobTask."Job Task No.");
+        JobLedgerEntry.SetRange(Type, ConsumableType);
+        JobLedgerEntry.SetRange("No.", JobPlanningLine."No.");
         JobLedgerEntry.FindFirst();
     end;
 

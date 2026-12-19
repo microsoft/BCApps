@@ -1081,6 +1081,61 @@ codeunit 136317 "Inv. Pick On Job Planning"
     end;
 
     [Test]
+    [HandlerFunctions('MessageHandler,ConfirmHandlerTrue')]
+    [Scope('OnPrem')]
+    procedure PostPickUsesItemInventoryPostingGroupAsJobPostingGroupOnLedgerEntry()
+    var
+        Item: Record Item;
+        JobPlanningLine: Record "Job Planning Line";
+        Job: Record Job;
+        JobTask: Record "Job Task";
+        JobLedgerEntry: Record "Job Ledger Entry";
+        WarehouseActivityHeader: Record "Warehouse Activity Header";
+        InventoryPickPage: TestPage "Inventory Pick";
+        QtyInventory: Integer;
+        QtyToUse: Integer;
+    begin
+        // [FEATURE] [Job Posting Group]
+        // [SCENARIO] Posting an inventory pick for a project item line sets Job Posting Group on the project ledger entry to the item's Inventory Posting Group.
+        Initialize();
+
+        // [GIVEN] An item with inventory on a location with 'Require pick' = Yes and 'Bin mandatory' = Yes
+        LibraryInventory.CreateItem(Item);
+        QtyInventory := 1000;
+        CreateAndPostInvtAdjustmentWithUnitCost(Item."No.", LocationWithRequirePickBinMandatory.Code, Bin1.Code, QtyInventory, LibraryRandom.RandDec(10, 2));
+
+        // [GIVEN] A project task with a Project Posting Group different from the item's Inventory Posting Group
+        CreateJobWithJobTask(JobTask);
+        UpdateJobTaskWithNewJobPostingGroup(JobTask);
+
+        // [GIVEN] A project planning line for the item with 'Usage Link' = Yes
+        QtyToUse := LibraryRandom.RandIntInRange(2, 10);
+        CreateJobPlanningLineWithData(JobPlanningLine, JobTask, "Job Planning Line Line Type"::Budget, JobPlanningLine.Type::Item, Item."No.", LocationWithRequirePickBinMandatory.Code, Bin1.Code, QtyToUse);
+        JobPlanningLine.Validate("Usage Link", true);
+        JobPlanningLine.Modify(true);
+
+        // [GIVEN] An inventory pick for the project
+        Job.Get(JobPlanningLine."Job No.");
+        OpenJobAndCreateInventoryPick(Job);
+        WarehouseActivityHeader.SetRange("Source Document", WarehouseActivityHeader."Source Document"::"Job Usage");
+        WarehouseActivityHeader.SetRange("Source No.", Job."No.");
+        WarehouseActivityHeader.SetRange("Location Code", LocationWithRequirePickBinMandatory.Code);
+        WarehouseActivityHeader.FindFirst();
+
+        // [WHEN] Post the inventory pick
+        InventoryPickPage.OpenEdit();
+        InventoryPickPage.GoToRecord(WarehouseActivityHeader);
+        InventoryPickPage.AutofillQtyToHandle.Invoke();
+        InventoryPickPage."P&ost".Invoke();
+
+        // [THEN] Project Posting Group on the project ledger entry is the item's Inventory Posting Group
+        Item.Get(Item."No.");
+        Assert.AreNotEqual(JobTask."Job Posting Group", Item."Inventory Posting Group", 'The project task and the item must have different posting groups.');
+        FindJobLedgerEntry(JobLedgerEntry, JobPlanningLine."Job No.", JobPlanningLine."Job Task No.", JobPlanningLine."Job No.", JobPlanningLine."No.");
+        JobLedgerEntry.TestField("Job Posting Group", Item."Inventory Posting Group");
+    end;
+
+    [Test]
     [HandlerFunctions('JobTransferJobPlanningLineHandler,MessageHandler,ConfirmHandlerTrue')]
     [Scope('OnPrem')]
     procedure ErrorWhenPostingJobJournalLineIfPickExists()
@@ -2614,6 +2669,15 @@ codeunit 136317 "Inv. Pick On Job Planning"
     begin
         LibraryJob.CreateJob(Job, CreateCustomer(''));  // Blank value for Currency Code.
         LibraryJob.CreateJobTask(Job, JobTask);
+    end;
+
+    local procedure UpdateJobTaskWithNewJobPostingGroup(var JobTask: Record "Job Task")
+    var
+        JobPostingGroup: Record "Job Posting Group";
+    begin
+        LibraryJob.CreateJobPostingGroup(JobPostingGroup);
+        JobTask.Validate("Job Posting Group", JobPostingGroup.Code);
+        JobTask.Modify(true);
     end;
 
     local procedure CreateGLAccount(): Code[20]
