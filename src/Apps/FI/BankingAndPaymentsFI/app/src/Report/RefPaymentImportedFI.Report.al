@@ -13,8 +13,7 @@ using System.Utilities;
 
 report 13524 "Ref. Payment Imported FI"
 {
-    DefaultLayout = RDLC;
-    RDLCLayout = './src/Layouts/RefPaymentImported.rdlc';
+    DefaultRenderingLayout = RefPaymentImportedFI;
     Caption = 'Ref. Payment Imported';
 
     dataset
@@ -154,6 +153,17 @@ report 13524 "Ref. Payment Imported FI"
 
         actions
         {
+        }
+    }
+
+    rendering
+    {
+        layout(RefPaymentImportedFI)
+        {
+            Type = RDLC;
+            LayoutFile = './src/Layouts/RefPaymentImported.rdlc';
+            Caption = 'Ref. Payment Imported';
+            Summary = 'View imported reference payments that have not been posted to the general ledger.';
         }
     }
 

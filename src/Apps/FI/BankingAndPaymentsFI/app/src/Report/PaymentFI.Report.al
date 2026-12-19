@@ -10,8 +10,7 @@ using Microsoft.Bank.Payment;
 
 report 13531 "Payment FI"
 {
-    DefaultLayout = RDLC;
-    RDLCLayout = './src/Layouts/Payment.rdlc';
+    DefaultRenderingLayout = PaymentFI;
     Caption = 'Payment';
 
     dataset
@@ -135,6 +134,17 @@ report 13531 "Payment FI"
 
         actions
         {
+        }
+    }
+
+    rendering
+    {
+        layout(PaymentFI)
+        {
+            Type = RDLC;
+            LayoutFile = './src/Layouts/Payment.rdlc';
+            Caption = 'Payment';
+            Summary = 'View outbound payments by settlement account and payment date.';
         }
     }
 
