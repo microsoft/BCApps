@@ -22,6 +22,9 @@ codeunit 148236 "Banking FI Feature Tests"
     EventSubscriberInstance = Manual;
 
 #if not CLEAN30
+    var
+        LibraryBankingFixture: Codeunit "Library - Banking FI";
+
     [Test]
     procedure MigratedPaymentCannotBeExportedFromRetainedLegacyCopy()
     var
@@ -344,6 +347,7 @@ codeunit 148236 "Banking FI Feature Tests"
     var
         FeatureKey: Record "Feature Key";
     begin
+        LibraryBankingFixture.SetCompletedFeatureFixture();
         FeatureKey.Get('BankingAndPaymentsFI');
         FeatureKey.TestField(Enabled, FeatureKey.Enabled::"All Users");
         FeatureKey.TestField("Data Update Required", true);

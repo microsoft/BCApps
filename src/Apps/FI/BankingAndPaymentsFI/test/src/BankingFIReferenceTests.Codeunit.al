@@ -466,7 +466,7 @@ codeunit 148233 "Banking FI Reference Tests"
         if TempGeneralPostingSetup.FindSet() then
             repeat
                 GeneralPostingSetup.Get(TempGeneralPostingSetup."Gen. Bus. Posting Group", TempGeneralPostingSetup."Gen. Prod. Posting Group");
-                GeneralPostingSetup.TransferFields(TempGeneralPostingSetup);
+                GeneralPostingSetup.TransferFields(TempGeneralPostingSetup, false);
                 GeneralPostingSetup.Modify();
             until TempGeneralPostingSetup.Next() = 0;
     end;
