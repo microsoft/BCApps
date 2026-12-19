@@ -123,7 +123,7 @@ page 31216 "Advance Usage FactBox CZZ"
         TotalAfterDeductionVisible, TotalAfterDeductionLCYVisible : Boolean;
         AdvanceEntriesVisible: Boolean;
         JobInLCY: Boolean;
-        IsJob: Boolean;
+        IsJob, IsPostedDocument : Boolean;
 
     procedure SetDocument(PurchaseHeader: Record "Purchase Header")
     begin
@@ -148,6 +148,7 @@ page 31216 "Advance Usage FactBox CZZ"
     procedure SetDocument(PurchInvHeader: Record "Purch. Inv. Header")
     begin
         ClearBuffers();
+        IsPostedDocument := true;
         DocumentTotalAmount := CalcDocumentTotalAmount(PurchInvHeader);
         DocumentTotalAmountLCY := CalcDocumentTotalAmountLCY(PurchInvHeader);
         CollectAssignedAdvances("Adv. Letter Usage Doc.Type CZZ"::"Posted Purchase Invoice", PurchInvHeader."No.");
@@ -158,6 +159,7 @@ page 31216 "Advance Usage FactBox CZZ"
     procedure SetDocument(SalesInvoiceHeader: Record "Sales Invoice Header")
     begin
         ClearBuffers();
+        IsPostedDocument := true;
         DocumentTotalAmount := CalcDocumentTotalAmount(SalesInvoiceHeader);
         DocumentTotalAmountLCY := CalcDocumentTotalAmountLCY(SalesInvoiceHeader);
         CollectAssignedAdvances("Adv. Letter Usage Doc.Type CZZ"::"Posted Sales Invoice", SalesInvoiceHeader."No.");
@@ -184,7 +186,6 @@ page 31216 "Advance Usage FactBox CZZ"
         TotalAfterDeductionVisible := true;
         TotalAfterDeductionLCYVisible := false;
         AdvanceEntriesVisible := true;
-
         if IsJob then begin
             AmountToUseVisible := not JobInLCY;
             AmountToUseLCYVisible := JobInLCY;
@@ -347,6 +348,7 @@ page 31216 "Advance Usage FactBox CZZ"
 
     local procedure ClearBuffers()
     begin
+        IsPostedDocument := false;
         TempAdvanceLetterApplicationCZZ.Reset();
         TempAdvanceLetterApplicationCZZ.DeleteAll();
         TempPurchAdvLetterEntryCZZ.Reset();
@@ -379,19 +381,35 @@ page 31216 "Advance Usage FactBox CZZ"
     end;
 
     local procedure GetAmountUsed(): Decimal
+    var
+        UsedAmount: Decimal;
     begin
-        TempAdvanceLetterApplicationCZZ.CalcSums(Amount);
-        if DocumentTotalAmount <= TempAdvanceLetterApplicationCZZ.Amount then
+        if IsPostedDocument then begin
+            TempAdvanceLetterApplicationCZZ.CalcSums("Used Amount");
+            UsedAmount := TempAdvanceLetterApplicationCZZ."Used Amount";
+        end else begin
+            TempAdvanceLetterApplicationCZZ.CalcSums(Amount);
+            UsedAmount := TempAdvanceLetterApplicationCZZ.Amount;
+        end;
+        if DocumentTotalAmount <= UsedAmount then
             exit(DocumentTotalAmount);
-        exit(TempAdvanceLetterApplicationCZZ.Amount);
+        exit(UsedAmount);
     end;
 
     local procedure GetAmountUsedLCY(): Decimal
+    var
+        UsedAmountLCY: Decimal;
     begin
-        TempAdvanceLetterApplicationCZZ.CalcSums("Amount (LCY)");
-        if DocumentTotalAmountLCY <= TempAdvanceLetterApplicationCZZ."Amount (LCY)" then
+        if IsPostedDocument then begin
+            TempAdvanceLetterApplicationCZZ.CalcSums("Used Amount (LCY)");
+            UsedAmountLCY := TempAdvanceLetterApplicationCZZ."Used Amount (LCY)";
+        end else begin
+            TempAdvanceLetterApplicationCZZ.CalcSums("Amount (LCY)");
+            UsedAmountLCY := TempAdvanceLetterApplicationCZZ."Amount (LCY)";
+        end;
+        if DocumentTotalAmountLCY <= UsedAmountLCY then
             exit(DocumentTotalAmountLCY);
-        exit(TempAdvanceLetterApplicationCZZ."Amount (LCY)");
+        exit(UsedAmountLCY);
     end;
 
     local procedure GetTotalAfterDeduction(): Decimal
@@ -401,6 +419,6 @@ page 31216 "Advance Usage FactBox CZZ"
 
     local procedure GetTotalAfterDeductionLCY(): Decimal
     begin
-        exit(DocumentTotalAmount - GetAmountUsedLCY());
+        exit(DocumentTotalAmountLCY - GetAmountUsedLCY());
     end;
 }

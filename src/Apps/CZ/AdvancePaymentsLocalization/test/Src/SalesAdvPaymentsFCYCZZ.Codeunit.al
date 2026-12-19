@@ -810,7 +810,7 @@ codeunit 148124 "Sales Adv. Payments FCY CZZ"
     end;
 
     [Test]
-    [HandlerFunctions('RequestPageAdjustExchangeRatesHandler,MessageHandler,ConfirmHandler')]
+    [HandlerFunctions('AdvanceLetterApplicationHandler,RequestPageAdjustExchangeRatesHandler,MessageHandler,ConfirmHandler')]
     procedure ReapplyAdvanceLetterInFCYAndAdjustedPayment()
     var
         CurrencyExchangeRate: Record "Currency Exchange Rate";
@@ -1075,6 +1075,12 @@ codeunit 148124 "Sales Adv. Payments FCY CZZ"
     procedure ConfirmHandler(Question: Text[1024]; var Reply: Boolean)
     begin
         LibraryDialogHandler.HandleConfirm(Question, Reply);
+    end;
+
+    [ModalPageHandler]
+    procedure AdvanceLetterApplicationHandler(var AdvanceLetterApplEditCZZ: TestPage "Advance Letter Appl. Edit CZZ")
+    begin
+        AdvanceLetterApplEditCZZ.OK().Invoke();
     end;
 
     [MessageHandler]
