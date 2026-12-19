@@ -10,6 +10,7 @@ using System.MCP;
 codeunit 130131 "MCP Config Test Library"
 {
     var
+        MCPAgentToolsFeature: Codeunit "MCP Agent Tools Feature";
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
 
     procedure LookupAPIObjects(): Boolean
@@ -61,10 +62,19 @@ codeunit 130131 "MCP Config Test Library"
         exit(MCPConfigImplementation.EncodeForMCPHeaderIfNonAscii(Value));
     end;
 
+    procedure AreAgentToolsAvailable(): Boolean
+    begin
+        exit(MCPAgentToolsFeature.IsAvailable());
+    end;
+
+    procedure ActivateAgentToolsFeature(ConfigId: Guid)
+    begin
+        MCPAgentToolsFeature.SetActive(ConfigId, true);
+    end;
+
     procedure GetAgentSystemTools(var SystemTools: Dictionary of [Text, Text])
     var
         TempMCPSystemTool: Record "MCP System Tool" temporary;
-        MCPAgentToolsFeature: Codeunit "MCP Agent Tools Feature";
     begin
         Clear(SystemTools);
         MCPAgentToolsFeature.LoadSystemTools(TempMCPSystemTool);

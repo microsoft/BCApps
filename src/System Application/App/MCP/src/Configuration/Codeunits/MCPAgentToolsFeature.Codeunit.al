@@ -15,14 +15,23 @@ codeunit 8376 "MCP Agent Tools Feature" implements "MCP Server Features"
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
     begin
+        if Active and not IsAvailable() then
+            Error(AgentToolsUnavailableErr);
         MCPConfigImplementation.EnableAgents(ConfigId, Active);
+    end;
+
+    internal procedure IsAvailable(): Boolean
+    var
+        MCPUtilities: Codeunit "MCP Utilities";
+    begin
+        exit(MCPUtilities.AreMcpAgentToolsAvailable());
     end;
 
     procedure IsActive(ConfigId: Guid): Boolean
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
     begin
-        exit(MCPConfigImplementation.IsAgentsEnabled(ConfigId));
+        exit(IsAvailable() and MCPConfigImplementation.IsAgentsEnabled(ConfigId));
     end;
 
     procedure HasSettings(): Boolean
@@ -64,5 +73,6 @@ codeunit 8376 "MCP Agent Tools Feature" implements "MCP Server Features"
     end;
 
     var
+        AgentToolsUnavailableErr: Label 'Agent tools are no longer available in this environment. Reopen the configuration to refresh its features.';
         DescriptionLbl: Label 'Exposes system tools that let clients discover and invoke the Business Central agents added to Available Agents.';
 }
