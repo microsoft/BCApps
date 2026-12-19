@@ -344,7 +344,8 @@ table 5940 "Service Item"
         {
             Caption = 'Unit of Measure Code';
             ToolTip = 'Specifies how each unit of the item or resource is measured, such as in pieces or hours. By default, the value in the Base Unit of Measure field on the item or resource card is inserted.';
-            TableRelation = if ("Item No." = filter(<> '')) "Item Unit of Measure".Code where("Item No." = field("Item No."))
+            TableRelation =
+            if ("Item No." = filter(<> '')) "Item Unit of Measure".Code where("Item No." = field("Item No."))
             else
             "Unit of Measure";
         }
@@ -607,7 +608,15 @@ table 5940 "Service Item"
             CalcFormula = count("Service Contract Line" where("Service Item No." = field("No."),
                                                                "Contract Status" = filter(<> Cancelled)));
             Caption = 'No. of Active Contracts';
+            ToolTip = 'Specifies No. of Service Contract Lines for this service item with contract status not Cancelled.';
             FieldClass = FlowField;
+        }
+        field(29; "Open Service Order Lines"; Integer)
+        {
+            Caption = 'No. of Open Service Order Lines';
+            ToolTip = 'Specifies No. of Service Order Lines for this service item with document status not Finished.';
+            FieldClass = FlowField;
+            CalcFormula = count("Service Item Line" where("Service Item No." = field("No."), "Document Status" = filter(<> Finished), "Document Type" = filter(Order)));
         }
         field(33; "Vendor No."; Code[20])
         {
@@ -1096,14 +1105,16 @@ table 5940 "Service Item"
         {
             Caption = 'Sales/Serv. Shpt. Document No.';
             OptimizeForTextSearch = true;
-            TableRelation = if ("Shipment Type" = const(Sales)) "Sales Shipment Line"."Document No."
+            TableRelation =
+            if ("Shipment Type" = const(Sales)) "Sales Shipment Line"."Document No."
             else
             if ("Shipment Type" = const(Service)) "Service Shipment Line"."Document No.";
         }
         field(105; "Sales/Serv. Shpt. Line No."; Integer)
         {
             Caption = 'Sales/Serv. Shpt. Line No.';
-            TableRelation = if ("Shipment Type" = const(Sales)) "Sales Shipment Line"."Line No." where("Document No." = field("Sales/Serv. Shpt. Document No."))
+            TableRelation =
+            if ("Shipment Type" = const(Sales)) "Sales Shipment Line"."Line No." where("Document No." = field("Sales/Serv. Shpt. Document No."))
             else
             if ("Shipment Type" = const(Service)) "Service Shipment Line"."Line No." where("Document No." = field("Sales/Serv. Shpt. Document No."));
         }
