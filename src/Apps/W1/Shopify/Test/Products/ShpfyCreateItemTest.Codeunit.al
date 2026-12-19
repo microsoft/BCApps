@@ -861,7 +861,7 @@ codeunit 139567 "Shpfy Create Item Test"
         ShopifyVariant := ProductInitTest.CreateStandardProduct(Shop);
         ShopifyProduct.Get(ShopifyVariant."Product Id");
         ProductType := ItemCategory.Description.ToLower();
-        ShopifyProduct.Validate("Full Product Type", ProductType);
+        ShopifyProduct.Validate("Full Product Type", CopyStr(ProductType, 1, MaxStrLen(ShopifyProduct."Full Product Type")));
         ShopifyProduct.Modify();
         ShopifyVariant.SetRecFilter();
 

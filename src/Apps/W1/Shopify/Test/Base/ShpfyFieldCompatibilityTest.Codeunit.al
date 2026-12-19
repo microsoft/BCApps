@@ -31,7 +31,7 @@ codeunit 139416 "Shpfy Field Compatibility Test"
     begin
         // [SCENARIO] Validation synchronizes both fields without truncating the full value on legacy revalidation.
         FullType := Any.AlphabeticText(250);
-        Product.Validate("Full Product Type", FullType);
+        Product.Validate("Full Product Type", CopyStr(FullType, 1, MaxStrLen(Product."Full Product Type")));
         AssertProductType(Product, FullType);
 
         Product.Validate("Product Type", Product."Product Type");
@@ -42,7 +42,7 @@ codeunit 139416 "Shpfy Field Compatibility Test"
 
         Product.Validate("Full Product Type", '');
         AssertProductType(Product, '');
-        Product.Validate("Full Product Type", FullType);
+        Product.Validate("Full Product Type", CopyStr(FullType, 1, MaxStrLen(Product."Full Product Type")));
         Product.Validate("Product Type", '');
         AssertProductType(Product, '');
     end;
@@ -57,8 +57,8 @@ codeunit 139416 "Shpfy Field Compatibility Test"
         // [SCENARIO] Address-name validation synchronizes full names and their legacy copies.
         FullBillToName := Any.AlphabeticText(100);
         FullShipToName := Any.AlphabeticText(100);
-        OrderHeader.Validate("Bill-to Full Name", FullBillToName);
-        OrderHeader.Validate("Ship-to Full Name", FullShipToName);
+        OrderHeader.Validate("Bill-to Full Name", CopyStr(FullBillToName, 1, MaxStrLen(OrderHeader."Bill-to Full Name")));
+        OrderHeader.Validate("Ship-to Full Name", CopyStr(FullShipToName, 1, MaxStrLen(OrderHeader."Ship-to Full Name")));
         AssertOrderNames(OrderHeader, '', FullBillToName, FullShipToName);
 
         OrderHeader.Validate("Bill-to Name", OrderHeader."Bill-to Name");
