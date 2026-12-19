@@ -8637,6 +8637,9 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure Initialize();
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"XRechnung XML Document Tests");
+        // LibraryEDocDE is a global instance shared by all tests of this codeunit: reset what earlier tests
+        // passed to its subscribers, so a test that binds it does not inherit e.g. an added deliver-to party.
+        LibraryEDocDE.ClearXRechnungOverrides();
         LibraryEDocDE.SetOrderReferenceIdToAdd('');
         if IsInitialized then begin
             // Self-heal: a prior test that asserted (and possibly failed) after inserting a trailing
