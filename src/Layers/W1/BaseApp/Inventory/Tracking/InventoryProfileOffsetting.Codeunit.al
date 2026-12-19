@@ -1987,6 +1987,7 @@ codeunit 99000854 "Inventory Profile Offsetting"
               SupplyInvtProfile."Remaining Quantity (Base)";
 
             SupplyInvtProfile.Modify();
+            OnDecreaseQtyOnAfterSupplyInvtProfileModify(SupplyInvtProfile, ReduceQty, TempSKU);
         end;
 
         exit(SupplyInvtProfile."Untracked Quantity" = 0);
@@ -6066,6 +6067,11 @@ codeunit 99000854 "Inventory Profile Offsetting"
 
     [IntegrationEvent(false, false)]
     local procedure OnIncreaseQtyOnBeforeSupplyInvtProfileModify(var SupplyInventoryProfile: Record "Inventory Profile"; NeededQuantity: Decimal; RespectPlanningParameters: Boolean; var TempStockkeepingUnit: Record "Stockkeeping Unit" temporary)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnDecreaseQtyOnAfterSupplyInvtProfileModify(SupplyInvtProfile: Record "Inventory Profile"; ReduceQty: Decimal; var TempSKU: Record "Stockkeeping Unit" temporary)
     begin
     end;
 }
