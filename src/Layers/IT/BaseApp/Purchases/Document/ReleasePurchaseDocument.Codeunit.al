@@ -189,6 +189,7 @@ codeunit 415 "Release Purchase Document"
                 if Item.Get(PurchaseLine."No.") then
                     if Item.IsVariantMandatory() then
                         PurchaseLine.TestField("Variant Code");
+                OnCodeOnAfterPurchLineCheck(PurchaseLine, PurchaseHeader, Item);
             until PurchaseLine.Next() = 0;
         PurchaseLine.SetFilter(Type, '>0');
     end;
@@ -437,6 +438,11 @@ codeunit 415 "Release Purchase Document"
 
     [IntegrationEvent(false, false)]
     local procedure OnCodeOnCheckPurchLineLocationCode(var PurchaseLine: Record "Purchase Line"; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCodeOnAfterPurchLineCheck(var PurchaseLine: Record "Purchase Line"; var PurchaseHeader: Record "Purchase Header"; var Item: Record Item)
     begin
     end;
 
