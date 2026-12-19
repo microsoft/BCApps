@@ -189,11 +189,16 @@ codeunit 139539 "Shpfy Company Locations Test"
         PaymentTerms: Record "Payment Terms";
         ShopifyPaymentTerms: Record "Shpfy Payment Terms";
         LibraryERM: Codeunit "Library - ERM";
+        LibrarySales: Codeunit "Library - Sales";
     begin
+        Clear(Customer);
+        LibrarySales.CreateCustomer(Customer);
         LibraryERM.CreatePaymentTerms(PaymentTerms);
         Customer."Payment Terms Code" := PaymentTerms.Code;
         Customer."E-Mail" := 'company@example.com';
         Customer.Modify(false);
+        ShopifyPaymentTerms.SetRange("Shop Code", Shop.Code);
+        ShopifyPaymentTerms.DeleteAll(false);
         ShopifyPaymentTerms."Shop Code" := Shop.Code;
         ShopifyPaymentTerms.Id := 1;
         ShopifyPaymentTerms."Payment Terms Code" := PaymentTerms.Code;
@@ -216,8 +221,10 @@ codeunit 139539 "Shpfy Company Locations Test"
         Assert.RecordCount(SkippedRecord, 1);
         SkippedRecord.FindFirst();
         Assert.AreEqual(StrSubstNo(UnsupportedPaymentTermsLbl, PaymentTermsName), SkippedRecord."Skipped Reason", 'Unsupported location terms must be explained.');
-        Location.SetRange("Company SystemId", ShopifyCompany.SystemId);
-        Assert.RecordCount(Location, 1);
+#pragma warning disable AA0210
+        Location.SetRange("Customer Id", Customer.SystemId);
+#pragma warning restore AA0210
+        Assert.IsTrue(Location.IsEmpty(), 'Unsupported terms must prevent location creation.');
     end;
 
     internal procedure Initialize()

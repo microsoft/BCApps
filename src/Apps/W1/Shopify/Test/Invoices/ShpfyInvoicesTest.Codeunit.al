@@ -317,6 +317,7 @@ codeunit 139695 "Shpfy Invoices Test"
 
         VerifyInvoicePaymentTermsRequest(SalesInvoiceHeader, 2);
 
+        SalesInvoiceHeader.Get(SalesInvoiceHeader."No.");
         SalesInvoiceHeader."Payment Terms Code" := 'UNMAPPED';
         SalesInvoiceHeader.Modify(false);
         VerifyInvoicePaymentTermsRequest(SalesInvoiceHeader, 1);
@@ -744,6 +745,7 @@ codeunit 139695 "Shpfy Invoices Test"
         Shop.Modify(false);
         PaymentTerms.SetRange("Shop Code", Shop.Code);
         PaymentTerms.DeleteAll(false);
+        Item.Get(Item."No.");
         Item."Unit Price" := 1000.80;
         Item.Modify(false);
         InvoiceNo := CreateAndPostSalesInvoice(Item, Customer, 1, false, 0);
