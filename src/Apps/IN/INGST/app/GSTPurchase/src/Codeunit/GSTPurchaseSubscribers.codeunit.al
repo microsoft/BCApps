@@ -68,10 +68,10 @@ codeunit 18080 "GST Purchase Subscribers"
         NoLinesErr: Label 'No applicable purchase invoice lines were found for e-invoicing.';
         NonGSTTransactionErr: Label 'E-Invoicing is not applicable for Non-GST Transactions.';
         PurchLinesMaxCountLimitErr: Label 'E-Invoice allows only 100 lines per invoice. Current transaction has %1 applicable lines.', Comment = '%1 = Purchase lines count';
-        CGSTLbl: Label 'CGST', Locked = true;
-        SGSTLbl: Label 'SGST', Locked = true;
-        IGSTLbl: Label 'IGST', Locked = true;
-        CESSLbl: Label 'CESS', Locked = true;
+        CGSTTok: Label 'CGST', Locked = true;
+        SGSTTok: Label 'SGST', Locked = true;
+        IGSTTok: Label 'IGST', Locked = true;
+        CESSTok: Label 'CESS', Locked = true;
         EInvoiceNotApplicableErr: Label 'Purchase e-invoicing is only applicable to unregistered vendors or imports of services with reverse-charge GST.';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnBeforePostPurchaseDoc', '', false, false)]
@@ -1851,7 +1851,7 @@ codeunit 18080 "GST Purchase Subscribers"
         VendorPostingGroup.Get(PurchInvoiceHeader."Vendor Posting Group");
         InvoiceRoundingAccount := VendorPostingGroup."Invoice Rounding Account";
         SetPurchInvoiceLineFilters(PurchInvoiceLine);
-        OnBeforeFindPurchInvoiceLineSetFilter(PurchInvoiceHeader."No.", PurchInvoiceLine);
+        OnGenerateJsonOnBeforeFindPurchInvoiceLineSetFilter(PurchInvoiceHeader."No.", PurchInvoiceLine);
         if PurchInvoiceLine.FindSet() then
             repeat
                 if (InvoiceRoundingAccount <> '') and (PurchInvoiceLine.Type = PurchInvoiceLine.Type::"G/L Account") and
@@ -1935,7 +1935,10 @@ codeunit 18080 "GST Purchase Subscribers"
             StateCode := '96';
         end else begin
             Pin := GetPostCodeAsInteger(PurchInvoiceHeader."Buy-from Post Code");
-            State.Get(Vendor."State Code");
+            if PurchInvoiceHeader."GST Order Address State" <> '' then
+                State.Get(PurchInvoiceHeader."GST Order Address State")
+            else
+                State.Get(Vendor."State Code");
             StateCode := State."State Code (GST Reg. No.)";
         end;
         JSellerDetails.Add('Gstin', 'URP');
@@ -2015,6 +2018,8 @@ codeunit 18080 "GST Purchase Subscribers"
                 IGSTAmount += ItemToken.AsValue().AsDecimal();
                 JItem.Get('CesAmt', ItemToken);
                 CessAmount += ItemToken.AsValue().AsDecimal();
+                JItem.Get('CesNonAdvlAmt', ItemToken);
+                CessAmount += ItemToken.AsValue().AsDecimal();
                 JItem.Get('StateCesAmt', ItemToken);
                 StateCessAmount += ItemToken.AsValue().AsDecimal();
                 JItem.Get('TotItemVal', ItemToken);
@@ -2065,22 +2070,22 @@ codeunit 18080 "GST Purchase Subscribers"
             AssessableAmount := Abs(DetailedGSTLedgerEntry."GST Base Amount");
             repeat
                 case DetailedGSTLedgerEntry."GST Component Code" of
-                    CGSTLbl:
+                    CGSTTok:
                         begin
                             CGSTRate := DetailedGSTLedgerEntry."GST %";
                             CGSTAmount += Abs(DetailedGSTLedgerEntry."GST Amount");
                         end;
-                    SGSTLbl:
+                    SGSTTok:
                         begin
                             SGSTRate := DetailedGSTLedgerEntry."GST %";
                             SGSTAmount += Abs(DetailedGSTLedgerEntry."GST Amount");
                         end;
-                    IGSTLbl:
+                    IGSTTok:
                         begin
                             IGSTRate := DetailedGSTLedgerEntry."GST %";
                             IGSTAmount += Abs(DetailedGSTLedgerEntry."GST Amount");
                         end;
-                    CESSLbl:
+                    CESSTok:
                         if DetailedGSTLedgerEntry."GST %" <> 0 then begin
                             CessRate := DetailedGSTLedgerEntry."GST %";
                             CessAmount += Abs(DetailedGSTLedgerEntry."GST Amount");
@@ -2171,7 +2176,7 @@ codeunit 18080 "GST Purchase Subscribers"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeFindPurchInvoiceLineSetFilter(DocumentNo: Text[20]; var PurchInvoiceLine: Record "Purch. Inv. Line")
+    local procedure OnGenerateJsonOnBeforeFindPurchInvoiceLineSetFilter(DocumentNo: Text[20]; var PurchInvoiceLine: Record "Purch. Inv. Line")
     begin
     end;
 
