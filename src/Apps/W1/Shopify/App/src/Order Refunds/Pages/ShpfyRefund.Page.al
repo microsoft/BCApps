@@ -82,6 +82,7 @@ page 30145 "Shpfy Refund"
 
                     trigger OnValidate()
                     begin
+                        CanCreateDocument := Rec.CheckCanCreateDocument();
                         CurrPage.Update(false);
                     end;
                 }

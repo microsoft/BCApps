@@ -859,7 +859,7 @@ codeunit 139611 "Shpfy Order Refund Test"
         InitializeTest.RegisterAccessTokenForShop(HttpShop.GetStoreName(), AccessToken);
         CommunicationMgt.SetShop(HttpShop);
         RefundId := Any.IntegerInRange(10000000, 99999999);
-        UpdatedAt := CurrentDateTime();
+        UpdatedAt := CreateDateTime(Today(), 120000T);
 
         for ImportNo := 1 to 3 do begin
             if ImportNo > 1 then begin
