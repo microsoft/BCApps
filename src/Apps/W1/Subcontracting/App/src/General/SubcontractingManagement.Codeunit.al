@@ -82,7 +82,6 @@ codeunit 20505 "Subcontracting Management"
         if ProdOrderComponent."Flushing Method" <> OriginalFlushingMethod then begin
             TransferLine."Subc. Original Flushing Method" := OriginalFlushingMethod;
             TransferLine."Subc. Applied Flushing Method" := ProdOrderComponent."Flushing Method";
-            TransferLine.Modify();
         end;
     end;
 

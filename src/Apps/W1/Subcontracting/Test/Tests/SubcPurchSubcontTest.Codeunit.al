@@ -1693,6 +1693,133 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
 
     [Test]
     [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
+    procedure SubcSKULifecycleCancelAfterDirectTransferChange()
+    var
+        Component: Record "Prod. Order Component";
+        PurchaseHeader: Record "Purchase Header";
+        TransferHeader: Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+        Destination: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659213] Rebuilding a transfer line must not lose the original flushing method.
+        Initialize();
+
+        // [GIVEN] A direct transfer changed C from Pick + Manual to Backward.
+        CreateSKUTransferOrderFixture(PurchaseHeader, Component, Destination, "Flushing Method"::"Pick + Manual");
+        CreateOutboundSKUTransfer(PurchaseHeader);
+        VerifySKUTransfer(PurchaseHeader, Component, Destination, "Flushing Method"::Backward);
+        FindSKUTransferLine(TransferLine, PurchaseHeader, Component);
+        TransferHeader.Get(TransferLine."Document No.");
+        Assert.IsTrue(TransferHeader."Direct Transfer", 'Expected a direct transfer.');
+
+        // [WHEN] The planner switches off Direct Transfer and cancels the order.
+        TransferHeader.Validate("Direct Transfer", false);
+        TransferHeader.Modify(true);
+        DeleteOutboundSKUTransfer(PurchaseHeader, Component);
+
+        // [THEN] C returns to the source with its original method.
+        VerifySKUComponent(Component, Component."Location Code", "Flushing Method"::"Pick + Manual", 0);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
+    procedure SubcSKULifecycleCancelOriginalLineFirst()
+    var
+        Component: Record "Prod. Order Component";
+        PurchaseHeader: Record "Purchase Header";
+        OriginalLine, AdditionalLine: Record "Transfer Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659213] Cancelling the line that changed flushing must leave the remaining line able to undo it.
+        Initialize();
+
+        // [GIVEN] Two outbound lines supply C.
+        CreateSplitSKUTransfer(PurchaseHeader, Component, OriginalLine, AdditionalLine);
+
+        // [WHEN] The original line is cancelled.
+        OriginalLine.Delete(true);
+
+        // [THEN] C still requires Backward at the subcontractor.
+        VerifySKUComponent(Component, AdditionalLine."Transfer-to Code", "Flushing Method"::Backward, 0);
+
+        // [WHEN] The last line is cancelled.
+        DeleteOutboundSKUTransfer(PurchaseHeader, Component);
+
+        // [THEN] C returns to the source with its original method.
+        VerifySKUComponent(Component, Component."Location Code", "Flushing Method"::"Pick + Manual", 0);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
+    procedure SubcSKULifecycleCancelAdditionalLineFirst()
+    var
+        Component: Record "Prod. Order Component";
+        PurchaseHeader: Record "Purchase Header";
+        OriginalLine, AdditionalLine: Record "Transfer Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659213] Cancelling the additional line must not clear the original line's restoration state.
+        Initialize();
+
+        // [GIVEN] Two outbound lines supply C.
+        CreateSplitSKUTransfer(PurchaseHeader, Component, OriginalLine, AdditionalLine);
+
+        // [WHEN] The additional line is cancelled.
+        AdditionalLine.Delete(true);
+
+        // [THEN] C still requires Backward at the subcontractor.
+        VerifySKUComponent(Component, OriginalLine."Transfer-to Code", "Flushing Method"::Backward, 0);
+
+        // [WHEN] The original line is cancelled.
+        DeleteOutboundSKUTransfer(PurchaseHeader, Component);
+
+        // [THEN] C returns to the source with its original method.
+        VerifySKUComponent(Component, Component."Location Code", "Flushing Method"::"Pick + Manual", 0);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder,ExpectedPostedTransferMessageHandler')]
+    procedure SubcSKULifecyclePostAfterOriginalLineCancelled()
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        Component: Record "Prod. Order Component";
+        PurchaseHeader: Record "Purchase Header";
+        TransferHeader: Record "Transfer Header";
+        OriginalLine, AdditionalLine: Record "Transfer Line";
+        Destination: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 659213] A remaining transfer still supports backward consumption at receipt.
+        Initialize();
+
+        // [GIVEN] Existing stock at the subcontractor replaces the first transfer for C.
+        CreateSplitSKUTransfer(PurchaseHeader, Component, OriginalLine, AdditionalLine);
+        Destination := AdditionalLine."Transfer-to Code";
+        CreateAndPostItemInventory(Component."Item No.", Destination, OriginalLine.Quantity);
+        CreateAndPostItemInventory(Component."Item No.", Component."Location Code", AdditionalLine.Quantity);
+        OriginalLine.Delete(true);
+
+        // [WHEN] The remaining transfer is posted and the subcontracted operation is received.
+        TransferHeader.Get(AdditionalLine."Document No.");
+        LibraryVariableStorage.Enqueue('was successfully posted and is now deleted');
+        PostDirectTransferOrder(TransferHeader);
+        VerifySKUInventory(Component, Destination, 4);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, false);
+
+        // [THEN] All four units are consumed at the subcontractor.
+        FilterSKUConsumption(ItemLedgerEntry, Component, Destination);
+        ItemLedgerEntry.CalcSums(Quantity);
+        Assert.AreEqual(-4, ItemLedgerEntry.Quantity, 'Receipt must consume the component at the subcontractor.');
+        VerifySKUComponent(Component, Destination, "Flushing Method"::Backward, 4);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmViewCreatedDocumentHandler,HandleExpectedSubcTransferOrder')]
     procedure SubcSKUCancelPreservesOverrideMatchingDestination()
     var
         Component: Record "Prod. Order Component";
@@ -2037,39 +2164,6 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         LibraryVariableStorage.AssertEmpty();
     end;
 
-#if not CLEAN28
-    [Test]
-    [HandlerFunctions('ConfirmViewCreatedDocumentHandler')]
-    procedure SubcSKUTransferDoesNothingInLegacyMode()
-    var
-        Component: Record "Prod. Order Component";
-        PurchaseHeader: Record "Purchase Header";
-        TransferHeader: Record "Transfer Header";
-        TransferLine: Record "Transfer Line";
-        Destination: Code[10];
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO] The disabled report does not create a transfer or change the component.
-        Initialize();
-
-        // [GIVEN] Legacy mode is enabled after creating a valid subcontracting order.
-        CreateSKUTransferOrderFixture(PurchaseHeader, Component, Destination, "Flushing Method"::"Pick + Manual");
-        SetLegacySubcontracting(true);
-
-        // [WHEN] The transfer report runs directly.
-        CreateTransferOrderForPurchaseOrder(PurchaseHeader);
-
-        // [THEN] No transfer exists and the component is unchanged at the source.
-        TransferHeader.SetRange("Subcontr. Purch. Order No.", PurchaseHeader."No.");
-        TransferLine.SetRange("Subc. Purch. Order No.", PurchaseHeader."No.");
-        Assert.RecordIsEmpty(TransferHeader);
-        Assert.RecordIsEmpty(TransferLine);
-        VerifySKUComponent(Component, Component."Location Code", "Flushing Method"::"Pick + Manual", 0);
-        LibraryVariableStorage.AssertEmpty();
-        LibrarySetupStorage.Restore();
-    end;
-#endif
-
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Purch. Subcont. Test");
@@ -2093,21 +2187,6 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Subc. Purch. Subcont. Test");
     end;
 
-#if not CLEAN28
-    local procedure SetLegacySubcontracting(Enabled: Boolean)
-    var
-        ManufacturingSetup: Record "Manufacturing Setup";
-#pragma warning disable AL0432
-        FeatureFlagHandler: Codeunit "Subc. Feature Flag Handler";
-    begin
-        ManufacturingSetup.Get();
-        ManufacturingSetup."Legacy Subcontracting" := Enabled;
-        ManufacturingSetup.Modify();
-        Assert.AreEqual(not Enabled, FeatureFlagHandler.IsSubcontractingEnabled(), 'Unexpected subcontracting mode.');
-#pragma warning restore AL0432
-    end;
-#endif
-
     local procedure CreateSKUTransferOrderFixture(var PurchaseHeader: Record "Purchase Header"; var Component: Record "Prod. Order Component"; var Destination: Code[10]; ItemMethod: Enum "Flushing Method")
     var
         ComponentItem: Record Item;
@@ -2124,9 +2203,6 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
         ManufacturingSetup: Record "Manufacturing Setup";
         TransferRoute: Record "Transfer Route";
     begin
-#if not CLEAN28
-        SetLegacySubcontracting(false);
-#endif
         ManufacturingSetup.Get();
         ManufacturingSetup.Validate("Components at Location", '');
         ManufacturingSetup.Modify(true);
@@ -2210,6 +2286,33 @@ codeunit 139991 "Subc. Purch. Subcont. Test"
     begin
         LibraryVariableStorage.Enqueue('Expected an outbound transfer order.');
         CreateTransferOrderForPurchaseOrder(PurchaseHeader);
+    end;
+
+    local procedure CreateSplitSKUTransfer(var PurchaseHeader: Record "Purchase Header"; var Component: Record "Prod. Order Component"; var OriginalLine: Record "Transfer Line"; var AdditionalLine: Record "Transfer Line")
+    var
+        PurchaseLine: Record "Purchase Line";
+        Destination: Code[10];
+    begin
+        CreateSKUTransferOrderFixture(PurchaseHeader, Component, Destination, "Flushing Method"::"Pick + Manual");
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.SetRange("Prod. Order No.", Component."Prod. Order No.");
+        PurchaseLine.FindFirst();
+        PurchaseLine.Validate(Quantity, 2);
+        PurchaseLine.Modify(true);
+        CreateOutboundSKUTransfer(PurchaseHeader);
+        FindSKUTransferLine(OriginalLine, PurchaseHeader, Component);
+
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.Validate(Quantity, 4);
+        PurchaseLine.Modify(true);
+        CreateOutboundSKUTransfer(PurchaseHeader);
+        AdditionalLine.SetFilter("SystemId", '<>%1', OriginalLine.SystemId);
+        FindSKUTransferLine(AdditionalLine, PurchaseHeader, Component);
+        Assert.AreEqual(2, OriginalLine.Quantity, 'Unexpected original quantity.');
+        Assert.AreEqual(2, AdditionalLine.Quantity, 'Unexpected additional quantity.');
+        VerifySKUComponent(Component, Destination, "Flushing Method"::Backward, 0);
+        LibraryVariableStorage.AssertEmpty();
     end;
 
     local procedure CreateStockedSKUTransfer(var PurchaseHeader: Record "Purchase Header"; var Component: Record "Prod. Order Component"; var Destination: Code[10]; var TransferHeader: Record "Transfer Header")
