@@ -27,6 +27,7 @@ using System.Utilities;
 codeunit 18080 "GST Purchase Subscribers"
 {
     var
+        PurchInvoiceHeader: Record "Purch. Inv. Header";
         GSTBaseValidation: Codeunit "GST Base Validation";
         GSTARNErr: Label 'Either GST Registration No. or ARN No. should have a value.';
         POSasVendorErr: Label 'POS as Vendor State is only applicable for Registered vendor, current vendor is %1.', Comment = '%1 = GST Vendor Type';
@@ -59,7 +60,6 @@ codeunit 18080 "GST Purchase Subscribers"
         GSTPANErr: Label 'Please update GST Registration No. to blank in the record %1 from Order Address.', Comment = '%1 = Order Address Code';
         ShipToOptionErr: Label 'Location Code is mandatory for ship-to Custom Address';
         LengthErr: Label 'The Length of the GST Registration Nos. must be 15.';
-        PurchInvoiceHeader: Record "Purch. Inv. Header";
         JObject: JsonObject;
         RndOffAmt: Decimal;
         DocumentNoBlankErr: Label 'E-Invoicing is not supported if document number is blank in the current document.';
@@ -72,6 +72,7 @@ codeunit 18080 "GST Purchase Subscribers"
         SGSTLbl: Label 'SGST', Locked = true;
         IGSTLbl: Label 'IGST', Locked = true;
         CESSLbl: Label 'CESS', Locked = true;
+        EInvoiceNotApplicableErr: Label 'Purchase e-invoicing is only applicable to unregistered vendors or imports of services with reverse-charge GST.';
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnBeforePostPurchaseDoc', '', false, false)]
     local procedure SetPaytoVendorFields(var PurchaseHeader: Record "Purchase Header")
@@ -1783,7 +1784,17 @@ codeunit 18080 "GST Purchase Subscribers"
         ExportAsJson(PurchInvoiceHeader."No.", true);
     end;
 
-    procedure IsRCMInvoice(PostedPurchInvoiceHeader: Record "Purch. Inv. Header"): Boolean
+    internal procedure GenerateEInvoice(PostedPurchInvoiceHeader: Record "Purch. Inv. Header")
+    begin
+        if not IsRCMInvoice(PostedPurchInvoiceHeader) then
+            Error(EInvoiceNotApplicableErr);
+
+        PurchInvoiceHeader := PostedPurchInvoiceHeader;
+        GenerateJson(JObject);
+        ExportAsJson(PurchInvoiceHeader."No.", true);
+    end;
+
+    local procedure IsRCMInvoice(PostedPurchInvoiceHeader: Record "Purch. Inv. Header"): Boolean
     var
         PurchInvoiceLine: Record "Purch. Inv. Line";
         DetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry";
@@ -1796,7 +1807,6 @@ codeunit 18080 "GST Purchase Subscribers"
         PurchInvoiceLine.SetRange("Document No.", PostedPurchInvoiceHeader."No.");
         PurchInvoiceLine.SetFilter(Type, '<>%1', PurchInvoiceLine.Type::" ");
         PurchInvoiceLine.SetFilter(Quantity, '<>%1', 0);
-        DetailedGSTLedgerEntry.SetCurrentKey("Transaction Type", "Document Type", "Document No.", "Document Line No.");
         DetailedGSTLedgerEntry.SetRange("Transaction Type", DetailedGSTLedgerEntry."Transaction Type"::Purchase);
         DetailedGSTLedgerEntry.SetRange("Document Type", DetailedGSTLedgerEntry."Document Type"::Invoice);
         DetailedGSTLedgerEntry.SetRange("Document No.", PostedPurchInvoiceHeader."No.");
@@ -1814,7 +1824,7 @@ codeunit 18080 "GST Purchase Subscribers"
         exit(false);
     end;
 
-    procedure GenerateJson(var InvoiceJson: JsonObject)
+    local procedure GenerateJson(var InvoiceJson: JsonObject)
     var
         PurchInvoiceLine: Record "Purch. Inv. Line";
         TempPurchInvoiceLine: Record "Purch. Inv. Line" temporary;
@@ -1880,7 +1890,6 @@ codeunit 18080 "GST Purchase Subscribers"
     local procedure SetGSTLedgerEntryFilters(var DetailedGSTLedgerEntry: Record "Detailed GST Ledger Entry")
     begin
         DetailedGSTLedgerEntry.Reset();
-        DetailedGSTLedgerEntry.SetCurrentKey("Transaction Type", "Document Type", "Document No.", "Document Line No.");
         DetailedGSTLedgerEntry.SetRange("Transaction Type", DetailedGSTLedgerEntry."Transaction Type"::Purchase);
         DetailedGSTLedgerEntry.SetRange("Document Type", DetailedGSTLedgerEntry."Document Type"::Invoice);
         DetailedGSTLedgerEntry.SetRange("Document No.", PurchInvoiceHeader."No.");
@@ -2091,7 +2100,6 @@ codeunit 18080 "GST Purchase Subscribers"
         else
             IsServc := 'N';
         Unit := CopyStr(PurchInvoiceLine."Unit of Measure Code", 1, MaxStrLen(Unit));
-        OnBeforeWriteItem(IsServc, Unit);
         if Unit = '' then
             Unit := 'OTH';
         JItem.Add('SlNo', Format(LineCount));
@@ -2124,7 +2132,6 @@ codeunit 18080 "GST Purchase Subscribers"
                 CountryRegion.Get(PurchInvoiceHeader."Buy-from Country/Region Code");
             JItem.Add('OrgCntry', CountryRegion."ISO Code");
         end;
-        OnAfterWriteItem(JItem);
         exit(HasGSTEntry);
     end;
 
@@ -2161,16 +2168,6 @@ codeunit 18080 "GST Purchase Subscribers"
         ToFile := FileName + '.json';
         TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
         DownloadFromStream(InStream, 'e-Invoice', '', '', ToFile);
-    end;
-
-    [IntegrationEvent(false, false)]
-    local procedure OnBeforeWriteItem(var IsServc: Text[1]; var UnitOfMeasure: Text[3])
-    begin
-    end;
-
-    [IntegrationEvent(false, false)]
-    local procedure OnAfterWriteItem(var JItem: JsonObject)
-    begin
     end;
 
     [IntegrationEvent(false, false)]
