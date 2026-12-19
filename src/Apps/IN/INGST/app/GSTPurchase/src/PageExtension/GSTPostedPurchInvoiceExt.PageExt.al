@@ -4,6 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.History;
 
+using Microsoft.Finance.GST.Purchase;
+
 pageextension 18081 "GST Posted Purch. Invoice Ext" extends "Posted Purchase Invoice"
 {
     layout
@@ -145,6 +147,26 @@ pageextension 18081 "GST Posted Purch. Invoice Ext" extends "Posted Purchase Inv
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the E-way bill number on the purchase document.';
                 }
+            }
+        }
+    }
+
+    actions
+    {
+        addafter(Print)
+        {
+            action("Generate E-Invoice")
+            {
+                ApplicationArea = Basic, Suite;
+                Image = ExportFile;
+                ToolTip = 'Exports an e-invoice JSON file for an unregistered vendor or an import of services under reverse charge.';
+
+                trigger OnAction()
+                var
+                    GSTPurchaseSubscribers: Codeunit "GST Purchase Subscribers";
+                begin
+                    GSTPurchaseSubscribers.GenerateEInvoice(Rec);
+                end;
             }
         }
     }
