@@ -33,7 +33,11 @@ table 10525 "Gov Talk Setup"
             Caption = 'Endpoint';
 
             trigger OnValidate()
+            var
+                GovTalkSetupMgt: Codeunit "Gov Talk Setup";
             begin
+                if Endpoint <> '' then
+                    GovTalkSetupMgt.CheckEndpoint(Endpoint);
                 if Endpoint <> xRec.Endpoint then
                     Session.LogSecurityAudit(GovTalkServiceNameTxt, SecurityOperationResult::Success, StrSubstNo(SecurityAuditEndpointChangedTxt, xRec.Endpoint, Endpoint), AuditCategory::ApplicationManagement);
             end;
