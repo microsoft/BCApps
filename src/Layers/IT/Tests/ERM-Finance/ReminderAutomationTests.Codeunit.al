@@ -1790,6 +1790,183 @@ codeunit 134979 "Reminder Automation Tests"
         NewReminderAction.OK().Invoke();
     end;
 
+    [Test]
+    procedure TestWeeklyScheduleIsTransferredToJobQueueEntry()
+    var
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+        JobQueueDispatcher: Codeunit "Job Queue Dispatcher";
+        StartDateTime: DateTime;
+    begin
+        // [SCENARIO 665402] Cadence, start date and start time are transferred to the job queue entry
+        Initialize();
+
+        // [GIVEN] A weekly reminder automation group starting in the future at 14:00
+        StartDateTime := CreateDateTime(Today() + 3, 140000T);
+        CreateReminderActionGroupWithSchedule(ReminderActionGroup, ReminderActionGroup.Schedule::Weekly, StartDateTime);
+
+        // [WHEN] The job queue entry is created
+        ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [THEN] The job queue entry recurs weekly at the start time
+        Assert.IsTrue(JobQueueEntry."Recurring Job", 'The job queue entry must be recurring');
+        VerifyNextRunDateFormula(JobQueueEntry, '<1W>');
+        Assert.AreEqual(140000T, JobQueueEntry."Starting Time", 'Wrong starting time');
+        Assert.AreEqual(0, JobQueueEntry."No. of Minutes between Runs", 'No. of Minutes between Runs must not be set');
+
+        // [THEN] The first run is at the start date and time, and the next run one week later at the same time
+        Assert.AreEqual(StartDateTime, JobQueueDispatcher.CalcInitialRunTime(JobQueueEntry, CurrentDateTime()), 'Wrong first run time');
+        Assert.AreEqual(CreateDateTime(Today() + 10, 140000T), JobQueueDispatcher.CalcNextRunTimeForRecurringJob(JobQueueEntry, StartDateTime), 'Wrong next run time');
+    end;
+
+    [Test]
+    procedure TestMonthlyScheduleIsTransferredToJobQueueEntry()
+    var
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+        StartDateTime: DateTime;
+    begin
+        // [SCENARIO 665402] Monthly cadence is transferred to the job queue entry
+        Initialize();
+
+        // [GIVEN] A monthly reminder automation group
+        StartDateTime := CreateDateTime(Today() + 1, 093000T);
+        CreateReminderActionGroupWithSchedule(ReminderActionGroup, ReminderActionGroup.Schedule::Monthly, StartDateTime);
+
+        // [WHEN] The job queue entry is created
+        ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [THEN] The job queue entry recurs monthly at the start time
+        Assert.IsTrue(JobQueueEntry."Recurring Job", 'The job queue entry must be recurring');
+        VerifyNextRunDateFormula(JobQueueEntry, '<1M>');
+        Assert.AreEqual(093000T, JobQueueEntry."Starting Time", 'Wrong starting time');
+        Assert.AreEqual(StartDateTime, JobQueueEntry."Earliest Start Date/Time", 'Wrong earliest start date/time');
+    end;
+
+    [Test]
+    procedure TestCustomScheduleIsTransferredToJobQueueEntry()
+    var
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        // [SCENARIO 665402] Custom schedule formula is transferred to the job queue entry
+        Initialize();
+
+        // [GIVEN] A reminder automation group with a custom schedule of 2 weeks
+        CreateReminderActionGroupWithSchedule(ReminderActionGroup, ReminderActionGroup.Schedule::"Custom schedule", CreateDateTime(Today() + 1, 080000T));
+        Evaluate(ReminderActionGroup."Next Run Date Formula", '<2W>');
+        ReminderActionGroup.Modify();
+
+        // [WHEN] The job queue entry is created
+        ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [THEN] The job queue entry uses the custom formula
+        Assert.IsTrue(JobQueueEntry."Recurring Job", 'The job queue entry must be recurring');
+        VerifyNextRunDateFormula(JobQueueEntry, '<2W>');
+        Assert.AreEqual(080000T, JobQueueEntry."Starting Time", 'Wrong starting time');
+    end;
+
+    [Test]
+    procedure TestCustomScheduleWithoutFormulaFails()
+    var
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        // [SCENARIO 665402] A custom schedule without a formula cannot be scheduled
+        Initialize();
+
+        // [GIVEN] A reminder automation group with a custom schedule and no formula
+        CreateReminderActionGroupWithSchedule(ReminderActionGroup, ReminderActionGroup.Schedule::"Custom schedule", CreateDateTime(Today() + 1, 080000T));
+
+        // [WHEN] The job queue entry is created
+        asserterror ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [THEN] An error is raised
+        Assert.ExpectedError(ReminderActionGroup.FieldCaption("Next Run Date Formula"));
+    end;
+
+    [Test]
+    procedure TestChangingScheduleToManualMakesJobQueueEntryNonRecurring()
+    var
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        // [SCENARIO 665402] Switching cadence to manual removes the recurrence from the existing job queue entry
+        Initialize();
+
+        // [GIVEN] A weekly reminder automation group with a job queue entry
+        CreateReminderActionGroupWithSchedule(ReminderActionGroup, ReminderActionGroup.Schedule::Weekly, CreateDateTime(Today() + 1, 140000T));
+        ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [WHEN] The cadence is changed to manual and the job queue entry is updated
+        ReminderActionGroup.Schedule := ReminderActionGroup.Schedule::Manual;
+        ReminderActionGroup.Modify();
+        Clear(JobQueueEntry);
+        ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [THEN] The job queue entry is not recurring
+        Assert.IsFalse(JobQueueEntry."Recurring Job", 'The job queue entry must not be recurring');
+        Assert.AreEqual('', Format(JobQueueEntry."Next Run Date Formula"), 'Next run date formula must be cleared');
+        Assert.AreEqual(0T, JobQueueEntry."Starting Time", 'Starting time must be cleared');
+        Assert.AreEqual(0, JobQueueEntry."No. of Minutes between Runs", 'No. of Minutes between Runs must not be set');
+    end;
+
+    [Test]
+    procedure TestOverdueRunBeforeStartingTimeWaitsForStartingTime()
+    var
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+        JobQueueDispatcher: Codeunit "Job Queue Dispatcher";
+    begin
+        // [SCENARIO 665402] An overdue run is not queued before the starting time, which the dispatcher would reject and reschedule in a loop
+        Initialize();
+
+        // [GIVEN] A weekly reminder automation group that started yesterday at 14:00
+        CreateReminderActionGroupWithSchedule(ReminderActionGroup, ReminderActionGroup.Schedule::Weekly, CreateDateTime(Today() - 1, 140000T));
+        ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [WHEN] The run time is calculated today at 09:00 (initial scheduling or dispatcher reschedule)
+        // [THEN] The run waits until today at 14:00 instead of being due immediately
+        Assert.AreEqual(
+            CreateDateTime(Today(), 140000T), JobQueueDispatcher.CalcInitialRunTime(JobQueueEntry, CreateDateTime(Today(), 090000T)), 'Overdue run must wait for the starting time');
+    end;
+
+    [Test]
+    procedure TestOverdueRunAfterStartingTimeRunsImmediately()
+    var
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+        JobQueueDispatcher: Codeunit "Job Queue Dispatcher";
+    begin
+        // [SCENARIO 665402] An overdue run after the starting time runs immediately
+        Initialize();
+
+        // [GIVEN] A weekly reminder automation group that started yesterday at 14:00
+        CreateReminderActionGroupWithSchedule(ReminderActionGroup, ReminderActionGroup.Schedule::Weekly, CreateDateTime(Today() - 1, 140000T));
+        ReminderActionGroup.CreateUniqueJobQueue(ReminderActionGroup, JobQueueEntry);
+
+        // [WHEN] The run time is calculated today at 15:00
+        // [THEN] The run is due immediately
+        Assert.AreEqual(
+            CreateDateTime(Today(), 150000T), JobQueueDispatcher.CalcInitialRunTime(JobQueueEntry, CreateDateTime(Today(), 150000T)), 'Overdue run within the start time window must run immediately');
+    end;
+
+    local procedure VerifyNextRunDateFormula(JobQueueEntry: Record "Job Queue Entry"; ExpectedFormulaText: Text)
+    var
+        ExpectedFormula: DateFormula;
+    begin
+        Evaluate(ExpectedFormula, ExpectedFormulaText);
+        Assert.AreEqual(Format(ExpectedFormula), Format(JobQueueEntry."Next Run Date Formula"), 'Wrong next run date formula');
+    end;
+
+    local procedure CreateReminderActionGroupWithSchedule(var ReminderActionGroup: Record "Reminder Action Group"; Schedule: Enum "Reminder Action Schedule"; StartDateTime: DateTime)
+    begin
+        ReminderActionGroup.Init();
+        ReminderActionGroup.Code := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(ReminderActionGroup.Code));
+        ReminderActionGroup.Schedule := Schedule;
+        ReminderActionGroup."Start DateTime" := StartDateTime;
+        ReminderActionGroup.Insert();
+    end;
     local procedure CreateTestJobQueueEntry(var ReminderActionGroup: Record "Reminder Action Group"): Record "Job Queue Entry"
     var
         JobQueueEntry: Record "Job Queue Entry";
