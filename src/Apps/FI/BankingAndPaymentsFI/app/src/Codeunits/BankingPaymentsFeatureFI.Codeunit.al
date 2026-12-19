@@ -52,7 +52,7 @@ codeunit 13577 "Banking Payments Feature FI"
         MigrationRequiredErr: Label 'Finnish Banking and Payments cannot run before company data migration is complete. Complete the approved controlled cutover before enabling the feature.';
         UnsafeRollbackErr: Label 'Finnish banking has already migrated in this company. The feature cannot be disabled or reset to legacy processing; recover the inconsistent feature status explicitly.';
 
-    [IntegrationEvent(true, false)]
+    [IntegrationEvent(false, false)]
     local procedure OnAfterCheckFeatureEnabled(var IsEnabled: Boolean)
     begin
     end;
