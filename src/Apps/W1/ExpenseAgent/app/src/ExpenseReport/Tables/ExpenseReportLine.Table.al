@@ -1167,6 +1167,50 @@ table 6907 "Expense Report Line"
             DataClassification = EndUserIdentifiableInformation;
             Editable = false;
         }
+        field(208; "Start Time Zone"; Text[180])
+        {
+            Caption = 'Start Time Zone';
+            ToolTip = 'Specifies the time zone where the travel starts, as a Windows time zone ID. The per diem days are the local calendar days in this time zone. If blank, UTC is used.';
+            trigger OnValidate()
+            var
+                ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+            begin
+                TestStatusOpen();
+                ExpenseTripTimeZone.ValidateTimeZone(Rec."Start Time Zone");
+                ApplyRule();
+            end;
+
+            trigger OnLookup()
+            var
+                ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+            begin
+                TestStatusOpen();
+                if ExpenseTripTimeZone.LookupTimeZone(Rec."Start Time Zone") then
+                    Rec.Validate("Start Time Zone");
+            end;
+        }
+        field(209; "End Time Zone"; Text[180])
+        {
+            Caption = 'End Time Zone';
+            ToolTip = 'Specifies the time zone where the travel ends, as a Windows time zone ID. If blank, the start time zone is used.';
+            trigger OnValidate()
+            var
+                ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+            begin
+                TestStatusOpen();
+                ExpenseTripTimeZone.ValidateTimeZone(Rec."End Time Zone");
+                ApplyRule();
+            end;
+
+            trigger OnLookup()
+            var
+                ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+            begin
+                TestStatusOpen();
+                if ExpenseTripTimeZone.LookupTimeZone(Rec."End Time Zone") then
+                    Rec.Validate("End Time Zone");
+            end;
+        }
     }
     keys
     {

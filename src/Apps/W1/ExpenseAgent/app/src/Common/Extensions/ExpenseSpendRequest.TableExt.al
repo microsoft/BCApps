@@ -277,6 +277,44 @@ tableextension 6908 "Expense Spend Request" extends "Spend Request"
             Editable = false;
             TableRelation = "Expense User"."No." where("Can Approve" = const(true));
         }
+        field(6927; "Start Time Zone"; Text[180])
+        {
+            Caption = 'Start Time Zone';
+            ToolTip = 'Specifies the time zone where the travel starts, as a Windows time zone ID. The per diem days are the local calendar days in this time zone. If blank, UTC is used.';
+            DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            begin
+                TestStatusOpen();
+                ExpenseTripTimeZone.ValidateTimeZone(Rec."Start Time Zone");
+            end;
+
+            trigger OnLookup()
+            begin
+                TestStatusOpen();
+                if ExpenseTripTimeZone.LookupTimeZone(Rec."Start Time Zone") then
+                    Rec.Validate("Start Time Zone");
+            end;
+        }
+        field(6928; "End Time Zone"; Text[180])
+        {
+            Caption = 'End Time Zone';
+            ToolTip = 'Specifies the time zone where the travel ends, as a Windows time zone ID. If blank, the start time zone is used.';
+            DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            begin
+                TestStatusOpen();
+                ExpenseTripTimeZone.ValidateTimeZone(Rec."End Time Zone");
+            end;
+
+            trigger OnLookup()
+            begin
+                TestStatusOpen();
+                if ExpenseTripTimeZone.LookupTimeZone(Rec."End Time Zone") then
+                    Rec.Validate("End Time Zone");
+            end;
+        }
     }
     keys
     {
@@ -333,6 +371,7 @@ tableextension 6908 "Expense Spend Request" extends "Spend Request"
     end;
 
     var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
         ReplaceRequestedForTravelerQst: Label 'The %1 was changed. A traveler was automatically added for the previous %1. Do you want to remove that traveler and add a new one for the current %1 instead?', Comment = '%1 = Requested For field caption';
         ExpenseLocationRequiresPerDiemErr: Label '%1 can only be specified when %2 is selected.', Comment = '%1 = Expense Location field caption, %2 = Per Diem Included field caption';
         ActualEndBeforeStartErr: Label '%1 cannot be before %2.', Comment = '%1 = Actual End Date and Time field caption, %2 = Actual Start Date and Time field caption';
@@ -358,7 +397,7 @@ tableextension 6908 "Expense Spend Request" extends "Spend Request"
         if (not Rec."Per Diem Included") or (Rec."Expense Location" = '') or (Rec."Actual Start Date and Time" = 0DT) then
             exit;
 
-        TripStartDate := DT2Date(Rec."Actual Start Date and Time");
+        TripStartDate := ExpenseTripTimeZone.GetLocalDate(Rec."Actual Start Date and Time", Rec."Start Time Zone");
         if ExpenseRuleHeader.FindPerDiemCategory(Rec."Expense Location", TripStartDate) = '' then
             Error(NoPerDiemRuleOnTripStartErr, Rec."Expense Location", TripStartDate);
     end;

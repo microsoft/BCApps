@@ -78,6 +78,7 @@ page 6999 "Expense Report SubPage"
 
                     trigger OnValidate()
                     begin
+                        SetDefaultTimeZones();
                         CurrPage.Update();
                     end;
                 }
@@ -229,6 +230,7 @@ page 6999 "Expense Report SubPage"
 
                     trigger OnValidate()
                     begin
+                        SetDefaultTimeZones();
                         CurrPage.Update();
                     end;
                 }
@@ -239,7 +241,32 @@ page 6999 "Expense Report SubPage"
 
                     trigger OnValidate()
                     begin
+                        SetDefaultTimeZones();
                         CurrPage.Update();
+                    end;
+                }
+                field("Start Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."Start Time Zone"))
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'Start Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel starts. The per diem days are the local calendar days in this time zone. If blank, UTC is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        LookupTimeZone(Rec."Start Time Zone", Rec.FieldNo("Start Time Zone"));
+                    end;
+                }
+                field("End Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."End Time Zone"))
+                {
+                    ApplicationArea = Basic, Suite;
+                    Caption = 'End Time Zone';
+                    ToolTip = 'Specifies the time zone where the travel ends. If blank, the start time zone is used.';
+                    Importance = Additional;
+
+                    trigger OnAssistEdit()
+                    begin
+                        LookupTimeZone(Rec."End Time Zone", Rec.FieldNo("End Time Zone"));
                     end;
                 }
                 field("Starting Point"; Rec."Starting Point")
@@ -667,6 +694,7 @@ page 6999 "Expense Report SubPage"
         ExpenseAutoPopulation: Codeunit "Expense Auto Population";
         ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
         CorpCardSelectionMgt: Codeunit "EA Corp Card Selection Mgt";
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
         CardDisplays: Dictionary of [Code[50], Text[150]];
         CardDisplayDocumentNo: Code[20];
         CorporateCardDisplay: Text[150];
@@ -687,6 +715,39 @@ page 6999 "Expense Report SubPage"
         LCYLbl: Label 'LCY';
         PolicyStatus: Enum "Expense Policy Status";
         PolicyStatusStyleExpr: Text;
+
+    local procedure SetDefaultTimeZones()
+    var
+        UserTimeZone: Text[180];
+    begin
+        // Date-times entered on the page are in the user's time zone, so newly set trip start and end default to it.
+        UserTimeZone := ExpenseTripTimeZone.GetCurrentUserTimeZone();
+        if UserTimeZone = '' then
+            exit;
+
+        if (xRec."Starting Date and Time" = 0DT) and (Rec."Starting Date and Time" <> 0DT) and (Rec."Start Time Zone" = '') then
+            Rec.Validate("Start Time Zone", UserTimeZone);
+        if (xRec."Ending Date and Time" = 0DT) and (Rec."Ending Date and Time" <> 0DT) and (Rec."End Time Zone" = '') then
+            Rec.Validate("End Time Zone", UserTimeZone);
+    end;
+
+    local procedure LookupTimeZone(TimeZoneId: Text[180]; FieldNo: Integer)
+    var
+        SelectedTimeZoneId: Text[180];
+    begin
+        if not IsPerDiemCategory then
+            exit;
+        SelectedTimeZoneId := TimeZoneId;
+        if not ExpenseTripTimeZone.LookupTimeZone(SelectedTimeZoneId) then
+            exit;
+        case FieldNo of
+            Rec.FieldNo("Start Time Zone"):
+                Rec.Validate("Start Time Zone", SelectedTimeZoneId);
+            Rec.FieldNo("End Time Zone"):
+                Rec.Validate("End Time Zone", SelectedTimeZoneId);
+        end;
+        CurrPage.Update();
+    end;
 
     local procedure UpdateControls()
     begin
