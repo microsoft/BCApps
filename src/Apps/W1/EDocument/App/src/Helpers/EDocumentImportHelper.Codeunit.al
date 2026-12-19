@@ -276,6 +276,7 @@ codeunit 6109 "E-Document Import Helper"
 
     /// <summary>
     /// Use it to check if receiving company information is in line with Company Information.
+    /// GLNs are ignored when Use GLN in Electronic Document is disabled in Company Information.
     /// </summary>
     /// <param name="EDocument">The E-Document record.</param>
     procedure ValidateReceivingCompanyInfo(EDocument: Record "E-Document")
@@ -283,6 +284,11 @@ codeunit 6109 "E-Document Import Helper"
         CompanyInformation: Record "Company Information";
     begin
         CompanyInformation.Get();
+
+        if not CompanyInformation."Use GLN in Electronic Document" then begin
+            Clear(CompanyInformation.GLN);
+            Clear(EDocument."Receiving Company GLN");
+        end;
 
         if (EDocument."Receiving Company Reg. No." <> '') and
            CompanyInformation."Use Reg. No. in E-Document" and
@@ -305,9 +311,8 @@ codeunit 6109 "E-Document Import Helper"
         if (CompanyInformation.GLN = '') and (CompanyInformation."VAT Registration No." = '') then
             EDocErrorHelper.LogErrorMessage(EDocument, CompanyInformation, CompanyInformation.FieldNo(GLN), MissingCompanyInfoSetupErr);
         
-        if CompanyInformation."Use GLN in Electronic Document" then
-            if not (CompanyInformation.GLN in ['', EDocument."Receiving Company GLN"]) then
-                EDocErrorHelper.LogErrorMessage(EDocument, CompanyInformation, CompanyInformation.FieldNo(GLN), StrSubstNo(InvalidCompanyInfoGLNErr, EDocument."Receiving Company GLN"));
+        if not (CompanyInformation.GLN in ['', EDocument."Receiving Company GLN"]) then
+            EDocErrorHelper.LogErrorMessage(EDocument, CompanyInformation, CompanyInformation.FieldNo(GLN), StrSubstNo(InvalidCompanyInfoGLNErr, EDocument."Receiving Company GLN"));
 
         if not (ExtractVatRegNo(CompanyInformation."VAT Registration No.", '') in ['', ExtractVatRegNo(EDocument."Receiving Company VAT Reg. No.", '')]) then
             EDocErrorHelper.LogErrorMessage(EDocument, CompanyInformation, CompanyInformation.FieldNo("VAT Registration No."), StrSubstNo(InvalidCompanyInfoVATRegNoErr, EDocument."Receiving Company VAT Reg. No."));
