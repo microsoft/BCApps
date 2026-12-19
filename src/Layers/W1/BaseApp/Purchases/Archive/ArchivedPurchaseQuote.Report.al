@@ -8,6 +8,7 @@ using Microsoft.CRM.Team;
 using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Foundation.Shipping;
 using Microsoft.Inventory.Location;
 using Microsoft.Utilities;
@@ -172,6 +173,56 @@ report 415 "Archived Purchase Quote"
                     column(Quote_No_Caption; Quote_No_CaptionLbl)
                     {
                     }
+                    column(Purchase_Header_Archive___Vendor_Order_No__; "Purchase Header Archive"."Vendor Order No.")
+                    {
+                    }
+                    column(Purchase_Header_Archive___Currency_Code_; "Purchase Header Archive"."Currency Code")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(PaymentTermsDesc; PaymentTerms.Description)
+                    {
+                    }
+                    column(ExternalDocumentNoCaption; ExternalDocumentNoCaptionLbl)
+                    {
+                    }
+                    column(DocumentDateCaption; DocumentDateCaptionLbl)
+                    {
+                    }
+                    column(VersionNoCaption; VersionNoCaptionLbl)
+                    {
+                    }
+                    column(PaymentTermsDescCaption; PaymentTermsDescCaptionLbl)
+                    {
+                    }
+                    column(SubtotalCaption; SubtotalCaptionLbl)
+                    {
+                    }
+                    column(VATAmountCaption; VATAmountCaptionLbl)
+                    {
+                    }
+                    column(TotalAmountCaption; TotalAmountCaptionLbl)
+                    {
+                    }
+                    column(TotalInclVATCaption; TotalInclVATCaptionLbl)
+                    {
+                    }
+                    column(BuyFromVendorNo_PurchHeaderArchive; "Purchase Header Archive"."Buy-from Vendor No.")
+                    {
+                        IncludeCaption = true;
+                    }
+                    column(PurchaserTextCaption; PurchaserTextCaptionLbl)
+                    {
+                    }
+                    column(ReferenceTextCaption; ReferenceTextCaptionLbl)
+                    {
+                    }
+                    column(PurchLineVendItemNoCap; PurchLineVendItemNoCapLbl)
+                    {
+                    }
+                    column(PurchaseLineNoCaption; PurchaseLineNoCaptionLbl)
+                    {
+                    }
                     dataitem(DimensionLoop1; "Integer")
                     {
                         DataItemLinkReference = "Purchase Header Archive";
@@ -284,6 +335,22 @@ report 415 "Archived Purchase Quote"
                         }
                         column(Purchase_Line_Archive___Vendor_Item_No__Caption; Purchase_Line_Archive___Vendor_Item_No__CaptionLbl)
                         {
+                        }
+                        column(Purchase_Line_Archive___Direct_Unit_Cost_; "Purchase Line Archive"."Direct Unit Cost")
+                        {
+                            AutoFormatExpression = "Purchase Header Archive"."Currency Code";
+                            AutoFormatType = 2;
+                            IncludeCaption = true;
+                        }
+                        column(Purchase_Line_Archive___Line_Discount___; "Purchase Line Archive"."Line Discount %")
+                        {
+                            IncludeCaption = true;
+                        }
+                        column(Purchase_Line_Archive___Line_Amount_; "Purchase Line Archive"."Line Amount")
+                        {
+                            AutoFormatExpression = "Purchase Header Archive"."Currency Code";
+                            AutoFormatType = 1;
+                            IncludeCaption = true;
                         }
                         dataitem(DimensionLoop2; "Integer")
                         {
@@ -519,6 +586,14 @@ report 415 "Archived Purchase Quote"
             LayoutFile = './Purchases/Archive/ArchivedPurchaseQuote.rdlc';
             Summary = 'Report layout made in the legacy RDLC format. Use an RDLC editor to modify the layout.';
         }
+        layout(WordBody)
+        {
+            Type = Word;
+            Subtype = Body;
+            LayoutFile = './Purchases/Archive/ArchivedPurchaseQuoteBody.docx';
+            Caption = 'Body-only: Archived Purchase Quote Word';
+            Summary = 'Lists the vendor, ship-to and company addresses, quote details with version, purchase lines with direct unit cost, discount and line amount, and a totals section.';
+        }
     }
 
     labels
@@ -532,6 +607,7 @@ report 415 "Archived Purchase Quote"
 
     var
         ShipmentMethod: Record "Shipment Method";
+        PaymentTerms: Record "Payment Terms";
         SalesPurchPerson: Record "Salesperson/Purchaser";
         CompanyInfo: Record "Company Information";
         TempPurchaseLineArchive: Record "Purchase Line Archive" temporary;
@@ -579,6 +655,18 @@ report 415 "Archived Purchase Quote"
         Line_DimensionsCaptionLbl: Label 'Line Dimensions';
         ShipmentMethod_DescriptionCaptionLbl: Label 'Shipment Method';
         Ship_to_AddressCaptionLbl: Label 'Ship-to Address';
+        ExternalDocumentNoCaptionLbl: Label 'External Document No.';
+        DocumentDateCaptionLbl: Label 'Document Date';
+        VersionNoCaptionLbl: Label 'Version No.';
+        PaymentTermsDescCaptionLbl: Label 'Payment Terms';
+        SubtotalCaptionLbl: Label 'Subtotal';
+        VATAmountCaptionLbl: Label 'VAT Amount';
+        TotalAmountCaptionLbl: Label 'Total Amount';
+        TotalInclVATCaptionLbl: Label 'Total Incl. VAT';
+        PurchaserTextCaptionLbl: Label 'Purchaser';
+        ReferenceTextCaptionLbl: Label 'Your Reference';
+        PurchLineVendItemNoCapLbl: Label 'Vendor Item No.';
+        PurchaseLineNoCaptionLbl: Label 'Item No.';
 
     local procedure IsReportInPreviewMode(): Boolean
     var
@@ -598,6 +686,7 @@ report 415 "Archived Purchase Quote"
     begin
         FormatDocument.SetPurchaser(SalesPurchPerson, PurchaseHeaderArchive."Purchaser Code", PurchaserText);
         FormatDocument.SetShipmentMethod(ShipmentMethod, PurchaseHeaderArchive."Shipment Method Code", PurchaseHeaderArchive."Language Code");
+        FormatDocument.SetPaymentTerms(PaymentTerms, PurchaseHeaderArchive."Payment Terms Code", PurchaseHeaderArchive."Language Code");
 
         ReferenceText := FormatDocument.SetText(PurchaseHeaderArchive."Your Reference" <> '', PurchaseHeaderArchive.FieldCaption("Your Reference"));
         VATNoText := FormatDocument.SetText(PurchaseHeaderArchive."VAT Registration No." <> '', PurchaseHeaderArchive.FieldCaption("VAT Registration No."));
