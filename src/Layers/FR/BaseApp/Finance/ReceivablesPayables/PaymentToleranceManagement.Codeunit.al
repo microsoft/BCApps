@@ -1315,6 +1315,7 @@ codeunit 426 "Payment Tolerance Management"
             until AppliedVendLedgEntry.Next() = 0;
 
         AcceptedTolAmount := Amount + AppliedAmount;
+        OnPutVendPmtTolAmountOnAfterCalcAcceptedTolAmount(VendLedgEntry, AcceptedTolAmount);
         Number := AppliedVendLedgEntry.Count();
 
         AppliedVendLedgEntry.ReadIsolation(IsolationLevel::UpdLock);
@@ -3012,6 +3013,11 @@ codeunit 426 "Payment Tolerance Management"
     /// <param name="VendorLedgerEntry">Original vendor ledger entry for comparison</param>
     [IntegrationEvent(false, false)]
     local procedure OnPutVendPmtTolAmountOnAfterVendLedgEntrySetFilters(var AppliedVendorLedgerEntry: Record "Vendor Ledger Entry"; VendorLedgerEntry: Record "Vendor Ledger Entry");
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnPutVendPmtTolAmountOnAfterCalcAcceptedTolAmount(VendorLedgerEntry: Record "Vendor Ledger Entry"; var AcceptedToleranceAmount: Decimal)
     begin
     end;
 
