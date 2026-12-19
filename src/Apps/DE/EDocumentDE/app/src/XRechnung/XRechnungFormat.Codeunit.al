@@ -32,6 +32,7 @@ codeunit 13914 "XRechnung Format" implements "E-Document"
     var
         CompanyInformation: Record "Company Information";
         DEContext: Codeunit "PEPPOL30 DE Context";
+        BuyerIdentifierError: Text;
         SkipCustomerVATRegNoCheck: Boolean;
     begin
         OnBeforeCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
@@ -43,8 +44,11 @@ codeunit 13914 "XRechnung Format" implements "E-Document"
         // XRechnung requires the buyer electronic address (BT-49, PEPPOL-EN16931-R010). It replaces the Sell-to E-Mail check.
         EDocumentDEHelper.CheckBuyerElectronicAddressMandatory(EDocumentService, SourceDocumentHeader);
         DEPaymentMeansHelper.CheckPaymentDataAvailable(SourceDocumentHeader);
-        SkipCustomerVATRegNoCheck := EDocumentDEHelper.HasRoutingNo(SourceDocumentHeader);
+        SkipCustomerVATRegNoCheck := this.EDocumentDEHelper.ShouldSkipCustomerVATRegNoCheck(SourceDocumentHeader, BuyerIdentifierError);
         OnCheckOnBeforeSetSkipCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
+        if not SkipCustomerVATRegNoCheck and (BuyerIdentifierError <> '') then
+            Error(BuyerIdentifierError);
+
         DEContext.Start();
         DEContext.SetSkipCustomerVATRegNoCheck(SkipCustomerVATRegNoCheck);
         DEContext.SetSkipSellToEMailCheck(true);

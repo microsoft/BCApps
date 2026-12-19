@@ -10,7 +10,6 @@ using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
@@ -61,6 +60,7 @@ codeunit 13916 "Export XRechnung Document"
         ItemGTINCache: Dictionary of [Code[20], Code[14]];
         AlwaysIncludeTwoDecimalPlacesForAmountFields: Boolean;
         AllLinesNotSubjectToVAT: Boolean;
+        BuyerTaxCategories: List of [Code[10]];
 #if not CLEAN30
         EDocumentServiceProvided: Boolean;
 #endif
@@ -1448,7 +1448,7 @@ codeunit 13916 "Export XRechnung Document"
     begin
         PartyLegalEntityElement := XmlElement.Create('PartyLegalEntity', XmlNamespaceCAC);
         PartyLegalEntityElement.Add(XmlElement.Create('RegistrationName', XmlNamespaceCBC, CustomerName));
-        if CustomerGLN <> '' then
+        if (CustomerGLN <> '') and not (this.BuyerTaxCategories.Contains('AE') and (CustomerRegistrationNo <> '')) then
             PartyLegalEntityElement.Add(XmlElement.Create('CompanyID', XmlNamespaceCBC, XmlAttribute.Create('schemeID', GLNSchemeIDTok), CustomerGLN))
         else
             if CustomerRegistrationNo <> '' then
@@ -1572,6 +1572,8 @@ codeunit 13916 "Export XRechnung Document"
         if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
             CustomerRegistrationNo := Customer."Registration Number";
         VATRegNo := SalesInvoiceHeader."VAT Registration No.";
+        if (VATRegNo = '') and this.BuyerTaxCategories.Contains('AE') then
+            CustomerRegistrationNo := this.EDocumentDEHelper.GetBuyerLegalRegistration(SalesInvoiceHeader."Bill-to Customer No.");
         PartyName := SalesInvoiceHeader."Bill-to Name";
         CustomerName := SalesInvoiceHeader."Sell-to Customer Name";
         ContactName := SalesInvoiceHeader."Sell-to Contact";
@@ -1614,6 +1616,8 @@ codeunit 13916 "Export XRechnung Document"
         if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
             CustomerRegistrationNo := Customer."Registration Number";
         VATRegNo := SalesCrMemoHeader."VAT Registration No.";
+        if (VATRegNo = '') and this.BuyerTaxCategories.Contains('AE') then
+            CustomerRegistrationNo := this.EDocumentDEHelper.GetBuyerLegalRegistration(SalesCrMemoHeader."Bill-to Customer No.");
         PartyName := SalesCrMemoHeader."Bill-to Name";
         CustomerName := SalesCrMemoHeader."Sell-to Customer Name";
         ContactName := SalesCrMemoHeader."Sell-to Contact";
@@ -1657,6 +1661,9 @@ codeunit 13916 "Export XRechnung Document"
         PartyElement: XmlElement;
         FormattedVATRegistrationNo: Text;
     begin
+        // BR-O-02: do not fall back to the VAT ID as the party identifier either.
+        if this.BuyerTaxCategories.Contains('O') then
+            Clear(VATRegNo);
         if VATCountryCode = '' then
             VATCountryCode := PostalAddress."Country/Region Code";
         if VATRegNo <> '' then
@@ -1748,14 +1755,8 @@ codeunit 13916 "Export XRechnung Document"
     end;
 
     procedure GetTaxCategoryID(TaxCategory: Code[10]; VATBusPostingGroup: Code[20]; VATProductPostingGroup: Code[20]): Text[10];
-    var
-        VATPostingSetup: Record "VAT Posting Setup";
     begin
-        if TaxCategory <> '' then
-            exit(TaxCategory);
-        if not VATPostingSetup.Get(VATBusPostingGroup, VATProductPostingGroup) then
-            exit('');
-        exit(VATPostingSetup."Tax Category");
+        exit(this.EDocumentDEHelper.ResolveTaxCategory(TaxCategory, VATBusPostingGroup, VATProductPostingGroup));
     end;
 
     local procedure IsTaxCategoryNotSubjectToVAT(TaxCategoryID: Text): Boolean
@@ -1765,30 +1766,22 @@ codeunit 13916 "Export XRechnung Document"
 
     local procedure DetectNotSubjectToVATLines(var SalesInvLine: Record "Sales Invoice Line")
     begin
-        AllLinesNotSubjectToVAT := false;
-        if SalesInvLine.FindSet() then begin
-            AllLinesNotSubjectToVAT := true;
+        Clear(this.BuyerTaxCategories);
+        if SalesInvLine.FindSet() then
             repeat
-                if not IsTaxCategoryNotSubjectToVAT(GetTaxCategoryID(SalesInvLine."Tax Category", SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group")) then begin
-                    AllLinesNotSubjectToVAT := false;
-                    exit;
-                end;
+                this.EDocumentDEHelper.AddBuyerTaxCategory(this.BuyerTaxCategories, SalesInvLine."Tax Category", SalesInvLine."VAT Bus. Posting Group", SalesInvLine."VAT Prod. Posting Group");
             until SalesInvLine.Next() = 0;
-        end;
+        this.AllLinesNotSubjectToVAT := (this.BuyerTaxCategories.Count() = 1) and this.BuyerTaxCategories.Contains('O');
     end;
 
     local procedure DetectNotSubjectToVATLines(var SalesCrMemoLine: Record "Sales Cr.Memo Line")
     begin
-        AllLinesNotSubjectToVAT := false;
-        if SalesCrMemoLine.FindSet() then begin
-            AllLinesNotSubjectToVAT := true;
+        Clear(this.BuyerTaxCategories);
+        if SalesCrMemoLine.FindSet() then
             repeat
-                if not IsTaxCategoryNotSubjectToVAT(GetTaxCategoryID(SalesCrMemoLine."Tax Category", SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group")) then begin
-                    AllLinesNotSubjectToVAT := false;
-                    exit;
-                end;
+                this.EDocumentDEHelper.AddBuyerTaxCategory(this.BuyerTaxCategories, SalesCrMemoLine."Tax Category", SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group");
             until SalesCrMemoLine.Next() = 0;
-        end;
+        this.AllLinesNotSubjectToVAT := (this.BuyerTaxCategories.Count() = 1) and this.BuyerTaxCategories.Contains('O');
     end;
 
     local procedure InsertTaxTotal(var RootXMLNode: XmlElement; var SalesInvLine: Record "Sales Invoice Line"; CurrencyCode: Code[10]; var LineAmount: Dictionary of [Decimal, Decimal]; var LineVATAmount: Dictionary of [Decimal, Decimal])

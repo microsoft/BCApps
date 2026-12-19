@@ -32,6 +32,7 @@ codeunit 13920 "ZUGFeRD Format" implements "E-Document"
     var
         CompanyInformation: Record "Company Information";
         DEContext: Codeunit "PEPPOL30 DE Context";
+        BuyerIdentifierError: Text;
         SkipCustomerVATRegNoCheck: Boolean;
     begin
         OnBeforeCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase);
@@ -43,8 +44,11 @@ codeunit 13920 "ZUGFeRD Format" implements "E-Document"
         EDocumentDEHelper.CheckBuyerReferenceMandatory(SourceDocumentHeader);
         EDocumentDEHelper.CheckBuyerElectronicAddressMandatory(EDocumentService, SourceDocumentHeader);
         DEPaymentMeansHelper.CheckPaymentDataAvailable(SourceDocumentHeader);
-        SkipCustomerVATRegNoCheck := EDocumentDEHelper.HasRoutingNo(SourceDocumentHeader);
+        SkipCustomerVATRegNoCheck := this.EDocumentDEHelper.ShouldSkipCustomerVATRegNoCheck(SourceDocumentHeader, BuyerIdentifierError);
         OnCheckOnBeforeSetSkipCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
+        if not SkipCustomerVATRegNoCheck and (BuyerIdentifierError <> '') then
+            Error(BuyerIdentifierError);
+
         DEContext.Start();
         DEContext.SetSkipCustomerVATRegNoCheck(SkipCustomerVATRegNoCheck);
         // The buyer contact e-mail (BT-58) is optional. The buyer electronic address (BT-49) is checked above.

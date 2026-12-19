@@ -715,11 +715,11 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
-    procedure CheckSalesInvoiceInZUGFeRDFormatVATRegNoMandatoryWithYourReference();
+    procedure CheckSalesInvoiceInZUGFeRDFormatWithoutOptionalBuyerIdentifiers();
     var
         SalesHeader: Record "Sales Header";
     begin
-        // [SCENARIO] When Buyer Reference resolves to Your Reference, VAT Registration No. is still required
+        // [SCENARIO] An ordinary S invoice needs no GLN, VAT ID or registration number.
         Initialize();
 
         // [GIVEN] Buyer Reference Mandatory is enabled
@@ -728,9 +728,240 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [GIVEN] Sales Invoice for a customer without VAT Registration No. and without E-Invoice Routing No.
         SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
 
-        // [WHEN/THEN] Check throws an error - VAT Registration No. is required
+        // [WHEN] Checking the invoice with Your Reference and an electronic address.
+        this.CheckSalesHeader(SalesHeader);
+
+        // [THEN] The check succeeds without inventing a VAT identifier.
+        SalesHeader.TestField("VAT Registration No.", '');
+    end;
+
+    [Test]
+    procedure BuyerGLNDoesNotSatisfyReverseCharge()
+    var
+        SalesHeader: Record "Sales Header";
+        Customer: Record Customer;
+    begin
+        // [SCENARIO] AE needs BT-48 or an enabled BT-47 even when a GLN exists.
+        this.Initialize();
+
+        // [GIVEN] An order with a GLN and a registration number that is not enabled for export.
+        SalesHeader.Get("Sales Document Type"::Order, this.CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Order, "Sales Line Type"::Item));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'AE');
+        Customer.Get(SalesHeader."Bill-to Customer No.");
+        Customer.GLN := this.CustomerGLN();
+        Customer."Registration Number" := this.LibraryUtility.GenerateGUID();
+        Customer.Modify(true);
+
+        // [WHEN] Checking the order.
         asserterror CheckSalesHeader(SalesHeader);
-        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
+
+        // [THEN] The reverse charge rule identifies the missing buyer identifier.
+        this.Assert.ExpectedError('BR-AE-02');
+        this.Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure ReverseChargeAcceptsEnabledBuyerRegistrationWithoutGLN()
+    var
+        SalesHeader: Record "Sales Header";
+        Customer: Record Customer;
+    begin
+        // [SCENARIO] AE accepts the enabled bill-to registration number without a GLN or a document VAT ID.
+        this.Initialize();
+
+        // [GIVEN] An unrouted invoice with only the legal registration number enabled.
+        SalesHeader.Get("Sales Document Type"::Invoice, this.CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, "Sales Line Type"::Item));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'AE');
+        Customer.Get(SalesHeader."Bill-to Customer No.");
+        Customer."Registration Number" := this.LibraryUtility.GenerateGUID();
+        Customer."Use Reg. No. in E-Document" := true;
+        Customer.Modify(true);
+
+        // [WHEN] Checking the unposted invoice.
+        this.CheckSalesHeader(SalesHeader);
+
+        // [THEN] The check succeeds without inventing a buyer VAT ID.
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        SalesHeader.TestField("VAT Registration No.", '');
+    end;
+
+    [Test]
+    procedure ReverseChargeExportsEnabledBuyerRegistration()
+    var
+        SalesHeader: Record "Sales Header";
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] AE exports the bill-to registration number when the document VAT ID is blank.
+        this.Initialize();
+
+        // [GIVEN] A posted AE invoice with an enabled registration number and a GLN.
+        SalesHeader.Get("Sales Document Type"::Invoice, this.CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, "Sales Line Type"::Item));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'AE');
+        Customer.Get(SalesHeader."Bill-to Customer No.");
+        Customer.GLN := this.CustomerGLN();
+        Customer."Use GLN in Electronic Document" := true;
+        Customer."Registration Number" := this.LibraryUtility.GenerateGUID();
+        Customer."Use Reg. No. in E-Document" := true;
+        Customer.Modify(true);
+        SalesInvoiceHeader.Get(this.LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Exporting the posted invoice.
+        this.ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] BT-47 holds the legal registration number.
+        this.Assert.AreEqual(Customer."Registration Number", this.GetNodeByPathWithError(TempXMLBuffer, this.BuyerLegalOrganizationIdTok), 'The buyer legal registration number must be exported.');
+    end;
+
+    [Test]
+    procedure PostedInvoiceRequiresDocumentVATForK()
+    var
+        SalesHeader: Record "Sales Header";
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SourceDocumentHeader: RecordRef;
+    begin
+        // [SCENARIO] K on a posted invoice requires BT-48 even if the customer now has a VAT ID.
+        this.Initialize();
+
+        // [GIVEN] A posted invoice with K and a VAT ID added to the customer only after posting.
+        SalesHeader.Get("Sales Document Type"::Invoice, this.CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, "Sales Line Type"::Item));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'K');
+        SalesInvoiceHeader.Get(this.LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        Customer.Get(SalesInvoiceHeader."Bill-to Customer No.");
+        Customer."VAT Registration No." := this.LibraryERM.GenerateVATRegistrationNo(Customer."Country/Region Code");
+        Customer.Modify(true);
+        SourceDocumentHeader.GetTable(SalesInvoiceHeader);
+
+        // [WHEN] Checking the posted invoice.
+        asserterror this.ZUGFeRDFormat.Check(SourceDocumentHeader, this.EDocumentService, "E-Document Processing Phase"::Release);
+
+        // [THEN] The posted document cannot borrow a VAT ID from current master data.
+        this.Assert.ExpectedError('BR-IC-02');
+        this.Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure MixedCategoriesRequireVATForK()
+    var
+        SalesHeader: Record "Sales Header";
+        Customer: Record Customer;
+        SalesLine: Record "Sales Line";
+    begin
+        // [SCENARIO] A second line with K requires the document VAT ID even when AE has a legal registration.
+        this.Initialize();
+
+        // [GIVEN] An AE invoice with a second K line and only BT-47.
+        SalesHeader.Get("Sales Document Type"::Invoice, this.CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, "Sales Line Type"::Item));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'AE');
+        Customer.Get(SalesHeader."Bill-to Customer No.");
+        Customer."Registration Number" := this.LibraryUtility.GenerateGUID();
+        Customer."Use Reg. No. in E-Document" := true;
+        Customer.Modify(true);
+        this.CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindLast();
+        SalesLine.Validate("Tax Category", 'K');
+        SalesLine.Modify(true);
+
+        // [WHEN] Checking both lines.
+        asserterror this.CheckSalesHeader(SalesHeader);
+
+        // [THEN] The stronger requirement applies.
+        this.Assert.ExpectedError('BR-IC-02');
+        this.Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure OutsideScopeInvoiceOmitsBuyerVAT()
+    var
+        SalesHeader: Record "Sales Header";
+        PostedHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] Category O suppresses the buyer VAT number even when it is stored on the document.
+        this.Initialize();
+
+        // [GIVEN] A posted document with an outside-scope line and a stored buyer VAT ID.
+        SalesHeader.Get("Sales Document Type"::Invoice, this.CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::Item, false));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'O');
+        PostedHeader.Get(this.LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        PostedHeader.TestField("VAT Registration No.");
+
+        // [WHEN] Exporting the document.
+        this.ExportInvoice(PostedHeader, TempXMLBuffer);
+
+        // [THEN] The buyer VAT number is absent from the buyer party.
+        this.VerifyNodeDoesNotExist(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration/ram:ID');
+    end;
+
+    [Test]
+    procedure OutsideScopeCreditMemoOmitsBuyerVAT()
+    var
+        SalesHeader: Record "Sales Header";
+        PostedHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] Category O suppresses the buyer VAT number even when it is stored on the document.
+        this.Initialize();
+
+        // [GIVEN] A posted document with an outside-scope line and a stored buyer VAT ID.
+        SalesHeader.Get("Sales Document Type"::"Credit Memo", this.CreateSalesDocumentWithLine("Sales Document Type"::"Credit Memo", "Sales Line Type"::Item, false));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'O');
+        PostedHeader.Get(this.LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        PostedHeader.TestField("VAT Registration No.");
+
+        // [WHEN] Exporting the document.
+        this.ExportCreditMemo(PostedHeader, TempXMLBuffer);
+
+        // [THEN] The buyer VAT number is absent from the buyer party.
+        this.VerifyNodeDoesNotExist(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration/ram:ID');
+    end;
+
+    [Test]
+    procedure PostedCreditMemoRejectsMissingReverseChargeID()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SourceDocumentHeader: RecordRef;
+    begin
+        // [SCENARIO] Posted credit memos use posted lines for buyer validation.
+        this.Initialize();
+
+        // [GIVEN] A posted AE credit memo with neither identifier.
+        SalesHeader.Get("Sales Document Type"::"Credit Memo", this.CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::"Credit Memo", "Sales Line Type"::Item));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'AE');
+        SalesCrMemoHeader.Get(this.LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        SourceDocumentHeader.GetTable(SalesCrMemoHeader);
+
+        // [WHEN] Checking the posted credit memo.
+        asserterror this.ZUGFeRDFormat.Check(SourceDocumentHeader, this.EDocumentService, "E-Document Processing Phase"::Release);
+
+        // [THEN] The missing identifier is rejected.
+        this.Assert.ExpectedError('BR-AE-02');
+        this.Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    procedure IntraCommunityUsesDocumentVAT()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO] K accepts the VAT identifier on the document even when the customer card is blank.
+        this.Initialize();
+
+        // [GIVEN] An invoice with a document VAT ID only.
+        SalesHeader.Get("Sales Document Type"::Invoice, this.CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, "Sales Line Type"::Item));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'K');
+        SalesHeader."VAT Registration No." := 'FR12345678901';
+
+        // [WHEN] Checking the invoice.
+        this.CheckSalesHeader(SalesHeader);
+
+        // [THEN] The document VAT identifier is retained.
+        SalesHeader.TestField("VAT Registration No.", 'FR12345678901');
     end;
 
     [Test]
@@ -747,6 +978,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SetBuyerReferenceMandatory();
         SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
 
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'K');
         CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
         BindSubscription(CustomerVATRegNoSubscriber);
 
@@ -755,7 +987,54 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         UnbindSubscription(CustomerVATRegNoSubscriber);
 
         // [THEN] Validation succeeds and the subscriber received the default false skip flag.
-        Assert.IsFalse(CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck(), 'Without a routing number, the subscriber must receive a false skip flag.');
+        this.Assert.IsFalse(CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck(), 'A K invoice without a VAT ID must default to requiring an identifier.');
+    end;
+
+    [Test]
+    procedure SubscriberRequiresIdentifierOnUnroutedStandardInvoice()
+    var
+        SalesHeader: Record "Sales Header";
+        Subscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [SCENARIO] An extension can require an identifier on an unrouted S invoice.
+        this.Initialize();
+
+        // [GIVEN] An S invoice without buyer identifiers or a routing number and a subscriber that requires the check.
+        this.SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, this.CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, "Sales Line Type"::Item));
+        Subscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), this.EDocumentService.Code, "E-Document Processing Phase"::Release, false);
+        BindSubscription(Subscriber);
+
+        // [WHEN] The subscriber changes the category default from true to false.
+        asserterror this.CheckSalesHeader(SalesHeader);
+        UnbindSubscription(Subscriber);
+
+        // [THEN] PEPPOL reports the missing customer identifier.
+        this.VerifyCustomerVATRegNoRequiredBySubscriber(SalesHeader."Bill-to Customer No.", Subscriber.GetCapturedSkipCustomerVATRegNoCheck());
+    end;
+
+    [Test]
+    procedure SubscriberRequiresIdentifierOnUnroutedOutsideScopeInvoice()
+    var
+        SalesHeader: Record "Sales Header";
+        Subscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [SCENARIO] An extension can require an identifier on an unrouted O invoice.
+        this.Initialize();
+
+        // [GIVEN] An O invoice without buyer identifiers or a routing number and a subscriber that requires the check.
+        this.SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, this.CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, "Sales Line Type"::Item));
+        this.LibraryEDocDE.SetBuyerTestCategory(SalesHeader, 'O');
+        Subscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), this.EDocumentService.Code, "E-Document Processing Phase"::Release, false);
+        BindSubscription(Subscriber);
+
+        // [WHEN] The subscriber changes the category default from true to false.
+        asserterror this.CheckSalesHeader(SalesHeader);
+        UnbindSubscription(Subscriber);
+
+        // [THEN] PEPPOL reports the missing customer identifier.
+        this.VerifyCustomerVATRegNoRequiredBySubscriber(SalesHeader."Bill-to Customer No.", Subscriber.GetCapturedSkipCustomerVATRegNoCheck());
     end;
 
     [Test]
@@ -7228,7 +7507,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     begin
         Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, CustomerNo));
         Assert.ExpectedErrorCode('Dialog');
-        Assert.IsTrue(IncomingSkipCustomerVATRegNoCheck, 'With a routing number, the subscriber must receive a true skip flag.');
+        this.Assert.IsTrue(IncomingSkipCustomerVATRegNoCheck, 'The subscriber must receive the default skip decision before requiring a customer identifier.');
     end;
 
     local procedure CheckSalesHeader(SalesHeader: Record "Sales Header")

@@ -10,7 +10,6 @@ using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
-using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
@@ -574,7 +573,7 @@ codeunit 13917 "Export ZUGFeRD Document"
         OnAfterInsertSalesCrMemoHeaderData(RootXMLNode, SalesCrMemoHeader);
     end;
 
-    local procedure InsertApplicableHeaderTradeAgreement(var RootXMLNode: XmlElement; RecordVariant: Variant)
+    local procedure InsertApplicableHeaderTradeAgreement(var RootXMLNode: XmlElement; RecordVariant: Variant; BuyerTaxCategories: List of [Code[10]])
     var
         Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -672,6 +671,8 @@ codeunit 13917 "Export ZUGFeRD Document"
             if Customer."Use Reg. No. in E-Document" and (Customer.GLN = '') and (Customer."VAT Registration No." = '') and (Customer."Registration Number" <> '') then
                 CustomerRegistrationNo := Customer."Registration Number";
         end;
+        if (VATRegistrationNo = '') and BuyerTaxCategories.Contains('AE') then
+            CustomerRegistrationNo := this.EDocumentDEHelper.GetBuyerLegalRegistration(CustomerNo);
 
         // Buyer e-mail (BT-58) and buyer electronic address (BT-49), resolved once for the source document
         EDocumentDEHelper.GetBuyerElectronicAddress(GetBuyerSourceDocument(RecordVariant), EDocumentService, CustomerEmail, BuyerEndpointID, BuyerEndpointSchemeID);
@@ -772,7 +773,7 @@ codeunit 13917 "Export ZUGFeRD Document"
             BuyerTradePartyElement.Add(XmlElement.Create('URIUniversalCommunication', XmlNamespaceRAM,
                 XmlElement.Create('URIID', XmlNamespaceRAM, XmlAttribute.Create('schemeID', BuyerEndpointSchemeID), BuyerEndpointID)));
 
-        if VATRegistrationNo <> '' then begin
+        if (VATRegistrationNo <> '') and not BuyerTaxCategories.Contains('O') then begin
             BuyerIDAttr := XmlAttribute.Create('schemeID', 'VA');
             IDElement := XmlElement.Create('ID', XmlNamespaceRAM, BuyerIDAttr, Customer.FormatVATRegistrationNo(VATRegistrationNo, GetCountryRegionCode(VATCountryCode)));
             SpecifiedTaxRegistrationElement := XmlElement.Create('SpecifiedTaxRegistration', XmlNamespaceRAM);
@@ -1183,14 +1184,16 @@ codeunit 13917 "Export ZUGFeRD Document"
     procedure InsertSupplyChainTradeTransaction(var RootXMLNode: XmlElement; SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line"; CurrencyCode: Code[10]; Currency: Record Currency; var LineAmount: Dictionary of [Decimal, Decimal]; var LineVATAmount: Dictionary of [Decimal, Decimal]; var LineAmounts: Dictionary of [Text, Decimal]; var LineDiscAmount: Dictionary of [Decimal, Decimal])
     var
         SupplyChainTradeTransactionElement: XmlElement;
+        BuyerTaxCategories: List of [Code[10]];
     begin
         SupplyChainTradeTransactionElement := XmlElement.Create('SupplyChainTradeTransaction', XmlNamespaceRSM);
         if SalesInvoiceLine.FindSet() then
             repeat
+                this.EDocumentDEHelper.AddBuyerTaxCategory(BuyerTaxCategories, SalesInvoiceLine."Tax Category", SalesInvoiceLine."VAT Bus. Posting Group", SalesInvoiceLine."VAT Prod. Posting Group");
                 if not IsItemChargeAllowanceCharge(SalesInvoiceLine."Line No.") then
                     InsertInvoiceLine(SupplyChainTradeTransactionElement, SalesInvoiceLine, Currency, CurrencyCode, SalesInvoiceHeader."Prices Including VAT");
             until SalesInvoiceLine.Next() = 0;
-        InsertApplicableHeaderTradeAgreement(SupplyChainTradeTransactionElement, SalesInvoiceHeader);
+        this.InsertApplicableHeaderTradeAgreement(SupplyChainTradeTransactionElement, SalesInvoiceHeader, BuyerTaxCategories);
         InsertApplicableHeaderTradeDelivery(SupplyChainTradeTransactionElement, SalesInvoiceHeader);
         InsertApplicableHeaderTradeSettlement(SupplyChainTradeTransactionElement, SalesInvoiceHeader, SalesInvoiceLine, CurrencyCode, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
 
@@ -1342,14 +1345,16 @@ codeunit 13917 "Export ZUGFeRD Document"
     local procedure InsertSupplyChainTradeTransaction(var RootXMLNode: XmlElement; SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SalesCrMemoLine: Record "Sales Cr.Memo Line"; CurrencyCode: Code[10]; Currency: Record Currency; var LineAmount: Dictionary of [Decimal, Decimal]; var LineVATAmount: Dictionary of [Decimal, Decimal]; var LineAmounts: Dictionary of [Text, Decimal]; var LineDiscAmount: Dictionary of [Decimal, Decimal]; ReferencedInvoiceNo: Text)
     var
         SupplyChainTradeTransactionElement: XmlElement;
+        BuyerTaxCategories: List of [Code[10]];
     begin
         SupplyChainTradeTransactionElement := XmlElement.Create('SupplyChainTradeTransaction', XmlNamespaceRSM);
         if SalesCrMemoLine.FindSet() then
             repeat
+                this.EDocumentDEHelper.AddBuyerTaxCategory(BuyerTaxCategories, SalesCrMemoLine."Tax Category", SalesCrMemoLine."VAT Bus. Posting Group", SalesCrMemoLine."VAT Prod. Posting Group");
                 if not IsItemChargeAllowanceCharge(SalesCrMemoLine."Line No.") then
                     InsertCrMemoLine(SupplyChainTradeTransactionElement, SalesCrMemoLine, Currency, CurrencyCode, SalesCrMemoHeader."Prices Including VAT");
             until SalesCrMemoLine.Next() = 0;
-        InsertApplicableHeaderTradeAgreement(SupplyChainTradeTransactionElement, SalesCrMemoHeader);
+        this.InsertApplicableHeaderTradeAgreement(SupplyChainTradeTransactionElement, SalesCrMemoHeader, BuyerTaxCategories);
         InsertApplicableHeaderTradeDelivery(SupplyChainTradeTransactionElement, SalesCrMemoHeader);
         InsertApplicableHeaderTradeSettlement(SupplyChainTradeTransactionElement, SalesCrMemoHeader, SalesCrMemoLine, CurrencyCode, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount, ReferencedInvoiceNo);
 
@@ -2337,14 +2342,8 @@ codeunit 13917 "Export ZUGFeRD Document"
     end;
 
     local procedure GetTaxCategoryID(TaxCategory: Code[10]; VATBusPostingGroup: Code[20]; VATProductPostingGroup: Code[20]): Text[10];
-    var
-        VATPostingSetup: Record "VAT Posting Setup";
     begin
-        if TaxCategory <> '' then
-            exit(TaxCategory);
-        if not VATPostingSetup.Get(VATBusPostingGroup, VATProductPostingGroup) then
-            exit('');
-        exit(VATPostingSetup."Tax Category");
+        exit(this.EDocumentDEHelper.ResolveTaxCategory(TaxCategory, VATBusPostingGroup, VATProductPostingGroup));
     end;
 
     procedure SetEDocumentService(NewEDocumentService: Record "E-Document Service")
