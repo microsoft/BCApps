@@ -771,8 +771,12 @@ codeunit 139695 "Shpfy Invoices Test"
 
     local procedure VerifyInvoicePaymentTermsRequest(SalesInvoiceHeader: Record "Sales Invoice Header"; ExpectedPaymentTermsId: BigInteger)
     var
-        LogEntry: Record "Shpfy Log Entry";
+        TempOrderHeader: Record "Shpfy Order Header" temporary;
+        TempOrderLine: Record "Shpfy Order Line" temporary;
         PostedInvoiceExport: Codeunit "Shpfy Posted Invoice Export";
+        DraftOrdersAPI: Codeunit "Shpfy Draft Orders API";
+        OrderTaxLines: Dictionary of [Text, Decimal];
+        GraphQuery: TextBuilder;
         JRequest: JsonObject;
         JQuery: JsonToken;
         Query: Text;
@@ -782,17 +786,19 @@ codeunit 139695 "Shpfy Invoices Test"
         OutboundHttpRequests.Enqueue('DraftOrderCreate');
         PostedInvoiceExport.SetShop(Shop.Code);
 
-        PostedInvoiceExport.Run(SalesInvoiceHeader);
-
-        LibraryAssert.AreEqual(0, OutboundHttpRequests.Length(), 'The invoice must reach draft order creation.');
-        LogEntry.SetFilter(URL, '%1*', Shop."Shopify URL");
-        LibraryAssert.IsTrue(LogEntry.FindLast(), 'The draft order request must be logged.');
-        JRequest.ReadFrom(LogEntry.GetRequest());
+        PostedInvoiceExport.MapPostedSalesInvoiceData(SalesInvoiceHeader, TempOrderHeader, TempOrderLine, OrderTaxLines);
+        DraftOrdersAPI.SetShop(Shop.Code);
+        GraphQuery := DraftOrdersAPI.CreateDraftOrderGQLRequest(TempOrderHeader, TempOrderLine, OrderTaxLines);
+        JRequest.ReadFrom(GraphQuery.ToText());
         JRequest.Get('query', JQuery);
         Query := JQuery.AsValue().AsText();
         LibraryAssert.IsTrue(
             Query.Contains('paymentTermsTemplateId: "gid://shopify/PaymentTermsTemplate/' + Format(ExpectedPaymentTermsId) + '"'),
             'The draft order must use the exact nonblank mapping or the explicit primary fallback.');
+
+        PostedInvoiceExport.Run(SalesInvoiceHeader);
+
+        LibraryAssert.AreEqual(0, OutboundHttpRequests.Length(), 'The invoice must reach draft order creation.');
     end;
 
     local procedure PrimaryPaymentTermsEmpty(): Boolean

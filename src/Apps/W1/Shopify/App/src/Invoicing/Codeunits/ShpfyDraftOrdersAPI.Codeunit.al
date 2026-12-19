@@ -70,7 +70,7 @@ codeunit 30159 "Shpfy Draft Orders API"
         CommunicationMgt.SetShop(Shop);
     end;
 
-    local procedure CreateDraftOrderGQLRequest(
+    internal procedure CreateDraftOrderGQLRequest(
         var TempOrderHeader: Record "Shpfy Order Header" temporary;
         var TempOrderLine: Record "Shpfy Order Line" temporary;
         var OrderTaxLines: Dictionary of [Text, Decimal]
