@@ -2137,7 +2137,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
         Currency: Record Currency;
     begin
         Currency.Init();
-        Currency.Validate(Code, LibraryUtility.GenerateRandomAlphabeticText(3, 0));
+        Currency.Validate(Code, CopyStr(LibraryUtility.GenerateRandomAlphabeticText(3, 0), 1, MaxStrLen(Currency.Code)));
         if not Currency.Insert(true) then
             exit(Currency.Code);
         LibraryERM.CreateRandomExchangeRate(Currency.Code);
@@ -2346,10 +2346,14 @@ codeunit 139236 "PEPPOL BIS BillingTests"
 
     local procedure CreatePostSalesDocWithTaxCategoryAndFullLineDiscount(CustomerNo: Code[20]; DocumentType: Enum "Sales Document Type"; TaxCategory: Code[10]; VATPct: Decimal): Code[20]
     var
+        GeneralPostingSetup: Record "General Posting Setup";
         SalesHeader: Record "Sales Header";
         SalesLine: Record "Sales Line";
     begin
         CreateSalesDoc(SalesHeader, SalesLine, CustomerNo, DocumentType, '');
+        GeneralPostingSetup.Get(SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group");
+        LibraryERM.SetGeneralPostingSetupSalesAccounts(GeneralPostingSetup);
+        GeneralPostingSetup.Modify(true);
         SalesLine.Validate(
           "VAT Prod. Posting Group", CreateVATPostingSetupWithTaxCategory(SalesHeader."VAT Bus. Posting Group", TaxCategory, VATPct));
         SalesLine.Validate("Line Discount %", 100);
@@ -2540,7 +2544,7 @@ codeunit 139236 "PEPPOL BIS BillingTests"
 
     local procedure GetCompanyVATRegNo(CompanyInformation: Record "Company Information"): Text
     begin
-        exit(CompanyInformation."Country/Region Code" + DelChr(CompanyInformation."VAT Registration No."));
+        exit(CompanyInformation.FormatVATRegistrationNo(CompanyInformation."VAT Registration No.", CompanyInformation."Country/Region Code"));
     end;
 
     local procedure GetGLNSchemeID(): Text
