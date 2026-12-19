@@ -530,7 +530,8 @@ codeunit 13582 "Banking Payments Migrate FI"
     begin
         BuiltInLayout.SetRange("Report ID", Planned."Report ID");
         BuiltInLayout.SetRange("Layout Format", BuiltInLayout."Layout Format"::RDLC);
-        BuiltInLayout.FindFirst();
+        if not BuiltInLayout.FindFirst() then
+            Error(MissingBuiltInRdlcLayoutErr, Planned."Report ID");
         Blob.CreateOutStream(Output);
         if not BuiltInLayout.Layout.ExportStream(Output) then
             Error(EmptyLayoutErr);
@@ -871,6 +872,7 @@ codeunit 13582 "Banking Payments Migrate FI"
         LayoutValidationErr: Label 'Cannot migrate Finnish banking report %1 to %2, classic layout %3: %4. Original content and selections are unchanged. This release cannot complete cutover with this incompatible layout original. Export the layout and its selections for compatibility assessment; export/adapt/import/reselect alone does not unblock this release. The original is preserved. Defer cutover until a supported migration is available.', Comment = '%1 = legacy report ID, %2 = replacement report ID, %3 = layout code, %4 = public layout validation error';
         LayoutReferenceErr: Label 'Cannot migrate Finnish banking layout %1 from report %2 to %3 for company scope "%4": the original layout is missing, belongs to another report or is outside this scope. Originals are preserved. Correct the print/email reference to a compatible existing original layout before retrying the controlled upgrade. Unsupported Word/named/tenant originals remain cutover blockers in this release.', Comment = '%1 = layout code, %2 = legacy report ID, %3 = replacement report ID, %4 = company scope (blank means shared)';
         EmptyLayoutErr: Label 'The public report layout validator did not accept the layout content.';
+        MissingBuiltInRdlcLayoutErr: Label 'The built-in RDLC layout for replacement report %1 is unavailable. Restore the replacement report layout before retrying the controlled upgrade.', Comment = '%1 = replacement report ID';
         UnsupportedDatasetFieldErr: Label 'The custom RDLC references dataset field %1, which is not part of the proven replacement layout contract.', Comment = '%1 = dataset field name';
         SelectionFieldTypeErr: Label 'Cannot copy Finnish banking report layout selections: field %1 contains unsupported BLOB or Media data. This release cannot complete cutover with this unsupported layout field. Originals are preserved; export/adapt/import/reselect alone does not unblock this release. Defer cutover until a supported migration is available.', Comment = '%1 = field ID';
 }
