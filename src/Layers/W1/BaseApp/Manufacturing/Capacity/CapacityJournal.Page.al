@@ -70,6 +70,12 @@ page 99000773 "Capacity Journal"
                     ToolTip = 'Specifies a document number for the journal line.';
                     ShowMandatory = true;
                 }
+                field("Line No."; Rec."Line No.")
+                {
+                    ApplicationArea = Manufacturing;
+                    Editable = false;
+                    Visible = false;
+                }
                 field("Item No."; Rec."Item No.")
                 {
                     ApplicationArea = Manufacturing;
