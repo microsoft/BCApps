@@ -30,9 +30,6 @@ codeunit 13545 "FI Company Document Reports"
     [EventSubscriber(ObjectType::Table, Database::"Company Information", OnSetRegistrationInformation, '', false, false)]
     local procedure SetRegistrationInformation(var CompanyInformation: Record "Company Information"; RegistrationNumber: Code[20]; RegisteredOffice: Text[50]; ValidateFields: Boolean)
     begin
-        if not IsEnabled() then
-            exit;
-
 #if not CLEAN30
 #pragma warning disable AL0801
 #endif
@@ -51,7 +48,7 @@ codeunit 13545 "FI Company Document Reports"
     [EventSubscriber(ObjectType::Table, Database::"Company Information", OnBeforeTestRegistrationNumber, '', false, false)]
     local procedure TestRegistrationNumber(sender: Record "Company Information"; var IsHandled: Boolean)
     begin
-        if IsHandled or not IsEnabled() then
+        if IsHandled then
             exit;
 
 #if not CLEAN30
@@ -67,7 +64,7 @@ codeunit 13545 "FI Company Document Reports"
     [EventSubscriber(ObjectType::Table, Database::"Company Information", OnGetRegistrationNumber, '', false, false)]
     local procedure ProvideRegistrationNumber(CompanyInformation: Record "Company Information"; var Result: Text; var IsHandled: Boolean)
     begin
-        if IsHandled or not IsEnabled() then
+        if IsHandled then
             exit;
 
 #if not CLEAN30
@@ -83,9 +80,6 @@ codeunit 13545 "FI Company Document Reports"
     [EventSubscriber(ObjectType::Table, Database::"Company Information", OnAfterGetRegistrationNumber, '', false, false)]
     local procedure GetRegistrationNumber(sender: Record "Company Information"; var Result: Text)
     begin
-        if not IsEnabled() then
-            exit;
-
 #if not CLEAN30
 #pragma warning disable AL0801
 #endif
@@ -98,9 +92,6 @@ codeunit 13545 "FI Company Document Reports"
     [EventSubscriber(ObjectType::Table, Database::"Company Information", OnAfterGetRegistrationNumberLbl, '', false, false)]
     local procedure GetRegistrationNumberCaption(sender: Record "Company Information"; var Result: Text)
     begin
-        if not IsEnabled() then
-            exit;
-
 #if not CLEAN30
 #pragma warning disable AL0801
 #endif

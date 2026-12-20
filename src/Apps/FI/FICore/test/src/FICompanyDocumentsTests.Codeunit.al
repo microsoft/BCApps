@@ -87,6 +87,54 @@ codeunit 148175 "FI Company Documents Tests"
         VerifyRegistrationInitialization(CompanyInformation);
         ReleaseCompanyDocumentsFeature();
     end;
+
+    [Test]
+    procedure RegistrationProviderWorksWithDocumentsDisabled()
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653661] Shared Finnish identity remains available independently of company documents.
+        Initialize();
+
+        // [GIVEN] Company "C" has different worldwide registration and postal city values.
+        CompanyInformation."Registration No." := 'WORLDWIDE';
+        CompanyInformation.City := 'Espoo';
+
+        // [GIVEN] Documents are disabled in FI Core; source routing stays enabled to bypass legacy initialization.
+        FICompanyDocumentsHandler.SetCoreEnabled(false);
+
+        // [WHEN] Finnish identity is initialized and validated through the extension provider.
+        CompanyInformation.SetRegistrationInformation('1234567-8', 'Helsinki');
+        CompanyInformation.TestRegistrationNumber(true);
+
+        // [THEN] Both fields, registration getters and captions use Finnish identity.
+        VerifyRegistrationProvider(CompanyInformation);
+        ReleaseCompanyDocumentsFeature();
+    end;
+
+    [Test]
+    procedure BlankIdentityFailsValidationWithDocumentsDisabled()
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653661] Disabling company documents does not bypass mandatory Finnish identity validation.
+        Initialize();
+
+        // [GIVEN] Company "C" has only a worldwide registration; source routing bypasses legacy validation.
+        CompanyInformation."Registration No." := 'WORLDWIDE';
+        FICompanyDocumentsHandler.SetCoreEnabled(false);
+        CompanyInformation.SetRegistrationInformation('', 'Helsinki');
+
+        // [WHEN] Mandatory registration is validated through the extension provider.
+        asserterror CompanyInformation.TestRegistrationNumber(true);
+
+        // [THEN] Validation identifies the missing business identity rather than a missing provider.
+        Assert.ExpectedError('Business Identity Code');
+        Assert.ExpectedErrorCode('TestField');
+        ReleaseCompanyDocumentsFeature();
+    end;
 #endif
 
     [Test]
@@ -473,6 +521,16 @@ codeunit 148175 "FI Company Documents Tests"
     begin
         UnbindSubscription(FICompanyDocumentsHandler);
     end;
+
+#if not CLEAN30
+    local procedure VerifyRegistrationProvider(CompanyInformation: Record "Company Information")
+    begin
+        VerifyRegistrationInitialization(CompanyInformation);
+        Assert.AreEqual('1234567-8', CompanyInformation.GetRegistrationNumber(true), 'Incorrect provider registration.');
+        Assert.AreEqual('1234567-8', CompanyInformation.GetRegistrationNumber(), 'Incorrect shared registration.');
+        Assert.AreEqual(GetIdentityCaption(CompanyInformation), CompanyInformation.GetRegistrationNumberLbl(), 'Incorrect registration caption.');
+    end;
+#endif
 
     local procedure VerifyRegistrationInitialization(CompanyInformation: Record "Company Information")
     var

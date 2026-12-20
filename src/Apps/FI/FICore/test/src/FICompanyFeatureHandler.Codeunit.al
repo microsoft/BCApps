@@ -18,15 +18,24 @@ codeunit 148176 "FI Company Feature Handler"
         BusinessIdentityCodeValidationCount: Integer;
         RegisteredHomeCityValidationCount: Integer;
 #if not CLEAN30
-        IsFeatureEnabled: Boolean;
+        IsCoreFeatureEnabled: Boolean;
+        IsSourceFeatureEnabled: Boolean;
 #endif
 
     procedure SetEnabled(Enabled: Boolean)
     begin
 #if not CLEAN30
-        IsFeatureEnabled := Enabled;
+        IsCoreFeatureEnabled := Enabled;
+        IsSourceFeatureEnabled := Enabled;
 #endif
     end;
+
+#if not CLEAN30
+    procedure SetCoreEnabled(Enabled: Boolean)
+    begin
+        IsCoreFeatureEnabled := Enabled;
+    end;
+#endif
 
     procedure GetValidationCounts(var BusinessIdentityCodeCount: Integer; var RegisteredHomeCityCount: Integer)
     begin
@@ -59,13 +68,13 @@ codeunit 148176 "FI Company Feature Handler"
         FICoreFeatureManagement: Codeunit "FI Core Feature Management";
     begin
         if FeatureId = FICoreFeatureManagement.GetCompanyDocumentsFeatureKey() then
-            FeatureEnabled := IsFeatureEnabled;
+            FeatureEnabled := IsCoreFeatureEnabled;
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"FI Company Documents Feature", OnAfterIsEnabled, '', false, false)]
     local procedure SetSourceFeatureEnabled(var FeatureEnabled: Boolean)
     begin
-        FeatureEnabled := IsFeatureEnabled;
+        FeatureEnabled := IsSourceFeatureEnabled;
     end;
 #endif
 }
