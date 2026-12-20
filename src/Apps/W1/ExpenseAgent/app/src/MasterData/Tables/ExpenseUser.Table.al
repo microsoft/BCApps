@@ -133,13 +133,23 @@ table 6923 "Expense User"
                 end;
             end;
         }
+#if not CLEANSCHEMA33
         field(30; "Is a System User"; Boolean)
         {
             Caption = 'Is a user in Business Central';
             Editable = false;
             FieldClass = FlowField;
             CalcFormula = exist(User where("Authentication Email" = field("E-mail")));
+            ObsoleteReason = 'The email match is case-sensitive. Use the FilterToBusinessCentralUsers procedure instead.';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         field(40; "Resource No."; Code[20])
         {
             Caption = 'Resource No.';
@@ -623,6 +633,28 @@ table 6923 "Expense User"
 
         if (ApprovalUserId = '') and (Rec."Can Approve") then
             Error(OnlyBCUserCanApproveErr, Rec."E-mail", Rec."No.");
+    end;
+
+    internal procedure FilterToBusinessCentralUsers(var ExpenseUser: Record "Expense User")
+    var
+        User: Record User;
+        UserEmails: Dictionary of [Text, Boolean];
+    begin
+        User.SetLoadFields("Authentication Email");
+        User.SetFilter("Authentication Email", '<>%1', '');
+        if User.FindSet() then
+            repeat
+                UserEmails.Set(LowerCase(User."Authentication Email"), true);
+            until User.Next() = 0;
+
+        ExpenseUser.SetFilter("E-mail", '<>%1', '');
+        ExpenseUser.ClearMarks();
+        if ExpenseUser.FindSet() then
+            repeat
+                if UserEmails.ContainsKey(LowerCase(ExpenseUser."E-mail")) then
+                    ExpenseUser.Mark(true);
+            until ExpenseUser.Next() = 0;
+        ExpenseUser.MarkedOnly(true);
     end;
 
     local procedure GetUserIdByEmail(Email: Text[100]): Code[50]
