@@ -1063,7 +1063,7 @@
     },
     "Tests-Local": {
       "projectPath": "$env:INETROOT\\App\\Views\\$CountryCode\\Tests\\Local",
-      "appJsonPath": "$env:INETROOT\\App\\Layers\\$(if ($CountryCode -eq 'FI') { 'FI' } else { 'W1' })\\Tests\\Local\\app.json",
+      "appJsonPath": "$env:INETROOT\\App\\Layers\\W1\\Tests\\Local\\app.json",
       "assemblyProbingFolders": [
         "$env:ProgramFiles\\dotnet\\shared\\Microsoft.AspNetCore.App\\$env:dotNetVersion",
         "$env:ProgramFiles\\dotnet\\shared\\Microsoft.NetCore.App\\$env:dotNetVersion",
@@ -1268,7 +1268,7 @@
     },
     "Tests-Report": {
       "projectPath": "$env:INETROOT\\App\\Views\\$CountryCode\\Tests\\Report",
-      "appJsonPath": "$env:INETROOT\\App\\Layers\\$(if ($CountryCode -eq 'FI') { 'FI' } else { 'W1' })\\Tests\\Report\\app.json",
+      "appJsonPath": "$env:INETROOT\\App\\Layers\\W1\\Tests\\Report\\app.json",
       "assemblyProbingFolders": [
         "$env:ProgramFiles\\dotnet\\shared\\Microsoft.AspNetCore.App\\$env:dotNetVersion",
         "$env:ProgramFiles\\dotnet\\shared\\Microsoft.NetCore.App\\$env:dotNetVersion",
@@ -2220,17 +2220,6 @@
       "logLevel": "warning",
       "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
       "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\minorrelease.ruleset.json"
-    },
-    "Banking and Payments FI Tests": {
-      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Apps\\FI\\BankingAndPaymentsFI\\test",
-      "dvdFolder": "Applications\\BankingAndPaymentsFI\\Test",
-      "supportedCountries": "FI",
-      "isTest": true,
-      "runStaticCodeAnalysis": true,
-      "logLevel": "warning",
-      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
-      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\minorrelease.ruleset.json",
-      "owningteam": "\\AI Business Solutions\\Finance"
     },
     "FI Core": {
       "projectPath": "$env:INETROOT\\App\\Apps\\FI\\FICore\\app",

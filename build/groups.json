@@ -1902,14 +1902,6 @@
     ]
   },
   {
-    "name": "Banking and Payments FI Tests",
-    "groups": [
-      {
-        "name": "LocalBaseExtensions"
-      }
-    ]
-  },
-  {
     "name": "FI Core",
     "groups": [
       {

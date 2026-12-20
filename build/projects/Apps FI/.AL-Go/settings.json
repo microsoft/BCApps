@@ -131,7 +131,6 @@
                        "../../../src/Tools/Test Framework/Test Stability Tools/Prevent Metadata Updates"
                    ],
     "testFolders":  [
-                        "../../../src/Apps/FI/BankingAndPaymentsFI/test",
                         "../../../src/Apps/FI/DepreciationDifferencesFI/demo data test",
                         "../../../src/Apps/FI/DepreciationDifferencesFI/test",
                         "../../../src/Apps/FI/FICore/test",
@@ -213,8 +212,6 @@
                         "../../../src/Apps/W1/VATGroupManagement/test",
                         "../../../src/Apps/W1/WithholdingTax/test",
                         "../../../src/Business Foundation/Test",
-                        "../../../src/Layers/FI/Tests/Local",
-                        "../../../src/Layers/FI/Tests/Report",
                         "../../../src/Layers/W1/Tests/Bank",
                         "../../../src/Layers/W1/Tests/BCPT-SampleTests",
                         "../../../src/Layers/W1/Tests/Cash Flow",
@@ -236,6 +233,7 @@
                         "../../../src/Layers/W1/Tests/Integration",
                         "../../../src/Layers/W1/Tests/Integration-Internal",
                         "../../../src/Layers/W1/Tests/Job",
+                        "../../../src/Layers/W1/Tests/Local",
                         "../../../src/Layers/W1/Tests/Marketing",
                         "../../../src/Layers/W1/Tests/Misc",
                         "../../../src/Layers/W1/Tests/MOCKSERVICETESTS-Internal",
@@ -245,6 +243,7 @@
                         "../../../src/Layers/W1/Tests/Physical Inventory",
                         "../../../src/Layers/W1/Tests/Prepayment",
                         "../../../src/Layers/W1/Tests/Rapid Start",
+                        "../../../src/Layers/W1/Tests/Report",
                         "../../../src/Layers/W1/Tests/Resource",
                         "../../../src/Layers/W1/Tests/Reverse",
                         "../../../src/Layers/W1/Tests/SCM",

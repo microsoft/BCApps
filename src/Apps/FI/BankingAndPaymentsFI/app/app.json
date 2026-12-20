@@ -21,10 +21,5 @@
     "allowDebugging": true,
     "allowDownloadingSource": true,
     "includeSourceInSymbolFile": true
-  },
-  "internalsVisibleTo": [{
-    "id": "b5130978-4fda-4928-9cb8-a94d1f7d0ab3",
-    "name": "Banking and Payments FI Tests",
-    "publisher": "Microsoft"
-  }]
+  }
 }

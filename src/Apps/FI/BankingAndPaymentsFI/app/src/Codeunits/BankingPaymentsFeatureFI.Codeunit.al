@@ -38,7 +38,6 @@ codeunit 13577 "Banking Payments Feature FI"
         if Enabled then
             if not UpgradeTag.HasUpgradeTag(Tags.GetMigrationTag()) then
                 Error(MigrationRequiredErr);
-        OnAfterCheckFeatureEnabled(Enabled);
     end;
 
     procedure EnsureEnabled()
@@ -51,10 +50,5 @@ codeunit 13577 "Banking Payments Feature FI"
         FeatureDisabledErr: Label 'Enable the Finnish Banking and Payments feature after completing data migration before using this action.';
         MigrationRequiredErr: Label 'Finnish Banking and Payments cannot run before company data migration is complete. Complete the approved controlled cutover before enabling the feature.';
         UnsafeRollbackErr: Label 'Finnish banking has already migrated in this company. The feature cannot be disabled or reset to legacy processing; recover the inconsistent feature status explicitly.';
-
-    [IntegrationEvent(false, false)]
-    local procedure OnAfterCheckFeatureEnabled(var IsEnabled: Boolean)
-    begin
-    end;
 }
 #endif
