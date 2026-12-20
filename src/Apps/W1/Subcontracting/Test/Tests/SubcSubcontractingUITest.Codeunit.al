@@ -1378,11 +1378,78 @@ codeunit 139990 "Subc. Subcontracting UI Test"
 
     [Test]
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure ExhaustedMixedWIPAllowsFreshPurchaseReturn()
+    var
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SuccessorForward, Replenishment, ReturnHeader: Record "Transfer Header";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] Separate successor shipments exhaust the mixed stock before a new receipt for "B".
+        Initialize();
+
+        // [GIVEN] The successor spends four then eight from the twelve units shared by "A" and "B".
+        PrepareMixedWIPSuccessor(Purchase, PurchaseLine, SuccessorForward);
+        SetVendorRoutingWIPShipment(SuccessorForward, 12, 4);
+        LibraryWarehouse.PostTransferOrder(SuccessorForward, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 8);
+        SuccessorForward.Get(SuccessorForward."No.");
+        SetVendorRoutingWIPShipment(SuccessorForward, -1, 8);
+        LibraryWarehouse.PostTransferOrder(SuccessorForward, true, true);
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 0);
+
+        // [WHEN] "B" replenishes its eight units and requests a return.
+        CreateVendorRoutingForward(Purchase);
+        FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Replenishment);
+        LibraryWarehouse.PostTransferOrder(Replenishment, true, true);
+        CreateVendorRoutingReturn(Purchase);
+
+        // [THEN] The new receipt belongs entirely to "B".
+        VerifyVendorRoutingOwnedReturn(Purchase, PurchaseLine, 8, ReturnHeader);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
+    procedure MissingSuccessorDebitRefusesMixedWIPReturn()
+    var
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SuccessorForward: Record "Transfer Header";
+        ShipmentNo: Code[20];
+        BeforeState: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] An unreceived successor shipment without a source debit leaves mixed ownership uncertain.
+        Initialize();
+
+        // [GIVEN] The entire four-unit transfer ships after both vendors unregister the shared source.
+        PrepareMixedWIPSuccessor(Purchase, PurchaseLine, SuccessorForward);
+        SetVendorRoutingWIPShipment(SuccessorForward, 4, 4);
+        MoveVendorRoutingLocation(1, '');
+        MoveVendorRoutingLocation(2, '');
+        LibraryWarehouse.PostTransferOrder(SuccessorForward, true, false);
+        ShipmentNo := FindVendorRoutingPostedShipment(SuccessorForward."No.");
+        VerifyVendorRoutingWIP(VRRouting[1], Purchase."Subc. Location Code", false, 12);
+        VerifyVendorRoutingWIP(VRRouting[4], SuccessorForward."In-Transit Code", true, 4);
+        BeforeState := VendorRoutingArtifactState();
+        Commit();
+
+        // [WHEN] "B" tries to return all eight remaining units.
+        asserterror CreateVendorRoutingReturn(Purchase);
+
+        // [THEN] The error identifies the shipment and no return is created.
+        VerifyVendorRoutingOwnershipRefusal(BeforeState, ShipmentNo);
+        FinishVendorRoutingFixture();
+    end;
+
+    [Test]
+    [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure AmbiguousSplitVendorSpendRefusesReturn()
     var
-        OldPurchase, Purchase, Successor: Record "Purchase Header";
-        OldLine, PurchaseLine, SuccessorLine: Record "Purchase Line";
-        OldForward, Forward, SuccessorForward: Record "Transfer Header";
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SuccessorForward: Record "Transfer Header";
         Shipment: Record "Transfer Shipment Line";
         BeforeState: Text;
     begin
@@ -1391,15 +1458,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] A4 and B8 share one location and a successor has spent two from that mixed pool.
-        CreateVendorRoutingFixture(1, 12);
-        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
-        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
-        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
-        LibraryWarehouse.PostTransferOrder(OldForward, true, true);
-        LibraryWarehouse.PostTransferOrder(Forward, true, true);
-        CreateVendorRoutingPurchase(VRRouting[4], Successor, SuccessorLine);
-        CreateVendorRoutingForward(Successor);
-        FindVendorRoutingTransfer(Successor, Purchase."Subc. Location Code", false, SuccessorForward);
+        PrepareMixedWIPSuccessor(Purchase, PurchaseLine, SuccessorForward);
         SetVendorRoutingWIPShipment(SuccessorForward, 2, 2);
         LibraryWarehouse.PostTransferOrder(SuccessorForward, true, true);
         Shipment.SetRange("Transfer Order No.", SuccessorForward."No.");
@@ -1420,9 +1479,9 @@ codeunit 139990 "Subc. Subcontracting UI Test"
     [HandlerFunctions('VendorRoutingConfirmHandler,VendorRoutingTransferHandler,VendorRoutingTransfersHandler')]
     procedure AmbiguousSplitVendorCommitmentRefusesReturn()
     var
-        OldPurchase, Purchase, Successor: Record "Purchase Header";
-        OldLine, PurchaseLine, SuccessorLine: Record "Purchase Line";
-        OldForward, Forward, SuccessorForward: Record "Transfer Header";
+        Purchase: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        SuccessorForward: Record "Transfer Header";
         BeforeState: Text;
     begin
         // [FEATURE] [AI test 1.0]
@@ -1430,15 +1489,7 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         Initialize();
 
         // [GIVEN] A4 and B8 share one location and a successor reserves two from that mixed pool.
-        CreateVendorRoutingFixture(1, 12);
-        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
-        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
-        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
-        LibraryWarehouse.PostTransferOrder(OldForward, true, true);
-        LibraryWarehouse.PostTransferOrder(Forward, true, true);
-        CreateVendorRoutingPurchase(VRRouting[4], Successor, SuccessorLine);
-        CreateVendorRoutingForward(Successor);
-        FindVendorRoutingTransfer(Successor, Purchase."Subc. Location Code", false, SuccessorForward);
+        PrepareMixedWIPSuccessor(Purchase, PurchaseLine, SuccessorForward);
         SetVendorRoutingWIPShipment(SuccessorForward, 2, 2);
         BeforeState := VendorRoutingArtifactState();
         Commit();
@@ -5090,6 +5141,23 @@ codeunit 139990 "Subc. Subcontracting UI Test"
         FindVendorRoutingTransfer(OldPurchase, VRMain.Code, false, OldForward);
         CreateVendorRoutingForward(Purchase);
         FindVendorRoutingTransfer(Purchase, VRMain.Code, false, Forward);
+    end;
+
+    local procedure PrepareMixedWIPSuccessor(var Purchase: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; var SuccessorForward: Record "Transfer Header")
+    var
+        OldPurchase, Successor: Record "Purchase Header";
+        OldLine, SuccessorLine: Record "Purchase Line";
+        OldForward, Forward: Record "Transfer Header";
+    begin
+        CreateVendorRoutingFixture(1, 12);
+        MoveVendorRoutingLocation(2, VRVendor[1]."Subc. Location Code");
+        PrepareVendorRoutingSplitPurchases(OldPurchase, OldLine, Purchase, PurchaseLine);
+        PrepareVendorRoutingSplitTransfers(OldPurchase, Purchase, OldForward, Forward);
+        LibraryWarehouse.PostTransferOrder(OldForward, true, true);
+        LibraryWarehouse.PostTransferOrder(Forward, true, true);
+        CreateVendorRoutingPurchase(VRRouting[4], Successor, SuccessorLine);
+        CreateVendorRoutingForward(Successor);
+        FindVendorRoutingTransfer(Successor, Purchase."Subc. Location Code", false, SuccessorForward);
     end;
 
     local procedure AdjustVendorRoutingWIPToTen(LocationCode: Code[10])

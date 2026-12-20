@@ -324,7 +324,7 @@ codeunit 20505 "Subcontracting Management"
     internal procedure GetWIPOwnedQuantity(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; PurchaseLine: Record "Purchase Line"; LocationCode: Code[10]; ForReturn: Boolean; var NetByPredecessor: Dictionary of [Code[10], Decimal]; EvidenceLocation: Code[10]): Decimal
     var
         Entry: Record "Subcontractor WIP Ledger Entry";
-        TempReplay, TempOwnedEntry: Record "Subcontractor WIP Ledger Entry" temporary;
+        TempReplay, TempOwnedEntry, TempPendingSpend: Record "Subcontractor WIP Ledger Entry" temporary;
         OwnerLine: Record "Purchase Line";
         Item: Record Item;
         TempReceipt: Record "Transfer Receipt Line" temporary;
@@ -377,6 +377,7 @@ codeunit 20505 "Subcontracting Management"
             exit(LegacyQuantity);
         end;
 
+        StageMissingWIPSuccessorDebits(ProductionLine, Routing, LocationCode, TempShipment, TempReplay, Item, UOMFactors);
         TempShipment.SetRange("Subc. Return Order", true);
         TempShipment.SetRange("Subc. Operation No.", Routing."Operation No.");
         TempDirectLine.SetRange("Transfer-from Code", LocationCode);
@@ -386,7 +387,7 @@ codeunit 20505 "Subcontracting Management"
         TempReplay.FindSet();
         repeat
             if HasUnmatchedReturns then
-                ApplyUnmatchedWIPReturns(TempReplay, Item, TempShipment, TempDirectLine, TempDirectHeader, Balances, UOMFactors, TempReplay.SystemCreatedAt);
+                ApplyUnmatchedWIPReturns(TempReplay, Item, TempShipment, TempDirectLine, TempDirectHeader, Balances, TempPendingSpend, UOMFactors, TempReplay.SystemCreatedAt);
             if OwnerKeys.Get(TempReplay."Entry No.", OwnerKey) then begin
                 if (NetByPredecessor.Count() > 1) and (OwnerKey = SelectedKey) and (TempReplay."Quantity (Base)" > 0) then begin
                     // An exhausted batch cannot cover a later replenishment.
@@ -395,12 +396,14 @@ codeunit 20505 "Subcontracting Management"
                     TempOwnedEntry := TempReplay;
                     TempOwnedEntry.Insert();
                 end;
-                ApplyWIPOwnerEntry(TempReplay, OwnerKey, Balances);
+                ApplyWIPOwnerEntry(TempReplay, OwnerKey, Balances, TempPendingSpend);
             end else
-                ApplyWIPSpend(TempReplay, Balances, TempReplay."Document Type" = TempReplay."Document Type"::"Adjustment (Manual)");
+                ApplyWIPSpend(TempReplay, Balances, TempPendingSpend);
         until TempReplay.Next() = 0;
         if HasUnmatchedReturns then
-            ApplyUnmatchedWIPReturns(TempReplay, Item, TempShipment, TempDirectLine, TempDirectHeader, Balances, UOMFactors, 0DT);
+            ApplyUnmatchedWIPReturns(TempReplay, Item, TempShipment, TempDirectLine, TempDirectHeader, Balances, TempPendingSpend, UOMFactors, 0DT);
+        if TempPendingSpend."Quantity (Base)" <> 0 then
+            Error(WIPSourceEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", LocationCode, TempPendingSpend."Document No.");
         TempDirectLine.Reset();
         if ForReturn then
             CheckWIPForwardCommitment(ProductionLine, Routing, PurchaseLine, LocationCode, Balances);
@@ -508,7 +511,67 @@ codeunit 20505 "Subcontracting Management"
         Shipment.SetRange("Transfer WIP Item", true);
     end;
 
-    local procedure ApplyWIPOwnerEntry(Entry: Record "Subcontractor WIP Ledger Entry"; OwnerKey: Text; var Balances: Dictionary of [Text, Decimal])
+    local procedure StageMissingWIPSuccessorDebits(ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; LocationCode: Code[10]; var TempShipment: Record "Transfer Shipment Line" temporary; var TempReplay: Record "Subcontractor WIP Ledger Entry" temporary; Item: Record Item; var UOMFactors: Dictionary of [Code[10], Decimal])
+    var
+        Line: Record "Transfer Line";
+        TempLine: Record "Transfer Line" temporary;
+        Transit: Record "Subcontractor WIP Ledger Entry";
+        TempTransit: Record "Subcontractor WIP Ledger Entry" temporary;
+        PreviousOperation: Code[10];
+    begin
+        TempShipment.SetRange("Subc. Return Order", false);
+        if TempShipment.IsEmpty() then
+            exit;
+
+        // An unregistered source can still ship. Only the surviving transfer identifies the source operation.
+        FilterWIPTransferSourceIdentity(Line, ProductionLine, Routing);
+        Line.SetRange("Transfer-from Code", LocationCode);
+        Line.SetRange("Subc. Return Order", false);
+        Line.SetRange("Prev. Operation No.", Routing."Operation No.");
+        if not Line.FindSet() then
+            exit;
+        repeat
+            TempLine := Line;
+            TempLine.Insert();
+        until Line.Next() = 0;
+
+        // Use the shipment's transit entry number to replay the missing spend in posting order.
+        FilterWIPSourceIdentity(Transit, ProductionLine, Routing);
+        Transit.SetRange("Operation No.");
+        Transit.SetRange("Document Type", Transit."Document Type"::"Transfer Order");
+        Transit.SetRange("In Transit", true);
+        Transit.SetFilter("Quantity (Base)", '>0');
+        if Transit.FindSet() then
+            repeat
+                if TempShipment.Get(Transit."Document No.", Transit."Document Line No.") then begin
+                    TempTransit := Transit;
+                    TempTransit.Insert();
+                end;
+            until Transit.Next() = 0;
+
+        TempShipment.FindSet();
+        repeat
+            if TryGetWIPTransferSource(TempLine, ProductionLine, Routing, LocationCode, TempShipment."Transfer Order No.",
+                 TempShipment."Trans. Order Line No.", TempShipment."Derived Trans. Order Line No.", TempShipment."Subc. Operation No.", PreviousOperation)
+            then begin
+                TempTransit.SetRange("Document No.", TempShipment."Document No.");
+                TempTransit.SetRange("Document Line No.", TempShipment."Line No.");
+                if not TempTransit.FindFirst() or (TempTransit.Count() <> 1) or
+                   (TempTransit."Operation No." <> TempShipment."Subc. Operation No.") or
+                   (TempTransit."Quantity (Base)" <> WIPPostedQuantityBase(Item, TempShipment."Unit of Measure Code", TempShipment.Quantity, UOMFactors))
+                then
+                    Error(WIPSourceEvidenceErr, Routing."Operation No.", ProductionLine."Prod. Order No.", LocationCode, TempShipment."Document No.");
+                TempReplay := TempTransit;
+                TempReplay."Operation No." := PreviousOperation;
+                TempReplay."Location Code" := LocationCode;
+                TempReplay."In Transit" := false;
+                TempReplay."Quantity (Base)" := -TempTransit."Quantity (Base)";
+                TempReplay.Insert();
+            end;
+        until TempShipment.Next() = 0;
+    end;
+
+    local procedure ApplyWIPOwnerEntry(Entry: Record "Subcontractor WIP Ledger Entry"; OwnerKey: Text; var Balances: Dictionary of [Text, Decimal]; var TempPendingSpend: Record "Subcontractor WIP Ledger Entry" temporary)
     var
         Balance: Decimal;
     begin
@@ -518,28 +581,48 @@ codeunit 20505 "Subcontracting Management"
         if Balance < 0 then
             Error(WIPSourceEvidenceErr, Entry."Operation No.", Entry."Prod. Order No.", Entry."Location Code", Entry."Document No.");
         Balances.Set(OwnerKey, Balance);
+        if (Entry."Quantity (Base)" < 0) and (TempPendingSpend."Quantity (Base)" <> 0) then
+            ReconcileMixedWIPSpend(Balances, TempPendingSpend);
     end;
 
-    local procedure ApplyWIPSpend(Entry: Record "Subcontractor WIP Ledger Entry"; var Balances: Dictionary of [Text, Decimal]; ManualAdjustment: Boolean)
+    local procedure ApplyWIPSpend(Entry: Record "Subcontractor WIP Ledger Entry"; var Balances: Dictionary of [Text, Decimal]; var TempPendingSpend: Record "Subcontractor WIP Ledger Entry" temporary)
     var
         OwnerKey, OnlyOwner : Text;
-        Total: Decimal;
         OwnerCount: Integer;
     begin
         foreach OwnerKey in Balances.Keys() do
             if Balances.Get(OwnerKey) > 0 then begin
-                Total += Balances.Get(OwnerKey);
                 OnlyOwner := OwnerKey;
                 OwnerCount += 1;
             end;
-        // A successor may exhaust a mixed pool. A manual reduction always needs one proven owner.
-        if not ManualAdjustment and (Total = -Entry."Quantity (Base)") then begin
-            Clear(Balances);
+        if (OwnerCount = 1) and (TempPendingSpend."Quantity (Base)" = 0) then begin
+            ApplyWIPOwnerEntry(Entry, OnlyOwner, Balances, TempPendingSpend);
             exit;
         end;
-        if OwnerCount <> 1 then
+        if (OwnerCount = 0) or (Entry."Document Type" = Entry."Document Type"::"Adjustment (Manual)") then
             Error(WIPSourceEvidenceErr, Entry."Operation No.", Entry."Prod. Order No.", Entry."Location Code", Entry."Document No.");
-        ApplyWIPOwnerEntry(Entry, OnlyOwner, Balances);
+
+        // Never assign a partial successor spend to an arbitrary purchase. Keep the first ambiguous document for diagnostics.
+        if TempPendingSpend."Quantity (Base)" = 0 then
+            TempPendingSpend := Entry
+        else
+            TempPendingSpend."Quantity (Base)" += Entry."Quantity (Base)";
+        ReconcileMixedWIPSpend(Balances, TempPendingSpend);
+    end;
+
+    local procedure ReconcileMixedWIPSpend(var Balances: Dictionary of [Text, Decimal]; var TempPendingSpend: Record "Subcontractor WIP Ledger Entry" temporary)
+    var
+        Balance, Remaining : Decimal;
+    begin
+        Remaining := TempPendingSpend."Quantity (Base)";
+        foreach Balance in Balances.Values() do
+            Remaining += Balance;
+        if Remaining < 0 then
+            Error(WIPSourceEvidenceErr, TempPendingSpend."Operation No.", TempPendingSpend."Prod. Order No.", TempPendingSpend."Location Code", TempPendingSpend."Document No.");
+        if Remaining = 0 then begin
+            Clear(Balances);
+            Clear(TempPendingSpend);
+        end;
     end;
 
     local procedure GetWIPPostedOwner(Entry: Record "Subcontractor WIP Ledger Entry"; Item: Record Item; var TempReceipt: Record "Transfer Receipt Line" temporary; var TempShipment: Record "Transfer Shipment Line" temporary; var TempDirectLine: Record "Direct Trans. Line" temporary; var TempDirectHeader: Record "Direct Trans. Header" temporary; var UOMFactors: Dictionary of [Code[10], Decimal]; var OwnerLine: Record "Purchase Line"; var IsForwardSpend: Boolean): Boolean
@@ -588,7 +671,7 @@ codeunit 20505 "Subcontracting Management"
         exit(ValidIdentity and (OwnerLine."Document No." <> '') and (OwnerLine."Line No." <> 0) and (QuantityBase = Abs(Entry."Quantity (Base)")));
     end;
 
-    local procedure ApplyUnmatchedWIPReturns(TempDebit: Record "Subcontractor WIP Ledger Entry" temporary; Item: Record Item; var TempShipment: Record "Transfer Shipment Line" temporary; var TempDirectLine: Record "Direct Trans. Line" temporary; var TempDirectHeader: Record "Direct Trans. Header" temporary; var Balances: Dictionary of [Text, Decimal]; var UOMFactors: Dictionary of [Code[10], Decimal]; Before: DateTime)
+    local procedure ApplyUnmatchedWIPReturns(TempDebit: Record "Subcontractor WIP Ledger Entry" temporary; Item: Record Item; var TempShipment: Record "Transfer Shipment Line" temporary; var TempDirectLine: Record "Direct Trans. Line" temporary; var TempDirectHeader: Record "Direct Trans. Header" temporary; var Balances: Dictionary of [Text, Decimal]; var TempPendingSpend: Record "Subcontractor WIP Ledger Entry" temporary; var UOMFactors: Dictionary of [Code[10], Decimal]; Before: DateTime)
     var
         Owner: Record "Purchase Line";
     begin
@@ -606,7 +689,7 @@ codeunit 20505 "Subcontracting Management"
                 Owner."Line No." := TempShipment."Subc. Purch. Order Line No.";
                 TempDebit."Document No." := TempShipment."Document No.";
                 TempDebit."Quantity (Base)" := -WIPPostedQuantityBase(Item, TempShipment."Unit of Measure Code", TempShipment.Quantity, UOMFactors);
-                ApplyWIPOwnerEntry(TempDebit, Format(Owner.RecordId), Balances);
+                ApplyWIPOwnerEntry(TempDebit, Format(Owner.RecordId), Balances, TempPendingSpend);
                 TempShipment.Delete();
             until TempShipment.Next() = 0;
         if TempDirectLine.FindSet() then
@@ -617,7 +700,7 @@ codeunit 20505 "Subcontracting Management"
                     Owner."Line No." := TempDirectLine."Subcontr. PO Line No.";
                     TempDebit."Document No." := TempDirectLine."Document No.";
                     TempDebit."Quantity (Base)" := -WIPPostedQuantityBase(Item, TempDirectLine."Unit of Measure Code", TempDirectLine.Quantity, UOMFactors);
-                    ApplyWIPOwnerEntry(TempDebit, Format(Owner.RecordId), Balances);
+                    ApplyWIPOwnerEntry(TempDebit, Format(Owner.RecordId), Balances, TempPendingSpend);
                     TempDirectLine.Delete();
                 end;
             until TempDirectLine.Next() = 0;
@@ -934,6 +1017,18 @@ codeunit 20505 "Subcontracting Management"
             PreviousOperation := CurrentOperation;
             exit(true);
         end;
+        if TryGetWIPTransferSource(Line, ProductionLine, Routing, SourceLocation, TransferOrderNo, OriginalLineNo, DerivedLineNo, CurrentOperation, PreviousOperation) then
+            exit(true);
+        // A company shipment has no WIP debit. Use the operation captured on receipt, never today's vendor setup.
+        if (SourceLocation = ProductionLine."Location Code") and (CompanyOperation <> '') then begin
+            PreviousOperation := CompanyOperation;
+            exit(true);
+        end;
+        exit(false);
+    end;
+
+    local procedure TryGetWIPTransferSource(var Line: Record "Transfer Line"; ProductionLine: Record "Prod. Order Line"; Routing: Record "Prod. Order Routing Line"; SourceLocation: Code[10]; TransferOrderNo: Code[20]; OriginalLineNo: Integer; DerivedLineNo: Integer; CurrentOperation: Code[10]; var PreviousOperation: Code[10]): Boolean
+    begin
         if Line.Get(TransferOrderNo, OriginalLineNo) then
             if MatchesWIPPostedIdentity(Line, ProductionLine, Routing, CurrentOperation) and
                (Line."Transfer-from Code" = SourceLocation)
@@ -950,11 +1045,6 @@ codeunit 20505 "Subcontracting Management"
                     PreviousOperation := Line."Prev. Operation No.";
                     exit(true);
                 end;
-        // A company shipment has no WIP debit. Use the operation captured on receipt, never today's vendor setup.
-        if (SourceLocation = ProductionLine."Location Code") and (CompanyOperation <> '') then begin
-            PreviousOperation := CompanyOperation;
-            exit(true);
-        end;
         exit(false);
     end;
 
