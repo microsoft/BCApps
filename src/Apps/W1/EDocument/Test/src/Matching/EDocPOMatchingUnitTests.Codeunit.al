@@ -3421,6 +3421,7 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RejectsProcessedDraftReplacementPreservingMatches()
     begin
         // [SCENARIO] A processed import cannot have its matched draft replaced.
@@ -3428,6 +3429,7 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure RejectsLinkedDraftReplacementPreservingMatches()
     begin
         // [SCENARIO] A linked import cannot have its matched draft replaced.
@@ -3484,6 +3486,9 @@ codeunit 133508 "E-Doc. PO Matching Unit Tests"
         TempEDocumentPurchaseLine."Line No." := 10000;
         TempEDocumentPurchaseLine.Description := 'Replacement line';
         TempEDocumentPurchaseLine.Insert();
+
+        // Commit the fixture so the expected error cannot roll back its creation.
+        Commit();
 
         // [WHEN] The caller attempts replacement with its stale document record
         asserterror EDocPurchaseDraftWriter.PersistDraft(StaleEDocument, TempEDocumentPurchaseHeader, TempEDocumentPurchaseLine);
