@@ -511,10 +511,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [SCENARIO] Skipping the customer identifier check does not skip the remaining PEPPOL validation.
         Initialize();
 
-        // [GIVEN] Invoice "SI" without customer identifiers, a routing number or sell-to email and a subscriber that skips the identifier check.
+        // [GIVEN] Invoice "SI" without customer identifiers and routing number, without a due date, and a subscriber that skips the identifier check.
         SetBuyerReferenceMandatory();
         SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
-        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader."Due Date" := 0D;
         SalesHeader.Modify();
 
         CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
@@ -524,8 +524,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         asserterror CheckSalesHeader(SalesHeader);
         UnbindSubscription(CustomerVATRegNoSubscriber);
 
-        // [THEN] The missing sell-to email is still reported for "SI".
-        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Sell-to E-Mail"), '');
+        // [THEN] The missing due date is still reported for "SI".
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Due Date"), '');
     end;
 
     [Test]
