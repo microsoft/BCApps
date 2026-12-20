@@ -771,7 +771,7 @@ table 55 "Invoice Posting Buffer"
         end;
     end;
 
-    local procedure BuildNonDedVATPostingKey()
+    internal procedure BuildNonDedVATPostingKey()
     var
         GroupSuffix: Text;
         SignSuffix: Text;
@@ -834,7 +834,7 @@ table 55 "Invoice Posting Buffer"
         BuildPrimaryKey(false);
     end;
 
-    local procedure BuildPrimaryKey(RequireCompleteGroupID: Boolean)
+    internal procedure BuildPrimaryKey(RequireCompleteGroupID: Boolean)
     var
         GroupID: Text;
         GroupSuffix: Text;
