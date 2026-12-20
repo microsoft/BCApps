@@ -416,14 +416,16 @@ codeunit 134993 "Reminder - Line Fee on Reports"
 #pragma warning disable AA0137 // RefNumNos and CheckPrintNo are only consumed by pre-CLEAN30 code
 #endif
     local procedure SetupRefNumOnSalesAndReceivablesSetup(RefNumNos: Code[20]; CheckPrintNo: Boolean)
+#if not CLEAN30
     var
         SalesAndReceivablesSetup: Record "Sales & Receivables Setup";
+#endif
     begin
 #if CLEAN30
 #pragma warning restore AA0137
 #endif
-        SalesAndReceivablesSetup.Get();
 #if not CLEAN30
+        SalesAndReceivablesSetup.Get();
 #pragma warning disable AL0432
         SalesAndReceivablesSetup."Reference Nos." := RefNumNos;
         SalesAndReceivablesSetup."Print Reference No." := CheckPrintNo;
@@ -432,8 +434,8 @@ codeunit 134993 "Reminder - Line Fee on Reports"
         SalesAndReceivablesSetup.Date := false;
         SalesAndReceivablesSetup."Default Number" := '';
 #pragma warning restore AL0432
-#endif
         SalesAndReceivablesSetup.Modify();
+#endif
     end;
 
     local procedure UpdateCustomerLangCode(CustomerNo: Code[20]; LangCode: Code[10])
