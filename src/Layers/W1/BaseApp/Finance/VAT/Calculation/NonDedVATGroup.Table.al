@@ -84,6 +84,14 @@ table 6266 "Non-Ded. VAT Group"
         {
             Caption = 'Includes Prepayment';
         }
+        field(18; "VAT Clause Code"; Code[20])
+        {
+            Caption = 'VAT Clause Code';
+        }
+        field(19; "Tax Category"; Code[10])
+        {
+            Caption = 'Tax Category';
+        }
         field(100; "Document Type"; Enum "Purchase Document Type")
         {
             Caption = 'Document Type';
@@ -148,6 +156,46 @@ table 6266 "Non-Ded. VAT Group"
         field(115; "Taxable Base"; Decimal)
         {
             Caption = 'Taxable Base';
+        }
+        field(116; "Divided VAT Base"; Decimal)
+        {
+            Caption = 'Divided VAT Base';
+        }
+        field(117; "Divided VAT Amount"; Decimal)
+        {
+            Caption = 'Divided VAT Amount';
+        }
+        field(118; "Divided Amount Incl. VAT"; Decimal)
+        {
+            Caption = 'Divided Amount Including VAT';
+        }
+        field(119; "Divided Non-Ded. VAT Base"; Decimal)
+        {
+            Caption = 'Divided Non-Deductible VAT Base';
+        }
+        field(120; "Divided Non-Ded. VAT Amount"; Decimal)
+        {
+            Caption = 'Divided Non-Deductible VAT Amount';
+        }
+        field(121; "Divided Invoice Discount"; Decimal)
+        {
+            Caption = 'Divided Invoice Discount';
+        }
+        field(122; "Source Group Line Amount"; Decimal)
+        {
+            Caption = 'Source Group Line Amount';
+        }
+        field(123; "Source Group Quantity"; Decimal)
+        {
+            Caption = 'Source Group Quantity';
+        }
+        field(124; "Source Group VAT Base"; Decimal)
+        {
+            Caption = 'Source Group VAT Base';
+        }
+        field(125; "Source Group Amount Incl. VAT"; Decimal)
+        {
+            Caption = 'Source Group Amount Including VAT';
         }
         field(6200; "Non-Deductible VAT %"; Decimal)
         {

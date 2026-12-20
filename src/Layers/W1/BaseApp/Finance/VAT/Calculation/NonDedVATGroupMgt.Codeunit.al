@@ -30,6 +30,354 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         ZeroAllocationBaseErr: Label 'A non-deductible VAT base cannot be allocated from a zero group amount.';
         InvalidSplitErr: Label 'A non-deductible VAT group contains a split outside its full base or VAT amount.';
         EditedDifferenceErr: Label 'Edited VAT differences require group-aware statistics integration before general purchase redistribution.';
+        PostingQuantityErr: Label 'The purchase quantity does not match the non-deductible VAT posting scope.';
+        PostingTotalsErr: Label 'The divided purchase amounts do not reconcile to their non-deductible VAT group.';
+        PostingRemainderErr: Label 'The non-deductible VAT posting remainder belongs to a different calculation. Clear the remainders and recalculate the VAT groups.';
+        PostingComponentErr: Label 'The paired purchase posting path does not support VAT component %1. Use the existing posting path until its group-aware adapter is available.', Comment = '%1 = VAT amount line field caption';
+        PostingPrepaymentErr: Label 'The paired purchase posting path does not support prepayment lines. Use the existing posting path.';
+        PostingMixedRatesErr: Label 'Mixed-rate purchase posting remains blocked until posting remainders and statistics are group-aware.';
+        PostingEditedAmountsErr: Label 'Edited VAT differences or invoice discounts require group-aware statistics integration before paired purchase posting.';
+        PostingKeyErr: Label 'The paired purchase posting path requires the standard five-field VAT amount-line key. Use the existing posting path until its group-aware adapter is available.';
+
+    internal procedure CheckPostingKey()
+    var
+        TempVATAmountLine: Record "VAT Amount Line";
+        VATRecordRef: RecordRef;
+        VATKeyRef: KeyRef;
+    begin
+        VATRecordRef.GetTable(TempVATAmountLine);
+        VATKeyRef := VATRecordRef.KeyIndex(1);
+        if VATKeyRef.FieldCount() <> 5 then
+            Error(PostingKeyErr);
+    end;
+
+    internal procedure PreparePosting(PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group")
+    var
+        TempOtherGroup: Record "Non-Ded. VAT Group";
+    begin
+        CheckCompany(PurchaseHeader, PurchaseLine);
+        CheckPostingKey();
+        ValidatePair(PurchaseHeader, 1, PurchaseLine.GetFilters(), TempVATAmountLine, TempNonDedVATGroup);
+        ValidateSource(PurchaseHeader, 1, PurchaseLine, TempNonDedVATGroup);
+        if PurchaseLine.FindSet() then
+            repeat
+                if not PurchaseLine.ZeroAmountLine(1) then begin
+                    if not FindSourceGroup(PurchaseLine, TempNonDedVATGroup) then
+                        Error(MissingGroupErr);
+                    if TempNonDedVATGroup."Non-Deductible VAT %" <> PurchaseLine."Non-Deductible VAT %" then
+                        Error(PostingMixedRatesErr);
+                end;
+            until PurchaseLine.Next() = 0;
+        TempNonDedVATGroup.Reset();
+        TempOtherGroup.Copy(TempNonDedVATGroup, true);
+        if TempNonDedVATGroup.FindSet() then
+            repeat
+                TempOtherGroup.Reset();
+                TempOtherGroup.SetRange("VAT Identifier", TempNonDedVATGroup."VAT Identifier");
+                TempOtherGroup.SetFilter("Non-Deductible VAT %", '<>%1', TempNonDedVATGroup."Non-Deductible VAT %");
+                if not TempOtherGroup.IsEmpty() then
+                    Error(PostingMixedRatesErr);
+                TempVATAmountLine.Get(
+                    TempNonDedVATGroup."VAT Identifier", TempNonDedVATGroup."VAT Calculation Type", TempNonDedVATGroup."Tax Group Code",
+                    TempNonDedVATGroup."Use Tax", TempNonDedVATGroup.Positive);
+                CheckPostingGroupInputs(TempVATAmountLine, TempNonDedVATGroup);
+            until TempNonDedVATGroup.Next() = 0;
+        TempNonDedVATGroup.Reset();
+        TempNonDedVATGroupRemainder.Reset();
+        TempNonDedVATGroupRemainder.DeleteAll();
+    end;
+
+    internal procedure CheckPostingQuantity(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; Quantity: Decimal)
+    var
+        SourceQuantity: Decimal;
+    begin
+        CheckCompany(PurchaseHeader, PurchaseLine);
+        if (PurchaseLine."Document Type" <> PurchaseHeader."Document Type") or (PurchaseLine."Document No." <> PurchaseHeader."No.") then
+            Error(InvalidGroupScopeErr);
+        case QtyType of
+            QtyType::General:
+                SourceQuantity := PurchaseLine.Quantity;
+            QtyType::Invoicing:
+                SourceQuantity := PurchaseLine."Qty. to Invoice";
+            QtyType::Shipping:
+                if PurchaseHeader.IsCreditDocType() then
+                    SourceQuantity := PurchaseLine."Return Qty. to Ship"
+                else
+                    SourceQuantity := PurchaseLine."Qty. to Receive";
+            else
+                Error(PostingQuantityErr);
+        end;
+        if Quantity <> SourceQuantity then
+            Error(PostingQuantityErr);
+    end;
+
+    internal procedure GetPostingGroup(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    var
+        SourceFilters: Text;
+    begin
+        CheckPostingKey();
+        if not FindSourceGroup(PurchaseLine, TempNonDedVATGroup) then
+            Error(MissingGroupErr);
+        SourceFilters := TempNonDedVATGroup."Source Filters";
+        ValidatePair(PurchaseHeader, QtyType, SourceFilters, TempVATAmountLine, TempNonDedVATGroup);
+        if not FindSourceGroup(PurchaseLine, TempNonDedVATGroup) then
+            Error(MissingGroupErr);
+        TempNonDedVATGroup.TestField("Non-Deductible VAT %", PurchaseLine."Non-Deductible VAT %");
+        TempVATAmountLine.Get(
+            TempNonDedVATGroup."VAT Identifier", TempNonDedVATGroup."VAT Calculation Type", TempNonDedVATGroup."Tax Group Code",
+            TempNonDedVATGroup."Use Tax", TempNonDedVATGroup.Positive);
+        CheckPostingGroupInputs(TempVATAmountLine, TempNonDedVATGroup);
+    end;
+
+    internal procedure CheckPostingSource(OriginalPurchaseHeader: Record "Purchase Header"; PurchaseHeader: Record "Purchase Header"; OriginalPurchaseLine: Record "Purchase Line"; PurchaseLine: Record "Purchase Line"; OriginalQuantity: Decimal; Quantity: Decimal)
+    begin
+        CheckCompany(PurchaseHeader, PurchaseLine);
+        if (OriginalQuantity <> Quantity) or
+           (OriginalPurchaseHeader."Document Type" <> PurchaseHeader."Document Type") or
+           (OriginalPurchaseHeader."No." <> PurchaseHeader."No.") or
+           (OriginalPurchaseHeader."Currency Code" <> PurchaseHeader."Currency Code") or
+           (OriginalPurchaseHeader."Prices Including VAT" <> PurchaseHeader."Prices Including VAT") or
+           (OriginalPurchaseHeader."VAT Base Discount %" <> PurchaseHeader."VAT Base Discount %") or
+           (OriginalPurchaseHeader."Currency Factor" <> PurchaseHeader."Currency Factor") or
+           (OriginalPurchaseHeader."Posting Date" <> PurchaseHeader."Posting Date") or
+           (OriginalPurchaseHeader."Tax Area Code" <> PurchaseHeader."Tax Area Code") or
+           (OriginalPurchaseHeader."Tax Liable" <> PurchaseHeader."Tax Liable") or
+           (OriginalPurchaseLine."Document Type" <> PurchaseLine."Document Type") or
+           (OriginalPurchaseLine."Document No." <> PurchaseLine."Document No.") or
+           (OriginalPurchaseLine."Line No." <> PurchaseLine."Line No.") or
+           (OriginalPurchaseLine."VAT Identifier" <> PurchaseLine."VAT Identifier") or
+           (OriginalPurchaseLine."VAT Calculation Type" <> PurchaseLine."VAT Calculation Type") or
+           (OriginalPurchaseLine."Tax Group Code" <> PurchaseLine."Tax Group Code") or
+           (OriginalPurchaseLine."VAT Bus. Posting Group" <> PurchaseLine."VAT Bus. Posting Group") or
+           (OriginalPurchaseLine."VAT Prod. Posting Group" <> PurchaseLine."VAT Prod. Posting Group") or
+           ((OriginalPurchaseLine."VAT Calculation Type" <> OriginalPurchaseLine."VAT Calculation Type"::"Sales Tax") and
+            (OriginalPurchaseLine."VAT %" <> PurchaseLine."VAT %")) or
+           (OriginalPurchaseLine."Use Tax" <> PurchaseLine."Use Tax") or
+           (OriginalPurchaseLine."Non-Ded. VAT Rate State" <> PurchaseLine."Non-Ded. VAT Rate State") or
+           (OriginalPurchaseLine."Non-Deductible VAT %" <> PurchaseLine."Non-Deductible VAT %") or
+           (OriginalPurchaseLine.Quantity <> PurchaseLine.Quantity) or
+           (OriginalPurchaseLine."Qty. to Invoice" <> PurchaseLine."Qty. to Invoice") or
+           (OriginalPurchaseLine."Direct Unit Cost" <> PurchaseLine."Direct Unit Cost") or
+           (OriginalPurchaseLine."Line Discount %" <> PurchaseLine."Line Discount %")
+        then
+            Error(ChangedSourceErr);
+        if ((OriginalQuantity = 0) or (OriginalPurchaseLine."Direct Unit Cost" = 0)) and
+           ((PurchaseLine."Line Amount" <> 0) or (PurchaseLine."Line Discount Amount" <> 0) or
+            (PurchaseLine."Inv. Discount Amount" <> 0) or (PurchaseLine."VAT Base Amount" <> 0) or
+            (PurchaseLine.Amount <> 0) or (PurchaseLine."Amount Including VAT" <> 0) or
+            (PurchaseLine."Non-Deductible VAT Base" <> 0) or (PurchaseLine."Non-Deductible VAT Amount" <> 0))
+        then
+            Error(PostingTotalsErr);
+    end;
+
+    local procedure CheckPostingGroupInputs(TempVATAmountLine: Record "VAT Amount Line"; TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    begin
+        if (TempNonDedVATGroup."Line Amount" = TempNonDedVATGroup."Invoice Discount Amount") and
+           ((TempNonDedVATGroup."VAT Base" <> 0) or (TempNonDedVATGroup."VAT Amount" <> 0))
+        then
+            Error(ZeroAllocationBaseErr);
+        if TempNonDedVATGroup."Includes Prepayment" then
+            Error(PostingPrepaymentErr);
+        if (TempNonDedVATGroup."Invoice Discount Amount" <> TempNonDedVATGroup."Source Invoice Discount") or
+           (TempNonDedVATGroup."VAT Difference" <> TempNonDedVATGroup."Source VAT Difference") or
+           (TempNonDedVATGroup."Non-Deductible VAT Diff." <> TempNonDedVATGroup."Source Non-Ded. VAT Diff.")
+        then
+            Error(PostingEditedAmountsErr);
+        CheckPostingProjection(TempVATAmountLine, TempNonDedVATGroup);
+    end;
+
+    internal procedure CheckPostingProjection(TempVATAmountLine: Record "VAT Amount Line"; TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    var
+        TempEmptyVATAmountLine: Record "VAT Amount Line";
+        VATRecordRef: RecordRef;
+        EmptyVATRecordRef: RecordRef;
+        GroupRecordRef: RecordRef;
+        VATFieldRef: FieldRef;
+        EmptyFieldRef: FieldRef;
+        FieldAmount: Decimal;
+        FieldIndex: Integer;
+    begin
+        TempEmptyVATAmountLine.Init();
+        VATRecordRef.GetTable(TempVATAmountLine);
+        EmptyVATRecordRef.GetTable(TempEmptyVATAmountLine);
+        GroupRecordRef.GetTable(TempNonDedVATGroup);
+        for FieldIndex := 1 to VATRecordRef.FieldCount() do begin
+            VATFieldRef := VATRecordRef.FieldIndex(FieldIndex);
+            if (VATFieldRef.Number < 2000000000) and not GroupRecordRef.FieldExist(VATFieldRef.Number) then begin
+                EmptyFieldRef := EmptyVATRecordRef.Field(VATFieldRef.Number);
+                if VATFieldRef.Type = FieldType::Decimal then begin
+                    FieldAmount := VATFieldRef.Value;
+                    if FieldAmount <> 0 then
+                        Error(PostingComponentErr, VATFieldRef.Caption);
+                end else
+                    if Format(VATFieldRef.Value, 0, 9) <> Format(EmptyFieldRef.Value, 0, 9) then
+                        Error(PostingComponentErr, VATFieldRef.Caption);
+            end;
+        end;
+    end;
+
+    internal procedure GetPostingRemainder(TempNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group")
+    begin
+        if TempNonDedVATGroupRemainder.Get(
+             TempNonDedVATGroup."VAT Identifier", TempNonDedVATGroup."VAT Calculation Type", TempNonDedVATGroup."Tax Group Code",
+             TempNonDedVATGroup."Use Tax", TempNonDedVATGroup.Positive, TempNonDedVATGroup.Captured, TempNonDedVATGroup."Captured Rate")
+        then begin
+            CheckPostingRemainder(TempNonDedVATGroup, TempNonDedVATGroupRemainder);
+            exit;
+        end;
+        TempNonDedVATGroupRemainder := TempNonDedVATGroup;
+        TempNonDedVATGroupRemainder."Source Group Line Amount" := TempNonDedVATGroup."Line Amount";
+        TempNonDedVATGroupRemainder."Source Group Quantity" := TempNonDedVATGroup.Quantity;
+        TempNonDedVATGroupRemainder."Source Group VAT Base" := TempNonDedVATGroup."VAT Base";
+        TempNonDedVATGroupRemainder."Source Group Amount Incl. VAT" := TempNonDedVATGroup."Amount Including VAT";
+        TempNonDedVATGroupRemainder."Line Amount" := 0;
+        TempNonDedVATGroupRemainder.Quantity := 0;
+        TempNonDedVATGroupRemainder."VAT Base" := 0;
+        TempNonDedVATGroupRemainder."VAT Amount" := 0;
+        TempNonDedVATGroupRemainder."Amount Including VAT" := 0;
+        TempNonDedVATGroupRemainder."Invoice Discount Amount" := 0;
+        TempNonDedVATGroupRemainder."Non-Deductible VAT Base" := 0;
+        TempNonDedVATGroupRemainder."Non-Deductible VAT Amount" := 0;
+        TempNonDedVATGroupRemainder.Insert();
+    end;
+
+    internal procedure CheckPostingRemainder(TempNonDedVATGroup: Record "Non-Ded. VAT Group"; TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group")
+    begin
+        if (TempNonDedVATGroupRemainder."Document Type" <> TempNonDedVATGroup."Document Type") or
+           (TempNonDedVATGroupRemainder."Document No." <> TempNonDedVATGroup."Document No.") or
+           (TempNonDedVATGroupRemainder."Quantity Type" <> TempNonDedVATGroup."Quantity Type") or
+           (TempNonDedVATGroupRemainder."Currency Code" <> TempNonDedVATGroup."Currency Code") or
+           (TempNonDedVATGroupRemainder."Source Company" <> TempNonDedVATGroup."Source Company") or
+           (TempNonDedVATGroupRemainder."Source Filters" <> TempNonDedVATGroup."Source Filters") or
+           (TempNonDedVATGroupRemainder."Prices Including VAT" <> TempNonDedVATGroup."Prices Including VAT") or
+           (TempNonDedVATGroupRemainder."VAT Base Discount %" <> TempNonDedVATGroup."VAT Base Discount %") or
+           (TempNonDedVATGroupRemainder."Currency Factor" <> TempNonDedVATGroup."Currency Factor") or
+           (TempNonDedVATGroupRemainder."Posting Date" <> TempNonDedVATGroup."Posting Date") or
+           (TempNonDedVATGroupRemainder."Tax Area Code" <> TempNonDedVATGroup."Tax Area Code") or
+           (TempNonDedVATGroupRemainder."Tax Liable" <> TempNonDedVATGroup."Tax Liable") or
+           (TempNonDedVATGroupRemainder."VAT %" <> TempNonDedVATGroup."VAT %") or
+           (TempNonDedVATGroupRemainder."Inv. Disc. Base Amount" <> TempNonDedVATGroup."Inv. Disc. Base Amount") or
+           (TempNonDedVATGroupRemainder.Modified <> TempNonDedVATGroup.Modified) or
+           (TempNonDedVATGroupRemainder."Includes Prepayment" <> TempNonDedVATGroup."Includes Prepayment") or
+           (TempNonDedVATGroupRemainder."Non-Deductible VAT %" <> TempNonDedVATGroup."Non-Deductible VAT %") or
+           (TempNonDedVATGroupRemainder."VAT Clause Code" <> TempNonDedVATGroup."VAT Clause Code") or
+           (TempNonDedVATGroupRemainder."Tax Category" <> TempNonDedVATGroup."Tax Category") or
+           (TempNonDedVATGroupRemainder."Source Group Line Amount" <> TempNonDedVATGroup."Line Amount") or
+           (TempNonDedVATGroupRemainder."Source Group Quantity" <> TempNonDedVATGroup.Quantity) or
+           (TempNonDedVATGroupRemainder."Source Group VAT Base" <> TempNonDedVATGroup."VAT Base") or
+           (TempNonDedVATGroupRemainder."Source Group Amount Incl. VAT" <> TempNonDedVATGroup."Amount Including VAT") or
+           (TempNonDedVATGroupRemainder."Calculated VAT Amount" <> TempNonDedVATGroup."Calculated VAT Amount") or
+           (TempNonDedVATGroupRemainder."VAT Difference" <> TempNonDedVATGroup."VAT Difference") or
+           (TempNonDedVATGroupRemainder."Taxable Base" <> TempNonDedVATGroup."Taxable Base") or
+           (TempNonDedVATGroupRemainder."Calc. Non-Ded. VAT Amount" <> TempNonDedVATGroup."Calc. Non-Ded. VAT Amount") or
+           (TempNonDedVATGroupRemainder."Deductible VAT Base" <> TempNonDedVATGroup."Deductible VAT Base") or
+           (TempNonDedVATGroupRemainder."Deductible VAT Amount" <> TempNonDedVATGroup."Deductible VAT Amount") or
+           (TempNonDedVATGroupRemainder."Non-Deductible VAT Diff." <> TempNonDedVATGroup."Non-Deductible VAT Diff.") or
+           (TempNonDedVATGroupRemainder."Source Invoice Discount" <> TempNonDedVATGroup."Source Invoice Discount") or
+           (TempNonDedVATGroupRemainder."Source VAT Difference" <> TempNonDedVATGroup."Source VAT Difference") or
+           (TempNonDedVATGroupRemainder."Source Non-Ded. VAT Diff." <> TempNonDedVATGroup."Source Non-Ded. VAT Diff.")
+        then
+            Error(PostingRemainderErr);
+    end;
+
+    internal procedure DividePostingAmounts(var PurchaseLine: Record "Purchase Line"; TempVATAmountLine: Record "VAT Amount Line"; var TempVATAmountLineRemainder: Record "VAT Amount Line"; TaxableBase: Decimal; AmountRoundingPrecision: Decimal)
+    begin
+        // Use rounded net amounts so VAT-inclusive bases are not rounded a second time.
+        // The VAT Base remainder carries taxable-base residue, not the raw tax-envelope base.
+        PurchaseLine."VAT Base Amount" := DividePostingComponent(
+            TaxableBase, PurchaseLine.Amount, TempVATAmountLine."Amount Including VAT" - TempVATAmountLine."VAT Amount",
+            TempVATAmountLineRemainder."VAT Base", AmountRoundingPrecision);
+        PurchaseLine."Non-Deductible VAT Base" := DividePostingComponent(
+            TempVATAmountLine."Non-Deductible VAT Base", PurchaseLine."VAT Base Amount", TaxableBase,
+            TempVATAmountLineRemainder."Non-Deductible VAT Base", AmountRoundingPrecision);
+        PurchaseLine."Non-Deductible VAT Amount" := DividePostingComponent(
+            TempVATAmountLine."Non-Deductible VAT Amount", PurchaseLine."Amount Including VAT" - PurchaseLine.Amount, TempVATAmountLine."VAT Amount",
+            TempVATAmountLineRemainder."Non-Deductible VAT Amount", AmountRoundingPrecision);
+        CheckPostingSplit(PurchaseLine."VAT Base Amount", PurchaseLine."Non-Deductible VAT Base");
+        CheckPostingSplit(PurchaseLine."Amount Including VAT" - PurchaseLine.Amount, PurchaseLine."Non-Deductible VAT Amount");
+    end;
+
+    local procedure DividePostingComponent(Amount: Decimal; Part: Decimal; Total: Decimal; var Remainder: Decimal; AmountRoundingPrecision: Decimal) Result: Decimal
+    begin
+        if Amount = 0 then begin
+            if Remainder <> 0 then
+                Error(PostingRemainderErr);
+            exit(0);
+        end;
+        if Total = 0 then
+            Error(ZeroAllocationBaseErr);
+        if Part = 0 then
+            exit(0);
+        Remainder += Amount * Part / Total;
+        Result := Round(Remainder, AmountRoundingPrecision);
+        Remainder -= Result;
+    end;
+
+    local procedure CheckPostingSplit(FullAmount: Decimal; NonDeductibleAmount: Decimal)
+    begin
+        if ((FullAmount >= 0) and ((NonDeductibleAmount < 0) or (NonDeductibleAmount > FullAmount))) or
+           ((FullAmount < 0) and ((NonDeductibleAmount > 0) or (NonDeductibleAmount < FullAmount)))
+        then
+            Error(InvalidSplitErr);
+    end;
+
+    internal procedure AddPostedLine(PurchaseLine: Record "Purchase Line"; Quantity: Decimal; TempNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group"; AmountRoundingPrecision: Decimal)
+    begin
+        CheckPostingSplit(PurchaseLine."VAT Base Amount", PurchaseLine."Non-Deductible VAT Base");
+        CheckPostingSplit(PurchaseLine."Amount Including VAT" - PurchaseLine.Amount, PurchaseLine."Non-Deductible VAT Amount");
+        TempNonDedVATGroupRemainder."Line Amount" += PurchaseLine."Line Amount";
+        TempNonDedVATGroupRemainder.Quantity += Quantity;
+        TempNonDedVATGroupRemainder."Divided VAT Base" += PurchaseLine."VAT Base Amount";
+        TempNonDedVATGroupRemainder."Divided VAT Amount" += PurchaseLine."Amount Including VAT" - PurchaseLine.Amount;
+        TempNonDedVATGroupRemainder."Divided Amount Incl. VAT" += PurchaseLine."Amount Including VAT";
+        TempNonDedVATGroupRemainder."Divided Non-Ded. VAT Base" += PurchaseLine."Non-Deductible VAT Base";
+        TempNonDedVATGroupRemainder."Divided Non-Ded. VAT Amount" += PurchaseLine."Non-Deductible VAT Amount";
+        TempNonDedVATGroupRemainder."Divided Invoice Discount" += PurchaseLine."Inv. Discount Amount";
+        if Abs(TempNonDedVATGroupRemainder."Line Amount") > Abs(TempNonDedVATGroup."Line Amount") then
+            Error(PostingTotalsErr);
+        if (TempNonDedVATGroupRemainder."Line Amount" = TempNonDedVATGroup."Line Amount") and
+           (TempNonDedVATGroupRemainder.Quantity = TempNonDedVATGroup.Quantity)
+        then
+            CheckPostedGroup(TempNonDedVATGroup, TempNonDedVATGroupRemainder, AmountRoundingPrecision);
+        TempNonDedVATGroupRemainder.Modify();
+    end;
+
+    internal procedure CheckPostingTotals(var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group"; AmountRoundingPrecision: Decimal)
+    begin
+        TempNonDedVATGroup.Reset();
+        TempNonDedVATGroupRemainder.Reset();
+        if TempNonDedVATGroup.FindSet() then
+            repeat
+                if not TempNonDedVATGroupRemainder.Get(
+                     TempNonDedVATGroup."VAT Identifier", TempNonDedVATGroup."VAT Calculation Type", TempNonDedVATGroup."Tax Group Code",
+                     TempNonDedVATGroup."Use Tax", TempNonDedVATGroup.Positive, TempNonDedVATGroup.Captured, TempNonDedVATGroup."Captured Rate")
+                then
+                    Error(PostingTotalsErr);
+                CheckPostedGroup(TempNonDedVATGroup, TempNonDedVATGroupRemainder, AmountRoundingPrecision);
+            until TempNonDedVATGroup.Next() = 0;
+        if TempNonDedVATGroup.Count() <> TempNonDedVATGroupRemainder.Count() then
+            Error(PostingTotalsErr);
+    end;
+
+    local procedure CheckPostedGroup(TempNonDedVATGroup: Record "Non-Ded. VAT Group"; TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group"; AmountRoundingPrecision: Decimal)
+    begin
+        if (TempNonDedVATGroupRemainder."Line Amount" <> TempNonDedVATGroup."Line Amount") or
+           (TempNonDedVATGroupRemainder.Quantity <> TempNonDedVATGroup.Quantity) or
+           (TempNonDedVATGroupRemainder."Divided VAT Base" <> TempNonDedVATGroup."Taxable Base") or
+           (TempNonDedVATGroupRemainder."Divided VAT Amount" <> TempNonDedVATGroup."VAT Amount") or
+           (TempNonDedVATGroupRemainder."Divided Amount Incl. VAT" <> TempNonDedVATGroup."Amount Including VAT") or
+           (TempNonDedVATGroupRemainder."Divided Non-Ded. VAT Base" <> TempNonDedVATGroup."Non-Deductible VAT Base") or
+           (TempNonDedVATGroupRemainder."Divided Non-Ded. VAT Amount" <> TempNonDedVATGroup."Non-Deductible VAT Amount") or
+           (TempNonDedVATGroupRemainder."Divided Invoice Discount" <> TempNonDedVATGroup."Invoice Discount Amount") or
+           (Round(TempNonDedVATGroupRemainder."VAT Base", AmountRoundingPrecision) <> 0) or
+           (Round(TempNonDedVATGroupRemainder."VAT Amount", AmountRoundingPrecision) <> 0) or
+           (Round(TempNonDedVATGroupRemainder."Amount Including VAT", AmountRoundingPrecision) <> 0) or
+           (Round(TempNonDedVATGroupRemainder."Invoice Discount Amount", AmountRoundingPrecision) <> 0) or
+           (Round(TempNonDedVATGroupRemainder."Non-Deductible VAT Base", AmountRoundingPrecision) <> 0) or
+           (Round(TempNonDedVATGroupRemainder."Non-Deductible VAT Amount", AmountRoundingPrecision) <> 0)
+        then
+            Error(PostingTotalsErr);
+    end;
 
     internal procedure ErrorHandledCalculation()
     begin
@@ -80,6 +428,8 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             TempNonDedVATGroup."Captured Rate" := Rate;
             TempNonDedVATGroup."Non-Deductible VAT %" := PurchaseLine."Non-Deductible VAT %";
             TempNonDedVATGroup."VAT %" := TempVATAmountLine."VAT %";
+            TempNonDedVATGroup."VAT Clause Code" := TempVATAmountLine."VAT Clause Code";
+            TempNonDedVATGroup."Tax Category" := TempVATAmountLine."Tax Category";
             SetScope(PurchaseHeader, PurchaseLine, QtyType, TempNonDedVATGroup);
             TempNonDedVATGroup.Modified := true;
             TempNonDedVATGroup.Insert();
@@ -378,6 +728,8 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
                    (TempNonDedVATGroup."Source Invoice Discount" <> TempCurrentNonDedVATGroup."Source Invoice Discount") or
                    (TempNonDedVATGroup."Source VAT Difference" <> TempCurrentNonDedVATGroup."Source VAT Difference") or
                    (TempNonDedVATGroup."Source Non-Ded. VAT Diff." <> TempCurrentNonDedVATGroup."Source Non-Ded. VAT Diff.") or
+                   (TempNonDedVATGroup."VAT Clause Code" <> TempCurrentNonDedVATGroup."VAT Clause Code") or
+                   (TempNonDedVATGroup."Tax Category" <> TempCurrentNonDedVATGroup."Tax Category") or
                    (TempNonDedVATGroup."Includes Prepayment" <> TempCurrentNonDedVATGroup."Includes Prepayment")
                 then
                     Error(ChangedSourceErr);
@@ -452,6 +804,8 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
                      TempNonDedVATGroup."Use Tax", TempNonDedVATGroup.Positive)
                 then
                     Error(MissingGroupErr);
+                TempNonDedVATGroup.TestField("VAT Clause Code", TempVATAmountLine."VAT Clause Code");
+                TempNonDedVATGroup.TestField("Tax Category", TempVATAmountLine."Tax Category");
             until TempNonDedVATGroup.Next() = 0;
         TempVATAmountLine.Reset();
         if TempVATAmountLine.FindSet() then

@@ -482,8 +482,18 @@ guards. Seven new source cases and an updated different-rate buffer case
 are prepared for user-owned validation. All country copies are propagated.
 This does not enable ordinary mixed-rate posting.
 
-Next: integrate paired purchase posting and source-aware `DivideAmount`
-lookups, then partition posting/shadow/final-rounding remainders and complete
+Fifth slice implemented: an explicit internal paired Purch.-Post entry point
+and source-aware `DivideAmount` overload (CONTRACT section 6.16).
+Operation-local rate/sign remainders retain scope and targets, allocate ND
+from actual rounded full components and verify complete consumption.
+VAT-inclusive bases and trailing zero-amount quantities have focused guards.
+Thirteen source cases, including a checked single-rate invoice posting case,
+are prepared for user-owned AL/runtime validation. All ten posting copies
+retain their legacy workers. Ordinary callers and the mixed posting gate
+remain unchanged; unsupported key dimensions/components require adapters.
+
+Next: partition reverse-charge shadow and final LCY/ACY posting remainders,
+then complete
 statistics/report/editing transport and live-editor behavior before switching
 ordinary callers. General difference edits remain gated in the internal route.
 F11 defines remaining acceptance cases. Grouping-event compatibility and

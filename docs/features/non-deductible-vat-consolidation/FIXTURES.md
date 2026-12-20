@@ -174,6 +174,14 @@ AL/runtime acceptance and downstream integration are still pending.
 Section 6.15 adds captured-rate table-55 keys, seven focused key/event source
 cases, and separate valid 50%/25% buffer aggregation. These do not exercise
 ordinary mixed-rate posting or rate-specific posting remainders.
+Section 6.16 adds internal paired Purch.-Post/DivideAmount transport and
+rate/sign posting remainders, with thirteen source cases. Standalone division
+covers prospective zero/50 temporary sources, partial discounted quantities,
+signed half-cent and VAT-inclusive net-base rounding, and trailing
+zero-amount quantities. Real paired posting still rejects mixed rates; its
+checked invoice case uses a single captured rate. Unsupported country key
+dimensions/components, reverse-charge shadow/final LCY/ACY allocation and
+statistics/editing remain gates. These source cases have not been executed.
 Extend F11's acceptance coverage before removing the restriction:
 
 - Automatic and Explicit sources at the same captured rate aggregate without

@@ -847,8 +847,9 @@ outputs; and signed VAT-inclusive amounts. These are not ordinary mixed-rate
 posting tests and no AL/runtime pass is claimed.
 
 W1 deltas are propagated while retaining country-specific legacy calculation
-logic. Section 6.15 adds table-55 rate identity. The next slices still need
-posting remainders and reverse-charge shadow/final posting, statistics/report/editing transport,
+logic. Section 6.15 adds table-55 rate identity and section 6.16 adds internal
+paired purchase posting/division. The next slices still need
+reverse-charge shadow/final posting, statistics/report/editing transport,
 live-editor alignment and coordinated validation/preflight relaxation.
 LCY/ACY posting allocation and country activation are not delivered here.
 
@@ -888,6 +889,72 @@ logic. This slice does not switch purchase callers to paired groups, partition
 posting/LCY/ACY remainders, complete reverse-charge shadow handling, or enable
 mixed-rate documents. Those integrations and statistics/editing remain
 prerequisites for coordinated validation/preflight relaxation.
+
+### 6.16 Implemented: internal paired Purch.-Post and DivideAmount
+
+An additive internal `RunWithCheck(Header, UseNonDedVATGroups)` overload
+explicitly selects paired purchase calculation and division. The existing
+one-argument overload passes false; ordinary posting and `SumPurchLines2`
+retain their existing route. The Boolean travels through the commit-control
+wrappers and line processing, not a hidden global buffer. Line processing
+owns the temporary envelope, groups and group remainders for its operation.
+After the existing calculation event, posting validates the pair and current
+source inputs before processing lines.
+
+An internal paired `DivideAmount` overload selects the exact captured-rate,
+legacy and sign identity. It projects that group's inputs and remainder into
+isolated one-row VAT Amount Line buffers, then reuses the existing full-tax,
+discount and deferral worker. The public six-argument signature retains its
+legacy behavior. Clause/category metadata travels explicitly; scope and
+original group targets remain on the side buffer when fractional remainders
+are copied back.
+
+The taxable-base component is allocated cumulatively from the actual rounded
+net amounts. Without a base discount, a VAT-inclusive line's taxable base
+therefore remains its net amount rather than rounding the gross-weight split
+a second time. ND base follows the allocated taxable-base component, and ND
+VAT follows the allocated full VAT component. A zero component receives no
+ND amount and cannot consume another line's carried residue. Signed splits
+must stay within their full components. A group closes only after both its
+gross line amount and selected quantity are consumed; final checks reconcile
+all financial targets, quantities and rounded residuals.
+
+Wrong document/company/currency/date/quantity scope, stale remainders, missing
+groups and overconsumed financial inputs are errors. Before/lookup hooks
+cannot replace paired division through the old handled route. Late division
+events cannot replace captured authority, selected quantity or the checked
+document/tax context. General VAT/ND-difference and invoice-discount edits
+remain gated against their original snapshots.
+
+This is not mixed-rate activation. Real paired posting retains the
+matching-percentage restriction, including legacy sources collapsed under
+one legacy identity. Standalone internal division can exercise prospective
+mixed temporary sources; ordinary posting, statistics and setup/preflight
+restrictions are unchanged. Paired prepayment posting and receipt-only or
+shipment-only Order/Return Order posting are unsupported.
+
+Extra financial components are not silently projected to zero: non-default
+unmapped input or output/remainder fields cause an explicit error. Posting
+also requires the complete standard five-field VAT Amount Line key. APAC's
+Full GST key dimension and NA's Tax Area key dimension require adapters
+before this internal posting path can run there. ACY/EC and other country
+components remain subject to their explicit capability checks. All ten
+Purch.-Post copies retain their legacy workers and receive the new scaffold;
+this does not certify country activation or external/event compatibility.
+
+Thirteen focused `Non-Deductible UT` source cases cover zero/50 separation,
+partial discounted taxable bases, positive/negative half-cent residues,
+zero-full-VAT lines, signed VAT-inclusive net bases, trailing zero-amount
+quantities, wrong scope, stale remainders, metadata/unsupported components,
+the retained mixed posting gate, actual checked single-rate invoice posting
+and late rate/zero-quantity amount replacement. These are prepared for user-owned AL/runtime
+validation, not executed acceptance evidence.
+
+Reverse-charge full-output shadow ownership, final rate/account-specific
+LCY/ACY residual allocation and statistics/report/editing transport remain
+pending. Those integrations, compatibility review and AL/runtime acceptance
+precede ordinary caller switching and coordinated validation/preflight
+relaxation.
 
 ## 7. Dated rates and rollout boundaries
 
