@@ -33,8 +33,8 @@ codeunit 6540 "E-Doc. Purchase Draft Writer"
     var
         ExistingEDocument: Record "E-Document";
         EDocumentServiceStatus: Record "E-Document Service Status";
-        EmptyRecordId: RecordId;
         EDocPurchaseDraftUtility: Codeunit "E-Doc. Purchase Draft Utility";
+        EmptyRecordId: RecordId;
         InvalidEDocumentErr: Label 'The E-Document must exist before its purchase draft can be persisted.';
         IncomingEDocumentRequiredErr: Label 'Purchase draft persistence requires an incoming E-Document.';
         ProcessedEDocumentErr: Label 'The purchase draft of a processed E-Document cannot be replaced.';
