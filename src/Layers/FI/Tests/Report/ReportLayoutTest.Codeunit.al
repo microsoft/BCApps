@@ -1,3 +1,7 @@
+#if not CLEAN30
+using Microsoft.Bank.Payment;
+#endif
+
 codeunit 134600 "Report Layout Test"
 {
     // SaveAsPDF is not tested for Word scenarios as it currently requires Windows client and an installed Word.
@@ -27,6 +31,9 @@ codeunit 134600 "Report Layout Test"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+#if not CLEAN30
+        LibraryBankingFixture: Codeunit "Library - Banking FI";
+#endif
         Usage: Option "Order Confirmation","Work Order","Pick Instruction";
         IsInitialized: Boolean;
 
@@ -1282,12 +1289,13 @@ codeunit 134600 "Report Layout Test"
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         FeatureManagementFacade: Codeunit "Feature Management Facade";
     begin
+        if Enabled then begin
+            LibraryBankingFixture.SetCompletedFeatureFixture();
+            exit;
+        end;
         FeatureKey.Get('BankingAndPaymentsFI');
         FeatureManagementFacade.GetFeatureDataUpdateStatus(FeatureKey, FeatureDataUpdateStatus);
-        if Enabled then
-            FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Enabled
-        else
-            FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Disabled;
+        FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Disabled;
         FeatureDataUpdateStatus.Modify();
     end;
 #endif

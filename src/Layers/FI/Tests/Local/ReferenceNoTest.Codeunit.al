@@ -1,4 +1,6 @@
 #if not CLEAN30
+using Microsoft.Bank.Payment;
+
 codeunit 144005 "Reference No Test"
 {
     // // [FEATURE] [Reference No]
@@ -46,6 +48,7 @@ codeunit 144005 "Reference No Test"
         LibraryERM: Codeunit "Library - ERM";
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
+        LibraryBankingFixture: Codeunit "Library - Banking FI";
         IsInitialized: Boolean;
         RefNoNoSeriesCode: Code[20];
         DocumentPostingTxt: Label 'Error in Document Posting';
@@ -148,12 +151,14 @@ codeunit 144005 "Reference No Test"
         FeatureDataUpdateStatus: Record "Feature Data Update Status";
         FeatureManagementFacade: Codeunit "Feature Management Facade";
     begin
+        LibraryBankingFixture.InitializeCompanySetup();
+        if Enabled then begin
+            LibraryBankingFixture.SetCompletedFeatureFixture();
+            exit;
+        end;
         FeatureKey.Get('BankingAndPaymentsFI');
         FeatureManagementFacade.GetFeatureDataUpdateStatus(FeatureKey, FeatureDataUpdateStatus);
-        if Enabled then
-            FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Enabled
-        else
-            FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Disabled;
+        FeatureDataUpdateStatus."Feature Status" := FeatureDataUpdateStatus."Feature Status"::Disabled;
         FeatureDataUpdateStatus.Modify();
     end;
 

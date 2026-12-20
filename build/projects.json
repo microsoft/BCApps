@@ -1063,7 +1063,7 @@
     },
     "Tests-Local": {
       "projectPath": "$env:INETROOT\\App\\Views\\$CountryCode\\Tests\\Local",
-      "appJsonPath": "$env:INETROOT\\App\\Layers\\W1\\Tests\\Local\\app.json",
+      "appJsonPath": "$env:INETROOT\\App\\Layers\\$(if ($CountryCode -eq 'FI') { 'FI' } else { 'W1' })\\Tests\\Local\\app.json",
       "assemblyProbingFolders": [
         "$env:ProgramFiles\\dotnet\\shared\\Microsoft.AspNetCore.App\\$env:dotNetVersion",
         "$env:ProgramFiles\\dotnet\\shared\\Microsoft.NetCore.App\\$env:dotNetVersion",
@@ -1268,7 +1268,7 @@
     },
     "Tests-Report": {
       "projectPath": "$env:INETROOT\\App\\Views\\$CountryCode\\Tests\\Report",
-      "appJsonPath": "$env:INETROOT\\App\\Layers\\W1\\Tests\\Report\\app.json",
+      "appJsonPath": "$env:INETROOT\\App\\Layers\\$(if ($CountryCode -eq 'FI') { 'FI' } else { 'W1' })\\Tests\\Report\\app.json",
       "assemblyProbingFolders": [
         "$env:ProgramFiles\\dotnet\\shared\\Microsoft.AspNetCore.App\\$env:dotNetVersion",
         "$env:ProgramFiles\\dotnet\\shared\\Microsoft.NetCore.App\\$env:dotNetVersion",

@@ -955,6 +955,9 @@ codeunit 148234 "Banking FI SEPA Tests"
         LibrarySetupStorage.SaveCompanyInformation();
         LibrarySetupStorage.SaveGeneralLedgerSetup();
         LibrarySetupStorage.SavePurchasesSetup();
+        LibrarySetupStorage.SaveSalesSetup();
+        LibrarySetupStorage.SaveServiceMgtSetup();
+        LibraryBanking.InitializeCompanySetup();
         Clear(Subscribers);
         LibraryBanking.SetCompletedFeatureFixture();
         CreateExportFixture();

@@ -465,7 +465,10 @@ codeunit 148232 "Banking FI Posting Tests"
     begin
         Clear(LibrarySetupStorage);
         LibrarySetupStorage.SavePurchasesSetup();
+        LibrarySetupStorage.SaveSalesSetup();
+        LibrarySetupStorage.SaveServiceMgtSetup();
         LibrarySetupStorage.SaveGeneralLedgerSetup();
+        LibraryBanking.InitializeCompanySetup();
         LibraryBanking.SetCompletedFeatureFixture();
         LibraryVariableStorage.Clear();
     end;

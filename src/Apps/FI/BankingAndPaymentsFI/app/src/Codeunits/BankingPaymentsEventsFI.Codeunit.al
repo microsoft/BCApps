@@ -11,6 +11,7 @@ using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Foundation.Company;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
+using Microsoft.Utilities;
 
 codeunit 13578 "Banking Payments Events FI"
 {
@@ -21,6 +22,18 @@ codeunit 13578 "Banking Payments Events FI"
         Feature: Codeunit "Banking Payments Feature FI";
 #endif
         AccountTooLongErr: Label '%1 cannot exceed 15 characters.', Comment = '%1 = Bank Account No. caption';
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Data Classification Eval. Data", 'OnCreateEvaluationDataOnAfterClassifyTablesToNormal', '', false, false)]
+    local procedure ClassifyBankingTables()
+    var
+        DataClassificationEvalData: Codeunit "Data Classification Eval. Data";
+    begin
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"Reference File Setup FI");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"Ref. Payment - Imported FI");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"Ref. Payment - Exported FI");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"Foreign Payment Types FI");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"Ref. Payment Export Buffer FI");
+    end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company-Initialize", 'OnAfterInitBankExportImportSetup', '', false, false)]
     local procedure OnAfterInitBankExportImportSetup()

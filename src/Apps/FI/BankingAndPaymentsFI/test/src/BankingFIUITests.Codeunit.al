@@ -331,6 +331,9 @@ codeunit 148237 "Banking FI UI Tests"
         Clear(LibrarySetupStorage);
         LibraryVariableStorage.Clear();
         LibrarySetupStorage.SavePurchasesSetup();
+        LibrarySetupStorage.SaveSalesSetup();
+        LibrarySetupStorage.SaveServiceMgtSetup();
+        LibraryBankingFixture.InitializeCompanySetup();
         if CompleteCutover then
             LibraryBankingFixture.SetCompletedFeatureFixture();
         PurchasesSetup.Get();

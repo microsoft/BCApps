@@ -59,7 +59,7 @@ codeunit 148233 "Banking FI Reference Tests"
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] An actual prepayment invoice carries its reference through the customer entry and receipt matching.
-        InitializePosting();
+        Initialize();
 
         // [GIVEN] A sales order with a configured prepayment account.
         CreatePrepaymentOrder(Header, 100);
@@ -116,7 +116,7 @@ codeunit 148233 "Banking FI Reference Tests"
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Moving the customer-entry subscriber must not copy an invoice reference onto a prepayment credit memo.
-        InitializePosting();
+        Initialize();
         CreatePrepaymentOrder(Header, 100);
         LibrarySales.PostSalesPrepaymentInvoice(Header);
         Header.Get(Header."Document Type", Header."No.");
@@ -137,7 +137,7 @@ codeunit 148233 "Banking FI Reference Tests"
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] A posted service invoice displays and prints the reference posted to its customer entry.
-        InitializePosting();
+        Initialize();
         CreateAndPostServiceDocument(Invoice, false);
         Commit();
 
@@ -158,7 +158,7 @@ codeunit 148233 "Banking FI Reference Tests"
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Disabling reference printing does not clear a service order's posted reference or its page value.
-        InitializePosting();
+        Initialize();
         Setup.Get();
         Setup."Print Payment Reference" := false;
         Setup.Modify();
@@ -449,6 +449,7 @@ codeunit 148233 "Banking FI Reference Tests"
         LibrarySetupStorage.Restore();
         Clear(LibrarySetupStorage);
         LibrarySetupStorage.SaveSalesSetup();
+        LibrarySetupStorage.SavePurchasesSetup();
         LibrarySetupStorage.SaveGeneralLedgerSetup();
         LibrarySetupStorage.SaveServiceMgtSetup();
         TempGeneralPostingSetup.Reset();
@@ -458,6 +459,7 @@ codeunit 148233 "Banking FI Reference Tests"
                 TempGeneralPostingSetup := GeneralPostingSetup;
                 TempGeneralPostingSetup.Insert();
             until GeneralPostingSetup.Next() = 0;
+        LibraryBanking.InitializeCompanySetup();
         InitializePosting();
     end;
 

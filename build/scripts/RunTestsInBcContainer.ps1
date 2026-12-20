@@ -12,6 +12,8 @@ Param(
 Import-Module $PSScriptRoot\EnlistmentHelperFunctions.psm1
 Import-Module $PSScriptRoot\ParallelTestExecution.psm1
 Import-Module $PSScriptRoot\TestTolerance\TestTolerance.psm1 -Force
+Import-Module $PSScriptRoot\FIMethodTestExecution.psm1
+$script:fiMethodFailureState = @{}
 
 <#
 .SYNOPSIS
@@ -82,7 +84,14 @@ function Invoke-TestsWithReruns {
     )
     $attempt = 0
     while ($attempt -lt $maxAttempts) {
-        $testsSucceeded = Invoke-RunTestsWithCancellationDetection -parameters $parameters
+        if (Test-FIMethodIsolation -Parameters $parameters) {
+            $testsSucceeded = Invoke-FIMethodTests -Parameters $parameters -FailureState $script:fiMethodFailureState -RunMethod {
+                param($methodParameters)
+                Invoke-RunTestsWithCancellationDetection -parameters $methodParameters
+            }
+        } else {
+            $testsSucceeded = Invoke-RunTestsWithCancellationDetection -parameters $parameters
+        }
 
         # Check if tests succeeded
         if ($testsSucceeded) {
@@ -147,7 +156,10 @@ $testResultFileName = if ($parameters.ContainsKey("JUnitResultFileName") -and -n
 
 $isPullRequest = $env:GITHUB_EVENT_NAME -eq 'pull_request'
 
-if (-not $result -and $testResultFileName -and $isPullRequest) {
+$usesFIIsolation = Test-FIMethodIsolation -Parameters $parameters
+$allowsLegacyTolerance = [string]$parameters['extensionId'] -in @('bd6c6741-7734-4109-bf2d-db58545d482c', '79447c3f-14b4-4c10-8779-03911f30ab26') -and
+    -not $script:fiMethodFailureState['IsolatedFailed'] -and -not $script:fiMethodFailureState['InfrastructureFailed']
+if (-not $result -and $testResultFileName -and $isPullRequest -and (-not $usesFIIsolation -or $allowsLegacyTolerance)) {
     Write-Host "Tests failed. Checking test tolerance using results file: $testResultFileName"
 
     # Download unstable tests artifact only when tests failed and tolerance may apply

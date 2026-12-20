@@ -1,9 +1,13 @@
 #if not CLEAN30
+using System.IO;
+using System.Utilities;
+
 codeunit 144004 "Bank Payments - SEPA V2"
 {
     // // [FEATURE] [Bank Payments]
 
     Subtype = Test;
+    EventSubscriberInstance = Manual;
     TestPermissions = Disabled;
     ObsoleteState = Pending;
     ObsoleteTag = '30.0';
@@ -26,6 +30,9 @@ codeunit 144004 "Bank Payments - SEPA V2"
         LibraryRandom: Codeunit "Library - Random";
         LibraryReportDataset: Codeunit "Library - Report Dataset";
         LibraryJournals: Codeunit "Library - Journals";
+        ExportCapture: Codeunit "Bank Payments - SEPA V2";
+        FileManagement: Codeunit "File Management";
+        ExportFileName: Text;
         IsInitialized: Boolean;
         FullPathErr: Label 'File full path ''%1'' exceeds length (%3) of field ''%2'' ';
         FileCreatedMsg: Label 'Transfer File %1 Created Successfully.';
@@ -1061,9 +1068,18 @@ codeunit 144004 "Bank Payments - SEPA V2"
     var
         RefPaymentExported: Record "Ref. Payment - Exported";
     begin
+        UnbindSubscription(ExportCapture);
+        ExportCapture.SetExportFileName(GetSEPAFile(BankAccountNo));
+        BindSubscription(ExportCapture);
         LibraryVariableStorage.Enqueue(StrSubstNo(FileCreatedMsg, GetSEPAFile(BankAccountNo)));
         RefPaymentExported.FindFirst();
         RefPaymentExported.ExportToFile();
+        UnbindSubscription(ExportCapture);
+    end;
+
+    procedure SetExportFileName(FileName: Text)
+    begin
+        ExportFileName := FileName;
     end;
 
     local procedure SuggestBankPayments(PaymentDate: Date; VendorNo: Code[20])
@@ -1233,6 +1249,12 @@ codeunit 144004 "Bank Payments - SEPA V2"
         SuggestVendorPayments.SummarizePerVendor.SetValue(LibraryVariableStorage.DequeueBoolean());
         SuggestVendorPayments.StartingDocumentNo.SetValue(LibraryVariableStorage.DequeueText());
         SuggestVendorPayments.OK().Invoke();
+    end;
+
+    [EventSubscriber(ObjectType::Report, Report::"Export SEPA Payment File", 'OnBeforeDownloadFromBlob', '', false, false)]
+    local procedure CaptureExportFile(var TempBlob: Codeunit "Temp Blob")
+    begin
+        FileManagement.BLOBExportToServerFile(TempBlob, ExportFileName);
     end;
 }
 #endif

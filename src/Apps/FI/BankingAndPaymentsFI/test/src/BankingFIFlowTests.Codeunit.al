@@ -1815,7 +1815,10 @@ codeunit 148239 "Banking FI Flow Tests"
         Clear(Payments);
         Clear(LibrarySetupStorage);
         LibrarySetupStorage.SavePurchasesSetup();
+        LibrarySetupStorage.SaveSalesSetup();
+        LibrarySetupStorage.SaveServiceMgtSetup();
         LibrarySetupStorage.SaveCompanyInformation();
+        LibraryBanking.InitializeCompanySetup();
         LibraryVariableStorage.Clear();
         ImportedPayment.DeleteAll(true);
         ExportedPayment.DeleteAll(true);
