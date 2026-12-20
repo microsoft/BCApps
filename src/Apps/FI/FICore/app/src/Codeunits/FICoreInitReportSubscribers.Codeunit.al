@@ -1,4 +1,4 @@
-// ------------------------------------------------------------------------------------------------
+﻿// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -162,26 +162,8 @@ codeunit 13411 "FICore InitReport Subscribers"
 #pragma warning disable AL0801
 #endif
         BusinessIdentityCodeTxt := CompanyInformation."Business Identity Code";
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
         BusinessIdentityCodeLbl := CompanyInformation.FieldCaption(CompanyInformation."Business Identity Code");
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
         RegisteredHomeCityTxt := CompanyInformation."Registered Home City";
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
         RegisteredHomeCityLbl := CompanyInformation.FieldCaption(CompanyInformation."Registered Home City");
 #if not CLEAN30
 #pragma warning restore AL0801
@@ -199,12 +181,6 @@ codeunit 13411 "FICore InitReport Subscribers"
 #pragma warning disable AL0801
 #endif
         LegalOfficeTxt := CompanyInformation."Registered Home City";
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
         LegalOfficeLbl := CompanyInformation.FieldCaption(CompanyInformation."Registered Home City");
 #if not CLEAN30
 #pragma warning restore AL0801

@@ -6,16 +6,18 @@ namespace Microsoft.Finance.FinancialReports;
 
 #if not CLEAN30
 using Microsoft.Finance.Core;
-using Microsoft.Foundation.Company;
 #endif
+using Microsoft.Foundation.Company;
 
 codeunit 148176 "FI Company Feature Handler"
 {
     Access = Internal;
     EventSubscriberInstance = Manual;
 
-#if not CLEAN30
     var
+        BusinessIdentityCodeValidationCount: Integer;
+        RegisteredHomeCityValidationCount: Integer;
+#if not CLEAN30
         IsFeatureEnabled: Boolean;
 #endif
 
@@ -25,6 +27,30 @@ codeunit 148176 "FI Company Feature Handler"
         IsFeatureEnabled := Enabled;
 #endif
     end;
+
+    procedure GetValidationCounts(var BusinessIdentityCodeCount: Integer; var RegisteredHomeCityCount: Integer)
+    begin
+        BusinessIdentityCodeCount := BusinessIdentityCodeValidationCount;
+        RegisteredHomeCityCount := RegisteredHomeCityValidationCount;
+    end;
+
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+    [EventSubscriber(ObjectType::Table, Database::"Company Information", OnAfterValidateEvent, 'Business Identity Code', false, false)]
+    local procedure OnAfterValidateBusinessIdentityCode()
+    begin
+        BusinessIdentityCodeValidationCount += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Company Information", OnAfterValidateEvent, 'Registered Home City', false, false)]
+    local procedure OnAfterValidateRegisteredHomeCity()
+    begin
+        RegisteredHomeCityValidationCount += 1;
+    end;
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
 
 #if not CLEAN30
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"FI Core Feature Management", OnAfterIsEnabled, '', false, false)]

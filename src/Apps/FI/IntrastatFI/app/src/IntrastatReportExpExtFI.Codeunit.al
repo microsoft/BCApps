@@ -74,7 +74,7 @@ codeunit 13407 "Intrastat Report Exp. Ext. FI"
         else
             FileType := 'D';
 
-        BusinessIdCode := DelChr(CompanyInfo.GetRegistrationNumber(), '=', '-').Substring(1, 8);
+        BusinessIdCode := DelChr(CompanyInfo.GetRegistrationNumber(true), '=', '-').Substring(1, 8);
         IntrastatReportHeader := IntrastatReportManagementFI.GetIntrastatHeader();
 
         if IntrastatReportSetup."Last Transfer Date" = Today then

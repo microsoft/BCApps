@@ -13,12 +13,6 @@
   "logo": "./ExtensionLogo.png",
   "dependencies": [
     {
-      "id": "8038abf4-6fc9-4212-ac03-1137b06ca8ca",
-      "name": "FI Core",
-      "publisher": "Microsoft",
-      "version": "30.0.0.0"
-    },
-    {
       "id": "5a0b41e9-7a42-4123-d521-2265186cfb31",
       "name": "Contoso Coffee Demo Dataset",
       "publisher": "Microsoft",

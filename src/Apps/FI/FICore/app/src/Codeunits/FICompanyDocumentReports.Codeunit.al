@@ -28,7 +28,7 @@ codeunit 13545 "FI Company Document Reports"
     Permissions = tabledata "Company Information" = r;
 
     [EventSubscriber(ObjectType::Table, Database::"Company Information", OnSetRegistrationInformation, '', false, false)]
-    local procedure SetRegistrationInformation(var CompanyInformation: Record "Company Information"; RegistrationNumber: Code[20]; RegisteredOffice: Text[50])
+    local procedure SetRegistrationInformation(var CompanyInformation: Record "Company Information"; RegistrationNumber: Code[20]; RegisteredOffice: Text[50]; ValidateFields: Boolean)
     begin
         if not IsEnabled() then
             exit;
@@ -36,14 +36,13 @@ codeunit 13545 "FI Company Document Reports"
 #if not CLEAN30
 #pragma warning disable AL0801
 #endif
-        CompanyInformation.Validate("Business Identity Code", RegistrationNumber);
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
-        CompanyInformation.Validate("Registered Home City", RegisteredOffice);
+        if ValidateFields then begin
+            CompanyInformation.Validate("Business Identity Code", RegistrationNumber);
+            CompanyInformation.Validate("Registered Home City", RegisteredOffice);
+        end else begin
+            CompanyInformation."Business Identity Code" := RegistrationNumber;
+            CompanyInformation."Registered Home City" := RegisteredOffice;
+        end;
 #if not CLEAN30
 #pragma warning restore AL0801
 #endif
@@ -59,6 +58,22 @@ codeunit 13545 "FI Company Document Reports"
 #pragma warning disable AL0801
 #endif
         sender.TestField("Business Identity Code");
+#if not CLEAN30
+#pragma warning restore AL0801
+#endif
+        IsHandled := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Company Information", OnGetRegistrationNumber, '', false, false)]
+    local procedure ProvideRegistrationNumber(CompanyInformation: Record "Company Information"; var Result: Text; var IsHandled: Boolean)
+    begin
+        if IsHandled or not IsEnabled() then
+            exit;
+
+#if not CLEAN30
+#pragma warning disable AL0801
+#endif
+        Result := CompanyInformation."Business Identity Code";
 #if not CLEAN30
 #pragma warning restore AL0801
 #endif
@@ -252,26 +267,8 @@ codeunit 13545 "FI Company Document Reports"
 #pragma warning disable AL0801
 #endif
         BusinessIdentityCode := CompanyInformation."Business Identity Code";
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
         RegisteredHomeCity := CompanyInformation."Registered Home City";
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
         BusinessIdentityCodeCaption := CompanyInformation.FieldCaption("Business Identity Code");
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
         RegisteredHomeCityCaption := CompanyInformation.FieldCaption("Registered Home City");
 #if not CLEAN30
 #pragma warning restore AL0801

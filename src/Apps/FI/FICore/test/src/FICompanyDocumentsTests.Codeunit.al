@@ -23,9 +23,7 @@ codeunit 148175 "FI Company Documents Tests"
 
     var
         Assert: Codeunit Assert;
-#if not CLEAN30
         FICompanyDocumentsHandler: Codeunit "FI Company Feature Handler";
-#endif
         FICompanyDocumentRouting: Codeunit "FI Company Document Routing";
 
     [Test]
@@ -43,7 +41,7 @@ codeunit 148175 "FI Company Documents Tests"
 
         // [WHEN] The shared registration getter is called.
         // [THEN] It returns the Finnish business identity and its field caption.
-        Assert.AreEqual('1234567-8', CompanyInformation.GetRegistrationNumber(), 'Incorrect Finnish registration.');
+        Assert.AreEqual('1234567-8', CompanyInformation.GetRegistrationNumber(true), 'Incorrect Finnish registration.');
         Assert.AreEqual(GetIdentityCaption(CompanyInformation), CompanyInformation.GetRegistrationNumberLbl(), 'Incorrect registration caption.');
         ReleaseCompanyDocumentsFeature();
     end;
@@ -52,9 +50,6 @@ codeunit 148175 "FI Company Documents Tests"
     procedure RegistrationInitializationPreservesBothFields()
     var
         CompanyInformation: Record "Company Information";
-        CompanyInformationRef: RecordRef;
-        IdentityField: FieldRef;
-        CityField: FieldRef;
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO 653661] Shared initialization populates both moved fields without replacing the postal city.
@@ -66,15 +61,33 @@ codeunit 148175 "FI Company Documents Tests"
         // [WHEN] Finnish registration information is initialized.
         CompanyInformation.SetRegistrationInformation('1234567-8', 'Helsinki');
 
-        // [THEN] Both field values are preserved independently from the postal city.
-        CompanyInformationRef.GetTable(CompanyInformation);
-        IdentityField := CompanyInformationRef.Field(13401);
-        CityField := CompanyInformationRef.Field(13402);
-        Assert.AreEqual('1234567-8', Format(IdentityField.Value), 'Incorrect business identity.');
-        Assert.AreEqual('Helsinki', Format(CityField.Value), 'Incorrect registered office.');
-        Assert.AreEqual('Espoo', CompanyInformation.City, 'Postal city was replaced.');
+        // [THEN] Both fields are validated without replacing the postal city.
+        VerifyRegistrationInitialization(CompanyInformation);
         ReleaseCompanyDocumentsFeature();
     end;
+
+#if not CLEAN30
+    [Test]
+    procedure LegacyRegistrationInitializationValidatesBothFields()
+    var
+        CompanyInformation: Record "Company Information";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 653661] Legacy initialization preserves field validation when company documents are disabled.
+        Initialize();
+
+        // [GIVEN] Company "C" has a different postal city and company documents are disabled.
+        CompanyInformation.City := 'Espoo';
+        FICompanyDocumentsHandler.SetEnabled(false);
+
+        // [WHEN] Legacy registration information is initialized.
+        CompanyInformation.SetRegistrationInformation('1234567-8', 'Helsinki');
+
+        // [THEN] Both fields are validated without replacing the postal city.
+        VerifyRegistrationInitialization(CompanyInformation);
+        ReleaseCompanyDocumentsFeature();
+    end;
+#endif
 
     [Test]
     procedure BlankIdentityFailsRegistrationValidation()
@@ -90,7 +103,7 @@ codeunit 148175 "FI Company Documents Tests"
         CompanyInformation.SetRegistrationInformation('', 'Helsinki');
 
         // [WHEN] Mandatory registration is validated.
-        asserterror CompanyInformation.TestRegistrationNumber();
+        asserterror CompanyInformation.TestRegistrationNumber(true);
 
         // [THEN] Validation identifies the missing business identity.
         Assert.ExpectedError('Business Identity Code');
@@ -443,11 +456,9 @@ codeunit 148175 "FI Company Documents Tests"
         TenantReportLayoutSelection: Record "Tenant Report Layout Selection";
         ReportLayoutSelection: Record "Report Layout Selection";
     begin
-#if not CLEAN30
         Clear(FICompanyDocumentsHandler);
         FICompanyDocumentsHandler.SetEnabled(true);
         BindSubscription(FICompanyDocumentsHandler);
-#endif
         ReportSelections.SetRange(Usage, ReportSelections.Usage::"SM.Quote");
         ReportSelections.DeleteAll();
         TenantReportLayoutSelection.SetFilter("Report ID", '715|13414|5902');
@@ -460,9 +471,26 @@ codeunit 148175 "FI Company Documents Tests"
 
     local procedure ReleaseCompanyDocumentsFeature()
     begin
-#if not CLEAN30
         UnbindSubscription(FICompanyDocumentsHandler);
-#endif
+    end;
+
+    local procedure VerifyRegistrationInitialization(CompanyInformation: Record "Company Information")
+    var
+        CompanyInformationRef: RecordRef;
+        IdentityField: FieldRef;
+        CityField: FieldRef;
+        BusinessIdentityCodeValidationCount: Integer;
+        RegisteredHomeCityValidationCount: Integer;
+    begin
+        CompanyInformationRef.GetTable(CompanyInformation);
+        IdentityField := CompanyInformationRef.Field(13401);
+        CityField := CompanyInformationRef.Field(13402);
+        Assert.AreEqual('1234567-8', Format(IdentityField.Value), 'Incorrect business identity.');
+        Assert.AreEqual('Helsinki', Format(CityField.Value), 'Incorrect registered office.');
+        Assert.AreEqual('Espoo', CompanyInformation.City, 'Postal city was replaced.');
+        FICompanyDocumentsHandler.GetValidationCounts(BusinessIdentityCodeValidationCount, RegisteredHomeCityValidationCount);
+        Assert.AreEqual(1, BusinessIdentityCodeValidationCount, 'Business identity field was not validated exactly once.');
+        Assert.AreEqual(1, RegisteredHomeCityValidationCount, 'Registered office field was not validated exactly once.');
     end;
 
     local procedure CreateQuoteSelection(var ReportSelections: Record "Report Selections"; Sequence: Code[10]; ReportId: Integer)

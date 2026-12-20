@@ -587,6 +587,7 @@ table 79 "Company Information"
         ContactUsShortTxt: Label 'Questions? Contact us at %1.', Comment = '%1 = phone number or email';
         AlTelemetryCategoryTxt: Label 'AL CompanyInfo', Locked = true;
         EmptyCountryRegionErr: Label 'Country/Region code is not set, falling back to application default: %1.', Locked = true;
+        RegistrationProviderNotAvailableErr: Label 'Company registration information is not available. Install an app that provides company registration information.';
 
     procedure CheckIBAN(IBANCode: Code[100])
     var
@@ -707,17 +708,43 @@ table 79 "Company Information"
         Result := "Registration No.";
 #if not CLEAN30
 #pragma warning disable AL0432
-        if not FICompanyDocumentsFeature.IsEnabled() then
-#if not CLEAN30
 #pragma warning disable AL0801
-#endif
+        if not FICompanyDocumentsFeature.IsEnabled() then
             Result := "Business Identity Code";
-#if not CLEAN30
 #pragma warning restore AL0801
-#endif
 #pragma warning restore AL0432
 #endif
         OnAfterGetRegistrationNumber(Result);
+    end;
+
+    procedure GetRegistrationNumber(RequireProvider: Boolean): Text
+    var
+        Result: Text;
+        IsHandled: Boolean;
+#if not CLEAN30
+        FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
+#endif
+    begin
+        if not RequireProvider then
+            exit(GetRegistrationNumber());
+
+#if not CLEAN30
+#pragma warning disable AL0432
+        if not FICompanyDocumentsFeature.IsEnabled() then
+            exit(GetRegistrationNumber());
+#pragma warning restore AL0432
+#endif
+        OnGetRegistrationNumber(Rec, Result, IsHandled);
+        if not IsHandled then
+            Error(RegistrationProviderNotAvailableErr);
+
+        OnAfterGetRegistrationNumber(Result);
+        exit(Result);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnGetRegistrationNumber(CompanyInformation: Record "Company Information"; var Result: Text; var IsHandled: Boolean)
+    begin
     end;
 
     procedure GetRegistrationNumberLbl() Result: Text
@@ -729,20 +756,21 @@ table 79 "Company Information"
         Result := FieldCaption("Registration No.");
 #if not CLEAN30
 #pragma warning disable AL0432
-        if not FICompanyDocumentsFeature.IsEnabled() then
-#if not CLEAN30
 #pragma warning disable AL0801
-#endif
+        if not FICompanyDocumentsFeature.IsEnabled() then
             Result := FieldCaption("Business Identity Code");
-#if not CLEAN30
 #pragma warning restore AL0801
-#endif
 #pragma warning restore AL0432
 #endif
         OnAfterGetRegistrationNumberLbl(Result);
     end;
 
     procedure TestRegistrationNumber()
+    begin
+        TestRegistrationNumber(false);
+    end;
+
+    procedure TestRegistrationNumber(RequireProvider: Boolean)
     var
         IsHandled: Boolean;
 #if not CLEAN30
@@ -750,22 +778,21 @@ table 79 "Company Information"
 #endif
     begin
 #if not CLEAN30
-        if not FICompanyDocumentsFeature.IsEnabled() then begin
 #pragma warning disable AL0432
-#if not CLEAN30
 #pragma warning disable AL0801
-#endif
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
             TestField("Business Identity Code");
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#pragma warning restore AL0432
             exit;
         end;
+#pragma warning restore AL0801
+#pragma warning restore AL0432
 #endif
         OnBeforeTestRegistrationNumber(IsHandled);
         if IsHandled then
             exit;
+
+        if RequireProvider then
+            Error(RegistrationProviderNotAvailableErr);
 
         TestField("Registration No.");
     end;
@@ -776,37 +803,37 @@ table 79 "Company Information"
     end;
 
     procedure SetRegistrationInformation(RegistrationNumber: Code[20]; RegisteredOffice: Text[50])
+    begin
+        SetRegistrationInformation(RegistrationNumber, RegisteredOffice, true);
+    end;
+
+    procedure SetRegistrationInformation(RegistrationNumber: Code[20]; RegisteredOffice: Text[50]; ValidateFields: Boolean)
 #if not CLEAN30
     var
         FICompanyDocumentsFeature: Codeunit "FI Company Documents Feature";
 #endif
     begin
 #if not CLEAN30
-        if not FICompanyDocumentsFeature.IsEnabled() then begin
 #pragma warning disable AL0432
-#if not CLEAN30
 #pragma warning disable AL0801
-#endif
-            "Business Identity Code" := RegistrationNumber;
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
-            "Registered Home City" := RegisteredOffice;
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#pragma warning restore AL0432
+        if not FICompanyDocumentsFeature.IsEnabled() then begin
+            if ValidateFields then begin
+                Validate("Business Identity Code", RegistrationNumber);
+                Validate("Registered Home City", RegisteredOffice);
+            end else begin
+                "Business Identity Code" := RegistrationNumber;
+                "Registered Home City" := RegisteredOffice;
+            end;
             exit;
         end;
+#pragma warning restore AL0801
+#pragma warning restore AL0432
 #endif
-        OnSetRegistrationInformation(Rec, RegistrationNumber, RegisteredOffice);
+        OnSetRegistrationInformation(Rec, RegistrationNumber, RegisteredOffice, ValidateFields);
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnSetRegistrationInformation(var CompanyInformation: Record "Company Information"; RegistrationNumber: Code[20]; RegisteredOffice: Text[50])
+    local procedure OnSetRegistrationInformation(var CompanyInformation: Record "Company Information"; RegistrationNumber: Code[20]; RegisteredOffice: Text[50]; ValidateFields: Boolean)
     begin
     end;
 

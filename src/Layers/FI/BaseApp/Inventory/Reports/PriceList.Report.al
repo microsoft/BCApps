@@ -768,20 +768,10 @@ report 715 "Price List"
 #if not CLEAN30
         if not FICompanyDocumentsFeature.IsEnabled() then begin
 #pragma warning disable AL0432
-#if not CLEAN30
 #pragma warning disable AL0801
-#endif
             BusinessIdentityCode := CompanyInfo."Business Identity Code";
-#if not CLEAN30
-#pragma warning restore AL0801
-#endif
-#if not CLEAN30
-#pragma warning disable AL0801
-#endif
             RegisteredHomeCity := CompanyInfo."Registered Home City";
-#if not CLEAN30
 #pragma warning restore AL0801
-#endif
 #pragma warning restore AL0432
             BusinessIdentityCodeCaption := CompanyInfoBusinessIdentityCodeLbl;
             RegisteredHomeCityCaption := CompanyInfoRegisteredHomeCityLbl;
