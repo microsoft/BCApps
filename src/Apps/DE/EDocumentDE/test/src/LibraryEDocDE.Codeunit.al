@@ -10,6 +10,7 @@ using Microsoft.eServices.EDocument;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Sales.Customer;
+using Microsoft.Sales.Document;
 using Microsoft.Sales.Setup;
 using System.IO;
 using System.Reflection;
@@ -62,6 +63,21 @@ codeunit 13925 "Library - E-Doc DE"
         RAMNamespaceTxt: Label 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100', Locked = true;
         CACNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2', Locked = true;
         CBCNamespaceTxt: Label 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2', Locked = true;
+
+    procedure SetInvoiceBuyerName(var SalesHeader: Record "Sales Header"; BillToName: Text[100]; BillToName2: Text[50]; SeparateBillToCustomer: Boolean)
+    var
+        BillToCustomer: Record Customer;
+    begin
+        if SeparateBillToCustomer then begin
+            LibrarySales.CreateCustomer(BillToCustomer);
+            BillToCustomer."E-Mail" := LibraryUtility.GenerateRandomEmail();
+            BillToCustomer.Modify();
+            SalesHeader.Validate("Bill-to Customer No.", BillToCustomer."No.");
+        end;
+        SalesHeader."Bill-to Name" := BillToName;
+        SalesHeader."Bill-to Name 2" := BillToName2;
+        SalesHeader.Modify(true);
+    end;
 
     /// <summary>
     /// Configures the customer identifier check override for a matching document, service and processing phase,

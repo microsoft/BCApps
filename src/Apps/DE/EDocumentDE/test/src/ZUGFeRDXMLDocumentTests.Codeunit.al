@@ -122,6 +122,54 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         OriginalCompanyRegistrationNo: Text[20];
 
     [Test]
+    procedure BuyerNameWithoutSecondLine()
+    begin
+        VerifyPostedInvoiceBuyerName('Example Engineering', '', false, 'Example Engineering');
+    end;
+
+    [Test]
+    procedure BuyerNameLongerThan100Characters()
+    var
+        FirstNameLine: Text[100];
+    begin
+        FirstNameLine := PadStr('Example Engineering', 100, 'A');
+        VerifyPostedInvoiceBuyerName(FirstNameLine, 'GmbH & Co. KG', false, FirstNameLine + ' GmbH & Co. KG');
+    end;
+
+    [Test]
+    procedure BuyerNameWithDifferentBillToCustomer()
+    begin
+        VerifyPostedInvoiceBuyerName('Invoice Recipient', 'GmbH', true, 'Invoice Recipient GmbH');
+    end;
+
+    [Test]
+    procedure SubscriberOverridesCompleteBuyerName()
+    begin
+        LibraryEDocDE.SetZUGFeRDValueOverrides('Subscriber buyer', '', '', '', 0D);
+        BindSubscription(LibraryEDocDE);
+        VerifyPostedInvoiceBuyerName('Invoice Recipient', 'GmbH', false, 'Subscriber buyer');
+        UnbindSubscription(LibraryEDocDE);
+    end;
+
+    local procedure VerifyPostedInvoiceBuyerName(BillToName: Text[100]; BillToName2: Text[50]; SeparateBillToCustomer: Boolean; ExpectedName: Text)
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        BuyerNamePathTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:Name', Locked = true;
+    begin
+        Initialize();
+        CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice);
+        LibraryEDocDE.SetInvoiceBuyerName(SalesHeader, BillToName, BillToName2, SeparateBillToCustomer);
+        CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        Assert.AreEqual(ExpectedName, GetNodeByPathWithError(TempXMLBuffer, BuyerNamePathTok), 'Unexpected buyer name (BT-44).');
+    end;
+
+    [Test]
     procedure SalesCreditMemoExportsOriginalInvoiceReference()
     var
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
