@@ -3586,72 +3586,73 @@ codeunit 90 "Purch.-Post"
                 PurchLine.Amount := 0;
                 PurchLine."VAT Base Amount" := 0;
                 PurchLine."Amount Including VAT" := 0;
-            end else if PurchHeader."Prices Including VAT" then begin
-                if (TempVATAmountLine.CalcLineAmount() = 0) or (PurchLine."Line Amount" = 0) then begin
-                    TempVATAmountLineRemainder."VAT Amount" := 0;
-                    TempVATAmountLineRemainder."EC Amount" := 0;
-                    TempVATAmountLineRemainder."Amount Including VAT" := 0;
-                end else begin
-                    TempVATAmountLineRemainder."VAT Amount" +=
-                      TempVATAmountLine."VAT Amount" *
-                      (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
-                      (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
-                    TempVATAmountLineRemainder."EC Amount" +=
-                      TempVATAmountLine."EC Amount" *
-                      (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
-                      (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
-                    TempVATAmountLineRemainder."Amount Including VAT" +=
-                      TempVATAmountLine."Amount Including VAT" *
-                      (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
-                      (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
-                end;
-                CalculateAmountsInclVAT(PurchHeader, PurchLine, TempVATAmountLine, TempVATAmountLineRemainder);
-                TempVATAmountLineRemainder."Amount Including VAT" :=
-                  TempVATAmountLineRemainder."Amount Including VAT" - PurchLine."Amount Including VAT";
-                TempVATAmountLineRemainder."VAT Amount" :=
-                  TempVATAmountLineRemainder."VAT Amount" - PurchLine."Amount Including VAT" + PurchLine.Amount;
             end else
-                if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Full VAT" then begin
-                    IsHandled := false;
-                    OnDivideAmountOnBeforeCalcAmountsForFullVAT(PurchHeader, PurchLine, IsHandled);
-                    if not IsHandled then
-                        if PurchLine."Line Discount %" <> 100 then
-                            PurchLine."Amount Including VAT" := PurchLine.CalcLineAmount()
-                        else
-                            PurchLine."Amount Including VAT" := 0;
-                    PurchLine.Amount := 0;
-                    PurchLine."VAT Base Amount" := 0;
-                end else begin
-                    PurchLine.Amount := PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount";
-                    PurchLine."VAT Base Amount" :=
-                      Round(
-                        PurchLine.Amount * (1 - PurchHeader."VAT Base Discount %" / 100), Currency."Amount Rounding Precision");
-                    OnDivideAmountOnAfterCalcVATBaseAmount(PurchLine);
-                    if TempVATAmountLine."VAT Base" = 0 then
-                        TempVATAmountLineRemainder."VAT Amount" := 0
-                    else
-                        if TempVATAmountLine."Line Amount" <> 0 then begin
-                            TempVATAmountLineRemainder."VAT Amount" +=
-                              TempVATAmountLine."VAT Amount" *
-                              (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
-                              (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
-                            TempVATAmountLineRemainder."EC Amount" +=
-                              TempVATAmountLine."EC Amount" *
-                              (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
-                              (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
-                        end;
-                    IsHandled := false;
-                    OnDivideAmountOnBeforeAmountIncludingVATAmountRound(PurchLine, TempVATAmountLineRemainder, Currency, IsHandled);
-                    if not IsHandled then
-                        if PurchLine."Line Discount %" <> 100 then
-                            PurchLine."Amount Including VAT" :=
-                                PurchLine.Amount + Round(TempVATAmountLineRemainder."VAT Amount", Currency."Amount Rounding Precision") +
-                              Round(TempVATAmountLineRemainder."EC Amount", Currency."Amount Rounding Precision")
-                        else
-                            PurchLine."Amount Including VAT" := 0;
+                if PurchHeader."Prices Including VAT" then begin
+                    if (TempVATAmountLine.CalcLineAmount() = 0) or (PurchLine."Line Amount" = 0) then begin
+                        TempVATAmountLineRemainder."VAT Amount" := 0;
+                        TempVATAmountLineRemainder."EC Amount" := 0;
+                        TempVATAmountLineRemainder."Amount Including VAT" := 0;
+                    end else begin
+                        TempVATAmountLineRemainder."VAT Amount" +=
+                          TempVATAmountLine."VAT Amount" *
+                          (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
+                          (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                        TempVATAmountLineRemainder."EC Amount" +=
+                          TempVATAmountLine."EC Amount" *
+                          (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
+                          (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                        TempVATAmountLineRemainder."Amount Including VAT" +=
+                          TempVATAmountLine."Amount Including VAT" *
+                          (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
+                          (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                    end;
+                    CalculateAmountsInclVAT(PurchHeader, PurchLine, TempVATAmountLine, TempVATAmountLineRemainder);
+                    TempVATAmountLineRemainder."Amount Including VAT" :=
+                      TempVATAmountLineRemainder."Amount Including VAT" - PurchLine."Amount Including VAT";
                     TempVATAmountLineRemainder."VAT Amount" :=
                       TempVATAmountLineRemainder."VAT Amount" - PurchLine."Amount Including VAT" + PurchLine.Amount;
-                end;
+                end else
+                    if PurchLine."VAT Calculation Type" = PurchLine."VAT Calculation Type"::"Full VAT" then begin
+                        IsHandled := false;
+                        OnDivideAmountOnBeforeCalcAmountsForFullVAT(PurchHeader, PurchLine, IsHandled);
+                        if not IsHandled then
+                            if PurchLine."Line Discount %" <> 100 then
+                                PurchLine."Amount Including VAT" := PurchLine.CalcLineAmount()
+                            else
+                                PurchLine."Amount Including VAT" := 0;
+                        PurchLine.Amount := 0;
+                        PurchLine."VAT Base Amount" := 0;
+                    end else begin
+                        PurchLine.Amount := PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount";
+                        PurchLine."VAT Base Amount" :=
+                          Round(
+                            PurchLine.Amount * (1 - PurchHeader."VAT Base Discount %" / 100), Currency."Amount Rounding Precision");
+                        OnDivideAmountOnAfterCalcVATBaseAmount(PurchLine);
+                        if TempVATAmountLine."VAT Base" = 0 then
+                            TempVATAmountLineRemainder."VAT Amount" := 0
+                        else
+                            if TempVATAmountLine."Line Amount" <> 0 then begin
+                                TempVATAmountLineRemainder."VAT Amount" +=
+                                  TempVATAmountLine."VAT Amount" *
+                                  (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
+                                  (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                                TempVATAmountLineRemainder."EC Amount" +=
+                                  TempVATAmountLine."EC Amount" *
+                                  (PurchLine.CalcLineAmount() - PurchLine."Pmt. Discount Amount") /
+                                  (TempVATAmountLine.CalcLineAmount() - TempVATAmountLine."Pmt. Discount Amount");
+                            end;
+                        IsHandled := false;
+                        OnDivideAmountOnBeforeAmountIncludingVATAmountRound(PurchLine, TempVATAmountLineRemainder, Currency, IsHandled);
+                        if not IsHandled then
+                            if PurchLine."Line Discount %" <> 100 then
+                                PurchLine."Amount Including VAT" :=
+                                    PurchLine.Amount + Round(TempVATAmountLineRemainder."VAT Amount", Currency."Amount Rounding Precision") +
+                                  Round(TempVATAmountLineRemainder."EC Amount", Currency."Amount Rounding Precision")
+                            else
+                                PurchLine."Amount Including VAT" := 0;
+                        TempVATAmountLineRemainder."VAT Amount" :=
+                          TempVATAmountLineRemainder."VAT Amount" - PurchLine."Amount Including VAT" + PurchLine.Amount;
+                    end;
 
             if UseNonDedVATGroups then
                 NonDedVATGroupMgt.DividePostingAmounts(PurchLine, TempVATAmountLine, TempVATAmountLineRemainder, TaxableBase, Currency."Amount Rounding Precision")
