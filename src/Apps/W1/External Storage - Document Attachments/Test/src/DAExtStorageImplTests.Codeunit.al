@@ -34,6 +34,10 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         SyncToInternalStorage: Boolean;
         MoveAttachments: Boolean;
         SyncMaxRecordsToProcess: Integer;
+        ExpectedConfirmQuestion: Text;
+        ConfirmReply: Boolean;
+        ClearRootFolderQst: Label 'Do you want to clear the current root folder?', Locked = true;
+        ChangeRootFolderQst: Label 'Changing the root folder while files are stored externally', Locked = true;
         CannotRetrieveExternalFileErr: Label 'could not be retrieved from external storage', Locked = true;
         DialogErrorCodeTok: Label 'Dialog', Locked = true;
         FeatureDisabledErr: Label 'External storage is not enabled.', Locked = true;
@@ -52,12 +56,14 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
     procedure RootFolderAssistEditSavesSelectedFolder()
     var
         DAExternalStorageSetup: Record "DA External Storage Setup";
+        RootFolderValidations: Codeunit "DA Ext. Storage Hard Error";
         ExternalStorageSetup: TestPage "DA External Storage Setup";
     begin
         // [SCENARIO] Select a root folder on the first visit to setup.
         Initialize();
         SetupFileScenarioWithTestConnector();
         Commit();
+        BindSubscription(RootFolderValidations);
 
         ExternalStorageSetup.OpenEdit();
         ExternalStorageSetup."Root Folder".AssistEdit();
@@ -65,6 +71,116 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
 
         DAExternalStorageSetup.Get();
         Assert.AreEqual('Test Folder', DAExternalStorageSetup."Root Folder", 'Setup should persist the selected root folder.');
+        // [THEN] The selected folder is validated once, so the Root Folder Configured telemetry is logged once.
+        Assert.AreEqual(1, RootFolderValidations.GetNonEmptyRootFolderValidations(), 'Selecting a root folder should validate it once.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CancelRootFolderHandler,RootFolderConfirmHandler')]
+    procedure RootFolderCancelledAndClearDeclinedKeepsFolder()
+    var
+        DAExternalStorageSetup: Record "DA External Storage Setup";
+        RootFolderValidations: Codeunit "DA Ext. Storage Hard Error";
+        ExternalStorageSetup: TestPage "DA External Storage Setup";
+    begin
+        // [SCENARIO] Cancel the folder picker and decline clearing the current root folder.
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        CreateSetupWithRootFolder('Old Folder');
+        Commit();
+        BindSubscription(RootFolderValidations);
+        ExpectedConfirmQuestion := ClearRootFolderQst;
+        ConfirmReply := false;
+
+        ExternalStorageSetup.OpenEdit();
+        ExternalStorageSetup."Root Folder".AssistEdit();
+        ExternalStorageSetup.Close();
+
+        DAExternalStorageSetup.Get();
+        Assert.AreEqual('Old Folder', DAExternalStorageSetup."Root Folder", 'Declining to clear should keep the current root folder.');
+        Assert.AreEqual(0, RootFolderValidations.GetNonEmptyRootFolderValidations(), 'Cancelling the picker must not log Root Folder Configured.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CancelRootFolderHandler,RootFolderConfirmHandler')]
+    procedure RootFolderCancelledAndClearAcceptedClearsFolder()
+    var
+        DAExternalStorageSetup: Record "DA External Storage Setup";
+        RootFolderValidations: Codeunit "DA Ext. Storage Hard Error";
+        ExternalStorageSetup: TestPage "DA External Storage Setup";
+    begin
+        // [SCENARIO] Cancel the folder picker and confirm clearing the current root folder.
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        CreateSetupWithRootFolder('Old Folder');
+        Commit();
+        BindSubscription(RootFolderValidations);
+        ExpectedConfirmQuestion := ClearRootFolderQst;
+        ConfirmReply := true;
+
+        ExternalStorageSetup.OpenEdit();
+        ExternalStorageSetup."Root Folder".AssistEdit();
+        ExternalStorageSetup.Close();
+
+        DAExternalStorageSetup.Get();
+        Assert.AreEqual('', DAExternalStorageSetup."Root Folder", 'Confirming the prompt should clear the root folder.');
+        Assert.AreEqual(0, RootFolderValidations.GetNonEmptyRootFolderValidations(), 'Clearing the root folder must not log Root Folder Configured.');
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectRootFolderHandler,RootFolderConfirmHandler')]
+    procedure RootFolderChangeDeclinedWithUploadedFilesKeepsFolder()
+    var
+        DAExternalStorageSetup: Record "DA External Storage Setup";
+        DocumentAttachment: Record "Document Attachment";
+        RootFolderValidations: Codeunit "DA Ext. Storage Hard Error";
+        ExternalStorageSetup: TestPage "DA External Storage Setup";
+    begin
+        // [SCENARIO] Select another root folder while files are stored externally and decline the change.
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        CreateSetupWithRootFolder('Old Folder');
+        CreateExternallyStoredOnlyDocument(DocumentAttachment);
+        Commit();
+        BindSubscription(RootFolderValidations);
+        ExpectedConfirmQuestion := ChangeRootFolderQst;
+        ConfirmReply := false;
+
+        ExternalStorageSetup.OpenEdit();
+        ExternalStorageSetup."Root Folder".AssistEdit();
+        ExternalStorageSetup.Close();
+
+        DAExternalStorageSetup.Get();
+        Assert.AreEqual('Old Folder', DAExternalStorageSetup."Root Folder", 'Declining the change should keep the current root folder.');
+        Assert.AreEqual(0, RootFolderValidations.GetNonEmptyRootFolderValidations(), 'Declining the change must not log Root Folder Configured.');
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectRootFolderHandler,RootFolderConfirmHandler')]
+    procedure RootFolderChangeAcceptedWithUploadedFilesSavesFolder()
+    var
+        DAExternalStorageSetup: Record "DA External Storage Setup";
+        DocumentAttachment: Record "Document Attachment";
+        RootFolderValidations: Codeunit "DA Ext. Storage Hard Error";
+        ExternalStorageSetup: TestPage "DA External Storage Setup";
+    begin
+        // [SCENARIO] Select another root folder while files are stored externally and confirm the change.
+        Initialize();
+        SetupFileScenarioWithTestConnector();
+        CreateSetupWithRootFolder('Old Folder');
+        CreateExternallyStoredOnlyDocument(DocumentAttachment);
+        Commit();
+        BindSubscription(RootFolderValidations);
+        ExpectedConfirmQuestion := ChangeRootFolderQst;
+        ConfirmReply := true;
+
+        ExternalStorageSetup.OpenEdit();
+        ExternalStorageSetup."Root Folder".AssistEdit();
+        ExternalStorageSetup.Close();
+
+        DAExternalStorageSetup.Get();
+        Assert.AreEqual('Test Folder', DAExternalStorageSetup."Root Folder", 'Confirming the change should save the selected root folder.');
+        Assert.AreEqual(1, RootFolderValidations.GetNonEmptyRootFolderValidations(), 'Confirming the change should validate the selected folder once.');
     end;
 
     [Test]
@@ -2545,6 +2661,8 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         Clear(SyncToInternalStorage);
         Clear(MoveAttachments);
         Clear(SyncMaxRecordsToProcess);
+        Clear(ExpectedConfirmQuestion);
+        Clear(ConfirmReply);
 
         // Clean up test data
         DocumentAttachment.DeleteAll();
@@ -2571,6 +2689,18 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
             AccountId,
             Enum::"Ext. File Storage Connector"::"Test File Storage Connector"
         );
+    end;
+
+    local procedure CreateSetupWithRootFolder(RootFolder: Text[250])
+    var
+        DAExternalStorageSetup: Record "DA External Storage Setup";
+    begin
+        if not DAExternalStorageSetup.Get() then begin
+            DAExternalStorageSetup.Init();
+            DAExternalStorageSetup.Insert();
+        end;
+        DAExternalStorageSetup."Root Folder" := RootFolder;
+        DAExternalStorageSetup.Modify();
     end;
 
     local procedure EnableFeature()
@@ -2830,6 +2960,19 @@ codeunit 136820 "DA Ext. Storage Impl. Tests"
         Assert.IsFalse(StorageBrowser.GoToKey(Enum::"Ext. File Storage File Type"::File, 'Test.pdf'), 'The folder picker should not list files.');
         Assert.IsTrue(StorageBrowser.GoToKey(Enum::"Ext. File Storage File Type"::Directory, 'Test Folder'), 'The root should contain the test directory.');
         StorageBrowser.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure CancelRootFolderHandler(var StorageBrowser: TestPage "Storage Browser")
+    begin
+        StorageBrowser.Cancel().Invoke();
+    end;
+
+    [ConfirmHandler]
+    procedure RootFolderConfirmHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Assert.IsTrue(StrPos(Question, ExpectedConfirmQuestion) > 0, 'Unexpected confirmation: ' + Question);
+        Reply := ConfirmReply;
     end;
 
     [ConfirmHandler]
