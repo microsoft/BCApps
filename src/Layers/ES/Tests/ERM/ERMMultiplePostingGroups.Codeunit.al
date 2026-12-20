@@ -1252,7 +1252,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         InvoiceNo: Code[20];
         CheckGLEntry: Boolean;
     begin
-        // [SCENARIO 563038] The Bills Account is incorrectly taken from the main Vendor Posting Group even if an Alternative Vendor Posting Group 
+        // [SCENARIO 563038] The Bills Account is incorrectly taken from the main Vendor Posting Group even if an Alternative Vendor Posting Group
         //is used causing unbalance G/L Accounts posted in the Spanish version.
         Initialize();
 
@@ -1283,7 +1283,7 @@ codeunit 134195 "ERM Multiple Posting Groups"
         Vendor.Validate("Payment Method Code", PaymentMethod.Code);
         Vendor.Modify(true);
 
-        // [GIVEN] Create Purchase invoices for a vendor with multiple posting groups 
+        // [GIVEN] Create Purchase invoices for a vendor with multiple posting groups
         LibraryPurchase.CreatePurchaseDocumentWithItem(PurchaseHeader, PurchaseLine, "Purchase Document Type"::Invoice, Vendor."No.", '', 1, '', 0D);
 
         // [GIVEN] Created Vendor Posting Group-2
@@ -1830,8 +1830,6 @@ codeunit 134195 "ERM Multiple Posting Groups"
     end;
 
     local procedure Initialize()
-    var
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"ERM Multiple Posting Groups");
 

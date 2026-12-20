@@ -1585,8 +1585,6 @@ codeunit 134195 "ERM Multiple Posting Groups"
     end;
 
     local procedure Initialize()
-    var
-        LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"ERM Multiple Posting Groups");
 
