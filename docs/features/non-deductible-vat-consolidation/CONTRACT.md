@@ -1009,10 +1009,58 @@ acceptance evidence. Country copies receive the opt-in scaffold while
 retaining their ordinary workers; country adapters and event compatibility
 remain activation gates.
 
-This slice does not partition the earlier document-to-LCY ND conversion
-in Purch.-Post.RoundAmountInCurrency. That conversion, statistics/editing,
+Section 6.18 isolates the earlier document-to-LCY ND split. Statistics/editing,
 country compatibility and AL/runtime acceptance remain pending. Ordinary
 callers, the mixed-rate restriction and preflight/setup gates are unchanged.
+
+### 6.18 Implemented: paired document-to-LCY ND split
+
+Paired posting explicitly transports an operation-owned temporary currency
+group buffer and purchase-header scope through ProcessPostingLines,
+PostPurchLine and RoundAmount. The ordinary RoundAmount wrapper still selects
+false, including statistics callers. No global mode flag, inferred record
+lifetime or shared document-wide ND rounding pool is introduced.
+
+Full amounts retain the existing cumulative document-to-LCY conversion and
+supplier balancing. Only the paired ND conversion changes: after full LCY
+amounts are assigned, ND base is split from the actual converted taxable base,
+and ND VAT from actual converted gross minus net. The old document-wide
+conversion of already-rounded ND source amounts is skipped. At 100%, the
+input VAT component is not gross minus discounted taxable base.
+
+Currency groups include source type/account or item number, posting groups,
+tax context, dimensions, job, deferral, captured authority, numeric rate and
+source sign. Grouping by source number is deliberately stricter than final
+invoice-account aggregation: an item/account cannot donate its ND residue
+to another source that later happens to share a posting account. Final
+discount/FA invoice-buffer grouping remains section 6.17's separate concern.
+Captured and legacy authority remain separate. Keys reject overflow.
+
+Each group's cumulative converted full base/VAT determines its rounded ND
+target; each line receives the target less previously emitted ND. A zero
+full component receives zero ND and does not consume a residue. Splits stay
+within the current signed full component. End-of-line-processing checks
+reconcile each group's full/split totals and all emitted ND to document LCY
+ND totals. The source-currency line copy remains unchanged; LCY documents
+retain their already-calculated source split.
+
+Header company/document/currency/factor/date/tax scope is checked before and
+after conversion. Source and finalized financial/tax/rate identity is
+checked around conversion hooks; handled replacement and late split changes
+fail before costing or invoice posting. Country-specific ordinary conversion
+workers remain intact. The standard-key and unmapped-component gates still
+apply; this does not certify country or additional-reporting-currency activation.
+
+Ten focused source cases cover zero/fifty, source-account/sign isolation,
+zero-full VAT, 100% with discounted bases, legacy/captured separation, changed
+scope and document totals, late hook replacement, and checked FCY invoice
+posting. These are prepared for user-owned AL/runtime validation, not executed
+acceptance evidence.
+
+Statistics/report/editing transport and live-editor behavior are next.
+Ordinary caller switching, mixed-rate activation and coordinated
+validation/preflight relaxation remain blocked on those integrations,
+compatibility review and user-owned AL/runtime acceptance.
 
 ## 7. Dated rates and rollout boundaries
 

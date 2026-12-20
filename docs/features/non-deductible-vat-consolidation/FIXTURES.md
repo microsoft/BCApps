@@ -187,9 +187,12 @@ currency precisions, discounted half-cent bases, sign/overflow identity,
 stranded residues, shadow/scope errors, handled envelope replacement and
 checked reverse-charge posting.
 Here buffer ACY is source document currency, not additional reporting currency.
-The earlier Purch.-Post document-to-LCY ND conversion, unsupported country
-key dimensions/components and statistics/editing remain gates. These source
-cases have not been executed.
+Section 6.18 adds operation-owned source/rate/sign ND splitting from actual
+converted LCY full components, preserving full document conversion and
+supplier balancing. Ten source cases cover rate/account/sign and authority
+isolation, zero-full components, discounted bases, scope/totals/hook guards
+and checked FCY invoice posting. Unsupported country key dimensions/components
+and statistics/editing remain gates. These source cases have not been executed.
 Extend F11's acceptance coverage before removing the restriction:
 
 - Automatic and Explicit sources at the same captured rate aggregate without

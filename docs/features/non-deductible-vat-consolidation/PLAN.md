@@ -501,8 +501,14 @@ currency's allocated full components without reducing output liability.
 Twelve source cases are prepared for user-owned AL/runtime validation;
 ordinary workers and mixed-rate/setup/preflight gates remain unchanged.
 
-Next: partition the earlier document-to-LCY ND conversion in
-Purch.-Post.RoundAmountInCurrency, then complete
+Seventh slice implemented: paired document-to-LCY ND splitting
+(CONTRACT section 6.18). Operation-owned source/rate/sign currency groups
+split actual converted full components, retain source-currency amounts and
+reconcile emitted ND to LCY totals. Ordinary full-amount conversion and
+supplier balancing are unchanged. Ten focused source cases are prepared
+for user-owned AL/runtime validation; country legacy workers remain intact.
+
+Next: complete
 statistics/report/editing transport and live-editor behavior before switching
 ordinary callers. General difference edits remain gated in the internal route.
 F11 defines remaining acceptance cases. Grouping-event compatibility and

@@ -28,6 +28,7 @@ codeunit 134282 "Non-Deductible UT"
         OverridePurchaseDivisionRate: Boolean;
         OverrideZeroPurchaseDivisionAmounts: Boolean;
         HandleReverseChargeEnvelopeCalculation: Boolean;
+        OverrideCurrencySplitAfterRounding: Boolean;
         DifferentNonDedVATRatesSameVATIdentifierErr: Label 'You cannot set different Non-Deductible VAT % for the combinations of business and product groups with the same VAT identifier.\The following combination with the same VAT identifier has different Non-Deductible VAT %: business group %1, product group %2', Comment = '%1, %2 - codes';
         GLEntryAmountErrLbl: Label '%1 must be %2 in %3.', Comment = '%1 = Amount Field Caption, %2 = Amount Value, %3 = G/L Account No.', Locked = true;
         AmountErrorLbl: Label '%1 must be %2.', Comment = '%1 = Amount Field Caption, %2 = Expected Amount';
@@ -2022,6 +2023,277 @@ codeunit 134282 "Non-Deductible UT"
         PurchInvLine.TestField("Non-Deductible VAT %", 50);
         PurchInvLine.TestField("Non-Deductible VAT Base", 50);
         PurchInvLine.TestField("Non-Deductible VAT Amount", 10);
+    end;
+
+    [Test]
+    procedure PairedCurrencySplitKeepsZeroAndFiftyResiduesSeparate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        SourcePurchaseLine: Record "Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] A zero-rate line cannot consume a half-cent from the fifty-percent currency group.
+        CreateCurrencySplitFixture(PurchaseHeader, SourcePurchaseLine, PurchaseLine, 50);
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 0.01);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0.01);
+        SourcePurchaseLine."Non-Deductible VAT %" := 0;
+        SourcePurchaseLine."Non-Deductible VAT Base" := 0;
+        SourcePurchaseLine."Non-Deductible VAT Amount" := 0;
+        PurchaseLine := SourcePurchaseLine;
+        PurchaseLine.Amount := 0.01;
+        PurchaseLine."VAT Base Amount" := 0.01;
+        PurchaseLine."Amount Including VAT" := 0.02;
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
+        SourcePurchaseLine."Non-Deductible VAT %" := 50;
+        PurchaseLine."Non-Deductible VAT %" := 50;
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
+        Assert.RecordCount(TempCurrencyGroup, 2);
+    end;
+
+    [Test]
+    procedure PairedCurrencySplitKeepsSourceAccountsAndSignsSeparate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        SourcePurchaseLine: Record "Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] Neither a different source account nor an opposite sign consumes another conversion residue.
+        CreateCurrencySplitFixture(PurchaseHeader, SourcePurchaseLine, PurchaseLine, 50);
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0.01);
+        SourcePurchaseLine."No." := 'OTHER';
+        PurchaseLine."No." := SourcePurchaseLine."No.";
+        PurchaseLine."Non-Deductible VAT Base" := SourcePurchaseLine."Non-Deductible VAT Base";
+        PurchaseLine."Non-Deductible VAT Amount" := SourcePurchaseLine."Non-Deductible VAT Amount";
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0.01);
+        SourcePurchaseLine.Amount := -SourcePurchaseLine.Amount;
+        SourcePurchaseLine."VAT Base Amount" := -SourcePurchaseLine."VAT Base Amount";
+        SourcePurchaseLine."Amount Including VAT" := -SourcePurchaseLine."Amount Including VAT";
+        SourcePurchaseLine."Non-Deductible VAT Base" := -SourcePurchaseLine."Non-Deductible VAT Base";
+        SourcePurchaseLine."Non-Deductible VAT Amount" := -SourcePurchaseLine."Non-Deductible VAT Amount";
+        PurchaseLine.Amount := -0.01;
+        PurchaseLine."VAT Base Amount" := -0.01;
+        PurchaseLine."Amount Including VAT" := -0.02;
+        PurchaseLine."Non-Deductible VAT Base" := SourcePurchaseLine."Non-Deductible VAT Base";
+        PurchaseLine."Non-Deductible VAT Amount" := SourcePurchaseLine."Non-Deductible VAT Amount";
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Base", -0.01);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", -0.01);
+        Assert.RecordCount(TempCurrencyGroup, 3);
+    end;
+
+    [Test]
+    procedure PairedCurrencySplitDoesNotAllocateVATToZeroFullVAT()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        SourcePurchaseLine: Record "Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] Input ND VAT follows the converted full VAT and never appears on a zero-full-VAT line.
+        CreateCurrencySplitFixture(PurchaseHeader, SourcePurchaseLine, PurchaseLine, 50);
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine."Amount Including VAT" := PurchaseLine.Amount;
+        PurchaseLine."Non-Deductible VAT Base" := SourcePurchaseLine."Non-Deductible VAT Base";
+        PurchaseLine."Non-Deductible VAT Amount" := SourcePurchaseLine."Non-Deductible VAT Amount";
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
+        PurchaseLine."Amount Including VAT" := 0.02;
+        PurchaseLine."Non-Deductible VAT Base" := SourcePurchaseLine."Non-Deductible VAT Base";
+        PurchaseLine."Non-Deductible VAT Amount" := SourcePurchaseLine."Non-Deductible VAT Amount";
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
+        TempCurrencyGroup.FindFirst();
+        TempCurrencyGroup.TestField("VAT Amount", 0.02);
+        TempCurrencyGroup.TestField("Non-Deductible VAT Amount", 0.01);
+    end;
+
+    [Test]
+    procedure PairedCurrencySplitKeepsHundredPctWithinFullComponents()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        SourcePurchaseLine: Record "Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] With a discounted taxable base, full input VAT is gross minus net, not gross minus taxable base.
+        CreateCurrencySplitFixture(PurchaseHeader, SourcePurchaseLine, PurchaseLine, 100);
+        PurchaseLine.Amount := 100;
+        PurchaseLine."VAT Base Amount" := 98;
+        PurchaseLine."Amount Including VAT" := 119.6;
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 98);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 19.6);
+        PurchaseLine.TestField(Amount, 100);
+        PurchaseLine.TestField("Amount Including VAT", 119.6);
+    end;
+
+    [Test]
+    procedure PairedCurrencySplitRejectsChangedDocumentScope()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        SourcePurchaseLine: Record "Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] Explicitly transported currency buffers cannot be reused after the exchange factor changes.
+        CreateCurrencySplitFixture(PurchaseHeader, SourcePurchaseLine, PurchaseLine, 50);
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseHeader."Currency Factor" += 1;
+        asserterror NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        Assert.ExpectedError('different purchase document or conversion scope');
+    end;
+
+    [Test]
+    procedure PairedCurrencySplitKeepsLegacyAuthoritySeparate()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        SourcePurchaseLine: Record "Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] Equal numeric rates do not merge legacy and captured currency authority.
+        CreateCurrencySplitFixture(PurchaseHeader, SourcePurchaseLine, PurchaseLine, 50);
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        SourcePurchaseLine."Non-Ded. VAT Rate State" := SourcePurchaseLine."Non-Ded. VAT Rate State"::Uninitialized;
+        PurchaseLine."Non-Ded. VAT Rate State" := SourcePurchaseLine."Non-Ded. VAT Rate State";
+        PurchaseLine."Non-Deductible VAT Base" := SourcePurchaseLine."Non-Deductible VAT Base";
+        PurchaseLine."Non-Deductible VAT Amount" := SourcePurchaseLine."Non-Deductible VAT Amount";
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0.01);
+        Assert.RecordCount(TempCurrencyGroup, 2);
+    end;
+
+    [Test]
+    procedure PairedCurrencyTotalsRejectChangedDocumentTotals()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        SourcePurchaseLine: Record "Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] Group emissions must reconcile to the LCY ND totals before invoice ledger posting.
+        CreateCurrencySplitFixture(PurchaseHeader, SourcePurchaseLine, PurchaseLine, 50);
+        NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        NonDedVATPostingMgt.CheckCurrencyTotals(PurchaseHeader, TempCurrencyGroup, TempCurrencyScope, PurchaseLine);
+        PurchaseLine."Non-Deductible VAT Amount" += 0.01;
+        asserterror NonDedVATPostingMgt.CheckCurrencyTotals(PurchaseHeader, TempCurrencyGroup, TempCurrencyScope, PurchaseLine);
+        Assert.ExpectedError('outside the checked non-deductible VAT route');
+    end;
+
+    [Test]
+    procedure PairedCurrencySplitRejectsTruncatedIdentity()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        SourcePurchaseLine: Record "Purchase Line";
+        PurchaseLine: Record "Purchase Line";
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+        NonDeductibleUT: Codeunit "Non-Deductible UT";
+        PrefixLength: Integer;
+    begin
+        // [SCENARIO] Adding currency rate/sign identity cannot truncate a maximum-length extension key.
+        CreateCurrencySplitFixture(PurchaseHeader, SourcePurchaseLine, PurchaseLine, 50);
+        PrefixLength := MaxStrLen(TempCurrencyGroup."Group ID") -
+            MaxStrLen(TempCurrencyGroup."Additional Grouping Identifier") - 10 - StrLen('|NDV:50|');
+        NonDeductibleUT.ConfigurePostingGroupEvents(PrefixLength, '', false, false);
+        BindSubscription(NonDeductibleUT);
+        asserterror NonDedVATPostingMgt.SplitCurrencyAmounts(PurchaseHeader, SourcePurchaseLine, PurchaseLine, TempCurrencyGroup, TempCurrencyScope);
+        UnbindSubscription(NonDeductibleUT);
+        Assert.ExpectedError('too long to retain its non-deductible VAT rate and sign');
+        Assert.RecordCount(TempCurrencyGroup, 0);
+    end;
+
+    [Test]
+    procedure PairedCurrencyRoundingRejectsLateSplitReplacement()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempCurrencyScope: Record "Purchase Header" temporary;
+        PurchaseLine: Record "Purchase Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        TempCurrencyGroup: Record "Invoice Posting Buffer" temporary;
+        PurchPost: Codeunit "Purch.-Post";
+        NonDeductibleUT: Codeunit "Non-Deductible UT";
+    begin
+        // [SCENARIO] A late posting hook cannot replace the checked ND split before it reaches costing.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        PurchaseHeader.Validate("Currency Code", LibraryERM.CreateCurrencyWithExchangeRate(PurchaseHeader."Posting Date", 1, 2));
+        PurchaseHeader.Modify(true);
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        NonDeductibleUT.EnableCurrencySplitOverride();
+        BindSubscription(NonDeductibleUT);
+        asserterror PurchPost.RoundAmountWithNonDedVATGroups(PurchaseHeader, PurchaseLine, 1, TempCurrencyGroup, TempCurrencyScope);
+        UnbindSubscription(NonDeductibleUT);
+        Assert.ExpectedError('outside the checked non-deductible VAT route');
+    end;
+
+    procedure EnableCurrencySplitOverride()
+    begin
+        OverrideCurrencySplitAfterRounding := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Purch.-Post", 'OnAfterRoundAmount', '', false, false)]
+    local procedure OverrideCurrencySplit(var PurchaseLine: Record "Purchase Line")
+    begin
+        if OverrideCurrencySplitAfterRounding then
+            PurchaseLine."Non-Deductible VAT Amount" += 0.01;
+    end;
+
+    [Test]
+    procedure PairedCurrencyPostingPreservesNetSupplierAndSplit()
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VATEntry: Record "VAT Entry";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchPost: Codeunit "Purch.-Post";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Checked FCY invoice posting preserves source supplier totals and the LCY ND split.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        PurchaseHeader.Validate("Currency Code", LibraryERM.CreateCurrencyWithExchangeRate(PurchaseHeader."Posting Date", 1, 2));
+        PurchaseHeader.Modify(true);
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 50);
+        PurchaseLine.Modify(true);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup."Check Doc. Total Amounts" := false;
+        PurchasesPayablesSetup.Modify();
+        PurchaseHeader.Invoice := true;
+        PurchPost.RunWithCheck(PurchaseHeader, true);
+        VendorLedgerEntry.SetRange("Document No.", PurchaseHeader."Last Posting No.");
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.CalcFields(Amount);
+        VendorLedgerEntry.TestField(Amount, -PurchaseLine."Amount Including VAT");
+        VATEntry.SetRange("Document No.", PurchaseHeader."Last Posting No.");
+        VATEntry.FindFirst();
+        Assert.AreEqual(VATEntry.Amount, VATEntry."Non-Deductible VAT Amount", NonDeductibleVATAmountErr);
+        Assert.AreEqual(VATEntry.Base, VATEntry."Non-Deductible VAT Base", NonDeductibleVATAmountErr);
     end;
 
     [Test]
@@ -4102,6 +4374,38 @@ codeunit 134282 "Non-Deductible UT"
         LibraryNonDeductibleVAT.VerifyNonDeductibleAmountsInPurchLine(
             FromPurchaseLine, SourcePurchaseLine."Non-Deductible VAT %",
             SourcePurchaseLine."Non-Deductible VAT Base", SourcePurchaseLine."Non-Deductible VAT Amount");
+    end;
+
+    local procedure CreateCurrencySplitFixture(var PurchaseHeader: Record "Purchase Header"; var SourcePurchaseLine: Record "Purchase Line"; var PurchaseLine: Record "Purchase Line"; Rate: Decimal)
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+    begin
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Amount Rounding Precision" := 0.01;
+        GeneralLedgerSetup.Modify();
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+        PurchaseHeader."No." := 'CURRENCY-SPLIT';
+        PurchaseHeader."Currency Code" := 'SOURCE';
+        PurchaseHeader."Currency Factor" := 2;
+        PurchaseHeader."Posting Date" := WorkDate();
+        SourcePurchaseLine."Document Type" := PurchaseHeader."Document Type";
+        SourcePurchaseLine."Document No." := PurchaseHeader."No.";
+        SourcePurchaseLine."Line No." := 10000;
+        SourcePurchaseLine.Type := SourcePurchaseLine.Type::"G/L Account";
+        SourcePurchaseLine."No." := 'SOURCE-ACCOUNT';
+        SourcePurchaseLine."Currency Code" := PurchaseHeader."Currency Code";
+        SourcePurchaseLine.Amount := 0.03;
+        SourcePurchaseLine."VAT Base Amount" := 0.03;
+        SourcePurchaseLine."Amount Including VAT" := 0.04;
+        SourcePurchaseLine."Non-Ded. VAT Rate State" := SourcePurchaseLine."Non-Ded. VAT Rate State"::Explicit;
+        SourcePurchaseLine."Non-Deductible VAT %" := Rate;
+        SourcePurchaseLine."Non-Deductible VAT Base" := Round(0.03 * Rate / 100);
+        SourcePurchaseLine."Non-Deductible VAT Amount" := Round(0.01 * Rate / 100);
+        PurchaseLine := SourcePurchaseLine;
+        PurchaseLine.Amount := 0.01;
+        PurchaseLine."VAT Base Amount" := 0.01;
+        PurchaseLine."Amount Including VAT" := 0.02;
     end;
 
     local procedure CreateReverseChargePostingFixture(var PurchaseHeader: Record "Purchase Header"; var TempInvoicePostingBuffer: Record "Invoice Posting Buffer")
