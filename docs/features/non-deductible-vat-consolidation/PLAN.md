@@ -492,8 +492,17 @@ are prepared for user-owned AL/runtime validation. All ten posting copies
 retain their legacy workers. Ordinary callers and the mixed posting gate
 remain unchanged; unsupported key dimensions/components require adapters.
 
-Next: partition reverse-charge shadow and final LCY/ACY posting remainders,
-then complete
+Sixth slice implemented: paired reverse-charge full-output envelopes and
+identity-local final invoice-buffer rounding (CONTRACT section 6.17).
+An explicit internal invoice capability carries intent; preparation owns
+all finalized-row shadows and header scope. Final rounding cannot donate
+to another rate/account/sign, and reverse-charge input splits use each
+currency's allocated full components without reducing output liability.
+Twelve source cases are prepared for user-owned AL/runtime validation;
+ordinary workers and mixed-rate/setup/preflight gates remain unchanged.
+
+Next: partition the earlier document-to-LCY ND conversion in
+Purch.-Post.RoundAmountInCurrency, then complete
 statistics/report/editing transport and live-editor behavior before switching
 ordinary callers. General difference edits remain gated in the internal route.
 F11 defines remaining acceptance cases. Grouping-event compatibility and

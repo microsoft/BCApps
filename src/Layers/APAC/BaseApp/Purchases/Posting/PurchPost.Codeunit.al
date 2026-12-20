@@ -168,6 +168,8 @@ codeunit 90 "Purch.-Post"
         GetPurchSetup();
         GetInvoicePostingSetup();
         GetCurrency(PurchaseHeader2."Currency Code");
+        if UseNonDedVATGroups then
+            CheckNonDedVATInvoicePosting();
 
         PurchHeader := PurchaseHeader2;
         OnRunOnBeforeFillTempLines(PreviewMode, GenJnlLineDocNo);
@@ -353,7 +355,7 @@ codeunit 90 "Purch.-Post"
         OnRunOnBeforePostInvoice(PurchHeader, EverythingInvoiced);
 
         if PurchHeader.Invoice then
-            PostInvoice(PurchHeader);
+            PostInvoice(PurchHeader, UseNonDedVATGroups);
 
         OnRunOnAfterPostInvoice(PurchHeader, PurchRcptHeader, ReturnShptHeader, PurchInvHeader, PurchCrMemoHeader, PreviewMode, Window, SrcCode, GenJnlLineDocType, GenJnlLineDocNo, GenJnlPostLine);
 
@@ -496,6 +498,7 @@ codeunit 90 "Purch.-Post"
         ItemsToAdjust: List of [Code[20]];
         HandledRateGroupDivisionErr: Label 'An extension handled purchase amount division without the paired non-deductible VAT groups.';
         PairedInvoicePostingErr: Label 'The paired purchase posting path requires invoicing. Use the existing path for receipt-only or shipment-only posting.';
+        PairedInvoiceImplementationErr: Label 'The selected invoice posting implementation does not support checked non-deductible VAT groups.';
         InvoiceGreaterThanReturnShipmentErr: Label 'The quantity you are attempting to invoice is greater than the quantity in return shipment %1.', Comment = '%1 = Return Shipment No.';
         ReturnShipmentLinesDeletedErr: Label 'Return shipment lines have been deleted.';
         InvoiceMoreThanShippedErr: Label 'You cannot invoice return order %1 for more than you have shipped.', Comment = '%1 = Order No.';
@@ -1106,6 +1109,7 @@ codeunit 90 "Purch.-Post"
         SearchPurchInvLine: Record "Purch. Inv. Line";
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
         SearchPurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        NonDedVATInvoicePosting: Interface "Non-Ded. VAT Invoice Posting";
         CostBaseAmount: Decimal;
         JobFullLineDiscAmount: Decimal;
         JobFullLineInvDiscAmount: Decimal;
@@ -1202,7 +1206,11 @@ codeunit 90 "Purch.-Post"
 
         if (PurchLine.Type <> PurchLine.Type::" ") and (PurchLine."Qty. to Invoice" <> 0) then begin
             AdjustPrepmtAmountLCY(PurchHeader, PurchLine);
-            InvoicePostingInterface.PrepareLine(PurchHeader, PurchLine, PurchLineACY);
+            if UseNonDedVATGroups then begin
+                NonDedVATInvoicePosting := GetNonDedVATInvoicePosting();
+                NonDedVATInvoicePosting.PrepareLineWithNonDedVATGroups(PurchHeader, PurchLine, PurchLineACY);
+            end else
+                InvoicePostingInterface.PrepareLine(PurchHeader, PurchLine, PurchLineACY);
         end;
 
         IsHandled := false;
@@ -1328,13 +1336,16 @@ codeunit 90 "Purch.-Post"
             end;
     end;
 
-    local procedure PostInvoice(var PurchHeader: Record "Purchase Header")
+    local procedure PostInvoice(var PurchHeader: Record "Purchase Header"; UseNonDedVATGroups: Boolean)
     var
+        NonDedVATInvoicePosting: Interface "Non-Ded. VAT Invoice Posting";
         TotalAmount: Decimal;
         IsHandled: Boolean;
     begin
         IsHandled := false;
         OnBeforePostInvoice(PurchHeader, PreviewMode, SuppressCommit, GenJnlPostLine, IsHandled, Window, HideProgressWindow, TotalPurchLine, TotalPurchLineLCY, InvoicePostingInterface, InvoicePostingParameters, GenJnlLineDocNo, GenJnlLineExtDocNo, GenJnlLineDocType, SrcCode);
+        if IsHandled and UseNonDedVATGroups then
+            Error(HandledRateGroupDivisionErr);
         if IsHandled then
             exit;
 
@@ -1342,7 +1353,11 @@ codeunit 90 "Purch.-Post"
         GetInvoicePostingParameters();
         InvoicePostingInterface.SetParameters(InvoicePostingParameters);
         InvoicePostingInterface.SetTotalLines(TotalPurchLine, TotalPurchLineLCY);
-        InvoicePostingInterface.PostLines(PurchHeader, GenJnlPostLine, Window, TotalAmount);
+        if UseNonDedVATGroups then begin
+            NonDedVATInvoicePosting := GetNonDedVATInvoicePosting();
+            NonDedVATInvoicePosting.PostLinesWithNonDedVATGroups(PurchHeader, GenJnlPostLine, Window, TotalAmount);
+        end else
+            InvoicePostingInterface.PostLines(PurchHeader, GenJnlPostLine, Window, TotalAmount);
         OnPostInvoiceOnAfterPostLines(PurchHeader, SrcCode, GenJnlLineDocType, GenJnlLineDocNo, GenJnlLineExtDocNo, GenJnlPostLine, TotalPurchLine, TotalPurchLineLCY, TempPurchLineGlobal, TotalAmount);
 
         // Check External Document number
@@ -4845,6 +4860,18 @@ codeunit 90 "Purch.-Post"
         InvoicePostingInterface.SetHideProgressWindow(HideProgressWindow);
         InvoicePostingInterface.SetPreviewMode(PreviewMode);
         InvoicePostingInterface.SetSuppressCommit(SuppressCommit);
+    end;
+
+    local procedure CheckNonDedVATInvoicePosting()
+    begin
+        if not (InvoicePostingInterface is "Non-Ded. VAT Invoice Posting") then
+            Error(PairedInvoiceImplementationErr);
+    end;
+
+    local procedure GetNonDedVATInvoicePosting(): Interface "Non-Ded. VAT Invoice Posting"
+    begin
+        CheckNonDedVATInvoicePosting();
+        exit(InvoicePostingInterface as "Non-Ded. VAT Invoice Posting");
     end;
 
     local procedure GetInvoicePostingParameters()

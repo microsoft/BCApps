@@ -27,6 +27,7 @@ codeunit 134282 "Non-Deductible UT"
         OverridePostingUpdateRate: Boolean;
         OverridePurchaseDivisionRate: Boolean;
         OverrideZeroPurchaseDivisionAmounts: Boolean;
+        HandleReverseChargeEnvelopeCalculation: Boolean;
         DifferentNonDedVATRatesSameVATIdentifierErr: Label 'You cannot set different Non-Deductible VAT % for the combinations of business and product groups with the same VAT identifier.\The following combination with the same VAT identifier has different Non-Deductible VAT %: business group %1, product group %2', Comment = '%1, %2 - codes';
         GLEntryAmountErrLbl: Label '%1 must be %2 in %3.', Comment = '%1 = Amount Field Caption, %2 = Amount Value, %3 = G/L Account No.', Locked = true;
         AmountErrorLbl: Label '%1 must be %2.', Comment = '%1 = Amount Field Caption, %2 = Expected Amount';
@@ -2024,6 +2025,341 @@ codeunit 134282 "Non-Deductible UT"
     end;
 
     [Test]
+    procedure PairedReverseChargeKeepsFullOutputAcrossInputRates()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+        RateIndex: Integer;
+    begin
+        // [SCENARIO] Full reverse-charge liability and supplier amounts do not depend on the input deduction rate.
+        CreateReverseChargePostingFixture(PurchaseHeader, TempInvoicePostingBuffer);
+        for RateIndex := 0 to 2 do begin
+            TempInvoicePostingBuffer."Group ID" := Format(RateIndex);
+            TempInvoicePostingBuffer."G/L Account" := Format(RateIndex);
+            TempInvoicePostingBuffer."Non-Deductible VAT %" := RateIndex * 50;
+            TempInvoicePostingBuffer.Insert();
+        end;
+
+        NonDedVATPostingMgt.CalculateReverseChargeVAT(PurchaseHeader, TempInvoicePostingBuffer);
+
+        TempInvoicePostingBuffer.FindSet();
+        repeat
+            TempInvoicePostingBuffer.TestField(Amount, 100);
+            TempInvoicePostingBuffer.TestField("Amount (ACY)", 100);
+            TempInvoicePostingBuffer.TestField("VAT Base Amount", 100);
+            TempInvoicePostingBuffer.TestField("VAT Amount", 20);
+            TempInvoicePostingBuffer.TestField("VAT Amount (ACY)", 20);
+            TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", TempInvoicePostingBuffer."Non-Deductible VAT %" / 5);
+        until TempInvoicePostingBuffer.Next() = 0;
+        TempInvoicePostingBuffer.CalcSums("VAT Amount", "Non-Deductible VAT Amount");
+        TempInvoicePostingBuffer.TestField("VAT Amount", 60);
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 30);
+    end;
+
+    [Test]
+    procedure PairedReverseChargeKeepsSignedEnvelopeRounding()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] Opposite signs share only full-tax envelope carry, never an input-rate rounding pool.
+        CreateReverseChargePostingFixture(PurchaseHeader, TempInvoicePostingBuffer);
+        TempInvoicePostingBuffer."Group ID" := 'NEGATIVE';
+        TempInvoicePostingBuffer.SetAmountsNoVAT(-0.03, -0.03, 0);
+        TempInvoicePostingBuffer."Non-Deductible VAT %" := 100;
+        TempInvoicePostingBuffer.Insert();
+        TempInvoicePostingBuffer."Group ID" := 'POSITIVE';
+        TempInvoicePostingBuffer.SetAmountsNoVAT(0.03, 0.03, 0);
+        TempInvoicePostingBuffer."Non-Deductible VAT %" := 0;
+        TempInvoicePostingBuffer.Insert();
+
+        NonDedVATPostingMgt.CalculateReverseChargeVAT(PurchaseHeader, TempInvoicePostingBuffer);
+
+        TempInvoicePostingBuffer.Get('NEGATIVE');
+        TempInvoicePostingBuffer.TestField("VAT Amount", -0.01);
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", -0.01);
+        TempInvoicePostingBuffer.Get('POSITIVE');
+        TempInvoicePostingBuffer.TestField("VAT Amount", 0.01);
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 0);
+    end;
+
+    [Test]
+    procedure PairedReverseChargeRejectsHandledFullEnvelope()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+        NonDeductibleUT: Codeunit "Non-Deductible UT";
+    begin
+        // [SCENARIO] A legacy handled calculation cannot silently erase checked full output liability.
+        CreateReverseChargePostingFixture(PurchaseHeader, TempInvoicePostingBuffer);
+        TempInvoicePostingBuffer."Group ID" := 'HANDLED';
+        TempInvoicePostingBuffer.Insert();
+        NonDeductibleUT.EnableHandledReverseChargeEnvelope();
+        BindSubscription(NonDeductibleUT);
+        asserterror NonDedVATPostingMgt.CalculateReverseChargeVAT(PurchaseHeader, TempInvoicePostingBuffer);
+        UnbindSubscription(NonDeductibleUT);
+        Assert.ExpectedError('do not reconcile to their full VAT envelope');
+    end;
+
+    procedure EnableHandledReverseChargeEnvelope()
+    begin
+        HandleReverseChargeEnvelopeCalculation := true;
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"VAT Amount Line", 'OnBeforeUpdateLines', '', false, false)]
+    local procedure HandleReverseChargeEnvelope(var IsHandled: Boolean)
+    begin
+        if HandleReverseChargeEnvelopeCalculation then
+            IsHandled := true;
+    end;
+
+    [Test]
+    procedure PairedReverseChargeUsesEachCurrencyPrecision()
+    var
+        Currency: Record Currency;
+        PurchaseHeader: Record "Purchase Header";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] Buffer ACY means source document currency, with its own full and input VAT precision.
+        CreateReverseChargePostingFixture(PurchaseHeader, TempInvoicePostingBuffer);
+        LibraryERM.CreateCurrency(Currency);
+        Currency."Amount Rounding Precision" := 0.001;
+        Currency."VAT Rounding Type" := Currency."VAT Rounding Type"::Nearest;
+        Currency.Modify();
+        PurchaseHeader."Currency Code" := Currency.Code;
+        TempInvoicePostingBuffer."Group ID" := 'SOURCE-CURRENCY';
+        TempInvoicePostingBuffer.SetAmountsNoVAT(0.03, 0.03, 0);
+        TempInvoicePostingBuffer."Non-Deductible VAT %" := 50;
+        TempInvoicePostingBuffer.Insert();
+
+        NonDedVATPostingMgt.CalculateReverseChargeVAT(PurchaseHeader, TempInvoicePostingBuffer);
+
+        TempInvoicePostingBuffer.FindFirst();
+        TempInvoicePostingBuffer.TestField("VAT Amount", 0.01);
+        TempInvoicePostingBuffer.TestField("VAT Amount (ACY)", 0.006);
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 0.01);
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount ACY", 0.003);
+        TempInvoicePostingBuffer.TestField(Amount, 0.03);
+        TempInvoicePostingBuffer.TestField("Amount (ACY)", 0.03);
+    end;
+
+    [Test]
+    procedure PairedReverseChargeAppliesBaseDiscountOnce()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] Reverse-charge taxable bases, not supplier balances, receive the header base discount.
+        CreateReverseChargePostingFixture(PurchaseHeader, TempInvoicePostingBuffer);
+        PurchaseHeader."VAT Base Discount %" := 2;
+        TempInvoicePostingBuffer."Group ID" := 'DISCOUNT';
+        TempInvoicePostingBuffer."Non-Deductible VAT %" := 50;
+        TempInvoicePostingBuffer.Insert();
+
+        NonDedVATPostingMgt.CalculateReverseChargeVAT(PurchaseHeader, TempInvoicePostingBuffer);
+
+        TempInvoicePostingBuffer.FindFirst();
+        TempInvoicePostingBuffer.TestField(Amount, 100);
+        TempInvoicePostingBuffer.TestField("VAT Base Amount", 98);
+        TempInvoicePostingBuffer.TestField("VAT Amount", 19.6);
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT Base", 49);
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 9.8);
+    end;
+
+    [Test]
+    procedure PairedReverseChargeClosesDiscountedHalfCentBase()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] A raw half-cent taxable base closes against its rounded currency target.
+        CreateReverseChargePostingFixture(PurchaseHeader, TempInvoicePostingBuffer);
+        PurchaseHeader."VAT Base Discount %" := 50;
+        TempInvoicePostingBuffer."Group ID" := 'HALF-CENT-BASE';
+        TempInvoicePostingBuffer.SetAmountsNoVAT(0.01, 0.01, 0);
+        TempInvoicePostingBuffer."Non-Deductible VAT %" := 50;
+        TempInvoicePostingBuffer.Insert();
+
+        NonDedVATPostingMgt.CalculateReverseChargeVAT(PurchaseHeader, TempInvoicePostingBuffer);
+
+        TempInvoicePostingBuffer.FindFirst();
+        TempInvoicePostingBuffer.TestField("VAT Base Amount", 0.01);
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT Base", 0.01);
+        TempInvoicePostingBuffer.TestField("VAT Amount", 0);
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 0);
+    end;
+
+    [Test]
+    procedure PairedPostingGroupSeparatesSourceCurrencySigns()
+    var
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempGroupRounding: Record "Invoice Posting Buffer";
+        InvDefLineNo: Integer;
+        DeferralLineNo: Integer;
+        PositiveGroupID: Text;
+    begin
+        // [SCENARIO] Sign survives LCY rounding to zero, and the captured authority suffix remains final.
+        TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State" := TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT %" := 50;
+        TempSourceInvoicePostingBuffer.SetAmountsNoVAT(0, 0.01, 0);
+        TempInvoicePostingBuffer.UpdateWithNonDedVATGroups(TempSourceInvoicePostingBuffer, InvDefLineNo, DeferralLineNo, TempGroupRounding);
+        PositiveGroupID := TempInvoicePostingBuffer."Group ID";
+        TempSourceInvoicePostingBuffer.SetAmountsNoVAT(0, -0.01, 0);
+        TempInvoicePostingBuffer.UpdateWithNonDedVATGroups(TempSourceInvoicePostingBuffer, InvDefLineNo, DeferralLineNo, TempGroupRounding);
+
+        Assert.RecordCount(TempInvoicePostingBuffer, 2);
+        Assert.AreNotEqual(PositiveGroupID, TempInvoicePostingBuffer."Group ID", PostingGroupIdentityErr);
+        Assert.IsTrue(StrPos(PositiveGroupID, '|NDP:+|') > 0, PostingGroupIdentityErr);
+        Assert.IsTrue(StrPos(TempInvoicePostingBuffer."Group ID", '|NDP:-|') > 0, PostingGroupIdentityErr);
+        Assert.AreEqual('|NDV:50|', CopyStr(TempInvoicePostingBuffer."Group ID", StrLen(TempInvoicePostingBuffer."Group ID") - StrLen('|NDV:50|') + 1), PostingGroupIdentityErr);
+    end;
+
+    [Test]
+    procedure PairedPostingGroupRejectsTruncatedSignIdentity()
+    var
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempGroupRounding: Record "Invoice Posting Buffer";
+        NonDeductibleUT: Codeunit "Non-Deductible UT";
+        InvDefLineNo: Integer;
+        DeferralLineNo: Integer;
+        PrefixLength: Integer;
+    begin
+        // [SCENARIO] A valid maximum-length captured key cannot silently truncate its additional posting-sign identity.
+        TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State" := TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT %" := 50;
+        PrefixLength := MaxStrLen(TempSourceInvoicePostingBuffer."Group ID") -
+            MaxStrLen(TempSourceInvoicePostingBuffer."Additional Grouping Identifier") - 10 - StrLen('|NDV:50|');
+        NonDeductibleUT.ConfigurePostingGroupEvents(PrefixLength, '', false, false);
+        BindSubscription(NonDeductibleUT);
+        asserterror TempInvoicePostingBuffer.UpdateWithNonDedVATGroups(TempSourceInvoicePostingBuffer, InvDefLineNo, DeferralLineNo, TempGroupRounding);
+        UnbindSubscription(NonDeductibleUT);
+        Assert.ExpectedError(PostingGroupLengthErr);
+        Assert.RecordCount(TempInvoicePostingBuffer, 0);
+    end;
+
+    [Test]
+    procedure PairedPostingRoundingCannotDonateToAnotherGroup()
+    var
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempGroupRounding: Record "Invoice Posting Buffer";
+        InvDefLineNo: Integer;
+        DeferralLineNo: Integer;
+        StrandedGroupID: Text;
+    begin
+        // [SCENARIO] A stranded LCY residue fails explicitly instead of moving to another account, rate or sign.
+        TempSourceInvoicePostingBuffer."G/L Account" := 'STRANDED';
+        TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State" := TempSourceInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit;
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT %" := 50;
+        TempSourceInvoicePostingBuffer.SetAmountsNoVAT(0.01, 0, 0);
+        TempInvoicePostingBuffer.UpdateWithNonDedVATGroups(TempSourceInvoicePostingBuffer, InvDefLineNo, DeferralLineNo, TempGroupRounding);
+        TempInvoicePostingBuffer.UpdateWithNonDedVATGroups(TempSourceInvoicePostingBuffer, InvDefLineNo, DeferralLineNo, TempGroupRounding);
+        StrandedGroupID := TempInvoicePostingBuffer."Group ID";
+        TempSourceInvoicePostingBuffer."G/L Account" := 'OTHER';
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT %" := 0;
+        TempSourceInvoicePostingBuffer.SetAmountsNoVAT(-1, -1, 0);
+        TempInvoicePostingBuffer.UpdateWithNonDedVATGroups(TempSourceInvoicePostingBuffer, InvDefLineNo, DeferralLineNo, TempGroupRounding);
+        TempInvoicePostingBuffer.ApplyNonDedVATGroupRounding(TempGroupRounding);
+        TempInvoicePostingBuffer.TestField(Amount, -1);
+        TempInvoicePostingBuffer.Get(StrandedGroupID);
+        asserterror TempInvoicePostingBuffer.ApplyNonDedVATGroupRounding(TempGroupRounding);
+        Assert.ExpectedError('no eligible amount in its non-deductible VAT posting group');
+    end;
+
+    [Test]
+    procedure PairedPostingRejectsMissingAndChangedShadow()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        TempSourceInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
+    begin
+        // [SCENARIO] A finalized posting row cannot be added or changed without its operation-owned shadow.
+        CreateReverseChargePostingFixture(PurchaseHeader, TempInvoicePostingBuffer);
+        TempInvoicePostingBuffer."Group ID" := 'SHADOW';
+        TempInvoicePostingBuffer.Insert();
+        asserterror NonDedVATPostingMgt.CheckPostingBuffers(TempInvoicePostingBuffer, TempSourceInvoicePostingBuffer);
+        Assert.ExpectedError('outside their checked posting group');
+        TempSourceInvoicePostingBuffer := TempInvoicePostingBuffer;
+        TempSourceInvoicePostingBuffer.Insert();
+        TempInvoicePostingBuffer."VAT Base Amount" += 0.01;
+        TempInvoicePostingBuffer.Modify();
+        asserterror NonDedVATPostingMgt.CheckPostingBuffers(TempInvoicePostingBuffer, TempSourceInvoicePostingBuffer);
+        Assert.ExpectedError('outside their checked posting group');
+    end;
+
+    [Test]
+    procedure PairedInvoicePostingRejectsChangedAndMissingScope()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VATPostingSetup: Record "VAT Posting Setup";
+        GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        PurchPostInvoice: Codeunit "Purch. Post Invoice";
+        Window: Dialog;
+        TotalAmount: Decimal;
+    begin
+        // [SCENARIO] Paired posting requires preparation for this exact document and currency scope.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        asserterror PurchPostInvoice.PostLinesWithNonDedVATGroups(PurchaseHeader, GenJnlPostLine, Window, TotalAmount);
+        Assert.ExpectedError('different purchase document or currency scope');
+        PurchPostInvoice.PrepareLineWithNonDedVATGroups(PurchaseHeader, PurchaseLine, PurchaseLine);
+        PurchaseHeader."Currency Factor" += 1;
+        asserterror PurchPostInvoice.PostLinesWithNonDedVATGroups(PurchaseHeader, GenJnlPostLine, Window, TotalAmount);
+        Assert.ExpectedError('different purchase document or currency scope');
+    end;
+
+    [Test]
+    procedure PairedReverseChargePostsFullLiabilityAndNetSupplier()
+    var
+        GLEntry: Record "G/L Entry";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        VATEntry: Record "VAT Entry";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+        PurchPost: Codeunit "Purch.-Post";
+        NonDeductibleVAT: Codeunit "Non-Deductible VAT";
+    begin
+        // [SCENARIO] Checked invoice posting retains full output VAT, splits input VAT and leaves the supplier net.
+        CreateFixedRatePurchaseContext(PurchaseHeader, PurchaseLine, VATPostingSetup);
+        VATPostingSetup.Validate("VAT Calculation Type", VATPostingSetup."VAT Calculation Type"::"Reverse Charge VAT");
+        VATPostingSetup."Reverse Chrg. VAT Acc." := LibraryERM.CreateGLAccountNo();
+        VATPostingSetup.Modify(true);
+        PurchaseLine.Validate("VAT Prod. Posting Group");
+        NonDeductibleVAT.SetExplicitNonDeductibleVATRate(PurchaseLine, 50);
+        PurchaseLine.Modify(true);
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup."Check Doc. Total Amounts" := false;
+        PurchasesPayablesSetup.Modify();
+        PurchaseHeader.Invoice := true;
+
+        PurchPost.RunWithCheck(PurchaseHeader, true);
+
+        GLEntry.SetRange("Document No.", PurchaseHeader."Last Posting No.");
+        GLEntry.SetRange("G/L Account No.", VATPostingSetup."Reverse Chrg. VAT Acc.");
+        GLEntry.CalcSums(Amount);
+        GLEntry.TestField(Amount, -20);
+        VATEntry.SetRange("Document No.", PurchaseHeader."Last Posting No.");
+        VATEntry.FindFirst();
+        VATEntry.TestField(Amount, 10);
+        VATEntry.TestField("Non-Deductible VAT Amount", 10);
+        VendorLedgerEntry.SetRange("Document No.", PurchaseHeader."Last Posting No.");
+        VendorLedgerEntry.FindFirst();
+        VendorLedgerEntry.CalcFields("Amount (LCY)");
+        VendorLedgerEntry.TestField("Amount (LCY)", -100);
+    end;
+
+    [Test]
     procedure PairedPurchaseDivisionRejectsLateRateReplacement()
     var
         PurchaseHeader: Record "Purchase Header";
@@ -3766,6 +4102,27 @@ codeunit 134282 "Non-Deductible UT"
         LibraryNonDeductibleVAT.VerifyNonDeductibleAmountsInPurchLine(
             FromPurchaseLine, SourcePurchaseLine."Non-Deductible VAT %",
             SourcePurchaseLine."Non-Deductible VAT Base", SourcePurchaseLine."Non-Deductible VAT Amount");
+    end;
+
+    local procedure CreateReverseChargePostingFixture(var PurchaseHeader: Record "Purchase Header"; var TempInvoicePostingBuffer: Record "Invoice Posting Buffer")
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        VATPostingSetup: Record "VAT Posting Setup";
+    begin
+        Initialize();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Amount Rounding Precision" := 0.01;
+        GeneralLedgerSetup."VAT Rounding Type" := GeneralLedgerSetup."VAT Rounding Type"::Nearest;
+        GeneralLedgerSetup.Modify();
+        LibraryNonDeductibleVAT.CreateNonDeductibleReverseChargeVATPostingSetup(VATPostingSetup);
+        VATPostingSetup."VAT %" := 20;
+        VATPostingSetup.Modify();
+        PurchaseHeader."Posting Date" := WorkDate();
+        TempInvoicePostingBuffer."VAT Bus. Posting Group" := VATPostingSetup."VAT Bus. Posting Group";
+        TempInvoicePostingBuffer."VAT Prod. Posting Group" := VATPostingSetup."VAT Prod. Posting Group";
+        TempInvoicePostingBuffer."VAT Calculation Type" := VATPostingSetup."VAT Calculation Type";
+        TempInvoicePostingBuffer."Non-Ded. VAT Rate State" := TempInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit;
+        TempInvoicePostingBuffer.SetAmountsNoVAT(100, 100, 0);
     end;
 
     local procedure DivideThreeHalfCentPurchaseLines(LineAmount: Decimal; ExpectedVAT: Decimal; ExpectedNonDeductibleVAT: Decimal)

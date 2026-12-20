@@ -22,11 +22,12 @@ using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 
-codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
+codeunit 816 "Purch. Post Invoice" implements "Invoice Posting", "Non-Ded. VAT Invoice Posting"
 {
     Permissions = TableData "Invoice Posting Buffer" = rimd;
 
     var
+        TempNonDedVATPostingHeader: Record "Purchase Header" temporary;
         GLSetup: Record "General Ledger Setup";
         PurchSetup: Record "Purchases & Payables Setup";
         Currency: Record Currency;
@@ -36,6 +37,8 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         TempDeferralLine: Record "Deferral Line" temporary;
         TempInvoicePostingBuffer: Record "Invoice Posting Buffer" temporary;
         TempInvoicePostingBufferReverseCharge: Record "Invoice Posting Buffer" temporary;
+        TempNonDedVATGroupRounding: Record "Invoice Posting Buffer" temporary;
+        TempNonDedVATPostingSource: Record "Invoice Posting Buffer" temporary;
         TotalPurchLine: Record "Purchase Line";
         TotalPurchLineLCY: Record "Purchase Line";
         DeferralUtilities: Codeunit "Deferral Utilities";
@@ -52,12 +55,16 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         PreviewMode: Boolean;
         SuppressCommit: Boolean;
         SplitByFA: Boolean;
+        NonDedVATPostingCompany: Text[30];
         NoDeferralScheduleErr: Label 'You must create a deferral schedule because you have specified the deferral code %2 in line %1.', Comment = '%1=The item number of the sales transaction line, %2=The Deferral Template Code';
         ZeroDeferralAmtErr: Label 'Deferral amounts cannot be 0. Line: %1, Deferral Template: %2.', Comment = '%1=The item number of the sales transaction line, %2=The Deferral Template Code';
         GenProdPostingGrDiscErr: Label 'You must enter a value in %1 for %2 %3 if you want to post discounts for that line.', Comment = '%1 = Gen. Prod. Posting Group, %2 - Line No. field name, %3 - line number';
         IncorrectInterfaceErr: Label 'This implementation designed to post Purchase Header table only.';
         TotalToDeferErr: Label 'The sum of the deferred amounts must be equal to the amount in the Amount to Defer field.';
         PostingPreviewFANoTok: Label 'Preview-', Locked = true;
+        HandledNonDedVATPostingErr: Label 'An extension cannot replace checked paired invoice posting with the legacy handled route.';
+        NonDedVATPostingRoundingErr: Label 'An unconsumed rounding residue remains in a non-deductible VAT posting group.';
+        NonDedVATPostingScopeErr: Label 'The paired invoice posting buffers belong to a different purchase document or currency scope.';
 
     procedure Check(TableID: Integer)
     begin
@@ -97,9 +104,57 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         TempDeferralLine.DeleteAll();
         TempInvoicePostingBuffer.DeleteAll();
         TempInvoicePostingBufferReverseCharge.DeleteAll();
+        TempNonDedVATGroupRounding.Reset();
+        TempNonDedVATGroupRounding.DeleteAll();
+        TempNonDedVATPostingSource.Reset();
+        TempNonDedVATPostingSource.DeleteAll();
+        TempNonDedVATPostingHeader.Reset();
+        TempNonDedVATPostingHeader.DeleteAll();
+        Clear(NonDedVATPostingCompany);
+    end;
+
+    local procedure CheckNonDedVATPostingScope(PurchHeader: Record "Purchase Header"; InitializeScope: Boolean)
+    begin
+        if PurchHeader.CurrentCompany() <> CompanyName() then
+            Error(NonDedVATPostingScopeErr);
+        if TempNonDedVATPostingHeader.IsEmpty() then begin
+            if not InitializeScope or not TempInvoicePostingBuffer.IsEmpty() then
+                Error(NonDedVATPostingScopeErr);
+            TempNonDedVATPostingHeader := PurchHeader;
+            TempNonDedVATPostingHeader.Insert();
+            NonDedVATPostingCompany := CompanyName();
+        end;
+        TempNonDedVATPostingHeader.FindFirst();
+        if (NonDedVATPostingCompany <> CompanyName()) or
+           (TempNonDedVATPostingHeader."Document Type" <> PurchHeader."Document Type") or
+           (TempNonDedVATPostingHeader."No." <> PurchHeader."No.") or
+           (TempNonDedVATPostingHeader."Buy-from Vendor No." <> PurchHeader."Buy-from Vendor No.") or
+           (TempNonDedVATPostingHeader."Pay-to Vendor No." <> PurchHeader."Pay-to Vendor No.") or
+           (TempNonDedVATPostingHeader."Currency Code" <> PurchHeader."Currency Code") or
+           (TempNonDedVATPostingHeader."Currency Factor" <> PurchHeader."Currency Factor") or
+           (TempNonDedVATPostingHeader."Prices Including VAT" <> PurchHeader."Prices Including VAT") or
+           (TempNonDedVATPostingHeader."Posting Date" <> PurchHeader."Posting Date") or
+           (TempNonDedVATPostingHeader."Document Date" <> PurchHeader."Document Date") or
+           (TempNonDedVATPostingHeader."VAT Reporting Date" <> PurchHeader."VAT Reporting Date") or
+           (TempNonDedVATPostingHeader."VAT Base Discount %" <> PurchHeader."VAT Base Discount %") or
+           (TempNonDedVATPostingHeader."VAT Bus. Posting Group" <> PurchHeader."VAT Bus. Posting Group") or
+           (TempNonDedVATPostingHeader."Tax Area Code" <> PurchHeader."Tax Area Code") or
+           (TempNonDedVATPostingHeader."Tax Liable" <> PurchHeader."Tax Liable")
+        then
+            Error(NonDedVATPostingScopeErr);
     end;
 
     procedure PrepareLine(DocumentHeaderVar: Variant; DocumentLineVar: Variant; DocumentLineACYVar: Variant)
+    begin
+        PrepareLine(DocumentHeaderVar, DocumentLineVar, DocumentLineACYVar, false);
+    end;
+
+    procedure PrepareLineWithNonDedVATGroups(DocumentHeaderVar: Variant; DocumentLineVar: Variant; DocumentLineACYVar: Variant)
+    begin
+        PrepareLine(DocumentHeaderVar, DocumentLineVar, DocumentLineACYVar, true);
+    end;
+
+    local procedure PrepareLine(DocumentHeaderVar: Variant; DocumentLineVar: Variant; DocumentLineACYVar: Variant; UseNonDedVATGroups: Boolean)
     var
         PurchHeader: Record "Purchase Header";
         PurchLine: Record "Purchase Line";
@@ -107,6 +162,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         GenPostingSetup: Record "General Posting Setup";
         InvoicePostingBuffer: Record "Invoice Posting Buffer";
         PurchPostPrepayments: Codeunit "Purchase-Post Prepayments";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
         AdjAmount: Decimal;
         TotalVAT: Decimal;
         TotalVATACY: Decimal;
@@ -132,11 +188,29 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         PurchHeader := DocumentHeaderVar;
         PurchLine := DocumentLineVar;
         PurchLineACY := DocumentLineACYVar;
+        if UseNonDedVATGroups then
+            CheckNonDedVATPostingScope(PurchHeader, true)
+        else
+            if not TempNonDedVATPostingHeader.IsEmpty() then
+                Error(NonDedVATPostingScopeErr);
 
         IsHandled := false;
         PurchPostInvoiceEvents.RunOnBeforePrepareLine(PurchHeader, PurchLine, PurchLineACY, IsHandled);
+        if IsHandled and UseNonDedVATGroups then
+            Error(HandledNonDedVATPostingErr);
         if IsHandled then
             exit;
+        if UseNonDedVATGroups then begin
+            CheckNonDedVATPostingScope(PurchHeader, false);
+            if (PurchLine."Document Type" <> PurchHeader."Document Type") or (PurchLine."Document No." <> PurchHeader."No.") or
+               (PurchLine.CurrentCompany() <> CompanyName()) or (PurchLineACY.CurrentCompany() <> CompanyName()) or
+               (PurchLineACY."Document Type" <> PurchLine."Document Type") or (PurchLineACY."Document No." <> PurchLine."Document No.") or
+               (PurchLineACY."Line No." <> PurchLine."Line No.") or
+               (PurchLineACY."Non-Ded. VAT Rate State" <> PurchLine."Non-Ded. VAT Rate State") or
+               (PurchLineACY."Non-Deductible VAT %" <> PurchLine."Non-Deductible VAT %")
+            then
+                Error(NonDedVATPostingScopeErr);
+        end;
 
         GLSetup.Get();
         PurchSetup.Get();
@@ -172,13 +246,13 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                     if InvoicePostingBuffer.Type = InvoicePostingBuffer.Type::"Fixed Asset" then begin
                         PrepareLineFADiscount(
                           InvoicePostingBuffer, GenPostingSetup, PurchLine."No.",
-                          TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY, TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff);
+                          TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY, TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, UseNonDedVATGroups);
                         InvoicePostingBuffer.SetAccount(
                           GenPostingSetup.GetPurchInvDiscAccount(), TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                         InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
                         NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
                         InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"G/L Account";
-                        UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+                        UpdateInvoicePostingBuffer(InvoicePostingBuffer, UseNonDedVATGroups);
                         InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"Fixed Asset";
                     end else begin
                         IsHandled := false;
@@ -190,7 +264,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                         InvoicePostingBuffer.SetAccount(InvDiscAccount, TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                         InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
                         NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
-                        UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+                        UpdateInvoicePostingBuffer(InvoicePostingBuffer, UseNonDedVATGroups);
                         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterSetInvoiceDiscAccount(
                             PurchLine, GenPostingSetup, InvoicePostingBuffer, TempInvoicePostingBuffer);
                     end;
@@ -215,13 +289,13 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                     if InvoicePostingBuffer.Type = InvoicePostingBuffer.Type::"Fixed Asset" then begin
                         PrepareLineFADiscount(
                           InvoicePostingBuffer, GenPostingSetup, PurchLine."No.",
-                          TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY, TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff);
+                          TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY, TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, UseNonDedVATGroups);
                         InvoicePostingBuffer.SetAccount(
                           GenPostingSetup.GetPurchLineDiscAccount(), TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                         InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
                         NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
                         InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"G/L Account";
-                        UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+                        UpdateInvoicePostingBuffer(InvoicePostingBuffer, UseNonDedVATGroups);
                         InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"Fixed Asset";
                     end else begin
                         IsHandled := false;
@@ -232,7 +306,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                         InvoicePostingBuffer.SetAccount(LineDiscAccount, TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                         InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
                         NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
-                        UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+                        UpdateInvoicePostingBuffer(InvoicePostingBuffer, UseNonDedVATGroups);
                         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterSetLineDiscAccount(PurchLine, GenPostingSetup, InvoicePostingBuffer, TempInvoicePostingBuffer);
                     end;
                 end;
@@ -288,8 +362,10 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         InvoicePostingBuffer."Deferral Code" := PurchLine."Deferral Code";
         IsHandled := false;
         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterFillInvoicePostingBuffer(InvoicePostingBuffer, PurchLine, TempInvoicePostingBuffer, FALineNo, InvDefLineNo, DeferralLineNo, IsHandled);
+        if IsHandled and UseNonDedVATGroups then
+            Error(HandledNonDedVATPostingErr);
         if not IsHandled then
-            UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+            UpdateInvoicePostingBuffer(InvoicePostingBuffer, UseNonDedVATGroups);
 
         PurchPostInvoiceEvents.RunOnPrepareLineOnAfterUpdateInvoicePostingBuffer(
             PurchHeader, PurchLine, InvoicePostingBuffer, TempInvoicePostingBuffer);
@@ -323,7 +399,11 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                         InvoicePostingBuffer, PurchPostPrepayments.GetInvRoundingAccNo(PurchHeader."Vendor Posting Group"),
                         PurchLine."Prepmt. VAT Amount Inv. (LCY)", PurchHeader."Currency Code" = '');
 
-        InsertTempInvoicePostingBufferReverseCharge(TempInvoicePostingBuffer);
+        if UseNonDedVATGroups then begin
+            CheckNonDedVATPostingScope(PurchHeader, false);
+            NonDedVATPostingMgt.CheckPostingBuffers(TempInvoicePostingBuffer, TempNonDedVATPostingSource);
+        end else
+            InsertTempInvoicePostingBufferReverseCharge(TempInvoicePostingBuffer);
     end;
 
     local procedure InsertTempInvoicePostingBufferReverseCharge(var TempInvoicePostingBuffer: Record "Invoice Posting Buffer" temporary)
@@ -488,7 +568,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         PurchPostInvoiceEvents.RunOnAfterInitTotalAmounts(PurchLine, PurchLineACY, TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY);
     end;
 
-    local procedure PrepareLineFADiscount(var InvoicePostingBuffer: Record "Invoice Posting Buffer"; GenPostingSetup: Record "General Posting Setup"; AccountNo: Code[20]; TotalVAT: Decimal; TotalVATACY: Decimal; TotalAmount: Decimal; TotalAmountACY: Decimal; TotalVATBase: Decimal; TotalVATBaseACY: Decimal; TotalNonDedVATBase: Decimal; TotalNonDedVATAmount: Decimal; TotalNonDedVATBaseACY: Decimal; TotalNonDedVATAmountACY: Decimal; TotalNonDedVATDiff: Decimal)
+    local procedure PrepareLineFADiscount(var InvoicePostingBuffer: Record "Invoice Posting Buffer"; GenPostingSetup: Record "General Posting Setup"; AccountNo: Code[20]; TotalVAT: Decimal; TotalVATACY: Decimal; TotalAmount: Decimal; TotalAmountACY: Decimal; TotalVATBase: Decimal; TotalVATBaseACY: Decimal; TotalNonDedVATBase: Decimal; TotalNonDedVATAmount: Decimal; TotalNonDedVATBaseACY: Decimal; TotalNonDedVATAmountACY: Decimal; TotalNonDedVATDiff: Decimal; UseNonDedVATGroups: Boolean)
     var
         DeprBook: Record "Depreciation Book";
         IsHandled: Boolean;
@@ -503,46 +583,84 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
             InvoicePostingBuffer.SetAccount(AccountNo, TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
             InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
             NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
-            UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+            UpdateInvoicePostingBuffer(InvoicePostingBuffer, UseNonDedVATGroups);
             InvoicePostingBuffer.ReverseAmounts();
             InvoicePostingBuffer.SetAccount(
               GenPostingSetup.GetPurchFADiscAccount(), TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
             InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
             NonDeductibleVAT.Update(TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, InvoicePostingBuffer);
             InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"G/L Account";
-            UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+            UpdateInvoicePostingBuffer(InvoicePostingBuffer, UseNonDedVATGroups);
             InvoicePostingBuffer.ReverseAmounts();
         end;
     end;
 
-    local procedure UpdateInvoicePostingBuffer(InvoicePostingBuffer: Record "Invoice Posting Buffer")
+    local procedure UpdateInvoicePostingBuffer(InvoicePostingBuffer: Record "Invoice Posting Buffer"; UseNonDedVATGroups: Boolean)
+    var
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
     begin
         if InvoicePostingBuffer.Type = InvoicePostingBuffer.Type::"Fixed Asset" then begin
             FALineNo := FALineNo + 1;
             InvoicePostingBuffer."Fixed Asset Line No." := FALineNo;
         end;
 
-        TempInvoicePostingBuffer.Update(InvoicePostingBuffer, InvDefLineNo, DeferralLineNo);
+        if UseNonDedVATGroups then begin
+            NonDedVATPostingMgt.CheckPostingBuffers(TempInvoicePostingBuffer, TempNonDedVATPostingSource);
+            TempInvoicePostingBuffer.UpdateWithNonDedVATGroups(InvoicePostingBuffer, InvDefLineNo, DeferralLineNo, TempNonDedVATGroupRounding);
+            TempNonDedVATPostingSource := TempInvoicePostingBuffer;
+            if not TempNonDedVATPostingSource.Insert() then
+                TempNonDedVATPostingSource.Modify();
+        end else
+            TempInvoicePostingBuffer.Update(InvoicePostingBuffer, InvDefLineNo, DeferralLineNo);
     end;
 
     procedure PostLines(DocumentHeaderVar: Variant; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var Window: Dialog; var TotalAmount: Decimal)
+    begin
+        PostLines(DocumentHeaderVar, GenJnlPostLine, Window, TotalAmount, false);
+    end;
+
+    procedure PostLinesWithNonDedVATGroups(DocumentHeaderVar: Variant; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var Window: Dialog; var TotalAmount: Decimal)
+    begin
+        PostLines(DocumentHeaderVar, GenJnlPostLine, Window, TotalAmount, true);
+    end;
+
+    local procedure PostLines(DocumentHeaderVar: Variant; var GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line"; var Window: Dialog; var TotalAmount: Decimal; UseNonDedVATGroups: Boolean)
     var
         GenJnlLine: Record "Gen. Journal Line";
         JobPurchLine: Record "Purchase Line";
         PurchHeader: Record "Purchase Header";
         TempJobSourcePurchLine: Record "Purchase Line" temporary;
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
         JobLineViews: Dictionary of [Integer, List of [Text]];
         JobLineGLEntryNos: Dictionary of [Integer, List of [Integer]];
         GLEntryNo: BigInteger;
         LineCount: Integer;
     begin
         PurchHeader := DocumentHeaderVar;
+        if UseNonDedVATGroups then
+            CheckNonDedVATPostingScope(PurchHeader, false)
+        else
+            if not TempNonDedVATPostingHeader.IsEmpty() then
+                Error(NonDedVATPostingScopeErr);
 
         PurchPostInvoiceEvents.RunOnBeforePostLines(PurchHeader, TempInvoicePostingBuffer);
+        if UseNonDedVATGroups then begin
+            CheckNonDedVATPostingScope(PurchHeader, false);
+            NonDedVATPostingMgt.CheckPostingBuffers(TempInvoicePostingBuffer, TempNonDedVATPostingSource);
+            if TempInvoicePostingBuffer.FindSet() then
+                repeat
+                    TempInvoicePostingBuffer.ApplyNonDedVATGroupRounding(TempNonDedVATGroupRounding);
+                    TempInvoicePostingBuffer.Modify();
+                    TempNonDedVATPostingSource := TempInvoicePostingBuffer;
+                    TempNonDedVATPostingSource.Modify();
+                until TempInvoicePostingBuffer.Next() = 0;
+            if not TempNonDedVATGroupRounding.IsEmpty() then
+                Error(NonDedVATPostingRoundingErr);
+        end;
 
         LineCount := 0;
 
-        CalculateVATAmounts(PurchHeader, TempInvoicePostingBuffer);
+        CalculateVATAmounts(PurchHeader, TempInvoicePostingBuffer, UseNonDedVATGroups);
 
         if TempInvoicePostingBuffer.Find('+') then
             repeat
@@ -550,7 +668,8 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
                 if GuiAllowed() and not HideProgressWindow then
                     Window.Update(3, LineCount);
 
-                TempInvoicePostingBuffer.ApplyRoundingForFinalPosting();
+                if not UseNonDedVATGroups then
+                    TempInvoicePostingBuffer.ApplyRoundingForFinalPosting();
                 PrepareGenJnlLine(PurchHeader, TempInvoicePostingBuffer, GenJnlLine);
 
                 PurchPostInvoiceEvents.RunOnPostLinesOnBeforeGenJnlLinePost(
@@ -576,6 +695,8 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         TotalAmount := TempInvoicePostingBuffer.Amount;
 
         TempInvoicePostingBuffer.DeleteAll();
+        if UseNonDedVATGroups then
+            TempNonDedVATPostingSource.DeleteAll();
     end;
 
     local procedure PrepareGenJnlLine(var PurchHeader: Record "Purchase Header"; InvoicePostingBuffer: Record "Invoice Posting Buffer"; var GenJnlLine: Record "Gen. Journal Line")
@@ -888,11 +1009,12 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
         end;
     end;
 
-    local procedure CalculateVATAmounts(PurchHeader: Record "Purchase Header"; var InvoicePostingBuffer: Record "Invoice Posting Buffer")
+    local procedure CalculateVATAmounts(PurchHeader: Record "Purchase Header"; var InvoicePostingBuffer: Record "Invoice Posting Buffer"; UseNonDedVATGroups: Boolean)
     var
         CurrencyDocument: Record Currency;
         VATPostingSetup: Record "VAT Posting Setup";
         RemainderInvoicePostingBuffer: Record "Invoice Posting Buffer";
+        NonDedVATPostingMgt: Codeunit "Non-Ded. VAT Posting Mgt.";
         VATBaseAmount: Decimal;
         VATBaseAmountACY: Decimal;
         VATAmount: Decimal;
@@ -904,77 +1026,89 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting"
     begin
         IsHandled := false;
         PurchPostInvoiceEvents.RunOnBeforeCalculateVATAmounts(PurchHeader, InvoicePostingBuffer, IsHandled);
+        if IsHandled and UseNonDedVATGroups then
+            Error(HandledNonDedVATPostingErr);
         if IsHandled then
             exit;
+
+        if UseNonDedVATGroups then begin
+            CheckNonDedVATPostingScope(PurchHeader, false);
+            NonDedVATPostingMgt.CheckPostingBuffers(InvoicePostingBuffer, TempNonDedVATPostingSource);
+        end;
 
         VATAmountRemainder := 0;
         VATAmountACYRemainder := 0;
 
         CurrencyDocument.Initialize(PurchHeader."Currency Code");
 
+        if UseNonDedVATGroups then
+            NonDedVATPostingMgt.CalculateReverseChargeVAT(PurchHeader, InvoicePostingBuffer);
         if InvoicePostingBuffer.FindSet() then
             repeat
-                case InvoicePostingBuffer."VAT Calculation Type" of
-                    InvoicePostingBuffer."VAT Calculation Type"::"Reverse Charge VAT":
-                        begin
-                            VATPostingSetup.Get(InvoicePostingBuffer."VAT Bus. Posting Group", InvoicePostingBuffer."VAT Prod. Posting Group");
-                            PurchPostInvoiceEvents.RunOnCalculateVATAmountsOnAfterGetReverseChargeVATPostingSetup(VATPostingSetup, PurchHeader, TempInvoicePostingBuffer);
+                if not UseNonDedVATGroups or
+                   (InvoicePostingBuffer."VAT Calculation Type" <> InvoicePostingBuffer."VAT Calculation Type"::"Reverse Charge VAT")
+                then
+                    case InvoicePostingBuffer."VAT Calculation Type" of
+                        InvoicePostingBuffer."VAT Calculation Type"::"Reverse Charge VAT":
+                            begin
+                                VATPostingSetup.Get(InvoicePostingBuffer."VAT Bus. Posting Group", InvoicePostingBuffer."VAT Prod. Posting Group");
+                                PurchPostInvoiceEvents.RunOnCalculateVATAmountsOnAfterGetReverseChargeVATPostingSetup(VATPostingSetup, PurchHeader, TempInvoicePostingBuffer);
 
-                            VATBaseAmount := InvoicePostingBuffer."VAT Base Amount" * (1 - PurchHeader."VAT Base Discount %" / 100);
-                            VATBaseAmountACY := InvoicePostingBuffer."VAT Base Amount (ACY)" * (1 - PurchHeader."VAT Base Discount %" / 100);
+                                VATBaseAmount := InvoicePostingBuffer."VAT Base Amount" * (1 - PurchHeader."VAT Base Discount %" / 100);
+                                VATBaseAmountACY := InvoicePostingBuffer."VAT Base Amount (ACY)" * (1 - PurchHeader."VAT Base Discount %" / 100);
 
-                            if PurchHeader."Currency Code" <> '' then
-                                VATBaseAmount := CurrExchRate.ExchangeAmtLCYToFCY(
-                                    PurchHeader.GetUseDate(), PurchHeader."Currency Code",
-                                    VATBaseAmount, PurchHeader."Currency Factor");
-
-                            VATAmount := VATBaseAmount * VATPostingSetup."VAT %" / 100;
-                            VATAmountACY := VATBaseAmountACY * VATPostingSetup."VAT %" / 100;
-                            IsFCYAmount := PurchHeader."Currency Code" <> '';
-
-                            PurchPostInvoiceEvents.RunOnCalculateVATAmountInBufferOnBeforeTempInvoicePostingBufferAssign(VATAmount, VATAmountACY, TempInvoicePostingBuffer);
-                            TempInvoicePostingBufferReverseCharge := InvoicePostingBuffer;
-                            if TempInvoicePostingBufferReverseCharge.Find() then begin
-                                if VATPostingSetup."VAT %" = 0 then begin
-                                    VATAmountRemainder := VATAmount;
-                                    VATAmountACYRemainder := VATAmountACY;
-                                end;
-
-                                if IsFCYAmount then
-                                    VATAmount := CurrExchRate.ExchangeAmtFCYToLCY(
+                                if PurchHeader."Currency Code" <> '' then
+                                    VATBaseAmount := CurrExchRate.ExchangeAmtLCYToFCY(
                                         PurchHeader.GetUseDate(), PurchHeader."Currency Code",
-                                        VATAmount, PurchHeader."Currency Factor");
+                                        VATBaseAmount, PurchHeader."Currency Factor");
 
-                                VATAmountRemainder += VATAmount;
-                                InvoicePostingBuffer."VAT Amount" := Round(VATAmountRemainder);
-                                VATAmountRemainder -= InvoicePostingBuffer."VAT Amount";
+                                VATAmount := VATBaseAmount * VATPostingSetup."VAT %" / 100;
+                                VATAmountACY := VATBaseAmountACY * VATPostingSetup."VAT %" / 100;
+                                IsFCYAmount := PurchHeader."Currency Code" <> '';
 
-                                VATAmountACYRemainder += VATAmountACY;
-                                InvoicePostingBuffer."VAT Amount (ACY)" := Round(VATAmountACYRemainder, Currency."Amount Rounding Precision");
-                                VATAmountACYRemainder -= InvoicePostingBuffer."VAT Amount (ACY)";
+                                PurchPostInvoiceEvents.RunOnCalculateVATAmountInBufferOnBeforeTempInvoicePostingBufferAssign(VATAmount, VATAmountACY, TempInvoicePostingBuffer);
+                                TempInvoicePostingBufferReverseCharge := InvoicePostingBuffer;
+                                if TempInvoicePostingBufferReverseCharge.Find() then begin
+                                    if VATPostingSetup."VAT %" = 0 then begin
+                                        VATAmountRemainder := VATAmount;
+                                        VATAmountACYRemainder := VATAmountACY;
+                                    end;
 
-                                InvoicePostingBuffer."VAT Base Amount" := Round(InvoicePostingBuffer."VAT Base Amount" * (1 - PurchHeader."VAT Base Discount %" / 100));
-                                InvoicePostingBuffer."VAT Base Amount (ACY)" := Round(InvoicePostingBuffer."VAT Base Amount (ACY)" * (1 - PurchHeader."VAT Base Discount %" / 100));
-                            end else begin
-                                if IsFCYAmount then
-                                    VATAmount := Round(
-                                        CurrExchRate.ExchangeAmtFCYToLCY(
+                                    if IsFCYAmount then
+                                        VATAmount := CurrExchRate.ExchangeAmtFCYToLCY(
                                             PurchHeader.GetUseDate(), PurchHeader."Currency Code",
-                                            VATAmount, PurchHeader."Currency Factor"))
-                                else
-                                    VATAmount := Round(VATAmount);
+                                            VATAmount, PurchHeader."Currency Factor");
 
-                                InvoicePostingBuffer."VAT Amount" := VATAmount;
-                                InvoicePostingBuffer."VAT Amount (ACY)" := Round(VATAmountACY, Currency."Amount Rounding Precision");
+                                    VATAmountRemainder += VATAmount;
+                                    InvoicePostingBuffer."VAT Amount" := Round(VATAmountRemainder);
+                                    VATAmountRemainder -= InvoicePostingBuffer."VAT Amount";
 
-                                InvoicePostingBuffer."VAT Base Amount" := Round(InvoicePostingBuffer."VAT Base Amount" * (1 - PurchHeader."VAT Base Discount %" / 100));
-                                InvoicePostingBuffer."VAT Base Amount (ACY)" := Round(InvoicePostingBuffer."VAT Base Amount (ACY)" * (1 - PurchHeader."VAT Base Discount %" / 100));
+                                    VATAmountACYRemainder += VATAmountACY;
+                                    InvoicePostingBuffer."VAT Amount (ACY)" := Round(VATAmountACYRemainder, Currency."Amount Rounding Precision");
+                                    VATAmountACYRemainder -= InvoicePostingBuffer."VAT Amount (ACY)";
+
+                                    InvoicePostingBuffer."VAT Base Amount" := Round(InvoicePostingBuffer."VAT Base Amount" * (1 - PurchHeader."VAT Base Discount %" / 100));
+                                    InvoicePostingBuffer."VAT Base Amount (ACY)" := Round(InvoicePostingBuffer."VAT Base Amount (ACY)" * (1 - PurchHeader."VAT Base Discount %" / 100));
+                                end else begin
+                                    if IsFCYAmount then
+                                        VATAmount := Round(
+                                            CurrExchRate.ExchangeAmtFCYToLCY(
+                                                PurchHeader.GetUseDate(), PurchHeader."Currency Code",
+                                                VATAmount, PurchHeader."Currency Factor"))
+                                    else
+                                        VATAmount := Round(VATAmount);
+
+                                    InvoicePostingBuffer."VAT Amount" := VATAmount;
+                                    InvoicePostingBuffer."VAT Amount (ACY)" := Round(VATAmountACY, Currency."Amount Rounding Precision");
+
+                                    InvoicePostingBuffer."VAT Base Amount" := Round(InvoicePostingBuffer."VAT Base Amount" * (1 - PurchHeader."VAT Base Discount %" / 100));
+                                    InvoicePostingBuffer."VAT Base Amount (ACY)" := Round(InvoicePostingBuffer."VAT Base Amount (ACY)" * (1 - PurchHeader."VAT Base Discount %" / 100));
+                                end;
+                                NonDeductibleVAT.Update(InvoicePostingBuffer, RemainderInvoicePostingBuffer, GetGeneralLedgerSetupAmountRoundingPrecision(CurrencyDocument."Amount Rounding Precision"));
+                                PurchPostInvoiceEvents.RunOnCalculateVATAmountsOnReverseChargeVATOnBeforeModify(PurchHeader, CurrencyDocument, VATPostingSetup, InvoicePostingBuffer);
+                                InvoicePostingBuffer.Modify();
                             end;
-                            NonDeductibleVAT.Update(InvoicePostingBuffer, RemainderInvoicePostingBuffer, GetGeneralLedgerSetupAmountRoundingPrecision(CurrencyDocument."Amount Rounding Precision"));
-                            PurchPostInvoiceEvents.RunOnCalculateVATAmountsOnReverseChargeVATOnBeforeModify(PurchHeader, CurrencyDocument, VATPostingSetup, InvoicePostingBuffer);
-                            InvoicePostingBuffer.Modify();
-                        end;
-                end;
+                    end;
             until InvoicePostingBuffer.Next() = 0;
     end;
 

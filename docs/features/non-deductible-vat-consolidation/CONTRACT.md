@@ -950,11 +950,69 @@ the retained mixed posting gate, actual checked single-rate invoice posting
 and late rate/zero-quantity amount replacement. These are prepared for user-owned AL/runtime
 validation, not executed acceptance evidence.
 
-Reverse-charge full-output shadow ownership, final rate/account-specific
-LCY/ACY residual allocation and statistics/report/editing transport remain
-pending. Those integrations, compatibility review and AL/runtime acceptance
-precede ordinary caller switching and coordinated validation/preflight
-relaxation.
+Section 6.17 extends this route with reverse-charge full-output calculation
+and identity-local final invoice-buffer rounding. Document-to-LCY conversion,
+statistics/report/editing transport, compatibility review and AL/runtime
+acceptance still precede ordinary caller switching and coordinated
+validation/preflight relaxation.
+
+### 6.17 Implemented: paired reverse-charge and final invoice-buffer rounding
+
+The internal `"Non-Ded. VAT Invoice Posting"` capability explicitly carries
+paired intent from Purch.-Post to invoice preparation and posting. The
+ordinary `"Invoice Posting"` interface and its false-mode workers retain
+their existing behavior. An implementation without the internal capability
+cannot silently fall back when the paired route is requested.
+
+Preparation owns temporary finalized-source, rounding and header-scope
+buffers. Every updated posting row is captured, including discount and
+fixed-asset contributions, rather than only the last reverse-charge row.
+The scope includes company, document, vendor, currency/factor, dates,
+prices-including-VAT, base discount and tax context. Missing/changed scope,
+mixed legacy/paired buffer ownership, changed or missing source rows and
+legacy handled replacements fail before invoice ledger posting. ClearBuffers
+also clears this operation's scope and temporary data.
+
+Paired table-55 keys add an explicit sign marker before the captured
+authority suffix; source-currency sign remains distinguishable when LCY
+rounds to zero. Business/account/dimension/extension grouping remains part
+of the identity. Both legacy and captured paired keys reject overflow.
+Final LCY residues have an explicitly transported pool keyed by that exact
+final identity, not the ordinary document-wide pool. A residue can only be
+restored to an eligible nonzero component of its own group; an orphaned
+residue errors rather than being donated to another rate, account or sign.
+
+Codeunit 6268 builds full reverse-charge envelopes by the unchanged public
+VAT tuple/sign, independently of ND rate and posting account. It reuses
+table 290's full-tax worker and signed envelope carry, allocates each
+currency's full rounded base/VAT to the finalized rows, then calculates
+each row's ND input split from its actual allocated full components.
+Envelope inputs and expected full-tax rounding are checked after calculation;
+legacy handled hooks cannot silently erase or replace full liability.
+Envelope targets, consumed weights and emitted amounts must reconcile.
+The header base discount is applied once; supplier/net amounts do not
+change. Full output liability is never reduced by the input ND percentage.
+
+In purchase invoice buffers, fields named ACY contain **source document
+currency**, not additional reporting currency: CopyToGenJnlLine maps them
+to Source Currency Amount/Source Curr. VAT Amount. LCY and source currency
+therefore use their own amount precision. This is not a change to actual
+additional-reporting-currency ledger conversion.
+
+Twelve focused source cases cover full liability at ND 0/50/100, signed
+envelope carry, different currency precisions, base discounts and half-cent
+closure, sign/length identity, stranded final residues, shadow/scope errors,
+handled envelope replacement and checked reverse-charge invoice posting
+with net supplier balance.
+These cases are prepared for user-owned AL/runtime validation, not executed
+acceptance evidence. Country copies receive the opt-in scaffold while
+retaining their ordinary workers; country adapters and event compatibility
+remain activation gates.
+
+This slice does not partition the earlier document-to-LCY ND conversion
+in Purch.-Post.RoundAmountInCurrency. That conversion, statistics/editing,
+country compatibility and AL/runtime acceptance remain pending. Ordinary
+callers, the mixed-rate restriction and preflight/setup gates are unchanged.
 
 ## 7. Dated rates and rollout boundaries
 

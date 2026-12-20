@@ -179,9 +179,17 @@ rate/sign posting remainders, with thirteen source cases. Standalone division
 covers prospective zero/50 temporary sources, partial discounted quantities,
 signed half-cent and VAT-inclusive net-base rounding, and trailing
 zero-amount quantities. Real paired posting still rejects mixed rates; its
-checked invoice case uses a single captured rate. Unsupported country key
-dimensions/components, reverse-charge shadow/final LCY/ACY allocation and
-statistics/editing remain gates. These source cases have not been executed.
+checked invoice case uses a single captured rate. Section 6.17 adds explicit
+paired invoice capability, all-row shadows, scope guards, reverse-charge
+full-output envelopes and exact-identity final invoice-buffer rounding.
+Twelve source cases cover F05 rates 0/50/100, signed carry, distinct LCY/source
+currency precisions, discounted half-cent bases, sign/overflow identity,
+stranded residues, shadow/scope errors, handled envelope replacement and
+checked reverse-charge posting.
+Here buffer ACY is source document currency, not additional reporting currency.
+The earlier Purch.-Post document-to-LCY ND conversion, unsupported country
+key dimensions/components and statistics/editing remain gates. These source
+cases have not been executed.
 Extend F11's acceptance coverage before removing the restriction:
 
 - Automatic and Explicit sources at the same captured rate aggregate without

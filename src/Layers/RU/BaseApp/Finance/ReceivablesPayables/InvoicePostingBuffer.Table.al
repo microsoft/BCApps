@@ -520,6 +520,7 @@ table 55 "Invoice Posting Buffer"
         NonDeductibleVAT: Codeunit "Non-Deductible VAT";
         NonDeductibleVATGroupLengthErr: Label 'The posting group is too long to retain the captured non-deductible VAT rate. Shorten the additional grouping information.';
         NonDeductibleVATGroupChangedErr: Label 'An extension changed the captured non-deductible VAT posting identity. Preserve its complete suffix and rate.';
+        NonDeductibleVATPostingRoundingErr: Label 'A posting rounding residue has no eligible amount in its non-deductible VAT posting group.';
         NonDeductibleVATRateRangeErr: Label 'must be between 0 and 100';
 
     protected var
@@ -719,17 +720,36 @@ table 55 "Invoice Posting Buffer"
 
     procedure Update(InvoicePostingBuffer: Record "Invoice Posting Buffer"; var InvDefLineNo: Integer; var DeferralLineNo: Integer)
     var
-        GroupSuffix: Text;
+        TempGroupRounding: Record "Invoice Posting Buffer" temporary;
     begin
-        InvoicePostingBuffer.BuildPrimaryKey();
+        Update(InvoicePostingBuffer, InvDefLineNo, DeferralLineNo, false, TempGroupRounding);
+    end;
+
+    internal procedure UpdateWithNonDedVATGroups(InvoicePostingBuffer: Record "Invoice Posting Buffer"; var InvDefLineNo: Integer; var DeferralLineNo: Integer; var TempGroupRounding: Record "Invoice Posting Buffer" temporary)
+    begin
+        Update(InvoicePostingBuffer, InvDefLineNo, DeferralLineNo, true, TempGroupRounding);
+    end;
+
+    local procedure Update(InvoicePostingBuffer: Record "Invoice Posting Buffer"; var InvDefLineNo: Integer; var DeferralLineNo: Integer; UseNonDedVATGroups: Boolean; var TempGroupRounding: Record "Invoice Posting Buffer" temporary)
+    var
+        GroupSuffix: Text;
+        PostingGroupID: Text[1000];
+    begin
+        InvoicePostingBuffer.BuildPrimaryKey(UseNonDedVATGroups);
+        if UseNonDedVATGroups then
+            InvoicePostingBuffer.BuildNonDedVATPostingKey();
         GroupSuffix := GetNonDeductibleVATGroupSuffix(InvoicePostingBuffer);
+        if UseNonDedVATGroups then
+            PostingGroupID := InvoicePostingBuffer."Group ID";
 
         OnBeforeUpdate(Rec, InvoicePostingBuffer);
         CheckNonDeductibleVATGroup(InvoicePostingBuffer, GroupSuffix);
+        if UseNonDedVATGroups and (InvoicePostingBuffer."Group ID" <> PostingGroupID) then
+            Error(NonDeductibleVATGroupChangedErr);
 
         Rec := InvoicePostingBuffer;
         if Find() then begin
-            if ("Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized) or
+            if UseNonDedVATGroups or ("Non-Ded. VAT Rate State" <> "Non-Ded. VAT Rate State"::Uninitialized) or
                (InvoicePostingBuffer."Non-Ded. VAT Rate State" <> InvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized)
             then begin
                 TestField("Non-Ded. VAT Rate State", InvoicePostingBuffer."Non-Ded. VAT Rate State");
@@ -748,7 +768,10 @@ table 55 "Invoice Posting Buffer"
             if not InvoicePostingBuffer."System-Created Entry" then
                 "System-Created Entry" := false;
             if "Deferral Code" = '' then
-                AdjustRoundingForUpdate();
+                if UseNonDedVATGroups then
+                    AdjustNonDedVATGroupRounding(TempGroupRounding)
+                else
+                    AdjustRoundingForUpdate();
             OnUpdateOnBeforeModify(Rec, InvoicePostingBuffer);
             Modify();
             OnUpdateOnAfterModify(Rec, InvoicePostingBuffer);
@@ -763,9 +786,77 @@ table 55 "Invoice Posting Buffer"
         end;
 
         OnAfterUpdate(Rec, InvoicePostingBuffer);
+        if UseNonDedVATGroups then begin
+            CheckNonDeductibleVATGroup(Rec, GroupSuffix);
+            if "Group ID" <> PostingGroupID then
+                Error(NonDeductibleVATGroupChangedErr);
+        end;
+    end;
+
+    local procedure BuildNonDedVATPostingKey()
+    var
+        GroupSuffix: Text;
+        SignSuffix: Text;
+        GroupID: Text;
+    begin
+        GroupSuffix := GetNonDeductibleVATGroupSuffix(Rec);
+        if ("VAT Base Amount" < 0) or
+           (("VAT Base Amount" = 0) and ("VAT Base Amount (ACY)" < 0)) or
+           (("VAT Base Amount" = 0) and ("VAT Base Amount (ACY)" = 0) and (Amount < 0)) or
+           (("VAT Base Amount" = 0) and ("VAT Base Amount (ACY)" = 0) and (Amount = 0) and ("Amount (ACY)" < 0)) or
+           (("VAT Base Amount" = 0) and ("VAT Base Amount (ACY)" = 0) and (Amount = 0) and ("Amount (ACY)" = 0) and ("VAT Amount" < 0))
+        then
+            SignSuffix := '|NDP:-|'
+        else
+            SignSuffix := '|NDP:+|';
+        GroupID := CopyStr("Group ID", 1, StrLen("Group ID") - StrLen(GroupSuffix)) + SignSuffix + GroupSuffix;
+        if StrLen(GroupID) > MaxStrLen("Group ID") then
+            Error(NonDeductibleVATGroupLengthErr);
+        "Group ID" := CopyStr(GroupID, 1, MaxStrLen("Group ID"));
+    end;
+
+    local procedure AdjustNonDedVATGroupRounding(var TempGroupRounding: Record "Invoice Posting Buffer" temporary)
+    var
+        PostingGroupID: Text[1000];
+    begin
+        if not TempGroupRounding.Get("Group ID") then begin
+            TempGroupRounding.Init();
+            TempGroupRounding."Group ID" := "Group ID";
+            TempGroupRounding.Insert();
+        end;
+        PostingGroupID := "Group ID";
+        AdjustRoundingFieldsPair(TempGroupRounding.Amount, Amount, "Amount (ACY)");
+        AdjustRoundingFieldsPair(TempGroupRounding."VAT Amount", "VAT Amount", "VAT Amount (ACY)");
+        AdjustRoundingFieldsPair(TempGroupRounding."VAT Base Amount", "VAT Base Amount", "VAT Base Amount (ACY)");
+        NonDeductibleVAT.AdjustRoundingForInvoicePostingBufferUpdate(TempGroupRounding, Rec);
+        OnAfterAdjustRoundingForUpdate(Rec, TempGroupRounding);
+        if ("Group ID" <> PostingGroupID) or (TempGroupRounding."Group ID" <> PostingGroupID) then
+            Error(NonDeductibleVATGroupChangedErr);
+        TempGroupRounding.Modify();
+    end;
+
+    internal procedure ApplyNonDedVATGroupRounding(var TempGroupRounding: Record "Invoice Posting Buffer" temporary)
+    begin
+        if not TempGroupRounding.Get("Group ID") then
+            exit;
+        ApplyRoundingValueForFinalPosting(TempGroupRounding.Amount, Amount);
+        ApplyRoundingValueForFinalPosting(TempGroupRounding."VAT Amount", "VAT Amount");
+        ApplyRoundingValueForFinalPosting(TempGroupRounding."VAT Base Amount", "VAT Base Amount");
+        NonDeductibleVAT.ApplyRoundingForFinalPostingFromInvoicePostingBuffer(TempGroupRounding, Rec);
+        if (TempGroupRounding.Amount <> 0) or (TempGroupRounding."VAT Amount" <> 0) or
+           (TempGroupRounding."VAT Base Amount" <> 0) or (TempGroupRounding."Non-Deductible VAT Base" <> 0) or
+           (TempGroupRounding."Non-Deductible VAT Amount" <> 0)
+        then
+            Error(NonDeductibleVATPostingRoundingErr);
+        TempGroupRounding.Delete();
     end;
 
     procedure BuildPrimaryKey()
+    begin
+        BuildPrimaryKey(false);
+    end;
+
+    local procedure BuildPrimaryKey(RequireCompleteGroupID: Boolean)
     var
         GroupID: Text;
         GroupSuffix: Text;
@@ -792,7 +883,7 @@ table 55 "Invoice Posting Buffer"
         OnBuildPrimaryKeyAfterDeferralCode(GroupID, Rec);
         GroupID := GroupID + PadField("Additional Grouping Identifier", MaxStrLen("Additional Grouping Identifier"));
         GroupSuffix := GetNonDeductibleVATGroupSuffix(Rec);
-        if GroupSuffix <> '' then begin
+        if (GroupSuffix <> '') or RequireCompleteGroupID then begin
             if StrLen(GroupID) + StrLen(GroupSuffix) > MaxStrLen("Group ID") then
                 Error(NonDeductibleVATGroupLengthErr);
             GroupID += GroupSuffix;
