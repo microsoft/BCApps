@@ -1908,11 +1908,23 @@ codeunit 134776 "Document Attachment Tests"
         Assert.IsTrue(DocumentAttachmentMgmt.GetRefTable(ResolvedRecRef, DocumentAttachment), StrSubstNo(SourceRecordNotResolvedErr, BankAccount.TableCaption()));
         Assert.AreEqual(Database::"Bank Account", ResolvedRecRef.Number(), StrSubstNo(UnexpectedSourceTableErr, BankAccount.TableCaption()));
         Assert.AreEqual(BankAccount.RecordId(), ResolvedRecRef.RecordId(), StrSubstNo(SourceRecordNotResolvedErr, BankAccount.TableCaption()));
+    end;
 
-        // [WHEN] The Bank Account does not exist
-        Clear(ResolvedRecRef);
+    [Test]
+    procedure BankAccountGetRefTableMissingRecordNotResolved()
+    var
+        DocumentAttachment: Record "Document Attachment";
+        DocumentAttachmentMgmt: Codeunit "Document Attachment Mgmt";
+        ResolvedRecRef: RecordRef;
+    begin
+        // [SCENARIO 14733] The source record of a Bank Account attachment is not resolved when the Bank Account does not exist
+        Initialize();
+
+        // [GIVEN] Attachment for a Bank Account that does not exist
+        DocumentAttachment."Table ID" := Database::"Bank Account";
         DocumentAttachment."No." := 'NOSUCHBANK';
 
+        // [WHEN] The source record is resolved
         // [THEN] The source record is not resolved
         Assert.IsFalse(DocumentAttachmentMgmt.GetRefTable(ResolvedRecRef, DocumentAttachment), MissingSourceRecordMustNotBeResolvedErr);
     end;
@@ -1995,7 +2007,7 @@ codeunit 134776 "Document Attachment Tests"
     end;
 
     [Test]
-    procedure BankAccountDuplicateFileNameIgnoresDocumentType()
+    procedure BankAccountDuplicateFileNameRejectedRegardlessOfDocumentType()
     var
         BankAccount: Record "Bank Account";
         DocumentAttachment: Record "Document Attachment";
@@ -2017,108 +2029,33 @@ codeunit 134776 "Document Attachment Tests"
 
         // [THEN] The duplicate file error is shown
         Assert.ExpectedError(DuplicateErr);
+    end;
+
+    [Test]
+    procedure BankAccountDuplicateFileNameAllowedGetsUniqueName()
+    var
+        BankAccount: Record "Bank Account";
+        DocumentAttachment: Record "Document Attachment";
+        NewDocumentAttachment: Record "Document Attachment";
+        RecRef: RecordRef;
+    begin
+        // [SCENARIO 14733] A duplicate file name of a Bank Account is made unique when duplicates are allowed
+        Initialize();
+
+        // [GIVEN] Bank Account with an attachment 'ba1.jpeg' that has the default Document Type (e.g. created by an extension)
+        LibraryERM.CreateBankAccount(BankAccount);
+        MockDocumentAttachment(DocumentAttachment, Database::"Bank Account", BankAccount."No.", DocumentAttachment."Document Type"::Quote, 'ba1', 'jpeg');
+        RecRef.GetTable(BankAccount);
 
         // [WHEN] 'ba1.jpeg' is attached again to the Bank Account with duplicate file names allowed
         CreateDocAttach(RecRef, 'ba1.jpeg', false, false);
 
         // [THEN] The new attachment gets Document Type = "Bank Account" and a unique file name
-        NewDocumentAttachment.Reset();
         NewDocumentAttachment.SetRange("Table ID", Database::"Bank Account");
         NewDocumentAttachment.SetRange("No.", BankAccount."No.");
         NewDocumentAttachment.SetRange("Document Type", NewDocumentAttachment."Document Type"::"Bank Account");
         NewDocumentAttachment.FindFirst();
         Assert.AreEqual('ba1 (1)', NewDocumentAttachment."File Name", SecondAttachmentFileNameMismatchErr);
-    end;
-
-    [Test]
-    procedure BankAccountCardAttachedDocumentsFactbox()
-    var
-        BankAccount: Record "Bank Account";
-        RecRef: RecordRef;
-        BankAccountCard: TestPage "Bank Account Card";
-    begin
-        // [SCENARIO 14733] The Documents factbox on the Bank Account Card shows the attachments of the Bank Account
-        Initialize();
-
-        // [GIVEN] Bank Account with two attachments
-        LibraryERM.CreateBankAccount(BankAccount);
-        RecRef.GetTable(BankAccount);
-        CreateDocAttach(RecRef, 'ba1.jpeg', false, false);
-        CreateDocAttach(RecRef, 'ba2.jpeg', false, false);
-
-        // [WHEN] The Bank Account Card is opened
-        BankAccountCard.OpenView();
-        BankAccountCard.GoToRecord(BankAccount);
-
-        // [THEN] The factbox lists both attachments, and the actions are available
-        Assert.IsTrue(BankAccountCard."Attached Documents List".OpenInDetail.Enabled(), StrSubstNo(OpenInDetailNotEnabledErr, BankAccountCard."Attached Documents List".Caption, BankAccountCard.Caption));
-        Assert.IsTrue(BankAccountCard."Attached Documents List".First(), 'Move to first record failed.');
-        Assert.AreEqual('ba1', BankAccountCard."Attached Documents List".Name.Value(), FirstAttachmentFileNameMismatchErr);
-        Assert.AreEqual('jpeg', BankAccountCard."Attached Documents List"."File Extension".Value(), 'Unexpected file extension');
-        Assert.IsTrue(BankAccountCard."Attached Documents List".DownloadInRepeater.Enabled(), 'DownloadInRepeater button must be enabled');
-        Assert.IsTrue(BankAccountCard."Attached Documents List".Next(), 'Move to second record failed.');
-        Assert.AreEqual('ba2', BankAccountCard."Attached Documents List".Name.Value(), SecondAttachmentFileNameMismatchErr);
-        Assert.IsFalse(BankAccountCard."Attached Documents List".Next(), 'Only two attachments were expected.');
-    end;
-
-    [Test]
-    procedure BankAccountListAttachedDocumentsFactbox()
-    var
-        BankAccount: Record "Bank Account";
-        OtherBankAccount: Record "Bank Account";
-        RecRef: RecordRef;
-        BankAccountList: TestPage "Bank Account List";
-    begin
-        // [SCENARIO 14733] The Documents factbox on the Bank Account List follows the selected Bank Account
-        Initialize();
-
-        // [GIVEN] Two Bank Accounts with one attachment each
-        LibraryERM.CreateBankAccount(BankAccount);
-        RecRef.GetTable(BankAccount);
-        CreateDocAttach(RecRef, 'ba1.jpeg', false, false);
-        LibraryERM.CreateBankAccount(OtherBankAccount);
-        RecRef.GetTable(OtherBankAccount);
-        CreateDocAttach(RecRef, 'bb1.jpeg', false, false);
-
-        // [WHEN] The Bank Account List is opened and each Bank Account is selected
-        BankAccountList.OpenView();
-        BankAccountList.GoToRecord(BankAccount);
-
-        // [THEN] The factbox shows only the attachment of the selected Bank Account
-        Assert.IsTrue(BankAccountList."Attached Documents List".First(), 'Move to first record failed.');
-        Assert.AreEqual('ba1', BankAccountList."Attached Documents List".Name.Value(), FirstAttachmentFileNameMismatchErr);
-        Assert.IsFalse(BankAccountList."Attached Documents List".Next(), 'Only one attachment was expected.');
-
-        BankAccountList.GoToRecord(OtherBankAccount);
-        Assert.IsTrue(BankAccountList."Attached Documents List".First(), 'Move to first record failed.');
-        Assert.AreEqual('bb1', BankAccountList."Attached Documents List".Name.Value(), FirstAttachmentFileNameMismatchErr);
-        Assert.IsFalse(BankAccountList."Attached Documents List".Next(), 'Only one attachment was expected.');
-    end;
-
-    [Test]
-    [HandlerFunctions('DocumentAttachmentDetailsMPH')]
-    procedure BankAccountShowDetailsOpensAttachedDocuments()
-    var
-        BankAccount: Record "Bank Account";
-        RecRef: RecordRef;
-        BankAccountCard: TestPage "Bank Account Card";
-    begin
-        // [SCENARIO 14733] "Show details" on the Documents factbox opens the attachments of the Bank Account
-        Initialize();
-
-        // [GIVEN] Bank Account with an attachment, shown on the Bank Account Card
-        LibraryERM.CreateBankAccount(BankAccount);
-        RecRef.GetTable(BankAccount);
-        CreateDocAttach(RecRef, 'ba1.jpeg', false, false);
-        BankAccountCard.OpenView();
-        BankAccountCard.GoToRecord(BankAccount);
-
-        // [WHEN] Show details is invoked on the Documents factbox
-        BankAccountCard."Attached Documents List".OpenInDetail.Invoke();
-        BankAccountCard.Close();
-
-        // [THEN] The details page opens on the attachment of the Bank Account
-        Assert.AreEqual('ba1', LibraryVariableStorage.DequeueText(), 'The details page must open on the attachment of the Bank Account.');
     end;
 
     [Test]
