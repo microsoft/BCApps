@@ -1,6 +1,7 @@
 Describe 'FI method test execution' {
     BeforeAll {
-        if (-not (Get-Command Get-TestsFromBcContainer -ListImported -ErrorAction SilentlyContinue)) {
+        $discoveryCommand = Get-Command Get-TestsFromBcContainer -ListImported -ErrorAction SilentlyContinue
+        if (-not $discoveryCommand -or -not $discoveryCommand.Parameters.ContainsKey('ignoreGroups')) {
             function global:Get-TestsFromBcContainer {
                 param($containerName, $tenant, $companyName, [pscredential]$credential, $extensionId, $requiredTestIsolation, $testType, $testCodeunit, $disabledTests, [switch]$ignoreGroups)
                 $null = $containerName, $tenant, $companyName, $credential, $extensionId, $requiredTestIsolation, $testType, $testCodeunit, $disabledTests, $ignoreGroups
@@ -125,7 +126,7 @@ Describe 'FI method test execution' {
         $passed = Invoke-FIMethodTests -Parameters $script:parameters -FailureState $state -RunMethod {
             param($methodParameters)
             $script:calls.Add($methodParameters)
-            if ($methodParameters.testCodeunitRange) {
+            if ($methodParameters['testCodeunitRange']) {
                 if ($script:failure -eq 'Infrastructure') { throw 'Grouped cancellation.' }
                 $nativeParameters = $methodParameters.Clone()
                 $nativeParameters.testCodeunit = '144100'
@@ -203,7 +204,7 @@ Describe 'FI method test execution' {
         Invoke-FIMethodTests -Parameters $script:parameters -FailureState $state -RunMethod {
             param($methodParameters)
             $script:calls.Add($methodParameters)
-            if ($methodParameters.testCodeunitRange) {
+            if ($methodParameters['testCodeunitRange']) {
                 $nativeParameters = $methodParameters.Clone()
                 $nativeParameters.testCodeunit = '134700'
                 $nativeParameters.testFunction = 'OtherNativeCase'
