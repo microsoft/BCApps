@@ -76,6 +76,10 @@ codeunit 149927 "Subc. Get Receipt Lines"
         SubcWarehouseLibrary: Codeunit "Subc. Warehouse Library";
         IsInitialized: Boolean;
         UnexpectedMessageErr: Label 'Unexpected Message: %1', Comment = '%1 = Message text';
+        InsufficientReceiptCapacityErr: Label 'The uninvoiced capacity quantity for subcontracting receipt %1, line %2, is less than the quantity to invoice.', Comment = '%1 = Receipt number, %2 = Receipt line number';
+        RejectedCapacityActualCostErr: Label 'Rejected capacity invoicing must not change actual cost.';
+        RejectedCapacityExpectedCostErr: Label 'Rejected capacity invoicing must not change expected cost.';
+        IndirectInvoiceCostErr: Label 'Indirect invoice cost must include percentage and overhead rounded per capacity entry.';
 
     local procedure Initialize()
     begin
@@ -858,7 +862,160 @@ codeunit 149927 "Subc. Get Receipt Lines"
         InvoiceTrackedReceiptAndVerify(PurchRcptLine, 1);
     end;
 
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure T24_InsufficientTrackedReceiptCapacityDoesNotChangeLedgers()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        CapacityLedgerEntryBefore: Record "Capacity Ledger Entry";
+        Item: Record Item;
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemLedgerEntryBefore: Record "Item Ledger Entry";
+        ProductionOrder: Record "Production Order";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        PurchRcptLineBefore: Record "Purch. Rcpt. Line";
+        InvoiceHeader: Record "Purchase Header";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseLineBefore: Record "Purchase Line";
+        ReservationEntry: Record "Reservation Entry";
+        TempReservationEntry: Record "Reservation Entry" temporary;
+        ValueEntry: Record "Value Entry";
+        Vendor: Record Vendor;
+        PurchGetReceipt: Codeunit "Purch.-Get Receipt";
+        CapacityLedgerEntryCount: Integer;
+        CapacityLedgerEntryNo: Integer;
+        OutputItemLedgerEntryCount: Integer;
+        ValueEntryCountBefore: Integer;
+        ActualCostBefore: Decimal;
+        ExpectedCostBefore: Decimal;
+    begin
+        CreateSubcontractingReceiptForSeparateInvoiceWithTrackingAndCosts(
+            Item, Vendor, ProductionOrder, PurchRcptLine, PurchaseHeader, PurchaseLine,
+            CapacityLedgerEntryNo, CapacityLedgerEntryCount, OutputItemLedgerEntryCount,
+            1, true, false, 'CAPACITY-SN1', 1, '', 0, true, 0, 10.01, 0, '', 0, false);
+
+        LibraryPurchase.CreatePurchHeader(InvoiceHeader, InvoiceHeader."Document Type"::Invoice, Vendor."No.");
+        PurchRcptLine.SetRecFilter();
+        PurchGetReceipt.SetPurchHeader(InvoiceHeader);
+        PurchGetReceipt.CreateInvLines(PurchRcptLine);
+        CapacityLedgerEntry.Get(CapacityLedgerEntryNo);
+        CapacityLedgerEntry."Invoiced Quantity" := 0.5;
+        CapacityLedgerEntry.Modify();
+        CapacityLedgerEntryBefore := CapacityLedgerEntry;
+        PurchRcptLine.Get(PurchRcptLine."Document No.", PurchRcptLine."Line No.");
+        PurchRcptLineBefore := PurchRcptLine;
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLineBefore := PurchaseLine;
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Output);
+        ItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntryBefore := ItemLedgerEntry;
+        ReservationEntry.SetRange("Item No.", Item."No.");
+        if ReservationEntry.FindSet() then
+            repeat
+                TempReservationEntry := ReservationEntry;
+                TempReservationEntry.Insert();
+            until ReservationEntry.Next() = 0;
+        ValueEntry.SetRange("Item No.", Item."No.");
+        ValueEntryCountBefore := ValueEntry.Count();
+        ValueEntry.CalcSums("Cost Amount (Actual)", "Cost Amount (Expected)");
+        ActualCostBefore := ValueEntry."Cost Amount (Actual)";
+        ExpectedCostBefore := ValueEntry."Cost Amount (Expected)";
+        Commit();
+
+        asserterror LibraryPurchase.PostPurchaseDocument(InvoiceHeader, false, true);
+
+        Assert.ExpectedError(
+            StrSubstNo(InsufficientReceiptCapacityErr,
+                PurchRcptLine."Document No.", PurchRcptLine."Line No."));
+        PurchRcptLine.Get(PurchRcptLine."Document No.", PurchRcptLine."Line No.");
+        PurchRcptLine.TestField("Quantity Invoiced", PurchRcptLineBefore."Quantity Invoiced");
+        PurchRcptLine.TestField("Qty. Rcd. Not Invoiced", PurchRcptLineBefore."Qty. Rcd. Not Invoiced");
+        PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+        PurchaseLine.TestField("Quantity Invoiced", PurchaseLineBefore."Quantity Invoiced");
+        PurchaseLine.TestField("Qty. Rcd. Not Invoiced", PurchaseLineBefore."Qty. Rcd. Not Invoiced");
+        CapacityLedgerEntry.Get(CapacityLedgerEntryNo);
+        CapacityLedgerEntry.TestField(Quantity, CapacityLedgerEntryBefore.Quantity);
+        CapacityLedgerEntry.TestField("Invoiced Quantity", CapacityLedgerEntryBefore."Invoiced Quantity");
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.SetRange("Work Center No.", CapacityLedgerEntryBefore."Work Center No.");
+        Assert.RecordCount(CapacityLedgerEntry, CapacityLedgerEntryCount);
+        Assert.RecordCount(ItemLedgerEntry, OutputItemLedgerEntryCount);
+        ItemLedgerEntry.Get(ItemLedgerEntryBefore."Entry No.");
+        ItemLedgerEntry.TestField(Quantity, ItemLedgerEntryBefore.Quantity);
+        ItemLedgerEntry.TestField("Invoiced Quantity", ItemLedgerEntryBefore."Invoiced Quantity");
+        ItemLedgerEntry.TestField("Serial No.", ItemLedgerEntryBefore."Serial No.");
+        Assert.RecordCount(ReservationEntry, TempReservationEntry.Count());
+        if TempReservationEntry.FindSet() then
+            repeat
+                ReservationEntry.Get(TempReservationEntry."Entry No.", TempReservationEntry.Positive);
+                ReservationEntry.TestField("Quantity (Base)", TempReservationEntry."Quantity (Base)");
+                ReservationEntry.TestField("Reservation Status", TempReservationEntry."Reservation Status");
+                ReservationEntry.TestField("Source Type", TempReservationEntry."Source Type");
+                ReservationEntry.TestField("Source ID", TempReservationEntry."Source ID");
+                ReservationEntry.TestField("Source Ref. No.", TempReservationEntry."Source Ref. No.");
+                ReservationEntry.TestField("Serial No.", TempReservationEntry."Serial No.");
+                ReservationEntry.TestField("Lot No.", TempReservationEntry."Lot No.");
+            until TempReservationEntry.Next() = 0;
+        Assert.RecordCount(ValueEntry, ValueEntryCountBefore);
+        ValueEntry.CalcSums("Cost Amount (Actual)", "Cost Amount (Expected)");
+        Assert.AreEqual(ActualCostBefore, ValueEntry."Cost Amount (Actual)", RejectedCapacityActualCostErr);
+        Assert.AreEqual(ExpectedCostBefore, ValueEntry."Cost Amount (Expected)", RejectedCapacityExpectedCostErr);
+    end;
+
     local procedure InvoiceTrackedReceiptAndVerify(PurchRcptLine: Record "Purch. Rcpt. Line"; InvoiceQuantity: Decimal)
+    begin
+        InvoiceTrackedReceiptAndVerify(PurchRcptLine, InvoiceQuantity, 0, 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure T25_SplitTrackedReceiptInvoicePostsIndirectCapacityCosts()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        PurchRcptLine: Record "Purch. Rcpt. Line";
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        ValueEntry: Record "Value Entry";
+        Vendor: Record Vendor;
+        CapacityLedgerEntryCount: Integer;
+        CapacityLedgerEntryNo: Integer;
+        OutputItemLedgerEntryCount: Integer;
+        TotalIndirectCost: Decimal;
+    begin
+        CreateSubcontractingReceiptForSeparateInvoiceWithTrackingAndCosts(
+            Item, Vendor, ProductionOrder, PurchRcptLine, PurchaseHeader, PurchaseLine,
+            CapacityLedgerEntryNo, CapacityLedgerEntryCount, OutputItemLedgerEntryCount,
+            2, true, false, 'INDIRECT-SN1', 1, 'INDIRECT-SN2', 1, true, 0, 10.01, 0, '', 0, false);
+        CapacityLedgerEntry.SetRange("Document No.", PurchRcptLine."Document No.");
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.SetRange("Operation No.", PurchRcptLine."Operation No.");
+        Assert.RecordCount(CapacityLedgerEntry, 2);
+
+        InvoiceTrackedReceiptAndVerify(PurchRcptLine, 2, 50, 0.73);
+
+        ValueEntry.SetRange("Document Type", ValueEntry."Document Type"::"Purchase Invoice");
+        ValueEntry.SetRange("Entry Type", ValueEntry."Entry Type"::"Indirect Cost");
+        CapacityLedgerEntry.FindSet();
+        repeat
+            CapacityLedgerEntry.TestField(Quantity, 1);
+            CapacityLedgerEntry.TestField("Invoiced Quantity", 1);
+            ValueEntry.SetRange("Capacity Ledger Entry No.", CapacityLedgerEntry."Entry No.");
+            Assert.RecordCount(ValueEntry, 1);
+            ValueEntry.FindFirst();
+            ValueEntry.TestField("Item Ledger Entry No.", 0);
+            ValueEntry.TestField("Cost Amount (Actual)", 5.74);
+            ValueEntry.TestField("Cost Amount (Expected)", 0);
+            TotalIndirectCost += ValueEntry."Cost Amount (Actual)";
+        until CapacityLedgerEntry.Next() = 0;
+        Assert.AreEqual(11.48, TotalIndirectCost, IndirectInvoiceCostErr);
+    end;
+
+    local procedure InvoiceTrackedReceiptAndVerify(PurchRcptLine: Record "Purch. Rcpt. Line"; InvoiceQuantity: Decimal; IndirectCostPct: Decimal; OverheadRate: Decimal)
     var
         CapacityLedgerEntry: Record "Capacity Ledger Entry";
         ItemApplicationEntry: Record "Item Application Entry";
@@ -926,6 +1083,10 @@ codeunit 149927 "Subc. Get Receipt Lines"
         Assert.RecordIsEmpty(ReservationEntry);
         InvoiceLine.Validate(Quantity, InvoiceQuantity);
         InvoiceLine.Validate("Direct Unit Cost", 10.01);
+        if (IndirectCostPct <> 0) or (OverheadRate <> 0) then begin
+            InvoiceLine.Validate("Indirect Cost %", IndirectCostPct);
+            InvoiceLine.Validate("Overhead Rate", OverheadRate);
+        end;
         InvoiceLine.Modify(true);
         ExpectedAmount := Round(InvoiceQuantity * InvoiceLine."Direct Unit Cost");
 
