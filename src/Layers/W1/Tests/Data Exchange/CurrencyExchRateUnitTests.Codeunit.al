@@ -19,6 +19,14 @@ codeunit 134276 "Currency Exch. Rate Unit Tests"
         LibraryRandom: Codeunit "Library - Random";
         LibraryJobQueue: Codeunit "Library - Job Queue";
         LibraryApplicationArea: Codeunit "Library - Application Area";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+        StructureGenerationCount: Integer;
+        HttpRequestCount: Integer;
+        HttpResponseStatusCode: Integer;
+        HttpResponseBody: Text;
+        LastHttpRequestPath: Text;
+        FeedUrlLbl: Label 'https://feed.example.test/rates', Locked = true;
+        FeedXmlLbl: Label '<rates><rate currency="USD">2</rate><rate currency="EUR">3</rate></rates>', Locked = true;
         Initialized: Boolean;
         LongURLExampleTxt: Label 'http://query.yahooapis.com/v1/public/yql?q=select * from yahoo.finance.xchange where pair in ("USDEUR", "USDJPY", "USDBGN", "USDCZK", "USDDKK", "USDGBP", "USDHUF", "USDLTL", "USDLVL", "USDPLN", "USDRON", "USDSEK", "USDCHF", "USDNOK", "USDHRK", "USDRUB", "USDTRY", "USDAUD", "USDBRL", "USDCAD", "USDCNY", "USDHKD", "USDIDR", "USDILS", "USDINR", "USDKRW", "USDMXN", "USDMYR", "USDNZD", "USDPHP", "USDSGD", "USDTHB", "USDZAR", "USDISK")&env=store://datatables.org/alltableswithkeys', Locked = true;
         URLWithLocalCharactersExampleTxt: Label 'http://ko.wikipedia.org/wiki/%EC%9C%84%ED%82%A4%EB%B0%B1%EA%B3%BC%3a%EB%8C%80%EB%AC%B8', Locked = true;
@@ -575,6 +583,226 @@ codeunit 134276 "Currency Exch. Rate Unit Tests"
         CurrExchRateServiceCard.Close();
     end;
 
+    [Test]
+    procedure TeamMemberCannotChangeServiceURL()
+    var
+        CurrExchRateUpdateSetup: Record "Curr. Exch. Rate Update Setup";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A Team Member cannot replace an exchange rate service endpoint.
+        Initialize();
+
+        // [GIVEN] An existing disabled service and Team Member permissions.
+        CreateCurrencyExchRateSyncSetup(CurrExchRateUpdateSetup, FeedUrlLbl);
+        LibraryLowerPermissions.SetTeamMember();
+
+        // [WHEN] The user changes the service endpoint.
+        asserterror CurrExchRateUpdateSetup.SetWebServiceURL(FeedUrlLbl + '/changed');
+
+        // [THEN] Modification is rejected before the new endpoint can be used.
+        Assert.ExpectedError('Curr. Exch. Rate Update Setup');
+        Assert.ExpectedErrorCode('DB:ClientModifyDenied');
+    end;
+
+    [Test]
+    procedure SetupUserCanChangeServiceURL()
+    var
+        CurrExchRateUpdateSetup: Record "Curr. Exch. Rate Update Setup";
+        ServiceURL: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Setup permissions still allow configuring a custom provider.
+        Initialize();
+
+        // [GIVEN] An existing service and a user authorized to configure services.
+        CreateCurrencyExchRateSyncSetup(CurrExchRateUpdateSetup, FeedUrlLbl);
+        LibraryLowerPermissions.SetTeamMember();
+        LibraryLowerPermissions.AddO365Setup();
+
+        // [WHEN] The user changes the service endpoint.
+        CurrExchRateUpdateSetup.SetWebServiceURL(FeedUrlLbl + '/changed');
+
+        // [THEN] The custom endpoint is saved.
+        CurrExchRateUpdateSetup.GetWebServiceURL(ServiceURL);
+        Assert.AreEqual(FeedUrlLbl + '/changed', ServiceURL, 'The authorized endpoint change must be saved.');
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure ViewingDisabledServiceDoesNotGenerateXML()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Viewing or navigating disabled services never fetches their endpoints.
+        Initialize();
+
+        // [GIVEN] Two disabled services viewed by a read-only user.
+        // [WHEN] The user opens the card and navigates between them.
+        // [THEN] XML structure generation is not invoked.
+        VerifyViewingServiceDoesNotGenerateXML(false);
+    end;
+
+    [Test]
+    procedure ViewingEnabledServiceDoesNotGenerateXML()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Viewing or navigating enabled services never fetches their endpoints.
+        Initialize();
+
+        // [GIVEN] Two enabled services viewed by a read-only user.
+        // [WHEN] The user opens the card and navigates between them.
+        // [THEN] XML structure generation is not invoked.
+        VerifyViewingServiceDoesNotGenerateXML(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('FeedHttpClientHandler,ConfirmHandlerYes')]
+    procedure RefreshSourceExplicitlyLoadsXMLStructure()
+    var
+        CurrExchRateUpdateSetup: Record "Curr. Exch. Rate Update Setup";
+        ServiceCard: TestPage "Curr. Exch. Rate Service Card";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Source fields are fetched only when the user explicitly refreshes them.
+        Initialize();
+
+        // [GIVEN] A disabled service with an XML feed.
+        CreateCurrencyExchRateSyncSetup(CurrExchRateUpdateSetup, FeedUrlLbl);
+        HttpResponseBody := FeedXmlLbl;
+        ServiceCard.OpenEdit();
+        ServiceCard.GoToRecord(CurrExchRateUpdateSetup);
+        Assert.AreEqual(0, HttpRequestCount, 'Opening the card must not fetch the feed.');
+
+        // [WHEN] The user refreshes the source fields.
+        ServiceCard.RefreshSource.Invoke();
+
+        // [THEN] Only the explicit refresh fetches the configured feed.
+        VerifyHttpRequest(1);
+        ServiceCard.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('FeedHttpClientHandler')]
+    procedure GenerateXMLStructureUsesHttpClient()
+    var
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        XMLBufferWriter: Codeunit "XML Buffer Writer";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] HTTP XML feeds use the controlled transport rather than a credentialed XML resolver.
+        Initialize();
+
+        // [GIVEN] A custom feed returning XML with repeated rate elements.
+        HttpResponseBody := FeedXmlLbl;
+
+        // [WHEN] Its structure is explicitly requested.
+        XMLBufferWriter.GenerateStructureFromPath(TempXMLBuffer, FeedUrlLbl);
+
+        // [THEN] The HTTP request is intercepted and the repeated structure is consolidated.
+        VerifyHttpRequest(1);
+        VerifyRateStructure(TempXMLBuffer);
+    end;
+
+    [Test]
+    [HandlerFunctions('FeedHttpClientHandler')]
+    procedure XMLFeedAuthenticationChallengeIsRejected()
+    var
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        XMLBufferWriter: Codeunit "XML Buffer Writer";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An authentication challenge fails without a resolver retry or JSON fallback.
+        Initialize();
+
+        // [GIVEN] A feed that requests Windows authentication.
+        HttpResponseStatusCode := 401;
+
+        // [WHEN] Its structure is requested.
+        asserterror XMLBufferWriter.GenerateStructureFromPath(TempXMLBuffer, FeedUrlLbl);
+
+        // [THEN] The challenge is reported without making another request.
+        Assert.ExpectedError('HTTP status code: 401');
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyHttpRequest(1);
+        Assert.RecordIsEmpty(TempXMLBuffer);
+    end;
+
+    [Test]
+    [HandlerFunctions('FeedHttpClientHandler')]
+    procedure GenerateJSONStructurePreservesFallback()
+    var
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        XMLBufferWriter: Codeunit "XML Buffer Writer";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Non-XML feeds retain JSON structure generation through the HTTP transport.
+        Initialize();
+
+        // [GIVEN] A custom service returning JSON instead of XML.
+        HttpResponseBody := '{"rates":{"rate":{"@currency":"USD","#text":"2"}}}';
+
+        // [WHEN] Its structure is explicitly requested.
+        XMLBufferWriter.GenerateStructureFromPath(TempXMLBuffer, FeedUrlLbl);
+
+        // [THEN] The existing JSON fallback is used and the feed structure is available.
+        VerifyHttpRequest(2);
+        VerifyRateStructure(TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure GenerateXMLStructureFromLocalFile()
+    var
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        FileManagement: Codeunit "File Management";
+        XMLBufferWriter: Codeunit "XML Buffer Writer";
+        ServerFile: File;
+        FileOutStream: OutStream;
+        ServerFileName: Text;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Removing the network resolver preserves local file structure generation.
+        Initialize();
+
+        // [GIVEN] A local XML file.
+        ServerFileName := FileManagement.ServerTempFileName('.xml');
+        ServerFile.Create(ServerFileName);
+        ServerFile.CreateOutStream(FileOutStream);
+        FileOutStream.WriteText(FeedXmlLbl);
+        ServerFile.Close();
+
+        // [WHEN] Its structure is requested.
+        XMLBufferWriter.GenerateStructureFromPath(TempXMLBuffer, ServerFileName);
+        Erase(ServerFileName);
+
+        // [THEN] The XML structure is parsed without an HTTP request.
+        VerifyRateStructure(TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ParseXMLFromStreamWithoutResolver()
+    var
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TempBlob: Codeunit "Temp Blob";
+        XMLBufferWriter: Codeunit "XML Buffer Writer";
+        XmlOutStream: OutStream;
+        XmlInStream: InStream;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Stream parsing remains supported without an external resource resolver.
+        Initialize();
+
+        // [GIVEN] XML supplied as a stream.
+        TempBlob.CreateOutStream(XmlOutStream);
+        XmlOutStream.WriteText('<rates><rate currency="USD">2</rate></rates>');
+        TempBlob.CreateInStream(XmlInStream);
+
+        // [WHEN] The stream is parsed.
+        XMLBufferWriter.InitializeXMLBufferFromStream(TempXMLBuffer, XmlInStream);
+
+        // [THEN] The rate element and its value are available.
+        VerifyRateStructure(TempXMLBuffer);
+        Assert.AreEqual('2', TempXMLBuffer.Value, 'The rate value must be preserved.');
+    end;
+
     local procedure Initialize()
     var
         Currency: Record Currency;
@@ -587,6 +815,10 @@ codeunit 134276 "Currency Exch. Rate Unit Tests"
         LibraryInventory: Codeunit "Library - Inventory";
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"Currency Exch. Rate Unit Tests");
+        HttpRequestCount := 0;
+        HttpResponseStatusCode := 200;
+        HttpResponseBody := '';
+        LastHttpRequestPath := '';
         Currency.DeleteAll();
         CurrencyExchangeRate.DeleteAll();
         DataExch.DeleteAll(true);
@@ -887,6 +1119,69 @@ codeunit 134276 "Currency Exch. Rate Unit Tests"
         Assert.IsTrue(CurrExchRateServiceCard."Service Provider".Editable(), '');
         Assert.IsTrue(CurrExchRateServiceCard."Terms of Service".Editable(), '');
         Assert.IsTrue(CurrExchRateServiceCard."Log Web Requests".Editable(), '');
+    end;
+
+    local procedure VerifyViewingServiceDoesNotGenerateXML(ServiceEnabled: Boolean)
+    var
+        FirstSetup: Record "Curr. Exch. Rate Update Setup";
+        SecondSetup: Record "Curr. Exch. Rate Update Setup";
+        CurrencyExchRateUnitTests: Codeunit "Currency Exch. Rate Unit Tests";
+        ServiceCard: TestPage "Curr. Exch. Rate Service Card";
+    begin
+        CreateCurrencyExchRateSyncSetup(FirstSetup, FeedUrlLbl);
+        FirstSetup.Enabled := ServiceEnabled;
+        FirstSetup.Modify();
+        CreateCurrencyExchRateSyncSetup(SecondSetup, FeedUrlLbl + '/second');
+        SecondSetup.Enabled := ServiceEnabled;
+        SecondSetup.Modify();
+        BindSubscription(CurrencyExchRateUnitTests);
+        LibraryLowerPermissions.SetRead();
+
+        ServiceCard.OpenView();
+        ServiceCard.GoToRecord(FirstSetup);
+        ServiceCard.GoToRecord(SecondSetup);
+        ServiceCard.Close();
+
+        Assert.AreEqual(0, CurrencyExchRateUnitTests.GetStructureGenerationCount(), 'Viewing a service must not generate its source structure.');
+        UnbindSubscription(CurrencyExchRateUnitTests);
+    end;
+
+    procedure GetStructureGenerationCount(): Integer
+    begin
+        exit(StructureGenerationCount);
+    end;
+
+    local procedure VerifyHttpRequest(ExpectedRequestCount: Integer)
+    begin
+        Assert.AreEqual(ExpectedRequestCount, HttpRequestCount, 'Unexpected number of HTTP requests.');
+        Assert.AreEqual(FeedUrlLbl, LastHttpRequestPath, 'The configured custom provider must be used.');
+    end;
+
+    local procedure VerifyRateStructure(var TempXMLBuffer: Record "XML Buffer" temporary)
+    begin
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Path, '/rates/rate');
+        Assert.RecordCount(TempXMLBuffer, 1);
+        TempXMLBuffer.FindFirst();
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Curr. Exch. Rate Service Card", 'OnBeforeGenerateXMLStructure', '', false, false)]
+    local procedure CountStructureGeneration(var CurrExchRateUpdateSetup: Record "Curr. Exch. Rate Update Setup"; var IsHandled: Boolean)
+    begin
+        StructureGenerationCount += 1;
+        IsHandled := true;
+    end;
+
+    [HttpClientHandler]
+    procedure FeedHttpClientHandler(Request: TestHttpRequestMessage; var Response: TestHttpResponseMessage): Boolean
+    begin
+        HttpRequestCount += 1;
+        LastHttpRequestPath := Request.Path;
+        Response.HttpStatusCode := HttpResponseStatusCode;
+        Response.Content.WriteFrom(HttpResponseBody);
+        if HttpResponseStatusCode = 401 then
+            Response.Headers.Add('WWW-Authenticate', 'NTLM');
+        exit(false);
     end;
 
     [ConfirmHandler]

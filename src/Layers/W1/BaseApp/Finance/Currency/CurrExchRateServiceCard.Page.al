@@ -5,13 +5,10 @@
 namespace Microsoft.Finance.Currency;
 
 using Microsoft.Utilities;
-using System;
 using System.Environment;
 using System.Environment.Configuration;
-using System.Integration;
 using System.IO;
 using System.Reflection;
-using System.Xml;
 
 /// <summary>
 /// Provides a detailed card interface for configuring currency exchange rate service connections.
@@ -114,6 +111,21 @@ page 1651 "Curr. Exch. Rate Service Card"
     {
         area(processing)
         {
+            action(RefreshSource)
+            {
+                AccessByPermission = tabledata "Curr. Exch. Rate Update Setup" = M;
+                ApplicationArea = Suite;
+                Caption = 'Refresh Source';
+                Enabled = NotEnabledAndCurrPageEditable;
+                Image = Refresh;
+                ToolTip = 'Retrieve the service response to refresh the source fields available for mapping.';
+
+                trigger OnAction()
+                begin
+                    Rec.VerifyServiceURL();
+                    GenerateXMLStructure();
+                end;
+            }
             action(Preview)
             {
                 ApplicationArea = Suite;
@@ -154,6 +166,9 @@ page 1651 "Curr. Exch. Rate Service Card"
                 Caption = 'Process', Comment = 'Generated from the PromotedActionCategories property index 1.';
 
                 actionref(Preview_Promoted; Preview)
+                {
+                }
+                actionref(RefreshSource_Promoted; RefreshSource)
                 {
                 }
                 actionref(JobQueueEntry_Promoted; JobQueueEntry)
@@ -213,8 +228,7 @@ page 1651 "Curr. Exch. Rate Service Card"
         WebServiceURL: Text;
         EnabledWarningTok: Label 'You must disable the service before you can make changes.';
         DisableEnableQst: Label 'Do you want to disable currency exchange rate service?';
-        TheXMLStructureCannotBeReadMsg: Label 'The XML structure cannot be read. Try to verify if the service is valid.';
-        PreviousWebServiceURL: Text;
+        PreviousServiceCode: Code[20];
         IsSoftwareAsService: Boolean;
         ShowEnableWarning: Text;
         EnableServiceQst: Label 'The %1 is not enabled. Are you sure you want to exit?', Comment = '%1 = This Page Caption (Currency Exch. Rate Service)';
@@ -243,14 +257,12 @@ page 1651 "Curr. Exch. Rate Service Card"
             exit(Result);
 
         WebServiceURL := Rec.GetWebServiceURL(ServiceURL);
-        if WebServiceURL <> '' then
-            if not GenerateXMLStructure() then begin
-                if PreviousWebServiceURL <> ServiceUrl then
-                    Message(TheXMLStructureCannotBeReadMsg);
-                PreviousWebServiceURL := ServiceURL;
-                ClearLastError();
-                exit(false);
-            end;
+        if Rec.Code <> PreviousServiceCode then begin
+            TempXMLBuffer.Reset();
+            TempXMLBuffer.DeleteAll();
+            CurrPage.SimpleDataExchSetup.PAGE.SetXMLDefinition(TempXMLBuffer);
+            PreviousServiceCode := Rec.Code;
+        end;
 
         exit(true);
     end;
@@ -298,26 +310,13 @@ page 1651 "Curr. Exch. Rate Service Card"
     local procedure ShowHttpError()
     var
         ActivityLog: Record "Activity Log";
-        WebRequestHelper: Codeunit "Web Request Helper";
-        XMLDOMMgt: Codeunit "XML DOM Management";
-        WebException: DotNet WebException;
-        XmlNode: DotNet XmlNode;
-        ResponseInputStream: InStream;
         ErrorText: Text;
     begin
-        ErrorText := WebRequestHelper.GetWebResponseError(WebException, WebServiceURL);
+        ErrorText := GetLastErrorText();
+        if ErrorText = '' then
+            ErrorText := XmlStructureIsNotSupportedErr;
 
         ActivityLog.LogActivity(Rec, ActivityLog.Status::Failed, Rec."Service Provider", Rec.Description, ErrorText);
-
-        if IsNull(WebException.Response) then
-            Error(ErrorText);
-
-        ResponseInputStream := WebException.Response.GetResponseStream();
-
-        XMLDOMMgt.LoadXMLNodeFromInStream(ResponseInputStream, XmlNode);
-
-        ErrorText := XmlStructureIsNotSupportedErr;
-
         Error(ErrorText);
     end;
 

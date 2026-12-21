@@ -1,6 +1,8 @@
 namespace System.IO;
 
 using System;
+using System.Integration;
+using System.Utilities;
 
 codeunit 1235 "XML Buffer Writer"
 {
@@ -11,15 +13,17 @@ codeunit 1235 "XML Buffer Writer"
 
     var
         GetJsonStructure: Codeunit "Get Json Structure";
+        TempBlobResponse: Codeunit "Temp Blob";
         XmlReader: DotNet XmlReader;
         XmlReaderSettings: DotNet XmlReaderSettings;
         XmlUrlResolver: DotNet XmlUrlResolver;
         XmlDtdProcessing: DotNet DtdProcessing;
         XmlNodeType: DotNet XmlNodeType;
-        NetCredentialCache: DotNet CredentialCache;
         StringReader: DotNet StringReader;
         OnlyGenerateStructure: Boolean;
         UnsupportedInputTypeErr: Label 'The supplied variable type is not supported.';
+        DownloadFailedErr: Label 'The XML document could not be downloaded.';
+        HttpStatusErr: Label 'The XML document could not be downloaded. HTTP status code: %1.', Comment = '%1 - HTTP status code';
 
     [Scope('OnPrem')]
     procedure InitializeXMLBufferFrom(var XMLBuffer: Record "XML Buffer"; StreamOrServerFile: Variant)
@@ -85,8 +89,29 @@ codeunit 1235 "XML Buffer Writer"
     local procedure CreateXMLReaderFromPath(Path: Text)
     var
         FileManagement: Codeunit "File Management";
+        WebRequestHelper: Codeunit "Web Request Helper";
+        HttpClient: HttpClient;
+        HttpResponseMessage: HttpResponseMessage;
+        ResponseInStream: InStream;
+        ResponseOutStream: OutStream;
     begin
         FileManagement.IsAllowedPath(Path, false);
+        if WebRequestHelper.IsHttpUrl(Path) then begin
+            if not HttpClient.Get(Path, HttpResponseMessage) then
+                Error(DownloadFailedErr);
+            if not HttpResponseMessage.IsSuccessStatusCode() then
+                Error(HttpStatusErr, HttpResponseMessage.HttpStatusCode());
+
+            HttpResponseMessage.Content.ReadAs(ResponseInStream);
+            Clear(TempBlobResponse);
+            TempBlobResponse.CreateOutStream(ResponseOutStream);
+            CopyStream(ResponseOutStream, ResponseInStream);
+            TempBlobResponse.CreateInStream(ResponseInStream);
+            CreateXMLReaderFromInStream(ResponseInStream);
+            exit;
+        end;
+
+        ClearLastError();
         XmlReader := XmlReader.Create(Path, XmlReaderSettings);
     end;
 
@@ -108,9 +133,7 @@ codeunit 1235 "XML Buffer Writer"
 
     local procedure InitializeXMLReaderSettings()
     begin
-        XmlUrlResolver := XmlUrlResolver.XmlUrlResolver();
-        XmlUrlResolver.Credentials := NetCredentialCache.DefaultNetworkCredentials;
-
+        Clear(XmlUrlResolver);
         XmlReaderSettings := XmlReaderSettings.XmlReaderSettings();
         XmlReaderSettings.DtdProcessing := XmlDtdProcessing.Ignore;
         XmlReaderSettings.XmlResolver := XmlUrlResolver;
