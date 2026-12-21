@@ -1140,9 +1140,11 @@ codeunit 4400 "SOA Setup"
         else
             ConfirmMessage := StrSubstNo(NewEmailsSinceDeactivationLbl, Format(EmailsCount) + '+', Format(TempSOASetup."Earliest Sync At"));
 
-        if Confirm(ConfirmMessage, true) then
-            TempSOASetup."Earliest Sync At" := TempSOASetup."Activated At"
-        else
+        if Confirm(ConfirmMessage, true) then begin
+            // An automatically paused agent keeps the date the emails were counted from, including a start date the user changed.
+            if (TempSOASetup."Auto-Deactivated At" = 0DT) or (TempSOASetup."Auto-Deactivated At" < TempSOASetup."Activated At") then
+                TempSOASetup."Earliest Sync At" := TempSOASetup."Activated At";
+        end else
             TempSOASetup."Earliest Sync At" := CurrentDateTime();
         TempSOASetup."Last Sync At" := TempSOASetup."Earliest Sync At";
     end;

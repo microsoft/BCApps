@@ -57,13 +57,9 @@ codeunit 4422 "SOA Unattended Check"
         Agent.Deactivate(Setup."User Security ID");
         Setup.Get(Setup.ID);
         Setup."Auto-Deactivated At" := CurrentDateTime();
-        // On reactivation, the setup page counts the waiting emails from "Earliest Sync At" and, if the user agrees to process them,
-        // retrieves emails from "Activated At". Aligning both makes the agent process exactly the emails the user was asked about.
-        // An earlier "Activated At" also keeps the auto-deactivation notification visible until the agent is activated again.
-        if Setup."Earliest Sync At" <> 0DT then
-            Setup."Activated At" := Setup."Earliest Sync At"
-        else
-            Setup."Activated At" := Setup."Auto-Deactivated At";
+        // "Activated At" also records deactivations, like a manual deactivation does. The same value keeps the
+        // auto-deactivation notification visible until the agent is activated again.
+        Setup."Activated At" := Setup."Auto-Deactivated At";
         Setup.Modify();
 
         TelemetryDimensions.Add('SOASetupId', Format(Setup.ID));
