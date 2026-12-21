@@ -8493,6 +8493,56 @@ codeunit 137079 "SCM Production Order III"
         Assert.RecordIsEmpty(ItemLedgerEntry);
     end;
     
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseCapacityLedgerEntryWithNegativeOutputOnIntermediateOperation()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        Item: Record Item;
+        ProductionOrder: Record "Production Order";
+        ReversalCapacityLedgerEntry: Record "Capacity Ledger Entry";
+        CapacityLedgerEntries: TestPage "Capacity Ledger Entries";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666307] Reversing a capacity ledger entry with negative output quantity on an intermediate operation posts the opposite (positive) output quantity.
+        Initialize();
+
+        // [GIVEN] Production item with a routing of three operations and a released production order for 10 units.
+        Item.Get(CreateItemSerialRoutingSeveralLines(3));
+        CreateAndRefreshReleasedProductionOrder(ProductionOrder, Item."No.", 10, '', '');
+
+        // [GIVEN] Output quantity 6 posted on the first operation.
+        PostOutputOnFirstOperation(ProductionOrder."No.", 6);
+
+        // [GIVEN] Output quantity -2 posted on the first operation.
+        PostOutputOnFirstOperation(ProductionOrder."No.", -2);
+
+        // [WHEN] Invoke "Reverse" on the capacity ledger entry with output quantity -2.
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.FindLast();
+        CapacityLedgerEntries.OpenEdit();
+        CapacityLedgerEntries.Filter.SetFilter("Entry No.", Format(CapacityLedgerEntry."Entry No."));
+        CapacityLedgerEntries.Reverse.Invoke();
+
+        // [THEN] The entry with output quantity -2 is reversed by an entry with output quantity 2.
+        CapacityLedgerEntry.Get(CapacityLedgerEntry."Entry No.");
+        Assert.AreEqual(
+            -2, CapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption("Output Quantity"), -2, CapacityLedgerEntry.TableCaption()));
+        Assert.IsTrue(CapacityLedgerEntry.Reversed, StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption(Reversed), true, CapacityLedgerEntry.TableCaption()));
+        ReversalCapacityLedgerEntry.Get(CapacityLedgerEntry."Reversed by Entry No.");
+        Assert.AreEqual(
+            2, ReversalCapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, ReversalCapacityLedgerEntry.FieldCaption("Output Quantity"), 2, ReversalCapacityLedgerEntry.TableCaption()));
+
+        // [THEN] The total output quantity of the first operation is back to 6.
+        CapacityLedgerEntry.CalcSums("Output Quantity");
+        Assert.AreEqual(
+            6, CapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption("Output Quantity"), 6, CapacityLedgerEntry.TableCaption()));
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"SCM Production Order III");
@@ -8891,6 +8941,17 @@ codeunit 137079 "SCM Production Order III"
         CreateOutputJournal(ItemJournalLine, ProductionOrderNo, '');
         LibraryManufacturing.OutputJnlExplodeRoute(ItemJournalLine);
         SelectItemJournalLine(ItemJournalLine, OutputItemJournalBatch."Journal Template Name", OutputItemJournalBatch.Name);
+    end;
+
+    local procedure PostOutputOnFirstOperation(ProductionOrderNo: Code[20]; OutputQuantity: Decimal)
+    var
+        ItemJournalLine: Record "Item Journal Line";
+    begin
+        CreateOutputJournalWithExplodeRouting(ItemJournalLine, ProductionOrderNo);
+        UpdateOutputJournalLine(ItemJournalLine, OutputQuantity, 0);
+        ItemJournalLine.SetFilter("Line No.", '>%1', ItemJournalLine."Line No.");
+        ItemJournalLine.DeleteAll(true);
+        LibraryInventory.PostItemJournalLine(OutputItemJournalBatch."Journal Template Name", OutputItemJournalBatch.Name);
     end;
 #if not CLEAN29
     local procedure UndoPurchReceiptWithProductionSubcontracting(ItemWithTracking: Boolean; DoInvoiceSubcontracting: Boolean; DoConsumeOutputBeforeUndo: Boolean)
