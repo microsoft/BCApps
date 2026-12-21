@@ -1092,13 +1092,22 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         AdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ";
         SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
-        AdvLetterUsageDocTypeCZZ::"Posted Sales Invoice":
+        DocumentNo: Code[20];
+        PostingDate: Date;
+        IsHandled: Boolean;
+    begin
+        OnBeforeCheckAdvancePayment(AdvLetterUsageDocTypeCZZ, DocumentHeader, IsHandled);
+        if IsHandled then
+            exit;
+        case AdvLetterUsageDocTypeCZZ of
+            AdvLetterUsageDocTypeCZZ::"Posted Sales Invoice":
                 begin
-        SalesInvoiceHeader := DocumentHeader;
-        DocumentNo := SalesInvoiceHeader."No.";
-        PostingDate := SalesInvoiceHeader."Posting Date";
-    end;
+                    SalesInvoiceHeader := DocumentHeader;
+                    DocumentNo := SalesInvoiceHeader."No.";
+                    PostingDate := SalesInvoiceHeader."Posting Date";
+                end;
             AdvLetterUsageDocTypeCZZ::"Sales Invoice",
+            AdvLetterUsageDocTypeCZZ::"Sales Order":
                 begin
                     SalesHeader := DocumentHeader;
                     DocumentNo := SalesHeader."No.";
