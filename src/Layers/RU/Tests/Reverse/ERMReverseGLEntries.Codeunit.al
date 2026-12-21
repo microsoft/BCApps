@@ -87,8 +87,8 @@ codeunit 134131 "ERM Reverse GL Entries"
         DocumentNo: Code[20];
         OriginalDeferralGLEntryNo: BigInteger;
         TransactionNo: Integer;
-        EntryNotReversedErr: Label 'Original deferral-account G/L Entry %1 must be marked reversed.';
-        ReversingEntryMissingErr: Label 'Original deferral-account G/L Entry %1 must link to its reversing entry.';
+        EntryNotReversedErr: Label 'Original deferral-account G/L Entry %1 must be marked reversed.', Comment = '%1 = G/L entry number';
+        ReversingEntryMissingErr: Label 'Original deferral-account G/L Entry %1 must link to its reversing entry.', Comment = '%1 = G/L entry number';
     begin
         // [SCENARIO 660527] Reversing the original deferral transaction reverses its G/L entry and removes its posted schedule.
         Initialize();
