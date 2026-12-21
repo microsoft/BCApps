@@ -7,7 +7,6 @@ namespace System.Test.Agents.PayablesAgent;
 
 using Microsoft.Agent.PayablesAgent;
 using System.Agents;
-using System.Agents.Internal;
 using System.Email;
 
 codeunit 133723 "PA Setup Tests"
