@@ -7734,6 +7734,8 @@ table 39 "Purchase Line"
                         UseDate, GLSetup."Additional Reporting Currency");
         end;
 
+        QtyToHandle := 0;
+        AmtToHandle := 0;
         TempVATAmountLine.DeleteAll();
 
         PurchLine.SetRange("Document Type", PurchHeader."Document Type");

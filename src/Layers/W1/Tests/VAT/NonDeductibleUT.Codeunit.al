@@ -1679,7 +1679,7 @@ codeunit 134282 "Non-Deductible UT"
         TempPurchaseLine.CalcVATAmountLines(0, PurchaseHeader, TempPurchaseLine, TempVATAmountLine, TempNonDedVATGroup);
         TempPurchaseLine.FindFirst();
         TempPurchaseLine.SetRange("Line No.", TempPurchaseLine."Line No.");
-        TempVATAmountLine.SetRange("VAT Amount", 999);
+        TempVATAmountLine.SetRange("VAT Identifier", 'FILTERED');
         TempNonDedVATGroup.SetRange("Captured Rate", 50);
 
         TempPurchaseLine.CalcVATAmountLines(0, PurchaseHeader, TempPurchaseLine, TempVATAmountLine, TempNonDedVATGroup);
@@ -2645,8 +2645,8 @@ codeunit 134282 "Non-Deductible UT"
         // [SCENARIO] A late division subscriber cannot change the authoritative rate while retaining the earlier split.
         CreatePurchaseRateGroupFixture(PurchaseHeader, TempPurchaseLine, 100, false);
         TempPurchaseLine.CalcVATAmountLines(1, PurchaseHeader, TempPurchaseLine, TempVATAmountLine, TempNonDedVATGroup);
-        TempPurchaseLine.SetRange("Non-Deductible VAT %", 50);
-        TempPurchaseLine.FindFirst();
+        TempPurchaseLine.FindLast();
+        TempPurchaseLine.TestField("Non-Deductible VAT %", 50);
         NonDeductibleUT.EnablePurchaseDivisionRateOverride();
         BindSubscription(NonDeductibleUT);
         asserterror PurchPost.DivideAmount(PurchaseHeader, TempPurchaseLine, 1, 1, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroupRemainder);
@@ -2879,13 +2879,15 @@ codeunit 134282 "Non-Deductible UT"
         TempInvoicePostingBuffer.Update(TempSourceInvoicePostingBuffer);
 
         Assert.RecordCount(TempInvoicePostingBuffer, 2);
-        TempInvoicePostingBuffer.SetRange("Non-Ded. VAT Rate State", TempInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
-        TempInvoicePostingBuffer.FindFirst();
+        TempSourceInvoicePostingBuffer.BuildPrimaryKey();
+        TempInvoicePostingBuffer.Get(TempSourceInvoicePostingBuffer."Group ID");
+        TempInvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", TempInvoicePostingBuffer."Non-Ded. VAT Rate State"::Explicit);
         TempInvoicePostingBuffer.TestField(Amount, 200);
         TempInvoicePostingBuffer.TestField("Non-Deductible VAT Base", 100);
         TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 20);
-        TempInvoicePostingBuffer.SetRange("Non-Ded. VAT Rate State", TempInvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized);
-        TempInvoicePostingBuffer.FindFirst();
+        TempLegacyInvoicePostingBuffer.BuildPrimaryKey();
+        TempInvoicePostingBuffer.Get(TempLegacyInvoicePostingBuffer."Group ID");
+        TempInvoicePostingBuffer.TestField("Non-Ded. VAT Rate State", TempInvoicePostingBuffer."Non-Ded. VAT Rate State"::Uninitialized);
         TempInvoicePostingBuffer.TestField(Amount, 100);
         TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 10);
     end;
@@ -2910,13 +2912,17 @@ codeunit 134282 "Non-Deductible UT"
         TempInvoicePostingBuffer.Update(TempSourceInvoicePostingBuffer);
 
         Assert.RecordCount(TempInvoicePostingBuffer, 2);
-        TempInvoicePostingBuffer.SetRange("Non-Deductible VAT %", 50);
-        TempInvoicePostingBuffer.FindFirst();
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT %" := 50;
+        TempSourceInvoicePostingBuffer.BuildPrimaryKey();
+        TempInvoicePostingBuffer.Get(TempSourceInvoicePostingBuffer."Group ID");
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT %", 50);
         TempInvoicePostingBuffer.TestField(Amount, 100);
         TempInvoicePostingBuffer.TestField("Non-Deductible VAT Base", 50);
         TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 10);
-        TempInvoicePostingBuffer.SetRange("Non-Deductible VAT %", 25);
-        TempInvoicePostingBuffer.FindFirst();
+        TempSourceInvoicePostingBuffer."Non-Deductible VAT %" := 25;
+        TempSourceInvoicePostingBuffer.BuildPrimaryKey();
+        TempInvoicePostingBuffer.Get(TempSourceInvoicePostingBuffer."Group ID");
+        TempInvoicePostingBuffer.TestField("Non-Deductible VAT %", 25);
         TempInvoicePostingBuffer.TestField(Amount, 100);
         TempInvoicePostingBuffer.TestField("Non-Deductible VAT Base", 25);
         TempInvoicePostingBuffer.TestField("Non-Deductible VAT Amount", 5);

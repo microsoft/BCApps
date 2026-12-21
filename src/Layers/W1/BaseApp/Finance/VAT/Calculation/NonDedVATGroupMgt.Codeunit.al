@@ -671,6 +671,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         TotalNonDeductibleVAT: Decimal;
     begin
         Currency.Initialize(PurchaseHeader."Currency Code");
+        Remainder := 0;
         if PurchaseLine.FindSet() then
             repeat
                 if not PurchaseLine.ZeroAmountLine(QtyType) then begin

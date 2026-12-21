@@ -58,7 +58,7 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting", "Non-Ded. VAT I
         PreviewMode: Boolean;
         SuppressCommit: Boolean;
         SplitByFA: Boolean;
-        NonDedVATPostingCompany: Text[30];
+        NonDedVATPostingCompany: Text;
         NoDeferralScheduleErr: Label 'You must create a deferral schedule because you have specified the deferral code %2 in line %1.', Comment = '%1=The item number of the sales transaction line, %2=The Deferral Template Code';
         ZeroDeferralAmtErr: Label 'Deferral amounts cannot be 0. Line: %1, Deferral Template: %2.', Comment = '%1=The item number of the sales transaction line, %2=The Deferral Template Code';
         IncorrectInterfaceErr: Label 'This implementation designed to post Purchase Header table only.';

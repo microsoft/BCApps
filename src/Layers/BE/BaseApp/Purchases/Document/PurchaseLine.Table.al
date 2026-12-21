@@ -7504,6 +7504,8 @@ table 39 "Purchase Line"
 
         Currency.Initialize(PurchHeader."Currency Code");
 
+        QtyToHandle := 0;
+        AmtToHandle := 0;
         TempVATAmountLine.DeleteAll();
 
         PurchLine.SetRange("Document Type", PurchHeader."Document Type");
