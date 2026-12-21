@@ -50,6 +50,12 @@ The file writer is responsible for maintaining `export-status.json` with `InProg
 
 Known dataset file extensions are removed only from folder names; persisted dataset codes are unchanged. Generated folder names use only ASCII letters, digits, `_`, and `-`; other characters are replaced with `_`, and Windows reserved names receive a leading `_`. JSON files retain their `.json` extension. Generated dataset folder components longer than 255 characters are abbreviated. Dictionary mappings reuse the same names throughout an export, reserving ordinary names before allocating abbreviations and adding `-2`, `-3`, and subsequent suffixes for collisions. Distinct original group/input pairs remain distinct even when sanitization, extension removal, or joining their names produces a collision. The same serializer instance is used for the summary and subsequent file paths so that all relative references agree. Actual suite codes are limited to 10 characters, so suite folders need no abbreviation or persistent mapping file. Suite names are not disambiguated: codes that produce the same folder name share an output location, and a later export of the same version replaces the earlier export.
 
+## Native workspace turn analysis
+
+Configured turns can synchronously compare expected/actual data and inspect exported agent steps using native AI Workspaces. Judgments, evidence references, explanations, and optional fixes are saved separately from the AL test outcome and surfaced in the suite, logs, and run history.
+
+See [Workspace analysis](docs/WorkspaceAnalysis.md) for YAML, setup, typed AL consumption, historical analysis, limits, and cleanup. The separate [analyzer eval suite](../AI%20Test%20Toolkit%20Evals/README.md) exercises the real model; [regression tests](../AI%20Test%20Toolkit%20Tests/README.md) cover mechanics without model calls.
+
 ## Writing data-driven AI evals
 
 ### Defining test codeunit

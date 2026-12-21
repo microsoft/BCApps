@@ -45,6 +45,7 @@ codeunit 133740 "SV-AS Accuracy Test"
     procedure TestAccuracy()
     var
         AgentTask: Record "Agent Task";
+        Analysis: Record "AIT Turn Analysis";
         SVAEventHandler: Codeunit "SV-AS Event Handler";
         TurnSuccessful: Boolean;
         ErrorReason: Text;
@@ -65,7 +66,15 @@ codeunit 133740 "SV-AS Accuracy Test"
             else
                 ErrorReason := StrSubstNo(AgentStatusErr, AgentTask.Status);
 
-            ContinueWithNextTurn := LibraryAgent.FinalizeTurn(AgentTask, TurnSuccessful, ErrorReason);
+            TurnSuccessful := LibraryAgent.CompleteTurn(AgentTask, TurnSuccessful, ErrorReason);
+            ContinueWithNextTurn := false;
+            if TurnSuccessful then begin
+                if AITTestContext.GetTurnAnalysis(Analysis) then begin
+                    Assert.AreEqual(Analysis.Status::Completed, Analysis.Status, Analysis.GetErrorDetails());
+                    Assert.AreEqual(Analysis.Result::Pass, Analysis.Result, Analysis."Reason Summary");
+                end;
+                ContinueWithNextTurn := AITTestContext.NextTurn();
+            end;
         until not ContinueWithNextTurn;
 
         Assert.IsTrue(TurnSuccessful, ErrorReason);

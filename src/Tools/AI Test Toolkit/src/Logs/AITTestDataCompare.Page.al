@@ -73,6 +73,21 @@ page 149039 "AIT Test Data Compare"
         }
     }
 
+    actions
+    {
+        area(Processing)
+        {
+            action(TurnAnalysis)
+            {
+                Caption = 'AI Turn Analysis';
+                ToolTip = 'View the analysis of this evaluation, including captured evidence and recommendations.';
+                Image = View;
+                RunObject = page "AIT Turn Analyses";
+                RunPageLink = "Log Entry No." = field("Entry No.");
+            }
+        }
+    }
+
     trigger OnAfterGetRecord()
     begin
         UpdateTestData();

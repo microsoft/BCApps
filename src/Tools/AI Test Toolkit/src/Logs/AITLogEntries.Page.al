@@ -74,6 +74,19 @@ page 149033 "AIT Log Entries"
                 {
                     StyleExpr = StatusStyleExpr;
                 }
+                field(AnalysisCoverage; AnalysisCoverage)
+                {
+                    Caption = 'AI Analysis';
+                    ToolTip = 'Specifies the latest attempt for each turn. AI judgments and processing errors do not change the AL test status.';
+
+                    trigger OnDrillDown()
+                    var
+                        Analysis: Record "AIT Turn Analysis";
+                    begin
+                        Analysis.SetRange("Log Entry No.", Rec."Entry No.");
+                        Page.Run(Page::"AIT Turn Analyses", Analysis);
+                    end;
+                }
                 field(ErrorMessageWithCallStack; ErrorMessageWithCallStack)
                 {
                     Caption = 'Error Message';
@@ -199,6 +212,32 @@ page 149033 "AIT Log Entries"
     {
         area(Processing)
         {
+            action(AnalyzeTurn)
+            {
+                Caption = 'Analyze Captured Turn';
+                ToolTip = 'Preview saved evidence, exclusions, and additional instructions before synchronously analyzing one selected turn.';
+                Image = Analyze;
+
+                trigger OnAction()
+                var
+                    Analysis: Record "AIT Turn Analysis";
+                    AnalyzeTurnDialog: Page "AIT Analyze Turn";
+                begin
+                    AnalyzeTurnDialog.SetLog(Rec);
+                    if AnalyzeTurnDialog.RunModal() <> Action::OK then
+                        exit;
+                    AnalyzeTurnDialog.Analyze(Analysis);
+                    Page.Run(Page::"AIT Turn Analysis", Analysis);
+                end;
+            }
+            action(TurnAnalysis)
+            {
+                Caption = 'AI Turn Analysis';
+                ToolTip = 'View per-turn analysis attempts, evidence, and recommendations.';
+                Image = View;
+                RunObject = page "AIT Turn Analyses";
+                RunPageLink = "Log Entry No." = field("Entry No.");
+            }
             action(DeleteAll)
             {
                 Caption = 'Delete entries within filter';
@@ -375,11 +414,14 @@ page 149033 "AIT Log Entries"
         TestRunDuration: Duration;
         IsFilteredToErrors: Boolean;
         ShowSensitiveData: Boolean;
+        AnalysisCoverage: Text;
 
     trigger OnAfterGetRecord()
     var
         AITTestSuiteMgt: Codeunit "AIT Test Suite Mgt.";
+        AnalysisManagement: Codeunit "AIT Turn Analysis Mgt.";
     begin
+        AnalysisCoverage := AnalysisManagement.GetCoverage(Rec);
         TestRunDuration := Rec."Duration (ms)";
         TurnsText := AITTestSuiteMgt.GetTurnsAsText(Rec);
         SetInputOutputDataFields();

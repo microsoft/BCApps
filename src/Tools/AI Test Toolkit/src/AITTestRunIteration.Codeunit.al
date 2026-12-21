@@ -244,6 +244,8 @@ codeunit 149042 "AIT Test Run Iteration"
     local procedure OnAfterTestMethodRun(var CurrentTestMethodLine: Record "Test Method Line"; CodeunitID: Integer; CodeunitName: Text[30]; FunctionName: Text[128]; FunctionTestPermissions: TestPermissions; IsSuccess: Boolean)
     var
         AITContextCU: Codeunit "AIT Test Context Impl.";
+        AnalysisContext: Codeunit "AIT Analysis Context";
+        TestSuiteMgt: Codeunit "Test Suite Mgt.";
         AOAIToken: Codeunit "AOAI Token";
         AITEvalLimitProvider: Interface "AIT Eval Limit Provider";
         Accuracy: Decimal;
@@ -278,6 +280,10 @@ codeunit 149042 "AIT Test Run Iteration"
         else
             GlobalTestAccuracy := GlobalNumberOfTurnsPassedForLastTestMethodLine / GlobalNumberOfTurnsForLastTestMethodLine;
 
+        if AnalysisContext.CompleteFailedOrLastTurn(TestSuiteMgt.GetFullErrorMessage(CurrentTestMethodLine)) then begin
+            CurrentTestMethodLine."Finish Time" := CurrentDateTime();
+            GlobalTestMethodLine := CurrentTestMethodLine;
+        end;
         AITContextCU.EndRunProcedureScenario(CurrentTestMethodLine, IsSuccess);
         Commit();
     end;

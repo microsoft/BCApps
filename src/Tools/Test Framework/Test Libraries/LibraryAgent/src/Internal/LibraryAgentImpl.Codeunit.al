@@ -59,6 +59,7 @@ codeunit 130561 "Library - Agent Impl."
         if SuiteModelId <> '' then
             AgentTaskBuilder.SetModelId(SuiteModelId);
         AgentTask := AgentTaskBuilder.Create(true, false); // Test tasks do not require message.
+        BeginTaskAnalysis(AgentTask.ID);
         AgentTestContext.AddTaskToLog(AgentTask.ID);
         Commit();
         exit(WaitForTaskToComplete(AgentTask, Timeout));
@@ -71,6 +72,7 @@ codeunit 130561 "Library - Agent Impl."
         EnsureIsTest();
         AgentTaskMessageBuilder.SetRequiresReview(false);
         AgentTask.Get(AgentTaskMessageBuilder.Create()."Task ID");
+        BeginTaskAnalysis(AgentTask.ID);
         AgentTestContext.AddTaskToLog(AgentTask.ID);
         Commit();
 
@@ -158,6 +160,8 @@ codeunit 130561 "Library - Agent Impl."
         AgentTestContext: Codeunit "Agent Test Context";
     begin
         EnsureIsTest();
+        BeginTaskAnalysis(AgentTask.ID);
+        AgentTestContext.AddTaskToLog(AgentTask.ID);
         UserInterventionRequestEntry.Get(AgentTask.ID, AgentTask."Last Log Entry ID");
         AgentUserIntervention.CreateUserIntervention(UserInterventionRequestEntry, UserInput);
 
@@ -244,6 +248,7 @@ codeunit 130561 "Library - Agent Impl."
         AgentTestContext: Codeunit "Agent Test Context";
     begin
         EnsureIsTest();
+        BeginTaskAnalysis(AgentTask.ID);
         AgentTestContext.AddTaskToLog(AgentTask.ID);
         UserInterventionRequestEntry.Get(AgentTask.ID, AgentTask."Last Log Entry ID");
         AgentUserIntervention.CreateUserIntervention(UserInterventionRequestEntry, UserInput);
@@ -268,6 +273,7 @@ codeunit 130561 "Library - Agent Impl."
         AgentTestContext: Codeunit "Agent Test Context";
     begin
         EnsureIsTest();
+        BeginTaskAnalysis(AgentTask.ID);
         AgentTestContext.AddTaskToLog(AgentTask.ID);
         UserInterventionRequestEntry.Get(AgentTask.ID, AgentTask."Last Log Entry ID");
         AgentUserIntervention.CreateUserInterventionFromSuggestionCode(UserInterventionRequestEntry, SuggestionCode);
@@ -590,7 +596,24 @@ codeunit 130561 "Library - Agent Impl."
         exit(CreateTaskAndWait(AgentTaskBuilder, AgentTask, Timeout));
     end;
 
+    local procedure BeginTaskAnalysis(TaskID: BigInteger)
+    var
+        AITTestContext: Codeunit "AIT Test Context";
+    begin
+        AITTestContext.BeginAnalysisTask(TaskID);
+    end;
+
     procedure FinalizeTurn(var AgentTask: Record "Agent Task"; TurnSuccessful: Boolean; ErrorReason: Text) Continue: Boolean
+    var
+        AITTestContext: Codeunit "AIT Test Context";
+    begin
+        if not CompleteTurn(AgentTask, TurnSuccessful, ErrorReason) then
+            exit(false);
+
+        exit(AITTestContext.NextTurn());
+    end;
+
+    procedure CompleteTurn(var AgentTask: Record "Agent Task"; TurnSuccessful: Boolean; ErrorReason: Text): Boolean
     var
         AITTestContext: Codeunit "AIT Test Context";
     begin
@@ -599,10 +622,8 @@ codeunit 130561 "Library - Agent Impl."
         Commit();
 
         ValidateInterventionExpectation(AgentTask);
-        if not TurnSuccessful then
-            exit(false);
-
-        exit(AITTestContext.NextTurn());
+        AITTestContext.AnalyzeCurrentTurn();
+        exit(TurnSuccessful);
     end;
 
     local procedure ValidateInterventionExpectation(AgentTask: Record "Agent Task")

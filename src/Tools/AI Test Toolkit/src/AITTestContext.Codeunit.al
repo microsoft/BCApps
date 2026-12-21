@@ -12,6 +12,68 @@ using System.TestTools.TestRunner;
 codeunit 149044 "AIT Test Context"
 {
     /// <summary>
+    /// Completes configured turn analysis synchronously without advancing the turn or changing AL assertions.
+    /// Commit business setup/output before calling.
+    /// </summary>
+    procedure AnalyzeCurrentTurn()
+    var
+        AnalysisContext: Codeunit "AIT Analysis Context";
+    begin
+        AnalysisContext.CompleteTurn();
+    end;
+
+    /// <summary>
+    /// Analyzes an explicitly supplied turn snapshot using the production lifecycle and links the attempt to this evaluation.
+    /// The caller must pass only evidence, never an analyzer evaluation's grading oracle.
+    /// </summary>
+    procedure AnalyzeCapturedTurn(Configuration: JsonObject; Evidence: JsonObject; var Analysis: Record "AIT Turn Analysis")
+    var
+        AnalysisContext: Codeunit "AIT Analysis Context";
+    begin
+        AnalysisContext.AnalyzeCapturedTurn(Configuration, Evidence, Analysis);
+    end;
+
+    /// <summary>Returns the current turn's persisted analysis attempt, including explicit processing errors.</summary>
+    procedure GetTurnAnalysis(var Analysis: Record "AIT Turn Analysis"): Boolean
+    var
+        AnalysisContext: Codeunit "AIT Analysis Context";
+    begin
+        exit(AnalysisContext.GetAnalysis(Analysis));
+    end;
+
+    /// <summary>Supplies the resolved expected values actually used by this turn.</summary>
+    procedure SetAnalysisExpectedData(Value: JsonToken)
+    var
+        AnalysisContext: Codeunit "AIT Analysis Context";
+    begin
+        AnalysisContext.CaptureExpected(Value, true);
+    end;
+
+    /// <summary>Supplies actual values when the normal output does not contain them.</summary>
+    procedure SetAnalysisActualData(Value: JsonToken)
+    var
+        AnalysisContext: Codeunit "AIT Analysis Context";
+    begin
+        AnalysisContext.CaptureActual(Value);
+    end;
+
+    /// <summary>Captures authorized instructions used during this evaluation, without retrieving or unwrapping secrets.</summary>
+    procedure SetAnalysisAgentInstructions(Instructions: Text)
+    var
+        AnalysisContext: Codeunit "AIT Analysis Context";
+    begin
+        AnalysisContext.CaptureAgentInstructions(Instructions);
+    end;
+
+    /// <summary>Captures a task boundary before starting work for the current turn.</summary>
+    procedure BeginAnalysisTask(TaskID: BigInteger)
+    var
+        AnalysisContext: Codeunit "AIT Analysis Context";
+    begin
+        AnalysisContext.BeginTask(TaskID);
+    end;
+
+    /// <summary>
     /// Sets to next turn.
     /// </summary>
     /// <returns>True if another turn exists</returns>

@@ -28,17 +28,25 @@
   ],
   "internalsVisibleTo": [
       {
+        "id": "310dbd64-9b76-45a1-8614-c26e77f5d733",
+        "name": "AI Test Toolkit Tests",
+        "publisher": "Microsoft"
+      },
+      {
         "id": "5afe217e-507a-40b4-9aa5-f4325b6e8230",
         "name": "Agent Test Library",
         "publisher": "Microsoft"
       }
   ],
   "screenshots": [],
+  "resourceFolders": [
+    ".resources"
+  ],
   "platform": "30.0.0.0",
   "idRanges": [
     {
       "from": 149030,
-      "to": 149050
+      "to": 149059
     }
   ],
   "features": [

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Root>
+    <AITSuite Code="AITANALYZE" Description="Native Workspace analyzer quality" Dataset="AnalysisCases.yaml" Frequency="Manual" FeatureName="Workspace" TestType="Copilot" TestRunnerId="130451">
+        <Line CodeunitID="149070" Description="Grade captured-turn analysis against synthetic labeled cases" Dataset="AnalysisCases.yaml" />
+    </AITSuite>
+</Root>

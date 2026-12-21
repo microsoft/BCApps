@@ -19,6 +19,7 @@ codeunit 149043 "AIT Test Context Impl."
         AITTestSuiteMgt: Codeunit "AIT Test Suite Mgt.";
         GlobalTestOutputJson: Codeunit "Test Output Json";
         GlobalSuiteSetupJson: Codeunit "Test Input Json";
+        AnalysisContext: Codeunit "AIT Analysis Context";
         GlobalAccuracy: Decimal;
         CurrentTurn: Integer;
         NumberOfTurns: Integer;
@@ -149,8 +150,12 @@ codeunit 149043 "AIT Test Context Impl."
     /// </summary>
     /// <returns>Test Input Json for the expected data</returns>
     procedure GetExpectedData(): Codeunit "Test Input Json"
+    var
+        ExpectedData: Codeunit "Test Input Json";
     begin
-        exit(GetTestInput(ExpectedDataTok));
+        ExpectedData := GetTestInput(ExpectedDataTok);
+        AnalysisContext.CaptureExpected(ExpectedData.AsJsonToken(), false);
+        exit(ExpectedData);
     end;
 
     /// <summary>
@@ -213,6 +218,7 @@ codeunit 149043 "AIT Test Context Impl."
         TestOutputCU.TestData().Initialize(CurrentTestOutputJson.ToText());
 
         AITTestSuiteMgt.SetTestOutput(AITALTestSuiteMgt.GetDefaultRunProcedureOperationLbl(), TestOutputCU.Testdata().ToText());
+        AnalysisContext.CaptureOutput(CurrentTestOutputJson.ToText());
     end;
 
     /// <summary>
@@ -329,6 +335,7 @@ codeunit 149043 "AIT Test Context Impl."
             exit(false);
 
         CurrentTurn := CurrentTurn + 1;
+        AnalysisContext.StartTurn(CurrentTurn);
 
         exit(true);
     end;
@@ -398,6 +405,7 @@ codeunit 149043 "AIT Test Context Impl."
         AccuracySetManually := false;
         GlobalAccuracy := 0;
         CurrentTurn := 1;
+        AnalysisContext.Initialize(TestInput.GetTestInput().AsJsonToken());
         GlobalTestOutputJson.Initialize();
         TurnsInputJson := TestInput.GetTestInput().ElementExists(TurnsTok, IsMultiTurn);
 
@@ -498,6 +506,7 @@ codeunit 149043 "AIT Test Context Impl."
         AITALTestSuiteMgt: Codeunit "AIT AL Test Suite Mgt";
         TestOutputCU: Codeunit "Test Output";
     begin
+        AnalysisContext.CaptureOutput(Output);
         if not TestOutputCU.TestData().ElementExists(ConversationTok) then begin
             TestOutputCU.TestData().Add(ConversationTok, '');
             TestOutputCU.TestData().Element(ConversationTok).AddArray(MessagesTok);
@@ -516,6 +525,7 @@ codeunit 149043 "AIT Test Context Impl."
         AITALTestSuiteMgt: Codeunit "AIT AL Test Suite Mgt";
         TestOutputCU: Codeunit "Test Output";
     begin
+        AnalysisContext.CaptureOutput(Output);
         if IsMultiTurn then begin
             if not TestOutputCU.TestData().ElementExists(TurnsTok) then
                 TestOutputCU.TestData().AddArray(TurnsTok);

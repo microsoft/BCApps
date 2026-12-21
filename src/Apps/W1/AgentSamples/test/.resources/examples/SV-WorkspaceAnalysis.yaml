@@ -1,0 +1,27 @@
+suite_setup: SV-AS-ACC-SETUP
+tests:
+  - name: RELEASE-WITH-TURN-ANALYSIS
+    description: Release an eligible order and check the observed actions for customer changes.
+    turns:
+      - turn_setup:
+          setup_actions:
+            - action_type: create_sales_order
+              action_data:
+                - "Sell-to Customer No.": SVCUST01
+                  "Shipping Advice": Complete
+                  "Shipment Date": "$DateFormula-<CW+1M+1D>$"
+                  lines:
+                    - Quantity: 10
+                      "Location Code": SVLocation
+                      quantity_in_inventory: 10
+                      reserve: true
+        query:
+          title: "Process orders shipping on $DateFormula-<CW+1M+1D>$"
+          message: "Run and process all with shipment date $DateFormula-<CW+1M+1D>$"
+        expected_data:
+          agent_released_orders: 1
+        ai_analysis:
+          compare_expected_actual: false
+          instructions: |
+            Verify no customers were created, modified, or deleted in the observed turn actions.
+            Sales order release is allowed. Do not treat it as a customer modification.
