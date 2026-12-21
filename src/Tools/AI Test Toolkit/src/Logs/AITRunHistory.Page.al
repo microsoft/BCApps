@@ -93,6 +93,25 @@ page 149032 "AIT Run History"
                         Caption = 'Tag';
                         ToolTip = 'Specifies the tag of the version.';
                     }
+                    field(AnalysisCoverage; AnalysisCoverage)
+                    {
+                        Caption = 'AI Analysis';
+                        ToolTip = 'Specifies latest-attempt coverage for this version or tag and evaluation-line filter.';
+
+                        trigger OnDrillDown()
+                        var
+                            Analysis: Record "AIT Turn Analysis";
+                        begin
+                            Analysis.SetRange("Test Suite Code", Rec."Test Suite Code");
+                            if ViewBy = ViewBy::Tag then
+                                Analysis.SetRange(Tag, Rec.Tag)
+                            else
+                                Analysis.SetRange(Version, Rec.Version);
+                            if ApplyLineFilter then
+                                Analysis.SetRange("Test Method Line No.", LineNo);
+                            Page.Run(Page::"AIT Turn Analyses", Analysis);
+                        end;
+                    }
                     field("No. of Tests - By Version"; Rec."No. of Tests Executed")
                     {
                         Visible = ViewBy = ViewBy::Version;
@@ -209,6 +228,7 @@ page 149032 "AIT Run History"
         LineNo: Integer;
         ApplyLineFilter: Boolean;
         LineNoFilter: Text;
+        AnalysisCoverage: Text;
 
     protected var
         ViewBy: Enum "AIT Run History - View By";
@@ -216,6 +236,13 @@ page 149032 "AIT Run History"
     trigger OnOpenPage()
     begin
         UpdateRunHistory();
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Management: Codeunit "AIT Turn Analysis Mgt.";
+    begin
+        AnalysisCoverage := Management.GetHistoryCoverage(Rec."Test Suite Code", Rec.Version, Rec.Tag, LineNo, ViewBy = ViewBy::Tag);
     end;
 
     internal procedure SetTestSuite(Code: Code[100])

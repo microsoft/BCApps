@@ -215,6 +215,21 @@ page 149031 "AIT Test Suite"
             {
                 Caption = 'Latest Run';
 
+                field(AnalysisCoverage; AnalysisCoverage)
+                {
+                    Caption = 'AI Analysis';
+                    ToolTip = 'Specifies latest-attempt analysis coverage for this suite version, independently of AL outcomes.';
+                    Editable = false;
+
+                    trigger OnDrillDown()
+                    var
+                        Analysis: Record "AIT Turn Analysis";
+                    begin
+                        Analysis.SetRange("Test Suite Code", Rec.Code);
+                        Analysis.SetRange(Version, Rec.Version);
+                        Page.Run(Page::"AIT Turn Analyses", Analysis);
+                    end;
+                }
                 field("No. of Tests Executed"; Rec."No. of Tests Executed")
                 {
                 }
@@ -410,6 +425,14 @@ page 149031 "AIT Test Suite"
         }
         area(Navigation)
         {
+            action(TurnAnalyses)
+            {
+                Caption = 'AI Turn Analyses';
+                ToolTip = 'View turn analysis history for this suite, separately from AL outcomes.';
+                Image = View;
+                RunObject = page "AIT Turn Analyses";
+                RunPageLink = "Test Suite Code" = field(Code);
+            }
             action(LogEntries)
             {
                 Caption = 'Log Entries';
@@ -486,6 +509,7 @@ page 149031 "AIT Test Suite"
         Language: Text;
         InputDatasetChangedQst: Label 'You have modified the input dataset.\\Do you want to update the lines?';
         EvaluationSetupTxt: Text;
+        AnalysisCoverage: Text;
 
     trigger OnOpenPage()
     var
@@ -504,10 +528,12 @@ page 149031 "AIT Test Suite"
     trigger OnAfterGetCurrRecord()
     var
         AITTestSuiteLanguage: Codeunit "AIT Test Suite Language";
+        AnalysisManagement: Codeunit "AIT Turn Analysis Mgt.";
         TestSuiteMgt: Codeunit "Test Suite Mgt.";
     begin
         if Rec.Find() then;
         CurrentSuiteCode := Rec.Code;
+        AnalysisCoverage := AnalysisManagement.GetHistoryCoverage(Rec.Code, Rec.Version, '', 0, false);
         UpdateTotalDuration();
         UpdateAverages();
         Language := AITTestSuiteLanguage.GetLanguageDisplayName(Rec."Run Language ID");

@@ -1,0 +1,21 @@
+{
+  "id": "310dbd64-9b76-45a1-8614-c26e77f5d733",
+  "name": "AI Test Toolkit Tests",
+  "publisher": "Microsoft",
+  "version": "30.0.0.0",
+  "brief": "Deterministic regression tests for AI evaluation analysis.",
+  "description": "Tests analysis configuration, evidence projection, judgments, turn capture and persisted lifecycle without model calls.",
+  "privacyStatement": "https://go.microsoft.com/fwlink/?LinkId=724009",
+  "EULA": "https://go.microsoft.com/fwlink/?linkid=2009120",
+  "help": "https://go.microsoft.com/fwlink/?linkid=2131960",
+  "url": "https://go.microsoft.com/fwlink/?LinkId=724011",
+  "dependencies": [
+    { "id": "2156302a-872f-4568-be0b-60968696f0d5", "name": "AI Test Toolkit", "publisher": "Microsoft", "version": "30.0.0.0" },
+    { "id": "dd0be2ea-f733-4d65-bb34-a28f4624fb14", "name": "Library Assert", "publisher": "Microsoft", "version": "30.0.0.0" }
+  ],
+  "platform": "30.0.0.0",
+  "idRanges": [{ "from": 149060, "to": 149069 }],
+  "features": ["NoImplicitWith", "TranslationFile", "GenerateCaptions"],
+  "resourceExposurePolicy": { "allowDebugging": true, "allowDownloadingSource": true, "includeSourceInSymbolFile": true },
+  "target": "OnPrem"
+}

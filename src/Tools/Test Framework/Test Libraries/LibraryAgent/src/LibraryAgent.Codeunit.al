@@ -331,6 +331,19 @@ codeunit 130560 "Library - Agent"
         Continue := LibraryAgentImpl.FinalizeTurn(AgentTask, TurnSuccessful, ErrorReason);
     end;
 
+    /// <summary>
+    /// Writes and commits output, validates intervention expectations, and synchronously analyzes
+    /// the configured turn without advancing. Read AIT Test Context.GetTurnAnalysis before NextTurn.
+    /// </summary>
+    /// <param name="AgentTask">The agent task for the current turn.</param>
+    /// <param name="TurnSuccessful">Whether the current turn completed successfully.</param>
+    /// <param name="ErrorReason">The error reason if the turn failed.</param>
+    /// <returns>The supplied turn success, independently of the AI judgment.</returns>
+    procedure CompleteTurn(var AgentTask: Record "Agent Task"; TurnSuccessful: Boolean; ErrorReason: Text): Boolean
+    begin
+        exit(LibraryAgentImpl.CompleteTurn(AgentTask, TurnSuccessful, ErrorReason));
+    end;
+
     #endregion
 
     #region Manage agent

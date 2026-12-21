@@ -438,10 +438,18 @@ codeunit 149034 "AIT Test Suite Mgt."
         AITLogEntry."No. of Turns Passed" := AITTestRunIteration.GetNumberOfTurnsPassedForLastTestMethodLine();
         AITLogEntry."Test Method Line Accuracy" := AITTestRunIteration.GetAccuracyForLastTestMethodLine();
         AITLogEntry.Insert(true);
+        LinkTurnAnalysis(AITLogEntry);
         AgentTestContextImpl.LogAgentTasks(AITLogEntry);
 
         Commit();
         AITTestRunIteration.AddToNoOfLogEntriesExecuted();
+    end;
+
+    local procedure LinkTurnAnalysis(AITLogEntry: Record "AIT Log Entry")
+    var
+        AnalysisContext: Codeunit "AIT Analysis Context";
+    begin
+        AnalysisContext.LinkLog(AITLogEntry);
     end;
 
     internal procedure LogSkippedEval(AITTestMethodLine: Record "AIT Test Method Line"; FunctionName: Text[128])

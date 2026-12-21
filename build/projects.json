@@ -130,6 +130,26 @@
         "Sandbox"
       ]
     },
+    "AI Test Toolkit Tests": {
+      "isMultiCountry": true,
+      "isTest": true,
+      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Tools\\AI Test Toolkit Tests",
+      "dvdFolder": "Applications\\TestFramework\\AITestToolkit\\Tests",
+      "runStaticCodeAnalysis": true,
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
+      "repositoryUrl": "https://github.com/microsoft/BCApps"
+    },
+    "AI Test Toolkit Evals": {
+      "isMultiCountry": true,
+      "isTest": true,
+      "projectPath": "$env:INETROOT\\App\\BCApps\\src\\Tools\\AI Test Toolkit Evals",
+      "dvdFolder": "Applications\\TestFramework\\AITestToolkit\\Evals",
+      "runStaticCodeAnalysis": true,
+      "ruleSetPath": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\base.ruleset.json",
+      "ruleSetPathMinorRelease": "$env:INETROOT\\App\\BCApps\\src\\rulesets\\baseminorrelease.ruleset.json",
+      "repositoryUrl": "https://github.com/microsoft/BCApps"
+    },
     "System Application": {
       "isMultiCountry": true,
       "projectPath": "$env:INETROOT\\App\\BCApps\\src\\System Application\\App",

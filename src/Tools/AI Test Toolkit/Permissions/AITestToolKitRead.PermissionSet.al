@@ -12,6 +12,9 @@ permissionset 149033 "AI Test Toolkit - Read"
     IncludedPermissionSets = "AI Test Toolkit - Obj";
 
     Permissions = tabledata "AIT Eval Monthly Copilot Cred." = R,
+        tabledata "AIT Turn Analysis" = R,
+        tabledata "AIT Analysis Finding" = R,
+        tabledata "AIT Analysis Setup" = R,
         tabledata "AIT Run History" = R,
         tabledata "AIT Test Suite" = R,
         tabledata "AIT Test Suite Language" = R,

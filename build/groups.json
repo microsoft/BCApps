@@ -979,6 +979,22 @@
     ]
   },
   {
+    "name": "AI Test Toolkit Tests",
+    "groups": [
+      { "name": "AllExtensions", "doNotInstall": true },
+      { "name": "OnPrem", "doNotInstall": true },
+      { "name": "OnPremExtensions", "doNotInstall": true }
+    ]
+  },
+  {
+    "name": "AI Test Toolkit Evals",
+    "groups": [
+      { "name": "AllExtensions", "doNotInstall": true },
+      { "name": "OnPrem", "doNotInstall": true },
+      { "name": "OnPremExtensions", "doNotInstall": true }
+    ]
+  },
+  {
     "name": "AI Test Toolkit",
     "groups": [
       {

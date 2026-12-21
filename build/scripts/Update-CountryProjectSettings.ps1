@@ -84,7 +84,9 @@ $AdditionalAppFolders = @(
 $ExcludedAppFolders = @(
     "../../../src/Layers/W1/Tests/Performance-Internal",
     "../../../src/Layers/W1/Tests/SINGLESERVER-Internal",
-    "../../../src/Apps/W1/AgentDesignExperience/test"
+    "../../../src/Apps/W1/AgentDesignExperience/test",
+    # Native Workspace quality evals are Manual and require an enabled live backend.
+    "../../../src/Tools/AI Test Toolkit Evals"
 )
 
 # Country code used for the W1 base project. Matches the identifier used in

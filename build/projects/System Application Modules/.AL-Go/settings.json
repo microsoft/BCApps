@@ -21,6 +21,7 @@
     "../../../src/Tools/Performance Toolkit/App",
     "../../../src/Tools/Performance Toolkit/Test",
     "../../../src/Tools/AI Test Toolkit",
+    "../../../src/Tools/AI Test Toolkit Tests",
     "../../../src/Tools/Test Framework/Test Libraries/*",
     "../../../src/Tools/Test Framework/*"
   ],

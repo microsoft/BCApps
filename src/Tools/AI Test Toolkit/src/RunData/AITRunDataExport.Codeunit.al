@@ -51,6 +51,7 @@ codeunit 149050 "AIT Run Data Export"
     var
         AgentTaskLog: Record "Agent Task Log";
         AgentTestContextImpl: Codeunit "Agent Test Context Impl.";
+        AnalysisManagement: Codeunit "AIT Turn Analysis Mgt.";
         AgentTaskDetails: JsonArray;
         Dataset: JsonObject;
         EvaluationResult: JsonObject;
@@ -101,6 +102,7 @@ codeunit 149050 "AIT Run Data Export"
                 AgentTaskDetails.Add(GetAgentTaskDetailsRelativePath(AgentTaskLog."Agent Task ID"));
             until AgentTaskLog.Next() = 0;
         EvaluationResult.Add(AgentTaskDetailsTok, AgentTaskDetails);
+        EvaluationResult.Add('ai_analysis', AnalysisManagement.GetLogAnalyses(AITLogEntry."Entry No."));
 
         EvaluationResult.WriteTo(ResultText);
         exit(ResultText);

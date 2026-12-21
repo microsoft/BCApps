@@ -22,7 +22,10 @@ codeunit 149049 "Agent Test Context Impl."
     end;
 
     procedure AddTaskToLog(AgentTaskId: BigInteger)
+    var
+        AnalysisContext: Codeunit "AIT Analysis Context";
     begin
+        AnalysisContext.RegisterTask(AgentTaskId);
         if not AgentTaskList.Contains(AgentTaskId) then
             AgentTaskList.Add(AgentTaskId);
     end;
