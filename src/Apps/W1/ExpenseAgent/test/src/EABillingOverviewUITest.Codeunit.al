@@ -9,7 +9,7 @@ using System.AI;
 using System.TestLibraries.Environment;
 
 // [FEATURE] [Expense Agent] [Billing] [UI]
-codeunit 148377 "EA Billing Overview UI Test"
+codeunit 148379 "EA Billing Overview UI Test"
 {
     Subtype = Test;
     TestType = IntegrationTest;
