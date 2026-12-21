@@ -927,7 +927,8 @@ codeunit 149952 "IT Subc. WIP Capture"
         if HasCompetingReceipt(Receipt) then
             exit('RCPT-OUTPUT-OWNERSHIP');
         TempOutput.Copy(TempOriginalCapacity, true);
-        FilterOutput(TempOutput, Receipt);
+        if not FilterOutput(TempOutput, Receipt) then
+            exit('RCPT-NO-INVENTORY-OUTPUT');
         if not TempOutput.FindFirst() then
             exit('RCPT-NO-MATCHING-OUTPUT');
         if HasOutputConflict(TempOutput, Receipt, TempSource."WIP Item") then
@@ -1157,7 +1158,7 @@ codeunit 149952 "IT Subc. WIP Capture"
         exit(TempCapacity.FindFirst());
     end;
 
-    local procedure FilterOutput(var TempOutput: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line")
+    local procedure FilterOutput(var TempOutput: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line"): Boolean
     var
         TempInventory: Record "Item Ledger Entry" temporary;
         TempReceiptCapacity: Record "Capacity Ledger Entry" temporary;
@@ -1165,15 +1166,21 @@ codeunit 149952 "IT Subc. WIP Capture"
         FilterOutputTuple(TempOutput, Receipt);
         if GetReceiptCapacity(Receipt, TempReceiptCapacity) then begin
             TempOutput.SetRange("Item Register No.", TempReceiptCapacity."Item Register No.");
-            exit;
+            exit(true);
         end;
         if Receipt."Item Rcpt. Entry No." <> 0 then begin
             TempInventory.Copy(TempOriginalInventory, true);
-            if TempInventory.Get(Receipt."Item Rcpt. Entry No.") then
-                TempOutput.SetRange("Item Register No.", TempInventory."Item Register No.")
-            else
+            if TempInventory.Get(Receipt."Item Rcpt. Entry No.") then begin
+                // Non-final operations have no later inventory check to reject an unrelated register.
+                if not InventoryMatchesReceipt(TempInventory, Receipt) then begin
+                    TempOutput.SetRange("Entry No.", -1);
+                    exit(false);
+                end;
+                TempOutput.SetRange("Item Register No.", TempInventory."Item Register No.");
+            end else
                 TempOutput.SetRange("Entry No.", -1);
         end;
+        exit(true);
     end;
 
     local procedure FilterOutputTuple(var TempOutput: Record "Capacity Ledger Entry" temporary; Receipt: Record "Purch. Rcpt. Line")

@@ -41,14 +41,14 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         Clear(AuthorizedGenerationID);
         Clear(AuthorizedCompany);
         if IsNullGuid(GenerationID) then
-            Error(GenerationErr);
+            RaiseInvariantError(GenerationErr);
         if not Authorized then
-            Error(AuthorizationErr);
+            RaiseInvariantError(AuthorizationErr);
         Setup.LockTable();
         if Setup.Get('') then begin
             AssertGeneration(Setup."Generation ID", Setup."Policy Version", GenerationID);
             if Setup.State <> Setup.State::Capturing then
-                Error(CaptureClosedErr);
+                RaiseInvariantError(CaptureClosedErr);
         end else begin
             Setup.Init();
             Setup."Generation ID" := GenerationID;
@@ -70,10 +70,10 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         AssertCertificateShape(Expected);
         AssertRecordIdentity(Expected);
         if Expected."Evidence Code" = 'FRESH-DRAFT' then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         if (Expected."Evidence State" = Expected."Evidence State"::Native) or Expected."Source Used by Native WIP" then begin
             if not Existing.Get(Expected."Table ID", Expected."Record SystemId") then
-                Error(NativeCaptureErr);
+                RaiseInvariantError(NativeCaptureErr);
             AssertEqual(Expected, Existing);
         end;
         WriteCertificate(Expected);
@@ -94,7 +94,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             AssertEqual(Expected, Existing)
         else begin
             if Expected."Has Native WIP" then
-                Error(NativeCaptureErr);
+                RaiseInvariantError(NativeCaptureErr);
             Existing := Expected;
             Existing.Insert(false);
         end;
@@ -108,18 +108,18 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         RequireTemporary(Original.IsTemporary());
         RequireCapture(GenerationID);
         if IsNullGuid(ExpectedRoot) then
-            Error(RootErr);
+            RaiseRootError();
         Current.LockTable();
         GetProductionOrder(Original, Current);
         if not IsNullGuid(Original."Subc. WIP Provenance Root") then
             if Original."Subc. WIP Provenance Root" <> ExpectedRoot then
-                Error(RootErr);
+                RaiseRootError();
         if Current."Subc. WIP Provenance Root" = ExpectedRoot then
             exit;
         if (Current."Subc. WIP Provenance Root" <> Original."Subc. WIP Provenance Root") or
            not IsNullGuid(Original."Subc. WIP Provenance Root")
         then
-            Error(RootErr);
+            RaiseRootError();
         AuthorizeRootInitialization(Current, ExpectedRoot);
         Current."Subc. WIP Provenance Root" := ExpectedRoot;
         Current.Modify(false);
@@ -142,7 +142,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         Setup.Get('');
         AssertGeneration(Setup."Generation ID", Setup."Policy Version", GenerationID);
         if not (Setup.State in [Setup.State::Capturing, Setup.State::Complete]) then
-            Error(CaptureClosedErr);
+            RaiseInvariantError(CaptureClosedErr);
         if Setup.State = Setup.State::Capturing then
             RequireCapture(GenerationID);
         VerifyMigration(GenerationID, TempExpectedRecords, TempExpectedOperations, TempExpectedRoots, TempExpectedTombstones);
@@ -180,7 +180,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         if TempTombstone.FindSet() then
             repeat
                 if not TempExpectedRecords.Get(TempTombstone."Table ID", TempTombstone."Record SystemId") then
-                    Error(CoverageErr);
+                    RaiseInvariantError(CoverageErr);
                 AssertEqual(TempTombstone, TempExpectedRecords);
                 AssertGeneration(TempTombstone."Generation ID", TempTombstone."Policy Version", GenerationID);
                 AssertCapturedTombstone(TempTombstone, TempExpectedRecords);
@@ -189,12 +189,12 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         TempExpectedRecord.Reset();
         ActualRecord.SetRange("Generation ID", GenerationID);
         if TempExpectedRecord.Count() <> ActualRecord.Count() then
-            Error(CoverageErr);
+            RaiseInvariantError(CoverageErr);
         if TempExpectedRecord.FindSet() then
             repeat
                 AssertGeneration(TempExpectedRecord."Generation ID", TempExpectedRecord."Policy Version", GenerationID);
                 if not ActualRecord.Get(TempExpectedRecord."Table ID", TempExpectedRecord."Record SystemId") then
-                    Error(CoverageErr);
+                    RaiseInvariantError(CoverageErr);
                 AssertEqual(TempExpectedRecord, ActualRecord);
                 if not TempTombstone.Get(TempExpectedRecord."Table ID", TempExpectedRecord."Record SystemId") then
                     AssertRecordIdentity(ActualRecord);
@@ -203,7 +203,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         TempExpectedOperation.Reset();
         ActualOperation.SetRange("Generation ID", GenerationID);
         if TempExpectedOperation.Count() <> ActualOperation.Count() then
-            Error(CoverageErr);
+            RaiseInvariantError(CoverageErr);
         if TempExpectedOperation.FindSet() then
             repeat
                 AssertGeneration(TempExpectedOperation."Generation ID", TempExpectedOperation."Policy Version", GenerationID);
@@ -211,7 +211,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                      TempExpectedOperation."Prod. Order Line No.", TempExpectedOperation."Routing Reference No.",
                      TempExpectedOperation."Routing No.", TempExpectedOperation."Operation No.")
                 then
-                    Error(CoverageErr);
+                    RaiseInvariantError(CoverageErr);
                 AssertEqual(TempExpectedOperation, ActualOperation);
             until TempExpectedOperation.Next() = 0;
         VerifyCapturedRoots(GenerationID, TempExpectedRoots);
@@ -233,7 +233,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                TempTombstone."Evidence State"::LegacyNonWIP]) or
            Source.GetBySystemId(TempTombstone."Record SystemId")
         then
-            Error(CoverageErr);
+            RaiseInvariantError(CoverageErr);
         TempChild.Copy(TempExpectedRecords, true);
         TempChild.Reset();
         TempChild.SetRange("Table ID", Database::"Purch. Rcpt. Line");
@@ -253,7 +253,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                         exit;
                     end;
             until TempChild.Next() = 0;
-        Error(CoverageErr);
+        RaiseInvariantError(CoverageErr);
     end;
 
     internal procedure VerifyCapturedRoots(GenerationID: Guid; var TempExpectedRoots: Record "Production Order" temporary)
@@ -270,7 +270,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         if TempExpected.FindSet() then
             repeat
                 if IsNullGuid(TempExpected."Subc. WIP Provenance Root") then
-                    Error(RootErr);
+                    RaiseRootError();
                 GetProductionOrder(TempExpected, Actual);
                 AssertEqual(TempExpected, Actual);
             until TempExpected.Next() = 0;
@@ -321,7 +321,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                (Certificate."Operation No." <> '') or (Certificate."Routing No." <> '') or
                (Certificate."Routing Reference No." <> 0)
             then
-                Error(RootErr);
+                RaiseRootError();
             exit;
         end;
         AssertOperationCanUseWIP(Certificate."Root ID", Certificate."Prod. Order Line No.",
@@ -358,7 +358,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         if not GetOperationalSetup(Setup) then
             exit;
         if IsNullGuid(RootID) then
-            Error(RootErr);
+            RaiseRootError();
         AssertOneOperation(Setup."Generation ID", RootID, ProductionLineNo, RoutingReferenceNo, RoutingNo, OperationNo);
         if SourceOperationNo <> '' then
             AssertOneOperation(Setup."Generation ID", RootID, ProductionLineNo, RoutingReferenceNo, RoutingNo, SourceOperationNo);
@@ -371,7 +371,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
     begin
         if not IsNullGuid(Original."Subc. WIP Provenance Root") then
             if Current."Subc. WIP Provenance Root" <> Original."Subc. WIP Provenance Root" then
-                Error(RootErr);
+                RaiseRootError();
     end;
 
     internal procedure AssertPurchaseCanOperate(PurchaseLine: Record "Purchase Line"; Operation: Text)
@@ -547,7 +547,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         ProductionOrder.Get(ProdOrderLine.Status, ProdOrderLine."Prod. Order No.");
         AssertProtectedLineComplete(ProductionOrder, ProdOrderLine);
         if Certificate."Root ID" <> ProductionOrder."Subc. WIP Provenance Root" then
-            Error(RootErr);
+            RaiseRootError();
         if (ProdOrderLine."Routing Reference No." <> PurchaseLine."Routing Reference No.") or
            (ProdOrderLine."Routing No." <> PurchaseLine."Routing No.") or
            (ProdOrderLine."Item No." <> PurchaseLine."No.") or (ProdOrderLine."Variant Code" <> PurchaseLine."Variant Code") or
@@ -615,6 +615,9 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
     begin
         if not GetOperationalSetup(Setup) then
             exit;
+        if JournalLine."Entry Type" = JournalLine."Entry Type"::Transfer then
+            if IsPostedEntryValuation(JournalLine) then
+                exit;
         SourceNo := JournalLine."Order No.";
         SourceLineNo := JournalLine."Order Line No.";
         if JournalLine.Correction and (JournalLine."Document Type" = JournalLine."Document Type"::"Transfer Shipment") then
@@ -749,6 +752,51 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         end;
     end;
 
+    local procedure IsPostedEntryValuation(JournalLine: Record "Item Journal Line"): Boolean
+    var
+        ItemEntry: Record "Item Ledger Entry";
+        ValueEntry: Record "Value Entry";
+        ItemEntryNo: BigInteger;
+    begin
+        if not JournalLine.Adjustment and (JournalLine."Value Entry Type" <> JournalLine."Value Entry Type"::Revaluation) then
+            exit(false);
+        if JournalLine.Correction or JournalLine.Subcontracting or (JournalLine."Operation No." <> '') or
+           (JournalLine."Subc. Prod. Order No." <> '') or (JournalLine."Subc. Prod. Order Line No." <> 0) or
+           (JournalLine."Subc. Operation No." <> '') or (JournalLine."Subc. Purch. Order No." <> '') or
+           (JournalLine."Subc. Purch. Order Line No." <> 0) or
+           (JournalLine."Output Quantity" <> 0) or (JournalLine."Output Quantity (Base)" <> 0) or not JournalLine.TimeIsEmpty()
+        then
+            exit(false);
+
+        // Adjust Cost targets a value entry; summed revaluation targets the remaining item quantity.
+        ItemEntryNo := JournalLine."Applies-to Entry";
+        if JournalLine.Adjustment then begin
+            if not ValueEntry.Get(JournalLine."Applies-to Value Entry") then
+                exit(false);
+            if JournalLine."Value Entry Type" = JournalLine."Value Entry Type"::"Direct Cost" then begin
+                if ItemEntryNo <> 0 then
+                    exit(false);
+                ItemEntryNo := JournalLine."Item Shpt. Entry No.";
+            end else
+                if JournalLine."Item Shpt. Entry No." <> 0 then
+                    exit(false);
+            if (ValueEntry."Item Ledger Entry No." <> ItemEntryNo) or
+               (ValueEntry."Document Type" <> JournalLine."Document Type") or
+               (ValueEntry."Document No." <> JournalLine."Document No.") or
+               (ValueEntry."Document Line No." <> JournalLine."Document Line No.")
+            then
+                exit(false);
+        end else
+            if (JournalLine."Item Shpt. Entry No." <> 0) or (JournalLine."Applies-to Value Entry" <> 0) then
+                exit(false);
+        if (ItemEntryNo <= 0) or not ItemEntry.Get(ItemEntryNo) then
+            exit(false);
+        exit((ItemEntry."Entry Type" = JournalLine."Entry Type") and
+            (ItemEntry."Order Type" = JournalLine."Order Type") and (ItemEntry."Order No." = JournalLine."Order No.") and
+            (ItemEntry."Order Line No." = JournalLine."Order Line No.") and (ItemEntry."Item No." = JournalLine."Item No.") and
+            (ItemEntry."Variant Code" = JournalLine."Variant Code") and (ItemEntry."Location Code" = JournalLine."Location Code"));
+    end;
+
     local procedure AssertJournalOperation(JournalLine: Record "Item Journal Line"; ProductionNo: Code[20]; LineNo: Integer; OperationNo: Code[10])
     var
         ProductionLine: Record "Prod. Order Line";
@@ -758,13 +806,17 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
     begin
         if not GetOperationalSetup(Setup) then
             exit;
-        // Inventory Adjustment values existing output without executing a routing operation.
-        if (JournalLine."Entry Type" = JournalLine."Entry Type"::Output) and (OperationNo = '') and
-           not JournalLine.Correction and (JournalLine.Quantity = 0) and (JournalLine."Quantity (Base)" = 0) and
-           (JournalLine."Output Quantity" = 0) and (JournalLine."Output Quantity (Base)" = 0)
-        then
-            if JournalLine.OutputValuePosting() then
-                exit;
+        if (JournalLine."Entry Type" = JournalLine."Entry Type"::Output) and (OperationNo = '') then
+            if JournalLine.Adjustment or (JournalLine."Value Entry Type" = JournalLine."Value Entry Type"::Revaluation) then begin
+                if IsPostedEntryValuation(JournalLine) then
+                    exit;
+            end else
+                // Invoice-only output without an inventory movement does not execute a routing operation.
+                if not JournalLine.Correction and (JournalLine.Quantity = 0) and (JournalLine."Quantity (Base)" = 0) and
+                   (JournalLine."Output Quantity" = 0) and (JournalLine."Output Quantity (Base)" = 0)
+                then
+                    if JournalLine.OutputValuePosting() then
+                        exit;
         ProductionLine.SetRange("Prod. Order No.", ProductionNo);
         ProductionLine.SetRange("Line No.", LineNo);
         // An order number without its incarnation is not permission to choose an arbitrary root.
@@ -812,18 +864,13 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
     internal procedure InitializeRoot(var ProductionOrder: Record "Production Order")
     var
         Current: Record "Production Order";
-        IdentityError: ErrorInfo;
     begin
-        if ProductionOrder.IsTemporary() then begin
-            IdentityError := ErrorInfo.Create(StrSubstNo(IdentityErr, Database::"Production Order", ProductionOrder.SystemId), false);
-            IdentityError.ErrorType := ErrorType::Internal;
-            IdentityError.DataClassification := DataClassification::CustomerContent;
-            Error(IdentityError);
-        end;
+        if ProductionOrder.IsTemporary() then
+            RaiseInvariantError(StrSubstNo(IdentityErr, Database::"Production Order", ProductionOrder.SystemId));
         Current.LockTable();
         GetProductionOrder(ProductionOrder, Current);
         if Current."Subc. WIP Provenance Root" <> ProductionOrder."Subc. WIP Provenance Root" then
-            Error(RootErr);
+            RaiseRootError();
         if IsNullGuid(Current."Subc. WIP Provenance Root") then begin
             Current."Subc. WIP Provenance Root" := CreateGuid();
             AuthorizeRootInitialization(ProductionOrder, Current."Subc. WIP Provenance Root");
@@ -849,15 +896,15 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         if IsNullGuid(Source."Subc. WIP Provenance Root") or
            (Source."Subc. WIP Provenance Root" <> FromProductionOrder."Subc. WIP Provenance Root")
         then
-            Error(RootErr);
+            RaiseRootError();
         if (ToProductionOrder.Status = Source.Status) or ToProductionOrder.IsTemporary() then
-            Error(RootErr);
+            RaiseRootError();
         if ToProductionOrder."No." <> '' then
             if Destination.Get(ToProductionOrder.Status, ToProductionOrder."No.") then
-                Error(RootErr);
+                RaiseRootError();
         if not IsNullGuid(ToProductionOrder."Subc. WIP Provenance Root") then
             if ToProductionOrder."Subc. WIP Provenance Root" <> Source."Subc. WIP Provenance Root" then
-                Error(RootErr);
+                RaiseRootError();
         ToProductionOrder."Subc. WIP Provenance Root" := Source."Subc. WIP Provenance Root";
         AssertProductionHeaderIdentity(ToProductionOrder, Source);
         // The one-shot relationship is bound to this destination buffer, not to an ambient skip flag.
@@ -879,10 +926,10 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             repeat
                 if IsProtectedTopology(State) then begin
                     if CalcLines or (CalcRoutings and (State.Scope <> State.Scope::Exact)) then
-                        Error(TopologyErr);
+                        RaiseInvariantError(TopologyErr);
                     if State.Scope = State.Scope::Exact then begin
                         if not ProductionLine.Get(Current.Status, Current."No.", State."Prod. Order Line No.") then
-                            Error(TopologyErr);
+                            RaiseInvariantError(TopologyErr);
                         AssertStateLine(State, ProductionLine);
                         AssertCurrentStateRouting(State, ProductionLine);
                         if CalcRoutings then
@@ -907,7 +954,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         if State.FindSet() then
             repeat
                 if IsProtectedTopology(State) then
-                    Error(TopologyErr);
+                    RaiseInvariantError(TopologyErr);
             until State.Next() = 0;
     end;
 
@@ -929,7 +976,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
            (JournalLine."Item No." <> ProductionLine."Item No.") or
            (JournalLine."Variant Code" <> ProductionLine."Variant Code")
         then
-            Error(TopologyErr);
+            RaiseInvariantError(TopologyErr);
         AssertAutomaticOutputCompatibility(Header."Subc. WIP Provenance Root", ProductionLine."Line No.",
             ProductionLine."Routing Reference No.", ProductionLine."Routing No.", RoutingLine."Operation No.");
         AssertOperationCanUseWIP(Header."Subc. WIP Provenance Root", ProductionLine."Line No.",
@@ -1001,7 +1048,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                     if (State.Scope <> State.Scope::Exact) or (State."Prod. Order Line No." <> ProductionLine."Line No.") or
                        (DeletesRoutingFamily and not CalcRouting)
                     then
-                        Error(TopologyErr);
+                        RaiseInvariantError(TopologyErr);
                     AssertStateLine(State, ProductionLine);
                     if CalcRouting then
                         AssertSourceStateRouting(State, ProductionLine)
@@ -1047,7 +1094,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                            (Current."Routing Reference No." <> Original."Routing Reference No.") or
                            (Current."Routing No." <> Original."Routing No.")
                         then
-                            Error(TopologyErr);
+                            RaiseInvariantError(TopologyErr);
                 until State.Next() = 0;
         end;
         Header.Get(Current.Status, Current."Prod. Order No.");
@@ -1086,7 +1133,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                            (Current."Previous Operation No." <> Original."Previous Operation No.") or
                            (Current."Next Operation No." <> Original."Next Operation No.")
                         then
-                            Error(TopologyErr);
+                            RaiseInvariantError(TopologyErr);
                 until State.Next() = 0;
         end;
         if not Header.Get(Current.Status, Current."Prod. Order No.") then
@@ -1101,7 +1148,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             repeat
                 if IsProtectedTopology(State) then begin
                     if not ProductionLine.Get(Current.Status, Current."Prod. Order No.", State."Prod. Order Line No.") then
-                        Error(TopologyErr);
+                        RaiseInvariantError(TopologyErr);
                     AssertStateLine(State, ProductionLine);
                     AssertStateRouting(State, Current);
                 end;
@@ -1144,10 +1191,10 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                 if IsProtectedTopology(State) then begin
                     Header.SetRange("Subc. WIP Provenance Root", RootID);
                     if Header.Count() <> 1 then
-                        Error(TopologyErr);
+                        RaiseInvariantError(TopologyErr);
                     Header.FindFirst();
                     if not ProductionLine.Get(Header.Status, Header."No.", ProductionLineNo) then
-                        Error(TopologyErr);
+                        RaiseInvariantError(TopologyErr);
                     AssertStateLine(State, ProductionLine);
                     AssertCurrentStateRouting(State, ProductionLine);
                 end;
@@ -1169,7 +1216,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                     if not RoutingLine.Get(ProductionLine.Status, ProductionLine."Prod. Order No.",
                          State."Routing Reference No.", State."Routing No.", State."Operation No.")
                     then
-                        Error(TopologyErr);
+                        RaiseInvariantError(TopologyErr);
             until State.Next() = 0;
     end;
 
@@ -1205,7 +1252,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
            (State."Item No." <> ProductionLine."Item No.") or
            (State."Variant Code" <> ProductionLine."Variant Code")
         then
-            Error(TopologyErr);
+            RaiseInvariantError(TopologyErr);
     end;
 
     local procedure AssertStateRouting(State: Record "Subc. WIP Operation State"; RoutingLine: Record "Prod. Order Routing Line")
@@ -1219,7 +1266,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
            (State."Previous Operation No." <> RoutingLine."Previous Operation No.") or
            (State."Next Operation No." <> RoutingLine."Next Operation No.")
         then
-            Error(TopologyErr);
+            RaiseInvariantError(TopologyErr);
     end;
 
     local procedure AssertCurrentStateRouting(State: Record "Subc. WIP Operation State"; ProductionLine: Record "Prod. Order Line")
@@ -1229,7 +1276,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         if not RoutingLine.Get(ProductionLine.Status, ProductionLine."Prod. Order No.",
              State."Routing Reference No.", State."Routing No.", State."Operation No.")
         then
-            Error(TopologyErr);
+            RaiseInvariantError(TopologyErr);
         AssertStateRouting(State, RoutingLine);
     end;
 
@@ -1240,7 +1287,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
     begin
         // TransferRouting reads this exact version; never consult the currently active version instead.
         if not SourceRouting.Get(ProductionLine."Routing No.", ProductionLine."Routing Version Code", State."Operation No.") then
-            Error(TopologyErr);
+            RaiseInvariantError(TopologyErr);
         Candidate."Routing Reference No." := ProductionLine."Routing Reference No.";
         Candidate."Routing No." := ProductionLine."Routing No.";
         Candidate."Operation No." := SourceRouting."Operation No.";
@@ -1264,7 +1311,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         if (SourceTableID = DestinationIdentity."Table ID") and
            (SourceSystemId = DestinationIdentity."Record SystemId")
         then
-            Error(InheritanceErr);
+            RaiseInvariantError(InheritanceErr);
         if not TryGetCertificate(SourceTableID, SourceSystemId, Source) then
             Error(MissingCertificateErr, SourceTableID, SourceSystemId, 'inheritance');
         AssertInheritanceRelation(SourceTableID, DestinationIdentity."Table ID");
@@ -1306,7 +1353,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
     begin
         RequireNativeCandidate(Database::"Purchase Line", PurchaseLine.SystemId, Existing);
         if not Current.GetBySystemId(PurchaseLine.SystemId) then
-            Error(IdentityErr, Database::"Purchase Line", PurchaseLine.SystemId);
+            RaiseInvariantError(StrSubstNo(IdentityErr, Database::"Purchase Line", PurchaseLine.SystemId));
         DescribeRecord(Database::"Purchase Line", Current.SystemId, Candidate);
         Candidate."Generation ID" := Existing."Generation ID";
         AssertPurchaseBuffer(PurchaseLine, Candidate);
@@ -1315,7 +1362,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
            (Current.Type <> Current.Type::Item) or
            (Current."Quantity Received" <> 0) or (Current."Quantity Invoiced" <> 0)
         then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         AssertNativeContext(Candidate, ProdOrderLine, RoutingLine, ProductionOrder);
         if RoutingLine."Transfer WIP Item" then
             AssertCreationPredecessors(Candidate, ProdOrderLine, RoutingLine, ProductionOrder);
@@ -1334,14 +1381,14 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
     begin
         RequireNativeCandidate(Database::"Transfer Line", TransferLine.SystemId, Existing);
         if not Current.GetBySystemId(TransferLine.SystemId) then
-            Error(IdentityErr, Database::"Transfer Line", TransferLine.SystemId);
+            RaiseInvariantError(StrSubstNo(IdentityErr, Database::"Transfer Line", TransferLine.SystemId));
         DescribeRecord(Database::"Transfer Line", Current.SystemId, Candidate);
         Candidate."Generation ID" := Existing."Generation ID";
         DescribeTransferLine(TransferLine, SuppliedIdentity);
         AssertIdentity(SuppliedIdentity, Candidate);
         Header.Get(Current."Document No.");
         if (Current."Quantity Shipped" <> 0) or (Current."Quantity Received" <> 0) then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         AssertNativeContext(Candidate, ProdOrderLine, RoutingLine, ProductionOrder);
         if Candidate."Source Operation No." = '' then
             AssertCreationPredecessors(Candidate, ProdOrderLine, RoutingLine, ProductionOrder);
@@ -1423,12 +1470,12 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         AssertEqual(PurchaseLine, Current);
         Existing.LockTable();
         if not TryGetCertificate(Database::"Purchase Line", Current.SystemId, Existing) then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         if (Current."Document Type" <> Current."Document Type"::Order) or
            (Current.Type <> Current.Type::Item) or
            (IsFreshDraft(Existing) and ((Current."Quantity Received" <> 0) or (Current."Quantity Invoiced" <> 0)))
         then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         DescribeRecord(Database::"Purchase Line", Current.SystemId, Candidate);
         Candidate."Generation ID" := Existing."Generation ID";
         AssertNativeContext(Candidate, ProductionLine, RoutingLine, ProductionOrder);
@@ -1472,7 +1519,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             TempCandidate."Routing No.", TempCandidate."Operation No.");
         AssertNativeContext(TempCandidate, ProductionLine, RoutingLine, ProductionOrder);
         if ProductionOrder."Subc. WIP Provenance Root" <> Source."Root ID" then
-            Error(RootErr);
+            RaiseRootError();
         if TempCandidate."Source Operation No." = '' then
             AssertCreationPredecessors(TempCandidate, ProductionLine, RoutingLine, ProductionOrder);
         AssertTransferSource(TempCandidate, RoutingLine, ProductionOrder);
@@ -1486,7 +1533,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         AssertCertificateShape(TempCandidate);
         Existing.LockTable();
         if not Existing.Get(TempCandidate."Table ID", TempCandidate."Record SystemId") then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         if IsFreshDraft(Existing) then
             FinalizeFresh(Existing, TempCandidate)
         else
@@ -1525,7 +1572,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             Error(ConsumerContextErr);
         Existing.LockTable();
         if not TryGetCertificate(Database::"Purchase Line", PurchaseLine.SystemId, Existing) then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         ProductionOrder.Get(Component.Status, Component."Prod. Order No.");
         Candidate."Evidence State" := Candidate."Evidence State"::Native;
         Candidate."Generation ID" := Existing."Generation ID";
@@ -1559,7 +1606,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             Source."Routing Reference No.", Source."Routing No.", Source."Operation No.");
         ProductionOrder.Get(Component.Status, Component."Prod. Order No.");
         if ProductionOrder."Subc. WIP Provenance Root" <> Source."Root ID" then
-            Error(RootErr);
+            RaiseRootError();
         DescribeRecord(Database::"Transfer Line", TransferLine.SystemId, Candidate);
         if (TransferLine."Subc. Purch. Order No." <> Source."Document No.") or
            (TransferLine."Subc. Purch. Order Line No." <> Source."Document Line No.") or
@@ -1765,7 +1812,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             Error(MissingCertificateErr, Database::"Purchase Line", PurchaseLine.SystemId, 'archive source');
         AssertIdentity(Certificate, Identity);
         if IsFreshDraft(Certificate) then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
     end;
 
     internal procedure PreparePurchaseCopy(Source: Record "Purchase Line"; var Target: Record "Purchase Line")
@@ -1850,19 +1897,34 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         if (CaptureGenerationID <> GenerationID) or (CaptureCompany <> CompanyName()) or
            (Setup.State <> Setup.State::Capturing)
         then
-            Error(CaptureClosedErr);
+            RaiseInvariantError(CaptureClosedErr);
+    end;
+
+    internal procedure RaiseRootError()
+    begin
+        RaiseInvariantError(RootErr);
+    end;
+
+    local procedure RaiseInvariantError(Diagnostic: Text)
+    var
+        InvariantError: ErrorInfo;
+    begin
+        InvariantError := ErrorInfo.Create(Diagnostic, false);
+        InvariantError.ErrorType := ErrorType::Internal;
+        InvariantError.DataClassification := DataClassification::CustomerContent;
+        Error(InvariantError);
     end;
 
     local procedure RequireTemporary(IsTemporary: Boolean)
     begin
         if not IsTemporary then
-            Error(TemporaryErr);
+            RaiseInvariantError(TemporaryErr);
     end;
 
     local procedure AssertGeneration(ActualGeneration: Guid; PolicyVersion: Integer; ExpectedGeneration: Guid)
     begin
         if IsNullGuid(ActualGeneration) or (ActualGeneration <> ExpectedGeneration) or (PolicyVersion <> 1) then
-            Error(GenerationErr);
+            RaiseInvariantError(GenerationErr);
     end;
 
     local procedure GetOperationalSetup(var Setup: Record "Subc. WIP Provenance Setup"): Boolean
@@ -1871,7 +1933,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             exit(false);
         AssertGeneration(Setup."Generation ID", Setup."Policy Version", Setup."Generation ID");
         if Setup.State <> Setup.State::Complete then
-            Error(CaptureClosedErr);
+            RaiseInvariantError(CaptureClosedErr);
         exit(true);
     end;
 
@@ -1886,7 +1948,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
            ((Certificate."Parent Table ID" = 0) <> IsNullGuid(Certificate."Parent SystemId")) or
            ((Certificate."Witness Table ID" = 0) <> IsNullGuid(Certificate."Witness SystemId"))
         then
-            Error(IdentityErr, Certificate."Table ID", Certificate."Record SystemId");
+            RaiseInvariantError(StrSubstNo(IdentityErr, Certificate."Table ID", Certificate."Record SystemId"));
     end;
 
     local procedure AssertOperationShape(State: Record "Subc. WIP Operation State")
@@ -1899,23 +1961,23 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             (State."Has Legacy WIP" or State."Has Unproven History" or State."Has Legacy Non-WIP")) or
            ((State."Witness Table ID" = 0) <> IsNullGuid(State."Witness SystemId"))
         then
-            Error(OperationShapeErr);
+            RaiseInvariantError(OperationShapeErr);
         case State.Scope of
             State.Scope::Exact:
                 if (State."Prod. Order Line No." = 0) or (State."Operation No." = '') then
-                    Error(OperationShapeErr);
+                    RaiseInvariantError(OperationShapeErr);
             State.Scope::Line:
                 if (State."Prod. Order Line No." = 0) or (State."Routing Reference No." <> 0) or
                    (State."Routing No." <> '') or (State."Operation No." <> '')
                 then
-                    Error(OperationShapeErr);
+                    RaiseInvariantError(OperationShapeErr);
             State.Scope::Root:
                 if (State."Prod. Order Line No." <> 0) or (State."Routing Reference No." <> 0) or
                    (State."Routing No." <> '') or (State."Operation No." <> '')
                 then
-                    Error(OperationShapeErr);
+                    RaiseInvariantError(OperationShapeErr);
             else
-                Error(OperationShapeErr);
+                RaiseInvariantError(OperationShapeErr);
         end;
     end;
 
@@ -1943,13 +2005,13 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         ExpectedRef.GetTable(Expected);
         ActualRef.GetTable(Actual);
         if ExpectedRef.Number <> ActualRef.Number then
-            Error(ConflictErr, ExpectedRef.Number, '');
+            RaiseInvariantError(StrSubstNo(ConflictErr, ExpectedRef.Number, ''));
         for FieldIndex := 1 to ExpectedRef.FieldCount do begin
             ExpectedField := ExpectedRef.FieldIndex(FieldIndex);
             if (ExpectedField.Class = FieldClass::Normal) and (ExpectedField.Number < 2000000000) then begin
                 ActualField := ActualRef.Field(ExpectedField.Number);
                 if Format(ExpectedField.Value, 0, 9) <> Format(ActualField.Value, 0, 9) then
-                    Error(ConflictErr, ExpectedRef.Number, ExpectedField.Name);
+                    RaiseInvariantError(StrSubstNo(ConflictErr, ExpectedRef.Number, ExpectedField.Name));
             end;
         end;
     end;
@@ -1979,11 +2041,11 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
     local procedure GetProductionOrder(Expected: Record "Production Order"; var Actual: Record "Production Order")
     begin
         if IsNullGuid(Expected.SystemId) then
-            Error(IdentityErr, Database::"Production Order", Expected.SystemId);
+            RaiseInvariantError(StrSubstNo(IdentityErr, Database::"Production Order", Expected.SystemId));
         if not Actual.GetBySystemId(Expected.SystemId) then
-            Error(IdentityErr, Database::"Production Order", Expected.SystemId);
+            RaiseInvariantError(StrSubstNo(IdentityErr, Database::"Production Order", Expected.SystemId));
         if (Expected.Status <> Actual.Status) or (Expected."No." <> Actual."No.") then
-            Error(IdentityErr, Database::"Production Order", Expected.SystemId);
+            RaiseInvariantError(StrSubstNo(IdentityErr, Database::"Production Order", Expected.SystemId));
     end;
 
     local procedure IsFreshDraft(Certificate: Record "Subc. WIP Record Provenance"): Boolean
@@ -2001,17 +2063,17 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         Setup: Record "Subc. WIP Provenance Setup";
     begin
         if not GetOperationalSetup(Setup) then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         Existing.LockTable();
         if not Existing.Get(TableID, RecordSystemId) then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         AssertGeneration(Existing."Generation ID", Existing."Policy Version", Setup."Generation ID");
         if not IsFreshDraft(Existing) then
             if not ((Existing."Evidence State" = Existing."Evidence State"::Native) and
                     (Existing."Parent Table ID" = 0) and IsNullGuid(Existing."Parent SystemId") and
                     (Existing."Evidence Code" in ['NATIVE-PURCHASE', 'NATIVE-TRANSFER']))
             then
-                Error(FreshDraftErr);
+                RaiseInvariantError(FreshDraftErr);
     end;
 
     local procedure AssertFreshIdentity(Existing: Record "Subc. WIP Record Provenance"; Candidate: Record "Subc. WIP Record Provenance")
@@ -2024,7 +2086,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
            (Existing."Doc. No. Occurrence" <> Candidate."Doc. No. Occurrence") or
            (Existing."Version No." <> Candidate."Version No.")
         then
-            Error(IdentityErr, Candidate."Table ID", Candidate."Record SystemId");
+            RaiseInvariantError(StrSubstNo(IdentityErr, Candidate."Table ID", Candidate."Record SystemId"));
     end;
 
     local procedure FinalizeNative(Candidate: Record "Subc. WIP Record Provenance"; Existing: Record "Subc. WIP Record Provenance"; RootID: Guid; EvidenceCode: Code[30])
@@ -2055,7 +2117,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
     local procedure FinalizeFresh(var Existing: Record "Subc. WIP Record Provenance"; Candidate: Record "Subc. WIP Record Provenance")
     begin
         if not IsFreshDraft(Existing) then
-            Error(FreshDraftErr);
+            RaiseInvariantError(FreshDraftErr);
         AssertGeneration(Existing."Generation ID", Existing."Policy Version", Candidate."Generation ID");
         AssertFreshIdentity(Existing, Candidate);
         // Keep the certificate row's own SystemId and audit identity on the sole permitted transition.
@@ -2085,9 +2147,9 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         CurrentRouting: Record "Prod. Order Routing Line";
     begin
         if not CurrentLine.GetBySystemId(ProdOrderLine.SystemId) then
-            Error(IdentityErr, Candidate."Table ID", Candidate."Record SystemId");
+            RaiseInvariantError(StrSubstNo(IdentityErr, Candidate."Table ID", Candidate."Record SystemId"));
         if not CurrentRouting.GetBySystemId(RoutingLine.SystemId) then
-            Error(IdentityErr, Candidate."Table ID", Candidate."Record SystemId");
+            RaiseInvariantError(StrSubstNo(IdentityErr, Candidate."Table ID", Candidate."Record SystemId"));
         AssertEqual(ProdOrderLine, CurrentLine);
         AssertEqual(RoutingLine, CurrentRouting);
         ProductionOrder.Get(CurrentLine.Status, CurrentLine."Prod. Order No.");
@@ -2108,7 +2170,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
            (CurrentRouting.Type <> CurrentRouting.Type::"Work Center") or
            (CurrentRouting."No." <> Candidate."Work Center No.")
         then
-            Error(IdentityErr, Candidate."Table ID", Candidate."Record SystemId");
+            RaiseInvariantError(StrSubstNo(IdentityErr, Candidate."Table ID", Candidate."Record SystemId"));
         AssertOperationCanUseWIP(ProductionOrder."Subc. WIP Provenance Root", CurrentLine."Line No.",
             CurrentLine."Routing Reference No.", CurrentLine."Routing No.", CurrentRouting."Operation No.", '');
     end;
@@ -2138,7 +2200,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         PreviousRouting.SetRange("Routing No.", CurrentLine."Routing No.");
         PreviousRouting.SetFilter("Operation No.", CurrentRouting."Previous Operation No.");
         if not PreviousRouting.FindSet() then
-            Error(IdentityErr, Candidate."Table ID", Candidate."Record SystemId");
+            RaiseInvariantError(StrSubstNo(IdentityErr, Candidate."Table ID", Candidate."Record SystemId"));
         repeat
             AssertOperationCanUseWIP(ProductionOrder."Subc. WIP Provenance Root", CurrentLine."Line No.",
                 CurrentLine."Routing Reference No.", CurrentLine."Routing No.", PreviousRouting."Operation No.", '');
@@ -2200,12 +2262,12 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
            (Expected."Document Line No." <> Actual."Document Line No.") or
            (Expected."Doc. No. Occurrence" <> Actual."Doc. No. Occurrence") or (Expected."Version No." <> Actual."Version No.")
         then
-            Error(IdentityErr, Expected."Table ID", Expected."Record SystemId");
+            RaiseInvariantError(StrSubstNo(IdentityErr, Expected."Table ID", Expected."Record SystemId"));
         AssertManufacturingIdentity(Expected, Actual);
         // Posted targets retain this fact through ancestry but have no physical selection field to compare.
         if Actual."Table ID" = Database::"Transfer Line" then
             if Expected."Source Operation No." <> Actual."Source Operation No." then
-                Error(IdentityErr, Expected."Table ID", Expected."Record SystemId");
+                RaiseInvariantError(StrSubstNo(IdentityErr, Expected."Table ID", Expected."Record SystemId"));
     end;
 
     local procedure AssertManufacturingIdentity(Expected: Record "Subc. WIP Record Provenance"; Actual: Record "Subc. WIP Record Provenance")
@@ -2217,7 +2279,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
            (Expected."Item No." <> Actual."Item No.") or (Expected."Variant Code" <> Actual."Variant Code") or
            (Expected."Work Center No." <> Actual."Work Center No.")
         then
-            Error(IdentityErr, Expected."Table ID", Expected."Record SystemId");
+            RaiseInvariantError(StrSubstNo(IdentityErr, Expected."Table ID", Expected."Record SystemId"));
     end;
 
     local procedure AssertInheritanceRelation(SourceTableID: Integer; DestinationTableID: Integer)
@@ -2239,7 +2301,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
                 Allowed := DestinationTableID = Database::"Transfer Line";
         end;
         if not Allowed then
-            Error(InheritanceErr);
+            RaiseInvariantError(InheritanceErr);
     end;
 
     local procedure DescribeRecord(TableID: Integer; RecordSystemId: Guid; var Identity: Record "Subc. WIP Record Provenance")
@@ -2257,7 +2319,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         PostedBuffer: Record "Purchase Line";
     begin
         if IsNullGuid(RecordSystemId) then
-            Error(IdentityErr, TableID, RecordSystemId);
+            RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
         Clear(Identity);
         Identity."Table ID" := TableID;
         Identity."Record SystemId" := RecordSystemId;
@@ -2265,13 +2327,13 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             Database::"Purchase Line":
                 begin
                     if not PurchaseLine.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     DescribePurchaseLine(PurchaseLine, Identity);
                 end;
             Database::"Purchase Line Archive":
                 begin
                     if not ArchiveLine.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     Identity."Document Type" := ArchiveLine."Document Type".AsInteger();
                     Identity."Document No." := ArchiveLine."Document No.";
                     Identity."Document Line No." := ArchiveLine."Line No.";
@@ -2288,7 +2350,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             Database::"Purch. Rcpt. Line":
                 begin
                     if not PurchaseReceipt.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     Identity."Document No." := PurchaseReceipt."Document No.";
                     Identity."Document Line No." := PurchaseReceipt."Line No.";
                     SetManufacturingIdentity(Identity, PurchaseReceipt."Prod. Order No.", PurchaseReceipt."Prod. Order Line No.",
@@ -2302,13 +2364,13 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             Database::"Transfer Line":
                 begin
                     if not TransferLine.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     DescribeTransferLine(TransferLine, Identity);
                 end;
             Database::"Transfer Shipment Line":
                 begin
                     if not Shipment.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     Identity."Document No." := Shipment."Document No.";
                     Identity."Document Line No." := Shipment."Line No.";
                     SetManufacturingIdentity(Identity, Shipment."Subc. Prod. Order No.", Shipment."Subc. Prod. Order Line No.",
@@ -2318,7 +2380,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             Database::"Transfer Receipt Line":
                 begin
                     if not Receipt.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     Identity."Document No." := Receipt."Document No.";
                     Identity."Document Line No." := Receipt."Line No.";
                     SetManufacturingIdentity(Identity, Receipt."Subc. Prod. Order No.", Receipt."Subc. Prod. Order Line No.",
@@ -2328,7 +2390,7 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             Database::"Direct Trans. Line":
                 begin
                     if not DirectLine.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     Identity."Document No." := DirectLine."Document No.";
                     Identity."Document Line No." := DirectLine."Line No.";
                     SetManufacturingIdentity(Identity, DirectLine."Prod. Order No.", DirectLine."Prod. Order Line No.",
@@ -2338,26 +2400,26 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
             Database::"Purch. Inv. Line":
                 begin
                     if not InvoiceLine.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     PostedBuffer.TransferFields(InvoiceLine);
                     DescribePurchaseLine(PostedBuffer, Identity);
                 end;
             Database::"Purch. Cr. Memo Line":
                 begin
                     if not CreditLine.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     PostedBuffer.TransferFields(CreditLine);
                     DescribePurchaseLine(PostedBuffer, Identity);
                 end;
             Database::"Return Shipment Line":
                 begin
                     if not ReturnLine.GetBySystemId(RecordSystemId) then
-                        Error(IdentityErr, TableID, RecordSystemId);
+                        RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
                     PostedBuffer.TransferFields(ReturnLine);
                     DescribePurchaseLine(PostedBuffer, Identity);
                 end;
             else
-                Error(IdentityErr, TableID, RecordSystemId);
+                RaiseInvariantError(StrSubstNo(IdentityErr, TableID, RecordSystemId));
         end;
         if TableID in [Database::"Purch. Inv. Line", Database::"Purch. Cr. Memo Line", Database::"Return Shipment Line"] then begin
             Identity."Table ID" := TableID;

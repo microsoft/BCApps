@@ -59,8 +59,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.PersistCapturedRecord(Certificate);
 
         // [THEN] The boundary rejects C without writing any certificate.
-        Assert.ExpectedError('typed temporary original expectation');
-        Assert.ExpectedErrorCode('Dialog');
+        VerifyInvariantError();
         Assert.RecordCount(Certificate, OriginalCount);
     end;
 
@@ -83,8 +82,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.PersistCapturedOperation(OperationState);
 
         // [THEN] No operation state is written.
-        Assert.ExpectedError('typed temporary original expectation');
-        Assert.ExpectedErrorCode('Dialog');
+        VerifyInvariantError();
         Assert.RecordCount(OperationState, OriginalCount);
     end;
 
@@ -107,8 +105,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.PersistCapturedRoot(GenerationID, ProductionOrder, CreateGuid());
 
         // [THEN] The physical buffer is rejected before production persistence.
-        Assert.ExpectedError('typed temporary original expectation');
-        Assert.ExpectedErrorCode('Dialog');
+        VerifyInvariantError();
         Assert.RecordCount(ProductionOrder, OriginalCount);
     end;
 
@@ -132,8 +129,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.AssertCapturedTombstone(Certificate, TempExpectedRecords);
 
         // [THEN] The absence exception rejects C without changing provenance.
-        Assert.ExpectedError('typed temporary original expectation');
-        Assert.ExpectedErrorCode('Dialog');
+        VerifyInvariantError();
         Assert.RecordCount(Certificate, OriginalCount);
     end;
 
@@ -156,8 +152,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.RegisterInherited(Database::"Purchase Line", CreateGuid(), Certificate);
 
         // [THEN] The boundary rejects C before creating inherited provenance.
-        Assert.ExpectedError('typed temporary original expectation');
-        Assert.ExpectedErrorCode('Dialog');
+        VerifyInvariantError();
         Assert.RecordCount(Certificate, OriginalCount);
     end;
 
@@ -180,7 +175,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.PersistCapturedRecord(TempExpected);
 
         // [THEN] The mismatch is rejected without creating a certificate.
-        VerifyError('generation');
+        VerifyInvariantError();
         VerifyCertificateAbsent(TempExpected);
     end;
 
@@ -205,7 +200,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.PersistCapturedRecord(TempExpected);
 
         // [THEN] The original restrictive certificate survives.
-        VerifyError('conflict');
+        VerifyInvariantError();
         Actual.Get(TempExpected."Table ID", TempExpected."Record SystemId");
         Assert.AreEqual("Subc. WIP Evidence State"::LegacyWIP, Actual."Evidence State", 'Original evidence must survive.');
     end;
@@ -262,7 +257,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.CertifyFreshPurchaseLine(PurchaseLine, ProdOrderLine, RoutingLine);
 
         // [THEN] The protected transition fails before any state change.
-        VerifyError('FRESH-DRAFT');
+        VerifyInvariantError();
         VerifyEvidence(TempExpected, "Subc. WIP Evidence State"::Unproven);
     end;
 
@@ -452,7 +447,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.TryGetCertificate(Database::"Purchase Line", PurchaseLine.SystemId, Certificate);
 
         // [THEN] Identity corruption is not interpreted as Native or compatible.
-        VerifyError('identity');
+        VerifyInvariantError();
     end;
 
     [Test]
@@ -543,7 +538,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.PersistCapturedOperation(TempOperations);
 
         // [THEN] Conflict handling retains the original durable restriction.
-        VerifyError('conflict');
+        VerifyInvariantError();
         VerifyOperationRestriction(RootID, 'R');
     end;
 
@@ -570,7 +565,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror CompleteCapture(TempExpected);
 
         // [THEN] The mismatch prevents the completed assessment boundary.
-        VerifyError('conflict');
+        VerifyInvariantError();
         VerifyCapturing();
     end;
 
@@ -592,7 +587,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.BeginMigration(GenerationID);
 
         // [THEN] The approval was consumed by the first call.
-        VerifyError('authorize');
+        VerifyInvariantError();
         VerifyCapturing();
 
         // [WHEN] Another manager requests capture without its own approval.
@@ -600,7 +595,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror OtherManager.BeginMigration(GenerationID);
 
         // [THEN] Even the same generation does not substitute for authorization.
-        VerifyError('authorize');
+        VerifyInvariantError();
         VerifyCapturing();
     end;
 
@@ -709,7 +704,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.AssertRootUnchanged(Changed, ProductionOrder);
 
         // [THEN] The proposed change is rejected without changing the persisted header.
-        VerifyError('root');
+        VerifyInvariantError();
         VerifyPersistedRoot(ProductionOrder);
     end;
 
@@ -746,7 +741,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.VerifyCapturedRoots(GenerationID, TempExpected);
 
         // [THEN] Independent verification rejects the mismatch.
-        VerifyError('conflict');
+        VerifyInvariantError();
     end;
 
     [Test]
@@ -836,7 +831,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.TryGetCertificate(Database::"Transfer Line", TransferLine.SystemId, Certificate);
 
         // [THEN] The selected source is part of immutable finalized identity.
-        VerifyError('identity');
+        VerifyInvariantError();
         VerifyCertifiedTransferSource(TransferLine.SystemId, '10');
     end;
 
@@ -994,7 +989,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.RegisterInherited(Database::"Transfer Line", TransferLine.SystemId, TempDestination);
 
         // [THEN] It rejects the incompatible identity; ASSERTERROR rolls back the transaction.
-        VerifyError('identity');
+        VerifyInvariantError();
     end;
 
     [Test]
@@ -1418,7 +1413,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror CreateTransfer.RunModal();
 
         // [THEN] Restriction precedes quantities, location fallback and any transfer insertion.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyCreationUnchanged(PurchaseHeader);
     end;
 
@@ -1965,7 +1960,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror ReleaseTransfer.Release(Header);
 
         // [THEN] Exact persisted identity still rejects before release.
-        VerifyError('identity');
+        VerifyInvariantError();
         VerifyTransferUnchanged(TransferLine, 0);
     end;
 
@@ -3085,7 +3080,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.RegisterPostedDescendant(Database::"Purchase Line", OtherLine.SystemId, Database::"Purchase Line", TargetLine.SystemId);
 
         // [THEN] A completed certificate cannot be reparented.
-        VerifyError('conflict');
+        VerifyInvariantError();
         VerifyProjectionRecordUnchanged(OriginalCertificate);
     end;
 
@@ -3341,7 +3336,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror RefreshLifecycleOrder(ProductionOrder, true, true, true);
 
         // [THEN] All original rows remain unchanged.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
 
@@ -3394,7 +3389,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror RefreshLifecycleOrder(ProductionOrder, false, true, false);
 
         // [THEN] No physical production data is deleted or updated.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
 
@@ -3423,7 +3418,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror CalculateProductionOrder.Calculate(ProductionLine, 1, true, false, true, false);
 
         // [THEN] Rejection precedes relation or production-row mutation.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
 
@@ -3448,7 +3443,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror CreateProductionLines.Copy(ProductionOrder, 1, '', false);
 
         // [THEN] The same header, line and routing survive.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
 
@@ -3481,7 +3476,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Recreated."Next Operation No." := '99';
         Commit();
         asserterror Recreated.Modify(false);
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyProjectionRecordUnchanged(RoutingLine);
     end;
 
@@ -3521,7 +3516,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror ItemJournalPostLine.RunWithCheck(JournalLine);
 
         // [THEN] Missing topology fails closed but independent work remains eligible.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         Manager.AssertOperationCanUseWIP(ProductionOrder."Subc. WIP Provenance Root", IndependentLine."Line No.",
             0, IndependentLine."Routing No.", '99', '');
         VerifyNoNativeBalances();
@@ -3597,7 +3592,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror StatusManagement.ProcessProdOrderForReopen(ProductionOrder);
 
         // [THEN] The early topology error precedes standard reopen validation and insertion.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         Assert.IsFalse(Destination.Get(Destination.Status::Released, ProductionOrder."No."), 'No destination may be inserted.');
         VerifyProjectionRecordUnchanged(ProductionOrder);
         VerifyProjectionRecordUnchanged(ProductionLine);
@@ -3626,11 +3621,11 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Changed.Modify(false);
 
         // [THEN] Both identity changes fail without touching production rows.
-        VerifyError('provenance root');
+        VerifyInvariantError();
         Changed := ProductionOrder;
         Commit();
         asserterror Changed.Rename(ProductionOrder.Status, LibraryUtility.GenerateGUID());
-        VerifyError('provenance root');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
 
@@ -3853,7 +3848,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror ChangedLine.Rename(ProductionLine.Status, ProductionLine."Prod. Order No.", ProductionLine."Line No." + 10000);
 
         // [THEN] The source identity and all physical production data remain intact.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
 
@@ -3976,7 +3971,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         SourceRouting.Get(ProductionOrder.Status, ProductionOrder."No.", ProductionLine."Routing Reference No.", ProductionLine."Routing No.", '10');
         Commit();
         asserterror SourceRouting.Rename(SourceRouting.Status, SourceRouting."Prod. Order No.", SourceRouting."Routing Reference No.", SourceRouting."Routing No.", '99');
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyNoNativeBalances();
     end;
 
@@ -4058,7 +4053,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror CalculateProduction.Calculate(ProductionLine, 1, false, true, true, false);
 
         // [THEN] Rejection precedes routing or component deletion.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
 
@@ -4131,11 +4126,11 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Destination.Insert(false, true);
 
         // [THEN] Neither correcting the failed buffer nor retrying can reuse its consumed permission.
-        VerifyError('provenance root');
+        VerifyInvariantError();
         Destination := ExpectedDestination;
         Commit();
         asserterror Destination.Insert(false, true);
-        VerifyError('provenance root');
+        VerifyInvariantError();
         IndependentOrder := ProductionOrder;
         IndependentOrder."No." := LibraryUtility.GenerateGUID();
         IndependentOrder.SystemId := CreateGuid();
@@ -4171,7 +4166,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Destination.Insert(false, true);
 
         // [THEN] It is not silently made fresh, and the exact untouched context remains usable.
-        VerifyError('provenance root');
+        VerifyInvariantError();
         ExpectedDestination.Insert(false, true);
         VerifyTransferredRoot(ProductionOrder."Subc. WIP Provenance Root", ExpectedDestination);
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
@@ -4204,7 +4199,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         UnbindSubscription(Observer);
 
         // [THEN] A is unchanged while a genuinely unrelated copy still receives fresh lineage.
-        VerifyError('provenance root');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
         IndependentOrder := ProductionOrder;
         IndependentOrder."No." := LibraryUtility.GenerateGUID();
@@ -4307,7 +4302,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror CalculateProduction.Calculate(ProductionLine, 1, false, false, true, false);
 
         // [THEN] Rejection precedes deletion or modification of either line's topology.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
         VerifyProjectionRecordUnchanged(AffectedLine);
         VerifyProjectionRecordUnchanged(AffectedRouting);
@@ -4337,7 +4332,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror CalculateProduction.Calculate(ProductionLine, 1, false, false, true, false);
 
         // [THEN] The missing-parent tombstone cannot be interpreted as independent fresh work.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
         VerifyProjectionRecordUnchanged(AffectedRouting);
         VerifyUncertainLine(ProductionOrder, AffectedLine);
@@ -4428,7 +4423,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         UnbindSubscription(Observer);
 
         // [THEN] Actual identity divergence is rejected before the first dimension/reservation step.
-        VerifyError('protected production topology');
+        VerifyInvariantError();
         VerifyPreparedBoundary(Observer, 1, 0);
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
     end;
@@ -5872,6 +5867,12 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RecordSystemId);
         Assert.AreEqual("Subc. WIP Evidence State"::Native, Certificate."Evidence State", 'The stored Native certificate must survive a rejected change.');
         Assert.AreEqual(SourceOperationNo, Certificate."Source Operation No.", 'The certified source must not follow later record mutation.');
+    end;
+
+    local procedure VerifyInvariantError()
+    begin
+        Assert.IsTrue(StrPos(GetLastErrorCallStack(), 'RaiseInvariantError') > 0, 'The provenance invariant must reject the request.');
+        VerifyError('An error has occurred');
     end;
 
     local procedure VerifyError(Message: Text)

@@ -867,6 +867,42 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
+    procedure NonFinalOutputCannotBorrowAnUnrelatedInventoryRegister()
+    var
+        Receipt: Record "Purch. Rcpt. Line";
+        Source: Record "Purchase Line";
+        Output: Record "Capacity Ledger Entry";
+        Inventory: Record "Item Ledger Entry";
+        Certificate: Record "Subc. WIP Record Provenance";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Non-final output cannot borrow the register of an unrelated inventory entry on capture or retry.
+        Initialize();
+
+        // [GIVEN] R points to consumption in the same register but not to the capacity entry itself.
+        CreateOriginalReceipt(false, Receipt, Source, Output);
+        Output."Last Output Line" := false;
+        Output.Modify(false);
+        Inventory.Get(Receipt."Item Rcpt. Entry No.");
+        Inventory."Entry No." := Inventory.GetLastEntryNo() + Output."Entry No." + 1;
+        Inventory."Entry Type" := Inventory."Entry Type"::Consumption;
+        Inventory.Insert(false);
+        ItemCount += 1;
+        Receipt."Item Rcpt. Entry No." := Inventory."Entry No.";
+        Receipt.Modify(false);
+
+        // [WHEN] The original evidence is assessed twice without changes.
+        Migration.RunMigration();
+        Certificate.Get(Database::"Purch. Rcpt. Line", Receipt.SystemId);
+        Migration.RunMigration();
+
+        // [THEN] Neither assessment grants compatibility or replaces the original certificate.
+        VerifyUnprovenReceipt(Receipt, 'RCPT-NO-INVENTORY-OUTPUT');
+        VerifyRetriedCertificate(Certificate);
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure DeletedSourceReceiptRemainsUnproven()
     var
         Receipt: Record "Purch. Rcpt. Line";
@@ -1186,7 +1222,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] Completion is refused and legacy remains authoritative.
-        VerifyCaptureFailure('conflict');
+        VerifyCaptureFailure('RaiseInvariantError');
         UnbindSubscription(HistoryTests);
     end;
 
@@ -1213,7 +1249,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] The operation cannot verify against its corrupted persisted state.
-        VerifyCaptureFailure('conflict');
+        VerifyCaptureFailure('RaiseInvariantError');
         UnbindSubscription(HistoryTests);
     end;
 
@@ -1240,7 +1276,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] The changed root cannot cross a successful completion boundary.
-        VerifyCaptureFailure('provenance root');
+        VerifyCaptureFailure('RaiseInvariantError');
         UnbindSubscription(HistoryTests);
     end;
 
@@ -1267,8 +1303,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] Independent candidate enumeration refuses completion without disclosing the internal diagnostic.
-        Assert.IsTrue(StrPos(GetLastErrorCallStack(), 'RaiseVerificationError') > 0, 'Expected capture verification to reject the added candidate.');
-        VerifyCaptureFailure('An error has occurred');
+        VerifyCaptureFailure('RaiseVerificationError');
         UnbindSubscription(HistoryTests);
     end;
 
@@ -1733,7 +1768,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Capture.BeginPersistence();
 
         // [THEN] The corrupt persisted certificate cannot become its own expectation.
-        VerifyRejectedCapture('conflict');
+        VerifyRejectedInvariant();
     end;
 
     [Test]
@@ -1787,7 +1822,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Capture.BeginPersistence();
 
         // [THEN] Newly missing live identity remains an error.
-        VerifyRejectedCapture('identity mismatch');
+        VerifyRejectedInvariant();
     end;
 
     [Test]
@@ -1814,7 +1849,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Capture.BeginPersistence();
 
         // [THEN] A receipt is never an allowed purchase-source tombstone.
-        VerifyRejectedCapture('identity mismatch');
+        VerifyRejectedInvariant();
     end;
 
     [Test]
@@ -1839,7 +1874,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] Missing candidate identity is still rejected.
-        VerifyRejectedCapture('identity mismatch');
+        VerifyRejectedInvariant();
     end;
 
     [Test]
@@ -1865,7 +1900,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] Missing receipt identity cannot be hidden behind its parent's tombstone.
-        VerifyRejectedCapture('coverage');
+        VerifyRejectedInvariant();
     end;
 
     [Test]
@@ -2448,7 +2483,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] Mapped document values cannot legitimize the changed certificate identity.
-        VerifyCaptureFailure('conflict');
+        VerifyCaptureFailure('RaiseInvariantError');
         UnbindSubscription(HistoryTests);
     end;
 
@@ -4274,6 +4309,39 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
+    procedure PrecheckRejectsMixedTransferChildrenAfterOrdinaryLine()
+    var
+        Migrated: Record "Prod. Order Component";
+        Native: Record "Prod. Order Component";
+        Transfer: Record "Transfer Line";
+        Ordinary: Record "Transfer Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] An ordinary first line must still participate when a later child identifies a legacy transfer.
+        Initialize();
+
+        // [GIVEN] T has a non-return line before its legacy return line, beside a separate native transfer.
+        CreateEquivalentReturnComponents(Migrated, Native);
+        Transfer.SetRange("Prod. Order No.", Migrated."Prod. Order No.");
+        Transfer.FindFirst();
+        Ordinary."Document No." := Transfer."Document No.";
+        Ordinary."Line No." := Transfer."Line No." - 1;
+        Ordinary."Item No." := Transfer."Item No.";
+        Ordinary.Insert(false);
+
+        // [WHEN] The precheck groups all active lines by document.
+        Commit();
+        asserterror Migration.CheckLegacyTransactionalData();
+
+        // [THEN] T is reported and neither direction is written back.
+        Assert.ExpectedError(Transfer."Document No.");
+        Assert.ExpectedErrorCode('Dialog');
+        VerifyPublicPrecheckUnchanged();
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
     procedure PublicPrecheckRejectsAmbiguousTransferWithoutSuccessUI()
     var
         Migrated: Record "Prod. Order Component";
@@ -4370,8 +4438,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror InvokePublicDisable();
 
         // [THEN] Certificate conflict rolls back the flag, mappings and root assignment.
-        Assert.ExpectedError('conflict');
-        Assert.ExpectedErrorCode('Dialog');
+        VerifyInternalError('RaiseInvariantError');
         UnbindSubscription(Subscribers);
         VerifyPublicProvenanceRejected(Source);
         RestorePremiumSetup();
@@ -4401,8 +4468,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror InvokePublicDisable();
 
         // [THEN] Operation conflict rolls back the flag, mappings and root assignment.
-        Assert.ExpectedError('conflict');
-        Assert.ExpectedErrorCode('Dialog');
+        VerifyInternalError('RaiseInvariantError');
         UnbindSubscription(Subscribers);
         VerifyPublicProvenanceRejected(Source);
         RestorePremiumSetup();
@@ -4432,8 +4498,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         asserterror InvokePublicDisable();
 
         // [THEN] Root conflict rolls back the flag, mappings and original header.
-        Assert.ExpectedError('provenance root');
-        Assert.ExpectedErrorCode('Dialog');
+        VerifyInternalError('RaiseInvariantError');
         UnbindSubscription(Subscribers);
         VerifyPublicProvenanceRejected(Source);
         RestorePremiumSetup();
@@ -4788,6 +4853,84 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         VerifyActualOrdinaryOutput(Production, ProductionLine, Routing, 3, 2);
         VerifyOrdinaryIdentityOnly(Production);
         VerifyPublicDisableComplete();
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure CompletedTransferAllowsOnlyItsOwnCostAdjustment()
+    var
+        Transfer: Record "Transfer Header";
+        Shipment: Record "Transfer Shipment Line";
+        Line: Record "Transfer Line";
+        Adjustment: Record "Item Journal Line";
+        Manager: Codeunit "Subc. WIP Provenance Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Adjust Cost can reference a completed transfer without reviving its deleted line.
+        Initialize();
+
+        // [GIVEN] T has posted shipment and receipt entries but no live source line.
+        CreatePostedStockShipment(Transfer, Shipment);
+        Transfer.Get(Shipment."Transfer Order No.");
+        LibraryWarehouse.PostTransferOrder(Transfer, false, true);
+        Assert.IsFalse(Line.Get(Shipment."Transfer Order No.", Shipment."Trans. Order Line No."), 'The completed transfer line must be gone.');
+        CreateTransferAdjustment(Shipment, Adjustment);
+        Migration.RunMigration();
+
+        // [WHEN] The posting guard receives the original cost adjustment and then a different ledger reference.
+        Manager.AssertJournalCanPost(Adjustment);
+        Adjustment."Item Shpt. Entry No." += 1;
+        Commit();
+        asserterror Manager.AssertJournalCanPost(Adjustment);
+
+        // [THEN] The value entry cannot authorize the unrelated target.
+        VerifyValuationRejected();
+        RestorePremiumSetup();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure SummedRevaluationRequiresMatchingPostedOutput()
+    var
+        Production: Record "Production Order";
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        Output: Record "Item Ledger Entry";
+        Journal: Record "Item Journal Line";
+        Manager: Codeunit "Subc. WIP Provenance Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] Summed revaluation carries remaining output quantity, not an executing routing operation.
+        Initialize();
+
+        // [GIVEN] P has real routed output, and the batch values its remaining inventory.
+        CreateActualOrdinaryProduction(Production, ProductionLine, Routing);
+        Migration.RunMigration();
+        PostActualOrdinaryOutput(ProductionLine, 1);
+        Output.SetRange("Order Type", Output."Order Type"::Production);
+        Output.SetRange("Order No.", Production."No.");
+        Output.SetRange("Order Line No.", ProductionLine."Line No.");
+        Output.SetRange("Entry Type", Output."Entry Type"::Output);
+        Output.FindFirst();
+        SetValuationSource(Journal, Output);
+        Journal."Value Entry Type" := Journal."Value Entry Type"::Revaluation;
+        Journal."Applies-to Entry" := Output."Entry No.";
+        Journal.Quantity := Output."Remaining Quantity";
+        Journal."Quantity (Base)" := Journal.Quantity;
+        Journal."Invoiced Quantity" := Journal.Quantity;
+        Journal."Invoiced Qty. (Base)" := Journal.Quantity;
+        Assert.AreEqual(1, Journal.Quantity, 'Revaluation must carry nonzero quantity.');
+
+        // [WHEN] The same guard receives a valid valuation and then an attempt to post new output.
+        Manager.AssertJournalCanPost(Journal);
+        Journal."Output Quantity" := 1;
+        Commit();
+        asserterror Manager.AssertJournalCanPost(Journal);
+
+        // [THEN] Only the valuation can omit the actual routing identity.
+        VerifyValuationRejected();
+        VerifyActualOrdinaryOutput(Production, ProductionLine, Routing, 1, 1);
         RestorePremiumSetup();
     end;
 
@@ -5607,6 +5750,49 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Shipment.SetRange("Trans. Order Line No.", Line."Line No.");
         Shipment.FindFirst();
         Shipment.Reset();
+    end;
+
+    local procedure CreateTransferAdjustment(Shipment: Record "Transfer Shipment Line"; var Adjustment: Record "Item Journal Line")
+    var
+        Entry: Record "Item Ledger Entry";
+        Original: Record "Value Entry";
+    begin
+        Entry.SetRange("Order Type", Entry."Order Type"::Transfer);
+        Entry.SetRange("Order No.", Shipment."Transfer Order No.");
+        Entry.SetRange("Document No.", Shipment."Document No.");
+        Entry.SetRange("Entry Type", Entry."Entry Type"::Transfer);
+        Entry.FindFirst();
+        Original.SetRange("Item Ledger Entry No.", Entry."Entry No.");
+        Original.SetRange("Entry Type", Original."Entry Type"::"Direct Cost");
+        Original.FindFirst();
+        SetValuationSource(Adjustment, Entry);
+        Adjustment.Adjustment := true;
+        Adjustment."Document Type" := Original."Document Type";
+        Adjustment."Document No." := Original."Document No.";
+        Adjustment."Document Line No." := Original."Document Line No.";
+        Adjustment."Value Entry Type" := Original."Entry Type";
+        Adjustment."Quantity (Base)" := Original."Valued Quantity";
+        Adjustment."Invoiced Qty. (Base)" := Original."Invoiced Quantity";
+        Adjustment."Applies-to Value Entry" := Original."Entry No.";
+        Adjustment."Item Shpt. Entry No." := Entry."Entry No.";
+    end;
+
+    local procedure SetValuationSource(var Journal: Record "Item Journal Line"; Entry: Record "Item Ledger Entry")
+    begin
+        Journal."Order Type" := Entry."Order Type";
+        Journal."Order No." := Entry."Order No.";
+        Journal."Order Line No." := Entry."Order Line No.";
+        Journal."Entry Type" := Entry."Entry Type";
+        Journal."Item No." := Entry."Item No.";
+        Journal."Location Code" := Entry."Location Code";
+        Journal."Variant Code" := Entry."Variant Code";
+    end;
+
+    local procedure VerifyValuationRejected()
+    begin
+        Assert.ExpectedError('exact production or source document identity');
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.AreEqual(WIPCount, SubcontractorWIPLedgerEntry.Count(), 'Valuation must not execute WIP.');
     end;
 
     local procedure CreateJournalReservation(Journal: Record "Item Journal Line"; var Reservation: Record "Reservation Entry")
@@ -6531,6 +6717,19 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.IsFalse(State."Has Unproven History", 'Alternate UOM does not imply uncertain history.');
     end;
 
+    local procedure VerifyInternalError(ExpectedProcedure: Text)
+    begin
+        Assert.IsTrue(StrPos(GetLastErrorCallStack(), ExpectedProcedure) > 0, 'Unexpected source of the internal migration error.');
+        Assert.ExpectedError('An error has occurred');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    local procedure VerifyRejectedInvariant()
+    begin
+        VerifyInternalError('RaiseInvariantError');
+        VerifyLegacyEnabled();
+    end;
+
     local procedure VerifyRejectedCapture(Diagnostic: Text)
     begin
         Assert.ExpectedError(Diagnostic);
@@ -6615,13 +6814,12 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         Assert.AreEqual(Unproven, State."Has Unproven History", 'Exact uncertainty fact.');
     end;
 
-    local procedure VerifyCaptureFailure(ExpectedDiagnostic: Text)
+    local procedure VerifyCaptureFailure(ExpectedProcedure: Text)
     var
         Setup: Record "Subc. WIP Provenance Setup";
         ManufacturingSetup: Record "Manufacturing Setup";
     begin
-        Assert.ExpectedError(ExpectedDiagnostic);
-        Assert.ExpectedErrorCode('Dialog');
+        VerifyInternalError(ExpectedProcedure);
         ManufacturingSetup.Get();
         Assert.IsTrue(ManufacturingSetup."Legacy Subcontracting", 'Failed verification cannot disable legacy.');
         Assert.IsFalse(Setup.Get(''), 'An error must roll back even the Capturing boundary.');

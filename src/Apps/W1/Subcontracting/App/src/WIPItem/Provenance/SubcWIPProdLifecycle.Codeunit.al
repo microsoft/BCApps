@@ -41,7 +41,7 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
             exit;
         if TempStatusTransfers.Get(Rec.SystemId) then begin
             if TempStatusTransfers.Consumed then
-                Error(RootErr);
+                Manager.RaiseRootError();
             TempExpected := TempStatusTransfers;
             // Temporary session state survives rollback: a failed attempt must not leave permission.
             TempStatusTransfers.Consumed := true;
@@ -50,16 +50,16 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
                (TempExpected."Destination No." <> Rec."No.") or
                (TempExpected."Root ID" <> Rec."Subc. WIP Provenance Root")
             then
-                Error(RootErr);
+                Manager.RaiseRootError();
             if not CurrentSource.GetBySystemId(TempExpected."Source ID") then
-                Error(RootErr);
+                Manager.RaiseRootError();
             if (CurrentSource.Status <> TempExpected."Source Status") or
                (CurrentSource."No." <> TempExpected."Source No.") or
                (CurrentSource.Status = Rec.Status) or
                IsNullGuid(TempExpected."Root ID") or
                (CurrentSource."Subc. WIP Provenance Root" <> TempExpected."Root ID")
             then
-                Error(RootErr);
+                Manager.RaiseRootError();
             exit;
         end;
         if not Manager.IsAssessmentComplete() then
@@ -70,7 +70,7 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
         TempStatusTransfers.SetRange("Root ID", Rec."Subc. WIP Provenance Root");
         TempStatusTransfers.SetRange(Consumed, false);
         if not TempStatusTransfers.IsEmpty() then
-            Error(RootErr);
+            Manager.RaiseRootError();
         // A copied buffer or a reused deleted number is fresh work, never an adoption of its old root.
         Clear(Rec."Subc. WIP Provenance Root");
     end;
@@ -91,11 +91,11 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
                    (Expected."No." <> Rec."No.") or
                    (Expected."Subc. WIP Provenance Root" <> Rec."Subc. WIP Provenance Root")
                 then
-                    Error(RootErr);
+                    Manager.RaiseRootError();
             Manager.AssertProductionHeaderIdentity(Rec, Original);
             if not IsNullGuid(Original."Subc. WIP Provenance Root") then
                 if (Rec.Status <> Original.Status) or (Rec."No." <> Original."No.") then
-                    Error(RootErr);
+                    Manager.RaiseRootError();
         end;
     end;
 
@@ -103,7 +103,7 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
     local procedure BeforeHeaderRename(var Rec: Record "Production Order"; var xRec: Record "Production Order"; RunTrigger: Boolean)
     begin
         if not Rec.IsTemporary() and not IsNullGuid(xRec."Subc. WIP Provenance Root") then
-            Error(RootErr);
+            Manager.RaiseRootError();
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Prod. Order Line", OnBeforeInsertEvent, '', false, false)]
@@ -243,10 +243,10 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
         // This read-only producer boundary distinguishes a lost status relationship from a new copy,
         // even if another preparatory subscriber replaced every destination identity field.
         if not TempStatusTransfers.Get(ToProductionOrder.SystemId) then
-            Error(RootErr);
+            Manager.RaiseRootError();
         TempExpected := TempStatusTransfers;
         if TempExpected.Consumed or (TempExpected."Source ID" <> FromProductionOrder.SystemId) then
-            Error(RootErr);
+            Manager.RaiseRootError();
         // A failed producer validation must not leave the same buffer authorized after rollback.
         TempStatusTransfers.Consumed := true;
         TempStatusTransfers.Modify();
@@ -256,13 +256,13 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
            (TempExpected."Destination No." <> ToProductionOrder."No.") or
            (TempExpected."Root ID" <> ToProductionOrder."Subc. WIP Provenance Root")
         then
-            Error(RootErr);
+            Manager.RaiseRootError();
         CurrentSource.GetBySystemId(TempExpected."Source ID");
         if (CurrentSource.Status <> TempExpected."Source Status") or
            (CurrentSource."No." <> TempExpected."Source No.") or
            (CurrentSource."Subc. WIP Provenance Root" <> TempExpected."Root ID")
         then
-            Error(RootErr);
+            Manager.RaiseRootError();
         Manager.AssertProductionHeaderIdentity(ToProductionOrder, CurrentSource);
         TempStatusTransfers.Get(TempExpected."Destination ID");
         TempStatusTransfers.Consumed := false;
@@ -317,5 +317,4 @@ codeunit 20584 "Subc. WIP Prod. Lifecycle"
         TempStatusTransfers: Record "Subc. WIP Status Transfer";
         InitializingHeader: Record "Production Order";
         Manager: Codeunit "Subc. WIP Provenance Mgt.";
-        RootErr: Label 'The production WIP provenance root is missing or cannot be changed or adopted.';
 }

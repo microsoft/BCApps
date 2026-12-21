@@ -2852,7 +2852,10 @@ codeunit 149951 "IT Subc. Migration"
     local procedure CheckActiveTransferMetadata()
     var
         Header: Record "Transfer Header";
+        TempHeader: Record "Transfer Header" temporary;
         Line: Record "Transfer Line";
+        DocumentNo: Code[20];
+        MoreLines: Boolean;
         HasChild: Boolean;
         Legacy: Boolean;
         PurchaseNo: Code[20];
@@ -2862,26 +2865,34 @@ codeunit 149951 "IT Subc. Migration"
         MixedLine: Boolean;
         MixedReturn: Boolean;
     begin
-        if Header.FindSet() then
+        Header.SetLoadFields("No.", "Return Order");
+        if not Header.FindSet() then
+            exit;
+        repeat
+            TempHeader."No." := Header."No.";
+            TempHeader."Return Order" := Header."Return Order";
+            TempHeader.Insert(false);
+        until Header.Next() = 0;
+
+        Line.SetCurrentKey("Document No.", "Line No.");
+        if not Line.FindSet() then
+            exit;
+        repeat
+            DocumentNo := Line."Document No.";
+            Clear(HasChild);
+            Clear(Legacy);
+            Clear(MixedPurchase);
+            Clear(MixedLine);
+            Clear(MixedReturn);
             repeat
-                Clear(HasChild);
-                Clear(Legacy);
-                Clear(PurchaseNo);
-                Clear(PurchaseLineNo);
-                Clear(ReturnOrder);
-                Clear(MixedPurchase);
-                Clear(MixedLine);
-                Clear(MixedReturn);
-                Line.SetRange("Document No.", Header."No.");
-                if Line.FindSet() then
-                    repeat
-                        Legacy := Legacy or IsLegacyTransferLine(Line);
-                        MergeHeaderEvidence(Line."Subcontr. Purch. Order No.", Line."Subcontr. Purch. Order Line", Line."Return Order",
-                            HasChild, PurchaseNo, PurchaseLineNo, ReturnOrder, MixedPurchase, MixedLine, MixedReturn);
-                    until Line.Next() = 0;
-                if Legacy then
-                    AssertActiveTransferMetadata(Header, MixedReturn, ReturnOrder, MixedPurchase);
-            until Header.Next() = 0;
+                Legacy := Legacy or IsLegacyTransferLine(Line);
+                MergeHeaderEvidence(Line."Subcontr. Purch. Order No.", Line."Subcontr. Purch. Order Line", Line."Return Order",
+                    HasChild, PurchaseNo, PurchaseLineNo, ReturnOrder, MixedPurchase, MixedLine, MixedReturn);
+                MoreLines := Line.Next() <> 0;
+            until not MoreLines or (Line."Document No." <> DocumentNo);
+            if Legacy and TempHeader.Get(DocumentNo) then
+                AssertActiveTransferMetadata(TempHeader, MixedReturn, ReturnOrder, MixedPurchase);
+        until not MoreLines;
     end;
 
     local procedure CaptureShipmentHeader(Header: Record "Transfer Shipment Header")
