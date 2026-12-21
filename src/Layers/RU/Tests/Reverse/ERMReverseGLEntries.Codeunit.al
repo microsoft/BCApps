@@ -128,12 +128,12 @@ codeunit 134131 "ERM Reverse GL Entries"
         PostedDeferralHeader.SetRange("Deferral Doc. Type", PostedDeferralHeader."Deferral Doc. Type"::"G/L");
         PostedDeferralHeader.SetRange("Gen. Jnl. Document No.", DocumentNo);
         PostedDeferralHeader.SetRange("Account No.", DeferralGLAccountNo);
-        Assert.IsFalse(PostedDeferralHeader.FindFirst(), 'Reversing the deferral transaction must remove its posted header.');
+        Assert.IsTrue(PostedDeferralHeader.IsEmpty(), 'Reversing the deferral transaction must remove its posted header.');
 
         PostedDeferralLine.SetRange("Deferral Doc. Type", PostedDeferralLine."Deferral Doc. Type"::"G/L");
         PostedDeferralLine.SetRange("Gen. Jnl. Document No.", DocumentNo);
         PostedDeferralLine.SetRange("Account No.", DeferralGLAccountNo);
-        Assert.IsFalse(PostedDeferralLine.FindFirst(), 'Reversing the deferral transaction must remove its posted lines.');
+        Assert.IsTrue(PostedDeferralLine.IsEmpty(), 'Reversing the deferral transaction must remove its posted lines.');
     end;
 
     [Test]
@@ -954,12 +954,12 @@ codeunit 134131 "ERM Reverse GL Entries"
         PostedDeferralHeader.SetRange("Deferral Doc. Type", PostedDeferralHeader."Deferral Doc. Type"::"G/L");
         PostedDeferralHeader.SetRange("Gen. Jnl. Document No.", DocumentNo);
         PostedDeferralHeader.SetRange("Account No.", DeferralGLAccountNo);
-        Assert.IsTrue(PostedDeferralHeader.FindFirst(), 'The original posted deferral header must remain.');
+        Assert.IsFalse(PostedDeferralHeader.IsEmpty(), 'The original posted deferral header must remain.');
 
         PostedDeferralLine.SetRange("Deferral Doc. Type", PostedDeferralLine."Deferral Doc. Type"::"G/L");
         PostedDeferralLine.SetRange("Gen. Jnl. Document No.", DocumentNo);
         PostedDeferralLine.SetRange("Account No.", DeferralGLAccountNo);
-        Assert.IsTrue(PostedDeferralLine.FindFirst(), 'The original posted deferral lines must remain.');
+        Assert.IsFalse(PostedDeferralLine.IsEmpty(), 'The original posted deferral lines must remain.');
     end;
 
     local procedure CreateDeferralJournalLine(
