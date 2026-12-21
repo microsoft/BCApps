@@ -585,6 +585,28 @@ table 6923 "Expense User"
             Error(OnlyBCUserCanApproveErr, Rec."E-mail", Rec."No.");
     end;
 
+    internal procedure FilterToBusinessCentralUsers(var ExpenseUser: Record "Expense User")
+    var
+        User: Record User;
+        UserEmails: Dictionary of [Text, Boolean];
+    begin
+        User.SetLoadFields("Authentication Email");
+        User.SetFilter("Authentication Email", '<>%1', '');
+        if User.FindSet() then
+            repeat
+                UserEmails.Set(LowerCase(User."Authentication Email"), true);
+            until User.Next() = 0;
+
+        ExpenseUser.SetFilter("E-mail", '<>%1', '');
+        ExpenseUser.ClearMarks();
+        if ExpenseUser.FindSet() then
+            repeat
+                if UserEmails.ContainsKey(LowerCase(ExpenseUser."E-mail")) then
+                    ExpenseUser.Mark(true);
+            until ExpenseUser.Next() = 0;
+        ExpenseUser.MarkedOnly(true);
+    end;
+
     local procedure GetUserIdByEmail(Email: Text[100]): Code[50]
     var
         User: Record User;
