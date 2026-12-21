@@ -367,6 +367,12 @@ table 8006 "Usage Data Billing"
         ServiceCommitment: Record "Subscription Line";
         UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
     begin
+        if Rec."Processing Status" = Rec."Processing Status"::Error then begin
+            // Rejecting usage data already restores the Next Billing Date, which can have been moved on by billing since.
+            if ServiceCommitment.Get(Rec."Subscription Line Entry No.") then
+                ServiceCommitment.RestoreNextBillingDateMovedByRejectedRebilling();
+            exit;
+        end;
         UsageDataBillingMetadata.FilterOnServiceCommitment(Rec."Subscription Line Entry No.");
         UsageDataBillingMetadata.SetRange(Rebilling, true);
         if not UsageDataBillingMetadata.FindLast() then

@@ -2525,6 +2525,211 @@ codeunit 148153 "Usage Based Billing Test"
     end;
 
     [Test]
+    procedure RejectedCreditKeepsNextBillingDateBeforeAcceptedUsageDataNotBilledYet()
+    var
+        PartnerSubscriptionLine: Record "Subscription Line";
+        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+    begin
+        // [SCENARIO] Usage data that was accepted but is not billed yet must stay billable when a later import with a credit for
+        // an invoiced charge period is rejected, so the Next Billing Date must not be set to the day after that usage data.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced, and accepted usage data for
+        // January 2027 that is not billed yet
+        Initialize();
+        SetupYearlySubscriptionWithCustomerAndVendorLine(DMY2Date(1, 1, 2026), 10);
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2026), DMY2Date(31, 12, 2026), 10);
+        MarkUsageDataBillingMetadataAsInvoiced();
+        SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+
+        // [WHEN] An import crediting 15 for October to December 2026 and delivering 10 for February 2027 is processed
+        CreateYearlyUsageDataBilling(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
+        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 2, 2027), DMY2Date(28, 2, 2027), 10);
+        ProcessUsageDataBilling.Run(UsageDataImport);
+
+        // [THEN] The import is rejected, and both Subscription Lines keep the Next Billing Date of 1 January 2027
+        UsageDataImport.Get(UsageDataImport."Entry No.");
+        UsageDataImport.TestField("Processing Status", "Processing Status"::Error);
+        GetSubscriptionLineForPartner(PartnerSubscriptionLine, "Service Partner"::Customer);
+        PartnerSubscriptionLine.TestField("Next Billing Date", DMY2Date(1, 1, 2027));
+        GetSubscriptionLineForPartner(PartnerSubscriptionLine, "Service Partner"::Vendor);
+        PartnerSubscriptionLine.TestField("Next Billing Date", DMY2Date(1, 1, 2027));
+    end;
+
+    [Test]
+    procedure RejectedCreditsOfTwoImportsRestoreNextBillingDateBeforeFirstCredit()
+    var
+        FirstUsageDataImport: Record "Usage Data Import";
+        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+    begin
+        // [SCENARIO] A credit can be imported while the Next Billing Date is already moved back by a credit of another import. When
+        // both imports are rejected, the Next Billing Date must be the one before the first credit.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced
+        Initialize();
+        SetupYearlySubscriptionWithInvoicedUsageDataFor2026();
+
+        // [GIVEN] An import crediting 15 for October to December 2026 and delivering 10 for January 2027, and a second import
+        // crediting 15 for November to December 2026, both not processed yet
+        CreateYearlyUsageDataBilling(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
+        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        FirstUsageDataImport := UsageDataImport;
+        CreateYearlyUsageDataBilling(DMY2Date(1, 11, 2026), DMY2Date(31, 12, 2026), -15);
+
+        // [WHEN] Both imports are processed and rejected
+        ProcessUsageDataBilling.Run(FirstUsageDataImport);
+        ProcessUsageDataBilling.Run(UsageDataImport);
+
+        // [THEN] Both Subscription Lines have the Next Billing Date of 1 January 2027
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+    end;
+
+    [Test]
+    procedure RejectedCreditKeepsNextBillingDateAdvancedSinceEarlierRejectedCredit()
+    var
+        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+    begin
+        // [SCENARIO] A credit for the same charge period can be rejected again after the Subscription Line was billed further. The
+        // Next Billing Date must be the one before the second credit, and not the one before the first credit.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced, a rejected credit of 15 for
+        // October to December 2026, and a Next Billing Date that has moved on to 1 February 2027 since
+        Initialize();
+        SetupYearlySubscriptionWithInvoicedUsageDataFor2026();
+        ProcessRejectedCredit(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 2, 2027));
+
+        // [WHEN] An import crediting 15 for the same period and delivering 10 for February 2027 is processed and rejected
+        CreateYearlyUsageDataBilling(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
+        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 2, 2027), DMY2Date(28, 2, 2027), 10);
+        ProcessUsageDataBilling.Run(UsageDataImport);
+
+        // [THEN] Both Subscription Lines keep the Next Billing Date of 1 February 2027
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 2, 2027));
+    end;
+
+    [Test]
+    procedure RejectedCreditWithoutStoredNextBillingDateRestoresDayAfterOriginalInvoicedToDate()
+    var
+        UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
+        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+    begin
+        // [SCENARIO] Usage data created before the Original Next Billing Date was stored can still be rejected. The Next Billing
+        // Date is then set to the day after the Original Invoiced to Date.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced, and an import crediting 15
+        // for October to December 2026 and delivering 10 for January 2027 without a stored Original Next Billing Date
+        Initialize();
+        SetupYearlySubscriptionWithInvoicedUsageDataFor2026();
+        CreateYearlyUsageDataBilling(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
+        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        UsageDataBillingMetadata.SetRange("Subscription No.", SubscriptionHeader."No.");
+        UsageDataBillingMetadata.ModifyAll("Original Next Billing Date", 0D, false);
+
+        // [WHEN] The import is processed and rejected
+        ProcessUsageDataBilling.Run(UsageDataImport);
+
+        // [THEN] Both Subscription Lines have the Next Billing Date of 1 January 2027
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+    end;
+
+    [Test]
+    procedure DeletingRejectedCreditKeepsNextBillingDateAdvancedSince()
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+        RejectedUsageDataImportEntryNo: Integer;
+    begin
+        // [SCENARIO] Rejecting a credit already restores the Next Billing Date, so deleting the rejected usage data after the
+        // Subscription Line was billed further must not set the Next Billing Date back again.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced, a rejected credit of 15 for
+        // October to December 2026, and a Next Billing Date that has moved on to 1 February 2027 since
+        Initialize();
+        SetupYearlySubscriptionWithInvoicedUsageDataFor2026();
+        ProcessRejectedCredit(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
+        RejectedUsageDataImportEntryNo := UsageDataImport."Entry No.";
+        SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 2, 2027));
+
+        // [WHEN] The rejected usage data billing is deleted
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, RejectedUsageDataImportEntryNo);
+        UsageDataBilling.DeleteAll(true);
+
+        // [THEN] Both Subscription Lines keep the Next Billing Date of 1 February 2027
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 2, 2027));
+    end;
+
+    [Test]
+    procedure DeletingCreditInErrorRestoresNextBillingDateMovedByIt()
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+    begin
+        // [SCENARIO] Usage data can be set to Error without its credit being rejected by processing. Deleting it must restore the
+        // Next Billing Date that the credit has moved back, also when other usage data is accepted but not billed yet.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced, and accepted usage data for
+        // January 2027 that is not billed yet
+        Initialize();
+        SetupYearlySubscriptionWithInvoicedUsageDataFor2026();
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+
+        // [GIVEN] An import crediting 5 for October to December 2026 and delivering 10 for February 2027, set to Error
+        CreateYearlyUsageDataBilling(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -5);
+        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 2, 2027), DMY2Date(28, 2, 2027), 10);
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 10, 2026));
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.");
+        UsageDataBilling.ModifyAll("Processing Status", "Processing Status"::Error, false);
+
+        // [WHEN] The usage data billing is deleted
+        UsageDataBilling.DeleteAll(true);
+
+        // [THEN] Both Subscription Lines have the Next Billing Date of 1 January 2027 again
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+    end;
+
+    [Test]
+    procedure ConvertedUnitCostForWholeBillingBasePeriodKeepsCostAmountWithMonthlyBillingRhythm()
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        VendorUsageDataBilling: Record "Usage Data Billing";
+        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+        ImportCurrencyCode: Code[10];
+        ProcessedCostAmount: Decimal;
+        UnitAmountRoundingPrecision: Decimal;
+    begin
+        // [SCENARIO] Usage data that covers exactly one Billing Base Period keeps the converted Cost Amount of the import also when
+        // the Subscription Line is billed in shorter periods.
+
+        // [GIVEN] A yearly Subscription in local currency with a quantity of 10,000 and a Unit-Amount Rounding Precision of 0.01
+        Initialize();
+        SetupYearlySubscriptionWithCustomerAndVendorLine(DMY2Date(1, 1, 2026), 10000);
+        GeneralLedgerSetup.Get();
+        UnitAmountRoundingPrecision := GeneralLedgerSetup."Unit-Amount Rounding Precision";
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := 0.01;
+        GeneralLedgerSetup.Modify(false);
+
+        // [GIVEN] Usage data for 2026 with a Unit Cost of 1 per year in a currency of which 3 units are worth 1 in local currency,
+        // and a vendor Subscription Line that is billed monthly
+        ImportCurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(DMY2Date(1, 1, 2026), 3, 3);
+        CreateYearlyUsageDataBilling(DMY2Date(1, 1, 2026), DMY2Date(31, 12, 2026), 10000, 0, "Usage Based Pricing"::"Usage Quantity", 1, 0, ImportCurrencyCode);
+        SetBillingRhythmOnSubscriptionLine("Service Partner"::Vendor, '<1M>');
+
+        // [WHEN] The usage data is processed
+        ProcessUsageDataBilling.Run(UsageDataImport);
+        FilterUsageDataBillingOnUsageDataImport(VendorUsageDataBilling, UsageDataImport."Entry No.", "Service Partner"::Vendor);
+        VendorUsageDataBilling.FindFirst();
+        ProcessedCostAmount := VendorUsageDataBilling."Cost Amount";
+
+        // The tests of this codeunit share the database, so the rounding precision is set back for the following tests.
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Unit-Amount Rounding Precision" := UnitAmountRoundingPrecision;
+        GeneralLedgerSetup.Modify(false);
+
+        // [THEN] The vendor usage data keeps the converted Cost Amount of 3,333.33, not 10,000 times 0.33
+        Assert.AreEqual(3333.33, ProcessedCostAmount, 'Usage data for a whole Billing Base Period must keep the converted Cost Amount.');
+    end;
+
+    [Test]
     [HandlerFunctions('ExchangeRateSelectionModalPageHandler,MessageHandler')]
     procedure ReopeningUsageDataImportRestoresProcessingStatus()
     begin
@@ -6620,6 +6825,24 @@ codeunit 148153 "Usage Based Billing Test"
             NewUsageDataBilling.Insert(false);
             NewUsageDataBilling.InsertMetadata();
         until TempUsageDataBilling.Next() = 0;
+    end;
+
+    local procedure SetupYearlySubscriptionWithInvoicedUsageDataFor2026()
+    begin
+        SetupYearlySubscriptionWithCustomerAndVendorLine(DMY2Date(1, 1, 2026), 10);
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2026), DMY2Date(31, 12, 2026), 10);
+        MarkUsageDataBillingMetadataAsInvoiced();
+        SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+    end;
+
+    local procedure AssertNextBillingDateOnSubscriptionLines(ExpectedNextBillingDate: Date)
+    var
+        PartnerSubscriptionLine: Record "Subscription Line";
+    begin
+        GetSubscriptionLineForPartner(PartnerSubscriptionLine, "Service Partner"::Customer);
+        PartnerSubscriptionLine.TestField("Next Billing Date", ExpectedNextBillingDate);
+        GetSubscriptionLineForPartner(PartnerSubscriptionLine, "Service Partner"::Vendor);
+        PartnerSubscriptionLine.TestField("Next Billing Date", ExpectedNextBillingDate);
     end;
 
     local procedure SetNextBillingDateOnSubscriptionLines(NextBillingDate: Date)

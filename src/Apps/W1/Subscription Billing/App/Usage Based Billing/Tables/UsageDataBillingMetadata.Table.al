@@ -63,6 +63,11 @@ table 8021 "Usage Data Billing Metadata"
             CalcFormula = lookup("Usage Data Billing"."Document No." where("Entry No." = field("Usage Data Billing Entry No.")));
             Editable = false;
         }
+        field(12; "Original Next Billing Date"; Date)
+        {
+            Caption = 'Original Next Billing Date';
+            ToolTip = 'Specifies the Next Billing Date the Subscription Line had before rebilling usage data moved it back.';
+        }
     }
     keys
     {
@@ -92,6 +97,7 @@ table 8021 "Usage Data Billing Metadata"
             if NewOriginalInvoicedToDate = 0D then
                 NewOriginalInvoicedToDate := ServiceCommitment."Subscription Line Start Date" - 1;
             "Original Invoiced to Date" := NewOriginalInvoicedToDate;
+            "Original Next Billing Date" := ServiceCommitment.GetNextBillingDateBeforeRebilling();
 
             NextBillingDate := ServiceCommitment.GetSupplierChargeStartDateIfRebillingMetadataExist(0D);
             if NextBillingDate <> 0D then begin
