@@ -975,6 +975,7 @@ codeunit 149927 "Subc. Get Receipt Lines"
     procedure T25_SplitTrackedReceiptInvoicePostsIndirectCapacityCosts()
     var
         CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        GeneralPostingSetup: Record "General Posting Setup";
         Item: Record Item;
         ProductionOrder: Record "Production Order";
         PurchRcptLine: Record "Purch. Rcpt. Line";
@@ -982,6 +983,7 @@ codeunit 149927 "Subc. Get Receipt Lines"
         PurchaseLine: Record "Purchase Line";
         ValueEntry: Record "Value Entry";
         Vendor: Record Vendor;
+        LibraryERM: Codeunit "Library - ERM";
         CapacityLedgerEntryCount: Integer;
         CapacityLedgerEntryNo: Integer;
         OutputItemLedgerEntryCount: Integer;
@@ -995,6 +997,10 @@ codeunit 149927 "Subc. Get Receipt Lines"
         CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
         CapacityLedgerEntry.SetRange("Work Center No.", PurchRcptLine."Work Center No.");
         Assert.RecordCount(CapacityLedgerEntry, 2);
+
+        GeneralPostingSetup.Get(PurchRcptLine."Gen. Bus. Posting Group", PurchRcptLine."Gen. Prod. Posting Group");
+        GeneralPostingSetup.Validate("Overhead Applied Account", LibraryERM.CreateGLAccountNo());
+        GeneralPostingSetup.Modify(true);
 
         InvoiceTrackedReceiptAndVerify(PurchRcptLine, 2, 50, 0.73);
 
