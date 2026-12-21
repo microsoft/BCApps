@@ -14,6 +14,7 @@ using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.PaymentTerms;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
+using Microsoft.Sales.History;
 using Microsoft.Sales.Setup;
 using System.IO;
 using System.Reflection;
@@ -45,6 +46,7 @@ codeunit 13925 "Library - E-Doc DE"
         CapturedEDocumentServiceCode: Code[20];
         ExcludedAttachmentFileName: Text[250];
         EDocumentServiceEventCount: Integer;
+        OrderReferenceIdToAdd: Text;
         CustomerVATRegNoCheckServiceCode: Code[20];
         CustomerVATRegNoCheckPhase: Enum "E-Document Processing Phase";
         SkipCustomerVATRegNoCheckValue: Boolean;
@@ -314,6 +316,37 @@ codeunit 13925 "Library - E-Doc DE"
     local procedure CaptureZUGFeRDOnInsertPaymentMethodOnBeforeAddToRoot(var PaymentMethodElement: XmlElement; HeaderRecRef: RecordRef)
     begin
         CapturedPaymentMeansHeaderRecordId := HeaderRecRef.RecordId();
+    end;
+
+    /// <summary>
+    /// Sets the cbc:ID the XRechnung order reference subscribers add to an empty cac:OrderReference element.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards. A blank value disables it.
+    /// </summary>
+    /// <param name="NewOrderReferenceId">The value to add as cbc:ID.</param>
+    procedure SetOrderReferenceIdToAdd(NewOrderReferenceId: Text)
+    begin
+        OrderReferenceIdToAdd := NewOrderReferenceId;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertOrderReferenceOnBeforeInsertSalesInvoiceElement, '', false, false)]
+    local procedure AddIdOnInsertOrderReferenceOnBeforeInsertSalesInvoiceElement(var SalesInvoiceHeader: Record "Sales Invoice Header"; var OrderReferenceElement: XmlElement)
+    begin
+        AddOrderReferenceId(OrderReferenceElement);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertOrderReferenceOnBeforeInsertSalesCrMemoElement, '', false, false)]
+    local procedure AddIdOnInsertOrderReferenceOnBeforeInsertSalesCrMemoElement(var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var OrderReferenceElement: XmlElement)
+    begin
+        AddOrderReferenceId(OrderReferenceElement);
+    end;
+
+    local procedure AddOrderReferenceId(var OrderReferenceElement: XmlElement)
+    begin
+        if OrderReferenceIdToAdd = '' then
+            exit;
+        if OrderReferenceElement.HasElements() then
+            exit;
+        OrderReferenceElement.Add(XmlElement.Create('ID', CBCNamespaceTxt, OrderReferenceIdToAdd));
     end;
 
     /// <summary>

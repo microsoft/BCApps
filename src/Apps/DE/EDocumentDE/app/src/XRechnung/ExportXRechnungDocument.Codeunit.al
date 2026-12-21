@@ -55,6 +55,7 @@ codeunit 13916 "Export XRechnung Document"
         GLNSchemeIDTok: Label '0088', Locked = true;
         EMailSchemeIDTok: Label 'EM', Locked = true;
         SEPASchemeIDTok: Label 'SEPA', Locked = true;
+        NotApplicableOrderReferenceTok: Label 'NA', Locked = true;
         UnitCodeOneTok: Label 'C62', Locked = true;
         XmlNamespaceCBC: Text;
         XmlNamespaceCAC: Text;
@@ -1930,20 +1931,15 @@ codeunit 13916 "Export XRechnung Document"
         SalesOrderID: Code[20];
         OrderReferenceElement: XmlElement;
     begin
-        if SalesInvoiceHeader."External Document No." = '' then
-            SalesInvoiceHeader."External Document No." := SalesInvoiceHeader."No.";
-        if SalesInvoiceHeader."Order No." = '' then
-            SalesInvoiceHeader."Order No." := SalesInvoiceHeader."Pre-Assigned No.";
         OrderReferenceID := SalesInvoiceHeader."External Document No.";
         SalesOrderID := SalesInvoiceHeader."Order No.";
 
         OnInsertOrderReferenceOnBeforeCreateSalesInvoiceElement(SalesInvoiceHeader, OrderReferenceID, SalesOrderID);
 
-        OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
-        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, OrderReferenceID));
-        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesOrderID));
+        OrderReferenceElement := CreateOrderReferenceElement(OrderReferenceID, SalesOrderID);
         OnInsertOrderReferenceOnBeforeInsertSalesInvoiceElement(SalesInvoiceHeader, OrderReferenceElement);
-        RootElement.Add(OrderReferenceElement);
+        if OrderReferenceElement.HasElements() then
+            RootElement.Add(OrderReferenceElement);
         OnInsertOrderReferenceOnAfterInsertSalesInvoiceElement(SalesInvoiceHeader, RootElement);
     end;
 
@@ -1953,21 +1949,34 @@ codeunit 13916 "Export XRechnung Document"
         SalesOrderID: Code[20];
         OrderReferenceElement: XmlElement;
     begin
-        if SalesCrMemoHeader."External Document No." = '' then
-            SalesCrMemoHeader."External Document No." := SalesCrMemoHeader."No.";
-        if SalesCrMemoHeader."Return Order No." = '' then
-            SalesCrMemoHeader."Return Order No." := SalesCrMemoHeader."Pre-Assigned No.";
         OrderReferenceID := SalesCrMemoHeader."External Document No.";
         SalesOrderID := SalesCrMemoHeader."Return Order No.";
 
         OnInsertOrderReferenceOnBeforeCreateSalesCrMemoElement(SalesCrMemoHeader, OrderReferenceID, SalesOrderID);
 
-        OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
-        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, OrderReferenceID));
-        OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesOrderID));
+        OrderReferenceElement := CreateOrderReferenceElement(OrderReferenceID, SalesOrderID);
         OnInsertOrderReferenceOnBeforeInsertSalesCrMemoElement(SalesCrMemoHeader, OrderReferenceElement);
-        RootElement.Add(OrderReferenceElement);
+        if OrderReferenceElement.HasElements() then
+            RootElement.Add(OrderReferenceElement);
         OnInsertOrderReferenceOnAfterInsertSalesCrMemoElement(SalesCrMemoHeader, RootElement);
+    end;
+
+    /// <summary>
+    /// Creates cac:OrderReference with BT-13 (cbc:ID, purchase order reference) and BT-14 (cbc:SalesOrderID, sales order reference).
+    /// The element stays empty when neither reference is known. UBL requires cbc:ID inside cac:OrderReference,
+    /// so it is set to NA when only the sales order reference is known.
+    /// </summary>
+    local procedure CreateOrderReferenceElement(PurchaseOrderReference: Text; SalesOrderReference: Text) OrderReferenceElement: XmlElement
+    begin
+        OrderReferenceElement := XmlElement.Create('OrderReference', XmlNamespaceCAC);
+        if (PurchaseOrderReference = '') and (SalesOrderReference = '') then
+            exit;
+
+        if PurchaseOrderReference = '' then
+            PurchaseOrderReference := NotApplicableOrderReferenceTok;
+        OrderReferenceElement.Add(XmlElement.Create('ID', XmlNamespaceCBC, PurchaseOrderReference));
+        if SalesOrderReference <> '' then
+            OrderReferenceElement.Add(XmlElement.Create('SalesOrderID', XmlNamespaceCBC, SalesOrderReference));
     end;
 
     local procedure InsertInvoiceLines(var InvoiceElement: XmlElement; var SalesInvLine: Record "Sales Invoice Line"; Currency: Record Currency; CurrencyCode: Code[10]; PricesIncVAT: Boolean)
@@ -2590,6 +2599,7 @@ codeunit 13916 "Export XRechnung Document"
 
     /// <summary>
     /// Fires after the order reference is added to the document root of a sales invoice, before the additional document references.
+    /// Also fires when the document has no order reference and none is added.
     /// Subscribe to append document references that UBL places at this position, such as the despatch advice reference (BT-16).
     /// </summary>
     [IntegrationEvent(false, false)]
@@ -2599,6 +2609,7 @@ codeunit 13916 "Export XRechnung Document"
 
     /// <summary>
     /// Fires after the order reference is added to the document root of a sales credit memo, before the additional document references.
+    /// Also fires when the document has no order reference and none is added.
     /// Subscribe to append document references that UBL places at this position, such as the despatch advice reference (BT-16).
     /// </summary>
     [IntegrationEvent(false, false)]
