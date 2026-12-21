@@ -191,12 +191,12 @@ page 6910 "Expense Report"
                 field("Anti-Corruption Attestation"; Rec."Anti-corruption attestation")
                 {
                     ApplicationArea = Basic, Suite;
-                    ToolTip = 'Specifies whether you accepted the anti-corruption attestation.';
+                    ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
                 }
                 field("Anti-Corruption Description"; Rec."Anti-corruption description")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies details that explain the anti-corruption attestation when required.';
+                    ToolTip = 'Specifies the statement explaining the anti-corruption attestation.';
                 }
             }
             group(Administration)
@@ -483,7 +483,7 @@ page 6910 "Expense Report"
                     Caption = 'Assign Interim Approver';
                     Image = UserSetup;
                     ToolTip = 'Assign an optional interim approver who approves before the final approver.';
-                    Visible = AgentEnabled;
+                    Visible = InterimApproverAssignmentVisible;
                     Enabled = AssignInterimApproverEnabled;
 
                     trigger OnAction()
@@ -495,6 +495,19 @@ page 6910 "Expense Report"
         }
         area(Navigation)
         {
+            action(OpenExpenseApp)
+            {
+                ApplicationArea = Basic, Suite;
+                Caption = 'Open Expense App';
+                Image = LinkWeb;
+                Visible = AgentEnabled and (ExpenseAppUrl <> '');
+                ToolTip = 'Opens the Expense App dashboard.';
+
+                trigger OnAction()
+                begin
+                    Hyperlink(ExpenseAppUrl);
+                end;
+            }
             group("Expense")
             {
                 Caption = 'Expense';
@@ -690,6 +703,14 @@ page 6910 "Expense Report"
                 {
                 }
             }
+            group(Category_Navigate)
+            {
+                Caption = 'Navigate';
+
+                actionref(OpenExpenseApp_Promoted; OpenExpenseApp)
+                {
+                }
+            }
             group(Category_Expense)
             {
                 Caption = 'Expense';
@@ -719,9 +740,11 @@ page 6910 "Expense Report"
     trigger OnOpenPage()
     var
         ExpenseUser: Record "Expense User";
+        EAHttpClient: Codeunit "EA Http Client";
         ExpenseReportApprovalMgmt: Codeunit "Expense Report Approval Mgmt";
     begin
         ExpenseAgentSetup.GetRecordOnce();
+        ExpenseAppUrl := EAHttpClient.GetExpenseAppBaseUrl();
 
         if ExpenseAgentSetup."Enable Approval Workflow" then begin
             ExpenseReportApprovalMgmt.GetCurrentExpenseUserForApproval(ExpenseUser);
@@ -769,6 +792,8 @@ page 6910 "Expense Report"
         SubmitterComment: Text;
         ApprovalActionsEnabled: Boolean;
         AgentEnabled: Boolean;
+        InterimApproverAssignmentVisible: Boolean;
+        ExpenseAppUrl: Text;
         AssignInterimApproverEnabled: Boolean;
 
     protected var
@@ -789,6 +814,7 @@ page 6910 "Expense Report"
 
         ExpenseAgentSetup.GetRecordOnce();
         AgentEnabled := ExpenseAgentSetup."Enable Agent";
+        InterimApproverAssignmentVisible := ExpenseAgentSetup."Enable Agent" and ExpenseAgentSetup."Allow Interim Approvers";
         ApprovalActionsEnabled := ExpenseAgentSetup."Enable Agent" and ApproveEnabled and (Rec."Approver Expense User ID" = UserId());
     end;
 
