@@ -191,6 +191,14 @@ page 7134 "Travel Requests API"
                 {
                     Caption = 'Actual End Date and Time';
                 }
+                field(startTimeZone; Rec."Start Time Zone")
+                {
+                    Caption = 'Start Time Zone';
+                }
+                field(endTimeZone; Rec."End Time Zone")
+                {
+                    Caption = 'End Time Zone';
+                }
                 field(submittedByExpenseUserNo; Rec."Submitted By Expense User No.")
                 {
                     Caption = 'Submitted By Expense User No.';

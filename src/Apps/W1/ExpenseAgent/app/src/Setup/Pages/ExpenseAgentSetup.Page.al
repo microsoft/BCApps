@@ -374,7 +374,7 @@ page 6996 "Expense Agent Setup"
                         end;
                     end;
                 }
-                field("Can Overwrite Interim Approver"; Rec."Can Overwrite Interim Approver")
+                field("Allow Change Interim Approver"; Rec."Allow Change Interim Approver")
                 {
                     Enabled = Rec."Allow Interim Approvers";
                 }

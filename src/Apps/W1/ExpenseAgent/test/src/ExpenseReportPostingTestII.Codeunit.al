@@ -94,8 +94,8 @@ codeunit 148303 "Expense Report Posting Test II"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [GIVEN] Create Expense Report with Rule "Per Diem".
         CreateExpenseReportWithPerDiemRule(
@@ -187,8 +187,8 @@ codeunit 148303 "Expense Report Posting Test II"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [GIVEN] Create Expense Report with No Rule "Per Diem".
         CreateExpenseReportWithPerDiemNoRule(
@@ -282,8 +282,8 @@ codeunit 148303 "Expense Report Posting Test II"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [GIVEN] Create Expense Report with Rule "Per Diem".
         CreateExpenseReportWithPerDiemRule(
@@ -376,8 +376,8 @@ codeunit 148303 "Expense Report Posting Test II"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [GIVEN] Create Expense Report with No Rule "Per Diem".
         CreateExpenseReportWithPerDiemNoRule(
@@ -475,8 +475,8 @@ codeunit 148303 "Expense Report Posting Test II"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateExpenseReportWithPerDiemRule(
@@ -584,8 +584,8 @@ codeunit 148303 "Expense Report Posting Test II"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [GIVEN] Create Expense Report with No Rule "Per Diem".
         CreateExpenseReportWithPerDiemNoRule(

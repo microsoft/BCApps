@@ -18,4 +18,9 @@ enum 31000 "VAT Ctrl. Report Format CZL" implements "VAT Control Report Export C
         Caption = 'KH 03.01.03', Locked = true;
         Implementation = "VAT Control Report Export CZL" = "VAT Control Report DPHKH1 CZL";
     }
+    value(2; "03_01_17")
+    {
+        Caption = 'KH 03.01.17', Locked = true;
+        Implementation = "VAT Control Report Export CZL" = "VAT Control Report DPHKH1 CZL";
+    }
 }
