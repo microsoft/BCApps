@@ -2576,6 +2576,24 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         Vendor.Modify(true);
     end;
 
+    local procedure CreateVendorWithAllowMultiplePostingGroupsAndPaymentMethod(var Vendor: Record Vendor; VendorPostingGroup: Code[20]; PaymentMethodCode: Code[10])
+    var
+        PaymentTerms: Record "Payment Terms";
+    begin
+        LibraryERM.CreatePaymentTerms(PaymentTerms);
+        PaymentTerms.Validate("VAT distribution", PaymentTerms."VAT distribution"::Proportional);
+        PaymentTerms.Validate("Max. No. of Days till Due Date", 31);
+        PaymentTerms.Modify(true);
+        LibraryCarteraPayables.CreateMultipleInstallments(PaymentTerms.Code, 1);
+
+        LibraryPurchase.CreateVendor(Vendor);
+        Vendor.Validate("Allow Multiple Posting Groups", true);
+        Vendor.Validate("Vendor Posting Group", VendorPostingGroup);
+        Vendor.Validate("Payment Terms Code", PaymentTerms.Code);
+        Vendor.Validate("Payment Method Code", PaymentMethodCode);
+        Vendor.Modify(true);
+    end;
+
     local procedure PostFCYBillAndPaymentWithDiffExchRate(var Currency: Record Currency; var VendorPostingGroup: Record "Vendor Posting Group"; var VendorPostingGroup2: Record "Vendor Posting Group"; var BillVendorLedgerEntry: Record "Vendor Ledger Entry"; var PaymentVendorLedgerEntry: Record "Vendor Ledger Entry"; var BillAmountLCY: Decimal; var PaymentAmountLCY: Decimal)
     var
         GenJournalBatch: Record "Gen. Journal Batch";
@@ -2592,12 +2610,11 @@ codeunit 147500 "Cartera Payment Basic Scenario"
         VendorPostingGroup2.Validate("Bills Account", LibraryERM.CreateGLAccountNo());
         VendorPostingGroup2.Modify(true);
 
-        CreateVendorWithAllowMultiplePostingGroups(Vendor, VendorPostingGroup.Code);
         LibraryCarteraPayables.CreateBillToCarteraPaymentMethod(PaymentMethod);
+        CreateVendorWithAllowMultiplePostingGroupsAndPaymentMethod(Vendor, VendorPostingGroup.Code, PaymentMethod.Code);
         Currency.Get(
             LibraryERM.CreateCurrencyWithExchangeRate(
                 WorkDate(), LibraryRandom.RandDecInRange(2, 5, 2), LibraryRandom.RandDecInRange(2, 5, 2)));
-        Vendor.Validate("Payment Method Code", PaymentMethod.Code);
         Vendor.Validate("Currency Code", Currency.Code);
         Vendor.Modify(true);
 
