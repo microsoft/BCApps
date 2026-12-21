@@ -31,5 +31,32 @@ codeunit 139430 "Permission Test Verification"
         asserterror GLEntry.Insert();
         Assert.ExpectedError('Sorry, the current permissions prevented the action. (TableData');
     end;
+
+    [Test]
+    [HandlerFunctions('AIConsumptionNotificationHandler')]
+    [Scope('OnPrem')]
+    procedure AIConsumptionViewAllowsPageAccess()
+    var
+        AIConsumptionSummary: Record "AI Consumption Summary";
+        AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        CopilotQuota: Codeunit "Copilot Quota";
+        AIConsumption: TestPage "AI Consumption";
+    begin
+        // [SCENARIO] The real AI Consumption View permission set allows the overview without raw-ledger access.
+        Assert.IsFalse(CopilotQuota.IsV2ConsumptionActive(), 'The test requires the previous AI consumption model.');
+        LibraryLowerPermissions.SetExactPermissionSet('AI Consumption View');
+
+        Assert.IsTrue(AIConsumptionSummary.ReadPermission(), 'AI Consumption View must grant summary read access.');
+        Assert.IsFalse(AIConsumptionLogEntry.ReadPermission(), 'AI Consumption View must not grant raw-ledger read access.');
+
+        AIConsumption.OpenView();
+        AIConsumption.Close();
+    end;
+
+    [SendNotificationHandler]
+    procedure AIConsumptionNotificationHandler(var Notification: Notification): Boolean
+    begin
+        Assert.ExpectedMessage('not active', Notification.Message());
+    end;
 }
 

@@ -73,6 +73,54 @@ codeunit 132693 "AI Consumption Page Test"
         AIConsumption.Close();
     end;
 
+    [Test]
+    [HandlerFunctions('NotActiveNotificationHandler,CannotMoveBeyondCurrentMonthHandler')]
+    [Scope('OnPrem')]
+    procedure NextMonthDoesNotAdvancePartialCurrentMonth()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        AIConsumption: TestPage "AI Consumption";
+        FirstDayOfCurrentMonth: Date;
+    begin
+        // [SCENARIO] Even a partial range in the current month cannot advance to a future month.
+        Assert.IsFalse(CopilotQuota.IsV2ConsumptionActive(), 'The test requires the previous AI consumption model.');
+        FirstDayOfCurrentMonth := CalcDate('<-CM>', Today());
+        AIConsumption.OpenView();
+        AIConsumption.EndDateControl.SetValue(FirstDayOfCurrentMonth);
+
+        AIConsumption.NextMonth.Invoke();
+
+        AIConsumption.StartDateControl.AssertEquals(FirstDayOfCurrentMonth);
+        AIConsumption.EndDateControl.AssertEquals(FirstDayOfCurrentMonth);
+        AIConsumption.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('NotActiveNotificationHandler')]
+    [Scope('OnPrem')]
+    procedure NextMonthReturnsToCurrentMonth()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        AIConsumption: TestPage "AI Consumption";
+    begin
+        // [SCENARIO] Advancing from the previous month still returns to the current month, capped at today.
+        Assert.IsFalse(CopilotQuota.IsV2ConsumptionActive(), 'The test requires the previous AI consumption model.');
+        AIConsumption.OpenView();
+        AIConsumption.PreviousMonth.Invoke();
+
+        AIConsumption.NextMonth.Invoke();
+
+        AIConsumption.StartDateControl.AssertEquals(CalcDate('<-CM>', Today()));
+        AIConsumption.EndDateControl.AssertEquals(Today());
+        AIConsumption.Close();
+    end;
+
+    [MessageHandler]
+    procedure CannotMoveBeyondCurrentMonthHandler(Message: Text[1024])
+    begin
+        Assert.ExpectedMessage('You cannot move the date range filter beyond the current month.', Message);
+    end;
+
     [SendNotificationHandler]
     procedure NotActiveNotificationHandler(var Notification: Notification): Boolean
     begin
