@@ -17,6 +17,7 @@ using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Item.Catalog;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Planning;
+using Microsoft.Inventory.Setup;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Pricing.Calculation;
@@ -1493,8 +1494,14 @@ table 246 "Requisition Line"
 
         ReqLine.Reset();
         ReqLine.Get("Worksheet Template Name", "Journal Batch Name", "Line No.");
-        while (ReqLine.Next() <> 0) and (ReqLine.Level > Level) do
+        while (ReqLine.Next() <> 0) and (ReqLine.Level > Level) do begin
+            // Legacy order planning batches can contain lines belonging to different users.
+            if ("Worksheet Template Name" = '') and
+               ((ReqLine."Worksheet Template Name" <> '') or (ReqLine."Journal Batch Name" <> "Journal Batch Name") or (ReqLine."User ID" <> "User ID"))
+            then
+                break;
             ReqLine.Delete(true);
+        end;
 
         ReqLineReserve.DeleteLine(Rec);
 
@@ -1581,6 +1588,9 @@ table 246 "Requisition Line"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         ConfirmDeleteAllLinesQst: Label 'Go ahead and delete all lines?';
+        OrderPlanningBatchSequenceTok: Label 'OrderPlanningBatchSequence', Locked = true;
+        OrderPlanningBatchExhaustedErr: Label 'No more order planning batch names are available. Contact your administrator.';
+        OrderPlanningLineNoErr: Label 'There is not enough space to insert another order planning line in batch %1. Reduce the demand to plan and try again.', Comment = '%1 = journal batch name';
         BlockedErr: Label 'You cannot choose %1 %2 because the %3 check box is selected on its %1 card.', Comment = '%1 - Table Caption (item/variant), %2 - Item No./Variant Code, %3 - Field Caption';
         ItemVariantPrimaryKeyLbl: Label '%1, %2', Comment = '%1 - Item No., %2 - Variant Code', Locked = true;
         ReplenishmentSystemPurchaseErr: Label 'Item %1 in Location %2 should have %3 set to %4. Current %3 is %5.', Comment = '%1= Item No., %2= Location Code, %3= Replenishment System Caption, %4= Replenishment System::Purchase, %5= Field Value.';
@@ -2095,7 +2105,7 @@ table 246 "Requisition Line"
             exit;
 
         DeleteAll();
-        OrderPlanningMgt.PrepareRequisitionRecord(RequisitionLine);
+        OrderPlanningMgt.DeleteOrderPlanningLines(RequisitionLine);
     end;
 
     /// <summary>
@@ -2866,7 +2876,12 @@ table 246 "Requisition Line"
     /// <param name="UnplannedDemand">Source unplanned demand record.</param>
     procedure TransferFromUnplannedDemand(var UnplannedDemand: Record "Unplanned Demand")
     begin
-        InitRecordForOrderPlanning();
+        TransferFromUnplannedDemand(UnplannedDemand, '');
+    end;
+
+    local procedure TransferFromUnplannedDemand(var UnplannedDemand: Record "Unplanned Demand"; BatchName: Code[10])
+    begin
+        InitRecordForOrderPlanning(BatchName);
 
         OnTransferFromUnplannedDemandOnBeforeSetType(Rec);
         Type := Type::Item;
@@ -2914,14 +2929,14 @@ table 246 "Requisition Line"
     begin
         SkipBlockedItem := true;
         BlockedItemSkipped := false;
-        TransferFromUnplannedDemand(UnplannedDemand);
+        TransferFromUnplannedDemand(UnplannedDemand, "Journal Batch Name");
         ItemSkipped := BlockedItemSkipped;
         SkipBlockedItem := false;
         BlockedItemSkipped := false;
         exit(not ItemSkipped);
     end;
 
-    local procedure InitRecordForOrderPlanning()
+    local procedure InitRecordForOrderPlanning(BatchName: Code[10])
     var
         IsHandled: Boolean;
     begin
@@ -2931,9 +2946,26 @@ table 246 "Requisition Line"
             exit;
 
         Init();
-        "Journal Batch Name" := GetJnlBatchNameForOrderPlanning();
-        "Line No." := "Line No." + 10000;
+        if BatchName = '' then
+            BatchName := GetJnlBatchNameForOrderPlanning();
+        "Journal Batch Name" := BatchName;
+        IncreaseOrderPlanningLineNo();
         "Planning Line Origin" := "Planning Line Origin"::"Order Planning";
+    end;
+
+    internal procedure IncreaseOrderPlanningLineNo()
+    begin
+        if not HasOrderPlanningLineCapacity(1) then
+            Error(OrderPlanningLineNoErr, "Journal Batch Name");
+        "Line No." += 10000;
+    end;
+
+    internal procedure HasOrderPlanningLineCapacity(LineCount: Integer): Boolean
+    var
+        LastLineNo: BigInteger;
+    begin
+        LastLineNo := "Line No.";
+        exit(LineCount <= (2147483647 - LastLineNo) div 10000);
     end;
 
     /// <summary>
@@ -3402,22 +3434,64 @@ table 246 "Requisition Line"
     end;
 
     procedure GetJnlBatchNameForOrderPlanning(): Code[10]
+    begin
+        exit(ResolveOrderPlanningBatch(''));
+    end;
+
+    internal procedure ResolveOrderPlanningBatch(PreviousBatchName: Code[10]): Code[10]
     var
         RequisitionLine: Record "Requisition Line";
     begin
-        RequisitionLine.ReadIsolation := RequisitionLine.ReadIsolation::ReadUncommitted;
+        RequisitionLine.ReadIsolation := IsolationLevel::ReadCommitted;
         RequisitionLine.SetLoadFields("Journal Batch Name");
         RequisitionLine.SetRange("Worksheet Template Name", '');
         RequisitionLine.SetFilter("Journal Batch Name", '<>%1', '');
         RequisitionLine.SetRange("User ID", UserId());
         if RequisitionLine.FindFirst() then
-            exit(RequisitionLine."Journal Batch Name");
+            PreviousBatchName := RequisitionLine."Journal Batch Name";
 
-        RequisitionLine.SetRange("User ID");
-        if RequisitionLine.FindLast() then
-            exit(IncStr(RequisitionLine."Journal Batch Name"));
+        if PreviousBatchName <> '' then begin
+            RequisitionLine.SetRange("Journal Batch Name", PreviousBatchName);
+            RequisitionLine.SetFilter("User ID", '<>%1', UserId());
+            if RequisitionLine.IsEmpty() then
+                exit(PreviousBatchName);
+        end;
 
-        exit('0');
+        exit(AllocateOrderPlanningBatch());
+    end;
+
+    internal procedure AllocateOrderPlanningBatch(): Code[10]
+    var
+        RequisitionLine: Record "Requisition Line";
+        BatchName: Code[10];
+        BatchNo: BigInteger;
+    begin
+        // Sequence values are unique across sessions, but a legacy batch can already have this name.
+        EnsureOrderPlanningBatchSequence();
+        RequisitionLine.ReadIsolation := IsolationLevel::ReadCommitted;
+        RequisitionLine.SetRange("Worksheet Template Name", '');
+        repeat
+            BatchNo := NumberSequence.Next(OrderPlanningBatchSequenceTok);
+            if BatchNo > 999999999 then
+                Error(OrderPlanningBatchExhaustedErr);
+            BatchName := 'B' + Format(BatchNo, 0, 9);
+            RequisitionLine.SetRange("Journal Batch Name", BatchName);
+        until RequisitionLine.IsEmpty();
+        exit(BatchName);
+    end;
+
+    local procedure EnsureOrderPlanningBatchSequence()
+    var
+        InventorySetup: Record "Inventory Setup";
+    begin
+        if NumberSequence.Exists(OrderPlanningBatchSequenceTok) then
+            exit;
+
+        // Serialize first use on an existing company record, even when no planning lines exist.
+        InventorySetup.ReadIsolation := IsolationLevel::UpdLock;
+        InventorySetup.Get();
+        if not NumberSequence.Exists(OrderPlanningBatchSequenceTok) then
+            NumberSequence.Insert(OrderPlanningBatchSequenceTok, 1, 1, true);
     end;
 
     procedure CreateDimFromDefaultDim()
