@@ -131,6 +131,7 @@ table 5200 Employee
         field(11; "Post Code"; Code[20])
         {
             Caption = 'Post Code';
+            OptimizeForTextSearch = true;
             ToolTip = 'Specifies the postal code.';
             TableRelation = if ("Country/Region Code" = const('')) "Post Code"
             else
