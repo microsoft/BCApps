@@ -723,7 +723,6 @@ page 4410 "SOA Multi Items Availability"
 
     trigger OnOpenPage()
     var
-        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
         MultiItemsAvailability: Page "SOA Multi Items Availability";
         OriginalFilterGroup: Integer;
     begin
