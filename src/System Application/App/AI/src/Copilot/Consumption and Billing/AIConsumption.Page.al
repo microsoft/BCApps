@@ -204,7 +204,9 @@ page 7776 "AI Consumption"
 
                 trigger OnAction()
                 begin
-                    if StartDate >= CalcDate('<-CM>', Today()) then begin
+                    if (StartDate >= CalcDate('<-CM>', Today())) or
+                       (EndDate >= CalcDate('<CM>', Today()))
+                    then begin
                         Message(CannotMoveBeyondCurrentMonthMsg);
                         exit;
                     end;

@@ -96,6 +96,31 @@ codeunit 132693 "AI Consumption Page Test"
     end;
 
     [Test]
+    [HandlerFunctions('NotActiveNotificationHandler,CannotMoveBeyondCurrentMonthHandler')]
+    [Scope('OnPrem')]
+    procedure NextMonthDoesNotAdvanceRangeEndingAtMonthEnd()
+    var
+        CopilotQuota: Codeunit "Copilot Quota";
+        AIConsumption: TestPage "AI Consumption";
+        FirstDayOfPreviousMonth: Date;
+        LastDayOfCurrentMonth: Date;
+    begin
+        // [SCENARIO] A range that already reaches current month-end retains the existing next-month restriction.
+        Assert.IsFalse(CopilotQuota.IsV2ConsumptionActive(), 'The test requires the previous AI consumption model.');
+        FirstDayOfPreviousMonth := CalcDate('<-1M-CM>', Today());
+        LastDayOfCurrentMonth := CalcDate('<CM>', Today());
+        AIConsumption.OpenView();
+        AIConsumption.StartDateControl.SetValue(FirstDayOfPreviousMonth);
+        AIConsumption.EndDateControl.SetValue(LastDayOfCurrentMonth);
+
+        AIConsumption.NextMonth.Invoke();
+
+        AIConsumption.StartDateControl.AssertEquals(FirstDayOfPreviousMonth);
+        AIConsumption.EndDateControl.AssertEquals(LastDayOfCurrentMonth);
+        AIConsumption.Close();
+    end;
+
+    [Test]
     [HandlerFunctions('NotActiveNotificationHandler')]
     [Scope('OnPrem')]
     procedure NextMonthReturnsToCurrentMonth()

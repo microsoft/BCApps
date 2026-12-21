@@ -251,7 +251,9 @@ page 4333 "Agent Consumption Overview"
                 Image = NextSet;
                 trigger OnAction()
                 begin
-                    if StartDate >= CalcDate('<-CM>', Today()) then begin
+                    if (StartDate >= CalcDate('<-CM>', Today())) or
+                       (EndDate >= CalcDate('<CM>', Today()))
+                    then begin
                         Message(CannotMoveBeyondCurrentMonthMsg);
                         exit;
                     end;
