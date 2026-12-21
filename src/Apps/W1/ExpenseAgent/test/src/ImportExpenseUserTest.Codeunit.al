@@ -6,6 +6,7 @@ namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
 using Microsoft.HumanResources.Employee;
+using System.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
 codeunit 148316 "Import Expense User Test"
@@ -23,6 +24,8 @@ codeunit 148316 "Import Expense User Test"
         LibraryVariableStorage: Codeunit "Library - Variable Storage";
         NoEligibleExpenseUsersErr: Label 'There are no selected expense users eligible for employee creation.';
         EmployeesCreatedMsg: Label 'Employee creation completed for %1 expense user(s).', Comment = '%1 = number of processed expense users';
+        NoAuthenticationEmailErr: Label 'Your Business Central user account is not linked to an authentication email';
+        AlreadyExpenseUserErr: Label 'You are already set up as expense user %1.', Comment = '%1 = Expense User No.';
 
     [Test]
     [HandlerFunctions('MessageHandler')]
@@ -378,6 +381,219 @@ codeunit 148316 "Import Expense User Test"
 
         IneligibleExpenseUser.Get(IneligibleExpenseUser."No.");
         Assert.AreEqual('', IneligibleExpenseUser."Employee No.", 'Ineligible expense user must remain without an employee link.');
+    end;
+
+    [Test]
+    procedure AddCurrentUserCreatesExpenseUserAndEmployee()
+    var
+        Employee: Record Employee;
+        ExpenseUser: Record "Expense User";
+        UserEmail: Text[80];
+    begin
+        // [SCENARIO 651134] Add myself creates an expense user and an employee from the current user's name and authentication email.
+        Initialize();
+
+        // [GIVEN] Create Employees for Expense Users is turned on and no employee template has to be selected.
+        LibraryExpense.UpdateCreateEmpForExpenseUsersInAgentSetup(true);
+        DeleteAllEmployeeTemplates();
+
+        // [GIVEN] The current user has the full name "Jane Mary Doe" and an authentication email that no employee uses.
+        UserEmail := GenerateEmail();
+        SetCurrentUserNameAndEmail('Jane Mary Doe', UserEmail);
+
+        // [WHEN] The current user adds themselves.
+        ExpenseUser.AddCurrentUser(ExpenseUser);
+
+        // [THEN] The expense user has the name and email of the current user.
+        ExpenseUser.Get(ExpenseUser."No.");
+        ExpenseUser.TestField(Name, 'Jane Mary Doe');
+        ExpenseUser.TestField("E-mail", UserEmail);
+
+        // [THEN] A new employee with the same name and company email is linked to the expense user.
+        Employee.Get(ExpenseUser."Employee No.");
+        Employee.TestField("First Name", 'Jane');
+        Employee.TestField("Last Name", 'Doe');
+        Employee.TestField("Company E-Mail", UserEmail);
+    end;
+
+    [Test]
+    [HandlerFunctions('EmployeeTemplateHandler')]
+    procedure AddCurrentUserCreatesEmployeeFromSelectedTemplate()
+    var
+        ExpenseUser: Record "Expense User";
+        EmployeeTempl: array[2] of Record "Employee Templ.";
+    begin
+        // [SCENARIO 651134] Add myself lets the user select the employee template when several templates exist.
+        Initialize();
+        LibraryExpense.UpdateCreateEmpForExpenseUsersInAgentSetup(true);
+
+        // [GIVEN] Two employee templates, and the second one is selected.
+        LibraryTemplates.EnableTemplatesFeature();
+        DeleteAllEmployeeTemplates();
+        LibraryTemplates.CreateEmployeeTemplateWithData(EmployeeTempl[1]);
+        LibraryTemplates.CreateEmployeeTemplateWithData(EmployeeTempl[2]);
+        LibraryVariableStorage.Enqueue(EmployeeTempl[2].Code);
+
+        // [GIVEN] The current user has an authentication email that no employee uses.
+        SetCurrentUserNameAndEmail('Current User', GenerateEmail());
+
+        // [WHEN] The current user adds themselves.
+        ExpenseUser.AddCurrentUser(ExpenseUser);
+
+        // [THEN] The template selection opens, and the created employee is linked to the expense user.
+        ExpenseUser.Get(ExpenseUser."No.");
+        Assert.AreNotEqual('', ExpenseUser."Employee No.", 'An employee must be created and linked to the expense user.');
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfirmHandlerYes')]
+    procedure AddCurrentUserLinksEmployeeWithSameEmail()
+    var
+        Employee: Record Employee;
+        ExpenseUser: Record "Expense User";
+        EmployeeCount: Integer;
+    begin
+        // [SCENARIO 651134] Add myself links the employee whose company email matches the current user's authentication email instead of creating one.
+        Initialize();
+        LibraryExpense.UpdateCreateEmpForExpenseUsersInAgentSetup(true);
+
+        // [GIVEN] An employee "E" whose company email is the current user's authentication email.
+        CreateActiveEmployeeWithCompanyEmail(Employee);
+        Employee."Company E-Mail" := GenerateEmail();
+        Employee.Modify();
+        SetCurrentUserNameAndEmail('Current User', Employee."Company E-Mail");
+        EmployeeCount := Employee.Count();
+
+        // [WHEN] The current user adds themselves and confirms that the name is taken from "E".
+        ExpenseUser.AddCurrentUser(ExpenseUser);
+
+        // [THEN] The expense user is linked to "E", and no employee is created.
+        ExpenseUser.Get(ExpenseUser."No.");
+        ExpenseUser.TestField("Employee No.", Employee."No.");
+        Assert.AreEqual(EmployeeCount, Employee.Count(), 'No employee must be created when one with the same email exists.');
+    end;
+
+    [Test]
+    procedure AddCurrentUserDoesNotCreateEmployeeWhenTurnedOff()
+    var
+        Employee: Record Employee;
+        ExpenseUser: Record "Expense User";
+        EmployeeCount: Integer;
+    begin
+        // [SCENARIO 651134] Add myself does not create an employee when Create Employees for Expense Users is turned off.
+        Initialize();
+
+        // [GIVEN] Create Employees for Expense Users is turned off and no employee uses the current user's authentication email.
+        LibraryExpense.UpdateCreateEmpForExpenseUsersInAgentSetup(false);
+        SetCurrentUserNameAndEmail('Current User', GenerateEmail());
+        EmployeeCount := Employee.Count();
+
+        // [WHEN] The current user adds themselves.
+        ExpenseUser.AddCurrentUser(ExpenseUser);
+
+        // [THEN] The expense user is created without an employee, and no employee is created.
+        ExpenseUser.Get(ExpenseUser."No.");
+        ExpenseUser.TestField("Employee No.", '');
+        Assert.AreEqual(EmployeeCount, Employee.Count(), 'No employee must be created when Create Employees for Expense Users is turned off.');
+    end;
+
+    [Test]
+    procedure AddCurrentUserFailsWhenAlreadyExpenseUser()
+    var
+        ExistingExpenseUser: Record "Expense User";
+        ExpenseUser: Record "Expense User";
+        UserEmail: Text[80];
+    begin
+        // [SCENARIO 651134] Add myself fails when an expense user exists with the current user's email in a different case.
+        Initialize();
+
+        // [GIVEN] An expense user "X" whose email is the current user's authentication email in upper case.
+        UserEmail := GenerateEmail();
+        SetCurrentUserNameAndEmail('Current User', UserEmail);
+        LibraryExpense.CreateExpenseUser(ExistingExpenseUser);
+        ExistingExpenseUser.Validate("E-mail", UpperCase(UserEmail));
+        ExistingExpenseUser.Modify(true);
+
+        // [WHEN] The current user adds themselves.
+        asserterror ExpenseUser.AddCurrentUser(ExpenseUser);
+
+        // [THEN] An error states that the current user is already expense user "X".
+        Assert.ExpectedError(StrSubstNo(AlreadyExpenseUserErr, ExistingExpenseUser."No."));
+    end;
+
+    [Test]
+    procedure AddMyselfIsDisabledWhenAlreadyExpenseUser()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUsers: TestPage "Expense Users";
+        UserEmail: Text[80];
+    begin
+        // [SCENARIO 651134] The Add myself action is enabled only while the current user has no expense user.
+        Initialize();
+
+        // [GIVEN] An expense user "X" with another email than the current user's authentication email.
+        UserEmail := GenerateEmail();
+        SetCurrentUserNameAndEmail('Current User', UserEmail);
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUser.Validate("E-mail", GenerateEmail());
+        ExpenseUser.Modify(true);
+
+        // [WHEN] The Expense Users page is opened.
+        // [THEN] Add myself is enabled.
+        ExpenseUsers.OpenView();
+        Assert.IsTrue(ExpenseUsers.AddMyself.Enabled(), 'Add myself must be enabled when the current user has no expense user.');
+        ExpenseUsers.Close();
+
+        // [WHEN] The email of "X" is changed to the current user's authentication email in upper case, and the page is opened again.
+        ExpenseUser.Validate("E-mail", UpperCase(UserEmail));
+        ExpenseUser.Modify(true);
+        ExpenseUsers.OpenView();
+
+        // [THEN] Add myself is disabled.
+        Assert.IsFalse(ExpenseUsers.AddMyself.Enabled(), 'Add myself must be disabled when the current user already has an expense user.');
+        ExpenseUsers.Close();
+    end;
+
+    [Test]
+    procedure AddCurrentUserFailsWithoutAuthenticationEmail()
+    var
+        ExpenseUser: Record "Expense User";
+    begin
+        // [SCENARIO 651134] Add myself fails when the current user has no authentication email.
+        Initialize();
+
+        // [GIVEN] The current user has no authentication email.
+        SetCurrentUserNameAndEmail('Current User', '');
+
+        // [WHEN] The current user adds themselves.
+        asserterror ExpenseUser.AddCurrentUser(ExpenseUser);
+
+        // [THEN] An error asks to set the authentication email.
+        Assert.ExpectedError(NoAuthenticationEmailErr);
+    end;
+
+    local procedure SetCurrentUserNameAndEmail(FullName: Text[80]; AuthenticationEmail: Text[250])
+    var
+        User: Record User;
+    begin
+        User.Get(UserSecurityId());
+        User."Full Name" := FullName;
+        User."Authentication Email" := AuthenticationEmail;
+        User.Modify();
+    end;
+
+    local procedure GenerateEmail(): Text[80]
+    begin
+        // Random emails from Library - Utility repeat across tests, and employees from earlier tests in this codeunit are kept.
+        exit(CopyStr(DelChr(LowerCase(Format(CreateGuid())), '=', '{}-') + '@test.local', 1, 80));
+    end;
+
+    local procedure DeleteAllEmployeeTemplates()
+    var
+        EmployeeTempl: Record "Employee Templ.";
+    begin
+        EmployeeTempl.DeleteAll();
     end;
 
     local procedure CreateApproverExpenseUser(var ApproverExpenseUser: Record "Expense User")
