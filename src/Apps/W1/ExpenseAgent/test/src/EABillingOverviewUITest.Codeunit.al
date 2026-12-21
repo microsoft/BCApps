@@ -7,6 +7,7 @@ namespace Microsoft.Test.ExpenseAgent;
 using Microsoft.ExpenseAgent;
 using System.TestLibraries.Environment;
 
+// [FEATURE] [Expense Agent] [Billing] [UI]
 codeunit 148377 "EA Billing Overview UI Test"
 {
     Subtype = Test;
