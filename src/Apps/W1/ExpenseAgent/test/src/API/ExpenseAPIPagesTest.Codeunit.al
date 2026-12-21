@@ -27,6 +27,7 @@ codeunit 148377 "Expense API Pages Test"
         LibraryGraphMgt: Codeunit "Library - Graph Mgt";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         IsInitialized: Boolean;
+        InitialMerchantNameMandatory: Boolean;
         TestApproverNo: Code[20];
         ExpensesServiceNameTok: Label 'expenses', Locked = true;
         ExpenseReportsServiceNameTok: Label 'expenseReports', Locked = true;
@@ -53,7 +54,9 @@ codeunit 148377 "Expense API Pages Test"
         ApproverViewNavigationTok: Label 'approverView', Locked = true;
         MissingPropertyErr: Label 'The response must expose %1.', Comment = '%1 = Property name', Locked = true;
         NotBooleanErr: Label 'The %1 value must be a Boolean.', Comment = '%1 = Property name', Locked = true;
+        NotStringErr: Label 'The %1 value must be a string.', Comment = '%1 = Property name', Locked = true;
         UnexpectedValueErr: Label 'The %1 value is not the expected one.', Comment = '%1 = Property name', Locked = true;
+        MerchantScenarioFailedErr: Label 'The merchant name scenario failed: %1', Comment = '%1 = Error details', Locked = true;
         ItemizationTotalMismatchErr: Label 'Itemization total %1 must be equal to expense amount %2.', Comment = '%1 = Itemization total amount, %2 = Expense amount';
         MerchantNameMandatoryOnExpenseErr: Label 'Merchant Name is mandatory on Expense No. %1', Comment = '%1 = Expense No.';
         InvalidConsumptionRequestErr: Label 'AI Consumption Request must be a valid JSON containing all required fields.', Locked = true;
@@ -103,22 +106,41 @@ codeunit 148377 "Expense API Pages Test"
     procedure ExpenseRuleViolationIsCreatedAndClearedForMerchantName()
     var
         Expense: Record Expense;
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-        ExpectedViolation: Text;
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO 637260] Verify through the API that a missing mandatory merchant name raises a rule violation and that setting it clears the violation.
         Initialize();
 
-        // [GIVEN] Merchant Name is mandatory in the Expense Agent Setup.
-        ExpenseAgentSetup.Get();
-        ExpenseAgentSetup.Validate("Merchant Name Mandatory", true);
-        ExpenseAgentSetup.Modify(true);
-
-        // [GIVEN] An expense without a merchant name.
         CreateSimpleExpense(Expense);
         Expense.Validate("Merchant Name", '');
         Expense.Modify(true);
+        RunMerchantScenarioWithTemporarySetup(Expense, true);
+    end;
+
+    [Test]
+    procedure MerchantNameSetupIsRestoredWhenScenarioFails()
+    var
+        Expense: Record Expense;
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        OriginalMerchantNameMandatory: Boolean;
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [SCENARIO] The merchant name setup is restored if the scenario fails.
+        Initialize();
+        ExpenseAgentSetup.Get();
+        OriginalMerchantNameMandatory := ExpenseAgentSetup."Merchant Name Mandatory";
+
+        asserterror RunMerchantScenarioWithTemporarySetup(Expense, not OriginalMerchantNameMandatory);
+
+        ExpenseAgentSetup.Get();
+        Assert.AreEqual(OriginalMerchantNameMandatory, ExpenseAgentSetup."Merchant Name Mandatory", 'The original merchant name setting must be restored after an error.');
+    end;
+
+    internal procedure VerifyMerchantNameRuleViolationLifecycle(var Expense: Record Expense)
+    var
+        ExpectedViolation: Text;
+    begin
+        Expense.TestField("No.");
         ExpectedViolation := StrSubstNo(MerchantNameMandatoryOnExpenseErr, Expense."No.");
 
         // [WHEN] The ValidateExpenseRule action is invoked through the API.
@@ -134,10 +156,6 @@ codeunit 148377 "Expense API Pages Test"
 
         // [THEN] The expanded expenseRuleViolations no longer contain the merchant name violation.
         Assert.IsFalse(ExpandedRuleViolationsContain(Expense, ExpectedViolation), 'Rule violation should be cleared after setting the merchant name');
-
-        // [GIVEN] Restore the setup so the mandatory flag does not leak into other tests.
-        ExpenseAgentSetup.Validate("Merchant Name Mandatory", false);
-        ExpenseAgentSetup.Modify(true);
     end;
 
     [Test]
@@ -281,12 +299,42 @@ codeunit 148377 "Expense API Pages Test"
         Settings.Get(0, SettingToken);
         SettingObject := SettingToken.AsObject();
         Assert.IsTrue(SettingObject.Get('tenantId', PropertyToken), 'The setting must expose tenantId.');
-        Assert.IsTrue(PropertyToken.IsValue(), 'The tenantId must be a value.');
+        Assert.IsTrue(IsJsonString(PropertyToken), StrSubstNo(NotStringErr, 'tenantId'));
         AssertBooleanProperty(SettingObject, 'copilotFeedbackEnabled');
         AssertBooleanProperty(SettingObject, 'surveyFeedbackEnabled');
         AssertBooleanProperty(SettingObject, 'feedbackAttachmentsEnabled');
         AssertBooleanProperty(SettingObject, 'feedbackReachoutEnabled');
         AssertBooleanProperty(SettingObject, 'userInitiatedFeedbackEnabled');
+    end;
+
+    [Test]
+    procedure JsonTypeChecksDistinguishStringsAndBooleans()
+    var
+        Token: JsonToken;
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [SCENARIO] JSON type checks distinguish Boolean values from strings and other values.
+        Token.ReadFrom('true');
+        Assert.IsTrue(IsJsonBoolean(Token), 'A Boolean true must be accepted.');
+        Assert.IsFalse(IsJsonString(Token), 'A Boolean must not be a string.');
+        Token.ReadFrom('false');
+        Assert.IsTrue(IsJsonBoolean(Token), 'A Boolean false must be accepted.');
+        Token.ReadFrom('"true"');
+        Assert.IsFalse(IsJsonBoolean(Token), 'A string must not be a Boolean.');
+        Assert.IsTrue(IsJsonString(Token), 'A JSON string must be accepted.');
+        Token.ReadFrom('"false"');
+        Assert.IsFalse(IsJsonBoolean(Token), 'A string must not be a Boolean.');
+        Token.ReadFrom('""');
+        Assert.IsTrue(IsJsonString(Token), 'An empty JSON string must be accepted.');
+        Token.ReadFrom('null');
+        Assert.IsFalse(IsJsonString(Token), 'Null must not be a string.');
+        Assert.IsFalse(IsJsonBoolean(Token), 'Null must not be a Boolean.');
+        Token.ReadFrom('1');
+        Assert.IsFalse(IsJsonString(Token), 'A number must not be a string.');
+        Assert.IsFalse(IsJsonBoolean(Token), 'A number must not be a Boolean.');
+        Token.ReadFrom('{}');
+        Assert.IsFalse(IsJsonString(Token), 'An object must not be a string.');
+        Assert.IsFalse(IsJsonBoolean(Token), 'An object must not be a Boolean.');
     end;
 
     [Test]
@@ -1270,7 +1318,23 @@ codeunit 148377 "Expense API Pages Test"
 
     local procedure AssertBooleanToken(PropertyToken: JsonToken; PropertyName: Text)
     begin
-        Assert.IsTrue(LowerCase(PropertyToken.AsValue().AsText()) in ['true', 'false'], StrSubstNo(NotBooleanErr, PropertyName));
+        Assert.IsTrue(IsJsonBoolean(PropertyToken), StrSubstNo(NotBooleanErr, PropertyName));
+    end;
+
+    local procedure IsJsonBoolean(PropertyToken: JsonToken): Boolean
+    var
+        SerializedValue: Text;
+    begin
+        PropertyToken.WriteTo(SerializedValue);
+        exit(SerializedValue in ['true', 'false']);
+    end;
+
+    local procedure IsJsonString(PropertyToken: JsonToken): Boolean
+    var
+        SerializedValue: Text;
+    begin
+        PropertyToken.WriteTo(SerializedValue);
+        exit(PropertyToken.IsValue() and (CopyStr(SerializedValue, 1, 1) = '"'));
     end;
 
     local procedure GetArrayItem(Items: JsonArray; Index: Integer): JsonObject
@@ -1360,8 +1424,10 @@ codeunit 148377 "Expense API Pages Test"
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Expense API Pages Test");
-        if IsInitialized then
+        if IsInitialized then begin
+            RestoreMerchantNameMandatorySetup();
             exit;
+        end;
 
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Expense API Pages Test");
         LibraryExpense.CleanUpBeforeTesting();
@@ -1375,9 +1441,32 @@ codeunit 148377 "Expense API Pages Test"
         LibraryExpense.SetupNumberSeriesInExpenseMgmt();
         LibraryExpense.InitializeExpenseSourceCode();
         LibraryExpense.UpdateEnableApprovalWorkflowInAgentSetup(false);
+        SaveMerchantNameMandatorySetup();
         IsInitialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"Expense API Pages Test");
+    end;
+
+    local procedure SaveMerchantNameMandatorySetup()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.Get();
+        InitialMerchantNameMandatory := ExpenseAgentSetup."Merchant Name Mandatory";
+    end;
+
+    // Tests commit their data, so a failed test must not leave the shared setup changed for later tests.
+    local procedure RestoreMerchantNameMandatorySetup()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.Get();
+        if ExpenseAgentSetup."Merchant Name Mandatory" = InitialMerchantNameMandatory then
+            exit;
+
+        ExpenseAgentSetup.Validate("Merchant Name Mandatory", InitialMerchantNameMandatory);
+        ExpenseAgentSetup.Modify(true);
+        Commit();
     end;
 
     local procedure CreateSimpleExpense(var Expense: Record Expense)
@@ -1406,8 +1495,10 @@ codeunit 148377 "Expense API Pages Test"
     local procedure CreateExpenseRuleViolation(var ExpenseRuleViolation: Record "Expense Rule Violation"; var Expense: Record Expense)
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
+        OriginalMerchantNameMandatory: Boolean;
     begin
         ExpenseAgentSetup.Get();
+        OriginalMerchantNameMandatory := ExpenseAgentSetup."Merchant Name Mandatory";
         ExpenseAgentSetup.Validate("Merchant Name Mandatory", true);
         ExpenseAgentSetup.Modify(true);
 
@@ -1415,11 +1506,38 @@ codeunit 148377 "Expense API Pages Test"
         Expense.Modify(true);
         Expense.ApplyRule();
 
-        ExpenseAgentSetup.Validate("Merchant Name Mandatory", false);
+        ExpenseAgentSetup.Validate("Merchant Name Mandatory", OriginalMerchantNameMandatory);
         ExpenseAgentSetup.Modify(true);
 
         ExpenseRuleViolation.SetRange("Expense No.", Expense."No.");
         ExpenseRuleViolation.FindFirst();
+    end;
+
+    local procedure RunMerchantScenarioWithTemporarySetup(var Expense: Record Expense; MerchantNameMandatory: Boolean)
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        OriginalMerchantNameMandatory: Boolean;
+        ScenarioSucceeded: Boolean;
+        ScenarioError: Text;
+    begin
+        ExpenseAgentSetup.Get();
+        OriginalMerchantNameMandatory := ExpenseAgentSetup."Merchant Name Mandatory";
+        ExpenseAgentSetup.Validate("Merchant Name Mandatory", MerchantNameMandatory);
+        ExpenseAgentSetup.Modify(true);
+        Commit();
+
+        ClearLastError();
+        ScenarioSucceeded := Codeunit.Run(Codeunit::"Expense API Merchant Scenario", Expense);
+        if not ScenarioSucceeded then
+            ScenarioError := GetLastErrorText();
+
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Merchant Name Mandatory", OriginalMerchantNameMandatory);
+        ExpenseAgentSetup.Modify(true);
+        Commit();
+
+        if not ScenarioSucceeded then
+            Error(MerchantScenarioFailedErr, ScenarioError);
     end;
 
     local procedure InvokeValidateExpenseRuleViaApi(Expense: Record Expense)
