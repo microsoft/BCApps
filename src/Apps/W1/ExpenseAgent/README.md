@@ -304,6 +304,9 @@ unique ID field also contains the formatted consumption ID. The source fields
 describe the consumed work, but don't identify retries. The source ID can be
 empty.
 
+New V1 and V2 companion records store the current company name when inserted,
+including trial entries. Existing companion records aren't backfilled.
+
 Reuse `consumptionId` when retrying the same usage. If that SystemId already
 exists, the action returns the same GUID without incrementing trial usage or
 reporting to the platform again. Different consumption IDs create separate
@@ -348,12 +351,17 @@ The billing overview resolves each companion's details from the V2
 permission on its consumption table. Missing or unreadable consumption details
 remain blank, and the page doesn't grant access to either consumption ledger.
 
+The Created at column shows the companion's creation date and time, independently
+of consumption ledger access. Entries are sorted newest first by default.
+
 The Copilot Credits column shows V1 Copilot Credits or V2 AI Credits. V2 credits
 remain blank until the reporting state is **Completed**.
 The obsolete Copilot Studio feature columns are hidden and have empty sources.
 The Actions column has no V2 equivalent and remains blank for V2 entries.
-The source display uses the resolved consumption's company, including for
-cross-company records; it remains blank when that context is unavailable.
+The company and source displays use the company stored on the companion,
+including for cross-company records. They don't depend on a consumption ledger
+record or permission to read that ledger. The source remains blank for older
+companions without a stored company.
 Select **View full description** to read the description from the resolved
 consumption record. Descriptions aren't loaded while browsing the list.
 

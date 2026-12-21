@@ -55,6 +55,11 @@ table 6969 "Expense Agent Env. Consumption"
             Caption = 'Is Feature Trial';
             DataClassification = SystemMetadata;
         }
+        field(8; "Consumption Company Name"; Text[30])
+        {
+            Caption = 'Consumption Company Name';
+            DataClassification = CustomerContent;
+        }
 #if not CLEANSCHEMA33
         field(101; "Consumption DateTime"; DateTime)
         {
@@ -226,6 +231,9 @@ table 6969 "Expense Agent Env. Consumption"
         key(Source; "Consumption Source Type", "Consumption Source System ID", "Consumption Source Operation")
         {
         }
+        key(CreatedAt; SystemCreatedAt)
+        {
+        }
     }
 
     var
@@ -233,33 +241,16 @@ table 6969 "Expense Agent Env. Consumption"
         DeletedRecordTxt: Label 'Deleted %1', Comment = '%1: a record caption, such as "Expense Report"';
         RecordIdStringPatternTxt: Label '%1 %2', Comment = '%1: a record caption, such as "Expense Report"; %2: a record number, such as "ER123"';
 
-#if not CLEAN30
-    [Obsolete('Use the overload that takes the consumption company name.', '30.0')]
     procedure GetTaskDisplayName(var TaskShortName: Text[30]; var TaskLongName: Text)
-    var
-        UserAIConsumptionData: Record "User AI Consumption Data";
-    begin
-        Clear(TaskShortName);
-        Clear(TaskLongName);
-        if not UserAIConsumptionData.ReadPermission() then
-            exit;
-
-        UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
-        if UserAIConsumptionData.FindFirst() then
-            GetTaskDisplayName(TaskShortName, TaskLongName, UserAIConsumptionData."Company Name");
-    end;
-#endif
-
-    procedure GetTaskDisplayName(var TaskShortName: Text[30]; var TaskLongName: Text; ConsumptionCompanyName: Text[30])
     var
         DestinationCompany: Text[30];
     begin
         Clear(TaskShortName);
         Clear(TaskLongName);
-        if (ConsumptionCompanyName = '') or IsNullGuid(Rec."Consumption Source System ID") then
+        if (Rec."Consumption Company Name" = '') or IsNullGuid(Rec."Consumption Source System ID") then
             exit;
-        if ConsumptionCompanyName <> CompanyName() then
-            DestinationCompany := ConsumptionCompanyName;
+        if Rec."Consumption Company Name" <> CompanyName() then
+            DestinationCompany := Rec."Consumption Company Name";
         case Rec."Consumption Source Type" of
             Rec."Consumption Source Type"::Expense:
                 TaskLongName := GetTaskDisplayNameForExpense(DestinationCompany, Rec."Consumption Source System ID");

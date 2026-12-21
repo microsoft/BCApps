@@ -51,12 +51,13 @@ codeunit 148338 "Expense Permissions Test"
     procedure BillingOverviewWithoutConsumptionReadPermission()
     var
         AIConsumptionLogEntry: Record "AI Consumption Log Entry";
+        Expense: Record Expense;
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
         UserAIConsumptionData: Record "User AI Consumption Data";
         BillingOverview: TestPage "EA Billing Overview";
         CanReadV2Consumption: Boolean;
         CanReadV1Consumption: Boolean;
-        ConsumptionDateTimeText: Text;
+        CreatedAtText: Text;
         CreditsText: Text;
         ProcessedForBillingText: Text;
         CompanyNameText: Text;
@@ -66,10 +67,14 @@ codeunit 148338 "Expense Permissions Test"
         // [SCENARIO] Expense readers can open the overview without access to either consumption ledger.
         Initialize();
 
-        // [GIVEN] A consumption companion and a reader without access to either consumption ledger.
+        // [GIVEN] An expense companion with a stored company and a reader without access to either consumption ledger.
+        Expense."No." := CopyStr(Format(CreateGuid(), 0, 9), 1, MaxStrLen(Expense."No."));
+        Expense.Insert();
         ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(CreateGuid(), 0, 9);
         ExpenseAgentEnvConsumption."Consumption Source Type" := Enum::"Expense Agent Cons. Source"::Expense;
-        ExpenseAgentEnvConsumption."Consumption Source System ID" := CreateGuid();
+        ExpenseAgentEnvConsumption."Consumption Source System ID" := Expense.SystemId;
+        ExpenseAgentEnvConsumption."Consumption Company Name" :=
+            CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Consumption Company Name"));
         ExpenseAgentEnvConsumption.Insert();
 
         Clear(DescriptionMessageText);
@@ -80,7 +85,7 @@ codeunit 148338 "Expense Permissions Test"
         // [WHEN] The reader opens the overview and drills down on the description.
         BillingOverview.OpenView();
         BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
-        ConsumptionDateTimeText := BillingOverview.ConsumptionDateTime.Value;
+        CreatedAtText := BillingOverview.ConsumptionDateTime.Value;
         CreditsText := BillingOverview.Credits.Value;
         ProcessedForBillingText := BillingOverview.ProcessedForBilling.Value;
         CompanyNameText := BillingOverview.CompanyName.Value;
@@ -90,14 +95,14 @@ codeunit 148338 "Expense Permissions Test"
 
         RestoreFullPermissions();
 
-        // [THEN] Consumption details stay blank and the description is unavailable.
+        // [THEN] Creation date, company, and source are available, while billing details stay blank and the description is unavailable.
         Assert.IsFalse(CanReadV2Consumption, 'The caller must not have V2 consumption read permission.');
         Assert.IsFalse(CanReadV1Consumption, 'The caller must not have V1 consumption read permission.');
-        Assert.AreEqual('', ConsumptionDateTimeText, 'Consumption dates must remain blank without read permission.');
+        Assert.AreEqual(Format(ExpenseAgentEnvConsumption.SystemCreatedAt), CreatedAtText, 'The creation date must remain available without consumption read permission.');
         Assert.AreEqual('', CreditsText, 'Credits must remain blank without read permission.');
         Assert.AreEqual('', ProcessedForBillingText, 'Billing status must remain blank without read permission.');
-        Assert.AreEqual('', CompanyNameText, 'Company names must remain blank without read permission.');
-        Assert.AreEqual('', SourceText, 'Sources must remain blank without consumption company context.');
+        Assert.AreEqual(CompanyName(), CompanyNameText, 'The stored company must remain available without consumption read permission.');
+        Assert.AreEqual(CopyStr(StrSubstNo('%1 %2', Expense.TableCaption(), Expense."No."), 1, 30), SourceText, 'The source must remain available without consumption read permission.');
         Assert.AreEqual('No description available.', DescriptionMessageText, 'Descriptions must not be read without consumption read permission.');
     end;
 

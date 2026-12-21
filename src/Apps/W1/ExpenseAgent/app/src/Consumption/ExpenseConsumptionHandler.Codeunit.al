@@ -148,6 +148,8 @@ codeunit 6969 "Expense Consumption Handler"
         ExpenseAgentEnvConsumption."Consumption Source Type" := ConsumptionSourceType;
         ExpenseAgentEnvConsumption."Consumption Source System ID" := ConsumptionSourceSystemId;
         ExpenseAgentEnvConsumption."Consumption Source Operation" := Operation;
+        ExpenseAgentEnvConsumption."Consumption Company Name" :=
+            CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Consumption Company Name"));
         ExpenseAgentEnvConsumption."Is Feature Trial" := IsTrial;
         if not ExpenseAgentEnvConsumption.Insert(false, true) then begin
             // A concurrent request may have inserted this consumption after the lookup.
@@ -185,6 +187,8 @@ codeunit 6969 "Expense Consumption Handler"
         ExpenseAgentEnvConsumption."Consumption Source Type" := ConsumptionSourceType;
         ExpenseAgentEnvConsumption."Consumption Source System ID" := ConsumptionSourceSystemId;
         ExpenseAgentEnvConsumption."Consumption Source Operation" := Operation;
+        ExpenseAgentEnvConsumption."Consumption Company Name" :=
+            CopyStr(CompanyName(), 1, MaxStrLen(ExpenseAgentEnvConsumption."Consumption Company Name"));
         ExpenseAgentEnvConsumption."Is Feature Trial" := IsTrial;
         ExpenseAgentEnvConsumption.Insert();
     end;

@@ -5,6 +5,7 @@
 namespace Microsoft.Test.ExpenseAgent;
 
 using Microsoft.ExpenseAgent;
+using System.AI;
 using System.TestLibraries.Environment;
 
 // [FEATURE] [Expense Agent] [Billing] [UI]
@@ -29,10 +30,10 @@ codeunit 148377 "EA Billing Overview UI Test"
         BillingOverview: TestPage "EA Billing Overview";
     begin
         // [FEATURE] [Expense Agent] [Billing] [UI]
-        // [SCENARIO] A companion without a consumption record has no billing details or company context.
+        // [SCENARIO] A legacy companion without a stored company or consumption record has no billing details or source.
         Initialize();
 
-        // [GIVEN] A companion without a matching consumption record.
+        // [GIVEN] A legacy companion without a stored company or matching consumption record.
         ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(CreateGuid(), 0, 9);
         ExpenseAgentEnvConsumption."Consumption Source Type" := Enum::"Expense Agent Cons. Source"::Expense;
         ExpenseAgentEnvConsumption."Consumption Source System ID" := CreateGuid();
@@ -42,18 +43,55 @@ codeunit 148377 "EA Billing Overview UI Test"
         BillingOverview.OpenView();
         BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
 
-        // [THEN] All consumption details and the source are blank.
-        Assert.AreEqual('', BillingOverview.ConsumptionDateTime.Value, 'A missing consumption must not have a date.');
+        // [THEN] The creation date is available while billing details and the source are blank.
+        BillingOverview.ConsumptionDateTime.AssertEquals(ExpenseAgentEnvConsumption.SystemCreatedAt);
         Assert.AreEqual('', BillingOverview.ActionsField.Value, 'A missing consumption must not have actions.');
         Assert.AreEqual('', BillingOverview.Credits.Value, 'A missing consumption must not display zero credits.');
         Assert.AreEqual('', BillingOverview.ProcessedForBilling.Value, 'A missing consumption must not display a billing status.');
-        Assert.AreEqual('', BillingOverview.CompanyName.Value, 'A missing consumption must not have a company.');
+        Assert.AreEqual('', BillingOverview.CompanyName.Value, 'A legacy companion without a stored company must not have a guessed company.');
         Assert.AreEqual('', BillingOverview.Source.Value, 'A source must not be resolved without consumption company context.');
 
         // [WHEN] The description is opened.
         BillingOverview.Description.DrillDown();
         BillingOverview.Close();
         // [THEN] NoDescriptionMessageHandler verifies that no description is available.
+    end;
+
+    [Test]
+    procedure BillingOverviewShowsSourceForV1Trial()
+    var
+        Expense: Record Expense;
+        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
+        ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
+        BillingOverview: TestPage "EA Billing Overview";
+        ConsumptionId: Guid;
+    begin
+        // [FEATURE] [Expense Agent] [Billing] [UI]
+        // [SCENARIO] V1 trial consumption displays its company and source without a consumption ledger record.
+        Initialize();
+
+        // [GIVEN] An expense processed through V1 trial consumption.
+        Expense."No." := CopyStr(Format(CreateGuid(), 0, 9), 1, MaxStrLen(Expense."No."));
+        Expense.Insert();
+        ExpenseAgentQuotaMock.SetTrialQuota(1);
+        ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
+        ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);
+        ConsumptionId := ExpenseConsumptionHandler.LogAIConsumption(
+            1, Enum::"Copilot Quota Usage Type"::"Autonomous Action", 'Processed expense', 'Processed expense',
+            Enum::"Expense Agent Cons. Source"::Expense, Expense.SystemId, 'PROCESS EXPENSE', '');
+        ExpenseAgentEnvConsumption.GetBySystemId(ConsumptionId);
+
+        // [WHEN] The trial companion is shown in the billing overview.
+        BillingOverview.OpenView();
+        BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
+
+        // [THEN] Creation date, company, and source are available while credits remain blank.
+        BillingOverview.ConsumptionDateTime.AssertEquals(ExpenseAgentEnvConsumption.SystemCreatedAt);
+        Assert.AreEqual(CompanyName(), BillingOverview.CompanyName.Value, 'A trial companion must display its stored company without a consumption record.');
+        Assert.AreEqual(CopyStr(StrSubstNo('%1 %2', Expense.TableCaption(), Expense."No."), 1, 30), BillingOverview.Source.Value, 'A trial companion must resolve its expense without a consumption record.');
+        Assert.AreEqual('', BillingOverview.Credits.Value, 'A trial without a consumption record must not display zero credits.');
+        BillingOverview.Close();
     end;
 
     [MessageHandler]

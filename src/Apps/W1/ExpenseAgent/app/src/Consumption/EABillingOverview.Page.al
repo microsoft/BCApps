@@ -14,6 +14,7 @@ page 7079 "EA Billing Overview"
 #pragma warning disable AS0035
     SourceTable = "Expense Agent Env. Consumption";
 #pragma warning restore AS0035
+    SourceTableView = sorting(SystemCreatedAt) order(descending);
     Caption = 'Expense Agent - Billing Overview';
     Editable = false;
     Permissions = tabledata "Expense Agent Env. Consumption" = r;
@@ -24,10 +25,10 @@ page 7079 "EA Billing Overview"
         {
             repeater(GroupName)
             {
-                field(ConsumptionDateTime; ConsumptionDateTimeValue)
+                field(ConsumptionDateTime; Rec.SystemCreatedAt)
                 {
-                    Caption = 'Consumption DateTime';
-                    ToolTip = 'Specifies the date and time when the consumption occurred.';
+                    Caption = 'Created at';
+                    ToolTip = 'Specifies the date and time when the consumption entry was created.';
                 }
                 field(ExpenseUserNo; Rec."Expense User No.")
                 {
@@ -102,7 +103,7 @@ page 7079 "EA Billing Overview"
                     Caption = 'Processed For Billing';
                     ToolTip = 'Specifies whether this consumption entry has been processed for billing.';
                 }
-                field(CompanyName; ConsumptionCompanyName)
+                field(CompanyName; Rec."Consumption Company Name")
                 {
                     Caption = 'Company Name';
                     ToolTip = 'Specifies the company in which this consumption entry was recorded.';
@@ -116,15 +117,13 @@ page 7079 "EA Billing Overview"
         TaskShortName: Text[30];
         TaskLongName: Text;
     begin
-        Clear(ConsumptionDateTimeValue);
         Clear(ActionsText);
         Clear(CreditsText);
         Clear(ProcessedForBillingText);
-        Clear(ConsumptionCompanyName);
         Clear(SourceDisplayTxt);
 
         LoadConsumptionDetails();
-        Rec.GetTaskDisplayName(TaskShortName, TaskLongName, ConsumptionCompanyName);
+        Rec.GetTaskDisplayName(TaskShortName, TaskLongName);
         SourceDisplayTxt := TaskLongName;
     end;
 
@@ -132,11 +131,9 @@ page 7079 "EA Billing Overview"
         ViewDescriptionLbl: Label 'View full description';
         NoDescriptionAvailableLbl: Label 'No description available.';
         SourceDisplayTxt: Text;
-        ConsumptionDateTimeValue: DateTime;
         ActionsText: Text[1024];
         CreditsText: Text;
         ProcessedForBillingText: Text;
-        ConsumptionCompanyName: Text[30];
 
     local procedure LoadConsumptionDetails()
     var
@@ -145,8 +142,6 @@ page 7079 "EA Billing Overview"
     begin
         if AIConsumptionLogEntry.ReadPermission() then
             if AIConsumptionLogEntry.GetBySystemId(Rec.SystemId) then begin
-                ConsumptionDateTimeValue := AIConsumptionLogEntry."Consumption DateTime";
-                ConsumptionCompanyName := AIConsumptionLogEntry."Company Name";
                 ProcessedForBillingText := Format(AIConsumptionLogEntry."Reporting State" = AIConsumptionLogEntry."Reporting State"::Completed);
                 if AIConsumptionLogEntry."Reporting State" = AIConsumptionLogEntry."Reporting State"::Completed then
                     CreditsText := Format(AIConsumptionLogEntry."AI Credits");
@@ -161,11 +156,9 @@ page 7079 "EA Billing Overview"
         if not UserAIConsumptionData.FindFirst() then
             exit;
 
-        ConsumptionDateTimeValue := UserAIConsumptionData."Consumption DateTime";
         ActionsText := UserAIConsumptionData.Actions;
         CreditsText := Format(UserAIConsumptionData."Copilot Credits");
         ProcessedForBillingText := Format(UserAIConsumptionData."Processed For Billing");
-        ConsumptionCompanyName := UserAIConsumptionData."Company Name";
     end;
 
     local procedure LoadFullDescription(): Text

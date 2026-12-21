@@ -45,6 +45,7 @@ codeunit 148298 "Expense Quota Test"
         Assert.AreEqual(FirstConsumptionId, SecondConsumptionId, 'The retry should return the original consumption ID.');
         ExpenseAgentEnvConsumption.GetBySystemId(SecondConsumptionId);
         Assert.IsTrue(ExpenseAgentEnvConsumption."Is Feature Trial", 'The retry should remain classified as trial consumption.');
+        Assert.AreEqual(CompanyName(), ExpenseAgentEnvConsumption."Consumption Company Name", 'A V1 trial companion should retain the consumption company.');
         ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", ConsumptionSourceSystemId);
         Assert.AreEqual(1, ExpenseAgentEnvConsumption.Count(), 'The retry should not create another consumption record.');
         Assert.AreEqual(2, ExpenseAgentQuotaMock.GetTrialReportCount(), 'The retry should use trial reporting.');
@@ -81,6 +82,7 @@ codeunit 148298 "Expense Quota Test"
         Assert.AreEqual(FirstConsumptionId, SecondConsumptionId, 'The retry should return the original consumption ID.');
         ExpenseAgentEnvConsumption.GetBySystemId(SecondConsumptionId);
         Assert.IsFalse(ExpenseAgentEnvConsumption."Is Feature Trial", 'The retry should remain classified as paid consumption.');
+        Assert.AreEqual(CompanyName(), ExpenseAgentEnvConsumption."Consumption Company Name", 'A V1 paid companion should retain the consumption company.');
         ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", ConsumptionSourceSystemId);
         Assert.AreEqual(1, ExpenseAgentEnvConsumption.Count(), 'The retry should not create another consumption record.');
         Assert.AreEqual(2, ExpenseAgentQuotaMock.GetPaidReportCount(), 'The retry should continue using paid reporting.');
@@ -252,6 +254,7 @@ codeunit 148298 "Expense Quota Test"
         Assert.AreEqual(Enum::"Expense Agent Cons. Source"::Expense, ExpenseAgentEnvConsumption."Consumption Source Type", 'The companion should retain the source type.');
         Assert.AreEqual(SourceId, ExpenseAgentEnvConsumption."Consumption Source System ID", 'The companion should retain the source ID.');
         Assert.AreEqual('PROCESS EXPENSE', ExpenseAgentEnvConsumption."Consumption Source Operation", 'The companion should retain the operation.');
+        Assert.AreEqual(CompanyName(), ExpenseAgentEnvConsumption."Consumption Company Name", 'A V2 companion should retain the consumption company.');
         Assert.IsTrue(ExpenseAgentEnvConsumption."Is Feature Trial", 'The retry should retain trial classification.');
         ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", SourceId);
         Assert.AreEqual(1, ExpenseAgentEnvConsumption.Count(), 'The retry should not create another companion record.');
