@@ -6,7 +6,7 @@ namespace Microsoft.Test.ExpenseAgent;
 
 using System.Reflection;
 
-codeunit 148378 "EA Reserved Codeunit IDs Test"
+codeunit 148379 "EA Reserved Codeunit IDs Test"
 {
     Subtype = Test;
     TestType = UnitTest;
