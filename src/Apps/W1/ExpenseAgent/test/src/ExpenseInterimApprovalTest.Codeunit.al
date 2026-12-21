@@ -2502,6 +2502,7 @@ codeunit 148346 "Expense Interim Approval Test"
         PrimaryApprover: JsonObject;
         InterimApprover: JsonObject;
         AlternateApprover: JsonObject;
+        FixtureText: Text;
     begin
         // [FEATURE] [Approval Fixture]
         // [SCENARIO] The fixture creates independently valid approvers and explicit coverage dates.
@@ -2521,6 +2522,8 @@ codeunit 148346 "Expense Interim Approval Test"
         Assert.AreNotEqual(GetFixtureGuid(PrimaryApprover, 'userId'), GetFixtureGuid(InterimApprover, 'userId'), 'Primary and interim approvers must have different BC users.');
         Assert.AreNotEqual(GetFixtureGuid(PrimaryApprover, 'userId'), GetFixtureGuid(AlternateApprover, 'userId'), 'Primary and alternate approvers must have different BC users.');
         Assert.AreNotEqual(GetFixtureGuid(InterimApprover, 'userId'), GetFixtureGuid(AlternateApprover, 'userId'), 'Interim and alternate approvers must have different BC users.');
+        Fixture.WriteTo(FixtureText);
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
     end;
 
     [Test]
@@ -2529,6 +2532,7 @@ codeunit 148346 "Expense Interim Approval Test"
         ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
         FirstFixture: JsonObject;
         SecondFixture: JsonObject;
+        FixtureText: Text;
     begin
         // [FEATURE] [Approval Fixture]
         // [SCENARIO] Creating another fixture doesn't invalidate previously configured approvers.
@@ -2544,11 +2548,16 @@ codeunit 148346 "Expense Interim Approval Test"
         // [THEN] Both fixtures retain their valid bindings and independent coverage.
         VerifyApproverFixture(FirstFixture, WorkDate() - 1, WorkDate() + 1);
         VerifyApproverFixture(SecondFixture, WorkDate(), 0D);
+        FirstFixture.WriteTo(FixtureText);
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
+        SecondFixture.WriteTo(FixtureText);
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
     end;
 
     [Test]
     procedure FixtureCleanupPreservesOtherFixturesAndUsers()
     var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
         UnrelatedApprover: Record "Expense User";
         CurrentUser: Record User;
         UserBeforeCleanup: Record User;
@@ -2556,6 +2565,7 @@ codeunit 148346 "Expense Interim Approval Test"
         FirstFixture: JsonObject;
         SecondFixture: JsonObject;
         FirstFixtureText: Text;
+        SecondFixtureText: Text;
         UnrelatedApprovalUserId: Code[50];
     begin
         // [FEATURE] [Approval Fixture]
@@ -2564,9 +2574,12 @@ codeunit 148346 "Expense Interim Approval Test"
 
         // [GIVEN] Two approver fixtures, an unrelated approver, and the current service user.
         EnableAgent(true);
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(false);
         FirstFixtureText := ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate() - 1, WorkDate() + 1);
         FirstFixture.ReadFrom(FirstFixtureText);
-        SecondFixture.ReadFrom(ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D));
+        SecondFixtureText := ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D);
+        SecondFixture.ReadFrom(SecondFixtureText);
         CreateApproverExpenseUser(UnrelatedApprover);
         UnrelatedApprovalUserId := UnrelatedApprover."User Id For Approvals";
         UserBeforeCleanup.Get(UserSecurityId());
@@ -2583,6 +2596,14 @@ codeunit 148346 "Expense Interim Approval Test"
         CurrentUser.Get(UserSecurityId());
         CurrentUser.TestField("User Name", UserBeforeCleanup."User Name");
         CurrentUser.TestField("Authentication Email", UserBeforeCleanup."Authentication Email");
+
+        // [WHEN] The remaining fixture is deleted.
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(SecondFixtureText);
+
+        // [THEN] The settings from before the first fixture are restored.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", false);
+        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", false);
     end;
 
     [Test]
@@ -2590,7 +2611,9 @@ codeunit 148346 "Expense Interim Approval Test"
     var
         ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
         Fixture: JsonObject;
+        SecondFixture: JsonObject;
         FixtureText: Text;
+        SecondFixtureText: Text;
     begin
         // [FEATURE] [Approval Fixture]
         // [SCENARIO] Repeating cleanup for the same fixture succeeds without deleting other records.
@@ -2598,15 +2621,274 @@ codeunit 148346 "Expense Interim Approval Test"
 
         // [GIVEN] An approver fixture that has already been deleted.
         EnableAgent(true);
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(false);
         FixtureText := ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D);
         Fixture.ReadFrom(FixtureText);
         ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
+        SetAllowInterimApprovers(true);
+        SetCanOverwriteInterimApprover(true);
+        SecondFixtureText := ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D);
+        SecondFixture.ReadFrom(SecondFixtureText);
 
-        // [WHEN] The fixture is deleted again.
+        // [WHEN] The old fixture is deleted again while another fixture is active.
         ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
 
-        // [THEN] All fixture records remain absent.
+        // [THEN] Old records remain absent and the new fixture's settings and identities remain valid.
         VerifyApproverFixtureDeleted(Fixture);
+        VerifyApproverFixture(SecondFixture, WorkDate(), 0D);
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(SecondFixtureText);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure FixtureAllowsAlternateThenInterimAssignment()
+    var
+        Submitter: Record "Expense User";
+        InterimApprover: Record "Expense User";
+        AlternateApprover: Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        Fixture: JsonObject;
+        Identity: JsonObject;
+        FixtureText: Text;
+    begin
+        // [SCENARIO] The fixture permits submitter assignment after alternate routing even when both settings were disabled.
+        Initialize();
+        EnableAgent(true);
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(false);
+        Fixture.ReadFrom(ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D));
+        Identity := Fixture.GetObject('submitter');
+        Submitter.GetBySystemId(GetFixtureGuid(Identity, 'id'));
+        Identity := Fixture.GetObject('interimApprover');
+        InterimApprover.GetBySystemId(GetFixtureGuid(Identity, 'id'));
+        Identity := Fixture.GetObject('alternateApprover');
+        AlternateApprover.GetBySystemId(GetFixtureGuid(Identity, 'id'));
+        CreateSubmittedExpenseReport(Submitter, ExpenseReportHeader);
+
+        VerifyActiveApprover(ExpenseReportHeader, AlternateApprover);
+        ExpenseReportHeader.AssignInterimApprover(InterimApprover."No.", Submitter."No.");
+
+        VerifyStatus(ExpenseReportHeader, ExpenseReportHeader.Status::"Pending Approval");
+        VerifyInterimApprover(ExpenseReportHeader, InterimApprover."No.");
+        VerifyActiveApprover(ExpenseReportHeader, InterimApprover);
+        LibraryExpense.CleanTransactionalData();
+        Fixture.WriteTo(FixtureText);
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
+    end;
+
+    [Test]
+    procedure FixtureRestoresDisabledInterimApprovals()
+    begin
+        VerifyFixtureSettingsRestored(false, false);
+    end;
+
+    [Test]
+    procedure FixtureRestoresDisabledOverwrite()
+    begin
+        VerifyFixtureSettingsRestored(true, false);
+    end;
+
+    [Test]
+    procedure FixturePreservesEnabledInterimSettings()
+    begin
+        VerifyFixtureSettingsRestored(true, true);
+    end;
+
+    local procedure VerifyFixtureSettingsRestored(AllowInterimApprovers: Boolean; CanOverwriteInterimApprover: Boolean)
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        FixtureSetup: Record "EA Approver Fixture Setup";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        Fixture: JsonObject;
+        FixtureText: Text;
+    begin
+        // [SCENARIO] Creating a fixture enables both settings and cleanup restores the original valid combination.
+        Initialize();
+        EnableAgent(true);
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(AllowInterimApprovers);
+        SetCanOverwriteInterimApprover(CanOverwriteInterimApprover);
+
+        FixtureText := ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D);
+        Fixture.ReadFrom(FixtureText);
+        Assert.AreEqual(AllowInterimApprovers, Fixture.GetBoolean('originalAllowInterimApprovers'), 'The original interim approval setting must be returned.');
+        Assert.AreEqual(CanOverwriteInterimApprover, Fixture.GetBoolean('originalCanOverwriteInterimApprover'), 'The original overwrite setting must be returned.');
+        VerifyApproverFixture(Fixture, WorkDate(), 0D);
+
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
+
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", AllowInterimApprovers);
+        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", CanOverwriteInterimApprover);
+        Assert.IsTrue(FixtureSetup.IsEmpty(), 'Cleanup must remove saved fixture settings.');
+    end;
+
+    [Test]
+    procedure NestedFixtureCleanupRestoresFirstSettings()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        FirstFixture: JsonObject;
+        FirstFixtureText: Text;
+        SecondFixtureText: Text;
+    begin
+        // [SCENARIO] Deleting overlapping fixtures in reverse creation order restores the first settings only at the end.
+        Initialize();
+        EnableAgent(true);
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(false);
+        FirstFixtureText := ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D);
+        FirstFixture.ReadFrom(FirstFixtureText);
+        SecondFixtureText := ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D);
+
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(SecondFixtureText);
+
+        VerifyApproverFixture(FirstFixture, WorkDate(), 0D);
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FirstFixtureText);
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", false);
+        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", false);
+    end;
+
+    [Test]
+    procedure FailedFixtureCreationLeavesSettingsAndUsersUnchanged()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseUser: Record "Expense User";
+        Employee: Record Employee;
+        User: Record User;
+        FixtureSetup: Record "EA Approver Fixture Setup";
+        ExpenseAlternateApprover: Record "Expense Alternate Approver";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        ExpenseUserCount: Integer;
+        EmployeeCount: Integer;
+        UserCount: Integer;
+        CoverageCount: Integer;
+    begin
+        // [SCENARIO] Invalid coverage rolls back fixture identities without retaining a settings owner.
+        Initialize();
+        EnableAgent(true);
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(false);
+        ExpenseUserCount := ExpenseUser.Count();
+        EmployeeCount := Employee.Count();
+        UserCount := User.Count();
+        CoverageCount := ExpenseAlternateApprover.Count();
+        Commit();
+
+        asserterror ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate() + 1, WorkDate());
+
+        Assert.ExpectedError(StrSubstNo(AlternateApproverDateRangeErr,
+            ExpenseAlternateApprover.FieldCaption("Effective Start Date"), ExpenseAlternateApprover.FieldCaption("Effective End Date")));
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", false);
+        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", false);
+        Assert.RecordCount(ExpenseUser, ExpenseUserCount);
+        Assert.RecordCount(Employee, EmployeeCount);
+        Assert.RecordCount(User, UserCount);
+        Assert.RecordCount(ExpenseAlternateApprover, CoverageCount);
+        Assert.IsTrue(FixtureSetup.IsEmpty(), 'Failed creation must not retain saved settings.');
+    end;
+
+    [Test]
+    procedure FailedFixtureCleanupCanBeRetried()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        FixtureSetup: Record "EA Approver Fixture Setup";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        Fixture: JsonObject;
+        AlternateApprover: JsonObject;
+        FixtureText: Text;
+        InvalidFixtureText: Text;
+    begin
+        // [SCENARIO] A failed identity check rolls back cleanup, preserving settings ownership for a retry.
+        Initialize();
+        EnableAgent(true);
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(false);
+        FixtureText := ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D);
+        Fixture.ReadFrom(FixtureText);
+        AlternateApprover := Fixture.GetObject('alternateApprover');
+        AlternateApprover.Replace('email', 'invalid-fixture@test.local');
+        Fixture.Replace('alternateApprover', AlternateApprover);
+        Fixture.WriteTo(InvalidFixtureText);
+        Fixture.ReadFrom(FixtureText);
+        Commit();
+
+        asserterror ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(InvalidFixtureText);
+
+        Assert.ExpectedError('invalid-fixture@test.local');
+        VerifyApproverFixture(Fixture, WorkDate(), 0D);
+        Assert.RecordCount(FixtureSetup, 1);
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
+        VerifyApproverFixtureDeleted(Fixture);
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", false);
+        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", false);
+    end;
+
+    [Test]
+    procedure FixtureCleanupRejectsChangedSettings()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        FixtureSetup: Record "EA Approver Fixture Setup";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        Fixture: JsonObject;
+        FixtureText: Text;
+    begin
+        // [SCENARIO] Cleanup doesn't overwrite a setting changed outside the fixture.
+        Initialize();
+        EnableAgent(true);
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(false);
+        FixtureText := ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D);
+        Fixture.ReadFrom(FixtureText);
+        SetCanOverwriteInterimApprover(false);
+        Commit();
+
+        asserterror ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
+
+        Assert.ExpectedTestFieldError(ExpenseAgentSetup.FieldCaption("Can Overwrite Interim Approver"), Format(true));
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", false);
+        Assert.RecordCount(FixtureSetup, 1);
+        SetCanOverwriteInterimApprover(true);
+        VerifyApproverFixture(Fixture, WorkDate(), 0D);
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", false);
+        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", false);
+    end;
+
+    [Test]
+    procedure LegacyFixtureCleanupPreservesSettings()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        FixtureSetup: Record "EA Approver Fixture Setup";
+        ExpenseTestHandlerAPI: Codeunit "Expense Test Handler API";
+        Fixture: JsonObject;
+        FixtureText: Text;
+    begin
+        // [SCENARIO] Cleanup accepts fixture JSON created before setup ownership was saved.
+        Initialize();
+        EnableAgent(true);
+        Fixture.ReadFrom(ExpenseTestHandlerAPI.CreateInterimAndAlternateApproverFixture(WorkDate(), 0D));
+        FixtureSetup.Get(GetFixtureGuid(Fixture, 'coverageId'));
+        FixtureSetup.Delete();
+        Fixture.Remove('originalAllowInterimApprovers');
+        Fixture.Remove('originalCanOverwriteInterimApprover');
+        Fixture.WriteTo(FixtureText);
+        SetCanOverwriteInterimApprover(false);
+        SetAllowInterimApprovers(false);
+
+        ExpenseTestHandlerAPI.DeleteInterimAndAlternateApproverFixture(FixtureText);
+
+        VerifyApproverFixtureDeleted(Fixture);
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", false);
+        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", false);
     end;
 
     local procedure VerifyApproverFixture(Fixture: JsonObject; StartDate: Date; EndDate: Date)
@@ -2639,6 +2921,8 @@ codeunit 148346 "Expense Interim Approval Test"
         ExpenseAgentSetup.Get();
         ExpenseAgentSetup.TestField("Enable Agent", true);
         ExpenseAgentSetup.TestField("Enable Approval Workflow", false);
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", true);
+        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", true);
     end;
 
     local procedure VerifyApproverFixtureIdentity(Identity: JsonObject; CanApprove: Boolean)
