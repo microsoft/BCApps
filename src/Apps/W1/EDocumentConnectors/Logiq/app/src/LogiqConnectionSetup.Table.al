@@ -4,6 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.EServices.EDocumentConnector.Logiq;
 
+using System.Utilities;
+
 table 6430 "Logiq Connection Setup"
 {
     Caption = 'Logiq Connection Setup';
@@ -76,6 +78,56 @@ table 6430 "Logiq Connection Setup"
         Rec."Authentication URL" := this.PilotAuthenticationUrlTok;
         Rec."File List Endpoint" := this.FileListTok;
         Rec."Base URL" := this.PilotBaseUrlTok;
+    end;
+
+    internal procedure GetValidatedAuthenticationUrl(): Text
+    begin
+        exit(this.GetTrustedURL(Rec."Authentication URL", this.GetExpectedAuthenticationUrl()));
+    end;
+
+    internal procedure GetValidatedBaseUrl(): Text
+    begin
+        exit(this.GetTrustedURL(Rec."Base URL", this.GetExpectedBaseUrl()));
+    end;
+
+    local procedure GetExpectedAuthenticationUrl(): Text
+    begin
+        if Rec.Environment = Rec.Environment::Production then
+            exit(this.ProdAuthenticationUrlTok);
+        exit(this.PilotAuthenticationUrlTok);
+    end;
+
+    local procedure GetExpectedBaseUrl(): Text
+    begin
+        if Rec.Environment = Rec.Environment::Production then
+            exit(this.ProdBaseUrlTok);
+        exit(this.PilotBaseUrlTok);
+    end;
+
+    // The stored URL is used only if its scheme, host and port match the expected Logiq URL; otherwise the expected URL is used.
+    local procedure GetTrustedURL(StoredURL: Text; ExpectedURL: Text): Text
+    var
+        Scheme, Host, ExpectedScheme, ExpectedHost : Text;
+        Port, ExpectedPort : Integer;
+    begin
+        if not this.TryGetURLParts(StoredURL, Scheme, Host, Port) then
+            exit(ExpectedURL);
+        if not this.TryGetURLParts(ExpectedURL, ExpectedScheme, ExpectedHost, ExpectedPort) then
+            exit(ExpectedURL);
+        if (Scheme = ExpectedScheme) and (Host = ExpectedHost) and (Port = ExpectedPort) then
+            exit(StoredURL);
+        exit(ExpectedURL);
+    end;
+
+    [TryFunction]
+    local procedure TryGetURLParts(URL: Text; var Scheme: Text; var Host: Text; var Port: Integer)
+    var
+        Uri: Codeunit Uri;
+    begin
+        Uri.Init(URL);
+        Scheme := Uri.GetScheme().ToLower();
+        Host := Uri.GetHost().ToLower();
+        Port := Uri.GetPort();
     end;
 
     var
