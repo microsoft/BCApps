@@ -622,10 +622,10 @@ codeunit 148307 "Expense Test Handler API"
         Fixture.Add('interimApprover', GetApproverFixtureIdentity(InterimApprover));
         Fixture.Add('alternateApprover', GetApproverFixtureIdentity(AlternateApprover));
         Fixture.Add('originalAllowInterimApprovers', ExpenseAgentSetup."Allow Interim Approvers");
-        Fixture.Add('originalCanOverwriteInterimApprover', ExpenseAgentSetup."Can Overwrite Interim Approver");
+        Fixture.Add('originalCanOverwriteInterimApprover', ExpenseAgentSetup."Allow Change Interim Approver");
         RegisterApproverFixtureSetup(GetFixtureGuid(Fixture, 'coverageId'), ExpenseAgentSetup);
         ExpenseAgentSetup.Validate("Allow Interim Approvers", true);
-        ExpenseAgentSetup.Validate("Can Overwrite Interim Approver", true);
+        ExpenseAgentSetup.Validate("Allow Change Interim Approver", true);
         ExpenseAgentSetup.Modify(true);
         Fixture.WriteTo(FixtureText);
         exit(FixtureText);
@@ -677,12 +677,12 @@ codeunit 148307 "Expense Test Handler API"
         FixtureSetup."Coverage ID" := CoverageId;
         if ExistingFixtureSetup.FindFirst() then begin
             ExpenseAgentSetup.TestField("Allow Interim Approvers", true);
-            ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", true);
+            ExpenseAgentSetup.TestField("Allow Change Interim Approver", true);
             FixtureSetup."Allow Interim Approvers" := ExistingFixtureSetup."Allow Interim Approvers";
             FixtureSetup."Can Overwrite Interim Approver" := ExistingFixtureSetup."Can Overwrite Interim Approver";
         end else begin
             FixtureSetup."Allow Interim Approvers" := ExpenseAgentSetup."Allow Interim Approvers";
-            FixtureSetup."Can Overwrite Interim Approver" := ExpenseAgentSetup."Can Overwrite Interim Approver";
+            FixtureSetup."Can Overwrite Interim Approver" := ExpenseAgentSetup."Allow Change Interim Approver";
         end;
         FixtureSetup.Insert();
     end;
@@ -696,14 +696,14 @@ codeunit 148307 "Expense Test Handler API"
         if not FixtureSetup.Get(CoverageId) then
             exit;
         ExpenseAgentSetup.TestField("Allow Interim Approvers", true);
-        ExpenseAgentSetup.TestField("Can Overwrite Interim Approver", true);
+        ExpenseAgentSetup.TestField("Allow Change Interim Approver", true);
         FixtureSetup.Delete();
         if not RemainingFixtureSetup.IsEmpty() then
             exit;
 
-        ExpenseAgentSetup.Validate("Can Overwrite Interim Approver", false);
+        ExpenseAgentSetup.Validate("Allow Change Interim Approver", false);
         ExpenseAgentSetup.Validate("Allow Interim Approvers", FixtureSetup."Allow Interim Approvers");
-        ExpenseAgentSetup.Validate("Can Overwrite Interim Approver", FixtureSetup."Can Overwrite Interim Approver");
+        ExpenseAgentSetup.Validate("Allow Change Interim Approver", FixtureSetup."Can Overwrite Interim Approver");
         ExpenseAgentSetup.Modify(true);
     end;
 

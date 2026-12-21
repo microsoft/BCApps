@@ -285,7 +285,7 @@ the existing Business Central test environment.
 The test handler's `CreateInterimAndAlternateApproverFixture` creates independent
 submitter, primary, interim, and alternate identities and dated alternate coverage.
 It requires **Enable Agent** on and **Enable Approval Workflow** off. It enables
-**Allow Interim Approvers** and **Can Overwrite Interim Approver** through field
+**Allow Interim Approvers** and **Allow Change Interim Approver** through field
 validation so the submitter can assign an interim approver after alternate routing.
 It doesn't create reports or change production assignment enforcement.
 
