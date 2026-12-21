@@ -38,6 +38,7 @@ report 13918 "ZUGFeRD Custom Sales Invoice"
 
     trigger OnPreRendering(var RenderingPayload: JsonObject)
     begin
+        OnBeforeAddXMLAttachment(RenderingPayload);
         AddXMLAttachmentforZUGFeRDExport(RenderingPayload);
     end;
 
@@ -52,5 +53,10 @@ report 13918 "ZUGFeRD Custom Sales Invoice"
             exit;
 
         ExportZUGFeRDDocument.CreateAndAddXMLAttachmentToRenderingPayload(Header, RenderingPayload);
+    end;
+
+    [InternalEvent(false)]
+    local procedure OnBeforeAddXMLAttachment(var RenderingPayload: JsonObject)
+    begin
     end;
 }

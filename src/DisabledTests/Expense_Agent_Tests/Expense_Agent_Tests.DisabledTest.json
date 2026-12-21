@@ -1,17 +1,5 @@
 [
   {
-    "codeunitId": 148318,
-    "codeunitName": "Expense Capabilities API Test",
-    "method": "CapabilitiesProjectsEnabledViaAPI",
-    "scope": "BCApps"
-  },
-  {
-    "codeunitId": 148318,
-    "codeunitName": "Expense Capabilities API Test",
-    "method": "CapabilitiesConsolidatedProjectsFollowsProjectFieldsViaAPI",
-    "scope": "BCApps"
-  },
-  {
     "codeunitId": 148337,
     "codeunitName": "Expense Vendor Matching Test",
     "method": "FindOrCreateExpenseVendor_VATMatchesBCVendor_CreatesMatchedExpenseVendor"

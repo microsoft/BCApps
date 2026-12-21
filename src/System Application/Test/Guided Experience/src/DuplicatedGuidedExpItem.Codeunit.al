@@ -6,6 +6,7 @@
 namespace System.Test.Environment.Configuration;
 
 using System.Environment.Configuration;
+using System.TestLibraries.Environment.Configuration;
 using System.TestLibraries.Security.AccessControl;
 using System.TestLibraries.Utilities;
 
@@ -42,6 +43,68 @@ codeunit 132599 "Duplicated Guided Exp. Item"
         // [Then] Only 2 Guided Experience Items should be inserted
         // Version 0 also exists because we can't Rename records with empty value in the primary key
         Assert.AreEqual(2, GuidedExperienceItem.Count(), 'Guided Experience Item table should only contain 2 records.');
+    end;
+
+    [Test]
+    procedure ChangeManualSetupCategoryMovesAllVersions()
+    var
+        GuidedExperienceItem: Record "Guided Experience Item";
+        GuidedExperience: Codeunit "Guided Experience";
+    begin
+        // [SCENARIO 574064] Changing the category moves the original and updated registrations together.
+        PermissionsMock.Set('Guided Exp Edit');
+
+        // [GIVEN] The calling app has registered two versions of the same manual setup.
+        FilterManualSetup(GuidedExperienceItem);
+        GuidedExperienceItem.DeleteAll();
+        GuidedExperience.InsertManualSetup('Test', 'Original', '', 0, ObjectType::Page, Page::"My Manual Setup", "Manual Setup Category"::Uncategorized, '');
+        GuidedExperience.InsertManualSetup('Test', 'Updated', '', 0, ObjectType::Page, Page::"My Manual Setup", "Manual Setup Category"::Uncategorized, '');
+        Assert.AreEqual(2, GuidedExperienceItem.Count(), 'Expected two setup versions before the move.');
+
+        // [WHEN] The owning app changes the category.
+        GuidedExperience.ChangeManualSetupCategory(Page::"My Manual Setup", "Manual Setup Category"::Uncategorized, "Manual Setup Category"::"Test Category");
+
+        // [THEN] Both versions remain and neither is left in the old category.
+        GuidedExperienceItem.SetRange("Manual Setup Category", "Manual Setup Category"::"Test Category");
+        Assert.AreEqual(2, GuidedExperienceItem.Count(), 'Both versions should move to the new category.');
+        GuidedExperienceItem.SetRange("Manual Setup Category", "Manual Setup Category"::Uncategorized);
+        Assert.IsTrue(GuidedExperienceItem.IsEmpty(), 'The old category should no longer contain this setup.');
+    end;
+
+    [Test]
+    procedure ChangeManualSetupCategoryLeavesOtherAppsSetupUnchanged()
+    var
+        GuidedExperienceItem: Record "Guided Experience Item";
+        GuidedExperience: Codeunit "Guided Experience";
+        GuidedExperienceTestLibrary: Codeunit "Guided Experience Test Library";
+        Title: Text[2048];
+        ShortTitle: Text[50];
+        Description: Text[1024];
+        ExpectedDuration: Integer;
+        Keywords: Text[250];
+    begin
+        // [SCENARIO 574064] Only the app that registered a setup can move it.
+        PermissionsMock.Set('Guided Exp Edit');
+
+        // [GIVEN] The test library app owns the registration.
+        FilterManualSetup(GuidedExperienceItem);
+        GuidedExperienceItem.DeleteAll();
+        GuidedExperienceTestLibrary.InsertManualSetup(true, Title, ShortTitle, Description, ExpectedDuration, ObjectType::Page, Page::"My Manual Setup", "Manual Setup Category"::Uncategorized, Keywords);
+        GuidedExperienceItem.FindFirst();
+
+        // [WHEN] The test app tries to move the library's setup.
+        GuidedExperience.ChangeManualSetupCategory(Page::"My Manual Setup", "Manual Setup Category"::Uncategorized, "Manual Setup Category"::"Test Category");
+
+        // [THEN] The same registration is still in its original category.
+        GuidedExperienceItem.GetBySystemId(GuidedExperienceItem.SystemId);
+        GuidedExperienceItem.TestField("Manual Setup Category", "Manual Setup Category"::Uncategorized);
+    end;
+
+    local procedure FilterManualSetup(var GuidedExperienceItem: Record "Guided Experience Item")
+    begin
+        GuidedExperienceItem.SetRange("Guided Experience Type", "Guided Experience Type"::"Manual Setup");
+        GuidedExperienceItem.SetRange("Object Type to Run", "Guided Experience Object Type"::Page);
+        GuidedExperienceItem.SetRange("Object ID to Run", Page::"My Manual Setup");
     end;
 
     [Test]
