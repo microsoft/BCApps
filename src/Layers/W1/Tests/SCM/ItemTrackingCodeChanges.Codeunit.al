@@ -54,9 +54,9 @@ codeunit 137934 "Item Tracking Code Changes"
         Item.Get(Item."No.");
         Assert.AreEqual('Updated description', Item.Description, 'The target item should be updated.');
         ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
-        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        Assert.IsTrue(ItemTrackingCodeChangeLog.IsEmpty(), 'No audit entry should exist in the session company.');
         ItemTrackingCodeChangeLog.ChangeCompany(Item.CurrentCompany());
-        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        Assert.IsTrue(ItemTrackingCodeChangeLog.IsEmpty(), 'No audit entry should exist in the target company.');
     end;
 
     [Test]
@@ -83,9 +83,9 @@ codeunit 137934 "Item Tracking Code Changes"
         Item.Modify(false);
 
         ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
-        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        Assert.IsTrue(ItemTrackingCodeChangeLog.IsEmpty(), 'No audit entry should exist in the session company.');
         ItemTrackingCodeChangeLog.ChangeCompany(Item.CurrentCompany());
-        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        Assert.IsTrue(ItemTrackingCodeChangeLog.IsEmpty(), 'No audit entry should exist in the target company.');
     end;
 
     [Test]
@@ -133,9 +133,9 @@ codeunit 137934 "Item Tracking Code Changes"
         Item.Modify(false);
 
         ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
-        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        Assert.IsTrue(ItemTrackingCodeChangeLog.IsEmpty(), 'No audit entry should exist in the session company.');
         ItemTrackingCodeChangeLog.ChangeCompany(Item.CurrentCompany());
-        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        Assert.IsTrue(ItemTrackingCodeChangeLog.IsEmpty(), 'No audit entry should exist in the target company.');
     end;
 
     [Test]
@@ -1711,9 +1711,9 @@ codeunit 137934 "Item Tracking Code Changes"
         Item.Get(Item."No.");
         Assert.AreEqual(TargetItemTrackingCode.Code, Item."Item Tracking Code", 'The target item should retain the new tracking code.');
         ItemTrackingCodeChangeLog.SetRange("Item No.", Item."No.");
-        Assert.RecordIsEmpty(ItemTrackingCodeChangeLog);
+        Assert.IsTrue(ItemTrackingCodeChangeLog.IsEmpty(), 'No audit entry should exist in the session company.');
         ItemTrackingCodeChangeLog.ChangeCompany(Item.CurrentCompany());
-        Assert.RecordCount(ItemTrackingCodeChangeLog, 1);
+        Assert.AreEqual(1, ItemTrackingCodeChangeLog.Count(), 'Exactly one audit entry should exist in the target company.');
         ItemTrackingCodeChangeLog.FindFirst();
         ItemTrackingCodeChangeLog.TestField("Previous Item Tracking Code", '');
         ItemTrackingCodeChangeLog.TestField("New Item Tracking Code", TargetItemTrackingCode.Code);
