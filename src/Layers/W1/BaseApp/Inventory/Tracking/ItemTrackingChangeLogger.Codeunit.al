@@ -30,7 +30,7 @@ codeunit 7050 "Item Tracking Change Logger"
             Error(MissingItemTrackingChangePermissionErr, ItemNo, PermissionSetNameTxt);
     end;
 
-    internal procedure LogChange(Item: Record Item; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
+    internal procedure LogChange(var Item: Record Item; PreviousItemTrackingCode: Code[10]; NewItemTrackingCode: Code[10])
     var
         ItemTrackingCodeChangeLog: Record "Item Tracking Code Change Log";
     begin

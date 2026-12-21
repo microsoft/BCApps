@@ -63,7 +63,7 @@ codeunit 7047 "Item Tracking Code Change Mgt."
     end;
 
     internal procedure ShouldUseAdvancedValidation(
-        Item: Record Item;
+        var Item: Record Item;
         ItemTrackingCode: Record "Item Tracking Code";
         PreviousItemTrackingCode: Record "Item Tracking Code"): Boolean
     begin
@@ -425,7 +425,7 @@ codeunit 7047 "Item Tracking Code Change Mgt."
         Error(ErrorInfo.Create(ErrorMessage, true));
     end;
 
-    local procedure ItemLedgerEntriesExist(Item: Record Item): Boolean
+    local procedure ItemLedgerEntriesExist(var Item: Record Item): Boolean
     var
         ItemLedgerEntry: Record "Item Ledger Entry";
     begin
@@ -435,7 +435,7 @@ codeunit 7047 "Item Tracking Code Change Mgt."
         exit(not ItemLedgerEntry.IsEmpty());
     end;
 
-    local procedure WarehouseEntriesExist(Item: Record Item): Boolean
+    local procedure WarehouseEntriesExist(var Item: Record Item): Boolean
     var
         WarehouseEntry: Record "Warehouse Entry";
     begin
