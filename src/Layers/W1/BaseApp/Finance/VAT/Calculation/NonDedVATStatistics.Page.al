@@ -56,6 +56,7 @@ page 6201 "Non-Ded. VAT Statistics"
                 field("VAT %"; Rec."VAT %")
                 {
                     ApplicationArea = VAT;
+                    AutoFormatType = 0;
                     ToolTip = 'Specifies the full VAT percentage for the group.';
                 }
                 field("VAT Calculation Type"; Rec."VAT Calculation Type")
@@ -86,6 +87,7 @@ page 6201 "Non-Ded. VAT Statistics"
                 field("Non-Deductible VAT %"; Rec."Non-Deductible VAT %")
                 {
                     ApplicationArea = VAT;
+                    AutoFormatType = 0;
                     ToolTip = 'Specifies the non-deductible VAT percentage for this group, not a document average.';
                 }
                 field("VAT Base"; Rec."VAT Base")
