@@ -18,39 +18,7 @@ codeunit 4451 "Sales Validation Agent Skills"
     InherentEntitlements = X;
     InherentPermissions = X;
 
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Agents Wizard Setup", OnAfterLoadSampleAgent, '', false, false)]
-    local procedure OnAfterLoadSampleAgent(AgentCode: Code[10]; var CustomAgentsBuffer: Record "Custom Agents Sample Buffer")
-    var
-        SalesValidationAgent: Codeunit "Sales Validation Agent";
-    begin
-        if AgentCode <> SalesValidationAgent.GetAgentCode() then
-            exit;
-
-        CustomAgentsBuffer.SetRange(Code, AgentCode);
-        if CustomAgentsBuffer.FindFirst() then begin
-            CustomAgentsBuffer."Supports Business Skills" := true;
-            CustomAgentsBuffer."Use Business Skills" := true;
-            CustomAgentsBuffer.Modify();
-        end;
-        CustomAgentsBuffer.SetRange(Code);
-    end;
-
-    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Agents Wizard Setup", OnConfigureSampleBusinessSkills, '', false, false)]
-    local procedure OnConfigureSampleBusinessSkills(AgentCode: Code[10]; UseBusinessSkills: Boolean; var Instructions: Text; var SupportsBusinessSkills: Boolean)
-    var
-        SalesValidationAgent: Codeunit "Sales Validation Agent";
-    begin
-        if AgentCode <> SalesValidationAgent.GetAgentCode() then
-            exit;
-
-        SupportsBusinessSkills := true;
-        if UseBusinessSkills then begin
-            SetupBusinessSkills();
-            Instructions := GetBusinessSkillsInstructions();
-        end;
-    end;
-
-    local procedure GetBusinessSkillsInstructions(): Text
+    procedure GetBusinessSkillsInstructions(): Text
     var
         CustomAgentInstructions: Codeunit "Custom Agent Instructions";
         InstructionsInStream: InStream;

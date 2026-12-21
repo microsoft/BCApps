@@ -120,7 +120,7 @@ page 4351 "Custom Agents Wizard"
                 group(BusinessSkillsGroup)
                 {
                     Caption = 'Business skills';
-                    InstructionalText = 'Create business skills together with the sample agent. The agent gets short instructions and an active workflow skill. Optional policy skills are created inactive. Existing skills are reused without replacing their content. If this option is cleared, the agent gets complete instructions and does not use business skills.';
+                    InstructionalText = 'Use business skills with the sample agent. Any skills supplied by the sample are created without replacing existing content. The sample can provide instructions for using skills; otherwise, its complete instructions are retained. Clear this option to use the complete instructions without business skills.';
                     Visible = Rec."Supports Business Skills";
 
                     field(UseBusinessSkills; Rec."Use Business Skills")
