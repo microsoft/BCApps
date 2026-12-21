@@ -44,9 +44,6 @@ codeunit 148377 "EA Billing Overview UI Test"
         // [THEN] All consumption details and the source are blank.
         Assert.AreEqual('', BillingOverview.ConsumptionDateTime.Value, 'A missing consumption must not have a date.');
         Assert.AreEqual('', BillingOverview.ActionsField.Value, 'A missing consumption must not have actions.');
-        Assert.AreEqual('', BillingOverview.Credits.Value, 'A missing consumption must not display zero credits.');
-        Assert.AreEqual('', BillingOverview.CSFeatureDisplayName.Value, 'A missing consumption must not have a feature name.');
-        Assert.AreEqual('', BillingOverview.CSFeatureQuantity.Value, 'A missing consumption must not display a zero quantity.');
         Assert.AreEqual('', BillingOverview.ProcessedForBilling.Value, 'A missing consumption must not display a billing status.');
         Assert.AreEqual('', BillingOverview.CompanyName.Value, 'A missing consumption must not have a company.');
         Assert.AreEqual('', BillingOverview.Source.Value, 'A source must not be resolved without consumption company context.');

@@ -348,8 +348,7 @@ The billing overview resolves each companion's details from the V2
 permission on its consumption table. Missing or unreadable consumption details
 remain blank, and the page doesn't grant access to either consumption ledger.
 
-V2 credits appear only after reporting completes. The Actions and Copilot Studio
-feature columns have no V2 equivalent and remain blank for V2 entries.
+The Actions column has no V2 equivalent and remains blank for V2 entries.
 The source display uses the resolved consumption's company, including for
 cross-company records; it remains blank when that context is unavailable.
 Select **View full description** to read the description from the resolved
