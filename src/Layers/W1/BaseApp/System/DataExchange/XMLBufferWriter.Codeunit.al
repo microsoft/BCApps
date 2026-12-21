@@ -16,7 +16,6 @@ codeunit 1235 "XML Buffer Writer"
         XmlUrlResolver: DotNet XmlUrlResolver;
         XmlDtdProcessing: DotNet DtdProcessing;
         XmlNodeType: DotNet XmlNodeType;
-        NetCredentialCache: DotNet CredentialCache;
         StringReader: DotNet StringReader;
         OnlyGenerateStructure: Boolean;
         UnsupportedInputTypeErr: Label 'The supplied variable type is not supported.';
@@ -109,7 +108,6 @@ codeunit 1235 "XML Buffer Writer"
     local procedure InitializeXMLReaderSettings()
     begin
         XmlUrlResolver := XmlUrlResolver.XmlUrlResolver();
-        XmlUrlResolver.Credentials := NetCredentialCache.DefaultNetworkCredentials;
 
         XmlReaderSettings := XmlReaderSettings.XmlReaderSettings();
         XmlReaderSettings.DtdProcessing := XmlDtdProcessing.Ignore;
