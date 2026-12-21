@@ -11,14 +11,12 @@ using System.Agents;
 using System.AI;
 using System.Email;
 using System.Environment;
-using System.Environment.Configuration;
 using System.Telemetry;
 page 6991 "Expense Agent Setup Wizard"
 {
     PageType = ConfigurationDialog;
     Extensible = false;
     ApplicationArea = Basic, Suite;
-    IsPreview = true;
     Caption = 'Configure Expense Agent';
     InstructionalText = 'Choose how the agent handles employee travel expenses and receipt processing.';
     SourceTable = "Expense Agent Setup";
@@ -39,20 +37,20 @@ page 6991 "Expense Agent Setup Wizard"
 
             group(GetStarted)
             {
-                Caption = 'Start for free';
-                InstructionalText = 'The first receipts you upload to the Expense Agent will be processed for free. After you run out of free expenses, standard billing applies.';
+                Caption = 'Try the Expense Agent';
+                InstructionalText = 'The first receipts uploaded to the Expense Agent will be processed without charge. This is experimental and subject to change.';
 
                 group(TrialRemaining)
                 {
-                    Caption = 'You still have free expenses remaining';
-                    InstructionalText = 'The number of free expenses is shared across all expense users and companies in this environment.';
+                    Caption = 'Your evaluation is still active';
+                    InstructionalText = 'The number of evaluation expenses is shared across all expense users and companies in this environment. Nothing is posted automatically, so it''s safe to try.';
                     Visible = TrialExpensesRemaining > 0;
 
                     field(RemainingExpenses; TrialExpensesText)
                     {
                         ShowCaption = false;
                         Editable = false;
-                        ToolTip = 'Specifies the number of free expenses left.';
+                        ToolTip = 'Specifies the number of evaluation expenses left.';
 
                         trigger OnDrillDown()
                         begin
@@ -60,11 +58,11 @@ page 6991 "Expense Agent Setup Wizard"
                                 Hyperlink(ExpenseDashboardUrl);
                         end;
                     }
-
                 }
+
                 group(TrialEnded)
                 {
-                    Caption = 'You don''t have any free expenses remaining';
+                    Caption = 'Your evaluation for Expense Agent has ended';
                     InstructionalText = 'You can continue using the Expense Agent, and normal billing applies.';
                     Visible = TrialExpensesRemaining <= 0;
 
@@ -221,6 +219,15 @@ page 6991 "Expense Agent Setup Wizard"
                                             ConfigUpdated();
                                             CurrPage.Update(true);
                                         end;
+                            end;
+                        }
+                        field("Allow Interim Approvers"; Rec."Allow Interim Approvers")
+                        {
+                            ToolTip = 'Specifies whether expense submitters can assign interim approvers to expense reports.';
+
+                            trigger OnValidate()
+                            begin
+                                ConfigUpdated();
                             end;
                         }
                     }
@@ -427,6 +434,8 @@ page 6991 "Expense Agent Setup Wizard"
 
                     field("Default VAT Bus. Posting Group"; Rec."Default VAT Bus. Posting Group")
                     {
+                        ApplicationArea = VAT;
+
                         trigger OnValidate()
                         begin
                             ConfigUpdated();
@@ -434,6 +443,8 @@ page 6991 "Expense Agent Setup Wizard"
                     }
                     field("Allow VAT Reclaim"; Rec."Allow VAT Reclaim")
                     {
+                        ApplicationArea = VAT;
+
                         trigger OnValidate()
                         begin
                             ConfigUpdated();
@@ -441,6 +452,7 @@ page 6991 "Expense Agent Setup Wizard"
                     }
                     field(VATPostingSetupLink; VATPostingSetupLinkTxt)
                     {
+                        ApplicationArea = VAT;
                         ShowCaption = false;
                         Editable = false;
                         ToolTip = 'Opens the VAT posting setup to review the VAT rates and accounts used for expense processing.';
@@ -615,21 +627,6 @@ page 6991 "Expense Agent Setup Wizard"
                         end;
                     }
                 }
-                group(AntiCorruptionSection)
-                {
-                    Caption = 'Display anti-corruption attestation';
-                    InstructionalText = 'Require users to confirm an anti-corruption attestation before submitting expenses.';
-                    field("Enable Anti-Corp. Statement"; Rec."Enable Anti-Corp. Statement")
-                    {
-                        ShowCaption = false;
-                        ToolTip = 'Specifies whether users must confirm an anti-corruption attestation before submitting expenses.';
-
-                        trigger OnValidate()
-                        begin
-                            ConfigUpdated();
-                        end;
-                    }
-                }
                 group(ExpenseReportingRulesSection)
                 {
                     Caption = 'Expense reporting';
@@ -649,6 +646,15 @@ page 6991 "Expense Agent Setup Wizard"
                     {
                         Caption = 'Require merchant name';
                         ToolTip = 'Specifies whether a merchant name is mandatory for expenses.';
+
+                        trigger OnValidate()
+                        begin
+                            ConfigUpdated();
+                        end;
+                    }
+                    field("Enable Anti-Corp. Statement"; Rec."Enable Anti-Corp. Statement")
+                    {
+                        ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
 
                         trigger OnValidate()
                         begin
@@ -1140,7 +1146,7 @@ page 6991 "Expense Agent Setup Wizard"
         RulesAppliedLinkTxt: Label 'View management rules including new defaults';
         ManagementRulesLinkTxt: Label 'View rules';
         ExpensePoliciesLinkTxt: Label 'View expense policies';
-        TrialExpensesRemainingTxt: Label '%1 free expenses remaining', Comment = '%1=Number of free expenses remaining';
+        TrialExpensesRemainingTxt: Label '%1 evaluation expenses remaining', Comment = '%1=Number of free expenses remaining';
         NoSeriesLinkTxt: Label 'Preview the default number series that will be added';
         NoSeriesAppliedLinkTxt: Label 'View number series including new defaults';
         MileageRateSetupLinkTxt: Label 'Configure mileage rates by vehicle type';
@@ -1311,38 +1317,11 @@ page 6991 "Expense Agent Setup Wizard"
     local procedure ResolveAgentUserSecurityID(): Guid
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
-        Agent: Record Agent;
-        AgentUserSecurityID: Guid;
     begin
-        if ExpenseAgentSetup.Get() then
-            AgentUserSecurityID := ExpenseAgentSetup."User Security ID";
-        if not IsNullGuid(AgentUserSecurityID) then
-            if Agent.Get(AgentUserSecurityID) then
-                exit(AgentUserSecurityID);
-
-        // The per-company Setup pointer is missing or stale, but the Agent table is
-        // system-wide and this company may already have an agent (e.g. the pointer was
-        // lost, or a concurrent setup created one). Recover it so a save reuses that
-        // agent instead of provisioning a duplicate.
-        exit(FindCompanyAgentUserSecurityID());
-    end;
-
-    local procedure FindCompanyAgentUserSecurityID(): Guid
-    var
-        Agent: Record Agent;
-        TempUserSettings: Record "User Settings" temporary;
-        AgentCU: Codeunit Agent;
-    begin
-        // Only reuse the agent this company provisioned; the agent's originating company
-        // is stored in its user settings, never another company's Expense Agent.
-        Agent.SetRange("Agent Metadata Provider", "Agent Metadata Provider"::"Expense Agent");
-        if Agent.FindSet() then
-            repeat
-                Clear(TempUserSettings);
-                AgentCU.GetUserSettings(Agent."User Security ID", TempUserSettings);
-                if TempUserSettings.Company = CopyStr(CompanyName(), 1, MaxStrLen(TempUserSettings.Company)) then
-                    exit(Agent."User Security ID");
-            until Agent.Next() = 0;
+        // Reuse only an agent that can access this company. Updating an agent from another company
+        // would not grant it access here, so the agent would be hidden from this company.
+        if ExpenseAgentSetup.Get() then;
+        exit(ExpenseAgentSetup.GetCurrentCompanyAgentUserSecurityID());
     end;
 
     local procedure AgentUserName(): Code[50]
@@ -1418,6 +1397,7 @@ page 6991 "Expense Agent Setup Wizard"
         Rec."Partial Day Rules" := TempExpenseAgentSetup."Partial Day Rules";
         Rec."Min Hours for Partial Per Diem" := TempExpenseAgentSetup."Min Hours for Partial Per Diem";
         Rec."Percentage For Partial Day" := TempExpenseAgentSetup."Percentage For Partial Day";
+        Rec."Partial Day Rounding Precision" := TempExpenseAgentSetup."Partial Day Rounding Precision";
         Rec."Reduction for Breakfast %" := TempExpenseAgentSetup."Reduction for Breakfast %";
         Rec."Reduction for Lunch %" := TempExpenseAgentSetup."Reduction for Lunch %";
         Rec."Reduction for Dinner %" := TempExpenseAgentSetup."Reduction for Dinner %";

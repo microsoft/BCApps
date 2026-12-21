@@ -10,6 +10,8 @@ codeunit 148133 "Elec. VAT Submission Misc."
         Assert: Codeunit Assert;
         IsInitialized: Boolean;
         ServiceConnectionSetupLbl: Label 'Elec. VAT Return Submission Setup';
+        DeprecatedScopeTxt: Label 'openid skatteetaten:mvameldingvalidering skatteetaten:mvameldinginnsending', Locked = true;
+        Altinn3ScopeTxt: Label 'openid skatteetaten:mvameldingvalidering altinn:instances.read altinn:instances.write', Locked = true;
 
     trigger OnRun()
     begin
@@ -51,6 +53,29 @@ codeunit 148133 "Elec. VAT Submission Misc."
         ElecVATSetup.DeleteAll();
         LibraryElecVATSubmission.GetOAuthSetup(OAuth20Setup);
         VerifyServiceConnectionDoesNotExist(ServiceConnectionSetupLbl);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure UpdateOAuthSetupWithDeprecatedSubmissionScope()
+    var
+        OAuth20Setup: Record "OAuth 2.0 Setup";
+        ElecVATOAuthMgt: Codeunit "Elec. VAT OAuth Mgt.";
+    begin
+        // [SCENARIO 652807] OAuth setup with the deprecated Altinn submission scope is updated to the Altinn 3 scopes and requires a new authorization
+        Initialize();
+
+        LibraryElecVATSubmission.SetupEnabledEnvironmentForSubmission('');
+        LibraryElecVATSubmission.GetOAuthSetup(OAuth20Setup);
+        OAuth20Setup.Scope := DeprecatedScopeTxt;
+        OAuth20Setup.Status := OAuth20Setup.Status::Enabled;
+        OAuth20Setup.Modify();
+
+        ElecVATOAuthMgt.UpdateElecVATOAuthSetupRecordsWithScope();
+
+        OAuth20Setup.Find();
+        OAuth20Setup.TestField(Scope, Altinn3ScopeTxt);
+        OAuth20Setup.TestField(Status, OAuth20Setup.Status::Disabled);
     end;
 
     local procedure Initialize()

@@ -2066,7 +2066,7 @@ Cstr(Fields!PageLbl.Value)</Value>
                                                     </Style>
                                                   </TextRun>
                                                   <TextRun>
-                                                    <Value xml:space="preserve"> </Value>
+                                                    <Value />
                                                     <Style>
                                                       <FontSize>9pt</FontSize>
                                                     </Style>
@@ -4204,10 +4204,10 @@ Cstr(Fields!PageLbl.Value)</Value>
                                               <Paragraph>
                                                 <TextRuns>
                                                   <TextRun>
-                                                    <Value>=Sum(Fields!AmountInclVAT.Value)</Value>
+                                                    <Value>=Sum(Fields!ReminderInterestAmount.Value)</Value>
                                                     <Style>
                                                       <FontSize>9pt</FontSize>
-                                                      <Format>=Fields!AmountInclVATFormat.Value</Format>
+                                                      <Format>=Fields!ReminderInterestAmountFormat.Value</Format>
                                                     </Style>
                                                   </TextRun>
                                                 </TextRuns>
@@ -4876,12 +4876,12 @@ Cstr(Fields!PageLbl.Value)</Value>
                                       </TablixMember>
                                       <TablixMember>
                                         <Visibility>
-                                          <Hidden>=(Fields!Type_IssuedReminderLine.Value = 0) or (Fields!LineType_IssuedReminderLine.Value = 6)</Hidden>
+                                          <Hidden>=Fields!Type_IssuedReminderLine.Value &lt;&gt; 2</Hidden>
                                         </Visibility>
                                       </TablixMember>
                                       <TablixMember>
                                         <Visibility>
-                                          <Hidden>=Not((Fields!Type_IssuedReminderLine.Value &lt;&gt; 0) and (Fields!LineType_IssuedReminderLine.Value = 6))</Hidden>
+                                          <Hidden>=Not((Fields!Type_IssuedReminderLine.Value = 1) or (Fields!Type_IssuedReminderLine.Value = 3))</Hidden>
                                         </Visibility>
                                       </TablixMember>
                                     </TablixMembers>
@@ -4890,6 +4890,9 @@ Cstr(Fields!PageLbl.Value)</Value>
                                     <KeepWithGroup>Before</KeepWithGroup>
                                   </TablixMember>
                                   <TablixMember>
+                                    <Visibility>
+                                      <Hidden>=Sum(Fields!ReminderInterestAmount.Value) = 0</Hidden>
+                                    </Visibility>
                                     <KeepWithGroup>Before</KeepWithGroup>
                                   </TablixMember>
                                   <TablixMember>
@@ -5337,7 +5340,7 @@ Return newPage
 End Function
 
 
-</Code>
+  </Code>
   <Language>=User!Language</Language>
   <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
   <rd:ReportUnitType>Cm</rd:ReportUnitType>
@@ -5569,6 +5572,12 @@ End Function
         </Field>
         <Field Name="AmountInclVATFormat">
           <DataField>AmountInclVATFormat</DataField>
+        </Field>
+        <Field Name="ReminderInterestAmount">
+          <DataField>ReminderInterestAmount</DataField>
+        </Field>
+        <Field Name="ReminderInterestAmountFormat">
+          <DataField>ReminderInterestAmountFormat</DataField>
         </Field>
         <Field Name="Formatted_AmountInclVAT">
           <DataField>Formatted_AmountInclVAT</DataField>

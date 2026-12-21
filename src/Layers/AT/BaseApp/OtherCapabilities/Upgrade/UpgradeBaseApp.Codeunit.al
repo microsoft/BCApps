@@ -253,6 +253,10 @@ codeunit 104000 "Upgrade - BaseApp"
         UpgradeDepreciationBooksGLIntegration();
         UpgradePurchaseLineReceiptOnInvoice();
         UpgradeWarehouseActivitySourceTypeForJobPlanningLine();
+        DisableICPartnerCodeIndexesIfICNotUsed();
+        DisableProjectIndexesIfNotUsed();
+        DisableSalesTaxIndexesIfNotUsed();
+        DisableProjectEntryAndLineIndexesIfNotUsed();
     end;
 
     local procedure ClearTemporaryTables()
@@ -4184,6 +4188,62 @@ codeunit 104000 "Upgrade - BaseApp"
             until WarehouseRequest.Next() = 0;
 
         UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetWarehouseActivitySourceTypeForJobPlanningLineUpgradeTag());
+    end;
+
+    local procedure DisableICPartnerCodeIndexesIfICNotUsed()
+    var
+        FeatureSpecificIndexes: Codeunit "Feature-Specific Indexes";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag()) then
+            exit;
+
+        FeatureSpecificIndexes.DisableIndexesIfFeatureNotUsed(Enum::"Feature With Specific Indexes"::Intercompany);
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableICPartnerCodeIndexesUpgradeTag());
+    end;
+
+    local procedure DisableProjectIndexesIfNotUsed()
+    var
+        FeatureSpecificIndexes: Codeunit "Feature-Specific Indexes";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableProjectIndexesUpgradeTag()) then
+            exit;
+
+        FeatureSpecificIndexes.DisableIndexesIfFeatureNotUsed(Enum::"Feature With Specific Indexes"::Projects);
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableProjectIndexesUpgradeTag());
+    end;
+
+    local procedure DisableSalesTaxIndexesIfNotUsed()
+    var
+        FeatureSpecificIndexes: Codeunit "Feature-Specific Indexes";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableSalesTaxIndexesUpgradeTag()) then
+            exit;
+
+        FeatureSpecificIndexes.DisableIndexesIfFeatureNotUsed(Enum::"Feature With Specific Indexes"::"Sales Tax");
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableSalesTaxIndexesUpgradeTag());
+    end;
+
+    local procedure DisableProjectEntryAndLineIndexesIfNotUsed()
+    var
+        FeatureSpecificIndexes: Codeunit "Feature-Specific Indexes";
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefinitions: Codeunit "Upgrade Tag Definitions";
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefinitions.GetDisableProjectEntryAndLineIndexesUpgradeTag()) then
+            exit;
+
+        FeatureSpecificIndexes.DisableIndexesIfFeatureNotUsed(Enum::"Feature With Specific Indexes"::"Project Entries and Lines");
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefinitions.GetDisableProjectEntryAndLineIndexesUpgradeTag());
     end;
 
     local procedure SEPACAMT05300108(): Code[20]

@@ -2,46 +2,55 @@
   {
     "codeunitId": 144029,
     "codeunitName": "ECSL XML Gen. Test",
-    "method": "ECSLXMLGenerateAllNodesMonthly"
+    "method": "ECSLXMLGenerateAllNodesMonthly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144029,
     "codeunitName": "ECSL XML Gen. Test",
-    "method": "ECSLXMLGenerateAllNodesQuarterly"
+    "method": "ECSLXMLGenerateAllNodesQuarterly",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144030,
     "codeunitName": "GovTalkMessage Management Test",
-    "method": "TestECSLErrorResponse"
+    "method": "TestECSLErrorResponse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144030,
     "codeunitName": "GovTalkMessage Management Test",
-    "method": "TestECSLSuccessResponse"
+    "method": "TestECSLSuccessResponse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144030,
     "codeunitName": "GovTalkMessage Management Test",
-    "method": "TestErrorResponse"
+    "method": "TestErrorResponse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144030,
     "codeunitName": "GovTalkMessage Management Test",
-    "method": "TestSuccessResponse"
+    "method": "TestSuccessResponse",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144031,
     "codeunitName": "GovTalk Setup Test",
-    "method": "TestRegisteredInAssistedSetup"
+    "method": "TestRegisteredInAssistedSetup",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144034,
     "codeunitName": "Test Submit VAT Declare Rqst",
-    "method": "TestSubmitAcceptedRequest"
+    "method": "TestSubmitAcceptedRequest",
+    "scope": "BCApps"
   },
   {
     "codeunitId": 144034,
     "codeunitName": "Test Submit VAT Declare Rqst",
-    "method": "TestSubmitRejectedRequest"
+    "method": "TestSubmitRejectedRequest",
+    "scope": "BCApps"
   }
 ]
