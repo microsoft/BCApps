@@ -2796,6 +2796,7 @@ codeunit 134988 "ERM Purchase Reports III"
     [Scope('OnPrem')]
     procedure PurchaseInvoiceRequestPageHandler(var PurchaseInvoice: TestRequestPage "Purchase - Invoice")
     begin
+        PurchaseInvoice.ShowVATAmountSpecification.SetValue(true);
         PurchaseInvoice.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 
@@ -2947,6 +2948,7 @@ codeunit 134988 "ERM Purchase Reports III"
     [Scope('OnPrem')]
     procedure PurchaseInvoiceExcelRequestPageHandler(var PurchaseInvoice: TestRequestPage "Purchase - Invoice")
     begin
+        PurchaseInvoice.ShowVATAmountSpecification.SetValue(true);
         PurchaseInvoice.SaveAsExcel(LibraryVariableStorage.DequeueText());
     end;
 

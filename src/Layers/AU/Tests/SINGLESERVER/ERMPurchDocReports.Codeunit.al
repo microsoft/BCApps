@@ -2834,6 +2834,7 @@ codeunit 134335 "ERM Purch. Doc. Reports"
     procedure PurchaseInvoiceRequestPageHandler(var PurchaseInvoice: TestRequestPage "Purchase - Invoice")
     begin
         PurchaseInvoice.ShowInternalInfo.SetValue(true);
+        PurchaseInvoice.ShowVATAmountSpecification.SetValue(true);
         PurchaseInvoice.SaveAsExcel(LibraryReportValidation.GetFileName());
     end;
 
