@@ -14,7 +14,6 @@ enumextension 4450 "Sales Validation Agent Sample" extends "Custom Agent Sample"
         Caption = 'Sales Validation';
         Implementation =
             ICustomAgentSample = "Sales Validation Agent",
-            ICustomAgentSampleTaskTemplate = "Sales Validation Agent",
-            ICustomAgentSampleSkills = "Sales Validation Agent Skills";
+            ICustomAgentSampleTaskTemplate = "Sales Validation Agent";
     }
 }

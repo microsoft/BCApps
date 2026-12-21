@@ -40,7 +40,7 @@ codeunit 4351 "Custom Agents Wizard Setup"
             LoadSampleAgent(ICustomAgentSample, CustomAgentsBuffer, Success);
 
             if Success then
-                SetBusinessSkillsSupport(CustomAgentSampleValue, ICustomAgentSample.GetAgentCode(), CustomAgentsBuffer)
+                OnAfterLoadSampleAgent(ICustomAgentSample.GetAgentCode(), CustomAgentsBuffer)
             else
                 FailedAgentSamples.Add(CustomAgentSampleValue);
         end;
@@ -120,18 +120,15 @@ codeunit 4351 "Custom Agents Wizard Setup"
     var
         CustomAgentSetup: Record "Custom Agent Setup";
         ICustomAgentSample: Interface ICustomAgentSample;
-        ICustomAgentSampleSkills: Interface ICustomAgentSampleSkills;
         Instructions: Text;
+        SupportsBusinessSkills: Boolean;
     begin
-        ICustomAgentSampleSkills := CustomAgentSampleEnum;
-        if not ICustomAgentSampleSkills.SupportsBusinessSkills() then
+        ICustomAgentSample := CustomAgentSampleEnum;
+        OnConfigureSampleBusinessSkills(ICustomAgentSample.GetAgentCode(), UseBusinessSkills, Instructions, SupportsBusinessSkills);
+        if not SupportsBusinessSkills then
             exit;
 
-        ICustomAgentSample := CustomAgentSampleEnum;
-        if UseBusinessSkills then begin
-            ICustomAgentSampleSkills.SetupBusinessSkills();
-            Instructions := GetBusinessSkillsInstructions(ICustomAgentSampleSkills);
-        end else
+        if not UseBusinessSkills then
             Instructions := GetSampleInstructions(ICustomAgentSample);
 
         CustomAgentSetup.Get(AgentUserSecurityId);
@@ -157,36 +154,6 @@ codeunit 4351 "Custom Agents Wizard Setup"
         end;
 
         exit(false);
-    end;
-
-    local procedure SetBusinessSkillsSupport(CustomAgentSampleEnum: Enum "Custom Agent Sample"; AgentCode: Code[10]; var CustomAgentsBuffer: Record "Custom Agents Sample Buffer")
-    var
-        ICustomAgentSampleSkills: Interface ICustomAgentSampleSkills;
-    begin
-        ICustomAgentSampleSkills := CustomAgentSampleEnum;
-        if not ICustomAgentSampleSkills.SupportsBusinessSkills() then
-            exit;
-
-        CustomAgentsBuffer.SetRange(Code, AgentCode);
-        if CustomAgentsBuffer.FindFirst() then begin
-            CustomAgentsBuffer."Supports Business Skills" := true;
-            CustomAgentsBuffer."Use Business Skills" := true;
-            CustomAgentsBuffer.Modify();
-        end;
-        CustomAgentsBuffer.SetRange(Code);
-    end;
-
-    local procedure GetBusinessSkillsInstructions(ICustomAgentSampleSkills: Interface ICustomAgentSampleSkills): Text
-    var
-        CustomAgentInstructions: Codeunit "Custom Agent Instructions";
-        TempBlob: Codeunit "Temp Blob";
-        InstructionsInStream: InStream;
-        InstructionsOutStream: OutStream;
-    begin
-        TempBlob.CreateOutStream(InstructionsOutStream, CustomAgentInstructions.GetDefaultEncoding());
-        ICustomAgentSampleSkills.GetBusinessSkillsInstructions(InstructionsOutStream);
-        TempBlob.CreateInStream(InstructionsInStream, CustomAgentInstructions.GetDefaultEncoding());
-        exit(CustomAgentInstructions.ReadInstructionsFromStream(InstructionsInStream));
     end;
 
     local procedure GetSampleInstructions(ICustomAgentSample: Interface ICustomAgentSample): Text
@@ -349,6 +316,16 @@ codeunit 4351 "Custom Agents Wizard Setup"
 
     [InternalEvent(false, true)]
     local procedure LoadSampleAgent(ICustomAgentSample: Interface ICustomAgentSample; var CustomAgentsBuffer: Record "Custom Agents Sample Buffer"; var Success: Boolean)
+    begin
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnAfterLoadSampleAgent(AgentCode: Code[10]; var CustomAgentsBuffer: Record "Custom Agents Sample Buffer")
+    begin
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnConfigureSampleBusinessSkills(AgentCode: Code[10]; UseBusinessSkills: Boolean; var Instructions: Text; var SupportsBusinessSkills: Boolean)
     begin
     end;
 

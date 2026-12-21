@@ -12,24 +12,51 @@ using System.Agents.Designer.CustomAgent;
 /// The workflow skill describes how the agent validates and releases sales orders. The policy skills add optional
 /// release policies and are created inactive.
 /// </summary>
-codeunit 4451 "Sales Validation Agent Skills" implements ICustomAgentSampleSkills
+codeunit 4451 "Sales Validation Agent Skills"
 {
     Access = Internal;
     InherentEntitlements = X;
     InherentPermissions = X;
 
-    procedure SupportsBusinessSkills(): Boolean
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Agents Wizard Setup", OnAfterLoadSampleAgent, '', false, false)]
+    local procedure OnAfterLoadSampleAgent(AgentCode: Code[10]; var CustomAgentsBuffer: Record "Custom Agents Sample Buffer")
+    var
+        SalesValidationAgent: Codeunit "Sales Validation Agent";
     begin
-        exit(true);
+        if AgentCode <> SalesValidationAgent.GetAgentCode() then
+            exit;
+
+        CustomAgentsBuffer.SetRange(Code, AgentCode);
+        if CustomAgentsBuffer.FindFirst() then begin
+            CustomAgentsBuffer."Supports Business Skills" := true;
+            CustomAgentsBuffer."Use Business Skills" := true;
+            CustomAgentsBuffer.Modify();
+        end;
+        CustomAgentsBuffer.SetRange(Code);
     end;
 
-    procedure GetBusinessSkillsInstructions(var InstructionsOutStream: OutStream)
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Custom Agents Wizard Setup", OnConfigureSampleBusinessSkills, '', false, false)]
+    local procedure OnConfigureSampleBusinessSkills(AgentCode: Code[10]; UseBusinessSkills: Boolean; var Instructions: Text; var SupportsBusinessSkills: Boolean)
+    var
+        SalesValidationAgent: Codeunit "Sales Validation Agent";
+    begin
+        if AgentCode <> SalesValidationAgent.GetAgentCode() then
+            exit;
+
+        SupportsBusinessSkills := true;
+        if UseBusinessSkills then begin
+            SetupBusinessSkills();
+            Instructions := GetBusinessSkillsInstructions();
+        end;
+    end;
+
+    local procedure GetBusinessSkillsInstructions(): Text
     var
         CustomAgentInstructions: Codeunit "Custom Agent Instructions";
         InstructionsInStream: InStream;
     begin
         NavApp.GetResource(BusinessSkillsInstructionsResourceTok, InstructionsInStream, CustomAgentInstructions.GetDefaultEncoding());
-        CopyStream(InstructionsOutStream, InstructionsInStream);
+        exit(CustomAgentInstructions.ReadInstructionsFromStream(InstructionsInStream));
     end;
 
     /// <summary>
