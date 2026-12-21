@@ -56,7 +56,6 @@ codeunit 148377 "Expense API Pages Test"
         NotBooleanErr: Label 'The %1 value must be a Boolean.', Comment = '%1 = Property name', Locked = true;
         NotStringErr: Label 'The %1 value must be a string.', Comment = '%1 = Property name', Locked = true;
         UnexpectedValueErr: Label 'The %1 value is not the expected one.', Comment = '%1 = Property name', Locked = true;
-        MerchantScenarioFailedErr: Label 'The merchant name scenario failed: %1', Comment = '%1 = Error details', Locked = true;
         ItemizationTotalMismatchErr: Label 'Itemization total %1 must be equal to expense amount %2.', Comment = '%1 = Itemization total amount, %2 = Expense amount';
         MerchantNameMandatoryOnExpenseErr: Label 'Merchant Name is mandatory on Expense No. %1', Comment = '%1 = Expense No.';
         InvalidConsumptionRequestErr: Label 'AI Consumption Request must be a valid JSON containing all required fields.', Locked = true;
@@ -106,41 +105,22 @@ codeunit 148377 "Expense API Pages Test"
     procedure ExpenseRuleViolationIsCreatedAndClearedForMerchantName()
     var
         Expense: Record Expense;
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpectedViolation: Text;
     begin
         // [FEATURE] [AI test 0.4]
         // [SCENARIO 637260] Verify through the API that a missing mandatory merchant name raises a rule violation and that setting it clears the violation.
         Initialize();
 
+        // [GIVEN] Merchant Name is mandatory in the Expense Agent Setup. Initialize restores the saved value if this test fails before the end.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Merchant Name Mandatory", true);
+        ExpenseAgentSetup.Modify(true);
+
+        // [GIVEN] An expense without a merchant name.
         CreateSimpleExpense(Expense);
         Expense.Validate("Merchant Name", '');
         Expense.Modify(true);
-        RunMerchantScenarioWithTemporarySetup(Expense, true);
-    end;
-
-    [Test]
-    procedure MerchantNameSetupIsRestoredWhenScenarioFails()
-    var
-        Expense: Record Expense;
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-        OriginalMerchantNameMandatory: Boolean;
-    begin
-        // [FEATURE] [AI test 0.4]
-        // [SCENARIO] The merchant name setup is restored if the scenario fails.
-        Initialize();
-        ExpenseAgentSetup.Get();
-        OriginalMerchantNameMandatory := ExpenseAgentSetup."Merchant Name Mandatory";
-
-        asserterror RunMerchantScenarioWithTemporarySetup(Expense, not OriginalMerchantNameMandatory);
-
-        ExpenseAgentSetup.Get();
-        Assert.AreEqual(OriginalMerchantNameMandatory, ExpenseAgentSetup."Merchant Name Mandatory", 'The original merchant name setting must be restored after an error.');
-    end;
-
-    internal procedure VerifyMerchantNameRuleViolationLifecycle(var Expense: Record Expense)
-    var
-        ExpectedViolation: Text;
-    begin
-        Expense.TestField("No.");
         ExpectedViolation := StrSubstNo(MerchantNameMandatoryOnExpenseErr, Expense."No.");
 
         // [WHEN] The ValidateExpenseRule action is invoked through the API.
@@ -156,8 +136,34 @@ codeunit 148377 "Expense API Pages Test"
 
         // [THEN] The expanded expenseRuleViolations no longer contain the merchant name violation.
         Assert.IsFalse(ExpandedRuleViolationsContain(Expense, ExpectedViolation), 'Rule violation should be cleared after setting the merchant name');
+
+        // [GIVEN] Restore the setup so the mandatory flag does not leak into other tests.
+        ExpenseAgentSetup.Validate("Merchant Name Mandatory", InitialMerchantNameMandatory);
+        ExpenseAgentSetup.Modify(true);
     end;
 
+    [Test]
+    procedure InitializeRestoresMerchantNameSetupLeftByAnEarlierTest()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [FEATURE] [AI test 0.4]
+        // [SCENARIO] A committed change to the shared Expense Agent Setup is undone before the next test runs.
+        Initialize();
+
+        // [GIVEN] An earlier test committed a changed Merchant Name Mandatory flag and failed before restoring it.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.Validate("Merchant Name Mandatory", not InitialMerchantNameMandatory);
+        ExpenseAgentSetup.Modify(true);
+        Commit();
+
+        // [WHEN] The next test initializes.
+        Initialize();
+
+        // [THEN] The saved setup value is back.
+        ExpenseAgentSetup.Get();
+        Assert.AreEqual(InitialMerchantNameMandatory, ExpenseAgentSetup."Merchant Name Mandatory", 'Initialize must restore the saved Merchant Name Mandatory value.');
+    end;
     [Test]
     procedure ApproverViewReportsAreNavigableFromExpenseUser()
     var
@@ -1511,33 +1517,6 @@ codeunit 148377 "Expense API Pages Test"
 
         ExpenseRuleViolation.SetRange("Expense No.", Expense."No.");
         ExpenseRuleViolation.FindFirst();
-    end;
-
-    local procedure RunMerchantScenarioWithTemporarySetup(var Expense: Record Expense; MerchantNameMandatory: Boolean)
-    var
-        ExpenseAgentSetup: Record "Expense Agent Setup";
-        OriginalMerchantNameMandatory: Boolean;
-        ScenarioSucceeded: Boolean;
-        ScenarioError: Text;
-    begin
-        ExpenseAgentSetup.Get();
-        OriginalMerchantNameMandatory := ExpenseAgentSetup."Merchant Name Mandatory";
-        ExpenseAgentSetup.Validate("Merchant Name Mandatory", MerchantNameMandatory);
-        ExpenseAgentSetup.Modify(true);
-        Commit();
-
-        ClearLastError();
-        ScenarioSucceeded := Codeunit.Run(Codeunit::"Expense API Merchant Scenario", Expense);
-        if not ScenarioSucceeded then
-            ScenarioError := GetLastErrorText();
-
-        ExpenseAgentSetup.Get();
-        ExpenseAgentSetup.Validate("Merchant Name Mandatory", OriginalMerchantNameMandatory);
-        ExpenseAgentSetup.Modify(true);
-        Commit();
-
-        if not ScenarioSucceeded then
-            Error(MerchantScenarioFailedErr, ScenarioError);
     end;
 
     local procedure InvokeValidateExpenseRuleViaApi(Expense: Record Expense)
