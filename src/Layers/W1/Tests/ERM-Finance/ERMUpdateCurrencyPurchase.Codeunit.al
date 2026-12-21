@@ -34,6 +34,82 @@ codeunit 134086 "ERM Update Currency - Purchase"
         ChangeCurrencyMsg: Label 'The %1 in the %2 will be changed from %3 to %4.\\Do you want to continue?';
 
     [Test]
+    procedure ModifyPostedPurchaseInvoiceUpdatesOnlyCurrencyFactor()
+    var
+        PurchInvHeader: Record "Purch. Inv. Header";
+        UpdateCurrencyFactor: Codeunit "Update Currency Factor";
+    begin
+        // [SCENARIO 666333] Updating a posted purchase invoice currency factor preserves unrelated header fields.
+
+        Initialize();
+
+        // [GIVEN] A stored purchase invoice header with a currency factor, posting description and posting date.
+        PurchInvHeader."No." :=
+            LibraryUtility.GenerateRandomCode(PurchInvHeader.FieldNo("No."), Database::"Purch. Inv. Header");
+        PurchInvHeader."Currency Factor" := 1;
+        PurchInvHeader."Posting Description" := 'Original description';
+        PurchInvHeader."Posting Date" := WorkDate();
+        PurchInvHeader.Insert();
+
+        // [GIVEN] The incoming header contains changes to the currency factor and unrelated fields.
+        PurchInvHeader."Currency Factor" := 2;
+        PurchInvHeader."Posting Description" := 'Changed description';
+        PurchInvHeader."Posting Date" := WorkDate() + 1;
+
+        // [WHEN] The posted purchase invoice currency factor is updated.
+        UpdateCurrencyFactor.ModifyPostedPurchaseInvoice(PurchInvHeader);
+
+        // [THEN] Only the currency factor changes in the returned header.
+        PurchInvHeader.TestField("Currency Factor", 2);
+        PurchInvHeader.TestField("Posting Description", 'Original description');
+        PurchInvHeader.TestField("Posting Date", WorkDate());
+
+        // [THEN] Only the currency factor changes in the stored header.
+        PurchInvHeader.Get(PurchInvHeader."No.");
+        PurchInvHeader.TestField("Currency Factor", 2);
+        PurchInvHeader.TestField("Posting Description", 'Original description');
+        PurchInvHeader.TestField("Posting Date", WorkDate());
+    end;
+
+    [Test]
+    procedure ModifyPostedPurchaseCreditMemoUpdatesOnlyCurrencyFactor()
+    var
+        PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        UpdateCurrencyFactor: Codeunit "Update Currency Factor";
+    begin
+        // [SCENARIO 666333] Updating a posted purchase credit memo currency factor preserves unrelated header fields.
+
+        Initialize();
+
+        // [GIVEN] A stored purchase credit memo header with a currency factor, posting description and posting date.
+        PurchCrMemoHdr."No." :=
+            LibraryUtility.GenerateRandomCode(PurchCrMemoHdr.FieldNo("No."), Database::"Purch. Cr. Memo Hdr.");
+        PurchCrMemoHdr."Currency Factor" := 1;
+        PurchCrMemoHdr."Posting Description" := 'Original description';
+        PurchCrMemoHdr."Posting Date" := WorkDate();
+        PurchCrMemoHdr.Insert();
+
+        // [GIVEN] The incoming header contains changes to the currency factor and unrelated fields.
+        PurchCrMemoHdr."Currency Factor" := 2;
+        PurchCrMemoHdr."Posting Description" := 'Changed description';
+        PurchCrMemoHdr."Posting Date" := WorkDate() + 1;
+
+        // [WHEN] The posted purchase credit memo currency factor is updated.
+        UpdateCurrencyFactor.ModifyPostedPurchaseCreditMemo(PurchCrMemoHdr);
+
+        // [THEN] Only the currency factor changes in the returned header.
+        PurchCrMemoHdr.TestField("Currency Factor", 2);
+        PurchCrMemoHdr.TestField("Posting Description", 'Original description');
+        PurchCrMemoHdr.TestField("Posting Date", WorkDate());
+
+        // [THEN] Only the currency factor changes in the stored header.
+        PurchCrMemoHdr.Get(PurchCrMemoHdr."No.");
+        PurchCrMemoHdr.TestField("Currency Factor", 2);
+        PurchCrMemoHdr.TestField("Posting Description", 'Original description');
+        PurchCrMemoHdr.TestField("Posting Date", WorkDate());
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure UpdateCurrencyOnCreditMemo()
     var
