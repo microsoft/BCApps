@@ -7,6 +7,7 @@ namespace Microsoft.Agent.PayablesAgent;
 
 #if not CLEAN30
 using System.Azure.Identity;
+using System.Environment;
 #endif
 
 codeunit 3339 "PA V1V2 Flag"
@@ -35,10 +36,13 @@ codeunit 3339 "PA V1V2 Flag"
 #if not CLEAN30
     internal procedure CheckV2PreviewSelectable()
     var
+        EnvironmentInfo: Codeunit "Environment Information";
         AzureADTenant: Codeunit "Azure AD Tenant";
         TenantId: Text;
         PreviewTenantIds: List of [Text];
     begin
+        if not EnvironmentInfo.IsSaaS() then
+            exit;
         TenantId := LowerCase(DelChr(AzureADTenant.GetAadTenantId(), '=', '{}'));
         PreviewTenantIds := PreviewTenantIdsTok.Split(',');
         if not PreviewTenantIds.Contains(TenantId) and (TenantId <> 'common') then

@@ -196,6 +196,19 @@ page 3333 "Payables Agent Work Items"
                         Presentation.OpenSource(WorkItem);
                 end;
             }
+            action(OpenSourceText)
+            {
+                Caption = 'Open source text';
+                ToolTip = 'Open what the work item came from. A work item that came from an email opens the email.';
+                Image = Navigate;
+                Enabled = HasSource;
+
+                trigger OnAction()
+                begin
+                    LoadCurrentWorkItem(WorkItem);
+                    AgentExperience.ShowSourceText(WorkItem);
+                end;
+            }
             action(OpenOutcome)
             {
                 Caption = 'Open outcome';
