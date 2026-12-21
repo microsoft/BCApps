@@ -629,54 +629,55 @@ codeunit 134276 "Currency Exch. Rate Unit Tests"
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
-    procedure ViewingDisabledServiceDoesNotGenerateXML()
+    procedure ViewingDisabledServiceGeneratesXML()
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] Viewing or navigating disabled services never fetches their endpoints.
+        // [SCENARIO] Viewing or navigating disabled services still generates their source structure.
         Initialize();
 
         // [GIVEN] Two disabled services viewed by a read-only user.
+
         // [WHEN] The user opens the card and navigates between them.
-        // [THEN] XML structure generation is not invoked.
-        VerifyViewingServiceDoesNotGenerateXML(false);
+
+        // [THEN] XML structure generation is invoked automatically.
+        VerifyViewingServiceGeneratesXML(false);
     end;
 
     [Test]
-    procedure ViewingEnabledServiceDoesNotGenerateXML()
+    procedure ViewingEnabledServiceGeneratesXML()
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] Viewing or navigating enabled services never fetches their endpoints.
+        // [SCENARIO] Viewing or navigating enabled services still generates their source structure.
         Initialize();
 
         // [GIVEN] Two enabled services viewed by a read-only user.
+
         // [WHEN] The user opens the card and navigates between them.
-        // [THEN] XML structure generation is not invoked.
-        VerifyViewingServiceDoesNotGenerateXML(true);
+
+        // [THEN] XML structure generation is invoked automatically.
+        VerifyViewingServiceGeneratesXML(true);
     end;
 
     [Test]
     [HandlerFunctions('FeedHttpClientHandler,ConfirmHandlerYes')]
-    procedure RefreshSourceExplicitlyLoadsXMLStructure()
+    procedure OpeningServiceAutomaticallyLoadsXMLStructure()
     var
         CurrExchRateUpdateSetup: Record "Curr. Exch. Rate Update Setup";
         ServiceCard: TestPage "Curr. Exch. Rate Service Card";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] Source fields are fetched only when the user explicitly refreshes them.
+        // [SCENARIO] Opening the service card automatically fetches source fields through the HTTP transport.
         Initialize();
 
         // [GIVEN] A disabled service with an XML feed.
         CreateCurrencyExchRateSyncSetup(CurrExchRateUpdateSetup, FeedUrlLbl);
         HttpResponseBody := FeedXmlLbl;
+
+        // [WHEN] The user opens the service card.
         ServiceCard.OpenEdit();
-        ServiceCard.GoToRecord(CurrExchRateUpdateSetup);
-        Assert.AreEqual(0, HttpRequestCount, 'Opening the card must not fetch the feed.');
 
-        // [WHEN] The user refreshes the source fields.
-        ServiceCard.RefreshSource.Invoke();
-
-        // [THEN] Only the explicit refresh fetches the configured feed.
-        VerifyHttpRequest(1);
+        // [THEN] The configured feed is fetched without an explicit refresh.
+        VerifyAutomaticFeedRequest();
         ServiceCard.Close();
     end;
 
@@ -1121,12 +1122,13 @@ codeunit 134276 "Currency Exch. Rate Unit Tests"
         Assert.IsTrue(CurrExchRateServiceCard."Log Web Requests".Editable(), '');
     end;
 
-    local procedure VerifyViewingServiceDoesNotGenerateXML(ServiceEnabled: Boolean)
+    local procedure VerifyViewingServiceGeneratesXML(ServiceEnabled: Boolean)
     var
         FirstSetup: Record "Curr. Exch. Rate Update Setup";
         SecondSetup: Record "Curr. Exch. Rate Update Setup";
         CurrencyExchRateUnitTests: Codeunit "Currency Exch. Rate Unit Tests";
         ServiceCard: TestPage "Curr. Exch. Rate Service Card";
+        GenerationCountBeforeNavigation: Integer;
     begin
         CreateCurrencyExchRateSyncSetup(FirstSetup, FeedUrlLbl);
         FirstSetup.Enabled := ServiceEnabled;
@@ -1138,17 +1140,27 @@ codeunit 134276 "Currency Exch. Rate Unit Tests"
         LibraryLowerPermissions.SetRead();
 
         ServiceCard.OpenView();
+        Assert.IsTrue(CurrencyExchRateUnitTests.GetStructureGenerationCount() > 0, 'Opening a service must generate its source structure.');
         ServiceCard.GoToRecord(FirstSetup);
+        GenerationCountBeforeNavigation := CurrencyExchRateUnitTests.GetStructureGenerationCount();
         ServiceCard.GoToRecord(SecondSetup);
+        Assert.IsTrue(
+            CurrencyExchRateUnitTests.GetStructureGenerationCount() > GenerationCountBeforeNavigation,
+            'Navigating to another service must generate its source structure.');
         ServiceCard.Close();
 
-        Assert.AreEqual(0, CurrencyExchRateUnitTests.GetStructureGenerationCount(), 'Viewing a service must not generate its source structure.');
         UnbindSubscription(CurrencyExchRateUnitTests);
     end;
 
     procedure GetStructureGenerationCount(): Integer
     begin
         exit(StructureGenerationCount);
+    end;
+
+    local procedure VerifyAutomaticFeedRequest()
+    begin
+        Assert.IsTrue(HttpRequestCount > 0, 'Opening the card must fetch the feed automatically.');
+        Assert.AreEqual(FeedUrlLbl, LastHttpRequestPath, 'The configured custom provider must be used.');
     end;
 
     local procedure VerifyHttpRequest(ExpectedRequestCount: Integer)

@@ -111,21 +111,6 @@ page 1651 "Curr. Exch. Rate Service Card"
     {
         area(processing)
         {
-            action(RefreshSource)
-            {
-                AccessByPermission = tabledata "Curr. Exch. Rate Update Setup" = M;
-                ApplicationArea = Suite;
-                Caption = 'Refresh Source';
-                Enabled = NotEnabledAndCurrPageEditable;
-                Image = Refresh;
-                ToolTip = 'Retrieve the service response to refresh the source fields available for mapping.';
-
-                trigger OnAction()
-                begin
-                    Rec.VerifyServiceURL();
-                    GenerateXMLStructure();
-                end;
-            }
             action(Preview)
             {
                 ApplicationArea = Suite;
@@ -166,9 +151,6 @@ page 1651 "Curr. Exch. Rate Service Card"
                 Caption = 'Process', Comment = 'Generated from the PromotedActionCategories property index 1.';
 
                 actionref(Preview_Promoted; Preview)
-                {
-                }
-                actionref(RefreshSource_Promoted; RefreshSource)
                 {
                 }
                 actionref(JobQueueEntry_Promoted; JobQueueEntry)
@@ -228,7 +210,8 @@ page 1651 "Curr. Exch. Rate Service Card"
         WebServiceURL: Text;
         EnabledWarningTok: Label 'You must disable the service before you can make changes.';
         DisableEnableQst: Label 'Do you want to disable currency exchange rate service?';
-        PreviousServiceCode: Code[20];
+        TheXMLStructureCannotBeReadMsg: Label 'The XML structure cannot be read. Try to verify if the service is valid.';
+        PreviousWebServiceURL: Text;
         IsSoftwareAsService: Boolean;
         ShowEnableWarning: Text;
         EnableServiceQst: Label 'The %1 is not enabled. Are you sure you want to exit?', Comment = '%1 = This Page Caption (Currency Exch. Rate Service)';
@@ -257,12 +240,14 @@ page 1651 "Curr. Exch. Rate Service Card"
             exit(Result);
 
         WebServiceURL := Rec.GetWebServiceURL(ServiceURL);
-        if Rec.Code <> PreviousServiceCode then begin
-            TempXMLBuffer.Reset();
-            TempXMLBuffer.DeleteAll();
-            CurrPage.SimpleDataExchSetup.PAGE.SetXMLDefinition(TempXMLBuffer);
-            PreviousServiceCode := Rec.Code;
-        end;
+        if WebServiceURL <> '' then
+            if not GenerateXMLStructure() then begin
+                if PreviousWebServiceURL <> ServiceUrl then
+                    Message(TheXMLStructureCannotBeReadMsg);
+                PreviousWebServiceURL := ServiceURL;
+                ClearLastError();
+                exit(false);
+            end;
 
         exit(true);
     end;
