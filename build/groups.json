@@ -8766,7 +8766,7 @@
     ]
   },
   {
-    "name": "Expense Agent (Preview)",
+    "name": "Expense Agent",
     "groups": [
       {
         "name": "AllExtensions"
@@ -9564,6 +9564,23 @@
       },
       {
         "name": "FinancialsExtensions"
+      }
+    ]
+  },
+  {
+    "name": "Expense Withholding Tax Tests",
+    "groups": [
+      {
+        "name": "AllExtensions",
+        "doNotInstall": true
+      },
+      {
+        "name": "Financials",
+        "doNotInstall": true
+      },
+      {
+        "name": "FinancialsExtensions",
+        "doNotInstall": true
       }
     ]
   },

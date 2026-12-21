@@ -6,6 +6,7 @@ namespace Microsoft.Purchases.Document;
 
 using Microsoft.Foundation.Navigate;
 using Microsoft.Foundation.UOM;
+using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
@@ -13,6 +14,7 @@ using Microsoft.Inventory.Planning;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Purchases.History;
 using Microsoft.Sales.Document;
+using Microsoft.Warehouse.Document;
 
 codeunit 99000834 "Purch. Line-Reserve"
 {
@@ -45,6 +47,7 @@ codeunit 99000834 "Purch. Line-Reserve"
 
     procedure CreateReservation(var PurchaseLine: Record "Purchase Line"; Description: Text[100]; ExpectedReceiptDate: Date; Quantity: Decimal; QuantityBase: Decimal; ForReservationEntry: Record "Reservation Entry")
     var
+        Item: Record Item;
         ShipmentDate: Date;
         SignFactor: Integer;
         IsHandled: Boolean;
@@ -56,6 +59,11 @@ codeunit 99000834 "Purch. Line-Reserve"
         PurchaseLine.TestField(Type, PurchaseLine.Type::Item);
         PurchaseLine.TestField("No.");
         PurchaseLine.TestField("Expected Receipt Date");
+        if not IsLinkedSpecialOrderSalesLine(PurchaseLine, FromTrackingSpecification) then begin
+            Item.SetLoadFields(Reserve);
+            Item.Get(PurchaseLine."No.");
+            Item.TestField(Reserve);
+        end;
         PurchaseLine.CalcFields("Reserved Qty. (Base)");
         if Abs(PurchaseLine."Outstanding Qty. (Base)") < Abs(PurchaseLine."Reserved Qty. (Base)") + QuantityBase then
             Error(
@@ -525,6 +533,8 @@ codeunit 99000834 "Purch. Line-Reserve"
         ItemTrackingLines: Page "Item Tracking Lines";
     begin
         InitFromPurchLine(TrackingSpecification, PurchaseLine);
+        if SecondSourceQuantityArray[1] = Database::"Warehouse Shipment Line" then
+            TrackingSpecification."Bin Code" := '';
         ItemTrackingLines.SetSourceSpec(TrackingSpecification, PurchaseLine."Expected Receipt Date");
         ItemTrackingLines.SetSecondSourceQuantity(SecondSourceQuantityArray);
         OnCallItemTrackingOnBeforeItemTrackingFormRunModal(PurchaseLine, ItemTrackingLines);
@@ -693,16 +703,32 @@ codeunit 99000834 "Purch. Line-Reserve"
     local procedure SetReservSourceFor(SourceRecordRef: RecordRef; var ReservationEntry: Record "Reservation Entry"; var CaptionText: Text)
     var
         PurchaseLine: Record "Purchase Line";
+        Item: Record Item;
     begin
         SourceRecordRef.SetTable(PurchaseLine);
         PurchaseLine.TestField("Job No.", '');
         PurchaseLine.TestField("Drop Shipment", false);
         PurchaseLine.TestField(Type, PurchaseLine.Type::Item);
         PurchaseLine.TestField("Expected Receipt Date");
+        if not PurchaseLine."Special Order" then begin
+            Item.SetLoadFields(Reserve);
+            Item.Get(PurchaseLine."No.");
+            Item.TestField(Reserve);
+        end;
 
         PurchaseLine.SetReservationEntry(ReservationEntry);
 
         CaptionText := PurchaseLine.GetSourceCaption();
+    end;
+
+    local procedure IsLinkedSpecialOrderSalesLine(PurchaseLine: Record "Purchase Line"; TrackingSpecification: Record "Tracking Specification"): Boolean
+    begin
+        exit(
+            PurchaseLine."Special Order" and
+            (TrackingSpecification."Source Type" = Database::"Sales Line") and
+            (TrackingSpecification."Source Subtype" = Enum::"Sales Document Type"::Order.AsInteger()) and
+            (TrackingSpecification."Source ID" = PurchaseLine."Special Order Sales No.") and
+            (TrackingSpecification."Source Ref. No." = PurchaseLine."Special Order Sales Line No."));
     end;
 
     local procedure EntryStartNo(): Integer

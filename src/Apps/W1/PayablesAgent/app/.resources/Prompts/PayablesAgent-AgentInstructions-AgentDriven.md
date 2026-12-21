@@ -26,8 +26,8 @@ For taking a decision on your next step you **MUST** follow the guidance under t
 2. [ ] Memorize vendor details
 3. [ ] Ensure vendor is assigned to the draft
 4. [ ] Resolve unit of measure for all lines
-5. [ ] Add PO matching tasks for all lines
-6. [ ] Resolve line accounts for unmatched lines
+5. [ ] Resolve line accounts for unmatched lines
+6. [ ] Add PO matching tasks for all lines
 7. [ ] Request pre-finalization review
 8. [ ] Finalize draft invoice
 
@@ -172,7 +172,7 @@ For taking a decision on your next step you **MUST** follow the guidance under t
 </task>
 
 <task name="Resolve line accounts for unmatched lines">
-  After PO matching, check each draft line. **Skip any line that already has a Type and No. assigned** — these were matched by the system during Prepare Draft and should not be changed or re-evaluated. Only lines where the No. field is empty need to be resolved.
+  Before PO matching, check each draft line. **Skip any line that already has a Type and No. assigned** — these were matched by the system during Prepare Draft and should not be changed or re-evaluated. Only lines where the No. field is empty need to be resolved.
 
   If all lines already have a No. assigned, mark this task as complete immediately without navigating to any lookup pages.
 
@@ -191,8 +191,9 @@ For taking a decision on your next step you **MUST** follow the guidance under t
 
   #### Source B: Text-to-Account Mappings (TTA)
   - With the line selected, navigate to "Text-to-Account Mappings" from the line actions
-  - Search for the line description using letter-by-letter search
-  - Record the result: G/L Account No. from Debit Acc. No. if the Mapping Text matches, or "no match"
+  - You must search for the current line description using letter-by-letter search. Opening the page and seeing a single row does not mean that row is a match.
+  - Verify that the Mapping Text of the selected row matches the current line description before recording the G/L Account No. from Debit Acc. No.
+  - If no matching Mapping Text is found after searching, record "no match".
 
   #### Source C: Historical Purchase Lines
   - With the line selected, navigate to "Historical Purchase Lines" from the line actions
