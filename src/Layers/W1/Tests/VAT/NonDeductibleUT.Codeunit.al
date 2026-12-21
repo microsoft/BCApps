@@ -2141,7 +2141,7 @@ codeunit 134282 "Non-Deductible UT"
     end;
 
     [Test]
-    procedure GroupEditsRejectPersistentPartialInvoiceSources()
+    procedure GroupEditsKeepPersistentFullLineAmounts()
     var
         PurchaseHeader: Record "Purchase Header";
         PurchaseLine: Record "Purchase Line";
@@ -2149,21 +2149,21 @@ codeunit 134282 "Non-Deductible UT"
         TempNonDedVATGroup: Record "Non-Ded. VAT Group";
         NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
     begin
-        // [SCENARIO] Partial invoice edits cannot replace the original full-line ND amount or its cost/deferral schedules.
+        // [SCENARIO] A partial ND edit refreshes the full line without replacing it with the partial amount.
         CreateStatisticsPurchaseFixture(PurchaseHeader, true);
         ConfigureGroupEditing();
         NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup);
         TempNonDedVATGroup.FindLast();
 
-        asserterror NonDedVATGroupMgt.UpdateNonDeductibleVATAmount(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup, 2.51);
+        NonDedVATGroupMgt.UpdateNonDeductibleVATAmount(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup, 2.51);
 
-        Assert.ExpectedError('require temporary purchase lines');
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Amount", 2.51);
         PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
         PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
         PurchaseLine.FindLast();
         PurchaseLine.TestField("Non-Deductible VAT Base", 50);
-        PurchaseLine.TestField("Non-Deductible VAT Amount", 10);
-        PurchaseLine.TestField("Non-Deductible VAT Diff.", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 10.01);
+        PurchaseLine.TestField("Non-Deductible VAT Diff.", 0.01);
     end;
 
     [Test]
@@ -3449,6 +3449,7 @@ codeunit 134282 "Non-Deductible UT"
         NonDedVATStatistics."Non-Deductible VAT %".AssertEquals(0);
         NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(0);
         Assert.IsFalse(NonDedVATStatistics."Non-Deductible VAT Amount".Editable(), 'Rate-group amounts must remain read-only.');
+        Assert.IsFalse(NonDedVATStatistics."VAT Amount".Editable(), 'Existing invoice entry points must not become VAT editors.');
         NonDedVATStatistics.Next();
         NonDedVATStatistics."Non-Deductible VAT %".AssertEquals(50);
         NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(10);
@@ -3482,6 +3483,809 @@ codeunit 134282 "Non-Deductible UT"
         NonDedVATStatistics.QuantityType.SetValue('General');
         NonDedVATStatistics.Last();
         NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(10);
+    end;
+
+    [Test]
+    [HandlerFunctions('LiveInvoiceStatisticsHandler')]
+    procedure PurchaseStatisticsCanEditLiveRateGroups()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseStatistics: Page "Purchase Statistics";
+    begin
+        // [SCENARIO] The explicit live invoice editor applies successive group edits and coordinates the header discount.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, false);
+        ConfigureGroupEditing();
+        PurchaseStatistics.SetRecord(PurchaseHeader);
+
+        PurchaseStatistics.RunWithEditableNonDedVATGroups();
+
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.TestField("Invoice Discount Calculation", PurchaseHeader."Invoice Discount Calculation"::Amount);
+        PurchaseHeader.TestField("Invoice Discount Value", 10);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindFirst();
+        PurchaseLine.TestField("Inv. Discount Amount", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Inv. Discount Amount", 10);
+        PurchaseLine.TestField("VAT Difference", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Diff.", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 9);
+    end;
+
+    [ModalPageHandler]
+    procedure LiveInvoiceStatisticsHandler(var NonDedVATStatistics: TestPage "Non-Ded. VAT Statistics")
+    begin
+        NonDedVATStatistics.First();
+        Assert.IsFalse(NonDedVATStatistics."Non-Deductible VAT %".Editable(), 'Captured rates are not editable group amounts.');
+        Assert.IsFalse(NonDedVATStatistics."VAT Base".Editable(), 'Full bases remain calculated.');
+        Assert.IsFalse(NonDedVATStatistics."Non-Deductible VAT Amount".Editable(), 'Captured zero cannot receive an ND override.');
+        Assert.IsTrue(NonDedVATStatistics."VAT Amount".Editable(), 'The explicit General editor permits allowed VAT differences.');
+        NonDedVATStatistics.Last();
+        NonDedVATStatistics."VAT Amount".SetValue(20.02);
+        NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(10.01);
+        NonDedVATStatistics."Non-Deductible VAT Amount".SetValue(10.02);
+        NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(10.02);
+        NonDedVATStatistics."Invoice Discount Amount".SetValue(10);
+        NonDedVATStatistics."VAT Amount".AssertEquals(18);
+        NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(9);
+        NonDedVATStatistics."Non-Deductible VAT %".AssertEquals(50);
+    end;
+
+    [Test]
+    [HandlerFunctions('LiveOrderStatisticsHandler')]
+    procedure OrderStatisticsLiveEditsRefreshQuantityScopes()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchaseOrderStatistics: Page "Purchase Order Statistics";
+    begin
+        // [SCENARIO] A General edit refreshes the independent invoice/shipping views without enabling partial persisted edits.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, true);
+        ConfigureGroupEditing();
+        PurchaseOrderStatistics.SetRecord(PurchaseHeader);
+
+        PurchaseOrderStatistics.RunWithEditableNonDedVATGroups();
+
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.TestField("Invoice Discount Value", 20);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Non-Deductible VAT Base", 40);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 8);
+        PurchaseLine.TestField("Inv. Disc. Amount to Invoice", 5);
+    end;
+
+    [ModalPageHandler]
+    procedure LiveOrderStatisticsHandler(var NonDedVATStatistics: TestPage "Non-Ded. VAT Statistics")
+    begin
+        NonDedVATStatistics.Last();
+        NonDedVATStatistics."Invoice Discount Amount".SetValue(10);
+        NonDedVATStatistics.QuantityType.SetValue('Invoicing');
+        NonDedVATStatistics.Last();
+        NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(2.25);
+        Assert.IsTrue(NonDedVATStatistics."VAT Amount".Editable(), 'The explicit Invoicing editor permits VAT differences.');
+        Assert.IsTrue(NonDedVATStatistics."Non-Deductible VAT Amount".Editable(), 'Full-line coordination protects costs and deferrals.');
+        Assert.IsTrue(NonDedVATStatistics."Invoice Discount Amount".Editable(), 'Partial discounts are coordinated with full-line amounts.');
+        NonDedVATStatistics.QuantityType.SetValue('Shipping');
+        NonDedVATStatistics.Last();
+        NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(4.5);
+        Assert.IsFalse(NonDedVATStatistics."VAT Amount".Editable(), 'Shipping remains read-only.');
+        NonDedVATStatistics.QuantityType.SetValue('General');
+        NonDedVATStatistics.Last();
+        NonDedVATStatistics."Invoice Discount Amount".SetValue(20);
+        NonDedVATStatistics.QuantityType.SetValue('Invoicing');
+        NonDedVATStatistics.Last();
+        NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(2);
+        NonDedVATStatistics.QuantityType.SetValue('Shipping');
+        NonDedVATStatistics.Last();
+        NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(4);
+        NonDedVATStatistics.QuantityType.SetValue('General');
+        NonDedVATStatistics.Last();
+        NonDedVATStatistics."Non-Deductible VAT Amount".AssertEquals(8);
+    end;
+
+    [Test]
+    procedure LiveStatisticsDiscountsCoordinateHeaderTotal()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] Header Amount mode records the sum of distinct group discounts without redistributing them proportionally.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, false);
+        ConfigureGroupEditing();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.ModifyAll("Recalculate Invoice Disc.", true);
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindFirst();
+
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 5);
+        TempNonDedVATGroup.FindLast();
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 10);
+
+        PurchaseHeader.TestField("Invoice Discount Calculation", PurchaseHeader."Invoice Discount Calculation"::Amount);
+        PurchaseHeader.TestField("Invoice Discount Value", 15);
+        PurchaseHeader.CalcFields("Recalculate Invoice Disc.");
+        PurchaseHeader.TestField("Recalculate Invoice Disc.", false);
+        PurchaseLine.FindFirst();
+        PurchaseLine.TestField("Inv. Discount Amount", 5);
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Inv. Discount Amount", 10);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 9);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("Invoice Discount Amount", 15);
+        TempVATAmountLine.TestField("VAT Amount", 37);
+    end;
+
+    [Test]
+    procedure LiveStatisticsRejectChangedHeader()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        ChangedPurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] A concurrent header edit cannot be overwritten by a live statistics snapshot.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, false);
+        ConfigureGroupEditing();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+        ChangedPurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        ChangedPurchaseHeader."Vendor Invoice No." := 'CHANGED';
+        ChangedPurchaseHeader.Modify();
+
+        asserterror NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("VAT Amount"), 20.02);
+
+        Assert.ExpectedError('purchase header changed');
+        TempNonDedVATGroup.TestField("VAT Amount", 20);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("VAT Difference", 0);
+    end;
+
+    [Test]
+    procedure LiveStatisticsRejectFilteredPair()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] A filtered projection cannot become the document-wide editor's source or header discount total.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, false);
+        ConfigureGroupEditing();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        PurchaseLine.SetRange("Line No.", PurchaseLine."Line No.");
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindFirst();
+
+        asserterror NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 10);
+
+        Assert.ExpectedError('do not match the purchase calculation scope');
+        TempNonDedVATGroup.TestField("Invoice Discount Amount", 0);
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseHeader.TestField("Invoice Discount Value", 0);
+        PurchaseLine.FindFirst();
+        PurchaseLine.TestField("Inv. Discount Amount", 0);
+    end;
+
+    [Test]
+    procedure LiveStatisticsRejectUnsupportedInputs()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseHeader: Record "Purchase Header" temporary;
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] The live coordinator cannot edit captured rates or write through a temporary header.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, false);
+        ConfigureGroupEditing();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+
+        asserterror NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Non-Deductible VAT %"), 25);
+        Assert.ExpectedError('Only VAT amount, non-deductible VAT amount and invoice discount amount');
+        TempPurchaseHeader := PurchaseHeader;
+        TempPurchaseHeader.Insert();
+        asserterror NonDedVATGroupMgt.UpdateStatisticsAmount(
+            TempPurchaseHeader, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("VAT Amount"), 20.02);
+        Assert.ExpectedError('require a stored purchase document');
+        TempNonDedVATGroup.TestField("Non-Deductible VAT %", 50);
+        TempNonDedVATGroup.TestField("VAT Amount", 20);
+    end;
+
+    [Test]
+    procedure LiveStatisticsOpeningDoesNotWrite()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        OriginalPurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATStatistics: Page "Non-Ded. VAT Statistics";
+    begin
+        // [SCENARIO] Preparing the editor owns fresh pairs but does not apply discounts, reset recalc flags or alter header state.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, true);
+        ConfigureGroupEditing();
+        OriginalPurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.ModifyAll("Recalculate Invoice Disc.", true);
+
+        NonDedVATStatistics.SetEditableDocument(PurchaseHeader, true);
+
+        NonDedVATStatistics.GetBuffers(1, TempVATAmountLine, TempNonDedVATGroup);
+        VerifyStatisticsTotals(TempVATAmountLine, TempNonDedVATGroup, 50, 10, 12.5, 2.5);
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        Assert.AreEqual(OriginalPurchaseHeader.SystemRowVersion, PurchaseHeader.SystemRowVersion, 'Opening must not modify the header.');
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Recalculate Invoice Disc.", true);
+        PurchaseLine.TestField("Inv. Discount Amount", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 10);
+    end;
+
+    [Test]
+    [HandlerFunctions('AutomaticDiscountStatisticsHandler')]
+    procedure LiveStatisticsHonorAutomaticInvoiceDiscount()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        VendorInvoiceDisc: Record "Vendor Invoice Disc.";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        PurchaseStatistics: Page "Purchase Statistics";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] Vendor-driven automatic discounts stay non-editable in the page and are enforced again by the coordinator.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, false);
+        ConfigureGroupEditing();
+        PurchasesPayablesSetup.Get();
+        PurchasesPayablesSetup."Calc. Inv. Discount" := true;
+        PurchasesPayablesSetup.Modify();
+        VendorInvoiceDisc.Init();
+        VendorInvoiceDisc.Code := PurchaseHeader."Invoice Disc. Code";
+        VendorInvoiceDisc.Insert();
+        PurchaseStatistics.SetRecord(PurchaseHeader);
+
+        PurchaseStatistics.RunWithEditableNonDedVATGroups();
+
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+        asserterror NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 10);
+        Assert.ExpectedError('Invoice discounts are calculated automatically');
+    end;
+
+    [ModalPageHandler]
+    procedure AutomaticDiscountStatisticsHandler(var NonDedVATStatistics: TestPage "Non-Ded. VAT Statistics")
+    begin
+        NonDedVATStatistics.Last();
+        Assert.IsFalse(NonDedVATStatistics."Invoice Discount Amount".Editable(), 'Automatic vendor discounts cannot be overridden by group.');
+        Assert.IsTrue(NonDedVATStatistics."VAT Amount".Editable(), 'Automatic discounts do not disable otherwise allowed VAT differences.');
+    end;
+
+    [Test]
+    procedure PostedStatisticsPreserveStoredAmounts()
+    var
+        TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
+        TempPurchInvLine: Record "Purch. Inv. Line" temporary;
+        PurchaseHeader: Record "Purchase Header";
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] Historical amounts and manual differences are not recalculated at today's precision.
+        CreatePostedStatisticsFixture(TempPurchInvHeader, TempPurchInvLine);
+        TempPurchInvLine.FindLast();
+        TempPurchInvLine."Amount Including VAT" := 120.02;
+        TempPurchInvLine."VAT Difference" := 0.02;
+        TempPurchInvLine."Non-Deductible VAT Amount" := 10.02;
+        TempPurchInvLine."Non-Deductible VAT Diff." := 0.02;
+        TempPurchInvLine.Modify();
+        GeneralLedgerSetup.Get();
+        GeneralLedgerSetup."Amount Rounding Precision" := 0.1;
+        GeneralLedgerSetup.Modify();
+
+        NonDedVATGroupMgt.CalculatePostedStatistics(
+            TempPurchInvHeader, TempPurchInvLine, PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup);
+
+        VerifyStatisticsTotals(TempVATAmountLine, TempNonDedVATGroup, 200, 40.02, 50, 10.02);
+        TempNonDedVATGroup.FindLast();
+        TempNonDedVATGroup.TestField(Captured, true);
+        TempNonDedVATGroup.TestField("Captured Rate", 50);
+        TempNonDedVATGroup.TestField("Source Table ID", Database::"Purch. Inv. Line");
+        TempNonDedVATGroup.TestField("VAT Difference", 0.02);
+        TempPurchInvLine.FindLast();
+        TempPurchInvLine.TestField("Non-Deductible VAT Amount", 10.02);
+    end;
+
+    [Test]
+    procedure PostedStatisticsKeepLegacyZeroSeparate()
+    var
+        TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
+        TempPurchInvLine: Record "Purch. Inv. Line" temporary;
+        PurchaseHeader: Record "Purchase Header";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] A stored legacy zero is not classified as captured zero.
+        CreatePostedStatisticsFixture(TempPurchInvHeader, TempPurchInvLine);
+        TempPurchInvLine.FindFirst();
+        TempPurchInvLine."Line No." := 30000;
+        TempPurchInvLine."Non-Ded. VAT Rate State" := TempPurchInvLine."Non-Ded. VAT Rate State"::Uninitialized;
+        TempPurchInvLine.Insert();
+
+        NonDedVATGroupMgt.CalculatePostedStatistics(
+            TempPurchInvHeader, TempPurchInvLine, PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup);
+
+        Assert.RecordCount(TempNonDedVATGroup, 3);
+        TempNonDedVATGroup.SetRange(Captured, false);
+        Assert.RecordCount(TempNonDedVATGroup, 1);
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("VAT Base", 300);
+        TempVATAmountLine.TestField("Non-Deductible VAT Amount", 10);
+    end;
+
+    [Test]
+    procedure PostedCreditsPreserveSignedTaxableBases()
+    var
+        TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
+        TempPurchInvLine: Record "Purch. Inv. Line" temporary;
+        TempPurchCrMemoHeader: Record "Purch. Cr. Memo Hdr." temporary;
+        TempPurchCrMemoLine: Record "Purch. Cr. Memo Line" temporary;
+        PurchaseHeader: Record "Purchase Header";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] Credit statistics retain stored signed ND and discounted taxable bases without the legacy negative clamp.
+        CreatePostedStatisticsFixture(TempPurchInvHeader, TempPurchInvLine);
+        TempPurchCrMemoHeader.TransferFields(TempPurchInvHeader, false, true);
+        TempPurchCrMemoHeader."No." := TempPurchInvHeader."No.";
+        TempPurchCrMemoHeader.Insert();
+        TempPurchInvLine.FindLast();
+        TempPurchCrMemoLine.TransferFields(TempPurchInvLine, false, true);
+        TempPurchCrMemoLine."Document No." := TempPurchCrMemoHeader."No.";
+        TempPurchCrMemoLine."Line No." := 10000;
+        TempPurchCrMemoLine."Non-Ded. VAT Rate State" := TempPurchInvLine."Non-Ded. VAT Rate State";
+        TempPurchCrMemoLine."Line Amount" := -100;
+        TempPurchCrMemoLine.Amount := -100;
+        TempPurchCrMemoLine."VAT Base Amount" := -98;
+        TempPurchCrMemoLine."Amount Including VAT" := -119.61;
+        TempPurchCrMemoLine."Non-Deductible VAT Base" := -49;
+        TempPurchCrMemoLine."Non-Deductible VAT Amount" := -9.81;
+        TempPurchCrMemoLine."Non-Deductible VAT Diff." := -0.01;
+        TempPurchCrMemoLine.Insert();
+
+        NonDedVATGroupMgt.CalculatePostedStatistics(
+            TempPurchCrMemoHeader, TempPurchCrMemoLine, PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup);
+
+        TempNonDedVATGroup.FindFirst();
+        TempNonDedVATGroup.TestField("Source Table ID", Database::"Purch. Cr. Memo Line");
+        TempNonDedVATGroup.TestField("Taxable Base", -98);
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Base", -49);
+        TempNonDedVATGroup.TestField("Deductible VAT Base", -49);
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Amount", -9.81);
+        TempNonDedVATGroup.TestField("Deductible VAT Amount", -9.8);
+    end;
+
+    [Test]
+    procedure PostedStatisticsRejectLiveTransport()
+    var
+        TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
+        TempPurchInvLine: Record "Purch. Inv. Line" temporary;
+        PurchaseHeader: Record "Purchase Header";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        TempCopiedVATAmountLine: Record "VAT Amount Line";
+        TempCopiedNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] Matching document numbers cannot turn stored history into a live editing pair.
+        CreatePostedStatisticsFixture(TempPurchInvHeader, TempPurchInvLine);
+        NonDedVATGroupMgt.CalculatePostedStatistics(
+            TempPurchInvHeader, TempPurchInvLine, PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup);
+
+        asserterror NonDedVATGroupMgt.CopyStatistics(
+            PurchaseHeader, 0, TempVATAmountLine, TempNonDedVATGroup, TempCopiedVATAmountLine, TempCopiedNonDedVATGroup);
+
+        Assert.ExpectedError('Source Table ID');
+        Assert.RecordCount(TempNonDedVATGroup, 2);
+        Assert.RecordIsEmpty(TempCopiedNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+
+        asserterror NonDedVATGroupMgt.GetPostingRemainder(TempNonDedVATGroup, TempCopiedNonDedVATGroup);
+
+        Assert.ExpectedError('Source Table ID');
+        Assert.RecordIsEmpty(TempCopiedNonDedVATGroup);
+    end;
+
+    [Test]
+    procedure PostedStatisticsPreserveFiltersAndDetachCopies()
+    var
+        TempPurchInvHeader: Record "Purch. Inv. Header" temporary;
+        TempPurchInvLine: Record "Purch. Inv. Line" temporary;
+        PurchaseHeader: Record "Purchase Header";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+        NonDedVATStatistics: Page "Non-Ded. VAT Statistics";
+        SourceFilters: Text;
+    begin
+        // [SCENARIO] Filtered report transport preserves its caller; posted page output is a detached, General-only pair.
+        CreatePostedStatisticsFixture(TempPurchInvHeader, TempPurchInvLine);
+        TempPurchInvLine.FindLast();
+        TempPurchInvLine.SetRange("Line No.", TempPurchInvLine."Line No.");
+        SourceFilters := TempPurchInvLine.GetFilters();
+        NonDedVATGroupMgt.CalculatePostedStatistics(
+            TempPurchInvHeader, TempPurchInvLine, PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup);
+        Assert.AreEqual(SourceFilters, TempPurchInvLine.GetFilters(), 'Posted source filters must not change.');
+        Assert.RecordCount(TempNonDedVATGroup, 1);
+        TempNonDedVATGroup.FindFirst();
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Amount", 10);
+
+        TempPurchInvLine.Reset();
+        NonDedVATStatistics.SetPostedDocument(TempPurchInvHeader, TempPurchInvLine);
+        NonDedVATStatistics.GetBuffers(0, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.DeleteAll();
+        NonDedVATStatistics.GetBuffers(0, TempVATAmountLine, TempNonDedVATGroup);
+        Assert.RecordCount(TempNonDedVATGroup, 2);
+        asserterror NonDedVATStatistics.GetBuffers(1, TempVATAmountLine, TempNonDedVATGroup);
+        Assert.ExpectedError('have not been supplied');
+    end;
+
+    [Test]
+    procedure InvoicingEditsPreserveOtherQuantityDiscounts()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] Raising a quarter-quantity discount preserves the other three quarters' existing allocation.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, true);
+        ConfigureGroupEditing();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 20);
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, 1, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 10);
+
+        PurchaseHeader.TestField("Invoice Discount Value", 25);
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Amount", 1.5);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Inv. Discount Amount", 25);
+        PurchaseLine.TestField("Inv. Disc. Amount to Invoice", 10);
+        PurchaseLine.TestField("Non-Deductible VAT Base", 37.5);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 7.5);
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, 1, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 15);
+        PurchaseHeader.TestField("Invoice Discount Value", 30);
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Amount", 1);
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Inv. Discount Amount", 30);
+        PurchaseLine.TestField("Inv. Disc. Amount to Invoice", 15);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 7);
+    end;
+
+    [Test]
+    procedure InvoicingEditorCoordinatesInitialAmountMode()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] The first partial discount edit deliberately establishes manual header policy and full-line amounts.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, true);
+        ConfigureGroupEditing();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, 1, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 5);
+
+        PurchaseHeader.TestField("Invoice Discount Calculation", PurchaseHeader."Invoice Discount Calculation"::Amount);
+        PurchaseHeader.TestField("Invoice Discount Value", 5);
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Amount", 2);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Inv. Discount Amount", 5);
+        PurchaseLine.TestField("Inv. Disc. Amount to Invoice", 5);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 9.5);
+    end;
+
+    [Test]
+    procedure LegacyVATCalculationRejectsMixedGroups()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        TempVATAmountLine: Record "VAT Amount Line";
+    begin
+        // [SCENARIO] The old scalar API cannot flatten an explicitly mixed source.
+        CreatePurchaseRateGroupFixture(PurchaseHeader, TempPurchaseLine, 100, false);
+
+        asserterror TempPurchaseLine.CalcVATAmountLines(0, PurchaseHeader, TempPurchaseLine, TempVATAmountLine);
+
+        Assert.ExpectedError('require the paired VAT amount-line and rate-group operations');
+        Assert.RecordIsEmpty(TempVATAmountLine);
+        TempPurchaseLine.FindLast();
+        TempPurchaseLine.TestField("Non-Deductible VAT Amount", 10);
+    end;
+
+    [Test]
+    procedure LegacyVATUpdatesRejectMixedGroups()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] An envelope-only editor cannot write a mixed document.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, false);
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempVATAmountLine, TempNonDedVATGroup);
+        TempVATAmountLine.ModifyAll(Modified, true);
+
+        asserterror PurchaseLine.UpdateVATOnLines(0, PurchaseHeader, PurchaseLine, TempVATAmountLine);
+
+        Assert.ExpectedError('require the paired VAT amount-line and rate-group operations');
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 10);
+        PurchaseLine.TestField("VAT Difference", 0);
+    end;
+
+    [Test]
+    procedure SingleCapturedRateRetainsScalarCalculation()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+        TempVATAmountLine: Record "VAT Amount Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] The unchanged scalar result remains available for a homogeneous captured rate.
+        CreatePurchaseRateGroupFixture(PurchaseHeader, TempPurchaseLine, 100, false);
+        TempPurchaseLine.FindLast();
+        TempPurchaseLine."Non-Deductible VAT %" := 0;
+        TempPurchaseLine."Non-Deductible VAT Base" := 0;
+        TempPurchaseLine."Non-Deductible VAT Amount" := 0;
+        TempPurchaseLine.Modify();
+        Assert.IsFalse(NonDedVATGroupMgt.RequiresRateGroups(PurchaseHeader, TempPurchaseLine), 'One captured rate retains its legacy API capability.');
+
+        TempPurchaseLine.CalcVATAmountLines(0, PurchaseHeader, TempPurchaseLine, TempVATAmountLine);
+
+        TempVATAmountLine.FindFirst();
+        TempVATAmountLine.TestField("VAT Base", 200);
+        TempVATAmountLine.TestField("VAT Amount", 40);
+        TempVATAmountLine.TestField("Non-Deductible VAT Amount", 0);
+    end;
+
+    [Test]
+    procedure PersistedInvoiceEditsRejectFilteredPairs()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] Full-line coordination cannot treat a filtered rate projection as the full document.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, true);
+        ConfigureGroupEditing();
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        PurchaseLine.SetRange("Line No.", PurchaseLine."Line No.");
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindFirst();
+
+        asserterror NonDedVATGroupMgt.UpdateNonDeductibleVATAmount(
+            PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup, 2.51);
+
+        Assert.ExpectedError('do not match the purchase calculation scope');
+        PurchaseLine.FindFirst();
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 10);
+        PurchaseLine.TestField("Non-Deductible VAT Diff.", 0);
+    end;
+
+    [Test]
+    procedure PartialDiscountsKeepFullDeferralSchedules()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        DeferralTemplate: Record "Deferral Template";
+        DeferralHeader: Record "Deferral Header";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] Editing one quarter's discount updates the whole-line schedule, not a quarter-sized replacement.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, true);
+        ConfigureGroupEditing();
+        LibraryERM.CreateDeferralTemplate(DeferralTemplate, DeferralTemplate."Calc. Method", DeferralTemplate."Start Date", 1);
+        DeferralTemplate."Deferral %" := 100;
+        DeferralTemplate.Modify();
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        PurchaseLine."Deferral Code" := DeferralTemplate."Deferral Code";
+        PurchaseLine.Modify();
+        PurchaseLine.UpdateDeferralAmounts();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, 1, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 5);
+
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 9.5);
+        PurchaseLine.TestField("VAT Base Amount", 95);
+        DeferralHeader.Get(
+            DeferralHeader."Deferral Doc. Type"::Purchase, '', '', PurchaseHeader."Document Type".AsInteger(),
+            PurchaseHeader."No.", PurchaseLine."Line No.");
+        DeferralHeader.TestField("Initial Amount to Defer", 95);
+    end;
+
+    [Test]
+    procedure PartialDifferencesStayWithInvoicingLines()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+        OriginalLineNo: Integer;
+    begin
+        // [SCENARIO] Full-line cost recalculation cannot move an invoice difference to another line of the same rate.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, true);
+        ConfigureGroupEditing();
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        OriginalLineNo := PurchaseLine."Line No.";
+        PurchaseLine."Line No." += 10000;
+        PurchaseLine.Insert();
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", OriginalLineNo);
+        PurchaseLine."Qty. to Invoice" := 0;
+        PurchaseLine."Qty. to Invoice (Base)" := 0;
+        PurchaseLine.Modify();
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+
+        NonDedVATGroupMgt.UpdateNonDeductibleVATAmount(
+            PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup, 2.51);
+
+        TempNonDedVATGroup.TestField("Non-Deductible VAT Amount", 2.51);
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", OriginalLineNo);
+        PurchaseLine.TestField("Non-Deductible VAT Diff.", 0);
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Non-Deductible VAT Diff.", 0.01);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 10);
+    end;
+
+    [Test]
+    procedure PartialDifferencesRetainCalculatedDiscountPolicy()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        // [SCENARIO] Normalizing a calculated invoice discount is not a new whole-line discount allocation.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, true);
+        ConfigureGroupEditing();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 20);
+        PurchaseHeader."Invoice Discount Calculation" := PurchaseHeader."Invoice Discount Calculation"::None;
+        PurchaseHeader."Invoice Discount Value" := 0;
+        PurchaseHeader.Modify();
+        PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        PurchaseLine."Inv. Disc. Amount to Invoice" := 0;
+        PurchaseLine.Modify();
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, 1, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Non-Deductible VAT Amount"), 2.01);
+
+        PurchaseHeader.TestField("Invoice Discount Calculation", PurchaseHeader."Invoice Discount Calculation"::None);
+        PurchaseHeader.TestField("Invoice Discount Value", 0);
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Inv. Discount Amount", 20);
+        PurchaseLine.TestField("Inv. Disc. Amount to Invoice", 5);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 8.01);
+        NonDedVATGroupMgt.UpdateStatisticsAmount(
+            PurchaseHeader, 1, TempVATAmountLine, TempNonDedVATGroup, TempNonDedVATGroup.FieldNo("Invoice Discount Amount"), 10);
+        PurchaseHeader.TestField("Invoice Discount Calculation", PurchaseHeader."Invoice Discount Calculation"::Amount);
+        PurchaseHeader.TestField("Invoice Discount Value", 25);
+        PurchaseLine.FindLast();
+        PurchaseLine.TestField("Inv. Discount Amount", 25);
+        PurchaseLine.TestField("Inv. Disc. Amount to Invoice", 10);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 7.5);
+    end;
+
+    [Test]
+    procedure PartialDifferencesRespectFullDocumentLimits()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+        OriginalLineNo: Integer;
+    begin
+        // [SCENARIO] Partial edits include existing differences on quantities outside the invoice in the document limit.
+        CreateStatisticsPurchaseFixture(PurchaseHeader, true);
+        ConfigureGroupEditing();
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        PurchaseLine.FindLast();
+        OriginalLineNo := PurchaseLine."Line No.";
+        PurchaseLine."Line No." += 10000;
+        PurchaseLine."Qty. to Invoice" := 0;
+        PurchaseLine."Qty. to Invoice (Base)" := 0;
+        PurchaseLine."Non-Deductible VAT Diff." := 0.1;
+        PurchaseLine."Non-Deductible VAT Amount" := 10.1;
+        PurchaseLine.Insert();
+        NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup);
+        TempNonDedVATGroup.FindLast();
+
+        asserterror NonDedVATGroupMgt.UpdateNonDeductibleVATAmount(
+            PurchaseHeader, PurchaseLine, 1, TempVATAmountLine, TempNonDedVATGroup, 2.51);
+
+        Assert.ExpectedError('must not exceed');
+        PurchaseLine.Get(PurchaseHeader."Document Type", PurchaseHeader."No.", OriginalLineNo);
+        PurchaseLine.TestField("Non-Deductible VAT Diff.", 0);
+        PurchaseLine.TestField("Non-Deductible VAT Amount", 10);
     end;
 
     [Test]
@@ -5365,6 +6169,26 @@ codeunit 134282 "Non-Deductible UT"
         TempPurchaseLine."Non-Deductible VAT Base" := Round(TempPurchaseLine.Amount * 0.5);
         TempPurchaseLine."Non-Deductible VAT Amount" := Round((TempPurchaseLine."Amount Including VAT" - TempPurchaseLine.Amount) * 0.5);
         TempPurchaseLine.Insert();
+    end;
+
+    local procedure CreatePostedStatisticsFixture(var TempPurchInvHeader: Record "Purch. Inv. Header" temporary; var TempPurchInvLine: Record "Purch. Inv. Line" temporary)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+    begin
+        CreatePurchaseRateGroupFixture(PurchaseHeader, TempPurchaseLine, 100, false);
+        TempPurchInvHeader.TransferFields(PurchaseHeader, false, true);
+        TempPurchInvHeader."No." := PurchaseHeader."No.";
+        TempPurchInvHeader.Insert();
+        TempPurchaseLine.FindSet();
+        repeat
+            TempPurchInvLine.Init();
+            TempPurchInvLine.TransferFields(TempPurchaseLine, false, true);
+            TempPurchInvLine."Document No." := TempPurchInvHeader."No.";
+            TempPurchInvLine."Line No." := TempPurchaseLine."Line No.";
+            TempPurchInvLine."Non-Ded. VAT Rate State" := TempPurchaseLine."Non-Ded. VAT Rate State";
+            TempPurchInvLine.Insert();
+        until TempPurchaseLine.Next() = 0;
     end;
 
     local procedure CreateGroupEditFixture(var PurchaseHeader: Record "Purchase Header"; var TempPurchaseLine: Record "Purchase Line" temporary; LineAmount: Decimal; PricesIncludingVAT: Boolean)

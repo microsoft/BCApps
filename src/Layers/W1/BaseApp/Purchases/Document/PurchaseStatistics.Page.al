@@ -163,10 +163,29 @@ page 161 "Purchase Statistics"
 
     actions
     {
+        area(Processing)
+        {
+            action(NonDeductibleVATGroups)
+            {
+                ApplicationArea = VAT;
+                Caption = 'Non-Deductible VAT Groups';
+                Image = Statistics;
+                ToolTip = 'View and edit full and non-deductible VAT amounts and invoice discounts by captured rate.';
+
+                trigger OnAction()
+                begin
+                    RunWithEditableNonDedVATGroups();
+                    GroupStatisticsActive := true;
+                    CurrPage.Close();
+                end;
+            }
+        }
     }
 
     trigger OnAfterGetRecord()
     begin
+        if GroupStatisticsActive then
+            exit;
         CurrPage.Caption(StrSubstNo(Text000, Rec."Document Type"));
         if PrevNo = Rec."No." then begin
             GetVATSpecification();
@@ -182,7 +201,19 @@ page 161 "Purchase Statistics"
     end;
 
     trigger OnOpenPage()
+    var
+        PurchaseLine: Record "Purchase Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
     begin
+        if NonDedVATGroupMgt.RequiresRateGroups(Rec, PurchaseLine) then begin
+            GroupStatisticsActive := true;
+            if Rec.Status = Rec.Status::Open then
+                RunWithEditableNonDedVATGroups()
+            else
+                RunWithNonDedVATGroups();
+            CurrPage.Close();
+            exit;
+        end;
         Rec.PrepareOpeningDocumentStatistics();
 
         PurchSetup.Get();
@@ -200,11 +231,14 @@ page 161 "Purchase Statistics"
     var
         PurchCalcDiscountByType: Codeunit "Purch - Calc Disc. By Type";
     begin
-        PurchCalcDiscountByType.ResetRecalculateInvoiceDisc(Rec);
+        if not GroupStatisticsActive then
+            PurchCalcDiscountByType.ResetRecalculateInvoiceDisc(Rec);
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
+        if GroupStatisticsActive then
+            exit(true);
         GetVATSpecification();
         if TempVATAmountLine.GetAnyLineModified() then
             UpdateVATOnPurchLines();
@@ -225,6 +259,7 @@ page 161 "Purchase Statistics"
 #pragma warning restore AA0470
 #pragma warning restore AA0074
         PurchSetup: Record "Purchases & Payables Setup";
+        GroupStatisticsActive: Boolean;
 
     protected var
         Vend: Record Vendor;
@@ -257,6 +292,15 @@ page 161 "Purchase Statistics"
         GetNonDedVATStatistics(TempStatisticsVATAmountLine, TempNonDedVATGroup);
         NonDedVATStatistics.SetBuffers(Rec, 0, TempStatisticsVATAmountLine, TempNonDedVATGroup);
         NonDedVATStatistics.RunModal();
+    end;
+
+    internal procedure RunWithEditableNonDedVATGroups()
+    var
+        NonDedVATStatistics: Page "Non-Ded. VAT Statistics";
+    begin
+        NonDedVATStatistics.SetEditableDocument(Rec, false);
+        NonDedVATStatistics.RunModal();
+        Rec.Get(Rec."Document Type", Rec."No.");
     end;
 
     local procedure UpdateHeaderInfo()

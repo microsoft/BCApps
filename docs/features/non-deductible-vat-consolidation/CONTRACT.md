@@ -2,7 +2,7 @@
 
 > Work packages: WP03 implementation and WP04 grouping design of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation, opt-in lifecycle handoffs, read-only evidence inventory, paired purchase VAT groups and an explicit editing backend; mixed-rate posting, live editors, upgrades and broad activation pending
+> Implementation: fixed-rate foundation, opt-in lifecycle handoffs, read-only evidence inventory, paired purchase VAT groups and opt-in General-scope live editing; mixed-rate posting, persisted partial-scope editors, upgrades and broad activation pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -1123,8 +1123,8 @@ The current row in the supplied rate-group buffer identifies the selected
 group. Each operation takes the explicit envelope/group pair and the original
 purchase source selection. It applies the edit to source lines and returns
 a detached, reconciled statistics pair; there is no hidden pending-edit state.
-The dedicated detail page remains read-only, and no ordinary caller is
-switched to this backend.
+The dedicated detail page remains read-only by default; section 6.21 adds
+an explicit General-scope editor. No ordinary caller is switched.
 
 The backend accepts General and temporary-source Invoicing, not Shipping.
 Persisted Invoicing edits remain gated: replacing full-line ND amounts with
@@ -1191,9 +1191,164 @@ zero-VAT source allocation, receipt-limited quantity rejection and protection
 of persisted full-line amounts against partial-scope edits. These are
 prepared for user-owned AL/runtime validation, not executed acceptance evidence.
 
-Live page editing, header discount coordination, posted statistics/report
-transport, country/extension compatibility, mixed-rate posting acceptance
-and coordinated validation/preflight relaxation remain separate work.
+Section 6.21 adds General-scope live editing and header discount coordination.
+Persisted partial-scope editors, posted statistics/report transport,
+country/extension compatibility, mixed-rate posting acceptance and coordinated
+validation/preflight relaxation remain separate work.
+
+### 6.21 Implemented: opt-in General-scope live statistics editor
+
+Purchase Statistics and Purchase Order Statistics add internal
+`RunWithEditableNonDedVATGroups` entry points. They initialize the detail
+page through `SetEditableDocument`, separately from the existing read-only
+buffer setters and run entry points. No ordinary document action or statistics
+trigger is redirected.
+
+The explicit editor permits General-scope VAT amount, ND amount and invoice
+discount amount changes. Group identity, captured authority/rate, full and
+split bases, and deductible results remain calculated/read-only. Captured
+zero has no ND amount editor. Purchase setup, document type, prepayment
+context and vendor-driven automatic discounts determine editability; the
+backend still validates the operation independently of the page controls.
+The discount column is hidden in the default read-only view.
+
+The page does not write its displayed group row as authority. It selects the
+original row in a detached copy of its owned General pair and calls internal
+`UpdateStatisticsAmount`. That coordinator requires a stored current-company
+header and a full-document General pair. It locks/reloads the header and
+compares SystemRowVersion with the displayed snapshot before any edit.
+Changed header metadata therefore cannot be silently overwritten. Unsupported
+fields, filtered pairs and temporary headers fail explicitly; the original
+backend's source/scope/precision/difference guards remain in force.
+
+For a changed invoice discount, the coordinator records manual Amount mode
+and the actual full-document sum of source invoice discounts on the header.
+It resets source recalculate-discount flags with the established
+`Purch - Calc Disc. By Type` helper, without invoking its scalar discount
+redistribution path. Distinct group discounts therefore remain distinct,
+rather than redistributing their total proportionally. Other VAT/ND edits do
+not convert the header's discount policy. Returned header state is reloaded
+for subsequent edits and output pairs are copied back only after coordination.
+
+After an accepted edit, the page calculates fresh General/Invoicing/Shipping
+pairs, staging every requested scope before replacing its owned buffers.
+It restores the selected group and refreshes the display. The order's
+Invoicing and Shipping views remain read-only, but immediately reflect the
+new source discounts/differences; full-line ND amounts and cost/deferral
+schedules are never replaced by a persisted partial-scope edit. Opening the
+editor alone does not apply discounts, reset recalculate flags or change the
+header. Source edits apply during field validation, not a close-time scalar
+buffer projection.
+
+Eight focused source cases cover modal invoice editing, repeated order edits
+and quantity-scope refresh, distinct group/header discount totals and recalc
+flags, stale headers, filtered pairs, unsupported fields/temporary headers,
+non-writing initialization and automatic-discount controls/backend rejection.
+The existing read-only modal case also verifies VAT amounts stay non-editable.
+These cases are prepared for user-owned AL/runtime validation; no execution
+or country compatibility pass is claimed.
+
+Sections 6.22 and 6.23 extend this slice with persisted Invoicing editing,
+posted transport and bounded ordinary caller integration. Shipping remains
+read-only. Mixed-rate posting activation still requires the acceptance below.
+
+### 6.22 Implemented: stored statistics and persisted Invoicing editing
+
+Posted invoice and credit-memo adapters build detached General-scope pairs
+from stored amounts, without resolving today's defaults, recalculating tax
+or consulting today's feature setting. Stored taxable base is distinct from
+net amount; signed deductible/ND amounts and differences are preserved.
+The posted invoice rate-state field has a different field ID from Purchase
+Line and is copied explicitly. Captured/legacy zero remain distinct.
+Heterogeneous legacy percentages with no captured group identity fail
+explicitly rather than acquiring a first or weighted percentage.
+
+Each group carries source-table provenance: zero for live purchase lines,
+the posted invoice/credit line table ID for historical transport. Validation,
+page ownership and detached copies preserve it. Historical pairs cannot be
+used by live editors or posting/division operations. Posted page setters
+remain read-only and General-only, including when document numbers coincide
+with a live document.
+
+Purchase Invoice, Purchase Credit Memo and Self-Billing Invoice add an
+explicit internal `SetNonDedVATGroups` report mode. Its dataset carries the
+full five-field envelope identity, captured authority/rate, net and taxable
+bases, full VAT, deductible/ND components, discounts and differences.
+The report owns its buffers and rebuilds them for the current posted header.
+Existing layouts and default report execution are unchanged; this is opt-in
+dataset transport, not a new printed rate-group layout or ordinary report
+activation.
+
+The explicit live editor now permits General and Invoicing edits. Persisted
+Invoicing redistribution requires an unfiltered full-document source and
+matching invoice quantities. It updates invoice-only discount/difference
+fields first, then recalculates full-line amounts, costs and deferral
+dependencies through a fresh General pair. Partial ND bases or amounts are
+never written into full-line financial fields, including ordinary paired
+redistribution without a new edit.
+
+A partial discount changes the full-line discount by the difference between
+new and original invoice allocations; quantities outside the invoice retain
+their discount budget. Under a calculated discount policy, the original
+allocation is the calculated quantity projection, not a possibly uninitialized
+stored invoice-discount-to-invoice field. Normalizing that field therefore
+does not add the same discount again. An explicit first invoice-discount
+edit may establish manual Amount mode through the live coordinator; direct
+backend discount edits still require that mode. VAT/ND-only edits do not
+change the header's policy.
+
+After General recalculation, invoice-only discount/recalculate fields and
+per-line VAT/ND differences are restored. An invoice difference cannot move
+to a same-rate line with zero invoice quantity. Cost/dependency updates
+continue to see full-line amounts. The coordinator records actual full-line
+header discount totals, reloads header ownership and returns detached pairs.
+Raw edited differences or invoice discounts remain rejected outside the
+explicit editing operations in every quantity scope.
+
+Fifteen additional source cases cover stored amounts and precision,
+legacy/captured zero, signed credit taxable bases, posted/live provenance,
+filtered/detached history, repeated partial discount budgets, initial manual
+policy, scalar mixed-source rejection, supported scalar single-rate behavior,
+filtered persistent-source rejection, full deferrals, invoice-line difference
+ownership, calculated discount normalization and whole-document difference
+limits including non-invoiced quantities. The previous persistent
+partial rejection case now checks preservation of full-line amounts.
+These are source cases for user-owned execution, not passing runtime evidence.
+
+### 6.23 Caller compatibility and WP04 acceptance boundary
+
+Live and posted statistics expose a Non-Deductible VAT Groups action.
+Metadata-only mixed-source detection runs before legacy statistics preparation.
+Supported mixed captured rates or authority redirect to the paired view;
+open live documents use the explicit editor, other live documents and
+posted documents use read-only views. The parent closes without running
+legacy scalar close-time writeback or resetting discount flags. Default
+legacy/single-rate statistics retain their existing calculation and controls.
+Opening a group view does not itself persist edits.
+
+Public scalar purchase calculation and redistribution signatures are
+unchanged. They explicitly reject mixed captured sources before legacy
+events/workers can project a scalar percentage. Group-isolated workers remain
+usable by paired redistribution. Pure legacy sources retain their prior
+country behavior; capturing one rate does not force the mixed route.
+The public table-290 key is unchanged, and the new transport remains internal:
+there is no implicit external paired capability or hidden codeunit state.
+
+Source integration is propagated through the country hierarchy, preserving
+local workers and hooks. This is not country activation or proof that a
+handled/custom grouping subscriber supports the paired capability. Existing
+handled calculation, unsupported key/component and posting guards continue
+to fail explicitly rather than silently bypassing local behavior.
+
+WP04 is **not accepted or activated** by these source changes. The remaining
+exit work is user-owned AL compilation and runtime acceptance of F11/F12,
+including actual modal redirect/close behavior, repeated partial edits,
+cost/deferral schedules, report datasets/default layouts and relevant country
+or extension hooks. Existing mixed-rate posting, matching-percentage and
+preflight gates remain intact. Remove the corresponding gates together only
+after the integration/rounding evidence is approved; do not claim a passing
+mixed-rate posting matrix while the production posting guard still rejects it.
+Country activation and retirement of duplicate local posting hooks remain WP05.
 
 ## 7. Dated rates and rollout boundaries
 

@@ -137,12 +137,37 @@ page 401 "Purch. Credit Memo Statistics"
 
     actions
     {
+        area(Processing)
+        {
+            action(NonDeductibleVATGroups)
+            {
+                ApplicationArea = VAT;
+                Caption = 'Non-Deductible VAT Groups';
+                Image = Statistics;
+                ToolTip = 'View the stored full, deductible and non-deductible VAT amounts by captured rate, without recalculating the posted credit memo.';
+
+                trigger OnAction()
+                begin
+                    RunWithNonDedVATGroups();
+                end;
+            }
+        }
     }
+
+    internal procedure RunWithNonDedVATGroups()
+    var
+        NonDedVATStatistics: Page "Non-Ded. VAT Statistics";
+    begin
+        NonDedVATStatistics.SetPostedDocument(Rec);
+        NonDedVATStatistics.RunModal();
+    end;
 
     trigger OnAfterGetRecord()
     var
         VendLedgEntry: Record "Vendor Ledger Entry";
     begin
+        if GroupStatisticsActive then
+            exit;
         ClearAll();
 
         Currency.Initialize(Rec."Currency Code");
@@ -180,6 +205,18 @@ page 401 "Purch. Credit Memo Statistics"
         CurrPage.SubForm.Page.InitGlobals(Rec."Currency Code", false, false, false, false, Rec."VAT Base Discount %");
     end;
 
+    trigger OnOpenPage()
+    var
+        SourcePurchCrMemoLine: Record "Purch. Cr. Memo Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        if NonDedVATGroupMgt.RequiresRateGroups(Rec, SourcePurchCrMemoLine) then begin
+            GroupStatisticsActive := true;
+            RunWithNonDedVATGroups();
+            CurrPage.Close();
+        end;
+    end;
+
     var
 #pragma warning disable AA0074
         Text000: Label 'VAT Amount';
@@ -204,6 +241,7 @@ page 401 "Purch. Credit Memo Statistics"
         VATAmount: Decimal;
         VATPercentage: Decimal;
         VATAmountText: Text[30];
+        GroupStatisticsActive: Boolean;
 
     local procedure CalculateTotals()
     var

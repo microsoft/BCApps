@@ -531,14 +531,42 @@ remain blocked pending full-line cost/deferral coordination; temporary-source
 Invoicing discount edits require existing manual Amount mode; header discount coordination is not
 silently introduced.
 
-Next: integrate live group-aware editors and header discount coordination,
-then posted statistics/report transport before switching ordinary callers.
-Direct general difference edits remain gated outside the explicit backend.
-F11 defines remaining acceptance cases. Grouping-event compatibility and
-external additive APIs still require review.
-Full-tax rounding stays separate from rate-specific ND allocation; splitting
-rows alone is insufficient. Country/external compatibility and user-owned
-AL/runtime acceptance precede relaxing both validation and preflight.
+Tenth slice implemented: explicit General-scope live statistics editors
+(CONTRACT section 6.21). Separate internal invoice/order entry points enable
+the existing group detail page's VAT/ND amount and invoice-discount controls.
+A staged full-document coordinator checks header freshness, records the
+actual header discount total and clears recalc flags without redistributing
+distinct group discounts. All requested quantity-scope pairs are rebuilt
+after an edit; Invoicing/Shipping remain read-only. Eight focused source cases
+are prepared for user-owned AL/runtime validation. Existing read-only entry
+points and all ordinary actions remain unchanged.
+
+Eleventh slice implemented: stored invoice/credit statistics and opt-in
+invoice/credit/self-billing report datasets, with explicit posted/live
+provenance (CONTRACT section 6.22). Persisted Invoicing editing now preserves
+other-quantity discounts, recalculates full-line cost/deferral dependencies
+and retains invoice-line difference ownership. Calculated partial discounts
+are normalized without being added twice; first manual discount edits
+coordinate the header policy. Fifteen additional focused source cases and
+an updated full-line preservation case await user-owned AL/runtime execution.
+
+Twelfth slice implemented: bounded ordinary statistics routing and scalar
+API compatibility guards (CONTRACT section 6.23). Mixed captured sources use
+paired live/posted statistics before legacy preparation, and legacy close-time
+scalar writeback is bypassed. Existing public signatures, default single-rate
+behavior and local workers remain intact. Changes are propagated through
+country copies; custom/handled grouping still requires an explicit adapter
+rather than a silent fallback. Report transport remains opt-in and existing
+printed layouts are unchanged.
+
+WP04 remains open for user-owned AL compilation/runtime acceptance, country
+and extension-hook acceptance, and coordinated removal of matching-rate,
+preflight and mixed-posting gates after approval. F11/F12 define that evidence.
+In particular, exercise modal routing, persisted partial edits/costs/deferrals
+and report datasets/default layouts; source checks are not runtime evidence.
+The current posting guard still rejects mixed rates, so mixed-rate posting
+cannot yet be reported as accepted. Full-tax rounding remains separate from
+rate-specific ND allocation. WP05 country activation is not part of this slice.
 
 ### WP05 - Route forward posting through W1 only
 

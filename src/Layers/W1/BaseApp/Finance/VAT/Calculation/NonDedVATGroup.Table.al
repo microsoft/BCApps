@@ -197,6 +197,10 @@ table 6266 "Non-Ded. VAT Group"
         {
             Caption = 'Source Group Amount Including VAT';
         }
+        field(126; "Source Table ID"; Integer)
+        {
+            Caption = 'Source Table ID';
+        }
         field(6200; "Non-Deductible VAT %"; Decimal)
         {
             Caption = 'Non-Deductible VAT %';

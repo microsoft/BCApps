@@ -7210,6 +7210,7 @@ table 39 "Purchase Line"
     var
         TempVATAmountLineRemainder: Record "VAT Amount Line" temporary;
         Currency: Record Currency;
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
         NewAmount: Decimal;
         NewAmountIncludingVAT: Decimal;
         NewVATBaseAmount: Decimal;
@@ -7227,6 +7228,7 @@ table 39 "Purchase Line"
         LineWasModified := false;
         if QtyType = QtyType::Shipping then
             exit;
+        NonDedVATGroupMgt.CheckSingleRateSource(PurchHeader, PurchLine);
         if PurchHeader."Currency Code" = '' then
             Currency.InitRoundingPrecision()
         else
@@ -7438,7 +7440,9 @@ table 39 "Purchase Line"
     procedure CalcVATAmountLines(QtyType: Option General,Invoicing,Shipping; var PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; var VATAmountLine: Record "VAT Amount Line")
     var
         TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
     begin
+        NonDedVATGroupMgt.CheckSingleRateSource(PurchHeader, PurchLine);
         CalcVATAmountLines(QtyType, PurchHeader, PurchLine, VATAmountLine, TempNonDedVATGroup, false);
     end;
 

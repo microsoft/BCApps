@@ -202,10 +202,42 @@ and mixed-rate activation remain gated. These source cases have not been execute
 Section 6.20 adds explicit internal VAT/ND amount and invoice-discount
 edit-and-apply operations, with fifteen source cases covering group-local
 differences, full-envelope rounding, signed/currency/partial-quantity
-conservation and fail-before-write guards. The page remains read-only;
-live-editor/header coordination and posted report transport are not delivered.
-These cases have not been executed.
-Extend F11's acceptance coverage before removing the restriction:
+conservation and fail-before-write guards. These backend cases have not been
+executed.
+
+Section 6.21 adds explicit General-scope live statistics editing and header
+discount coordination, with eight focused modal/coordinator source cases.
+Distinct group discounts survive header total updates, and all requested
+quantity views are refreshed while Invoicing/Shipping stay read-only. Default
+read-only entry points and ordinary callers are unchanged. AL/runtime
+execution, persisted partial-scope editors and posted report transport
+remain pending.
+Sections 6.22/6.23 add fifteen further source cases for stored posted
+transport, posted/live provenance, persisted partial editing and bounded
+scalar API compatibility. Invoicing is now editable in the explicit live
+editor; Shipping stays read-only. Report datasets are opt-in, not new printed
+layouts. Ordinary mixed-source statistics route to paired detail before
+legacy preparation; ordinary scalar mixed-source calculation/editing fails
+explicitly. None of these source cases has been executed here.
+
+Concrete partial-edit acceptance: on a quantity-four, invoice-quantity-one
+line with full discount 20, invoice discount 5 and 50% ND, changing the
+invoice discount to 10 must produce full discount 25, full ND 7.50 and
+invoice ND 1.50. Changing it again to 15 produces full discount 30, full ND
+7 and invoice ND 1, while the other quantities retain discount 15.
+A VAT/ND-only edit under a calculated policy must not add the calculated
+invoice discount a second time when the stored partial field initially
+contains zero. Full cost/deferral schedules use full-line values, and an
+invoice difference stays on an invoicing line even when another line has
+the same rate but no invoice quantity.
+
+Posted acceptance must retain stored 100 net / 98 taxable base and signed
+49/49 deductible/ND bases without using current rounding/defaults. Changing
+feature settings after posting must not rewrite history. A posted pair must
+fail live transport even when the document number matches. Exercise report
+XML datasets explicitly with group mode and unchanged default layouts.
+
+Complete F11's user-owned acceptance coverage before removing the restriction:
 
 - Automatic and Explicit sources at the same captured rate aggregate without
   changing source intent; captured zero and legacy zero remain separate.

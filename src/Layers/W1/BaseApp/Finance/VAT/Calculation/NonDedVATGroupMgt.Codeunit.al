@@ -9,6 +9,7 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Enums;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.History;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 
@@ -31,14 +32,14 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         ChangedSourceErr: Label 'The purchase lines changed after non-deductible VAT calculation. Recalculate the VAT groups.';
         ZeroAllocationBaseErr: Label 'A non-deductible VAT base cannot be allocated from a zero group amount.';
         InvalidSplitErr: Label 'A non-deductible VAT group contains a split outside its full base or VAT amount.';
-        EditedDifferenceErr: Label 'Directly edited VAT differences cannot be redistributed. Use the explicit non-deductible VAT group editing operations.';
+        EditedDifferenceErr: Label 'Directly edited VAT differences or invoice discounts cannot be redistributed. Use the explicit non-deductible VAT group editing operations.';
         PostingQuantityErr: Label 'The purchase quantity does not match the non-deductible VAT posting scope.';
         PostingTotalsErr: Label 'The divided purchase amounts do not reconcile to their non-deductible VAT group.';
         PostingRemainderErr: Label 'The non-deductible VAT posting remainder belongs to a different calculation. Clear the remainders and recalculate the VAT groups.';
         PostingComponentErr: Label 'The paired purchase posting path does not support VAT component %1. Use the existing posting path until its group-aware adapter is available.', Comment = '%1 = VAT amount line field caption';
         PostingPrepaymentErr: Label 'The paired purchase posting path does not support prepayment lines. Use the existing posting path.';
-        PostingMixedRatesErr: Label 'Mixed-rate purchase posting remains blocked until posting remainders and statistics are group-aware.';
-        PostingEditedAmountsErr: Label 'Edited VAT differences or invoice discounts require group-aware statistics integration before paired purchase posting.';
+        PostingMixedRatesErr: Label 'Mixed-rate purchase posting remains blocked until paired posting and statistics acceptance is complete.';
+        PostingEditedAmountsErr: Label 'Apply VAT differences and invoice discounts through the explicit non-deductible VAT group editing operations before paired purchase posting.';
         PostingKeyErr: Label 'The paired purchase posting path requires the standard five-field VAT amount-line key. Use the existing posting path until its group-aware adapter is available.';
         StatisticsEditedAmountsErr: Label 'Non-deductible VAT statistics are read-only. Recalculate the paired buffers instead of editing their amounts.';
         EditQuantityScopeErr: Label 'Non-deductible VAT group amounts can only be edited in the General or Invoicing quantity scope.';
@@ -47,24 +48,181 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         EditDifferenceLimitErr: Label 'The total absolute VAT or non-deductible VAT difference for the document must not exceed %1.', Comment = '%1 = maximum VAT difference allowed';
         EditInvoiceDiscountErr: Label 'Invoice discounts are calculated automatically for invoice discount code %1 and cannot be edited by non-deductible VAT group.', Comment = '%1 = invoice discount code';
         EditDocumentTypeErr: Label 'VAT differences cannot be edited on purchase quotes or blanket orders.';
-        EditInvoiceSourceErr: Label 'Invoicing-scope non-deductible VAT group edits require temporary purchase lines until full-document editor coordination is available.';
+        StatisticsHeaderChangedErr: Label 'The purchase header changed after the non-deductible VAT statistics were calculated. Reopen the statistics before editing.';
+        StatisticsPersistentHeaderErr: Label 'Live non-deductible VAT statistics require a stored purchase document in the current company.';
+        StatisticsEditFieldErr: Label 'Only VAT amount, non-deductible VAT amount and invoice discount amount can be edited in non-deductible VAT statistics.';
+        PairedStatisticsRequiredErr: Label 'Mixed non-deductible VAT rates or captured authority require the paired VAT amount-line and rate-group operations.';
+
+    internal procedure RequiresRateGroups(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"): Boolean
+    var
+        TempSourceGroup: Record "Non-Ded. VAT Group";
+        TempEnvelope: Record "VAT Amount Line";
+        Rate: Decimal;
+        Captured: Boolean;
+    begin
+        CheckCompany(PurchaseHeader, PurchaseLine);
+        PurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+        PurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+        if PurchaseLine.FindSet() then
+            repeat
+                if not PurchaseLine.ZeroAmountLine(0) then begin
+                    Captured := PurchaseLine."Non-Ded. VAT Rate State" <> PurchaseLine."Non-Ded. VAT Rate State"::Uninitialized;
+                    Rate := 0;
+                    if Captured then
+                        Rate := PurchaseLine."Non-Deductible VAT %";
+                    if not TempSourceGroup.Get(
+                         PurchaseLine."VAT Identifier", PurchaseLine."VAT Calculation Type", PurchaseLine."Tax Group Code",
+                         PurchaseLine."Use Tax", false, Captured, Rate)
+                    then begin
+                        TempSourceGroup.Init();
+                        TempSourceGroup."VAT Identifier" := PurchaseLine."VAT Identifier";
+                        TempSourceGroup."VAT Calculation Type" := PurchaseLine."VAT Calculation Type";
+                        TempSourceGroup."Tax Group Code" := PurchaseLine."Tax Group Code";
+                        TempSourceGroup."Use Tax" := PurchaseLine."Use Tax";
+                        TempSourceGroup.Positive := false;
+                        TempSourceGroup.Captured := Captured;
+                        TempSourceGroup."Captured Rate" := Rate;
+                        TempSourceGroup."Non-Deductible VAT %" := PurchaseLine."Non-Deductible VAT %";
+                        TempSourceGroup.Insert();
+                    end;
+                    TempEnvelope.TransferFields(TempSourceGroup);
+                    TempSourceGroup.SetEnvelopeFilter(TempEnvelope);
+                    if TempSourceGroup.Count() > 1 then
+                        exit(true);
+                    TempSourceGroup.Reset();
+                end;
+            until PurchaseLine.Next() = 0;
+        exit(false);
+    end;
+
+    internal procedure CheckSingleRateSource(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line")
+    begin
+        if RequiresRateGroups(PurchaseHeader, PurchaseLine) then
+            Error(PairedStatisticsRequiredErr);
+    end;
+
+    internal procedure RequiresRateGroups(PurchInvHeader: Record "Purch. Inv. Header"; PurchInvLine: Record "Purch. Inv. Line"): Boolean
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+    begin
+        if (PurchInvHeader.CurrentCompany() <> CompanyName()) or (PurchInvLine.CurrentCompany() <> CompanyName()) then
+            Error(SourceCompanyErr);
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+        PurchaseHeader."No." := PurchInvHeader."No.";
+        PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+        if PurchInvLine.FindSet() then
+            repeat
+                TempPurchaseLine.Init();
+                TempPurchaseLine.TransferFields(PurchInvLine, false, true);
+                TempPurchaseLine."Document Type" := PurchaseHeader."Document Type";
+                TempPurchaseLine."Document No." := PurchaseHeader."No.";
+                TempPurchaseLine."Line No." := PurchInvLine."Line No.";
+                TempPurchaseLine."Non-Ded. VAT Rate State" := PurchInvLine."Non-Ded. VAT Rate State";
+                TempPurchaseLine.Insert();
+            until PurchInvLine.Next() = 0;
+        exit(RequiresRateGroups(PurchaseHeader, TempPurchaseLine));
+    end;
+
+    internal procedure RequiresRateGroups(PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr."; PurchCrMemoLine: Record "Purch. Cr. Memo Line"): Boolean
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TempPurchaseLine: Record "Purchase Line" temporary;
+    begin
+        if (PurchCrMemoHeader.CurrentCompany() <> CompanyName()) or (PurchCrMemoLine.CurrentCompany() <> CompanyName()) then
+            Error(SourceCompanyErr);
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::"Credit Memo";
+        PurchaseHeader."No." := PurchCrMemoHeader."No.";
+        PurchCrMemoLine.SetRange("Document No.", PurchCrMemoHeader."No.");
+        if PurchCrMemoLine.FindSet() then
+            repeat
+                TempPurchaseLine.Init();
+                TempPurchaseLine.TransferFields(PurchCrMemoLine, false, true);
+                TempPurchaseLine."Document Type" := PurchaseHeader."Document Type";
+                TempPurchaseLine."Document No." := PurchaseHeader."No.";
+                TempPurchaseLine."Line No." := PurchCrMemoLine."Line No.";
+                TempPurchaseLine."Non-Ded. VAT Rate State" := PurchCrMemoLine."Non-Ded. VAT Rate State";
+                TempPurchaseLine.Insert();
+            until PurchCrMemoLine.Next() = 0;
+        exit(RequiresRateGroups(PurchaseHeader, TempPurchaseLine));
+    end;
+
+    internal procedure UpdateStatisticsAmount(var PurchaseHeader: Record "Purchase Header"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; AmountFieldNo: Integer; NewAmount: Decimal): Boolean
+    begin
+        exit(UpdateStatisticsAmount(PurchaseHeader, 0, TempVATAmountLine, TempNonDedVATGroup, AmountFieldNo, NewAmount));
+    end;
+
+    internal procedure UpdateStatisticsAmount(var PurchaseHeader: Record "Purchase Header"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; AmountFieldNo: Integer; NewAmount: Decimal): Boolean
+    var
+        CurrentPurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TempEditedVATAmountLine: Record "VAT Amount Line";
+        TempEditedNonDedVATGroup: Record "Non-Ded. VAT Group";
+        SelectedGroup: Record "Non-Ded. VAT Group";
+        PurchCalcDiscByType: Codeunit "Purch - Calc Disc. By Type";
+        LineWasModified: Boolean;
+    begin
+        if PurchaseHeader.IsTemporary() or (PurchaseHeader.CurrentCompany() <> CompanyName()) then
+            Error(StatisticsPersistentHeaderErr);
+        CurrentPurchaseHeader.LockTable();
+        CurrentPurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
+        if CurrentPurchaseHeader.SystemRowVersion <> PurchaseHeader.SystemRowVersion then
+            Error(StatisticsHeaderChangedErr);
+        CurrentPurchaseHeader.TestStatusOpen();
+        if not (QtyType in [QtyType::General, QtyType::Invoicing]) then
+            Error(EditQuantityScopeErr);
+        SelectedGroup := TempNonDedVATGroup;
+        CopyStatistics(CurrentPurchaseHeader, QtyType, TempVATAmountLine, TempNonDedVATGroup, TempEditedVATAmountLine, TempEditedNonDedVATGroup);
+        GetSelectedGroup(SelectedGroup, TempEditedNonDedVATGroup);
+        if (AmountFieldNo = TempNonDedVATGroup.FieldNo("Invoice Discount Amount")) and
+           (NewAmount <> TempEditedNonDedVATGroup."Invoice Discount Amount")
+        then
+            if not PurchCalcDiscByType.InvoiceDiscIsAllowed(CurrentPurchaseHeader."Invoice Disc. Code") then
+                Error(EditInvoiceDiscountErr, CurrentPurchaseHeader."Invoice Disc. Code");
+        case AmountFieldNo of
+            TempNonDedVATGroup.FieldNo("VAT Amount"):
+                LineWasModified := UpdateVATAmount(CurrentPurchaseHeader, PurchaseLine, QtyType, TempEditedVATAmountLine, TempEditedNonDedVATGroup, NewAmount);
+            TempNonDedVATGroup.FieldNo("Non-Deductible VAT Amount"):
+                LineWasModified := UpdateNonDeductibleVATAmount(CurrentPurchaseHeader, PurchaseLine, QtyType, TempEditedVATAmountLine, TempEditedNonDedVATGroup, NewAmount);
+            TempNonDedVATGroup.FieldNo("Invoice Discount Amount"):
+                LineWasModified := UpdateGroupAmount(CurrentPurchaseHeader, PurchaseLine, QtyType, TempEditedVATAmountLine, TempEditedNonDedVATGroup, 2, NewAmount, true);
+            else
+                Error(StatisticsEditFieldErr);
+        end;
+        if not LineWasModified then
+            exit(false);
+        if AmountFieldNo = TempNonDedVATGroup.FieldNo("Invoice Discount Amount") then begin
+            PurchaseLine.SetRange("Document Type", CurrentPurchaseHeader."Document Type");
+            PurchaseLine.SetRange("Document No.", CurrentPurchaseHeader."No.");
+            PurchaseLine.CalcSums("Inv. Discount Amount");
+            CurrentPurchaseHeader."Invoice Discount Calculation" := CurrentPurchaseHeader."Invoice Discount Calculation"::Amount;
+            CurrentPurchaseHeader."Invoice Discount Value" := PurchaseLine."Inv. Discount Amount";
+            CurrentPurchaseHeader.Modify();
+            PurchCalcDiscByType.ResetRecalculateInvoiceDisc(CurrentPurchaseHeader);
+        end;
+        CurrentPurchaseHeader.Get(CurrentPurchaseHeader."Document Type", CurrentPurchaseHeader."No.");
+        CopyStatistics(CurrentPurchaseHeader, QtyType, TempEditedVATAmountLine, TempEditedNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup);
+        GetSelectedGroup(SelectedGroup, TempNonDedVATGroup);
+        PurchaseHeader := CurrentPurchaseHeader;
+        exit(true);
+    end;
 
     internal procedure UpdateVATAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; NewAmount: Decimal): Boolean
     begin
-        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, 0, NewAmount));
+        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, 0, NewAmount, false));
     end;
 
     internal procedure UpdateNonDeductibleVATAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; NewAmount: Decimal): Boolean
     begin
-        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, 1, NewAmount));
+        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, 1, NewAmount, false));
     end;
 
     internal procedure UpdateInvoiceDiscountAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; NewAmount: Decimal): Boolean
     begin
-        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, 2, NewAmount));
+        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, 2, NewAmount, false));
     end;
 
-    local procedure UpdateGroupAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; AmountType: Option VAT,NonDeductibleVAT,InvoiceDiscount; NewAmount: Decimal): Boolean
+    local procedure UpdateGroupAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; AmountType: Option VAT,NonDeductibleVAT,InvoiceDiscount; NewAmount: Decimal; InitializeInvoiceDiscountPolicy: Boolean): Boolean
     var
         Currency: Record Currency;
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
@@ -77,8 +235,6 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         CheckCompany(PurchaseHeader, PurchaseLine);
         if not (QtyType in [QtyType::General, QtyType::Invoicing]) then
             Error(EditQuantityScopeErr);
-        if (QtyType = QtyType::Invoicing) and not PurchaseLine.IsTemporary() then
-            Error(EditInvoiceSourceErr);
         if not PurchaseHeader.IsTemporary() then begin
             PurchaseHeader.LockTable();
             PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
@@ -110,7 +266,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             VendorInvoiceDisc.SetRange(Code, PurchaseHeader."Invoice Disc. Code");
             if PurchasesPayablesSetup."Calc. Inv. Discount" and not VendorInvoiceDisc.IsEmpty() then
                 Error(EditInvoiceDiscountErr, PurchaseHeader."Invoice Disc. Code");
-            if QtyType = QtyType::Invoicing then
+            if (QtyType = QtyType::Invoicing) and not InitializeInvoiceDiscountPolicy then
                 PurchaseHeader.TestField("Invoice Discount Calculation", PurchaseHeader."Invoice Discount Calculation"::Amount);
             TempValidationVATAmountLine.TransferFields(TempEditedNonDedVATGroup);
             TempValidationVATAmountLine.Validate("Invoice Discount Amount", NewAmount);
@@ -144,6 +300,8 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         end;
         CheckEditedDifferences(PurchaseHeader, PurchaseLine, QtyType, Currency, TempEditedNonDedVATGroup);
         Redistribute(PurchaseHeader, QtyType, PurchaseLine, TempEditedVATAmountLine, TempEditedNonDedVATGroup, true);
+        if InitializeInvoiceDiscountPolicy and (QtyType = QtyType::Invoicing) and (AmountType = AmountType::InvoiceDiscount) then
+            PurchaseHeader."Invoice Discount Calculation" := PurchaseHeader."Invoice Discount Calculation"::Amount;
 
         TempEditedNonDedVATGroup.Reset();
         if TempEditedNonDedVATGroup.FindSet() then
@@ -231,7 +389,10 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         TotalNonDeductibleVATDifference: Decimal;
     begin
         PurchaseLine.Reset();
-        CalculateStatistics(PurchaseHeader, PurchaseLine, QtyType, TempDocumentVATAmountLine, TempDocumentNonDedVATGroup);
+        if (QtyType = QtyType::Invoicing) and not PurchaseLine.IsTemporary() then
+            CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempDocumentVATAmountLine, TempDocumentNonDedVATGroup)
+        else
+            CalculateStatistics(PurchaseHeader, PurchaseLine, QtyType, TempDocumentVATAmountLine, TempDocumentNonDedVATGroup);
         TempNonDedVATGroup.Reset();
         if TempNonDedVATGroup.FindSet() then
             repeat
@@ -279,7 +440,144 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         ValidateStatistics(PurchaseHeader, QtyType, TempVATAmountLine, TempNonDedVATGroup);
     end;
 
+    internal procedure CalculatePostedStatistics(PurchInvHeader: Record "Purch. Inv. Header"; PurchInvLine: Record "Purch. Inv. Line"; var PurchaseHeader: Record "Purchase Header"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    var
+        TempSourcePurchaseLine: Record "Purchase Line" temporary;
+        TempPostedVATAmountLine: Record "VAT Amount Line";
+        TempPostedNonDedVATGroup: Record "Non-Ded. VAT Group";
+    begin
+        if (PurchInvHeader.CurrentCompany() <> CompanyName()) or (PurchInvLine.CurrentCompany() <> CompanyName()) then
+            Error(SourceCompanyErr);
+        Clear(PurchaseHeader);
+        PurchaseHeader.TransferFields(PurchInvHeader, false, true);
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::Invoice;
+        PurchaseHeader."No." := PurchInvHeader."No.";
+        PurchInvLine.SetRange("Document No.", PurchInvHeader."No.");
+        if PurchInvLine.FindSet() then
+            repeat
+                Clear(TempSourcePurchaseLine);
+                TempSourcePurchaseLine.TransferFields(PurchInvLine, false, true);
+                TempSourcePurchaseLine."Non-Ded. VAT Rate State" := PurchInvLine."Non-Ded. VAT Rate State";
+                AddPostedStatisticsLine(PurchaseHeader, TempSourcePurchaseLine, Database::"Purch. Inv. Line", PurchInvLine.GetFilters(), TempPostedVATAmountLine, TempPostedNonDedVATGroup);
+            until PurchInvLine.Next() = 0;
+        CopyStatistics(PurchaseHeader, 0, TempPostedVATAmountLine, TempPostedNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup, Database::"Purch. Inv. Line");
+    end;
+
+    internal procedure CalculatePostedStatistics(PurchCrMemoHeader: Record "Purch. Cr. Memo Hdr."; PurchCrMemoLine: Record "Purch. Cr. Memo Line"; var PurchaseHeader: Record "Purchase Header"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    var
+        TempSourcePurchaseLine: Record "Purchase Line" temporary;
+        TempPostedVATAmountLine: Record "VAT Amount Line";
+        TempPostedNonDedVATGroup: Record "Non-Ded. VAT Group";
+    begin
+        if (PurchCrMemoHeader.CurrentCompany() <> CompanyName()) or (PurchCrMemoLine.CurrentCompany() <> CompanyName()) then
+            Error(SourceCompanyErr);
+        Clear(PurchaseHeader);
+        PurchaseHeader.TransferFields(PurchCrMemoHeader, false, true);
+        PurchaseHeader."Document Type" := PurchaseHeader."Document Type"::"Credit Memo";
+        PurchaseHeader."No." := PurchCrMemoHeader."No.";
+        PurchCrMemoLine.SetRange("Document No.", PurchCrMemoHeader."No.");
+        if PurchCrMemoLine.FindSet() then
+            repeat
+                Clear(TempSourcePurchaseLine);
+                TempSourcePurchaseLine.TransferFields(PurchCrMemoLine, false, true);
+                TempSourcePurchaseLine."Non-Ded. VAT Rate State" := PurchCrMemoLine."Non-Ded. VAT Rate State";
+                AddPostedStatisticsLine(PurchaseHeader, TempSourcePurchaseLine, Database::"Purch. Cr. Memo Line", PurchCrMemoLine.GetFilters(), TempPostedVATAmountLine, TempPostedNonDedVATGroup);
+            until PurchCrMemoLine.Next() = 0;
+        CopyStatistics(PurchaseHeader, 0, TempPostedVATAmountLine, TempPostedNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup, Database::"Purch. Cr. Memo Line");
+    end;
+
+    local procedure AddPostedStatisticsLine(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; SourceTableID: Integer; SourceFilters: Text; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    var
+        PostedVATAmountLine: Record "VAT Amount Line";
+        Captured: Boolean;
+        Rate: Decimal;
+    begin
+        if (PurchaseLine.Amount = 0) and (PurchaseLine."Amount Including VAT" = 0) and
+           (PurchaseLine."VAT Base Amount" = 0) and (PurchaseLine."Non-Deductible VAT Base" = 0) and
+           (PurchaseLine."Non-Deductible VAT Amount" = 0) and (PurchaseLine."Non-Deductible VAT Diff." = 0)
+        then
+            exit;
+        PostedVATAmountLine."VAT Identifier" := PurchaseLine."VAT Identifier";
+        PostedVATAmountLine."VAT Calculation Type" := PurchaseLine."VAT Calculation Type";
+        PostedVATAmountLine."Tax Group Code" := PurchaseLine."Tax Group Code";
+        PostedVATAmountLine."Use Tax" := PurchaseLine."Use Tax";
+        PostedVATAmountLine.Positive := PurchaseLine."Line Amount" >= 0;
+        PostedVATAmountLine."VAT %" := PurchaseLine."VAT %";
+        PostedVATAmountLine."VAT Base" := PurchaseLine.Amount;
+        PostedVATAmountLine."VAT Amount" := PurchaseLine."Amount Including VAT" - PurchaseLine.Amount;
+        PostedVATAmountLine."Amount Including VAT" := PurchaseLine."Amount Including VAT";
+        PostedVATAmountLine."Line Amount" := PurchaseLine."Line Amount";
+        if PurchaseLine."Allow Invoice Disc." then
+            PostedVATAmountLine."Inv. Disc. Base Amount" := PurchaseLine."Line Amount";
+        PostedVATAmountLine."Invoice Discount Amount" := PurchaseLine."Inv. Discount Amount";
+        PostedVATAmountLine.Quantity := PurchaseLine."Quantity (Base)";
+        PostedVATAmountLine."VAT Difference" := PurchaseLine."VAT Difference";
+        PostedVATAmountLine."Calculated VAT Amount" := PostedVATAmountLine."VAT Amount" - PostedVATAmountLine."VAT Difference";
+        PostedVATAmountLine."Non-Deductible VAT %" := PurchaseLine."Non-Deductible VAT %";
+        PostedVATAmountLine."Non-Deductible VAT Base" := PurchaseLine."Non-Deductible VAT Base";
+        PostedVATAmountLine."Non-Deductible VAT Amount" := PurchaseLine."Non-Deductible VAT Amount";
+        PostedVATAmountLine."Non-Deductible VAT Diff." := PurchaseLine."Non-Deductible VAT Diff.";
+        PostedVATAmountLine."Calc. Non-Ded. VAT Amount" := PostedVATAmountLine."Non-Deductible VAT Amount" - PostedVATAmountLine."Non-Deductible VAT Diff.";
+        PostedVATAmountLine."Deductible VAT Base" := PurchaseLine."VAT Base Amount" - PostedVATAmountLine."Non-Deductible VAT Base";
+        PostedVATAmountLine."Deductible VAT Amount" := PostedVATAmountLine."VAT Amount" - PostedVATAmountLine."Non-Deductible VAT Amount";
+        Captured := PurchaseLine."Non-Ded. VAT Rate State" <> PurchaseLine."Non-Ded. VAT Rate State"::Uninitialized;
+        if Captured then
+            Rate := PurchaseLine."Non-Deductible VAT %";
+        if not TempNonDedVATGroup.Get(
+             PostedVATAmountLine."VAT Identifier", PostedVATAmountLine."VAT Calculation Type", PostedVATAmountLine."Tax Group Code",
+             PostedVATAmountLine."Use Tax", PostedVATAmountLine.Positive, Captured, Rate)
+        then begin
+            TempNonDedVATGroup.Init();
+            TempNonDedVATGroup.TransferFields(PostedVATAmountLine);
+            TempNonDedVATGroup.Captured := Captured;
+            TempNonDedVATGroup."Captured Rate" := Rate;
+            TempNonDedVATGroup."Taxable Base" := PurchaseLine."VAT Base Amount";
+            SetScope(PurchaseHeader, PurchaseLine, 0, TempNonDedVATGroup);
+            if StrLen(SourceFilters) > MaxStrLen(TempNonDedVATGroup."Source Filters") then
+                Error(SourceFiltersErr);
+            TempNonDedVATGroup."Source Filters" := CopyStr(SourceFilters, 1, MaxStrLen(TempNonDedVATGroup."Source Filters"));
+            TempNonDedVATGroup."Source Table ID" := SourceTableID;
+            TempNonDedVATGroup.Insert();
+        end else begin
+            TempNonDedVATGroup.TestField("VAT %", PostedVATAmountLine."VAT %");
+            TempNonDedVATGroup.TestField("Non-Deductible VAT %", PostedVATAmountLine."Non-Deductible VAT %");
+            TempNonDedVATGroup."VAT Base" += PostedVATAmountLine."VAT Base";
+            TempNonDedVATGroup."VAT Amount" += PostedVATAmountLine."VAT Amount";
+            TempNonDedVATGroup."Amount Including VAT" += PostedVATAmountLine."Amount Including VAT";
+            TempNonDedVATGroup."Line Amount" += PostedVATAmountLine."Line Amount";
+            TempNonDedVATGroup."Inv. Disc. Base Amount" += PostedVATAmountLine."Inv. Disc. Base Amount";
+            TempNonDedVATGroup."Invoice Discount Amount" += PostedVATAmountLine."Invoice Discount Amount";
+            TempNonDedVATGroup.Quantity += PostedVATAmountLine.Quantity;
+            TempNonDedVATGroup."VAT Difference" += PostedVATAmountLine."VAT Difference";
+            TempNonDedVATGroup."Calculated VAT Amount" += PostedVATAmountLine."Calculated VAT Amount";
+            TempNonDedVATGroup."Taxable Base" += PurchaseLine."VAT Base Amount";
+            TempNonDedVATGroup."Non-Deductible VAT Base" += PostedVATAmountLine."Non-Deductible VAT Base";
+            TempNonDedVATGroup."Non-Deductible VAT Amount" += PostedVATAmountLine."Non-Deductible VAT Amount";
+            TempNonDedVATGroup."Non-Deductible VAT Diff." += PostedVATAmountLine."Non-Deductible VAT Diff.";
+            TempNonDedVATGroup."Calc. Non-Ded. VAT Amount" += PostedVATAmountLine."Calc. Non-Ded. VAT Amount";
+            TempNonDedVATGroup."Deductible VAT Base" += PostedVATAmountLine."Deductible VAT Base";
+            TempNonDedVATGroup."Deductible VAT Amount" += PostedVATAmountLine."Deductible VAT Amount";
+        end;
+        TempNonDedVATGroup."Source Invoice Discount" := TempNonDedVATGroup."Invoice Discount Amount";
+        TempNonDedVATGroup."Source VAT Difference" := TempNonDedVATGroup."VAT Difference";
+        TempNonDedVATGroup."Source Non-Ded. VAT Diff." := TempNonDedVATGroup."Non-Deductible VAT Diff.";
+        TempNonDedVATGroup.Modify();
+        TempVATAmountLine := PostedVATAmountLine;
+        TempVATAmountLine.InsertLine();
+        TempNonDedVATGroup.SetEnvelopeFilter(TempVATAmountLine);
+        if TempNonDedVATGroup.Count() > 1 then begin
+            TempVATAmountLine."Non-Deductible VAT %" := 0;
+            TempVATAmountLine.Modify();
+        end;
+        TempNonDedVATGroup.Reset();
+    end;
+
     internal procedure CopyStatistics(PurchaseHeader: Record "Purchase Header"; QtyType: Option General,Invoicing,Shipping; TempSourceVATAmountLine: Record "VAT Amount Line"; TempSourceNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    begin
+        CopyStatistics(PurchaseHeader, QtyType, TempSourceVATAmountLine, TempSourceNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup, 0);
+    end;
+
+    internal procedure CopyStatistics(PurchaseHeader: Record "Purchase Header"; QtyType: Option General,Invoicing,Shipping; TempSourceVATAmountLine: Record "VAT Amount Line"; TempSourceNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; SourceTableID: Integer)
     var
         TempVATAmountLineSnapshot: Record "VAT Amount Line";
         TempNonDedVATGroupSnapshot: Record "Non-Ded. VAT Group";
@@ -302,7 +600,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
                 TempNonDedVATGroupSnapshot := TempSourceNonDedVATGroup;
                 TempNonDedVATGroupSnapshot.Insert();
             until TempSourceNonDedVATGroup.Next() = 0;
-        ValidateStatistics(PurchaseHeader, QtyType, TempVATAmountLineSnapshot, TempNonDedVATGroupSnapshot);
+        ValidateStatistics(PurchaseHeader, QtyType, TempVATAmountLineSnapshot, TempNonDedVATGroupSnapshot, SourceTableID);
 
         TempVATAmountLine.Reset();
         TempVATAmountLine.DeleteAll();
@@ -321,6 +619,11 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
     end;
 
     local procedure ValidateStatistics(PurchaseHeader: Record "Purchase Header"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    begin
+        ValidateStatistics(PurchaseHeader, QtyType, TempVATAmountLine, TempNonDedVATGroup, 0);
+    end;
+
+    local procedure ValidateStatistics(PurchaseHeader: Record "Purchase Header"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; SourceTableID: Integer)
     var
         SourceFilters: Text;
     begin
@@ -331,11 +634,28 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             Error(SourceCompanyErr);
         CheckPostingKey();
         CheckStatisticsQuantityType(QtyType);
+        case SourceTableID of
+            Database::"Purch. Inv. Line":
+                begin
+                    PurchaseHeader.TestField("Document Type", PurchaseHeader."Document Type"::Invoice);
+                    if QtyType <> QtyType::General then
+                        Error(InvalidGroupScopeErr);
+                end;
+            Database::"Purch. Cr. Memo Line":
+                begin
+                    PurchaseHeader.TestField("Document Type", PurchaseHeader."Document Type"::"Credit Memo");
+                    if QtyType <> QtyType::General then
+                        Error(InvalidGroupScopeErr);
+                end;
+            else
+                if SourceTableID <> 0 then
+                    Error(InvalidGroupScopeErr);
+        end;
         TempNonDedVATGroup.Reset();
         SourceFilters := '';
         if TempNonDedVATGroup.FindFirst() then
             SourceFilters := TempNonDedVATGroup."Source Filters";
-        ValidatePair(PurchaseHeader, QtyType, SourceFilters, TempVATAmountLine, TempNonDedVATGroup);
+        ValidatePair(PurchaseHeader, QtyType, SourceFilters, TempVATAmountLine, TempNonDedVATGroup, false, SourceTableID);
         if TempNonDedVATGroup.FindSet() then
             repeat
                 if TempNonDedVATGroup.Modified or
@@ -501,6 +821,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
 
     local procedure CheckPostingGroupInputs(TempVATAmountLine: Record "VAT Amount Line"; TempNonDedVATGroup: Record "Non-Ded. VAT Group")
     begin
+        TempNonDedVATGroup.TestField("Source Table ID", 0);
         if (TempNonDedVATGroup."Line Amount" = TempNonDedVATGroup."Invoice Discount Amount") and
            ((TempNonDedVATGroup."VAT Base" <> 0) or (TempNonDedVATGroup."VAT Amount" <> 0))
         then
@@ -547,6 +868,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
 
     internal procedure GetPostingRemainder(TempNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group")
     begin
+        TempNonDedVATGroup.TestField("Source Table ID", 0);
         if TempNonDedVATGroupRemainder.Get(
              TempNonDedVATGroup."VAT Identifier", TempNonDedVATGroup."VAT Calculation Type", TempNonDedVATGroup."Tax Group Code",
              TempNonDedVATGroup."Use Tax", TempNonDedVATGroup.Positive, TempNonDedVATGroup.Captured, TempNonDedVATGroup."Captured Rate")
@@ -572,6 +894,8 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
 
     internal procedure CheckPostingRemainder(TempNonDedVATGroup: Record "Non-Ded. VAT Group"; TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group")
     begin
+        TempNonDedVATGroup.TestField("Source Table ID", 0);
+        TempNonDedVATGroupRemainder.TestField("Source Table ID", 0);
         if (TempNonDedVATGroupRemainder."Document Type" <> TempNonDedVATGroup."Document Type") or
            (TempNonDedVATGroupRemainder."Document No." <> TempNonDedVATGroup."Document No.") or
            (TempNonDedVATGroupRemainder."Quantity Type" <> TempNonDedVATGroup."Quantity Type") or
@@ -936,6 +1260,9 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
     local procedure Redistribute(PurchaseHeader: Record "Purchase Header"; QtyType: Option General,Invoicing,Shipping; var PurchaseLine: Record "Purchase Line"; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; ApplyEdits: Boolean) LineWasModified: Boolean
     var
         TempGroupVATAmountLine: Record "VAT Amount Line";
+        TempOriginalPurchaseLine: Record "Purchase Line" temporary;
+        DocumentPurchaseLine: Record "Purchase Line";
+        Currency: Record Currency;
         SourceFilters: Text;
         OriginalFilterGroup: Integer;
     begin
@@ -961,8 +1288,30 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             Error(ReservedFilterGroupErr);
         end;
         PurchaseLine.FilterGroup(OriginalFilterGroup);
-        if ApplyEdits and (QtyType = QtyType::Invoicing) then
+        if (QtyType = QtyType::Invoicing) and (ApplyEdits or not PurchaseLine.IsTemporary()) then begin
             CheckEditInvoiceQuantities(PurchaseLine, TempNonDedVATGroup);
+            PurchaseLine.FilterGroup(100);
+            ClearSourceGroupFilter(PurchaseLine);
+            PurchaseLine.FilterGroup(OriginalFilterGroup);
+            if not PurchaseLine.IsTemporary() then begin
+                DocumentPurchaseLine.SetRange("Document Type", PurchaseHeader."Document Type");
+                DocumentPurchaseLine.SetRange("Document No.", PurchaseHeader."No.");
+                if (PurchaseLine.GetFilters() <> DocumentPurchaseLine.GetFilters()) or (PurchaseLine.Count() <> DocumentPurchaseLine.Count()) then
+                    Error(InvalidGroupScopeErr);
+                Currency.Initialize(PurchaseHeader."Currency Code");
+                if PurchaseLine.FindSet() then
+                    repeat
+                        TempOriginalPurchaseLine := PurchaseLine;
+                        if PurchaseHeader."Invoice Discount Calculation" <> PurchaseHeader."Invoice Discount Calculation"::Amount then begin
+                            TempOriginalPurchaseLine."Inv. Disc. Amount to Invoice" := 0;
+                            if PurchaseLine.Quantity <> 0 then
+                                TempOriginalPurchaseLine."Inv. Disc. Amount to Invoice" :=
+                                    Round(PurchaseLine."Inv. Discount Amount" * PurchaseLine."Qty. to Invoice" / PurchaseLine.Quantity, Currency."Amount Rounding Precision");
+                        end;
+                        TempOriginalPurchaseLine.Insert();
+                    until PurchaseLine.Next() = 0;
+            end;
+        end;
         if TempNonDedVATGroup.FindSet() then
             repeat
                 TempGroupVATAmountLine.Reset();
@@ -974,13 +1323,61 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
                 SetSourceGroupFilter(PurchaseLine, TempNonDedVATGroup);
                 PurchaseLine.FilterGroup(OriginalFilterGroup);
                 if PurchaseLine.UpdateVATOnLines(QtyType, PurchaseHeader, PurchaseLine, TempGroupVATAmountLine) then begin
-                    RedistributeBase(PurchaseHeader, QtyType, PurchaseLine, TempNonDedVATGroup, ApplyEdits);
+                    if not ((QtyType = QtyType::Invoicing) and not PurchaseLine.IsTemporary()) then
+                        RedistributeBase(PurchaseHeader, QtyType, PurchaseLine, TempNonDedVATGroup, ApplyEdits);
                     LineWasModified := true;
                 end;
                 PurchaseLine.FilterGroup(100);
                 ClearSourceGroupFilter(PurchaseLine);
                 PurchaseLine.FilterGroup(OriginalFilterGroup);
             until TempNonDedVATGroup.Next() = 0;
+        if LineWasModified and (QtyType = QtyType::Invoicing) and not PurchaseLine.IsTemporary() then
+            RefreshFullLineAmounts(PurchaseHeader, PurchaseLine, TempOriginalPurchaseLine);
+    end;
+
+    local procedure RefreshFullLineAmounts(PurchaseHeader: Record "Purchase Header"; var PurchaseLine: Record "Purchase Line"; var TempOriginalPurchaseLine: Record "Purchase Line" temporary)
+    var
+        TempEditedPurchaseLine: Record "Purchase Line" temporary;
+        TempGeneralVATAmountLine: Record "VAT Amount Line";
+        TempGeneralNonDedVATGroup: Record "Non-Ded. VAT Group";
+        DiscountValidationVATAmountLine: Record "VAT Amount Line";
+        DifferenceChanged: Boolean;
+        DeferralAmount: Decimal;
+    begin
+        if PurchaseLine.FindSet() then
+            repeat
+                TempOriginalPurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
+                if PurchaseLine."Inv. Disc. Amount to Invoice" <> TempOriginalPurchaseLine."Inv. Disc. Amount to Invoice" then begin
+                    PurchaseLine."Inv. Discount Amount" += PurchaseLine."Inv. Disc. Amount to Invoice" - TempOriginalPurchaseLine."Inv. Disc. Amount to Invoice";
+                    DiscountValidationVATAmountLine.Init();
+                    DiscountValidationVATAmountLine."Inv. Disc. Base Amount" := PurchaseLine."Line Amount";
+                    DiscountValidationVATAmountLine.Validate("Invoice Discount Amount", PurchaseLine."Inv. Discount Amount");
+                    PurchaseLine.Modify();
+                end;
+                TempEditedPurchaseLine := PurchaseLine;
+                TempEditedPurchaseLine.Insert();
+            until PurchaseLine.Next() = 0;
+        CalculateStatistics(PurchaseHeader, PurchaseLine, 0, TempGeneralVATAmountLine, TempGeneralNonDedVATGroup);
+        TempGeneralVATAmountLine.ModifyAll(Modified, true);
+        TempGeneralNonDedVATGroup.ModifyAll(Modified, true);
+        Redistribute(PurchaseHeader, 0, PurchaseLine, TempGeneralVATAmountLine, TempGeneralNonDedVATGroup, true);
+        if TempEditedPurchaseLine.FindSet() then
+            repeat
+                PurchaseLine.Get(TempEditedPurchaseLine."Document Type", TempEditedPurchaseLine."Document No.", TempEditedPurchaseLine."Line No.");
+                DifferenceChanged := (PurchaseLine."VAT Difference" <> TempEditedPurchaseLine."VAT Difference") or
+                    (PurchaseLine."Non-Deductible VAT Diff." <> TempEditedPurchaseLine."Non-Deductible VAT Diff.");
+                if (PurchaseLine."Inv. Disc. Amount to Invoice" <> TempEditedPurchaseLine."Inv. Disc. Amount to Invoice") or
+                   (PurchaseLine."Recalculate Invoice Disc." <> TempEditedPurchaseLine."Recalculate Invoice Disc.") or DifferenceChanged
+                then begin
+                    DeferralAmount := PurchaseLine.GetDeferralAmount();
+                    PurchaseLine."Inv. Disc. Amount to Invoice" := TempEditedPurchaseLine."Inv. Disc. Amount to Invoice";
+                    PurchaseLine."Recalculate Invoice Disc." := TempEditedPurchaseLine."Recalculate Invoice Disc.";
+                    PurchaseLine."VAT Difference" := TempEditedPurchaseLine."VAT Difference";
+                    PurchaseLine."Non-Deductible VAT Diff." := TempEditedPurchaseLine."Non-Deductible VAT Diff.";
+                    UpdateLineDependencies(PurchaseLine, DifferenceChanged, DeferralAmount);
+                    PurchaseLine.Modify();
+                end;
+            until TempEditedPurchaseLine.Next() = 0;
     end;
 
     local procedure CheckEditInvoiceQuantities(PurchaseLine: Record "Purchase Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
@@ -1093,16 +1490,8 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
                                 DividePostingComponent(TempNonDedVATGroup."Non-Deductible VAT Diff.", DifferencePart, DifferenceTotal, NonDeductibleDifferenceRemainder, Currency."Amount Rounding Precision");
                             TotalInvoiceDiscount += PurchaseLine."Inv. Discount Amount";
                         end;
-                        if PreviousNonDeductibleVATAmount <> PurchaseLine."Non-Deductible VAT Amount" then begin
-                            if not ((PurchaseLine.Type = PurchaseLine.Type::"Charge (Item)") and (PurchaseLine."Quantity Invoiced" <> PurchaseLine."Qty. Assigned")) then begin
-                                PurchaseLine.SetUpdateFromVAT(true);
-                                PurchaseLine.UpdateUnitCost();
-                            end;
-                            if PurchaseLine.Type = PurchaseLine.Type::"Charge (Item)" then
-                                PurchaseLine.UpdateItemChargeAssgnt();
-                            if (PurchaseLine."Deferral Code" <> '') and (DeferralAmount <> PurchaseLine.GetDeferralAmount()) then
-                                PurchaseLine.UpdateDeferralAmounts();
-                        end;
+                        if PreviousNonDeductibleVATAmount <> PurchaseLine."Non-Deductible VAT Amount" then
+                            UpdateLineDependencies(PurchaseLine, true, DeferralAmount);
                         TotalVATDifference += PurchaseLine."VAT Difference";
                         TotalNonDeductibleDifference += PurchaseLine."Non-Deductible VAT Diff.";
                     end;
@@ -1123,6 +1512,20 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             Error(GroupTotalsErr);
         if ApplyEdits and (QtyType = QtyType::General) and (CumulativeVATAmount <> TempNonDedVATGroup."VAT Amount") then
             Error(GroupTotalsErr);
+    end;
+
+    local procedure UpdateLineDependencies(var PurchaseLine: Record "Purchase Line"; UpdateCost: Boolean; PreviousDeferralAmount: Decimal)
+    begin
+        if UpdateCost then begin
+            if not ((PurchaseLine.Type = PurchaseLine.Type::"Charge (Item)") and (PurchaseLine."Quantity Invoiced" <> PurchaseLine."Qty. Assigned")) then begin
+                PurchaseLine.SetUpdateFromVAT(true);
+                PurchaseLine.UpdateUnitCost();
+            end;
+            if PurchaseLine.Type = PurchaseLine.Type::"Charge (Item)" then
+                PurchaseLine.UpdateItemChargeAssgnt();
+        end;
+        if (PurchaseLine."Deferral Code" <> '') and (PreviousDeferralAmount <> PurchaseLine.GetDeferralAmount()) then
+            PurchaseLine.UpdateDeferralAmounts();
     end;
 
     local procedure ValidateSource(PurchaseHeader: Record "Purchase Header"; QtyType: Option General,Invoicing,Shipping; var PurchaseLine: Record "Purchase Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
@@ -1205,6 +1608,11 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
     end;
 
     local procedure ValidatePair(PurchaseHeader: Record "Purchase Header"; QtyType: Option General,Invoicing,Shipping; SourceFilters: Text; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; ApplyEdits: Boolean)
+    begin
+        ValidatePair(PurchaseHeader, QtyType, SourceFilters, TempVATAmountLine, TempNonDedVATGroup, ApplyEdits, 0);
+    end;
+
+    local procedure ValidatePair(PurchaseHeader: Record "Purchase Header"; QtyType: Option General,Invoicing,Shipping; SourceFilters: Text; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; ApplyEdits: Boolean; SourceTableID: Integer)
     var
         TotalBase: Decimal;
         TotalVAT: Decimal;
@@ -1216,9 +1624,11 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         TempNonDedVATGroup.Reset();
         if TempNonDedVATGroup.FindSet() then
             repeat
-                if not ApplyEdits and (QtyType = QtyType::General) and
+                TempNonDedVATGroup.TestField("Source Table ID", SourceTableID);
+                if not ApplyEdits and
                    ((TempNonDedVATGroup."VAT Difference" <> TempNonDedVATGroup."Source VAT Difference") or
-                    (TempNonDedVATGroup."Non-Deductible VAT Diff." <> TempNonDedVATGroup."Source Non-Ded. VAT Diff."))
+                    (TempNonDedVATGroup."Non-Deductible VAT Diff." <> TempNonDedVATGroup."Source Non-Ded. VAT Diff.") or
+                    (TempNonDedVATGroup."Invoice Discount Amount" <> TempNonDedVATGroup."Source Invoice Discount"))
                 then
                     Error(EditedDifferenceErr);
                 if TempNonDedVATGroup.Captured then begin
