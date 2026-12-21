@@ -172,10 +172,10 @@ table 7428 "EA Corp Card Trans"
         }
         field(26; "Card Last 4"; Code[4])
         {
-            Caption = 'Card Last 4';
+            Caption = 'Card Identification Digits (Last Four)';
             DataClassification = AccountData;
             Editable = false;
-            ToolTip = 'Specifies the last four digits of the corporate card number.';
+            ToolTip = 'Specifies the last four card identification digits.';
         }
         field(27; "Expense Match No."; Code[20])
         {
@@ -183,7 +183,7 @@ table 7428 "EA Corp Card Trans"
             DataClassification = AccountData;
             Editable = false;
             TableRelation = Expense."No.";
-            ToolTip = 'Specifies the unique existing expense used to identify the card when no last-four value was supplied. The match is checked again before linking.';
+            ToolTip = 'Specifies the unique existing expense used to identify the card when no card identification digits were supplied. The match is checked again before linking.';
         }
         field(28; "Liability Bank Entry No."; Integer)
         {
@@ -209,7 +209,7 @@ table 7428 "EA Corp Card Trans"
             Caption = 'Card Identification Digits';
             DataClassification = AccountData;
             Editable = false;
-            ToolTip = 'Specifies the last card-number digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
+            ToolTip = 'Specifies the card identification digits supplied by the provider, using the length configured on that provider. The internal card identifier is resolved in Business Central.';
 
             trigger OnValidate()
             begin

@@ -265,7 +265,7 @@ codeunit 99000758 "Mfg. Cost Calculation Mgt."
                     ExpOperCost :=
                       ProdOrderRtngLine."Expected Operation Cost Amt." -
                       ProdOrderRtngLine."Expected Capacity Ovhd. Cost";
-                    OnCalcProdOrderLineExpCostOnExpOperCostCalculated(ExpOperCost, ProdOrderRtngLine);
+                    OnCalcProdOrderLineExpCostOnExpOperCostCalculated(ExpOperCost, ProdOrderRtngLine, ProdOrderLine);
                     if ProdOrderRtngLine.Type = ProdOrderRtngLine.Type::"Work Center" then begin
                         if not WorkCenter.Get(ProdOrderRtngLine."No.") then
                             Clear(WorkCenter);
@@ -330,11 +330,13 @@ codeunit 99000758 "Mfg. Cost Calculation Mgt."
         ProdOrderRtngLine.SetRange("Prod. Order No.", ProdOrderLine."Prod. Order No.");
         ProdOrderRtngLine.SetRange("Routing No.", ProdOrderLine."Routing No.");
         ProdOrderRtngLine.SetRange("Routing Reference No.", ProdOrderLine."Routing Reference No.");
+        OnCalcProdOrderLineExpCostOnAfterProdOrderRtngLineSetFilters(ProdOrderRtngLine, ProdOrderLine);
         if ProdOrderRtngLine.Find('-') then
             repeat
                 ExpOperCost :=
                   ProdOrderRtngLine."Expected Operation Cost Amt." -
                   ProdOrderRtngLine."Expected Capacity Ovhd. Cost";
+                OnCalcProdOrderLineExpCostOnExpOperCostCalculated(ExpOperCost, ProdOrderRtngLine, ProdOrderLine);
                 if ProdOrderRtngLine.Type = ProdOrderRtngLine.Type::"Work Center" then begin
                     if not WorkCenter.Get(ProdOrderRtngLine."No.") then
                         Clear(WorkCenter);
@@ -852,7 +854,7 @@ codeunit 99000758 "Mfg. Cost Calculation Mgt."
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnCalcProdOrderLineExpCostOnExpOperCostCalculated(var ExpOperCost: Decimal; ProdOrderRtngLine: Record Microsoft.Manufacturing.Document."Prod. Order Routing Line")
+    local procedure OnCalcProdOrderLineExpCostOnExpOperCostCalculated(var ExpOperCost: Decimal; ProdOrderRtngLine: Record Microsoft.Manufacturing.Document."Prod. Order Routing Line"; ProdOrderLine: Record Microsoft.Manufacturing.Document."Prod. Order Line")
     begin
     end;
 
