@@ -44,15 +44,48 @@ codeunit 11043 "DE Payment Means Helper"
     /// <returns>The payment means code set up on the payment method, or '58' when none is set up.</returns>
     procedure GetPaymentMeansCode(PaymentMethodCode: Code[10]): Code[3]
     var
-        PaymentMethod: Record "Payment Method";
+        PaymentMeansCode: Code[3];
     begin
-        if PaymentMethodCode <> '' then begin
-            PaymentMethod.SetLoadFields(PaymentMethod."Payment Means Code");
-            if PaymentMethod.Get(PaymentMethodCode) then
-                if PaymentMethod."Payment Means Code" <> '' then
-                    exit(PaymentMethod."Payment Means Code");
+        PaymentMeansCode := GetConfiguredPaymentMeansCode(PaymentMethodCode);
+        if PaymentMeansCode <> '' then
+            exit(PaymentMeansCode);
+        exit('58');
+    end;
+
+    /// <summary>
+    /// Returns the UNCL4461 payment means code to export for a document.
+    /// A code configured on the payment method always wins. Without one, a document that refers to an existing
+    /// SEPA direct debit mandate is exported as '59' (SEPA direct debit), otherwise the '58' fallback is used.
+    /// </summary>
+    /// <param name="PaymentMethodCode">The Payment Method Code taken from the source document header.</param>
+    /// <param name="DirectDebitMandateID">The Direct Debit Mandate ID of the document. Pass an empty value for credit documents.</param>
+    /// <returns>The payment means code to write to the exported document.</returns>
+    internal procedure GetEffectivePaymentMeansCode(PaymentMethodCode: Code[10]; DirectDebitMandateID: Code[35]): Code[3]
+    var
+        SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate";
+        PaymentMeansCode: Code[3];
+    begin
+        PaymentMeansCode := GetConfiguredPaymentMeansCode(PaymentMethodCode);
+        if PaymentMeansCode <> '' then
+            exit(PaymentMeansCode);
+        if DirectDebitMandateID <> '' then begin
+            SEPADirectDebitMandate.SetLoadFields(SEPADirectDebitMandate.ID);
+            if SEPADirectDebitMandate.Get(DirectDebitMandateID) then
+                exit('59');
         end;
         exit('58');
+    end;
+
+    local procedure GetConfiguredPaymentMeansCode(PaymentMethodCode: Code[10]): Code[3]
+    var
+        PaymentMethod: Record "Payment Method";
+    begin
+        if PaymentMethodCode = '' then
+            exit('');
+        PaymentMethod.SetLoadFields(PaymentMethod."Payment Means Code");
+        if PaymentMethod.Get(PaymentMethodCode) then
+            exit(PaymentMethod."Payment Means Code");
+        exit('');
     end;
 
     /// <summary>
