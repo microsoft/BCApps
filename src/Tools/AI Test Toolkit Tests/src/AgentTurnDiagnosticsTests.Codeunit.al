@@ -10,15 +10,11 @@ using System.TestLibraries.Agents;
 using System.TestLibraries.Utilities;
 using System.TestTools.TestRunner;
 
+// [FEATURE] [Agent] [Test Framework] [Turn Diagnostics]
 codeunit 149061 "Agent Turn Diagnostics Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
-
-    trigger OnRun()
-    begin
-        // [FEATURE] [Agent] [Test Framework] [Turn Diagnostics]
-    end;
 
     var
         Assert: Codeunit "Library Assert";
