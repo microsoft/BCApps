@@ -350,6 +350,55 @@ codeunit 148318 "Expense Capabilities API Test"
         Assert.IsTrue(IsEnabled, 'activeApproverRouting must always be enabled.');
     end;
 
+    [Test]
+    procedure CapabilitiesInterimApproverChangeFollowsSetup()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+    begin
+        // [SCENARIO 638116] The interimApproverChange capability is enabled only when the agent, "Allow Interim Approvers", and "Allow Change Interim Approver" are enabled.
+        Initialize();
+
+        // [GIVEN] Expense Agent Setup exists with the agent enabled, Allow Interim Approvers = true, and Allow Change Interim Approver = false.
+        if not ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup.Init();
+            ExpenseAgentSetup.Insert();
+        end;
+        ExpenseAgentSetup."Enable Agent" := true;
+        ExpenseAgentSetup."Allow Interim Approvers" := true;
+        ExpenseAgentSetup."Allow Change Interim Approver" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports interimApproverChange as disabled.
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverChange),
+            'interimApproverChange must be disabled when Allow Change Interim Approver is false.');
+
+        // [WHEN] Allow Change Interim Approver is turned on.
+        ExpenseAgentSetup."Allow Change Interim Approver" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports interimApproverChange as enabled.
+        Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverChange),
+            'interimApproverChange must be enabled when the agent, Allow Interim Approvers, and Allow Change Interim Approver are enabled.');
+
+        // [WHEN] Allow Interim Approvers is turned off.
+        ExpenseAgentSetup."Allow Interim Approvers" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports interimApproverChange as disabled.
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverChange),
+            'interimApproverChange must be disabled when Allow Interim Approvers is false.');
+
+        // [WHEN] Allow Interim Approvers is turned on again and the agent is disabled.
+        ExpenseAgentSetup."Allow Interim Approvers" := true;
+        ExpenseAgentSetup."Enable Agent" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports interimApproverChange as disabled.
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::InterimApproverChange),
+            'interimApproverChange must be disabled when the agent is disabled.');
+    end;
+
     local procedure Initialize()
     begin
         LibraryExpenseAgent.RestoreExpenseAgentSetup();

@@ -163,4 +163,13 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Approvals With Outcome', Locked = true;
     }
+
+    /// <summary>
+    /// Submitters can assign or change the interim approver on their expense reports. Reported enabled only when the agent,
+    /// "Allow Interim Approvers", and "Allow Change Interim Approver" are enabled in the Expense Agent Setup.
+    /// </summary>
+    value(17; InterimApproverChange)
+    {
+        Caption = 'Interim Approver Change', Locked = true;
+    }
 }
