@@ -6,8 +6,8 @@ namespace Microsoft.eServices.EDocument.Formats;
 
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
-using Microsoft.Foundation.Attachment;
 using Microsoft.eServices.EDocument.Processing.Import;
+using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Reporting;
 using Microsoft.Sales.Customer;
