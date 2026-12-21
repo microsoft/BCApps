@@ -181,10 +181,10 @@ table 149034 "AIT Log Entry"
             Caption = 'Total Tokens Consumed';
             ToolTip = 'Specifies the aggregated number of tokens consumed by the eval. This is applicable only when using Microsoft AI Module. Tokens consumed by agent sessions are not included in this number.';
         }
-        field(60; "Evaluation Data"; Blob)
+        field(60; "Evaluation Scores"; Blob)
         {
             DataClassification = CustomerContent;
-            Caption = 'Evaluation Data';
+            Caption = 'Evaluation Scores';
         }
     }
 
@@ -220,30 +220,44 @@ table 149034 "AIT Log Entry"
     /// <summary>
     /// Stores the scores, metrics, tags and other values the eval reported, as JSON.
     /// </summary>
-    /// <param name="Evaluation">The evaluation JSON.</param>
-    internal procedure SetEvaluation(Evaluation: JsonObject)
+    /// <param name="EvaluationScores">The evaluation scores JSON.</param>
+    internal procedure SetEvaluationScores(EvaluationScores: JsonObject)
     var
         OutStream: OutStream;
+        EvaluationScoresText: Text;
     begin
-        Clear("Evaluation Data");
-        "Evaluation Data".CreateOutStream(OutStream, TextEncoding::UTF8);
-        Evaluation.WriteTo(OutStream);
+        EvaluationScores.WriteTo(EvaluationScoresText);
+        Clear("Evaluation Scores");
+        "Evaluation Scores".CreateOutStream(OutStream, GetDefaultTextEncoding());
+        OutStream.Write(EvaluationScoresText);
     end;
 
     /// <summary>
-    /// Gets the scores, metrics, tags and other values the eval reported: a JSON object with the groups scores, coreScore, metrics, tags and any custom groups.
+    /// Gets the scores, metrics, tags and other values the eval reported, as JSON text with the groups scores, coreScore, metrics, tags and any custom groups.
     /// </summary>
-    /// <returns>The evaluation, or an empty JSON object if the eval reported nothing.</returns>
-    internal procedure GetEvaluation() Evaluation: JsonObject
+    /// <returns>The evaluation scores, or an empty text if the eval reported nothing.</returns>
+    internal procedure GetEvaluationScoresText(): Text
     var
         InStream: InStream;
     begin
-        CalcFields("Evaluation Data");
-        if not "Evaluation Data".HasValue() then
+        CalcFields("Evaluation Scores");
+        "Evaluation Scores".CreateInStream(InStream, GetDefaultTextEncoding());
+        exit(ReadStreamToEnd(InStream));
+    end;
+
+    /// <summary>
+    /// Gets the scores, metrics, tags and other values the eval reported.
+    /// </summary>
+    /// <returns>The evaluation scores, or an empty JSON object if the eval reported nothing.</returns>
+    internal procedure GetEvaluationScores() EvaluationScores: JsonObject
+    var
+        EvaluationScoresText: Text;
+    begin
+        EvaluationScoresText := GetEvaluationScoresText();
+        if EvaluationScoresText = '' then
             exit;
-        "Evaluation Data".CreateInStream(InStream, TextEncoding::UTF8);
-        if not Evaluation.ReadFrom(InStream) then
-            Clear(Evaluation);
+        if not EvaluationScores.ReadFrom(EvaluationScoresText) then
+            Clear(EvaluationScores);
     end;
 
     procedure SetInputBlob(NewInput: Text)

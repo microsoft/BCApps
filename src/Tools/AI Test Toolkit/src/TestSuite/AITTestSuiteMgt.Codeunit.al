@@ -443,10 +443,10 @@ codeunit 149034 "AIT Test Suite Mgt."
         AITLogEntry."No. of Turns" := AITTestRunIteration.GetNumberOfTurnsForLastTestMethodLine();
         AITLogEntry."No. of Turns Passed" := AITTestRunIteration.GetNumberOfTurnsPassedForLastTestMethodLine();
         AITLogEntry."Test Method Line Accuracy" := AITTestRunIteration.GetAccuracyForLastTestMethodLine();
-        if Operation = AITALTestSuiteMgt.GetDefaultRunProcedureOperationLbl() then
-            AITTestContextImpl.TransferEvaluation(AITLogEntry);
         AITLogEntry.Insert(true);
         AgentTestContextImpl.LogAgentTasks(AITLogEntry);
+        if Operation = AITALTestSuiteMgt.GetDefaultRunProcedureOperationLbl() then
+            AITTestContextImpl.GetEvalScores().LogEvaluationScores(AITLogEntry);
 
         Commit();
         AITTestRunIteration.AddToNoOfLogEntriesExecuted();

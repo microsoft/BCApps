@@ -129,9 +129,9 @@ page 149038 "AIT Log Entry API"
                 {
                     Caption = 'Error Call Stack';
                 }
-                field(evaluation; EvaluationText)
+                field(evaluationScores; EvaluationScoresText)
                 {
-                    Caption = 'Evaluation';
+                    Caption = 'Evaluation Scores';
                     ToolTip = 'Specifies the scores, metrics and tags that the eval reported.';
                     Editable = false;
                 }
@@ -143,15 +143,9 @@ page 149038 "AIT Log Entry API"
         }
     }
 
-    trigger OnOpenPage()
-    begin
-        Rec.AddLoadFields("Evaluation Data");
-    end;
-
     trigger OnAfterGetRecord()
     var
         AgentTestContextImpl: Codeunit "Agent Test Context Impl.";
-        EvaluationJson: JsonObject;
     begin
         InputText := Rec.GetInputBlob();
         OutputText := Rec.GetOutputBlob();
@@ -161,10 +155,12 @@ page 149038 "AIT Log Entry API"
         TestMethodLineDescription := Rec.GetTestMethodLineDescription();
         CopilotCredits := AgentTestContextImpl.GetCopilotCreditsForLogEntry(Rec."Entry No.");
         AgentTaskIDs := AgentTestContextImpl.GetAgentTaskIDsForLogEntry(Rec."Entry No.");
-        EvaluationText := '';
-        EvaluationJson := Rec.GetEvaluation();
-        if EvaluationJson.Keys().Count() > 0 then
-            EvaluationJson.WriteTo(EvaluationText);
+        EvaluationScoresText := Rec.GetEvaluationScoresText();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        EvaluationScoresText := Rec.GetEvaluationScoresText();
     end;
 
     var
@@ -172,7 +168,7 @@ page 149038 "AIT Log Entry API"
         OutputText: Text;
         MessageTxt: Text;
         ErrorCallStackText: Text;
-        EvaluationText: Text;
+        EvaluationScoresText: Text;
         SuiteDescription: Text[250];
         TestMethodLineDescription: Text[250];
         CopilotCredits: Decimal;

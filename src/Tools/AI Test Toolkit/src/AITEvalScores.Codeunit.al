@@ -20,40 +20,40 @@ codeunit 149033 "AIT Eval Scores"
     /// Sets a named quality score between 0 and 1. Setting the same name again replaces the value.
     /// </summary>
     /// <param name="Name">The name of the score, for example 'Precision'.</param>
-    /// <param name="Value">The score as a decimal between 0 and 1.</param>
-    procedure SetScore(Name: Text; Value: Decimal)
+    /// <param name="ScoreValue">The score as a decimal between 0 and 1.</param>
+    procedure SetScore(Name: Text; ScoreValue: Decimal)
     begin
-        AITTestContextImpl.SetEvalScore(Name, Value, false);
+        AITTestContextImpl.GetEvalScores().SetScore(Name, ScoreValue, false);
     end;
 
     /// <summary>
     /// Sets the main quality score of the eval. It works like SetScore and also names the score as the core score. An eval has at most one core score.
     /// </summary>
     /// <param name="Name">The name of the score, for example 'MatchRate'.</param>
-    /// <param name="Value">The score as a decimal between 0 and 1.</param>
-    procedure SetCoreScore(Name: Text; Value: Decimal)
+    /// <param name="ScoreValue">The score as a decimal between 0 and 1.</param>
+    procedure SetCoreScore(Name: Text; ScoreValue: Decimal)
     begin
-        AITTestContextImpl.SetEvalScore(Name, Value, true);
+        AITTestContextImpl.GetEvalScores().SetScore(Name, ScoreValue, true);
     end;
 
     /// <summary>
     /// Sets a named numeric metric without a fixed range, such as a count or a duration.
     /// </summary>
     /// <param name="Name">The name of the metric.</param>
-    /// <param name="Value">The value of the metric.</param>
-    procedure SetMetric(Name: Text; Value: Decimal)
+    /// <param name="MetricValue">The value of the metric.</param>
+    procedure SetMetric(Name: Text; MetricValue: Decimal)
     begin
-        AITTestContextImpl.SetEvalValue('metrics', Name, Value);
+        AITTestContextImpl.GetEvalScores().SetMetric(Name, MetricValue);
     end;
 
     /// <summary>
     /// Sets a named tag that segments the results, for example by document type.
     /// </summary>
     /// <param name="Name">The name of the tag.</param>
-    /// <param name="Value">The value of the tag.</param>
-    procedure SetTag(Name: Text; Value: Text)
+    /// <param name="TagValue">The value of the tag.</param>
+    procedure SetTag(Name: Text; TagValue: Text)
     begin
-        AITTestContextImpl.SetEvalValue('tags', Name, Value);
+        AITTestContextImpl.GetEvalScores().SetTag(Name, TagValue);
     end;
 
     /// <summary>
@@ -61,18 +61,18 @@ codeunit 149033 "AIT Eval Scores"
     /// </summary>
     /// <param name="GroupName">The name of the group, for example 'judgements'. Use SetScore, SetMetric and SetTag for those groups.</param>
     /// <param name="Name">The name of the value.</param>
-    /// <param name="Value">The value: text, a number or a boolean.</param>
-    procedure SetValue(GroupName: Text; Name: Text; Value: Variant)
+    /// <param name="NewValue">The value: text, a number or a boolean.</param>
+    procedure SetValue(GroupName: Text; Name: Text; NewValue: Variant)
     begin
-        AITTestContextImpl.SetCustomEvalValue(GroupName, Name, Value);
+        AITTestContextImpl.GetEvalScores().SetValue(GroupName, Name, NewValue);
     end;
 
     /// <summary>
     /// Gets everything the current eval has reported so far, as a JSON object with the groups scores, coreScore, metrics, tags and any custom groups.
     /// </summary>
-    /// <returns>A copy of the evaluation.</returns>
-    procedure GetEvaluation(): JsonObject
+    /// <returns>A copy of the evaluation scores.</returns>
+    procedure GetJson(): JsonObject
     begin
-        exit(AITTestContextImpl.GetEvaluation());
+        exit(AITTestContextImpl.GetEvalScores().GetJson());
     end;
 }

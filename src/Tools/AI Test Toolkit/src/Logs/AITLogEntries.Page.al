@@ -130,15 +130,15 @@ page 149033 "AIT Log Entries"
                         Page.Run(Page::"AIT Test Data Compare", Rec);
                     end;
                 }
-                field("Evaluation Text"; EvaluationText)
+                field("Evaluation Scores Text"; EvaluationScoresText)
                 {
-                    Caption = 'Evaluation';
+                    Caption = 'Evaluation Scores';
                     ToolTip = 'Specifies the scores, metrics and tags that the eval reported.';
                     Editable = false;
 
                     trigger OnDrillDown()
                     begin
-                        Message(EvaluationText);
+                        Message(EvaluationScoresText);
                     end;
                 }
                 field("Tokens Consumed"; Rec."Tokens Consumed")
@@ -378,7 +378,7 @@ page 149033 "AIT Log Entries"
         InputText: Text;
         TurnsText: Text;
         OutputText: Text;
-        EvaluationText: Text;
+        EvaluationScoresText: Text;
         ErrorMessage: Text;
         ErrorCallStack: Text;
         ErrorMessageWithCallStack: Text;
@@ -395,9 +395,15 @@ page 149033 "AIT Log Entries"
         TestRunDuration := Rec."Duration (ms)";
         TurnsText := AITTestSuiteMgt.GetTurnsAsText(Rec);
         SetInputOutputDataFields();
+        EvaluationScoresText := Rec.GetEvaluationScoresText();
         SetErrorFields();
         SetStatusStyleExpr();
         SetTurnsStyleExpr();
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        EvaluationScoresText := Rec.GetEvaluationScoresText();
     end;
 
     local procedure SetStatusStyleExpr()
@@ -445,8 +451,6 @@ page 149033 "AIT Log Entries"
     end;
 
     local procedure SetInputOutputDataFields()
-    var
-        Evaluation: JsonObject;
     begin
         InputText := '';
         OutputText := '';
@@ -460,9 +464,5 @@ page 149033 "AIT Log Entries"
             InputText := Rec.GetInputBlob();
             OutputText := Rec.GetOutputBlob();
         end;
-        EvaluationText := '';
-        Evaluation := Rec.GetEvaluation();
-        if Evaluation.Keys().Count() > 0 then
-            Evaluation.WriteTo(EvaluationText);
     end;
 }
