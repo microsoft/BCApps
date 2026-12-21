@@ -12,7 +12,10 @@ using Microsoft.eServices.EDocument;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
+using System.IO;
 using System.Reflection;
+using System.Text;
+using System.Utilities;
 
 codeunit 13925 "Library - E-Doc DE"
 {
@@ -32,6 +35,105 @@ codeunit 13925 "Library - E-Doc DE"
         AddedContractID: Text[35];
         AddedProjectID: Text[35];
         RAMNamespaceTxt: Label 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100', Locked = true;
+        EmbeddedZUGFeRDXml: Text;
+        EmbeddedZUGFeRDAttachmentName: Text;
+        EmbeddedZUGFeRDAttachmentContent: Text;
+        AddedPdfAttachmentName: Text;
+        AddedPdfAttachmentContent: Text;
+        PdfPassword: SecretText;
+
+    /// <summary>
+    /// Sets the XML that the ZUGFeRD export of a sales invoice embeds into the PDF instead of the ZUGFeRD invoice.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
+    /// </summary>
+    /// <param name="XmlContent">The XML to embed.</param>
+    procedure SetEmbeddedZUGFeRDXml(XmlContent: Text)
+    begin
+        EmbeddedZUGFeRDXml := XmlContent;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnCreateXMLOnBeforeSalesInvXmlDocumentWriteToFile, '', false, false)]
+    local procedure ReplaceEmbeddedXmlOnCreateXMLOnBeforeSalesInvXmlDocumentWriteToFile(var XMLDoc: XmlDocument)
+    begin
+        if EmbeddedZUGFeRDXml <> '' then
+            XmlDocument.ReadFrom(EmbeddedZUGFeRDXml, XMLDoc);
+    end;
+
+    /// <summary>
+    /// Adds an attachment to the embedded ZUGFeRD invoice XML without depending on document attachment export.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
+    /// </summary>
+    /// <param name="AttachmentName">The name of the embedded file.</param>
+    /// <param name="AttachmentContent">The content of the embedded file.</param>
+    procedure SetEmbeddedZUGFeRDAttachment(AttachmentName: Text; AttachmentContent: Text)
+    begin
+        EmbeddedZUGFeRDAttachmentName := AttachmentName;
+        EmbeddedZUGFeRDAttachmentContent := AttachmentContent;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertApplicableHeaderTradeAgreement, '', false, false)]
+    local procedure AddEmbeddedAttachmentOnAfterInsertApplicableHeaderTradeAgreement(var HeaderTradeAgreementElement: XmlElement)
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        AdditionalReferencedDocumentElement: XmlElement;
+        XmlNamespaceRAM: Text;
+    begin
+        if EmbeddedZUGFeRDAttachmentName = '' then
+            exit;
+
+        XmlNamespaceRAM := HeaderTradeAgreementElement.NamespaceUri();
+        AdditionalReferencedDocumentElement := XmlElement.Create('AdditionalReferencedDocument', XmlNamespaceRAM);
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('IssuerAssignedID', XmlNamespaceRAM, EmbeddedZUGFeRDAttachmentName));
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('TypeCode', XmlNamespaceRAM, '916'));
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('AttachmentBinaryObject', XmlNamespaceRAM,
+            XmlAttribute.Create('mimeCode', 'text/csv'),
+            XmlAttribute.Create('filename', EmbeddedZUGFeRDAttachmentName),
+            Base64Convert.ToBase64(EmbeddedZUGFeRDAttachmentContent)));
+        HeaderTradeAgreementElement.Add(AdditionalReferencedDocumentElement);
+    end;
+
+    /// <summary>
+    /// Sets a file that report "ZUGFeRD Custom Sales Invoice" embeds into the PDF before the ZUGFeRD invoice.
+    /// Bind this codeunit with BindSubscription before printing and unbind afterwards.
+    /// </summary>
+    /// <param name="AttachmentName">The name of the embedded file.</param>
+    /// <param name="AttachmentContent">The content of the embedded file.</param>
+    procedure SetAddedPdfAttachment(AttachmentName: Text; AttachmentContent: Text)
+    begin
+        AddedPdfAttachmentName := AttachmentName;
+        AddedPdfAttachmentContent := AttachmentContent;
+    end;
+
+    /// <summary>
+    /// Sets the password that report "ZUGFeRD Custom Sales Invoice" protects the PDF with.
+    /// Bind this codeunit with BindSubscription before printing and unbind afterwards.
+    /// </summary>
+    /// <param name="NewPdfPassword">The password needed to open the PDF.</param>
+    procedure SetPdfPassword(NewPdfPassword: SecretText)
+    begin
+        PdfPassword := NewPdfPassword;
+    end;
+
+    [EventSubscriber(ObjectType::Report, Report::"ZUGFeRD Custom Sales Invoice", OnBeforeAddXMLAttachment, '', false, false)]
+    local procedure ChangePdfOnBeforeAddXMLAttachment(var RenderingPayload: JsonObject)
+    var
+        PDFDocument: Codeunit "PDF Document";
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentOutStream: OutStream;
+    begin
+        if (AddedPdfAttachmentName = '') and PdfPassword.IsEmpty() then
+            exit;
+
+        PDFDocument.Initialize();
+        if AddedPdfAttachmentName <> '' then begin
+            TempBlob.CreateOutStream(AttachmentOutStream, TextEncoding::UTF8);
+            AttachmentOutStream.WriteText(AddedPdfAttachmentContent);
+            PDFDocument.AddAttachment(AddedPdfAttachmentName, Enum::"PDF Attach. Data Relationship"::Supplement, 'text/xml', TempBlob.CreateInStream(), AddedPdfAttachmentName, false);
+        end;
+        if not PdfPassword.IsEmpty() then
+            PDFDocument.ProtectDocument(PdfPassword, PdfPassword);
+        RenderingPayload := PDFDocument.ToJson(RenderingPayload);
+    end;
 
     /// <summary>
     /// Resets the OnAfterFindEDocumentService capture state. Bind this codeunit with
