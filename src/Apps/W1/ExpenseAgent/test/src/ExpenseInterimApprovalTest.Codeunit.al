@@ -2882,7 +2882,7 @@ codeunit 148346 "Expense Interim Approval Test"
     end;
 
     [Test]
-    procedure FixtureCleanupRejectsChangedSettings()
+    procedure FixtureCleanupRejectsChangedSettingsUntilRestored()
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
         FixtureSetup: Record "EA Approver Fixture Setup";
@@ -2891,7 +2891,7 @@ codeunit 148346 "Expense Interim Approval Test"
         FixtureText: Text;
     begin
         // [FEATURE] [Approval Fixture]
-        // [SCENARIO] Cleanup doesn't overwrite a setting changed outside the fixture.
+        // [SCENARIO] Cleanup rejects changed settings, then succeeds after the fixture's enabled settings are restored.
         Initialize();
 
         // [GIVEN] A committed fixture whose overwrite setting was subsequently disabled.
