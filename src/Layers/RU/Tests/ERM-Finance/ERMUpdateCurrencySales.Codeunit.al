@@ -35,20 +35,21 @@
     [Test]
     procedure ModifyPostedSalesInvoiceUpdatesOnlyCurrencyFactor()
     var
+        SalesHeader: Record "Sales Header";
         SalesInvoiceHeader: Record "Sales Invoice Header";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
         UpdateCurrencyFactor: Codeunit "Update Currency Factor";
     begin
         // [SCENARIO 666333] Updating a posted sales invoice currency factor preserves unrelated header fields.
 
         Initialize();
 
-        // [GIVEN] A stored sales invoice header with a currency factor, posting description and posting date.
-        SalesInvoiceHeader."No." :=
-            LibraryUtility.GenerateRandomCode(SalesInvoiceHeader.FieldNo("No."), Database::"Sales Invoice Header");
-        SalesInvoiceHeader."Currency Factor" := 1;
-        SalesInvoiceHeader."Posting Description" := 'Original description';
-        SalesInvoiceHeader."Posting Date" := WorkDate();
-        SalesInvoiceHeader.Insert();
+        // [GIVEN] A sales invoice posted with a currency, posting description and posting date.
+        CreateSalesDocument(SalesHeader, CurrencyExchangeRate, SalesHeader."Document Type"::Invoice);
+        SalesHeader.Validate("Posting Date", WorkDate());
+        SalesHeader.Validate("Posting Description", 'Original description');
+        SalesHeader.Modify(true);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, false, true));
 
         // [GIVEN] The incoming header contains changes to the currency factor and unrelated fields.
         SalesInvoiceHeader."Currency Factor" := 2;
@@ -73,20 +74,21 @@
     [Test]
     procedure ModifyPostedSalesCreditMemoUpdatesOnlyCurrencyFactor()
     var
+        SalesHeader: Record "Sales Header";
         SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
         UpdateCurrencyFactor: Codeunit "Update Currency Factor";
     begin
         // [SCENARIO 666333] Updating a posted sales credit memo currency factor preserves unrelated header fields.
 
         Initialize();
 
-        // [GIVEN] A stored sales credit memo header with a currency factor, posting description and posting date.
-        SalesCrMemoHeader."No." :=
-            LibraryUtility.GenerateRandomCode(SalesCrMemoHeader.FieldNo("No."), Database::"Sales Cr.Memo Header");
-        SalesCrMemoHeader."Currency Factor" := 1;
-        SalesCrMemoHeader."Posting Description" := 'Original description';
-        SalesCrMemoHeader."Posting Date" := WorkDate();
-        SalesCrMemoHeader.Insert();
+        // [GIVEN] A sales credit memo posted with a currency, posting description and posting date.
+        CreateSalesDocument(SalesHeader, CurrencyExchangeRate, SalesHeader."Document Type"::"Credit Memo");
+        SalesHeader.Validate("Posting Date", WorkDate());
+        SalesHeader.Validate("Posting Description", 'Original description');
+        SalesHeader.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, false, true));
 
         // [GIVEN] The incoming header contains changes to the currency factor and unrelated fields.
         SalesCrMemoHeader."Currency Factor" := 2;

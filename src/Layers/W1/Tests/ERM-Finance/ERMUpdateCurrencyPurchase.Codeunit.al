@@ -36,20 +36,21 @@ codeunit 134086 "ERM Update Currency - Purchase"
     [Test]
     procedure ModifyPostedPurchaseInvoiceUpdatesOnlyCurrencyFactor()
     var
+        PurchaseHeader: Record "Purchase Header";
         PurchInvHeader: Record "Purch. Inv. Header";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
         UpdateCurrencyFactor: Codeunit "Update Currency Factor";
     begin
         // [SCENARIO 666333] Updating a posted purchase invoice currency factor preserves unrelated header fields.
 
         Initialize();
 
-        // [GIVEN] A stored purchase invoice header with a currency factor, posting description and posting date.
-        PurchInvHeader."No." :=
-            LibraryUtility.GenerateRandomCode(PurchInvHeader.FieldNo("No."), Database::"Purch. Inv. Header");
-        PurchInvHeader."Currency Factor" := 1;
-        PurchInvHeader."Posting Description" := 'Original description';
-        PurchInvHeader."Posting Date" := WorkDate();
-        PurchInvHeader.Insert();
+        // [GIVEN] A purchase invoice posted with a currency, posting description and posting date.
+        CreatePurchaseDocument(PurchaseHeader, CurrencyExchangeRate, PurchaseHeader."Document Type"::Invoice);
+        PurchaseHeader.Validate("Posting Date", WorkDate());
+        PurchaseHeader.Validate("Posting Description", 'Original description');
+        PurchaseHeader.Modify(true);
+        PurchInvHeader.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true));
 
         // [GIVEN] The incoming header contains changes to the currency factor and unrelated fields.
         PurchInvHeader."Currency Factor" := 2;
@@ -74,20 +75,21 @@ codeunit 134086 "ERM Update Currency - Purchase"
     [Test]
     procedure ModifyPostedPurchaseCreditMemoUpdatesOnlyCurrencyFactor()
     var
+        PurchaseHeader: Record "Purchase Header";
         PurchCrMemoHdr: Record "Purch. Cr. Memo Hdr.";
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
         UpdateCurrencyFactor: Codeunit "Update Currency Factor";
     begin
         // [SCENARIO 666333] Updating a posted purchase credit memo currency factor preserves unrelated header fields.
 
         Initialize();
 
-        // [GIVEN] A stored purchase credit memo header with a currency factor, posting description and posting date.
-        PurchCrMemoHdr."No." :=
-            LibraryUtility.GenerateRandomCode(PurchCrMemoHdr.FieldNo("No."), Database::"Purch. Cr. Memo Hdr.");
-        PurchCrMemoHdr."Currency Factor" := 1;
-        PurchCrMemoHdr."Posting Description" := 'Original description';
-        PurchCrMemoHdr."Posting Date" := WorkDate();
-        PurchCrMemoHdr.Insert();
+        // [GIVEN] A purchase credit memo posted with a currency, posting description and posting date.
+        CreatePurchaseDocument(PurchaseHeader, CurrencyExchangeRate, PurchaseHeader."Document Type"::"Credit Memo");
+        PurchaseHeader.Validate("Posting Date", WorkDate());
+        PurchaseHeader.Validate("Posting Description", 'Original description');
+        PurchaseHeader.Modify(true);
+        PurchCrMemoHdr.Get(LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true));
 
         // [GIVEN] The incoming header contains changes to the currency factor and unrelated fields.
         PurchCrMemoHdr."Currency Factor" := 2;
