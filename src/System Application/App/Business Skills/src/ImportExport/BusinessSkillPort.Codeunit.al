@@ -602,7 +602,7 @@ codeunit 4167 "Business Skill Port"
         InvalidReferenceErr: Label 'The document contains an invalid or duplicate skill reference.';
         NothingToImportErr: Label 'The uploaded files contain no files to import.';
         NothingToExportErr: Label 'Select the skills to export.';
-        DescriptionTooLongForExportErr: Label 'Skill %1 cannot be exported because its description has %2 characters, and a SKILL.md description must not exceed %3 characters. Shorten the description and export again.', Comment = '%1 = skill title, %2 = description length, %3 = maximum length';
+        DescriptionTooLongForExportErr: Label 'Skill %1 cannot be exported because its description is too long for a SKILL.md file. Length: %2, maximum length: %3. Shorten the description and export again.', Comment = '%1 = skill title, %2 = description length, %3 = maximum length';
         ZipFileNameTok: Label 'BusinessSkills.zip', Locked = true;
         SkillFileNameTok: Label 'SKILL.md', Locked = true;
         SkillsFolderTok: Label 'skills', Locked = true;

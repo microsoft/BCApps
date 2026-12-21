@@ -440,7 +440,7 @@ codeunit 130054 "Business Skill Package Test"
         Commit();
         Selection.SetRange(Manual, true);
         asserterror Port.BuildExportZip(Selection, TempBlob);
-        Assert.ExpectedError('Skill Long description cannot be exported because its description has 1025 characters');
+        Assert.ExpectedError('Skill Long description cannot be exported because its description is too long for a SKILL.md file. Length: 1025, maximum length: 1024.');
 
         asserterror Port.ExportSkillToMarkdown(SkillId);
         Assert.ExpectedError('a SKILL.md description must not exceed 1024 characters');

@@ -314,7 +314,7 @@ codeunit 130052 "Business Skill UI Test"
         SkillList.Close();
         GroupList.OpenView();
         Assert.IsTrue(GoToGroup(GroupList, 'TILES'), 'The group must be shown.');
-        GroupList.GroupStatus.AssertEquals('Inactive - 1 skill');
+        GroupList.GroupStatus.AssertEquals('Inactive: 1');
         GroupList.Close();
 
         // [WHEN] The group logo is removed and the skill is deleted.
@@ -625,11 +625,11 @@ codeunit 130052 "Business Skill UI Test"
 
         // [THEN] Each group shows its status and number of skills, and the actions follow the status.
         Assert.IsTrue(GoToGroup(GroupList, 'MIXED'), 'The mixed group must be shown.');
-        GroupList.GroupStatus.AssertEquals('Active - 1 skill, Inactive - 1 skill');
+        GroupList.GroupStatus.AssertEquals('Active: 1, Inactive: 1');
         Assert.IsTrue(GroupList.Activate.Visible(), 'Activate must be visible for a partly active group.');
         Assert.IsTrue(GroupList.Deactivate.Visible(), 'Deactivate must be visible for a partly active group.');
         Assert.IsTrue(GoToGroup(GroupList, 'ACTIVE'), 'The active group must be shown.');
-        GroupList.GroupStatus.AssertEquals('Active - 1 skill');
+        GroupList.GroupStatus.AssertEquals('Active: 1');
         Assert.IsFalse(GroupList.Activate.Visible(), 'Activate must be hidden for an active group.');
         Assert.IsTrue(GoToGroup(GroupList, 'EMPTY'), 'The empty group must be shown.');
         GroupList.GroupStatus.AssertEquals('No skills');
@@ -668,7 +668,7 @@ codeunit 130052 "Business Skill UI Test"
         Assert.IsTrue(GoToGroup(GroupList, 'FIN'), 'The group must be shown.');
         ConfirmGroupStateReply := true;
         GroupList.Deactivate.Invoke();
-        Assert.IsTrue(LastGroupStateQuestion.Contains('deactivate all 2 skills in the group Finance'), 'Unexpected question: ' + LastGroupStateQuestion);
+        Assert.IsTrue(LastGroupStateQuestion.Contains('deactivate all skills in the group Finance? Skills: 2.'), 'Unexpected question: ' + LastGroupStateQuestion);
 
         // [THEN] All skills in the group are inactive, and the skill without a group is unchanged.
         Skill.Get(FirstSkillId);
@@ -678,7 +678,7 @@ codeunit 130052 "Business Skill UI Test"
         Skill.Get(UngroupedSkillId);
         Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Group deactivation must not change skills outside the group.');
         Assert.IsTrue(GoToGroup(GroupList, 'FIN'), 'The group must be shown.');
-        GroupList.GroupStatus.AssertEquals('Inactive - 2 skills');
+        GroupList.GroupStatus.AssertEquals('Inactive: 2');
 
         // [WHEN] The group is activated again.
         GroupList.Activate.Invoke();
@@ -1324,7 +1324,7 @@ codeunit 130052 "Business Skill UI Test"
         GroupCard.Deactivate.Invoke();
 
         // [THEN] The warning names the shared skills and nothing changes.
-        Assert.IsTrue(LastGroupStateQuestion.Contains('1 of the skills in this group also belong to other groups'), 'Unexpected question: ' + LastGroupStateQuestion);
+        Assert.IsTrue(LastGroupStateQuestion.Contains('Shared skills: 1.'), 'Unexpected question: ' + LastGroupStateQuestion);
         Skill.Get(OwnSkillId);
         Assert.AreEqual(Skill.Status::Active, Skill.Status, 'Cancel must leave the skills of the group active.');
 

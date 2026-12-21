@@ -374,12 +374,12 @@ codeunit 4173 "Business Skill UI"
         StateChangeDeniedErr: Label 'You do not have permission to change the status of this business skill.';
         SharedSkillActivateQst: Label 'The skill %1 belongs to several groups. It will be activated in all of them. Do you want to continue?', Comment = '%1 = skill name';
         SharedSkillDeactivateQst: Label 'The skill %1 belongs to several groups. It will be deactivated in all of them. Do you want to continue?', Comment = '%1 = skill name';
-        SharedGroupSkillsQst: Label '%1 of the skills in this group also belong to other groups. Activating or deactivating them changes them in all their groups. Do you want to continue?', Comment = '%1 = number of skills';
-        ActivateGroupQst: Label 'Do you want to activate all %1 skills in the group %2?', Comment = '%1 = number of skills, %2 = group name';
-        DeactivateGroupQst: Label 'Do you want to deactivate all %1 skills in the group %2?', Comment = '%1 = number of skills, %2 = group name';
-        ActivateGroupsQst: Label 'Do you want to activate all %1 skills in the selected groups?', Comment = '%1 = number of skills';
-        DeactivateGroupsQst: Label 'Do you want to deactivate all %1 skills in the selected groups?', Comment = '%1 = number of skills';
-        SkippedSkillsMsg: Label '%1 skills were not changed, because you do not have permission to change their status.', Comment = '%1 = number of skills';
+        SharedGroupSkillsQst: Label 'Some skills in this group also belong to other groups. Activating or deactivating them changes them in all their groups. Shared skills: %1. Do you want to continue?', Comment = '%1 = number of shared skills';
+        ActivateGroupQst: Label 'Do you want to activate all skills in the group %2? Skills: %1.', Comment = '%1 = number of skills, %2 = group name';
+        DeactivateGroupQst: Label 'Do you want to deactivate all skills in the group %2? Skills: %1.', Comment = '%1 = number of skills, %2 = group name';
+        ActivateGroupsQst: Label 'Do you want to activate all skills in the selected groups? Skills: %1.', Comment = '%1 = number of skills';
+        DeactivateGroupsQst: Label 'Do you want to deactivate all skills in the selected groups? Skills: %1.', Comment = '%1 = number of skills';
+        SkippedSkillsMsg: Label 'Some skills were not changed, because you do not have permission to change their status. Skills not changed: %1.', Comment = '%1 = number of skills';
         NothingToActivateMsg: Label 'All skills in the group are already active.';
         NothingToDeactivateMsg: Label 'All skills in the group are already inactive.';
 }

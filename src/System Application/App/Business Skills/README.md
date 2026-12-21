@@ -191,8 +191,9 @@ status, explaining that all groups are affected and that **Remove from Group** i
 group-only alternative. Cancel leaves the selection unchanged. The same confirmation
 helper is used by the skill part and skill card; group activation on the group list and group
 card asks once for all skills of the selected groups. Already-matching statuses
-are skipped. Group status summarizes readable members, for example `Active - 6 skills`,
-`Active - 7 skills, Inactive - 1 skill`, `Inactive - 8 skills` or `No skills`.
+are skipped. Group status summarizes readable members, for example `Active: 6`,
+`Active: 7, Inactive: 1`, `Inactive: 8` or `No skills`. Counts always follow a colon, so no
+text depends on plural forms, which many languages cannot express with one label.
 
 ### Access-policy hooks
 
