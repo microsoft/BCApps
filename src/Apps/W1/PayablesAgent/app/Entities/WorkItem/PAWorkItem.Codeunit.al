@@ -396,34 +396,26 @@ codeunit 3341 "PA Work Item"
     internal procedure IsRegisteredOutcome(Candidate: RecordId): Boolean
     var
         StoredWorkItem: Record "Payables Agent Work Item";
-        DraftBasedOutcomes: Codeunit "PA Draft Based Work Item";
-        DraftBasedWorkItemId: Guid;
     begin
         if Candidate.TableNo = 0 then
             exit(false);
         StoredWorkItem.ReadIsolation := IsolationLevel::ReadUncommitted;
         StoredWorkItem.SetRange(Outcome, Candidate);
-        if not StoredWorkItem.IsEmpty() then
-            exit(true);
-        exit(DraftBasedOutcomes.GetIdByOutcome(Candidate, DraftBasedWorkItemId));
+        exit(not StoredWorkItem.IsEmpty());
     end;
 
     internal procedure LoadByOutcome(Outcome: RecordId): Boolean
     var
         StoredWorkItem: Record "Payables Agent Work Item";
-        DraftBasedOutcomes: Codeunit "PA Draft Based Work Item";
-        DraftBasedWorkItemId: Guid;
     begin
         ClearLoaded();
         if Outcome.TableNo = 0 then
             exit(false);
         StoredWorkItem.SetRange(Outcome, Outcome);
         StoredWorkItem.SetLoadFields(SystemId);
-        if StoredWorkItem.FindLast() then
-            exit(Load(StoredWorkItem.SystemId));
-        if DraftBasedOutcomes.GetIdByOutcome(Outcome, DraftBasedWorkItemId) then
-            exit(Load(DraftBasedWorkItemId));
-        exit(false);
+        if not StoredWorkItem.FindLast() then
+            exit(false);
+        exit(Load(StoredWorkItem.SystemId));
     end;
     #endregion
 

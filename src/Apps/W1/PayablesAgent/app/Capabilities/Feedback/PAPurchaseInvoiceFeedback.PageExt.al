@@ -16,8 +16,8 @@ pageextension 3303 "PA Purchase Invoice Feedback" extends "Purchase Invoice"
             action(PAProvideFeedback)
             {
                 ApplicationArea = Basic, Suite;
-                Caption = 'Provide feedback';
-                ToolTip = 'Provide feedback on the purchase invoice that Payables Agent created.';
+                Caption = 'Provide Payables Agent feedback', Comment = 'Payables Agent is a term, and should not be translated.';
+                ToolTip = 'Give feedback on how Payables Agent created this purchase invoice.', Comment = 'Payables Agent is a term, and should not be translated.';
                 Image = Comment;
                 Visible = PAFeedbackVisible;
 

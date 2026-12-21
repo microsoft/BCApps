@@ -48,27 +48,6 @@ codeunit 133737 "PA Review Parity Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
-    procedure DraftBasedAgentDocumentsAreRecognized()
-    var
-        AgentInvoice: Record "Purchase Header";
-        DraftFixtures: Codeunit "PA Draft Based Test Fixtures";
-        WorkItem: Codeunit "PA Work Item";
-        DraftWorkItemId: Guid;
-    begin
-        // [SCENARIO] Documents created from a version 1 draft are recognized the same way.
-        // [GIVEN] An invoice created from a Payables Agent draft.
-        CreatePurchaseDocument(AgentInvoice, AgentInvoice."Document Type"::Invoice);
-        DraftWorkItemId := DraftFixtures.CreateMatchedDraftForTest('', CreateGuid());
-        RegisterAsOutcome(DraftWorkItemId, AgentInvoice);
-
-        // [THEN] It is recognized and resolves to its draft-based work item.
-        Assert.IsTrue(WorkItem.IsRegisteredOutcome(AgentInvoice.RecordId()), 'A draft-based outcome is an agent document');
-        Assert.IsTrue(WorkItem.LoadByOutcome(AgentInvoice.RecordId()), 'The draft-based work item loads by its outcome');
-        Assert.AreEqual(DraftWorkItemId, WorkItem.GetId(), 'The outcome resolves to its own work item');
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
     procedure FeedbackHiddenOnInvoiceNotCreatedByAgent()
     var
         Invoice: Record "Purchase Header";
@@ -89,13 +68,12 @@ codeunit 133737 "PA Review Parity Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]
-    procedure FeedbackOnAgentInvoiceFollowsFeedbackSetting()
+    procedure FeedbackOnAgentInvoiceNeedsActiveAgentAndFeedbackSetting()
     var
         Invoice: Record "Purchase Header";
-        TenantFeedbackSettings: Codeunit "Tenant Feedback Settings";
         PurchaseInvoice: TestPage "Purchase Invoice";
     begin
-        // [SCENARIO] A purchase invoice the agent created offers feedback only when user-initiated feedback is enabled for the tenant.
+        // [SCENARIO] A purchase invoice the agent created offers feedback only while the agent is active and user-initiated feedback is enabled.
         // [GIVEN] A purchase invoice registered as a work item's outcome.
         CreatePurchaseDocument(Invoice, Invoice."Document Type"::Invoice);
         RegisterAsOutcome(CreateWorkItem(), Invoice);
@@ -104,8 +82,8 @@ codeunit 133737 "PA Review Parity Tests"
         PurchaseInvoice.OpenView();
         PurchaseInvoice.GoToRecord(Invoice);
 
-        // [THEN] Feedback is offered exactly when the tenant allows user-initiated feedback.
-        Assert.AreEqual(TenantFeedbackSettings.GetUserInitiatedFeedbackEnabled(), PurchaseInvoice.PAProvideFeedback.Visible(), 'Feedback must follow the feedback setting on agent invoices');
+        // [THEN] Feedback is offered exactly when the agent is active and the tenant allows user-initiated feedback.
+        Assert.AreEqual(ExpectFeedback(), PurchaseInvoice.PAProvideFeedback.Visible(), 'Feedback must follow the agent state and the feedback setting on agent invoices');
         PurchaseInvoice.Close();
     end;
 
@@ -115,7 +93,6 @@ codeunit 133737 "PA Review Parity Tests"
     var
         AgentCreditMemo: Record "Purchase Header";
         OtherCreditMemo: Record "Purchase Header";
-        TenantFeedbackSettings: Codeunit "Tenant Feedback Settings";
         PurchaseCreditMemo: TestPage "Purchase Credit Memo";
     begin
         // [SCENARIO] Credit memos follow the same rule as invoices.
@@ -128,8 +105,8 @@ codeunit 133737 "PA Review Parity Tests"
         PurchaseCreditMemo.OpenView();
         PurchaseCreditMemo.GoToRecord(AgentCreditMemo);
 
-        // [THEN] Only the agent's credit memo offers feedback, when the tenant allows it.
-        Assert.AreEqual(TenantFeedbackSettings.GetUserInitiatedFeedbackEnabled(), PurchaseCreditMemo.PAProvideFeedback.Visible(), 'Feedback must follow the feedback setting on agent credit memos');
+        // [THEN] Only the agent's credit memo offers feedback, under the same conditions as invoices.
+        Assert.AreEqual(ExpectFeedback(), PurchaseCreditMemo.PAProvideFeedback.Visible(), 'Feedback must follow the agent state and the feedback setting on agent credit memos');
         PurchaseCreditMemo.GoToRecord(OtherCreditMemo);
         Assert.IsFalse(PurchaseCreditMemo.PAProvideFeedback.Visible(), 'Feedback must not show on ordinary credit memos');
         PurchaseCreditMemo.Close();
@@ -167,6 +144,16 @@ codeunit 133737 "PA Review Parity Tests"
         PurchaseHeader."Document Type" := DocumentType;
         PurchaseHeader."No." := CopyStr(DelChr(Format(CreateGuid()), '=', '{}-'), 1, MaxStrLen(PurchaseHeader."No."));
         PurchaseHeader.Insert();
+    end;
+
+    local procedure ExpectFeedback(): Boolean
+    var
+        AgentAccess: Codeunit "PA Agent Access";
+        TenantFeedbackSettings: Codeunit "Tenant Feedback Settings";
+    begin
+        if not AgentAccess.IsAgentActive() then
+            exit(false);
+        exit(TenantFeedbackSettings.GetUserInitiatedFeedbackEnabled());
     end;
 
     local procedure CreateWorkItem(): Guid

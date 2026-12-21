@@ -11,7 +11,6 @@ using System.Feedback;
 using System.Text;
 using System.Utilities;
 
-// Feedback on the purchase documents the agent created, whichever version created them. One instance per page.
 codeunit 3307 "PA Purchase Doc. Feedback"
 {
     Access = Internal;
@@ -19,8 +18,12 @@ codeunit 3307 "PA Purchase Doc. Feedback"
     InherentPermissions = X;
 
     var
+        PATelemetry: Codeunit "PA Telemetry";
         CheckedDocument: RecordId;
         IsFeedbackAvailable: Boolean;
+        AvailableTok: Label 'Available', Locked = true;
+        AgentNotActiveTok: Label 'AgentNotActive', Locked = true;
+        FeedbackDisabledTok: Label 'UserInitiatedFeedbackDisabled', Locked = true;
 
     internal procedure IsAvailable(PurchaseHeader: Record "Purchase Header"): Boolean
     begin
@@ -48,6 +51,7 @@ codeunit 3307 "PA Purchase Doc. Feedback"
                 TempBlob.CreateInStream(InStream);
                 ContextFiles.Add(SourceFileName, Base64Convert.ToBase64(InStream));
             end;
+        PATelemetry.LogPurchaseDocumentFeedbackRequested(PurchaseHeader.RecordId().TableNo(), ContextFiles.Count() > 0);
         Feedback.SetIsAIFeedback(true).RequestFeedback('Payables Agent Purchase Document', 'PayablesAgent', 'Payables Agent', ContextFiles, ContextProperties);
     end;
 
@@ -60,7 +64,18 @@ codeunit 3307 "PA Purchase Doc. Feedback"
             exit(false);
         if not WorkItem.IsRegisteredOutcome(PurchaseDocument) then
             exit(false);
-        exit(IsUserInitiatedFeedbackEnabled());
+        if not AgentAccess.IsAgentActive() then
+            exit(LogUnavailable(PurchaseDocument, AgentNotActiveTok));
+        if not IsUserInitiatedFeedbackEnabled() then
+            exit(LogUnavailable(PurchaseDocument, FeedbackDisabledTok));
+        PATelemetry.LogPurchaseDocumentFeedbackAvailability(PurchaseDocument.TableNo(), AvailableTok);
+        exit(true);
+    end;
+
+    local procedure LogUnavailable(PurchaseDocument: RecordId; Reason: Text): Boolean
+    begin
+        PATelemetry.LogPurchaseDocumentFeedbackAvailability(PurchaseDocument.TableNo(), Reason);
+        exit(false);
     end;
 
     local procedure IsUserInitiatedFeedbackEnabled(): Boolean

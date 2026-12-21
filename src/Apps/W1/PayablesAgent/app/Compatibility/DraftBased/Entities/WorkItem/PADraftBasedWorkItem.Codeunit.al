@@ -265,23 +265,6 @@ codeunit 3332 "PA Draft Based Work Item"
         exit(not EDocument.IsEmpty());
     end;
 
-    internal procedure GetIdByOutcome(Outcome: RecordId; var WorkItemId: Guid): Boolean
-    var
-        EDocument: Record "E-Document";
-    begin
-        Clear(WorkItemId);
-        if not EDocument.ReadPermission() then
-            exit(false);
-        EDocument.ReadIsolation := IsolationLevel::ReadUncommitted;
-        EDocument.SetRange("Document Record ID", Outcome);
-        EDocument.SetRange(Service, AgentEDocumentServiceTok);
-        EDocument.SetLoadFields(SystemId);
-        if not EDocument.FindLast() then
-            exit(false);
-        WorkItemId := EDocument.SystemId;
-        exit(true);
-    end;
-
     internal procedure ReplaceOutcomeReferences(PreviousOutcome: RecordId; PostedOutcome: RecordId)
     var
         EDocument: Record "E-Document";

@@ -16,8 +16,8 @@ pageextension 3304 "PA Purchase Cr. Memo Feedback" extends "Purchase Credit Memo
             action(PAProvideFeedback)
             {
                 ApplicationArea = Basic, Suite;
-                Caption = 'Provide feedback';
-                ToolTip = 'Provide feedback on the purchase credit memo that Payables Agent created.';
+                Caption = 'Provide Payables Agent feedback', Comment = 'Payables Agent is a term, and should not be translated.';
+                ToolTip = 'Give feedback on how Payables Agent created this purchase credit memo.', Comment = 'Payables Agent is a term, and should not be translated.';
                 Image = Comment;
                 Visible = PAFeedbackVisible;
 
