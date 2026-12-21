@@ -28,6 +28,12 @@ codeunit 8055 "Sub. Contracts Item Management"
                     Rec.FieldCaption("Subscription Option"));
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Sales Availability Mgt.", OnSetSalesQuoteItemFilters, '', false, false)]
+    local procedure OnSetSalesQuoteItemFilters(var Item: Record Item)
+    begin
+        Item.SetFilter("Subscription Option", '<>%1', Enum::"Item Service Commitment Type"::"Invoicing Item");
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"Sales Line", OnBeforeValidateEvent, "No.", false, false)]
     local procedure SalesLineOnBeforeValidateNo(var Rec: Record "Sales Line")
     begin

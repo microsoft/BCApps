@@ -88,6 +88,26 @@ codeunit 139885 "Item Service Comm. Type Test"
     end;
 
     [Test]
+    procedure SalesQuoteItemFiltersExcludeInvoicingItem()
+    var
+        InvoicingItem: Record Item;
+        OrdinaryItem: Record Item;
+        Candidate: Record Item;
+        SalesAvailabilityMgt: Codeunit "Sales Availability Mgt.";
+    begin
+        Initialize();
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(InvoicingItem, Enum::"Item Service Commitment Type"::"Invoicing Item");
+        ContractTestLibrary.CreateItemWithServiceCommitmentOption(OrdinaryItem, Enum::"Item Service Commitment Type"::"Sales without Service Commitment");
+        Candidate.SetFilter("No.", '%1|%2', InvoicingItem."No.", OrdinaryItem."No.");
+
+        SalesAvailabilityMgt.SetSalesQuoteItemFilters(Candidate);
+
+        AssertThat.RecordCount(Candidate, 1);
+        Candidate.FindFirst();
+        Candidate.TestField("No.", OrdinaryItem."No.");
+    end;
+
+    [Test]
     procedure ExpectErrorUsingBillingItemOnBOM()
     begin
         Initialize();
