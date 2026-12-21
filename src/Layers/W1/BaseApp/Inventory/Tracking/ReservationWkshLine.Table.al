@@ -49,11 +49,11 @@ table 346 "Reservation Wksh. Line"
         {
             Caption = 'Source Batch Name';
         }
-        field(14; "Source Prod. Order Line"; Integer)
+        field(14; "Source Prod. Order Line"; BigInteger)
         {
             Caption = 'Source Prod. Order Line';
         }
-        field(15; "Source Ref. No."; Integer)
+        field(15; "Source Ref. No."; BigInteger)
         {
             Caption = 'Source Ref. No.';
         }

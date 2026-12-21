@@ -187,7 +187,7 @@ codeunit 5455 "Supply What-If Planning Engine"
     local procedure InsertWhatIfImpact(ReservationEntry: Record "Reservation Entry"; var TempWhatIfImpact: Record "What-If Impact" temporary)
     var
         TableId: Integer;
-        DocumentLineNo: Integer;
+        DocumentLineNo: BigInteger;
         ImpactedItemNo: Code[20];
         IsHandled: Boolean;
     begin
@@ -281,7 +281,7 @@ codeunit 5455 "Supply What-If Planning Engine"
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnBeforeInsertWhatIfImpact(ReservationEntry: Record "Reservation Entry"; var TableId: Integer; var DocumentLineNo: Integer; var ImpactedItemNo: Code[20]; var IsHandled: Boolean)
+    local procedure OnBeforeInsertWhatIfImpact(ReservationEntry: Record "Reservation Entry"; var TableId: Integer; var DocumentLineNo: BigInteger; var ImpactedItemNo: Code[20]; var IsHandled: Boolean)
     begin
     end;
 

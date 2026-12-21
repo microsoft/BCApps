@@ -80,11 +80,11 @@ table 5830 "Availability Calc. Overview"
         {
             Caption = 'Source Batch Name';
         }
-        field(25; "Source Ref. No."; Integer)
+        field(25; "Source Ref. No."; BigInteger)
         {
             Caption = 'Source Ref. No.';
         }
-        field(26; "Source Prod. Order Line"; Integer)
+        field(26; "Source Prod. Order Line"; BigInteger)
         {
             Caption = 'Source Prod. Order Line';
         }

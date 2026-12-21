@@ -41,12 +41,12 @@ table 7360 "Reservation Entry Buffer"
             Caption = 'Source Batch Name';
             DataClassification = SystemMetadata;
         }
-        field(14; "Source Prod. Order Line"; Integer)
+        field(14; "Source Prod. Order Line"; BigInteger)
         {
             Caption = 'Source Prod. Order Line';
             DataClassification = SystemMetadata;
         }
-        field(15; "Source Ref. No."; Integer)
+        field(15; "Source Ref. No."; BigInteger)
         {
             Caption = 'Source Ref. No.';
             DataClassification = SystemMetadata;

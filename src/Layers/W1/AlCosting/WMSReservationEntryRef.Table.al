@@ -54,10 +54,10 @@ table 103322 "WMS Reservation Entry Ref"
         field(13; "Source Batch Name"; Code[10])
         {
         }
-        field(14; "Source Prod. Order Line"; Integer)
+        field(14; "Source Prod. Order Line"; BigInteger)
         {
         }
-        field(15; "Source Ref. No."; Integer)
+        field(15; "Source Ref. No."; BigInteger)
         {
         }
         field(16; "Appl.-to Item Entry"; Integer)

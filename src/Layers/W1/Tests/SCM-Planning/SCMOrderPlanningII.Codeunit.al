@@ -43,6 +43,7 @@ codeunit 137087 "SCM Order Planning - II"
         LocationErrorText: Label 'Location Code must be equal to ''%1''  in Requisition Line';
         ExpectedQuantity: Decimal;
         QuantityError: Label 'Available Quantity must match.';
+        EarlySupplyErr: Label 'An order cannot be promised when its component supply starts before the planning period.';
         RequisitionLineMustNotExist: Label 'Requisition Line must not exist for Item %1.';
         PostDateOutOfRangeErr: Label 'Posting Date is not within your range of allowed posting dates in Warehouse Shipment Header No.=';
         OnBeforeCheckBlockedItemCountErr: Label 'OnBeforeCheckBlockedItem must be raised exactly once for the blocked item.';
@@ -508,6 +509,96 @@ codeunit 137087 "SCM Order Planning - II"
 
         // Tear Down.
         RestoreSalesReceivableSetup(TempSalesReceivablesSetup);
+    end;
+
+    [Test]
+    [HandlerFunctions('AlternativeSupplyPageHandler')]
+    procedure AlternativeSupplyExcludesCurrentTransferAtMaximumLineNo()
+    var
+        Item: Record Item;
+        RequisitionLine: Record "Requisition Line";
+        OrderPlanningMgt: Codeunit "Order Planning Mgt.";
+    begin
+        // [SCENARIO 659694] Temporary supply suggestions do not require space after the current transfer.
+        Initialize();
+
+        // [GIVEN] The last possible line promises part of the stock at the supplying location.
+        CreateItem(Item, Item."Replenishment System"::Purchase, '', '');
+        ExpectedQuantity := 10;
+        UpdateItemInventory(ExpectedQuantity, Item."No.", LocationBlue.Code);
+        RequisitionLine."Journal Batch Name" := 'BATCH01';
+        RequisitionLine."Line No." := 9223372036854775807L;
+        RequisitionLine."User ID" := CopyStr(UserId(), 1, MaxStrLen(RequisitionLine."User ID"));
+        RequisitionLine.Type := RequisitionLine.Type::Item;
+        RequisitionLine."No." := Item."No.";
+        RequisitionLine."Location Code" := LocationBlue2.Code;
+        RequisitionLine."Demand Date" := WorkDate();
+        RequisitionLine."Replenishment System" := RequisitionLine."Replenishment System"::Transfer;
+        RequisitionLine."Supply From" := LocationBlue.Code;
+        RequisitionLine."Quantity (Base)" := 4;
+        RequisitionLine.Insert();
+        Commit();
+
+        // [WHEN] Alternative supply is requested for this transfer.
+        OrderPlanningMgt.InsertAltSupplyLocation(RequisitionLine);
+
+        // [THEN] The handler sees all stock, and the original line keeps its number.
+        RequisitionLine.TestField("Line No.", 9223372036854775807L);
+    end;
+
+    [Test]
+    procedure CapableToPromiseChecksNegativeSupplyLine()
+    var
+        Item: Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        TempSalesReceivablesSetup: Record "Sales & Receivables Setup" temporary;
+        OrderPromisingSetup: Record "Order Promising Setup";
+        ChildLine: Record "Requisition Line";
+        CapableToPromise: Codeunit "Capable to Promise";
+        PeriodLength: DateFormula;
+        LastValidLine: Integer;
+        PromisedDate: Date;
+    begin
+        // [SCENARIO 659694] A negative supplied-by number identifies a child, not an unlinked component.
+        Initialize();
+
+        // [GIVEN] A shortage with component supply starting before the order promising period.
+        CreateItem(Item, Item."Replenishment System"::Purchase, '', '');
+        UpdateSalesReceivablesSetup(TempSalesReceivablesSetup);
+        LibrarySales.CreateSalesOrder(SalesHeader, SalesLine, Item, LocationBlue.Code, '', 1, WorkDate(), 1);
+        RestoreSalesReceivableSetup(TempSalesReceivablesSetup);
+        OrderPromisingSetup.Get();
+        ChildLine."Worksheet Template Name" := OrderPromisingSetup."Order Promising Template";
+        ChildLine."Journal Batch Name" := OrderPromisingSetup."Order Promising Worksheet";
+        ChildLine."Line No." := -2147483649L;
+        ChildLine."Starting Date" := CalcDate(OrderPromisingSetup."Offset (Time)", WorkDate()) - 1;
+        ChildLine.Insert();
+        Evaluate(PeriodLength, '<14D>');
+        BindSubscription(this);
+
+        // [WHEN] The calculation checks the parent and its component supply.
+        PromisedDate := CapableToPromise.CalcCapableToPromiseDate(
+          SalesLine."No.", '', SalesLine."Location Code", CalcDate(PeriodLength, WorkDate()), SalesLine.Quantity, SalesLine."Unit of Measure Code",
+          SalesHeader."No.", SalesLine."Line No.", LastValidLine, Enum::"Analysis Line Type"::Item, PeriodLength);
+        UnbindSubscription(this);
+
+        // [THEN] The child's start date prevents a promise.
+        Assert.AreEqual(0D, PromisedDate, EarlySupplyErr);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Capable to Promise", 'OnBeforeReqLineModify', '', false, false)]
+    local procedure LinkNegativeSupplyLine(var RequisitionLine: Record "Requisition Line")
+    var
+        ChildLine: Record "Requisition Line";
+        PlanningComponent: Record "Planning Component";
+    begin
+        if not ChildLine.Get(RequisitionLine."Worksheet Template Name", RequisitionLine."Journal Batch Name", -2147483649L) then
+            exit;
+        LibraryPlanning.CreatePlanningComponent(PlanningComponent, RequisitionLine);
+        PlanningComponent.Quantity := 1;
+        PlanningComponent."Supplied-by Line No." := ChildLine."Line No.";
+        PlanningComponent.Modify();
     end;
 
     [Test]

@@ -639,7 +639,7 @@ codeunit 1032 "Job Planning Line-Reserve"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Reservation Management", 'OnLookupLine', '', false, false)]
-    local procedure OnLookupLine(SourceType: Integer; SourceRefNo: Integer)
+    local procedure OnLookupLine(SourceType: Integer; SourceRefNo: BigInteger)
     var
         JobPlanningLine: Record "Job Planning Line";
     begin

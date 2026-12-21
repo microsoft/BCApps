@@ -915,7 +915,7 @@ codeunit 99000831 "Reservation Engine Mgt."
             ReservEntry.SetPointerFilter();
     end;
 
-    procedure RenamePointer(TableID: Integer; OldSubtype: Integer; OldID: Code[20]; OldBatchName: Code[10]; OldProdOrderLine: Integer; OldRefNo: Integer; NewSubtype: Integer; NewID: Code[20]; NewBatchName: Code[10]; NewProdOrderLine: Integer; NewRefNo: Integer)
+    procedure RenamePointer(TableID: Integer; OldSubtype: Integer; OldID: Code[20]; OldBatchName: Code[10]; OldProdOrderLine: BigInteger; OldRefNo: BigInteger; NewSubtype: Integer; NewID: Code[20]; NewBatchName: Code[10]; NewProdOrderLine: BigInteger; NewRefNo: BigInteger)
     var
         ReservEntry: Record "Reservation Entry";
         NewReservEntry: Record "Reservation Entry";

@@ -72,7 +72,7 @@ codeunit 99000848 "Mfg. Supply What-If Plan. Eng."
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Supply What-If Planning Engine", OnBeforeInsertWhatIfImpact, '', false, false)]
-    local procedure OnBeforeInsertWhatIfImpact(ReservationEntry: Record "Reservation Entry"; var TableId: Integer; var DocumentLineNo: Integer; var ImpactedItemNo: Code[20]; var IsHandled: Boolean)
+    local procedure OnBeforeInsertWhatIfImpact(ReservationEntry: Record "Reservation Entry"; var TableId: Integer; var DocumentLineNo: BigInteger; var ImpactedItemNo: Code[20]; var IsHandled: Boolean)
     var
         ProdOrderLine: Record "Prod. Order Line";
     begin

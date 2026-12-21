@@ -93,7 +93,7 @@ tableextension 99000801 "Mfg. Capacity Ledger Entry" extends "Capacity Ledger En
             DataClassification = CustomerContent;
             TableRelation = "Routing Header";
         }
-        field(53; "Routing Reference No."; Integer)
+        field(53; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
             DataClassification = CustomerContent;

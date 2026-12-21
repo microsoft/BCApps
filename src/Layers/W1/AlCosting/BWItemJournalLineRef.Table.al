@@ -511,7 +511,7 @@ table 103330 "BW Item Journal Line Ref."
             Editable = false;
             TableRelation = "Routing Header";
         }
-        field(5883; "Routing Reference No."; Integer)
+        field(5883; "Routing Reference No."; BigInteger)
         {
         }
         field(5884; "Prod. Order Comp. Line No."; Integer)

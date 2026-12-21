@@ -588,7 +588,7 @@ table 103315 "WMS Item Journal Line Ref"
             Caption = 'Routing No.';
             Editable = false;
         }
-        field(5883; "Routing Reference No."; Integer)
+        field(5883; "Routing Reference No."; BigInteger)
         {
             Caption = 'Routing Reference No.';
         }

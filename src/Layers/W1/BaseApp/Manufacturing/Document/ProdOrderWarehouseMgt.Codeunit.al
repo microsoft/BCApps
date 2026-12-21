@@ -238,7 +238,7 @@ codeunit 5996 "Prod. Order Warehouse Mgt."
         end;
     end;
 
-    procedure GetPlanningRtngLastOperationFromBinCode(WkshTemplateName: Code[10]; WkshBatchName: Code[10]; WkshLineNo: Integer; LocationCode: Code[10]): Code[20]
+    procedure GetPlanningRtngLastOperationFromBinCode(WkshTemplateName: Code[10]; WkshBatchName: Code[10]; WkshLineNo: BigInteger; LocationCode: Code[10]): Code[20]
     var
         PlanningRoutingLine: Record "Planning Routing Line";
     begin
