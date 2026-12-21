@@ -41,7 +41,6 @@ codeunit 4400 "SOA Setup"
         TempSOASetup: Record "SOA Setup" temporary;
         AgentSetup: Codeunit "Agent Setup";
         SOASetup: Codeunit "SOA Setup";
-        AgentUserSecurityID: Guid;
     begin
         Clear(TempSOASetup);
         AgentSetup.GetSetupRecord(TempAgentSetupBuffer,
@@ -53,8 +52,7 @@ codeunit 4400 "SOA Setup"
         );
 
         TempAgentSetupBuffer.State := TempAgentSetupBuffer.State::Enabled;
-        AgentUserSecurityID := AgentSetup.SaveChanges(TempAgentSetupBuffer);
-        GetSOASetup(TempSOASetup, AgentUserSecurityID);
+        GetSOASetup(TempSOASetup, TempAgentSetupBuffer."User Security ID");
         TempSOASetup."Email Monitoring" := false;
 
         UpdateAgent(TempAgentSetupBuffer, TempSOASetup, true);
@@ -65,9 +63,6 @@ codeunit 4400 "SOA Setup"
         AgentSetup: Codeunit "Agent Setup";
         AgentFeatureMgt: Codeunit "SOA Agent Feature Mgt.";
     begin
-        EnsureAgentIdentityDefaults(TempSOASetup);
-        ValidateAgentIdentity(TempSOASetup);
-        CheckMailboxUnique(TempSOASetup);
         AgentSetupBuffer."Display Name" := GetSOAUserDisplayName(TempSOASetup."Agent Name");
         AgentSetupBuffer."User Name" := GetSOAUsername();
         TempSOASetup."User Security ID" := AgentSetup.SaveChanges(AgentSetupBuffer);
@@ -81,11 +76,9 @@ codeunit 4400 "SOA Setup"
         end;
         UpdateSOASetup(TempSOASetup);
 
-        if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then begin
-            EnableItemSearch();
+        if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then
             if TempSOASetup."Email Monitoring" and not IsNullGuid(TempSOASetup."Email Account ID") then
-                SOAImpl.ScheduleSOAgent(TempSOASetup)
-        end;
+                SOAImpl.ScheduleSOAgent(TempSOASetup);
     end;
 
     internal procedure GetInitials(): Text[4]
@@ -303,19 +296,25 @@ codeunit 4400 "SOA Setup"
 
         EnsureAgentIdentityDefaults(TempSOASetup);
 
+        if not IsNullGuid(AgentSetupBuffer."User Security ID") then
+            if ExistingSOASetup.GetBasedOnAgentUserSecurityID(TempSOASetup."User Security ID", false) then
+                // Preserve persisted ID for uniqueness validation while keeping user-edited values.
+                if TempSOASetup.ID = 0 then
+                    TempSOASetup.ID := ExistingSOASetup.ID;
+
+        ValidateAgentIdentity(TempSOASetup);
+        CheckMailboxUnique(TempSOASetup);
+
+        // Item search may enable database change tracking, which must run before any setup writes.
+        if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then
+            EnableItemSearch();
+
         if TempSOASetup."Use Business IQ" then
             SOAInstructions.UpdateBusinessSkills(IsNullGuid(AgentSetupBuffer."User Security ID"));
 
         if IsNullGuid(AgentSetupBuffer."User Security ID") then
             CreateAgent(AgentSetupBuffer, TempSOASetup)
         else begin
-            if ExistingSOASetup.GetBasedOnAgentUserSecurityID(TempSOASetup."User Security ID", false) then
-                // Preserve persisted ID for uniqueness validation while keeping user-edited values.
-                if TempSOASetup.ID = 0 then
-                    TempSOASetup.ID := ExistingSOASetup.ID;
-
-            ValidateAgentIdentity(TempSOASetup);
-            CheckMailboxUnique(TempSOASetup);
             AgentSetupBuffer."Display Name" := GetSOAUserDisplayName(TempSOASetup."Agent Name");
             AgentFeatureMgt.SetBusinessIQEnabled(TempSOASetup."User Security ID", TempSOASetup."Use Business IQ");
             AgentSetup.SaveChanges(AgentSetupBuffer);
@@ -329,7 +328,6 @@ codeunit 4400 "SOA Setup"
                     UpdateInstructions(TempSOASetup);
 
             if AgentSetupBuffer.State = AgentSetupBuffer.State::Enabled then begin
-                EnableItemSearch();
                 if TempSOASetup."Email Monitoring" and not IsNullGuid(TempSOASetup."Email Account ID") and Schedule then
                     SOAImpl.ScheduleSOAgent(TempSOASetup);
             end
