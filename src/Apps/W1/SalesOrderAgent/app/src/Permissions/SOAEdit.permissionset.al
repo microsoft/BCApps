@@ -18,7 +18,6 @@ using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Planning;
 using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Tracking;
-using Microsoft.Projects.TimeSheet;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Comment;
 using Microsoft.Sales.Customer;
@@ -85,6 +84,5 @@ permissionset 4405 "SOA - Edit"
                   tabledata "Sales Line" = im,
                   tabledata "Sales Order Entity Buffer" = IMD,
                   tabledata "Sales Quote Entity Buffer" = IMD,
-                  tabledata "User Time Register" = im,
                   tabledata "Value Entry" = im;
 }
