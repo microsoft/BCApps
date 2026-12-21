@@ -47,7 +47,7 @@ codeunit 104062 "Mfg. Upgrade BaseApp"
         if UpgradeTagLocal.HasUpgradeTag(GetProdOrderManualSetupCategoryTag()) then
             exit;
 
-        GuidedExperience.ChangeManualSetupCategory(Page::"Report Selection - Prod. Order", "Manual Setup Category"::General, "Manual Setup Category"::Manufacturing);
+        //GuidedExperience.ChangeManualSetupCategory(Page::"Report Selection - Prod. Order", "Manual Setup Category"::General, "Manual Setup Category"::Manufacturing);
         UpgradeTagLocal.SetUpgradeTag(GetProdOrderManualSetupCategoryTag());
     end;
 
