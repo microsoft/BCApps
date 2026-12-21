@@ -87,6 +87,8 @@ codeunit 134131 "ERM Reverse GL Entries"
         DocumentNo: Code[20];
         OriginalDeferralGLEntryNo: BigInteger;
         TransactionNo: Integer;
+        EntryNotReversedErr: Label 'Original deferral-account G/L Entry %1 must be marked reversed.';
+        ReversingEntryMissingErr: Label 'Original deferral-account G/L Entry %1 must link to its reversing entry.';
     begin
         // [SCENARIO 660527] Reversing the original deferral transaction reverses its G/L entry and removes its posted schedule.
         Initialize();
@@ -123,10 +125,10 @@ codeunit 134131 "ERM Reverse GL Entries"
                 GLEntry.Get(OriginalDeferralGLEntryNo);
                 Assert.IsTrue(
                     GLEntry.Reversed,
-                    StrSubstNo('Original deferral-account G/L Entry %1 must be marked reversed.', OriginalDeferralGLEntryNo));
+                    StrSubstNo(EntryNotReversedErr, OriginalDeferralGLEntryNo));
                 Assert.IsTrue(
                     GLEntry."Reversed by Entry No." <> 0,
-                    StrSubstNo('Original deferral-account G/L Entry %1 must link to its reversing entry.', OriginalDeferralGLEntryNo));
+                    StrSubstNo(ReversingEntryMissingErr, OriginalDeferralGLEntryNo));
                 ReversedGLEntry.Get(GLEntry."Reversed by Entry No.");
                 Assert.AreEqual(GLEntry."Entry No.", ReversedGLEntry."Reversed Entry No.", 'The reversing G/L entry must reference the original entry.');
                 Assert.AreEqual(-GLEntry.Amount, ReversedGLEntry.Amount, 'The reversing G/L entry must offset the original amount.');
