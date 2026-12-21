@@ -122,6 +122,17 @@ codeunit 1991 "Guided Experience Impl."
                 end;
     end;
 
+    procedure ChangeManualSetupCategory(ExtensionId: Guid; PageID: Integer; OldCategory: Enum "Manual Setup Category"; NewCategory: Enum "Manual Setup Category")
+    var
+        GuidedExperienceItem: Record "Guided Experience Item";
+    begin
+        FilterGuidedExperienceItem(GuidedExperienceItem, "Guided Experience Type"::"Manual Setup", ObjectType::Page, PageID, '', '', "Spotlight Tour Type"::None);
+        GuidedExperienceItem.SetRange("Extension ID", ExtensionId);
+        GuidedExperienceItem.SetRange("Manual Setup Category", OldCategory);
+        // The page groups by category before selecting the latest version, so move earlier versions too.
+        GuidedExperienceItem.ModifyAll("Manual Setup Category", NewCategory);
+    end;
+
     procedure OpenManualSetupPage()
     begin
         Page.RunModal(Page::"Manual Setup");

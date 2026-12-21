@@ -9,15 +9,18 @@ using Microsoft.Bank.DirectDebit;
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
+using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Clause;
+using Microsoft.Finance.VAT.Registration;
 using Microsoft.Finance.VAT.Setup;
 using Microsoft.Foundation.Address;
 using Microsoft.Foundation.Attachment;
 using Microsoft.Foundation.Company;
 using Microsoft.Foundation.NoSeries;
 using Microsoft.Foundation.PaymentTerms;
+using Microsoft.Foundation.Reporting;
 using Microsoft.Foundation.UOM;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -40,7 +43,12 @@ codeunit 13918 "XRechnung XML Document Tests"
 {
     Subtype = Test;
     TestType = Uncategorized;
-    Permissions = tabledata "Sales Invoice Header" = m;
+    Permissions = tabledata "Sales Cr.Memo Header" = m,
+                  tabledata "Sales Invoice Header" = im,
+                  tabledata "Sales Shipment Line" = i,
+                  tabledata "Service Invoice Header" = im,
+                  tabledata "Service Invoice Line" = m,
+                  tabledata "Service Cr.Memo Header" = m;
 
     trigger OnRun();
     begin
@@ -61,11 +69,15 @@ codeunit 13918 "XRechnung XML Document Tests"
         LibraryUtility: Codeunit "Library - Utility";
         LibraryEdocument: Codeunit "Library - E-Document";
         LibraryEDocDE: Codeunit "Library - E-Doc DE";
+        LibraryAltCustVATReg: Codeunit "Library - Alt. Cust. VAT Reg.";
         Assert: Codeunit Assert;
         ExportXRechnungFormat: Codeunit "XRechnung Format";
         DEXMLDocumentValidator: Codeunit "DE XML Document Validator";
         ExportXRechnungDocument: Codeunit "Export XRechnung Document";
         IncorrectValueErr: Label 'Incorrect value for %1', Locked = true;
+        MissingCustomerIdentifierErr: Label 'You must specify either GLN or VAT Registration No. for Customer %1.', Locked = true;
+        BuyerEndpointIDTok: Label '/ubl:Invoice/cac:AccountingCustomerParty/cac:Party/cbc:EndpointID', Locked = true;
+        BuyerContactEMailTok: Label '/ubl:Invoice/cac:AccountingCustomerParty/cac:Party/cac:Contact/cbc:ElectronicMail', Locked = true;
         AttributeNotFoundErr: Label 'Attribute %1 not found for node: %2', Locked = true, Comment = '%1 = XML attribute name, %2 = XML element XPath';
         SellerContactReasonErr: Label 'must be filled in. It is required for the seller contact (BG-6) of the electronic document', Locked = true;
         UnexpectedNodeErr: Label 'Node %1 must not exist.', Locked = true;
@@ -94,8 +106,13 @@ codeunit 13918 "XRechnung XML Document Tests"
         CreditMemoCustomerLegalEntityIdTok: Label '/ns0:CreditNote/cac:AccountingCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID', Locked = true;
         CreditMemoDeliveryLocationIdTok: Label '/ns0:CreditNote/cac:Delivery/cac:DeliveryLocation/cbc:ID', Locked = true;
         InvoiceDeliveryTok: Label '/ubl:Invoice/cac:Delivery', Locked = true;
+        InvoiceDueDateTok: Label '/ubl:Invoice/cbc:DueDate', Locked = true;
         InvoiceDeliveryAddressTok: Label '/ubl:Invoice/cac:Delivery/cac:DeliveryLocation/cac:Address', Locked = true;
         CreditMemoDeliveryTok: Label '/ns0:CreditNote/cac:Delivery', Locked = true;
+        InvoiceOrderReferenceTok: Label '/ubl:Invoice/cac:OrderReference', Locked = true;
+        CrMemoOrderReferenceTok: Label '/ns0:CreditNote/cac:OrderReference', Locked = true;
+        NotApplicableOrderReferenceTok: Label 'NA', Locked = true;
+        DeliveryPartyNamePathTok: Label '/cac:DeliveryParty/cac:PartyName/cbc:Name', Locked = true;
         IsInitialized: Boolean;
         OriginalCompanyGLN: Code[13];
         OriginalCompanyUsesGLN: Boolean;
@@ -103,7 +120,585 @@ codeunit 13918 "XRechnung XML Document Tests"
         OriginalCompanyVATRegistrationNo: Text[20];
         OriginalCompanyRegistrationNo: Text[20];
 
+    [Test]
+    procedure SalesCreditMemoExportsOriginalInvoiceReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A sales credit memo references its original sales invoice.
+        Initialize();
+
+        // [GIVEN] Posted credit memo "CM" applied to invoice "SI".
+        CreateCreditMemoWithInvoiceReference(SalesCrMemoHeader);
+
+        // [WHEN] Exporting "CM" through the XRechnung format.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The original invoice number occurs exactly once in BillingReference.
+        VerifyOriginalInvoiceReference(TempXMLBuffer, SalesCrMemoHeader."Applies-to Doc. No.");
+    end;
+
+    [Test]
+    procedure SalesCreditMemoOmitsBlankInvoiceReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A blank applies-to number does not create an empty reference.
+        Initialize();
+
+        // [GIVEN] Posted credit memo "CM" without an applies-to number.
+        CreateCreditMemoWithInvoiceReference(SalesCrMemoHeader);
+        SalesCrMemoHeader."Applies-to Doc. No." := '';
+        SalesCrMemoHeader.Modify(false);
+
+        // [WHEN] Exporting "CM".
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] No BillingReference is emitted.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
+    [Test]
+    procedure SalesCreditMemoOmitsNonInvoiceReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] Only applies-to type Invoice produces an invoice reference.
+        Initialize();
+
+        // [GIVEN] Posted credit memo "CM" with a non-invoice applies-to type.
+        CreateCreditMemoWithInvoiceReference(SalesCrMemoHeader);
+        SalesCrMemoHeader."Applies-to Doc. Type" := SalesCrMemoHeader."Applies-to Doc. Type"::"Credit Memo";
+        SalesCrMemoHeader.Modify(false);
+
+        // [WHEN] Exporting "CM".
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] No BillingReference is emitted.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
+    [Test]
+    procedure SalesCreditMemoOmitsMissingInvoiceReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A historical reference to a missing sales invoice is optional.
+        Initialize();
+
+        // [GIVEN] Posted credit memo "CM" referencing a nonexistent invoice.
+        CreateCreditMemoWithInvoiceReference(SalesCrMemoHeader);
+        SalesCrMemoHeader."Applies-to Doc. No." := LibraryUtility.GenerateGUID();
+        SalesCrMemoHeader.Modify(false);
+        Assert.IsFalse(SalesInvoiceHeader.Get(SalesCrMemoHeader."Applies-to Doc. No."), 'The invoice fixture must not exist.');
+
+        // [WHEN] Exporting "CM".
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Export succeeds without BillingReference.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
+    [Test]
+    procedure SalesCreditMemoDoesNotReferenceServiceInvoice()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A sales credit memo cannot resolve a service-only invoice number.
+        Initialize();
+
+        // [GIVEN] Credit memo "CM" referencing a number present only in service history.
+        CreateCreditMemoWithInvoiceReference(SalesCrMemoHeader);
+        ServiceInvoiceHeader."No." := LibraryUtility.GenerateGUID();
+        ServiceInvoiceHeader.Insert(false);
+        SalesCrMemoHeader."Applies-to Doc. No." := ServiceInvoiceHeader."No.";
+        SalesCrMemoHeader.Modify(false);
+        Assert.IsFalse(SalesInvoiceHeader.Get(ServiceInvoiceHeader."No."), 'No sales invoice may have the service-only number.');
+
+        // [WHEN] Exporting "CM".
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] No reference to the service invoice is emitted.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
+    [Test]
+    procedure ServiceCreditMemoExportsOriginalInvoiceReference()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A service credit memo references its original service invoice.
+        Initialize();
+
+        // [GIVEN] Posted service credit memo "CM" applied to service invoice "SI".
+        CreateCreditMemoWithInvoiceReference(ServiceCrMemoHeader);
+
+        // [WHEN] Exporting "CM" through the XRechnung format.
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The service invoice number occurs exactly once in BillingReference.
+        VerifyOriginalInvoiceReference(TempXMLBuffer, ServiceCrMemoHeader."Applies-to Doc. No.");
+    end;
+
+    [Test]
+    procedure ServiceCreditMemoOmitsBlankInvoiceReference()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A service credit memo without an applies-to number omits the reference.
+        Initialize();
+
+        // [GIVEN] Posted service credit memo "CM" without an applies-to number.
+        CreateCreditMemoWithInvoiceReference(ServiceCrMemoHeader);
+        ServiceCrMemoHeader."Applies-to Doc. No." := '';
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Exporting "CM".
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] No empty BillingReference is emitted.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
+    [Test]
+    procedure ServiceCreditMemoOmitsNonInvoiceReference()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A service credit memo with a non-invoice applies-to type omits the reference.
+        Initialize();
+
+        // [GIVEN] Posted service credit memo "CM" with a non-invoice applies-to type.
+        CreateCreditMemoWithInvoiceReference(ServiceCrMemoHeader);
+        ServiceCrMemoHeader."Applies-to Doc. Type" := ServiceCrMemoHeader."Applies-to Doc. Type"::"Credit Memo";
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Exporting "CM".
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] No BillingReference is emitted.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
+    [Test]
+    procedure ServiceCreditMemoOmitsMissingInvoiceReference()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A historical reference to a missing service invoice is optional.
+        Initialize();
+
+        // [GIVEN] Posted service credit memo "CM" referencing a nonexistent invoice.
+        CreateCreditMemoWithInvoiceReference(ServiceCrMemoHeader);
+        ServiceCrMemoHeader."Applies-to Doc. No." := LibraryUtility.GenerateGUID();
+        ServiceCrMemoHeader.Modify(false);
+        Assert.IsFalse(ServiceInvoiceHeader.Get(ServiceCrMemoHeader."Applies-to Doc. No."), 'The invoice fixture must not exist.');
+
+        // [WHEN] Exporting "CM".
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Export succeeds without BillingReference.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
+    [Test]
+    procedure ServiceCreditMemoDoesNotReferenceSalesInvoice()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A service credit memo cannot resolve a sales-only invoice number.
+        Initialize();
+
+        // [GIVEN] Credit memo "CM" referencing a number present only in sales history.
+        CreateCreditMemoWithInvoiceReference(ServiceCrMemoHeader);
+        SalesInvoiceHeader."No." := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader.Insert(false);
+        ServiceCrMemoHeader."Applies-to Doc. No." := SalesInvoiceHeader."No.";
+        ServiceCrMemoHeader.Modify(false);
+        Assert.IsFalse(ServiceInvoiceHeader.Get(SalesInvoiceHeader."No."), 'No service invoice may have the sales-only number.');
+
+        // [WHEN] Exporting "CM".
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] No reference to the sales invoice is emitted.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
+    [Test]
+    procedure ServiceCreditMemoReferencesInvoiceWithCollidingNumber()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] A sales invoice with the same number does not prevent a service reference.
+        Initialize();
+
+        // [GIVEN] Service credit memo "CM" linked to an invoice whose number also exists in sales history.
+        CreateCreditMemoWithInvoiceReference(ServiceCrMemoHeader);
+        ServiceInvoiceHeader."No." := LibraryUtility.GenerateGUID();
+        ServiceInvoiceHeader.Insert(false);
+        SalesInvoiceHeader."No." := ServiceInvoiceHeader."No.";
+        SalesInvoiceHeader.Insert(false);
+        ServiceCrMemoHeader."Applies-to Doc. No." := ServiceInvoiceHeader."No.";
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Exporting "CM".
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The valid original invoice number is included exactly once.
+        VerifyOriginalInvoiceReference(TempXMLBuffer, ServiceCrMemoHeader."Applies-to Doc. No.");
+    end;
+
+    [Test]
+    procedure SalesCreditMemoDoesNotReuseInvoiceReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] Reusing the exporter does not retain a sales invoice reference.
+        Initialize();
+
+        // [GIVEN] The exporter has generated a linked credit memo "CM".
+        CreateCreditMemoWithInvoiceReference(SalesCrMemoHeader);
+        ExportCreditMemoOnSameInstance(SalesCrMemoHeader, TempXMLBuffer);
+        VerifyOriginalInvoiceReference(TempXMLBuffer, SalesCrMemoHeader."Applies-to Doc. No.");
+        SalesCrMemoHeader."Applies-to Doc. No." := '';
+        SalesCrMemoHeader.Modify(false);
+
+        // [WHEN] Exporting "CM" without its link using the same instance.
+        ExportCreditMemoOnSameInstance(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The previous reference is not retained.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
+    [Test]
+    procedure ServiceCreditMemoDoesNotReuseInvoiceReference()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658066] Reusing the exporter does not retain a service invoice reference.
+        Initialize();
+
+        // [GIVEN] The exporter has generated a linked service credit memo "CM".
+        CreateCreditMemoWithInvoiceReference(ServiceCrMemoHeader);
+        ExportCreditMemoOnSameInstance(ServiceCrMemoHeader, TempXMLBuffer);
+        VerifyOriginalInvoiceReference(TempXMLBuffer, ServiceCrMemoHeader."Applies-to Doc. No.");
+        ServiceCrMemoHeader."Applies-to Doc. No." := '';
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Exporting "CM" without its link using the same instance.
+        ExportCreditMemoOnSameInstance(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The previous reference is not retained.
+        VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
+    end;
+
     #region SalesInvoice
+    [Test]
+    procedure ExportSalesInvoiceWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        Initialize();
+
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(''));
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        Path := InvoiceLineTok + '/cbc:InvoicedQuantity';
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoWithoutUnitOfMeasureUsesFallbackUnitCode()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Path: Text;
+    begin
+        Initialize();
+
+        SalesHeader.Get("Sales Document Type"::"Credit Memo", CreateSalesDocumentWithLine("Sales Document Type"::"Credit Memo", "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", '');
+        SalesLine.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        Path := CrMemoLineTok + '/cbc:CreditedQuantity';
+        Assert.AreEqual(UnitCodeOneTok, GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithUnmappedUnitOfMeasureRaisesError()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := '';
+        UnitOfMeasure.Modify(true);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
+
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        Assert.ExpectedTestFieldError(UnitOfMeasure.FieldCaption("International Standard Code"), '');
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithMissingUnitOfMeasureRaisesError()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        UnitOfMeasure: Record "Unit of Measure";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        SalesInvoiceHeader.Get(PostGLSalesInvoiceWithUnitOfMeasure(UnitOfMeasure.Code));
+        UnitOfMeasure.Delete(true);
+
+        asserterror ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        Assert.ExpectedErrorCode('DB:RecordNotFound');
+    end;
+
+    [Test]
+    procedure UnitOfMeasureKeepsInternationalCode()
+    var
+        UnitOfMeasure: Record "Unit of Measure";
+    begin
+        Initialize();
+
+        LibraryInventory.CreateUnitOfMeasureCode(UnitOfMeasure);
+        UnitOfMeasure."International Standard Code" := UnitCodeHourTok;
+        UnitOfMeasure.Modify(true);
+
+        Assert.AreEqual(UnitCodeHourTok, ExportXRechnungDocument.GetUoMCode(UnitOfMeasure.Code), StrSubstNo(IncorrectValueErr, UnitOfMeasure.FieldCaption("International Standard Code")));
+    end;
+
+    [Test]
+    procedure ExportSalesInvoiceWithAlternativeVATCountry()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] XRechnung uses the posted alternative VAT identity independently of the current customer.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" is posted with a German alternative VAT registration for Italian customer "C".
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::Invoice));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", 'DE');
+
+        // [GIVEN] The primary VAT registration of "C" changes after posting.
+        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
+        Customer."VAT Registration No." := 'IT99999999999';
+        Customer.Modify(true);
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The buyer uses the posted German VAT number and retains the Italian postal country and email endpoint.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ubl:Invoice', 'DE123456789', 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportSalesCreditMemoWithAlternativeVATCountry()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] XRechnung credit notes use the posted alternative VAT registration.
+        Initialize();
+
+        // [GIVEN] Credit memo "SC" is posted with a German alternative VAT registration for Italian customer "C".
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::"Credit Memo"));
+        VerifyBuyerVATCountries(SalesCrMemoHeader."Bill-to Country/Region Code", SalesCrMemoHeader."VAT Country/Region Code", 'DE');
+
+        // [WHEN] The posted credit memo is exported.
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The buyer has the German fiscal identity and Italian postal country.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ns0:CreditNote', 'DE123456789', 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportServiceInvoiceWithDifferentVATCountry()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Service invoice VAT formatting uses the document VAT country's ISO code.
+        Initialize();
+
+        // [GIVEN] Service invoice "SI" has an Italian buyer and a German VAT number without its prefix.
+        CreateServiceDocumentWithVATCountry(ServiceHeader, ServiceHeader."Document Type"::Invoice);
+        ServiceHeader."VAT Registration No." := '123 456 789';
+        ServiceHeader.Modify(true);
+        ServiceInvoiceHeader.Get(PostServiceDocument(ServiceHeader));
+
+        VerifyBuyerVATCountries(ServiceInvoiceHeader."Bill-to Country/Region Code", ServiceInvoiceHeader."VAT Country/Region Code", 'DE');
+
+        // [WHEN] The posted service invoice is exported.
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The fiscal identity is formatted with DE, not the internal country code or postal country.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ubl:Invoice', 'DE123456789', 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportServiceCreditMemoWithDifferentVATCountry()
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] XRechnung service credit notes preserve separate fiscal and postal countries.
+        Initialize();
+
+        // [GIVEN] Service credit memo "SC" is posted with German VAT data for an Italian buyer.
+        CreateServiceDocumentWithVATCountry(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo");
+        ServiceCrMemoHeader.Get(PostServiceCrMemoDocument(ServiceHeader));
+
+        VerifyBuyerVATCountries(ServiceCrMemoHeader."Bill-to Country/Region Code", ServiceCrMemoHeader."VAT Country/Region Code", 'DE');
+
+        // [WHEN] The posted service credit memo is exported.
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The buyer has the German fiscal identity and Italian postal country.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ns0:CreditNote', 'DE123456789', 'DE123456789');
+    end;
+
+    [Test]
+    procedure ExportBuyerVATFallsBackToBillToCountry()
+    var
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        CustomerNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Blank document VAT country falls back to the buyer postal country rather than the seller country.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" has Italian VAT data without a prefix and no VAT country.
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CustomerNo, PostCode);
+        CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        SalesHeader."VAT Country/Region Code" := '';
+        SalesHeader."VAT Registration No." := '12345678901';
+        SalesHeader.Modify(true);
+        VerifyBuyerVATCountries(SalesHeader."Bill-to Country/Region Code", SalesHeader."VAT Country/Region Code", '');
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", '');
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The buyer VAT number is prefixed with the bill-to country's ISO code.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ubl:Invoice', 'IT12345678901', 'IT12345678901');
+    end;
+
+    [Test]
+    procedure ExportBuyerVATPreservesDomesticCountryFallback()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] The existing company-country fallback is preserved when both buyer country fields are blank.
+        Initialize();
+
+        // [GIVEN] Posted invoice "SI" has an unprefixed VAT number and neither buyer country field is populated.
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, "Sales Line Type"::Item, false));
+        SalesInvoiceHeader."VAT Country/Region Code" := '';
+        SalesInvoiceHeader."Bill-to Country/Region Code" := '';
+        SalesInvoiceHeader."VAT Registration No." := '123456789';
+        SalesInvoiceHeader.Modify(true);
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Both fiscal and postal identity retain the existing domestic-country fallback.
+        VerifyBuyerVATWithCompanyCountry(TempXMLBuffer);
+    end;
+
+    [Test]
+    procedure ExportBuyerGLNWithAlternativeVATCountry()
+    var
+        Customer: Record Customer;
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] GLN selection remains independent of the posted alternative VAT registration.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" has German VAT data and Italian buyer "C" is configured to use GLN.
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithAlternativeVAT("Sales Document Type"::Invoice));
+        VerifyBuyerVATCountries(SalesInvoiceHeader."Bill-to Country/Region Code", SalesInvoiceHeader."VAT Country/Region Code", 'DE');
+        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
+        Customer.GLN := CustomerGLN();
+        Customer."Use GLN in Electronic Document" := true;
+        Customer.Modify(true);
+
+        // [WHEN] The posted invoice is exported.
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] GLN still identifies the party, while the tax identity uses the German document VAT number.
+        VerifyBuyerVATWithItalianAddress(TempXMLBuffer, '/ubl:Invoice', 'DE123456789', CustomerGLN());
+        VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, CustomerPartyIdTok);
+    end;
+
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatVATRegNoNotMandatoryWithCustomerReference();
     var
@@ -138,6 +733,84 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         // [WHEN/THEN] Check throws an error - VAT Registration No. is required
         asserterror CheckSalesHeader(SalesHeader);
+        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
+    end;
+
+    [Test]
+    procedure CheckSalesInvoiceCustomerVATRegNoSkippedBySubscriber()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A subscriber receives the document context and overrides the default identifier check.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" without customer identifiers or a routing number and a subscriber that skips the identifier check.
+        SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
+        BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound.
+        CheckSalesHeader(SalesHeader);
+        UnbindSubscription(CustomerVATRegNoSubscriber);
+
+        // [THEN] Validation succeeds and the subscriber received the default false skip flag.
+        Assert.IsFalse(CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck(), 'Without a routing number, the subscriber must receive a false skip flag.');
+    end;
+
+    [Test]
+    procedure CheckSalesInvoiceCustomerVATRegNoRequiredBySubscriber()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A subscriber receives a true default skip flag and can require a customer identifier.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" with a routing number but no customer identifiers and a subscriber that requires the identifier check.
+        SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, false);
+        BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound, then the subscriber is unbound.
+        asserterror CheckSalesHeader(SalesHeader);
+        UnbindSubscription(CustomerVATRegNoSubscriber);
+
+        // [THEN] The subscriber requires a customer identifier despite the routing number.
+        VerifyCustomerVATRegNoRequiredBySubscriber(SalesHeader."Bill-to Customer No.", CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck());
+    end;
+
+    [Test]
+    procedure CheckSalesInvoiceCustomerVATRegNoSkipKeepsOtherChecks()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Skipping the customer identifier check does not skip the remaining PEPPOL validation.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" without customer identifiers and routing number, without a due date, and a subscriber that skips the identifier check.
+        SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+        SalesHeader."Due Date" := 0D;
+        SalesHeader.Modify();
+
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
+        BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound, then the subscriber is unbound.
+        asserterror CheckSalesHeader(SalesHeader);
+        UnbindSubscription(CustomerVATRegNoSubscriber);
+
+        // [THEN] The missing due date is still reported for "SI".
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Due Date"), '');
     end;
 
     [Test]
@@ -1032,6 +1705,194 @@ codeunit 13918 "XRechnung XML Document Tests"
             StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate'));
     end;
 
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithDueDateTodayExportsDueDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A due date on the current date is exported as the payment due date (BT-9)
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with "Due Date" = today
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader."Due Date" := Today();
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] DueDate = today
+        Assert.AreEqual(FormatDate(Today()), GetNodeByPathWithError(TempXMLBuffer, InvoiceDueDateTok), StrSubstNo(IncorrectValueErr, InvoiceDueDateTok));
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithDueDateWorkDateExportsDueDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A due date on the work date is exported as the payment due date (BT-9)
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with "Due Date" = work date
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader."Due Date" := WorkDate();
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] DueDate = work date
+        Assert.AreEqual(FormatDate(WorkDate()), GetNodeByPathWithError(TempXMLBuffer, InvoiceDueDateTok), StrSubstNo(IncorrectValueErr, InvoiceDueDateTok));
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithoutDueDateOmitsDueDate()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] An empty due date is not exported as a payment due date (BT-9)
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice without a "Due Date"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader."Due Date" := 0D;
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] No DueDate is exported, and the invoice type code is still exported
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDueDateTok);
+        Assert.AreEqual('380', GetNodeByPathWithError(TempXMLBuffer, '/ubl:Invoice/cbc:InvoiceTypeCode'), StrSubstNo(IncorrectValueErr, '/ubl:Invoice/cbc:InvoiceTypeCode'));
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyDeliveryPartyName()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] The deliver-to party name (BT-70) is exported from "Ship-to Name", after the DeliveryLocation
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with a ship-to address and a "Ship-to Name" that differs from the Sell-to name
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader.TestField("Ship-to Address");
+        SalesInvoiceHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryParty/PartyName/Name = "Ship-to Name", and DeliveryParty follows DeliveryLocation
+        Assert.AreEqual(
+            SalesInvoiceHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, InvoiceDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with a ship-to address and a blank "Ship-to Name"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader.TestField("Ship-to Address");
+        SalesInvoiceHeader."Ship-to Name" := '';
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            SalesInvoiceHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cac:DeliveryParty');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithShipToNameOnlyExportsDeliveryParty()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A "Ship-to Name" on its own is content of the delivery information (BG-13)
+        Initialize();
+
+        // [GIVEN] Posted Sales Invoice with only "Ship-to Name" filled: no ship-to address, no "Shipment Date", for a customer that does not use GLN
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ClearShipToAddress(SalesInvoiceHeader);
+        SalesInvoiceHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader."Shipment Date" := 0D;
+        SalesInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryParty name, and neither an ActualDeliveryDate nor a DeliveryLocation
+        Assert.AreEqual(
+            SalesInvoiceHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate');
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cac:DeliveryLocation');
+    end;
+
+    [Test]
+    procedure ExportInvoiceFromShipmentsWithDifferentShipmentDatesExportsLineInvoicePeriodPerShipment()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        FirstShipmentDate: Date;
+        SecondShipmentDate: Date;
+        Path: Text;
+    begin
+        // [SCENARIO 661589] An invoice consolidating two partial shipments of one order line exports each shipment's date as the line invoice period (BG-26)
+        Initialize();
+
+        // [GIVEN] Sales order line shipped partially on date D1 and the rest on date D2 after changing its "Shipment Date"
+        // [GIVEN] Posted sales invoice created with Get Shipment Lines from both shipments
+        FirstShipmentDate := WorkDate();
+        SecondShipmentDate := CalcDate('<+5D>', WorkDate());
+        SalesInvoiceHeader.Get(CreateAndPostInvoiceFromTwoShipmentsWithDifferentShipmentDates(FirstShipmentDate, SecondShipmentDate));
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The first invoice line has invoice period D1 and the second invoice line has invoice period D2
+        Path := InvoiceLineTok + '/cac:InvoicePeriod/cbc:StartDate';
+        Assert.AreEqual(FormatDate(FirstShipmentDate), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Assert.AreEqual(FormatDate(SecondShipmentDate), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    [Test]
+    procedure ExportServiceInvoiceWithShipmentKeysOfSalesShipmentDoesNotExportSalesShipmentDate()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 661589] Service invoice lines are not looked up as sales shipment lines, even when their shipment keys match one
+        Initialize();
+
+        // [GIVEN] Posted service invoice whose line has "Shipment No." and "Shipment Line No." of an existing sales shipment line with a "Shipment Date"
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        LinkServiceInvoiceLineToSalesShipmentLineKeys(ServiceInvoiceHeader."No.");
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] No invoice line period is exported from the unrelated sales shipment
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceLineTok + '/cac:InvoicePeriod');
+    end;
+
     #endregion
 
     #region ServiceInvoice
@@ -1432,6 +2293,56 @@ codeunit 13918 "XRechnung XML Document Tests"
             ServiceInvoiceHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:StreetName'),
             StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:StreetName'));
         VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate');
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyDeliveryPartyName()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] The deliver-to party name (BT-70) of a service invoice is exported from its "Ship-to Name"
+        Initialize();
+
+        // [GIVEN] Posted Service Invoice with a ship-to address and a "Ship-to Name" that differs from the customer name
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        ServiceInvoiceHeader.TestField("Ship-to Address");
+        ServiceInvoiceHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        ServiceInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryParty/PartyName/Name = "Ship-to Name", and DeliveryParty follows DeliveryLocation
+        Assert.AreEqual(
+            ServiceInvoiceHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, InvoiceDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" on a service invoice exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Service Invoice with a ship-to address and a blank "Ship-to Name"
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+        ServiceInvoiceHeader.TestField("Ship-to Address");
+        ServiceInvoiceHeader."Ship-to Name" := '';
+        ServiceInvoiceHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            ServiceInvoiceHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cac:DeliveryParty');
     end;
 
     #endregion
@@ -1938,6 +2849,56 @@ codeunit 13918 "XRechnung XML Document Tests"
         VerifyHeaderData(SalesCrMemoHeader, TempXMLBuffer);
     end;
 
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyDeliveryPartyName()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] The deliver-to party name (BT-70) of a credit memo is exported from "Ship-to Name", after the DeliveryLocation
+        Initialize();
+
+        // [GIVEN] Posted Sales Credit Memo with a ship-to address and a "Ship-to Name" that differs from the Sell-to name
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        SalesCrMemoHeader.TestField("Ship-to Address");
+        SalesCrMemoHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        SalesCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryParty/PartyName/Name = "Ship-to Name", and DeliveryParty follows DeliveryLocation
+        Assert.AreEqual(
+            SalesCrMemoHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, CreditMemoDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" on a credit memo exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Sales Credit Memo with a ship-to address and a blank "Ship-to Name"
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        SalesCrMemoHeader.TestField("Ship-to Address");
+        SalesCrMemoHeader."Ship-to Name" := '';
+        SalesCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            SalesCrMemoHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryParty');
+    end;
+
     #endregion
 
     #region ServiceCreditMemo
@@ -2265,6 +3226,56 @@ codeunit 13918 "XRechnung XML Document Tests"
         VerifyHeaderData(ServiceCrMemoHeader, TempXMLBuffer);
     end;
 
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyDeliveryPartyName()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] The deliver-to party name (BT-70) of a service credit memo is exported from its "Ship-to Name"
+        Initialize();
+
+        // [GIVEN] Posted Service Credit Memo with a ship-to address and a "Ship-to Name" that differs from the customer name
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+        ServiceCrMemoHeader.TestField("Ship-to Address");
+        ServiceCrMemoHeader."Ship-to Name" := LibraryUtility.GenerateGUID();
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] DeliveryParty/PartyName/Name = "Ship-to Name", and DeliveryParty follows DeliveryLocation
+        Assert.AreEqual(
+            ServiceCrMemoHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + DeliveryPartyNamePathTok),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + DeliveryPartyNamePathTok));
+        VerifyDeliveryPartyFollowsDeliveryLocation(TempXMLBuffer, CreditMemoDeliveryTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatWithBlankShipToNameOmitsDeliveryParty()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13179] A blank "Ship-to Name" on a service credit memo exports no DeliveryParty, the delivery address is still exported
+        Initialize();
+
+        // [GIVEN] Posted Service Credit Memo with a ship-to address and a blank "Ship-to Name"
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+        ServiceCrMemoHeader.TestField("Ship-to Address");
+        ServiceCrMemoHeader."Ship-to Name" := '';
+        ServiceCrMemoHeader.Modify(false);
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Delivery holds the DeliveryLocation and no DeliveryParty
+        Assert.AreEqual(
+            ServiceCrMemoHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'),
+            StrSubstNo(IncorrectValueErr, CreditMemoDeliveryTok + '/cac:DeliveryLocation/cac:Address/cbc:StreetName'));
+        VerifyNodeDoesNotExist(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryParty');
+    end;
+
     #endregion
 
     #region InvoiceDiscount
@@ -2466,7 +3477,6 @@ codeunit 13918 "XRechnung XML Document Tests"
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatDoesNotExportCustomerGLNWhenDisabled();
     var
-        Customer: Record Customer;
         SalesInvoiceHeader: Record "Sales Invoice Header";
         TempXMLBuffer: Record "XML Buffer" temporary;
     begin
@@ -2481,9 +3491,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
 
         // [THEN] Customer party uses the VAT registration number and GLN identifiers are not exported
-        Customer.Get(SalesInvoiceHeader."Sell-to Customer No.");
         Assert.AreEqual(
-            GetVATRegistrationNo(Customer."VAT Registration No.", SalesInvoiceHeader."Bill-to Country/Region Code"),
+            GetBuyerVATRegistrationNo(SalesInvoiceHeader),
             GetNodeByPathWithError(TempXMLBuffer, CustomerPartyIdTok),
             StrSubstNo(IncorrectValueErr, CustomerPartyIdTok));
         VerifyNodeDoesNotExist(TempXMLBuffer, CustomerLegalEntityIdTok);
@@ -2686,8 +3695,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [SCENARIO] A deliver-to party added to the delivery and a despatch advice reference added after the order reference of a sales invoice are exported at schema-valid positions
         Initialize();
 
-        // [GIVEN] Create and Post Sales Invoice.
+        // [GIVEN] Create and Post Sales Invoice with a blank "Ship-to Name", so the export itself writes no deliver-to party.
         SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceHeader."Ship-to Name" := '';
+        SalesInvoiceHeader.Modify(false);
 
         // [GIVEN] Subscribers add a deliver-to party (BT-70) to the delivery and a despatch advice reference (BT-16) after the order reference
         DeliveryPartyName := CopyStr(LibraryUtility.GenerateRandomText(50), 1, MaxStrLen(DeliveryPartyName));
@@ -2747,8 +3758,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [SCENARIO] A deliver-to party added to the delivery and a despatch advice reference added after the order reference of a sales cr. memo are exported at schema-valid positions
         Initialize();
 
-        // [GIVEN] Create and Post sales cr. memo.
+        // [GIVEN] Create and Post sales cr. memo with a blank "Ship-to Name", so the export itself writes no deliver-to party.
         SalesCrMemoHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::"Credit Memo", Enum::"Sales Line Type"::Item, false));
+        SalesCrMemoHeader."Ship-to Name" := '';
+        SalesCrMemoHeader.Modify(false);
 
         // [GIVEN] Subscribers add a deliver-to party (BT-70) to the delivery and a despatch advice reference (BT-16) after the order reference
         DeliveryPartyName := CopyStr(LibraryUtility.GenerateRandomText(50), 1, MaxStrLen(DeliveryPartyName));
@@ -2831,6 +3844,35 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] Only the CSV attachment (supported) is present; TXT is skipped
         VerifyAdditionalDocumentReferenceCount(TempXMLBuffer, 1);
         VerifyCSVAttachmentInXML(TempXMLBuffer, 'data.csv', 'text/csv', CSVText);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatExportsOdsButSkipsXlsAndOtsAttachments();
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Base64Convert: Codeunit "Base64 Convert";
+        RecRef: RecordRef;
+    begin
+        // [SCENARIO] An .ods attachment is exported with the OpenDocument spreadsheet MIME code; .xls and .ots attachments are skipped
+        Initialize();
+
+        // [GIVEN] No PDF of the invoice is embedded in the export
+        SetEdocumentServiceEmbedPDFInExport(false);
+
+        // [GIVEN] Posted sales invoice with the attachments "sheet.ods", "legacy.xls" and "template.ots"
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, "Sales Line Type"::Item, false));
+        RecRef.GetTable(SalesInvoiceHeader);
+        CreateDocumentAttachment(RecRef, 'sheet.ods', 'ods content');
+        CreateDocumentAttachmentWithExtension(SalesInvoiceHeader, 'legacy', 'xls', 'xls content');
+        CreateDocumentAttachment(RecRef, 'template.ots', 'ots content');
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Only "sheet.ods" is present, with the OpenDocument spreadsheet MIME code
+        VerifyAdditionalDocumentReferenceCount(TempXMLBuffer, 1);
+        VerifyAttachmentInXML(TempXMLBuffer, 'sheet.ods', 'application/vnd.oasis.opendocument.spreadsheet', Base64Convert.ToBase64('ods content'));
     end;
 
     #region TwoDecimalPlaces
@@ -4185,6 +5227,749 @@ codeunit 13918 "XRechnung XML Document Tests"
 
     #endregion
 
+    #region OrderReference
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithoutOrderReferencesOmitsOrderReference()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A sales invoice entered directly without External Document No. has no order reference
+        Initialize();
+
+        // [GIVEN] Sales invoice entered directly (not from a sales order) with blank External Document No. is posted
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Invoice, ''));
+        Assert.AreEqual('', SalesInvoiceHeader."Order No.", 'The posted invoice must not refer to a sales order.');
+        Assert.AreNotEqual('', SalesInvoiceHeader."Pre-Assigned No.", 'The posted invoice must have a Pre-Assigned No.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cac:OrderReference is omitted, neither the invoice no. nor the Pre-Assigned No. stands in for it
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceOrderReferenceTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatWithExternalDocumentNoOnlyExportsPurchaseOrderReference()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A sales invoice entered directly with External Document No. exports BT-13 without BT-14
+        Initialize();
+
+        // [GIVEN] Sales invoice entered directly with External Document No. "X" is posted
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Invoice, ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is omitted
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, ExternalDocumentNo, '');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceFromOrderInXRechnungFormatWithoutExternalDocumentNoExportsNAAsPurchaseOrderReference()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A sales invoice posted from a sales order without External Document No. exports BT-14 and NA as BT-13
+        Initialize();
+
+        // [GIVEN] Sales order "SO" with blank External Document No. is shipped and invoiced
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Order, ''));
+        Assert.AreNotEqual('', SalesInvoiceHeader."Order No.", 'The posted invoice must refer to the sales order.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is NA and cbc:SalesOrderID (BT-14) is "SO"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, NotApplicableOrderReferenceTok, SalesInvoiceHeader."Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceFromOrderInXRechnungFormatWithExternalDocumentNoExportsBothOrderReferences()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A sales invoice posted from a sales order with External Document No. exports BT-13 and BT-14
+        Initialize();
+
+        // [GIVEN] Sales order "SO" with External Document No. "X" is shipped and invoiced
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Order, ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is "SO"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, ExternalDocumentNo, SalesInvoiceHeader."Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatKeepsOrderReferenceAddedBySubscriber()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        OrderReferenceId: Text;
+    begin
+        // [SCENARIO 13178] A subscriber can still fill the order reference when the document has none
+        Initialize();
+
+        // [GIVEN] Sales invoice entered directly with blank External Document No. is posted
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::Invoice, ''));
+
+        // [GIVEN] A subscriber of OnInsertOrderReferenceOnBeforeInsertSalesInvoiceElement adds cbc:ID "R"
+        OrderReferenceId := LibraryUtility.GenerateGUID();
+        LibraryEDocDE.SetOrderReferenceIdToAdd(OrderReferenceId);
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        BindSubscription(LibraryEDocDE);
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+        LibraryEDocDE.SetOrderReferenceIdToAdd('');
+
+        // [THEN] cac:OrderReference is exported with cbc:ID "R"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, OrderReferenceId, '');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatWithoutOrderReferencesOmitsOrderReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A sales credit memo entered directly without External Document No. has no order reference
+        Initialize();
+
+        // [GIVEN] Sales credit memo entered directly (not from a return order) with blank External Document No. is posted
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Credit Memo", ''));
+        Assert.AreEqual('', SalesCrMemoHeader."Return Order No.", 'The posted credit memo must not refer to a return order.');
+        Assert.AreNotEqual('', SalesCrMemoHeader."Pre-Assigned No.", 'The posted credit memo must have a Pre-Assigned No.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cac:OrderReference is omitted, neither the credit memo no. nor the Pre-Assigned No. stands in for it
+        VerifyNodeDoesNotExist(TempXMLBuffer, CrMemoOrderReferenceTok);
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatWithExternalDocumentNoOnlyExportsPurchaseOrderReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A sales credit memo entered directly with External Document No. exports BT-13 without BT-14
+        Initialize();
+
+        // [GIVEN] Sales credit memo entered directly with External Document No. "X" is posted
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Credit Memo", ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is omitted
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, ExternalDocumentNo, '');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoFromReturnOrderInXRechnungFormatWithoutExternalDocumentNoExportsNAAsPurchaseOrderReference()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A sales credit memo posted from a return order without External Document No. exports BT-14 and NA as BT-13
+        Initialize();
+
+        // [GIVEN] Sales return order "RO" with blank External Document No. is received and invoiced
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Return Order", ''));
+        Assert.AreNotEqual('', SalesCrMemoHeader."Return Order No.", 'The posted credit memo must refer to the return order.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is NA and cbc:SalesOrderID (BT-14) is "RO"
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, NotApplicableOrderReferenceTok, SalesCrMemoHeader."Return Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoFromReturnOrderInXRechnungFormatWithExternalDocumentNoExportsBothOrderReferences()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A sales credit memo posted from a return order with External Document No. exports BT-13 and BT-14
+        Initialize();
+
+        // [GIVEN] Sales return order "RO" with External Document No. "X" is received and invoiced
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Return Order", ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is "RO"
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, ExternalDocumentNo, SalesCrMemoHeader."Return Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedSalesCrMemoInXRechnungFormatKeepsOrderReferenceAddedBySubscriber()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        OrderReferenceId: Text;
+    begin
+        // [SCENARIO 13178] A subscriber can still fill the order reference when the credit memo has none
+        Initialize();
+
+        // [GIVEN] Sales credit memo entered directly with blank External Document No. is posted
+        SalesCrMemoHeader.Get(CreateAndPostSalesDocumentWithExternalDocumentNo("Sales Document Type"::"Credit Memo", ''));
+
+        // [GIVEN] A subscriber of OnInsertOrderReferenceOnBeforeInsertSalesCrMemoElement adds cbc:ID "R"
+        OrderReferenceId := LibraryUtility.GenerateGUID();
+        LibraryEDocDE.SetOrderReferenceIdToAdd(OrderReferenceId);
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        BindSubscription(LibraryEDocDE);
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+        UnbindSubscription(LibraryEDocDE);
+        LibraryEDocDE.SetOrderReferenceIdToAdd('');
+
+        // [THEN] cac:OrderReference is exported with cbc:ID "R"
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, OrderReferenceId, '');
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatWithoutOrderReferencesOmitsOrderReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A service invoice entered directly without External Document No. has no order reference
+        Initialize();
+
+        // [GIVEN] Service invoice entered directly (not from a service order) with blank External Document No. is posted
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::Invoice, ''));
+        Assert.AreEqual('', ServiceInvoiceHeader."Order No.", 'The posted service invoice must not refer to a service order.');
+        Assert.AreNotEqual('', ServiceInvoiceHeader."Pre-Assigned No.", 'The posted service invoice must have a Pre-Assigned No.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cac:OrderReference is omitted, neither the invoice no. nor the Pre-Assigned No. stands in for it
+        VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceOrderReferenceTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatWithExternalDocumentNoOnlyExportsPurchaseOrderReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A service invoice entered directly with External Document No. exports BT-13 without BT-14
+        Initialize();
+
+        // [GIVEN] Service invoice entered directly with External Document No. "X" is posted
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::Invoice, ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is omitted
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, ExternalDocumentNo, '');
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceFromOrderInXRechnungFormatWithoutExternalDocumentNoExportsNAAsPurchaseOrderReference()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A service invoice posted from a service order without External Document No. exports BT-14 and NA as BT-13
+        Initialize();
+
+        // [GIVEN] Service order "SO" with blank External Document No. is shipped and invoiced
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::Order, ''));
+        Assert.AreNotEqual('', ServiceInvoiceHeader."Order No.", 'The posted service invoice must refer to the service order.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is NA and cbc:SalesOrderID (BT-14) is "SO"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, NotApplicableOrderReferenceTok, ServiceInvoiceHeader."Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceFromOrderInXRechnungFormatWithExternalDocumentNoExportsBothOrderReferences()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A service invoice posted from a service order with External Document No. exports BT-13 and BT-14
+        Initialize();
+
+        // [GIVEN] Service order "SO" with External Document No. "X" is shipped and invoiced
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::Order, ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is "SO"
+        VerifyOrderReference(TempXMLBuffer, InvoiceOrderReferenceTok, ExternalDocumentNo, ServiceInvoiceHeader."Order No.");
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatWithoutOrderReferencesOmitsOrderReference()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO 13178] A service credit memo without External Document No. has no order reference
+        Initialize();
+
+        // [GIVEN] Service credit memo with blank External Document No. is posted
+        ServiceCrMemoHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::"Credit Memo", ''));
+        Assert.AreNotEqual('', ServiceCrMemoHeader."Pre-Assigned No.", 'The posted service credit memo must have a Pre-Assigned No.');
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cac:OrderReference is omitted, neither the credit memo no. nor the Pre-Assigned No. stands in for it
+        VerifyNodeDoesNotExist(TempXMLBuffer, CrMemoOrderReferenceTok);
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatWithExternalDocumentNoOnlyExportsPurchaseOrderReference()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ExternalDocumentNo: Code[35];
+    begin
+        // [SCENARIO 13178] A service credit memo with External Document No. exports BT-13 without BT-14
+        Initialize();
+
+        // [GIVEN] Service credit memo with External Document No. "X" is posted
+        ExternalDocumentNo := LibraryUtility.GenerateGUID();
+        ServiceCrMemoHeader.Get(CreateAndPostServiceDocumentWithExternalDocumentNo("Service Document Type"::"Credit Memo", ExternalDocumentNo));
+
+        // [WHEN] Export XRechnung Electronic Document (validated against the UBL schema)
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] cbc:ID (BT-13) is "X" and cbc:SalesOrderID (BT-14) is omitted, a service credit memo has no return order
+        VerifyOrderReference(TempXMLBuffer, CrMemoOrderReferenceTok, ExternalDocumentNo, '');
+    end;
+
+    local procedure CreateAndPostSalesDocumentWithExternalDocumentNo(DocumentType: Enum "Sales Document Type"; ExternalDocumentNo: Code[35]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        LibrarySales.SetExtDocNo(false);
+        CreateSalesHeader(SalesHeader, DocumentType);
+        SalesHeader.Validate("External Document No.", ExternalDocumentNo);
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateAndPostServiceDocumentWithExternalDocumentNo(DocumentType: Enum "Service Document Type"; ExternalDocumentNo: Code[35]): Code[20]
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceItemLine: Record "Service Item Line";
+    begin
+        CreateServiceHeader(ServiceHeader, DocumentType, CreateCustomer());
+        ServiceHeader.Validate("External Document No.", ExternalDocumentNo);
+        ServiceHeader.Modify(true);
+        if DocumentType = DocumentType::Order then
+            LibraryService.CreateServiceItemLine(ServiceItemLine, ServiceHeader, '');
+        CreateServiceLine(ServiceHeader, ServiceItemLine."Line No.");
+        case DocumentType of
+            DocumentType::"Credit Memo":
+                exit(PostServiceCrMemoDocument(ServiceHeader));
+            DocumentType::Order:
+                exit(PostServiceOrderDocument(ServiceHeader));
+        end;
+        exit(PostServiceDocument(ServiceHeader));
+    end;
+
+    local procedure PostServiceOrderDocument(var ServiceHeader: Record "Service Header"): Code[20]
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        ServiceOrderNo: Code[20];
+    begin
+        // An invoice posted from a service order carries the order in "Order No.", not in "Pre-Assigned No."
+        ServiceOrderNo := ServiceHeader."No.";
+        LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
+        ServiceInvoiceHeader.SetRange("Order No.", ServiceOrderNo);
+        ServiceInvoiceHeader.FindFirst();
+        exit(ServiceInvoiceHeader."No.");
+    end;
+
+    local procedure VerifyOrderReference(var TempXMLBuffer: Record "XML Buffer" temporary; OrderReferencePath: Text; ExpectedPurchaseOrderReference: Text; ExpectedSalesOrderReference: Text)
+    var
+        Path: Text;
+    begin
+        Path := OrderReferencePath + '/cbc:ID';
+        Assert.AreEqual(ExpectedPurchaseOrderReference, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Path := OrderReferencePath + '/cbc:SalesOrderID';
+        if ExpectedSalesOrderReference = '' then
+            VerifyNodeDoesNotExist(TempXMLBuffer, Path)
+        else
+            Assert.AreEqual(ExpectedSalesOrderReference, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
+    #endregion
+
+    #region ServiceSetup
+    [Test]
+    procedure SelectingXRechnungFormatSetsXRechnungDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing XRechnung as the document format of a service also chooses XRechnung as its draft format
+        Initialize();
+
+        // [GIVEN] A new e-document service without a draft format
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+
+        // [WHEN] XRechnung is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The draft format is XRechnung, so import process Version 2.0 can read the received documents into a draft
+        Assert.AreEqual("E-Doc. Read into Draft"::XRechnung, NewEDocumentService."Read into Draft Impl.", 'Choosing XRechnung as the document format must choose XRechnung as the draft format.');
+    end;
+
+    [Test]
+    procedure SelectingXRechnungFormatKeepsChosenDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing XRechnung as the document format keeps a draft format that was already chosen
+        Initialize();
+
+        // [GIVEN] A new e-document service whose draft format is PEPPOL
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        NewEDocumentService.Modify();
+
+        // [WHEN] XRechnung is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The chosen draft format is kept
+        Assert.AreEqual("E-Doc. Read into Draft"::PEPPOL, NewEDocumentService."Read into Draft Impl.", 'Choosing XRechnung as the document format must keep the chosen draft format.');
+    end;
+
+    [Test]
+    procedure SwitchingFromZUGFeRDToXRechnungSetsXRechnungDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Switching the document format from ZUGFeRD to XRechnung also switches the draft format to XRechnung
+        Initialize();
+
+        // [GIVEN] A service whose document format is ZUGFeRD, with the draft format that ZUGFeRD chose
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+
+        // [WHEN] The document format is switched to XRechnung
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The draft format follows the new document format
+        Assert.AreEqual("E-Doc. Read into Draft"::XRechnung, NewEDocumentService."Read into Draft Impl.", 'Switching the document format must replace the draft format of the previous document format.');
+    end;
+
+    [Test]
+    procedure SwitchingDocumentFormatKeepsHandPickedDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Switching the document format keeps a draft format the user picked by hand
+        Initialize();
+
+        // [GIVEN] A ZUGFeRD service whose draft format was changed by hand to PEPPOL
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+        NewEDocumentService.Validate("Read into Draft Impl.", "E-Doc. Read into Draft"::PEPPOL);
+
+        // [WHEN] The document format is switched to XRechnung
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [THEN] The hand-picked draft format is kept
+        Assert.AreEqual("E-Doc. Read into Draft"::PEPPOL, NewEDocumentService."Read into Draft Impl.", 'Switching the document format must keep a hand-picked draft format.');
+    end;
+
+    #endregion
+
+    local procedure CreateServiceWithoutDraftFormat(var NewEDocumentService: Record "E-Document Service")
+    begin
+        NewEDocumentService.Get(LibraryEdocument.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::"No Integration"));
+    end;
+
+    #region BuyerElectronicAddress
+    [Test]
+    procedure CheckSalesInvoiceInXRechnungFormatWithoutSellToEMail()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO] The XRechnung check does not require the Sell-to E-Mail when the buyer e-mail comes from the bill-to customer.
+        Initialize();
+
+        // [GIVEN] Sales invoice for a customer with an e-mail address, the Sell-to E-Mail of the document is blank
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CreateCustomerWithBuyerAddresses(true, false));
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader.Modify(false);
+
+        // [WHEN] Check the document
+        CheckSalesHeader(SalesHeader);
+
+        // [THEN] No error is raised
+    end;
+
+    [Test]
+    procedure CheckSalesInvoiceInXRechnungFormatWithRoutingNoWithoutEMail()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO] The XRechnung check accepts the E-Invoice Routing No. as buyer electronic address (BT-49) when no e-mail exists.
+        Initialize();
+
+        // [GIVEN] Sales invoice for a customer with an E-Invoice Routing No. and without e-mail, the Sell-to E-Mail is blank
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CreateCustomerWithBuyerAddresses(false, true));
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader.Modify(false);
+
+        // [WHEN] Check the document
+        CheckSalesHeader(SalesHeader);
+
+        // [THEN] No error is raised
+    end;
+
+    [Test]
+    procedure CheckSalesInvoiceInXRechnungFormatWithoutBuyerElectronicAddress()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO] The XRechnung check fails when no buyer electronic address (BT-49) can be resolved.
+        Initialize();
+
+        // [GIVEN] Sales invoice for a customer without e-mail, E-Invoice Routing No. and GLN, the Sell-to E-Mail is blank
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CreateCustomerWithBuyerAddresses(false, false));
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader.Modify(false);
+
+        // [WHEN] Check the document
+        asserterror CheckSalesHeader(SalesHeader);
+
+        // [THEN] The error names the buyer electronic address (BT-49)
+        Assert.ExpectedError('BT-49');
+    end;
+
+    [Test]
+    procedure CheckSalesInvoiceInXRechnungFormatBuyerReferenceAlwaysMandatory()
+    var
+        SalesHeader: Record "Sales Header";
+    begin
+        // [SCENARIO] XRechnung requires the buyer reference (BT-10, BR-DE-15) even when "Buyer Reference Mandatory" is off.
+        Initialize();
+
+        // [GIVEN] "Buyer Reference Mandatory" is off on the E-Document Service
+        EDocumentService.Get(EDocumentService.Code);
+        EDocumentService."Buyer Reference Mandatory" := false;
+        EDocumentService.Modify();
+
+        // [GIVEN] Sales invoice for a customer without E-Invoice Routing No. and with a blank Your Reference
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, CreateCustomerWithBuyerAddresses(true, false));
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesHeader.Validate("Your Reference", '');
+        SalesHeader.Modify(false);
+
+        // [WHEN] Check the document
+        asserterror CheckSalesHeader(SalesHeader);
+
+        // [THEN] The error states that the buyer reference is mandatory
+        Assert.ExpectedError('Buyer Reference is mandatory');
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatBuyerEndpointFromCustomerEMail()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] Without a Sell-to E-Mail the bill-to customer's e-mail is exported as buyer electronic address (BT-49) and contact e-mail (BT-58).
+        Initialize();
+
+        // [GIVEN] Posted sales invoice for a customer with an e-mail address, the Sell-to E-Mail is blank
+        Customer.Get(CreateCustomerWithBuyerAddresses(true, true));
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, Customer."No.");
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader.Modify(false);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] EndpointID is the customer e-mail with schemeID EM, the contact e-mail is the customer e-mail
+        VerifyBuyerEndpoint(TempXMLBuffer, Customer."E-Mail", 'EM');
+        Assert.AreEqual(Customer."E-Mail", GetNodeByPathWithError(TempXMLBuffer, BuyerContactEMailTok), StrSubstNo(IncorrectValueErr, BuyerContactEMailTok));
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatBuyerEndpointFromRoutingNo()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] Without any e-mail the E-Invoice Routing No. is exported as buyer electronic address (BT-49) with schemeID 0204.
+        Initialize();
+
+        // [GIVEN] Posted sales invoice for a customer with an E-Invoice Routing No. and without e-mail
+        Customer.Get(CreateCustomerWithBuyerAddresses(false, true));
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, Customer."No.");
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader.Modify(false);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] EndpointID is the E-Invoice Routing No. with schemeID 0204, no contact e-mail is exported
+        VerifyBuyerEndpoint(TempXMLBuffer, Customer."E-Invoice Routing No.", '0204');
+        Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, BuyerContactEMailTok), StrSubstNo(UnexpectedNodeErr, BuyerContactEMailTok));
+    end;
+
+    [Test]
+    procedure ExportPostedSalesInvoiceInXRechnungFormatBuyerEndpointFromGLN()
+    var
+        Customer: Record Customer;
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] Without e-mail and E-Invoice Routing No. the customer GLN is exported as buyer electronic address (BT-49) with schemeID 0088.
+        Initialize();
+
+        // [GIVEN] Posted sales invoice for a customer that uses its GLN in electronic documents, without e-mail and E-Invoice Routing No.
+        Customer.Get(CreateCustomerWithBuyerAddresses(false, false));
+        Customer.GLN := CustomerGLN();
+        Customer."Use GLN in Electronic Document" := true;
+        Customer.Modify(true);
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice, Customer."No.");
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader.Modify(false);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] EndpointID is the customer GLN with schemeID 0088
+        VerifyBuyerEndpoint(TempXMLBuffer, CustomerGLN(), '0088');
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatBuyerEndpointFromSubscriber()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        EDocDEBuyerAddressHandler: Codeunit "E-Doc. DE Buyer Addr. Handler";
+    begin
+        // [SCENARIO] The export passes the posted service invoice, not a copied sales invoice, to OnAfterGetBuyerElectronicAddress.
+        Initialize();
+
+        // [GIVEN] A subscriber that sets the buyer electronic address (BT-49) only for service documents
+        BindSubscription(EDocDEBuyerAddressHandler);
+
+        // [GIVEN] Posted service invoice
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+        UnbindSubscription(EDocDEBuyerAddressHandler);
+
+        // [THEN] EndpointID is the address and scheme from the subscriber
+        VerifyBuyerEndpoint(TempXMLBuffer, EDocDEBuyerAddressHandler.GetServiceEndpointID(), EDocDEBuyerAddressHandler.GetServiceSchemeID());
+    end;
+
+    [Test]
+    procedure ExportPostedServiceCrMemoInXRechnungFormatBuyerEndpointFromSubscriber()
+    var
+        ServiceCrMemoHeader: Record "Service Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        EDocDEBuyerAddressHandler: Codeunit "E-Doc. DE Buyer Addr. Handler";
+        CrMemoBuyerEndpointIDTok: Label '/ns0:CreditNote/cac:AccountingCustomerParty/cac:Party/cbc:EndpointID', Locked = true;
+    begin
+        // [SCENARIO] The export passes the posted service credit memo, not a copied sales credit memo, to OnAfterGetBuyerElectronicAddress.
+        Initialize();
+
+        // [GIVEN] A subscriber that sets the buyer electronic address (BT-49) only for service documents
+        BindSubscription(EDocDEBuyerAddressHandler);
+
+        // [GIVEN] Posted service credit memo
+        ServiceCrMemoHeader.Get(CreateAndPostServiceCrMemoDocument());
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceCreditMemo(ServiceCrMemoHeader, TempXMLBuffer);
+        UnbindSubscription(EDocDEBuyerAddressHandler);
+
+        // [THEN] EndpointID is the address and scheme from the subscriber
+        Assert.AreEqual(EDocDEBuyerAddressHandler.GetServiceEndpointID(), GetNodeByPathWithError(TempXMLBuffer, CrMemoBuyerEndpointIDTok), StrSubstNo(IncorrectValueErr, CrMemoBuyerEndpointIDTok));
+        Assert.AreEqual(EDocDEBuyerAddressHandler.GetServiceSchemeID(), GetAttributeByPathWithError(TempXMLBuffer, CrMemoBuyerEndpointIDTok, 'schemeID'), StrSubstNo(IncorrectValueErr, CrMemoBuyerEndpointIDTok + '/@schemeID'));
+    end;
+
+    [Test]
+    procedure ExportPostedServiceInvoiceInXRechnungFormatBuyerEMailFromServiceDocumentLayout()
+    var
+        Customer: Record Customer;
+        ServiceHeader: Record "Service Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        ServiceInvoiceEMail: Text[200];
+    begin
+        // [SCENARIO] For service documents the buyer e-mail comes from the "Service Invoice" document layout (usage SM.Invoice),
+        // the same setup Business Central uses when it e-mails the service invoice.
+        Initialize();
+
+        // [GIVEN] Customer with an e-mail address and a document layout for "Service Invoice" with its own "Send To Email"
+        Customer.Get(CreateCustomerWithBuyerAddresses(true, false));
+        ServiceInvoiceEMail := CopyStr(LibraryUtility.GenerateRandomEmail(), 1, MaxStrLen(ServiceInvoiceEMail));
+        CreateCustomReportSelectionWithSendToEmail(Customer."No.", "Report Selection Usage"::"SM.Invoice", 5911, ServiceInvoiceEMail); // 5911 = report "Service - Invoice"
+
+        // [GIVEN] Posted service invoice for this customer
+        CreateServiceHeader(ServiceHeader, Customer."No.");
+        CreateServiceLine(ServiceHeader);
+        ServiceInvoiceHeader.Get(PostServiceDocument(ServiceHeader));
+
+        // [WHEN] Export XRechnung Electronic Document
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] EndpointID and contact e-mail are the "Send To Email" of the service invoice layout, not the customer e-mail
+        VerifyBuyerEndpoint(TempXMLBuffer, ServiceInvoiceEMail, 'EM');
+        Assert.AreEqual(ServiceInvoiceEMail, GetNodeByPathWithError(TempXMLBuffer, BuyerContactEMailTok), StrSubstNo(IncorrectValueErr, BuyerContactEMailTok));
+    end;
+    #endregion
+
     local procedure CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
     begin
         exit(CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines, NoOfItemLines, ChargeQuantity, ChargeUnitPrice, ItemChargeNo));
@@ -4543,6 +6328,137 @@ codeunit 13918 "XRechnung XML Document Tests"
         Error(AttributeNotFoundErr, AttributeName, ElementXPath);
     end;
 
+    local procedure CreateCustomerWithAlternativeVAT(var AltCustVATReg: Record "Alt. Cust. VAT Reg."; var PostCode: Record "Post Code"): Code[20]
+    var
+        CountryRegion: Record "Country/Region";
+        Customer: Record Customer;
+    begin
+        Customer.Get(CreateCustomer());
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := 'IT';
+        CountryRegion.Modify(true);
+        LibraryERM.CreatePostCode(PostCode);
+        PostCode.Validate("Country/Region Code", CountryRegion.Code);
+        PostCode.Modify(true);
+        Customer."Country/Region Code" := CountryRegion.Code;
+        Customer."Post Code" := PostCode.Code;
+        Customer.City := PostCode.City;
+        Customer.County := PostCode.County;
+        Customer."VAT Registration No." := 'IT12345678901';
+        Customer.GLN := '';
+        Customer."Use GLN in Electronic Document" := false;
+        Customer.Modify(true);
+
+        Clear(CountryRegion);
+        LibraryERM.CreateCountryRegion(CountryRegion);
+        CountryRegion."ISO Code" := 'DE';
+        CountryRegion.Modify(true);
+        LibraryAltCustVATReg.CreateAlternativeCustVATReg(
+            AltCustVATReg, Customer."No.", CountryRegion.Code, 'DE123456789',
+            Customer."Gen. Bus. Posting Group", Customer."VAT Bus. Posting Group");
+        exit(Customer."No.");
+    end;
+
+    local procedure CreateAndPostSalesDocumentWithAlternativeVAT(DocumentType: Enum "Sales Document Type"): Code[20]
+    var
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
+        SalesHeader: Record "Sales Header";
+        CustomerNo: Code[20];
+    begin
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo, PostCode);
+        SalesHeader.SetHideValidationDialog(true);
+        SalesHeader.Validate("VAT Country/Region Code", AltCustVATReg."VAT Country/Region Code");
+        SalesHeader.Modify(true);
+        CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        VerifyBuyerVATCountries(SalesHeader."Bill-to Country/Region Code", SalesHeader."VAT Country/Region Code", 'DE');
+        Assert.IsTrue(SalesHeader."Alt. VAT Registration No.", 'The alternative VAT registration must be selected before posting.');
+        Assert.AreEqual(AltCustVATReg."VAT Registration No.", SalesHeader."VAT Registration No.", 'The document must use the selected alternative VAT number.');
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateServiceDocumentWithVATCountry(var ServiceHeader: Record "Service Header"; DocumentType: Enum "Service Document Type")
+    var
+        AltCustVATReg: Record "Alt. Cust. VAT Reg.";
+        PostCode: Record "Post Code";
+        CustomerNo: Code[20];
+    begin
+        CustomerNo := CreateCustomerWithAlternativeVAT(AltCustVATReg, PostCode);
+        case DocumentType of
+            DocumentType::Invoice:
+                CreateServiceHeader(ServiceHeader, CustomerNo, PostCode);
+            DocumentType::"Credit Memo":
+                CreateServiceCrMemoHeader(ServiceHeader, CustomerNo, PostCode);
+        end;
+        ServiceHeader."VAT Country/Region Code" := AltCustVATReg."VAT Country/Region Code";
+        ServiceHeader."VAT Registration No." := AltCustVATReg."VAT Registration No.";
+        ServiceHeader.Modify(true);
+        CreateServiceLine(ServiceHeader);
+        VerifyBuyerVATCountries(ServiceHeader."Bill-to Country/Region Code", ServiceHeader."VAT Country/Region Code", 'DE');
+    end;
+
+    local procedure GetBuyerVATRegistrationNo(SalesInvoiceHeader: Record "Sales Invoice Header"): Text
+    var
+        Customer: Record Customer;
+        VATCountryCode: Code[10];
+    begin
+        VATCountryCode := SalesInvoiceHeader."VAT Country/Region Code";
+        if VATCountryCode = '' then
+            VATCountryCode := SalesInvoiceHeader."Bill-to Country/Region Code";
+        if VATCountryCode = '' then
+            VATCountryCode := CompanyInformation."Country/Region Code";
+        exit(Customer.FormatVATRegistrationNo(SalesInvoiceHeader."VAT Registration No.", VATCountryCode));
+    end;
+
+    local procedure VerifyBuyerVATCountries(BillToCountryCode: Code[10]; VATCountryCode: Code[10]; ExpectedVATCountryISOCode: Code[2])
+    var
+        CountryRegion: Record "Country/Region";
+    begin
+        CountryRegion.Get(BillToCountryCode);
+        Assert.AreEqual('IT', CountryRegion."ISO Code", 'The document bill-to country must remain Italian.');
+        if ExpectedVATCountryISOCode = '' then
+            Assert.AreEqual('', VATCountryCode, 'The document VAT country must remain blank to exercise the bill-to fallback.')
+        else begin
+            CountryRegion.Get(VATCountryCode);
+            Assert.AreEqual(ExpectedVATCountryISOCode, CountryRegion."ISO Code", 'The document VAT country must match the fiscal registration.');
+        end;
+    end;
+
+    local procedure VerifyBuyerVATWithItalianAddress(var TempXMLBuffer: Record "XML Buffer" temporary; RootPath: Text; ExpectedVATRegistrationNo: Text; ExpectedPartyID: Text)
+    var
+        PartyPath: Text;
+    begin
+        PartyPath := RootPath + '/cac:AccountingCustomerParty/cac:Party';
+        Assert.AreEqual(
+            ExpectedVATRegistrationNo, GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PartyTaxScheme/cbc:CompanyID'),
+            'The buyer tax identifier must use the posted VAT number and fiscal country.');
+        Assert.AreEqual(
+            ExpectedPartyID, GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PartyIdentification/cbc:ID'),
+            'The buyer party identifier must retain GLN priority or use the posted fiscal identity.');
+        Assert.AreEqual(
+            'IT', GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PostalAddress/cac:Country/cbc:IdentificationCode'),
+            'The buyer postal country must remain Italian.');
+        Assert.AreEqual(
+            'EM', GetAttributeByPathWithError(TempXMLBuffer, PartyPath + '/cbc:EndpointID', 'schemeID'),
+            'The email endpoint scheme must remain unchanged.');
+    end;
+
+    local procedure VerifyBuyerVATWithCompanyCountry(var TempXMLBuffer: Record "XML Buffer" temporary)
+    var
+        CountryRegion: Record "Country/Region";
+        PartyPath: Text;
+    begin
+        CountryRegion.Get(CompanyInformation."Country/Region Code");
+        PartyPath := '/ubl:Invoice/cac:AccountingCustomerParty/cac:Party';
+        Assert.AreEqual(
+            CountryRegion."ISO Code" + '123456789', GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PartyTaxScheme/cbc:CompanyID'),
+            'The existing domestic buyer VAT prefix must be retained.');
+        Assert.AreEqual(
+            CountryRegion."ISO Code", GetNodeByPathWithError(TempXMLBuffer, PartyPath + '/cac:PostalAddress/cac:Country/cbc:IdentificationCode'),
+            'The existing domestic buyer postal country must be retained.');
+    end;
+
     local procedure CreateAndPostSalesDocument(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -4608,7 +6524,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceInvoiceHeader: Record "Service Invoice Header";
     begin
         LibraryService.PostServiceOrder(ServiceHeader, true, false, true);
-        ServiceInvoiceHeader.FindLast();
+        LibraryService.FindServiceInvoiceHeader(ServiceInvoiceHeader, ServiceHeader."No.");
         exit(ServiceInvoiceHeader."No.");
     end;
 
@@ -4653,6 +6569,52 @@ codeunit 13918 "XRechnung XML Document Tests"
     begin
         SalesHeader.Get(DocumentType, CreateSalesDocumentWithTwoLine(DocumentType, LineType, InvoiceDiscount));
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateAndPostInvoiceFromTwoShipmentsWithDifferentShipmentDates(FirstShipmentDate: Date; SecondShipmentDate: Date): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        InvoiceSalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesShipmentLine: Record "Sales Shipment Line";
+        SalesGetShipment: Codeunit "Sales-Get Shipment";
+    begin
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Order);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        LibrarySales.FindFirstSalesLine(SalesLine, SalesHeader);
+        SalesLine.Validate("Shipment Date", FirstShipmentDate);
+        SalesLine.Validate("Qty. to Ship", Round(SalesLine.Quantity / 2, 1));
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        SalesHeader.Get(SalesHeader."Document Type", SalesHeader."No.");
+        LibrarySales.ReopenSalesDocument(SalesHeader);
+        SalesLine.Find();
+        SalesLine.Validate("Shipment Date", SecondShipmentDate);
+        SalesLine.Modify(true);
+        LibrarySales.PostSalesDocument(SalesHeader, true, false);
+
+        CreateSalesHeader(InvoiceSalesHeader, "Sales Document Type"::Invoice, SalesHeader."Sell-to Customer No.");
+        SalesShipmentLine.SetRange("Order No.", SalesHeader."No.");
+        SalesGetShipment.SetSalesHeader(InvoiceSalesHeader);
+        SalesGetShipment.CreateInvLines(SalesShipmentLine);
+        exit(LibrarySales.PostSalesDocument(InvoiceSalesHeader, false, true));
+    end;
+
+    local procedure LinkServiceInvoiceLineToSalesShipmentLineKeys(ServiceInvoiceNo: Code[20])
+    var
+        ServiceInvoiceLine: Record "Service Invoice Line";
+        SalesShipmentLine: Record "Sales Shipment Line";
+    begin
+        SalesShipmentLine.Init();
+        SalesShipmentLine."Document No." := LibraryUtility.GenerateGUID();
+        SalesShipmentLine."Line No." := 10000;
+        SalesShipmentLine."Shipment Date" := CalcDate('<-1D>', WorkDate());
+        SalesShipmentLine.Insert(false);
+
+        ServiceInvoiceLine.SetRange("Document No.", ServiceInvoiceNo);
+        ServiceInvoiceLine.ModifyAll("Shipment No.", SalesShipmentLine."Document No.", false);
+        ServiceInvoiceLine.ModifyAll("Shipment Line No.", SalesShipmentLine."Line No.", false);
     end;
 
     local procedure CreateAndPostSalesDocumentWithTwoLinesLineDiscount(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
@@ -4776,6 +6738,20 @@ codeunit 13918 "XRechnung XML Document Tests"
         exit(CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount, ''));
     end;
 
+    local procedure PostGLSalesInvoiceWithUnitOfMeasure(UoMCode: Code[10]): Code[20]
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+    begin
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, "Sales Line Type"::"G/L Account", false));
+        SalesLine.SetRange("Document Type", SalesHeader."Document Type");
+        SalesLine.SetRange("Document No.", SalesHeader."No.");
+        SalesLine.FindFirst();
+        SalesLine.Validate("Unit of Measure Code", UoMCode);
+        SalesLine.Modify(true);
+        exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean; RespCenterCode: Code[20]): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -4835,9 +6811,15 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]);
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateSalesHeader(SalesHeader, DocumentType, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibrarySales.CreateSalesHeader(SalesHeader, DocumentType, CustomerNo);
         SalesHeader.Validate("Sell-to Contact", SalesHeader."No.");
@@ -5053,13 +7035,29 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
+    begin
+        CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CustomerNo);
+    end;
+
+    local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; DocumentType: Enum "Service Document Type"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateServiceHeader(ServiceHeader, DocumentType, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    begin
+        CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; DocumentType: Enum "Service Document Type"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
-        LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::Invoice, CustomerNo);
+        LibraryService.CreateServiceHeader(ServiceHeader, DocumentType, CustomerNo);
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
         ServiceHeader.Validate("Bill-to City", PostCode.City);
         ServiceHeader.Validate("Ship-to Address", LibraryUtility.GenerateGUID());
@@ -5072,6 +7070,11 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
     local procedure CreateServiceLine(ServiceHeader: Record "Service Header")
+    begin
+        CreateServiceLine(ServiceHeader, 0);
+    end;
+
+    local procedure CreateServiceLine(ServiceHeader: Record "Service Header"; ServiceItemLineNo: Integer)
     var
         ServiceLine: Record "Service Line";
         UnitOfMeasure: Record "Unit of Measure";
@@ -5080,6 +7083,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         UnitOfMeasure."International Standard Code" := LibraryUtility.GenerateGUID();
         UnitOfMeasure.Modify(true);
         LibraryService.CreateServiceLine(ServiceLine, ServiceHeader, ServiceLine.Type::Item, LibraryInventory.CreateItemNo());
+        if ServiceItemLineNo <> 0 then
+            ServiceLine.Validate("Service Item Line No.", ServiceItemLineNo);
         ServiceLine.Validate(Quantity, LibraryRandom.RandDecInRange(10, 20, 2));
         ServiceLine.Validate("Unit Price", LibraryRandom.RandDecInRange(100, 200, 2));
         ServiceLine.Validate("Unit of Measure", UnitOfMeasure.Code);
@@ -5113,9 +7118,15 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
     var
         PostCode: Record "Post Code";
-        PaymentTermsCode: Code[10];
     begin
         LibraryERM.FindPostCode(PostCode);
+        CreateServiceCrMemoHeader(ServiceHeader, CustomerNo, PostCode);
+    end;
+
+    local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20]; PostCode: Record "Post Code")
+    var
+        PaymentTermsCode: Code[10];
+    begin
         PaymentTermsCode := LibraryERM.FindPaymentTermsCode();
         LibraryService.CreateServiceHeader(ServiceHeader, ServiceHeader."Document Type"::"Credit Memo", CustomerNo);
         ServiceHeader.Validate("Bill-to Address", LibraryUtility.GenerateGUID());
@@ -5169,6 +7180,13 @@ codeunit 13918 "XRechnung XML Document Tests"
         CompanyInfo.Modify();
     end;
 
+    local procedure VerifyCustomerVATRegNoRequiredBySubscriber(CustomerNo: Code[20]; IncomingSkipCustomerVATRegNoCheck: Boolean)
+    begin
+        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, CustomerNo));
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.IsTrue(IncomingSkipCustomerVATRegNoCheck, 'With a routing number, the subscriber must receive a true skip flag.');
+    end;
+
     local procedure CheckSalesHeader(SalesHeader: Record "Sales Header")
     var
         SourceDocumentHeader: RecordRef;
@@ -5183,7 +7201,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesHeader: Record "Sales Header";
     begin
         Customer.Get(CreateCustomer());
+        Customer.GLN := '';
         Customer."VAT Registration No." := '';
+        Customer."Registration Number" := '';
+        Customer."Use Reg. No. in E-Document" := false;
         Customer.Modify(true);
         CreateSalesHeader(SalesHeader, DocumentType, Customer."No.");
         CreateSalesLine(SalesHeader, LineType, false);
@@ -5196,7 +7217,10 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesHeader: Record "Sales Header";
     begin
         Customer.Get(CreateCustomer());
+        Customer.GLN := '';
         Customer."VAT Registration No." := '';
+        Customer."Registration Number" := '';
+        Customer."Use Reg. No. in E-Document" := false;
         Customer."E-Invoice Routing No." := '';
         Customer.Modify(true);
         CreateSalesHeader(SalesHeader, DocumentType, Customer."No.");
@@ -5257,6 +7281,83 @@ codeunit 13918 "XRechnung XML Document Tests"
         TempXMLBuffer.LoadFromStream(FileInStream);
     end;
 
+    local procedure CreateCreditMemoWithInvoiceReference(var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+    begin
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice);
+        CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::"Credit Memo", SalesInvoiceHeader."Sell-to Customer No.");
+        CreateSalesLine(SalesHeader, "Sales Line Type"::Item, false);
+        SalesHeader.Validate("Applies-to Doc. Type", SalesHeader."Applies-to Doc. Type"::Invoice);
+        SalesHeader.Validate("Applies-to Doc. No.", SalesInvoiceHeader."No.");
+        SalesHeader.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure CreateCreditMemoWithInvoiceReference(var ServiceCrMemoHeader: Record "Service Cr.Memo Header")
+    var
+        ServiceHeader: Record "Service Header";
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+    begin
+        CreateServiceHeader(ServiceHeader);
+        CreateServiceLine(ServiceHeader);
+        ServiceInvoiceHeader.Get(PostServiceDocument(ServiceHeader));
+
+        CreateServiceCrMemoHeader(ServiceHeader, ServiceInvoiceHeader."Customer No.");
+        CreateServiceLine(ServiceHeader);
+        ServiceHeader.Validate("Applies-to Doc. Type", ServiceHeader."Applies-to Doc. Type"::Invoice);
+        ServiceHeader.Validate("Applies-to Doc. No.", ServiceInvoiceHeader."No.");
+        ServiceHeader.Modify(true);
+        ServiceCrMemoHeader.Get(PostServiceCrMemoDocument(ServiceHeader));
+    end;
+
+    local procedure VerifyOriginalInvoiceReference(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedInvoiceNo: Code[20])
+    begin
+        Assert.AreEqual(ExpectedInvoiceNo, GetNodeByPathWithError(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID'), 'The original invoice number must be exported.');
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Path, '/ns0:CreditNote/cac:BillingReference');
+        Assert.RecordCount(TempXMLBuffer, 1);
+        TempXMLBuffer.SetRange(Path, '/ns0:CreditNote/cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID');
+        Assert.RecordCount(TempXMLBuffer, 1);
+        TempXMLBuffer.Reset();
+    end;
+
+    local procedure ExportCreditMemoOnSameInstance(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        XmlOutStream: OutStream;
+        XmlInStream: InStream;
+    begin
+        TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
+        ExportXRechnungDocument.CreateXML(SalesCrMemoHeader, XmlOutStream);
+        TempBlob.CreateInStream(XmlInStream);
+        DEXMLDocumentValidator.ValidateXRechnungCreditNoteXML(XmlInStream);
+        XmlInStream.ResetPosition();
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.DeleteAll();
+        TempXMLBuffer.LoadFromStream(XmlInStream);
+    end;
+
+    local procedure ExportCreditMemoOnSameInstance(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        XmlOutStream: OutStream;
+        XmlInStream: InStream;
+    begin
+        TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
+        ExportXRechnungDocument.CreateXML(ServiceCrMemoHeader, XmlOutStream);
+        TempBlob.CreateInStream(XmlInStream);
+        DEXMLDocumentValidator.ValidateXRechnungCreditNoteXML(XmlInStream);
+        XmlInStream.ResetPosition();
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.DeleteAll();
+        TempXMLBuffer.LoadFromStream(XmlInStream);
+    end;
+
     local procedure ExportCreditMemo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -5302,6 +7403,21 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure VerifyNodeDoesNotExist(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text)
     begin
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, XPath), StrSubstNo(UnexpectedNodeErr, XPath));
+    end;
+
+    local procedure VerifyDeliveryPartyFollowsDeliveryLocation(var TempXMLBuffer: Record "XML Buffer" temporary; DeliveryXPath: Text)
+    var
+        DeliveryLocationEntryNo: Integer;
+    begin
+        // The UBL DeliveryType sequence requires DeliveryParty after DeliveryLocation
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.SetRange(Type, TempXMLBuffer.Type::Element);
+        TempXMLBuffer.SetRange(Path, DeliveryXPath + '/cac:DeliveryLocation');
+        TempXMLBuffer.FindFirst();
+        DeliveryLocationEntryNo := TempXMLBuffer."Entry No.";
+        TempXMLBuffer.SetRange(Path, DeliveryXPath + '/cac:DeliveryParty');
+        TempXMLBuffer.FindFirst();
+        Assert.IsTrue(TempXMLBuffer."Entry No." > DeliveryLocationEntryNo, StrSubstNo(IncorrectValueErr, DeliveryXPath + '/cac:DeliveryParty'));
     end;
 
     local procedure VerifyHeaderData(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
@@ -6404,6 +8520,21 @@ codeunit 13918 "XRechnung XML Document Tests"
         DocumentAttachment.SaveAttachment(RecRef, FileName, TempBlob);
     end;
 
+    local procedure CreateDocumentAttachmentWithExtension(SalesInvoiceHeader: Record "Sales Invoice Header"; FileName: Text[250]; FileExtension: Text[30]; ContentText: Text)
+    var
+        DocumentAttachment: Record "Document Attachment";
+        RecRef: RecordRef;
+    begin
+        // Microsoft Office content is validated on import, so the content is saved with a neutral extension that is replaced afterwards.
+        RecRef.GetTable(SalesInvoiceHeader);
+        CreateDocumentAttachment(RecRef, FileName + '.txt', ContentText);
+        DocumentAttachment.SetRange("Table ID", Database::"Sales Invoice Header");
+        DocumentAttachment.SetRange("No.", SalesInvoiceHeader."No.");
+        DocumentAttachment.FindLast();
+        DocumentAttachment.Validate("File Extension", FileExtension);
+        DocumentAttachment.Modify(true);
+    end;
+
     local procedure GetCurrencyCode(DocumentCurrencyCode: Code[10]; var Currency: Record Currency): Code[10]
     begin
         if DocumentCurrencyCode = '' then begin
@@ -6444,6 +8575,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure ClearShipToAddress(var SalesHeader: Record "Sales Header")
     begin
         SalesHeader."Ship-to Code" := '';
+        SalesHeader."Ship-to Name" := '';
         SalesHeader."Ship-to Address" := '';
         SalesHeader."Ship-to Address 2" := '';
         SalesHeader."Ship-to City" := '';
@@ -6455,6 +8587,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure ClearShipToAddress(var SalesInvoiceHeader: Record "Sales Invoice Header")
     begin
         SalesInvoiceHeader."Ship-to Code" := '';
+        SalesInvoiceHeader."Ship-to Name" := '';
         SalesInvoiceHeader."Ship-to Address" := '';
         SalesInvoiceHeader."Ship-to Address 2" := '';
         SalesInvoiceHeader."Ship-to City" := '';
@@ -6466,6 +8599,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure ClearShipToAddress(var ServiceHeader: Record "Service Header")
     begin
         ServiceHeader."Ship-to Code" := '';
+        ServiceHeader."Ship-to Name" := '';
         ServiceHeader."Ship-to Address" := '';
         ServiceHeader."Ship-to Address 2" := '';
         ServiceHeader."Ship-to City" := '';
@@ -6531,9 +8665,47 @@ codeunit 13918 "XRechnung XML Document Tests"
         NoSeriesLine.ModifyAll("Last Date Used", 0D);
     end;
 
+    local procedure CreateCustomerWithBuyerAddresses(WithEMail: Boolean; WithRoutingNo: Boolean): Code[20]
+    var
+        Customer: Record Customer;
+    begin
+        Customer.Get(CreateCustomer());
+        if not WithEMail then
+            Customer."E-Mail" := '';
+        if not WithRoutingNo then
+            Customer."E-Invoice Routing No." := '';
+        Customer.Modify(true);
+        exit(Customer."No.");
+    end;
+
+    local procedure CreateCustomReportSelectionWithSendToEmail(CustomerNo: Code[20]; ReportUsage: Enum "Report Selection Usage"; ReportID: Integer; SendToEmail: Text[200])
+    var
+        CustomReportSelection: Record "Custom Report Selection";
+    begin
+        LibrarySales.CreateCustomerDocumentLayout(CustomerNo, ReportUsage, ReportID, '', SendToEmail);
+
+        // Business Central only uses the "Send To Email" of a document layout when the layout is used for the e-mail body.
+        CustomReportSelection.SetRange("Source Type", Database::Customer);
+        CustomReportSelection.SetRange("Source No.", CustomerNo);
+        CustomReportSelection.SetRange(Usage, ReportUsage);
+        CustomReportSelection.FindFirst();
+        CustomReportSelection.Validate("Use for Email Body", true);
+        CustomReportSelection.Modify(true);
+    end;
+
+    local procedure VerifyBuyerEndpoint(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedEndpointID: Text; ExpectedSchemeID: Text)
+    begin
+        Assert.AreEqual(ExpectedEndpointID, GetNodeByPathWithError(TempXMLBuffer, BuyerEndpointIDTok), StrSubstNo(IncorrectValueErr, BuyerEndpointIDTok));
+        Assert.AreEqual(ExpectedSchemeID, GetAttributeByPathWithError(TempXMLBuffer, BuyerEndpointIDTok, 'schemeID'), StrSubstNo(IncorrectValueErr, BuyerEndpointIDTok + '/@schemeID'));
+    end;
+
     local procedure Initialize();
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"XRechnung XML Document Tests");
+        // LibraryEDocDE is a global instance shared by all tests of this codeunit: reset what earlier tests
+        // passed to its subscribers, so a test that binds it does not inherit e.g. an added deliver-to party.
+        LibraryEDocDE.ClearXRechnungOverrides();
+        LibraryEDocDE.SetOrderReferenceIdToAdd('');
         if IsInitialized then begin
             // Self-heal: a prior test that asserted (and possibly failed) after inserting a trailing
             // service leaves it behind under codeunit-level isolation. Remove it so every test starts
