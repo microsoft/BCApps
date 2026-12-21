@@ -192,13 +192,15 @@ page 7079 "EA Billing Overview"
 
     local procedure ReadDescription(DescriptionInStream: InStream) DescriptionText: Text
     var
+        DescriptionBuilder: TextBuilder;
         TextLine: Text;
     begin
         while not DescriptionInStream.EOS() do begin
             DescriptionInStream.ReadText(TextLine);
-            if DescriptionText <> '' then
-                DescriptionText += '\';
-            DescriptionText += TextLine;
+            if DescriptionBuilder.Length > 0 then
+                DescriptionBuilder.Append('\');
+            DescriptionBuilder.Append(TextLine);
         end;
+        DescriptionText := DescriptionBuilder.ToText();
     end;
 }

@@ -253,13 +253,18 @@ codeunit 148299 "Expense Consumption Test"
         ExpenseUserConsAPI: Page "Expense User Cons. API";
         EmptyGuid: Guid;
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] A principal-specific quota check rejects an empty Entra ID before evaluating quota.
         Initialize();
+
+        // [GIVEN] An expense user and an empty Entra principal ID.
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         ExpenseUserConsAPI.SetRecord(ExpenseUser);
 
+        // [WHEN] Quota is checked without a principal ID.
         asserterror ExpenseUserConsAPI.CanConsumeForEntraUser(EmptyGuid);
 
+        // [THEN] The request is rejected before quota is evaluated.
         Assert.ExpectedError('Consumption Entra Principal ID must be provided.');
         Assert.ExpectedErrorCode('Dialog');
     end;
@@ -274,13 +279,17 @@ codeunit 148299 "Expense Consumption Test"
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Entra consumption requires the caller's idempotency ID
         Initialize();
+
+        // [GIVEN] An expense user and an empty consumption ID.
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         ExpenseUserConsAPI.SetRecord(ExpenseUser);
 
+        // [WHEN] Consumption is logged without a consumption ID.
         asserterror ExpenseUserConsAPI.LogEntraUserAIConsumption(
             EmptyGuid, CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}', EmptyGuid, '', '', '',
             Enum::"Expense Agent Cons. Source"::Expense, EmptyGuid, 'PROCESS EXPENSE');
 
+        // [THEN] The request is rejected before consumption is logged.
         Assert.ExpectedError('Consumption ID must be provided.');
         Assert.ExpectedErrorCode('Dialog');
     end;
@@ -295,13 +304,17 @@ codeunit 148299 "Expense Consumption Test"
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Entra consumption rejects a usage payload that is not a JSON object
         Initialize();
+
+        // [GIVEN] An expense user and a usage payload containing a JSON array.
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         ExpenseUserConsAPI.SetRecord(ExpenseUser);
 
+        // [WHEN] Consumption is logged with the array payload.
         asserterror ExpenseUserConsAPI.LogEntraUserAIConsumption(
             CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '[]', EmptyGuid, '', '', '',
             Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PROCESS EXPENSE');
 
+        // [THEN] The request is rejected before consumption is logged.
         Assert.ExpectedError('Consumption Usage Payload must be a valid JSON object.');
         Assert.ExpectedErrorCode('Dialog');
     end;
@@ -316,13 +329,17 @@ codeunit 148299 "Expense Consumption Test"
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] Entra consumption with an explicit principal requires its display name
         Initialize();
+
+        // [GIVEN] An expense user and an explicit Entra principal without a display name.
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         ExpenseUserConsAPI.SetRecord(ExpenseUser);
 
+        // [WHEN] Consumption is logged with the incomplete principal.
         asserterror ExpenseUserConsAPI.LogEntraUserAIConsumption(
             CreateGuid(), CreateGuid(), CreateGuid(), EmptyGuid, '{"tokens":1200}', CreateGuid(), '', '', '',
             Enum::"Expense Agent Cons. Source"::Expense, CreateGuid(), 'PROCESS EXPENSE');
 
+        // [THEN] The request is rejected before consumption is logged.
         Assert.ExpectedError('Consumption Entra Principal ID and Display Name must both be provided or both be empty.');
         Assert.ExpectedErrorCode('Dialog');
     end;
@@ -437,41 +454,6 @@ codeunit 148299 "Expense Consumption Test"
         ExpenseAgentEnvConsumption.SetRange("Consumption Source Type", Enum::"Expense Agent Cons. Source"::Expense);
         ExpenseAgentEnvConsumption.SetRange("Consumption Source System ID", ConsumptionSourceSystemId);
         Assert.AreEqual(2, ExpenseAgentEnvConsumption.Count(), 'Different operations should create two environment consumption records.');
-    end;
-
-    [Test]
-    [HandlerFunctions('NoDescriptionMessageHandler')]
-    procedure BillingOverviewLeavesMissingConsumptionDetailsBlank()
-    var
-        ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
-        BillingOverview: TestPage "EA Billing Overview";
-    begin
-        // [SCENARIO] A companion without a consumption record has no billing details or company context.
-        Initialize();
-        ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(CreateGuid(), 0, 9);
-        ExpenseAgentEnvConsumption."Consumption Source Type" := Enum::"Expense Agent Cons. Source"::Expense;
-        ExpenseAgentEnvConsumption."Consumption Source System ID" := CreateGuid();
-        ExpenseAgentEnvConsumption.Insert();
-
-        BillingOverview.OpenView();
-        BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
-
-        Assert.AreEqual('', BillingOverview.ConsumptionDateTime.Value, 'A missing consumption must not have a date.');
-        Assert.AreEqual('', BillingOverview.ActionsField.Value, 'A missing consumption must not have actions.');
-        Assert.AreEqual('', BillingOverview.Credits.Value, 'A missing consumption must not display zero credits.');
-        Assert.AreEqual('', BillingOverview.CSFeatureDisplayName.Value, 'A missing consumption must not have a feature name.');
-        Assert.AreEqual('', BillingOverview.CSFeatureQuantity.Value, 'A missing consumption must not display a zero quantity.');
-        Assert.AreEqual('', BillingOverview.ProcessedForBilling.Value, 'A missing consumption must not display a billing status.');
-        Assert.AreEqual('', BillingOverview.CompanyName.Value, 'A missing consumption must not have a company.');
-        Assert.AreEqual('', BillingOverview.Source.Value, 'A source must not be resolved without consumption company context.');
-        BillingOverview.Description.DrillDown();
-        BillingOverview.Close();
-    end;
-
-    [MessageHandler]
-    procedure NoDescriptionMessageHandler(MessageText: Text[1024])
-    begin
-        Assert.AreEqual('No description available.', MessageText, 'A missing consumption must not have a description.');
     end;
 
     local procedure Initialize()

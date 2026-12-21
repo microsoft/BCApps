@@ -62,8 +62,11 @@ codeunit 148338 "Expense Permissions Test"
         CompanyNameText: Text;
         SourceText: Text;
     begin
+        // [FEATURE] [Expense Agent] [Permissions] [Billing]
         // [SCENARIO] Expense readers can open the overview without access to either consumption ledger.
         Initialize();
+
+        // [GIVEN] A consumption companion and a reader without access to either consumption ledger.
         ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(CreateGuid(), 0, 9);
         ExpenseAgentEnvConsumption."Consumption Source Type" := Enum::"Expense Agent Cons. Source"::Expense;
         ExpenseAgentEnvConsumption."Consumption Source System ID" := CreateGuid();
@@ -74,6 +77,7 @@ codeunit 148338 "Expense Permissions Test"
         CanReadV2Consumption := AIConsumptionLogEntry.ReadPermission();
         CanReadV1Consumption := UserAIConsumptionData.ReadPermission();
 
+        // [WHEN] The reader opens the overview and drills down on the description.
         BillingOverview.OpenView();
         BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
         ConsumptionDateTimeText := BillingOverview.ConsumptionDateTime.Value;
@@ -86,6 +90,7 @@ codeunit 148338 "Expense Permissions Test"
 
         RestoreFullPermissions();
 
+        // [THEN] Consumption details stay blank and the description is unavailable.
         Assert.IsFalse(CanReadV2Consumption, 'The caller must not have V2 consumption read permission.');
         Assert.IsFalse(CanReadV1Consumption, 'The caller must not have V1 consumption read permission.');
         Assert.AreEqual('', ConsumptionDateTimeText, 'Consumption dates must remain blank without read permission.');
