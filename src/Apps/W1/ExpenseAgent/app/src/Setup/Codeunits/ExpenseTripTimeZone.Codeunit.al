@@ -11,6 +11,11 @@ using System.Environment.Configuration;
 /// Converts trip date-times, which are stored in UTC, to and from the local time of a trip time zone.
 /// A blank time zone means UTC. The results don't depend on the time zone of the current session.
 /// </summary>
+/// <remarks>
+/// DT2Date, DT2Time and CreateDateTime use the time zone of the session, and Type Helper.ConvertDateTimeFromUTCToTimeZone
+/// converts from the client time zone and uses the base UTC offset, which ignores daylight saving time.
+/// So the conversions here count milliseconds from a UTC epoch and add the offset that is in effect at the UTC instant.
+/// </remarks>
 codeunit 7452 "Expense Trip Time Zone"
 {
     Access = Internal;
@@ -20,19 +25,25 @@ codeunit 7452 "Expense Trip Time Zone"
         EpochInitialized: Boolean;
         EpochDateTimeTxt: Label '1900-01-01T00:00:00Z', Locked = true;
         EpochDate: Date;
+        UnknownTimeZoneErr: Label 'The time zone %1 is not recognized. Choose a valid start or end time zone for the trip.', Comment = '%1 = Time zone ID, for example Romance Standard Time';
 
     /// <summary>
     /// Gets the local date of a UTC date-time in a time zone.
     /// </summary>
     procedure GetLocalDate(UtcDateTime: DateTime; TimeZoneId: Text): Date
     var
+        LocalMilliseconds: BigInteger;
         DaysFromEpoch: Integer;
     begin
         if UtcDateTime = 0DT then
             exit(0D);
 
         InitializeEpoch();
-        DaysFromEpoch := GetLocalMilliseconds(UtcDateTime, TimeZoneId) div MillisecondsPerDay();
+        LocalMilliseconds := GetLocalMilliseconds(UtcDateTime, TimeZoneId);
+        DaysFromEpoch := LocalMilliseconds div MillisecondsPerDay();
+        // div truncates toward zero, so a date before the epoch needs one day less.
+        if LocalMilliseconds mod MillisecondsPerDay() < 0 then
+            DaysFromEpoch -= 1;
         exit(EpochDate + DaysFromEpoch);
     end;
 
@@ -47,6 +58,8 @@ codeunit 7452 "Expense Trip Time Zone"
             exit(0T);
 
         MillisecondsInDay := GetLocalMilliseconds(UtcDateTime, TimeZoneId) mod MillisecondsPerDay();
+        if MillisecondsInDay < 0 then
+            MillisecondsInDay += MillisecondsPerDay();
         exit(000000T + MillisecondsInDay);
     end;
 
@@ -160,6 +173,17 @@ codeunit 7452 "Expense Trip Time Zone"
         exit(TempUserSettings."Time Zone");
     end;
 
+    /// <summary>
+    /// Gets the time zone to fill in when a user enters a trip date-time on a page. Date-times entered on a page are in the
+    /// user's time zone, so a newly set date-time with a blank time zone gets the user's time zone. Otherwise blank.
+    /// </summary>
+    procedure GetDefaultTimeZone(PreviousDateTime: DateTime; NewDateTime: DateTime; CurrentTimeZoneId: Text[180]): Text[180]
+    begin
+        if (PreviousDateTime <> 0DT) or (NewDateTime = 0DT) or (CurrentTimeZoneId <> '') then
+            exit('');
+        exit(GetCurrentUserTimeZone());
+    end;
+
     local procedure GetLocalMilliseconds(UtcDateTime: DateTime; TimeZoneId: Text): BigInteger
     var
         MillisecondsFromEpoch: BigInteger;
@@ -173,11 +197,22 @@ codeunit 7452 "Expense Trip Time Zone"
 
     local procedure GetUtcOffset(UtcDateTime: DateTime; TimeZoneId: Text): Duration
     var
-        TimeZone: Codeunit "Time Zone";
+        UtcOffset: Duration;
     begin
         if TimeZoneId = '' then
             exit(0);
-        exit(TimeZone.GetTimezoneOffset(UtcDateTime, TimeZoneId));
+        // A stored time zone that the server doesn't know must not fall back to UTC, because that would change the per diem.
+        if not TryGetUtcOffset(UtcDateTime, TimeZoneId, UtcOffset) then
+            Error(UnknownTimeZoneErr, TimeZoneId);
+        exit(UtcOffset);
+    end;
+
+    [TryFunction]
+    local procedure TryGetUtcOffset(UtcDateTime: DateTime; TimeZoneId: Text; var UtcOffset: Duration)
+    var
+        TimeZone: Codeunit "Time Zone";
+    begin
+        UtcOffset := TimeZone.GetTimezoneOffset(UtcDateTime, TimeZoneId);
     end;
 
     local procedure InitializeEpoch()

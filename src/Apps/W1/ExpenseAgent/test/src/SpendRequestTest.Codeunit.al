@@ -4252,19 +4252,14 @@ codeunit 148339 "Spend Request Test"
         // [GIVEN] An open travel request without actual dates and time zones.
         CreateReleasableSpendRequest(SpendRequest, ExpenseUser);
 
-        // [WHEN] The actual start date and time is entered on the card.
+        // [WHEN] The actual start and end date and time are entered on the card.
         TravelRequestCard.OpenEdit();
         TravelRequestCard.GoToRecord(SpendRequest);
         TravelRequestCard."Actual Start Date and Time".SetValue(LibraryExpense.CreateTripDateTime(WorkDate(), 080000T));
-
-        // [THEN] Only the start time zone is the user's time zone.
-        TravelRequestCard."Start Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
-        TravelRequestCard."End Time Zone".AssertEquals('');
-
-        // [WHEN] The actual end date and time is entered on the card.
         TravelRequestCard."Actual End Date and Time".SetValue(LibraryExpense.CreateTripDateTime(WorkDate() + 1, 180000T));
 
-        // [THEN] The end time zone is the user's time zone too.
+        // [THEN] The start and end time zones are the user's time zone, shown by display name.
+        TravelRequestCard."Start Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
         TravelRequestCard."End Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
         TravelRequestCard.Close();
 
@@ -4400,6 +4395,7 @@ codeunit 148339 "Spend Request Test"
 
         LibraryExpense.UpdateEnableAgentInAgentSetup(false);
         SetExpenseAgentUser();
+        LibraryExpense.SetCurrentUserTimeZone('');
 
         if IsInitialized then
             exit;

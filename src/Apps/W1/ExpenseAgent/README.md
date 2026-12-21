@@ -274,7 +274,7 @@ the existing Business Central test environment.
 
 # Trip time zones
 
-The `expenseCapabilities` entry `TimeZones` (capability ordinal 18) is always
+The `expenseCapabilities` entry `perDiemTimeZones` is always
 enabled when the backend supports trip time zones. If it's absent, don't send the
 fields below.
 

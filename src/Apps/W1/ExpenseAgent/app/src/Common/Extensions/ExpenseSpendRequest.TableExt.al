@@ -291,9 +291,7 @@ tableextension 6908 "Expense Spend Request" extends "Spend Request"
 
             trigger OnLookup()
             begin
-                TestStatusOpen();
-                if ExpenseTripTimeZone.LookupTimeZone(Rec."Start Time Zone") then
-                    Rec.Validate("Start Time Zone");
+                LookupStartTimeZone();
             end;
         }
         field(6928; "End Time Zone"; Text[180])
@@ -310,9 +308,7 @@ tableextension 6908 "Expense Spend Request" extends "Spend Request"
 
             trigger OnLookup()
             begin
-                TestStatusOpen();
-                if ExpenseTripTimeZone.LookupTimeZone(Rec."End Time Zone") then
-                    Rec.Validate("End Time Zone");
+                LookupEndTimeZone();
             end;
         }
     }
@@ -383,6 +379,51 @@ tableextension 6908 "Expense Spend Request" extends "Spend Request"
         if (Rec."Expense Location" <> '') and not Rec."Per Diem Included" then
             Error(ExpenseLocationRequiresPerDiemErr, Rec.FieldCaption("Expense Location"), Rec.FieldCaption("Per Diem Included"));
         CheckPerDiemRuleExists();
+    end;
+
+    /// <summary>
+    /// Lets the user select the start time zone. Returns true if a time zone was selected.
+    /// </summary>
+    internal procedure LookupStartTimeZone(): Boolean
+    var
+        TimeZoneId: Text[180];
+    begin
+        TestStatusOpen();
+        TimeZoneId := Rec."Start Time Zone";
+        if not ExpenseTripTimeZone.LookupTimeZone(TimeZoneId) then
+            exit(false);
+        Rec.Validate("Start Time Zone", TimeZoneId);
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Lets the user select the end time zone. Returns true if a time zone was selected.
+    /// </summary>
+    internal procedure LookupEndTimeZone(): Boolean
+    var
+        TimeZoneId: Text[180];
+    begin
+        TestStatusOpen();
+        TimeZoneId := Rec."End Time Zone";
+        if not ExpenseTripTimeZone.LookupTimeZone(TimeZoneId) then
+            exit(false);
+        Rec.Validate("End Time Zone", TimeZoneId);
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Fills in the user's time zone for an actual trip start or end that a user has just entered and that has no time zone.
+    /// </summary>
+    internal procedure SetDefaultTimeZones(PreviousStartDateTime: DateTime; PreviousEndDateTime: DateTime)
+    var
+        DefaultTimeZone: Text[180];
+    begin
+        DefaultTimeZone := ExpenseTripTimeZone.GetDefaultTimeZone(PreviousStartDateTime, Rec."Actual Start Date and Time", Rec."Start Time Zone");
+        if DefaultTimeZone <> '' then
+            Rec.Validate("Start Time Zone", DefaultTimeZone);
+        DefaultTimeZone := ExpenseTripTimeZone.GetDefaultTimeZone(PreviousEndDateTime, Rec."Actual End Date and Time", Rec."End Time Zone");
+        if DefaultTimeZone <> '' then
+            Rec.Validate("End Time Zone", DefaultTimeZone);
     end;
 
     /// <summary>

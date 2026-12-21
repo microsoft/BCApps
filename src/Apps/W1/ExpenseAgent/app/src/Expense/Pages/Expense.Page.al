@@ -63,7 +63,7 @@ page 6988 "Expense"
 
                     trigger OnValidate()
                     begin
-                        SetDefaultTimeZones();
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
                     end;
                 }
@@ -224,7 +224,7 @@ page 6988 "Expense"
 
                     trigger OnValidate()
                     begin
-                        SetDefaultTimeZones();
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
                     end;
                 }
@@ -235,7 +235,7 @@ page 6988 "Expense"
 
                     trigger OnValidate()
                     begin
-                        SetDefaultTimeZones();
+                        Rec.SetDefaultTimeZones(xRec."Starting Date and Time", xRec."Ending Date and Time");
                         CurrPage.Update();
                     end;
                 }
@@ -248,7 +248,9 @@ page 6988 "Expense"
 
                     trigger OnAssistEdit()
                     begin
-                        LookupTimeZone(Rec."Start Time Zone", Rec.FieldNo("Start Time Zone"));
+                        if IsPerDiemCategory then
+                            if Rec.LookupStartTimeZone() then
+                                CurrPage.Update();
                     end;
                 }
                 field("End Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."End Time Zone"))
@@ -260,7 +262,9 @@ page 6988 "Expense"
 
                     trigger OnAssistEdit()
                     begin
-                        LookupTimeZone(Rec."End Time Zone", Rec.FieldNo("End Time Zone"));
+                        if IsPerDiemCategory then
+                            if Rec.LookupEndTimeZone() then
+                                CurrPage.Update();
                     end;
                 }
                 field("Starting Point"; Rec."Starting Point")
@@ -847,39 +851,6 @@ page 6988 "Expense"
         AllowVATReclaim: Boolean;
         AllowNoReceipt: Boolean;
         ViewAppliedRuleLbl: Label 'View Applied Rule';
-
-    local procedure SetDefaultTimeZones()
-    var
-        UserTimeZone: Text[180];
-    begin
-        // Date-times entered on the page are in the user's time zone, so newly set trip start and end default to it.
-        UserTimeZone := ExpenseTripTimeZone.GetCurrentUserTimeZone();
-        if UserTimeZone = '' then
-            exit;
-
-        if (xRec."Starting Date and Time" = 0DT) and (Rec."Starting Date and Time" <> 0DT) and (Rec."Start Time Zone" = '') then
-            Rec.Validate("Start Time Zone", UserTimeZone);
-        if (xRec."Ending Date and Time" = 0DT) and (Rec."Ending Date and Time" <> 0DT) and (Rec."End Time Zone" = '') then
-            Rec.Validate("End Time Zone", UserTimeZone);
-    end;
-
-    local procedure LookupTimeZone(TimeZoneId: Text[180]; FieldNo: Integer)
-    var
-        SelectedTimeZoneId: Text[180];
-    begin
-        if not IsPerDiemCategory then
-            exit;
-        SelectedTimeZoneId := TimeZoneId;
-        if not ExpenseTripTimeZone.LookupTimeZone(SelectedTimeZoneId) then
-            exit;
-        case FieldNo of
-            Rec.FieldNo("Start Time Zone"):
-                Rec.Validate("Start Time Zone", SelectedTimeZoneId);
-            Rec.FieldNo("End Time Zone"):
-                Rec.Validate("End Time Zone", SelectedTimeZoneId);
-        end;
-        CurrPage.Update();
-    end;
 
     local procedure SetDocNoVisible()
     var

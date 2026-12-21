@@ -142,7 +142,7 @@ page 7129 "Travel Request Card"
 
                     trigger OnValidate()
                     begin
-                        SetDefaultTimeZones();
+                        Rec.SetDefaultTimeZones(xRec."Actual Start Date and Time", xRec."Actual End Date and Time");
                     end;
                 }
                 field("Actual End Date and Time"; Rec."Actual End Date and Time")
@@ -153,7 +153,7 @@ page 7129 "Travel Request Card"
 
                     trigger OnValidate()
                     begin
-                        SetDefaultTimeZones();
+                        Rec.SetDefaultTimeZones(xRec."Actual Start Date and Time", xRec."Actual End Date and Time");
                     end;
                 }
                 field("Start Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."Start Time Zone"))
@@ -164,7 +164,9 @@ page 7129 "Travel Request Card"
 
                     trigger OnAssistEdit()
                     begin
-                        LookupTimeZone(Rec."Start Time Zone", Rec.FieldNo("Start Time Zone"));
+                        if Rec.Status = Rec.Status::Open then
+                            if Rec.LookupStartTimeZone() then
+                                CurrPage.Update();
                     end;
                 }
                 field("End Time Zone"; ExpenseTripTimeZone.GetTimeZoneDisplayName(Rec."End Time Zone"))
@@ -175,7 +177,9 @@ page 7129 "Travel Request Card"
 
                     trigger OnAssistEdit()
                     begin
-                        LookupTimeZone(Rec."End Time Zone", Rec.FieldNo("End Time Zone"));
+                        if Rec.Status = Rec.Status::Open then
+                            if Rec.LookupEndTimeZone() then
+                                CurrPage.Update();
                     end;
                 }
             }
@@ -474,37 +478,4 @@ page 7129 "Travel Request Card"
     var
         ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
         AgentEnabled: Boolean;
-
-    local procedure SetDefaultTimeZones()
-    var
-        UserTimeZone: Text[180];
-    begin
-        // Date-times entered on the page are in the user's time zone, so newly set trip start and end default to it.
-        UserTimeZone := ExpenseTripTimeZone.GetCurrentUserTimeZone();
-        if UserTimeZone = '' then
-            exit;
-
-        if (xRec."Actual Start Date and Time" = 0DT) and (Rec."Actual Start Date and Time" <> 0DT) and (Rec."Start Time Zone" = '') then
-            Rec.Validate("Start Time Zone", UserTimeZone);
-        if (xRec."Actual End Date and Time" = 0DT) and (Rec."Actual End Date and Time" <> 0DT) and (Rec."End Time Zone" = '') then
-            Rec.Validate("End Time Zone", UserTimeZone);
-    end;
-
-    local procedure LookupTimeZone(TimeZoneId: Text[180]; FieldNo: Integer)
-    var
-        SelectedTimeZoneId: Text[180];
-    begin
-        if Rec.Status <> Rec.Status::Open then
-            exit;
-        SelectedTimeZoneId := TimeZoneId;
-        if not ExpenseTripTimeZone.LookupTimeZone(SelectedTimeZoneId) then
-            exit;
-        case FieldNo of
-            Rec.FieldNo("Start Time Zone"):
-                Rec.Validate("Start Time Zone", SelectedTimeZoneId);
-            Rec.FieldNo("End Time Zone"):
-                Rec.Validate("End Time Zone", SelectedTimeZoneId);
-        end;
-        CurrPage.Update();
-    end;
 }

@@ -123,10 +123,11 @@ codeunit 6911 "Expense Per Diem Calculation"
         IsFirstDay := CurrentDate = TripStartDate;
         IsLastDay := CurrentDate = TripEndDate;
 
+        // A day is full when the trip covers it from local midnight to 23:59. On a day where daylight saving time skips midnight, the day starts at its first local time.
         IsFullCalendarDay := true;
-        if IsFirstDay and (ExpenseTripTimeZone.GetLocalTime(TripStartDateTime, StartTimeZone) <> 000000T) then
+        if IsFirstDay and (TripStartDateTime <> ExpenseTripTimeZone.CreateUtcDateTime(CurrentDate, 000000T, StartTimeZone)) then
             IsFullCalendarDay := false;
-        if IsLastDay and (ExpenseTripTimeZone.GetLocalTime(TripEndDateTime, EndTimeZone) <> 235900T) then
+        if IsLastDay and (ExpenseTripTimeZone.GetLocalTime(TripEndDateTime, EndTimeZone) < 235900T) then
             IsFullCalendarDay := false;
 
         // The first day ends at the local midnight where the trip starts, and the last day begins at the local midnight where the trip ends.

@@ -1177,16 +1177,13 @@ table 6907 "Expense Report Line"
             begin
                 TestStatusOpen();
                 ExpenseTripTimeZone.ValidateTimeZone(Rec."Start Time Zone");
-                ApplyRule();
+                if (Rec."Start Time Zone" <> xRec."Start Time Zone") and (Rec."Starting Date and Time" <> 0DT) then
+                    ApplyRule();
             end;
 
             trigger OnLookup()
-            var
-                ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
             begin
-                TestStatusOpen();
-                if ExpenseTripTimeZone.LookupTimeZone(Rec."Start Time Zone") then
-                    Rec.Validate("Start Time Zone");
+                LookupStartTimeZone();
             end;
         }
         field(209; "End Time Zone"; Text[180])
@@ -1199,16 +1196,13 @@ table 6907 "Expense Report Line"
             begin
                 TestStatusOpen();
                 ExpenseTripTimeZone.ValidateTimeZone(Rec."End Time Zone");
-                ApplyRule();
+                if (Rec."End Time Zone" <> xRec."End Time Zone") and (Rec."Ending Date and Time" <> 0DT) then
+                    ApplyRule();
             end;
 
             trigger OnLookup()
-            var
-                ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
             begin
-                TestStatusOpen();
-                if ExpenseTripTimeZone.LookupTimeZone(Rec."End Time Zone") then
-                    Rec.Validate("End Time Zone");
+                LookupEndTimeZone();
             end;
         }
     }
@@ -2469,6 +2463,54 @@ table 6907 "Expense Report Line"
         ExpenseRuleValidation.ValidateExpenseReportLineAgainstRule(Rec);
 
         Rec.SetSkipRuleApplication(false);
+    end;
+
+    /// <summary>
+    /// Lets the user select the start time zone. Returns true if a time zone was selected.
+    /// </summary>
+    internal procedure LookupStartTimeZone(): Boolean
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        TimeZoneId: Text[180];
+    begin
+        TestStatusOpen();
+        TimeZoneId := Rec."Start Time Zone";
+        if not ExpenseTripTimeZone.LookupTimeZone(TimeZoneId) then
+            exit(false);
+        Rec.Validate("Start Time Zone", TimeZoneId);
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Lets the user select the end time zone. Returns true if a time zone was selected.
+    /// </summary>
+    internal procedure LookupEndTimeZone(): Boolean
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        TimeZoneId: Text[180];
+    begin
+        TestStatusOpen();
+        TimeZoneId := Rec."End Time Zone";
+        if not ExpenseTripTimeZone.LookupTimeZone(TimeZoneId) then
+            exit(false);
+        Rec.Validate("End Time Zone", TimeZoneId);
+        exit(true);
+    end;
+
+    /// <summary>
+    /// Fills in the user's time zone for a trip start or end that a user has just entered and that has no time zone.
+    /// </summary>
+    internal procedure SetDefaultTimeZones(PreviousStartingDateTime: DateTime; PreviousEndingDateTime: DateTime)
+    var
+        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
+        DefaultTimeZone: Text[180];
+    begin
+        DefaultTimeZone := ExpenseTripTimeZone.GetDefaultTimeZone(PreviousStartingDateTime, Rec."Starting Date and Time", Rec."Start Time Zone");
+        if DefaultTimeZone <> '' then
+            Rec.Validate("Start Time Zone", DefaultTimeZone);
+        DefaultTimeZone := ExpenseTripTimeZone.GetDefaultTimeZone(PreviousEndingDateTime, Rec."Ending Date and Time", Rec."End Time Zone");
+        if DefaultTimeZone <> '' then
+            Rec.Validate("End Time Zone", DefaultTimeZone);
     end;
 
     local procedure GetReimbursementCurrencyDate(): Date

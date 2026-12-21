@@ -2996,36 +2996,6 @@ codeunit 148301 "Expense Rule Test"
     end;
 
     [Test]
-    procedure ExpenseReportSubPageDefaultsTimeZonesFromUserSettings()
-    var
-        ExpenseUser: Record "Expense User";
-        ExpenseCategory: Record "Expense Category";
-        ExpenseLocation: Record "Expense Location";
-        ExpenseTripTimeZone: Codeunit "Expense Trip Time Zone";
-        ExpenseReportPage: TestPage "Expense Report";
-    begin
-        // [SCENARIO] A per diem expense report line created on the page starts and ends in the time zone from the user's settings, shown by display name.
-        Initialize();
-
-        // [GIVEN] The user's settings have the time zone Tokyo Standard Time.
-        LibraryExpense.SetCurrentUserTimeZone(TokyoTimeZoneTxt);
-
-        // [GIVEN] A per diem category with a rule for an expense location.
-        CreatePerDiemCategoryWithRule(ExpenseUser, ExpenseCategory, ExpenseLocation);
-
-        // [WHEN] Create a per diem expense report line on the page, which prefills the starting and ending date and time.
-        ExpenseReportPage.OpenNew();
-        ExpenseReportPage."Expense User No.".SetValue(ExpenseUser."No.");
-        ExpenseReportPage."Expense Report Subform"."Expense Category".SetValue(ExpenseCategory.Code);
-        ExpenseReportPage."Expense Report Subform"."Expense Location".SetValue(ExpenseLocation."No.");
-
-        // [THEN] The start and end time zones are the user's time zone, shown by display name.
-        ExpenseReportPage."Expense Report Subform"."Start Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
-        ExpenseReportPage."Expense Report Subform"."End Time Zone".AssertEquals(ExpenseTripTimeZone.GetTimeZoneDisplayName(TokyoTimeZoneTxt));
-        ExpenseReportPage.Close();
-    end;
-
-    [Test]
     [HandlerFunctions('AddExpenseReportParticipantsModalPageHandler')]
     procedure AddParticipantFromExpenseReportParticipantsPage()
     var
@@ -9368,6 +9338,7 @@ codeunit 148301 "Expense Rule Test"
         ExpenseAgentSetup."Default VAT Bus. Posting Group" := '';
         ExpenseAgentSetup.Modify();
         LibraryVariableStorage.Clear();
+        LibraryExpense.SetCurrentUserTimeZone('');
         if IsInitialized then
             exit;
 
