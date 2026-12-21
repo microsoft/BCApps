@@ -6247,9 +6247,9 @@ codeunit 148305 "Expense Test"
         ExpenseParticipant: array[2] of Record "Expense Participant";
         ExpenseRuleHeader: Record "Expense Rule Header";
         ExpenseRuleCondition: Record "Expense Rule Condition";
+        RecordRef: RecordRef;
         CurrencyCode: Code[10];
         Amount: Decimal;
-        RecordRef: RecordRef;
     begin
         // [SCENARIO 665176] Verify that the same employee cannot be added more than once as a participant to an expense.
         Initialize();
