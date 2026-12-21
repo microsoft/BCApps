@@ -72,16 +72,12 @@ page 7079 "EA Billing Overview"
                     Caption = 'Is Feature Trial';
                     ToolTip = 'Specifies whether this consumption entry was part of a feature trial.';
                 }
-#if not CLEAN30
-                field(Credits; '')
+                field(Credits; CreditsText)
                 {
                     Caption = 'Copilot Credits';
-                    ObsoleteReason = 'This field is no longer shown in the billing overview.';
-                    ObsoleteState = Pending;
-                    ObsoleteTag = '30.0';
                     ToolTip = 'Specifies the number of Copilot credits consumed by this entry.';
-                    Visible = false;
                 }
+#if not CLEAN30
                 field(CSFeatureDisplayName; '')
                 {
                     Caption = 'Copilot Studio Feature Display Name';
@@ -122,6 +118,7 @@ page 7079 "EA Billing Overview"
     begin
         Clear(ConsumptionDateTimeValue);
         Clear(ActionsText);
+        Clear(CreditsText);
         Clear(ProcessedForBillingText);
         Clear(ConsumptionCompanyName);
         Clear(SourceDisplayTxt);
@@ -137,6 +134,7 @@ page 7079 "EA Billing Overview"
         SourceDisplayTxt: Text;
         ConsumptionDateTimeValue: DateTime;
         ActionsText: Text[1024];
+        CreditsText: Text;
         ProcessedForBillingText: Text;
         ConsumptionCompanyName: Text[30];
 
@@ -150,6 +148,8 @@ page 7079 "EA Billing Overview"
                 ConsumptionDateTimeValue := AIConsumptionLogEntry."Consumption DateTime";
                 ConsumptionCompanyName := AIConsumptionLogEntry."Company Name";
                 ProcessedForBillingText := Format(AIConsumptionLogEntry."Reporting State" = AIConsumptionLogEntry."Reporting State"::Completed);
+                if AIConsumptionLogEntry."Reporting State" = AIConsumptionLogEntry."Reporting State"::Completed then
+                    CreditsText := Format(AIConsumptionLogEntry."AI Credits");
                 exit;
             end;
 
@@ -163,6 +163,7 @@ page 7079 "EA Billing Overview"
 
         ConsumptionDateTimeValue := UserAIConsumptionData."Consumption DateTime";
         ActionsText := UserAIConsumptionData.Actions;
+        CreditsText := Format(UserAIConsumptionData."Copilot Credits");
         ProcessedForBillingText := Format(UserAIConsumptionData."Processed For Billing");
         ConsumptionCompanyName := UserAIConsumptionData."Company Name";
     end;

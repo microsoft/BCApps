@@ -57,6 +57,7 @@ codeunit 148338 "Expense Permissions Test"
         CanReadV2Consumption: Boolean;
         CanReadV1Consumption: Boolean;
         ConsumptionDateTimeText: Text;
+        CreditsText: Text;
         ProcessedForBillingText: Text;
         CompanyNameText: Text;
         SourceText: Text;
@@ -80,6 +81,7 @@ codeunit 148338 "Expense Permissions Test"
         BillingOverview.OpenView();
         BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
         ConsumptionDateTimeText := BillingOverview.ConsumptionDateTime.Value;
+        CreditsText := BillingOverview.Credits.Value;
         ProcessedForBillingText := BillingOverview.ProcessedForBilling.Value;
         CompanyNameText := BillingOverview.CompanyName.Value;
         SourceText := BillingOverview.Source.Value;
@@ -92,6 +94,7 @@ codeunit 148338 "Expense Permissions Test"
         Assert.IsFalse(CanReadV2Consumption, 'The caller must not have V2 consumption read permission.');
         Assert.IsFalse(CanReadV1Consumption, 'The caller must not have V1 consumption read permission.');
         Assert.AreEqual('', ConsumptionDateTimeText, 'Consumption dates must remain blank without read permission.');
+        Assert.AreEqual('', CreditsText, 'Credits must remain blank without read permission.');
         Assert.AreEqual('', ProcessedForBillingText, 'Billing status must remain blank without read permission.');
         Assert.AreEqual('', CompanyNameText, 'Company names must remain blank without read permission.');
         Assert.AreEqual('', SourceText, 'Sources must remain blank without consumption company context.');
