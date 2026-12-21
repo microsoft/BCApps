@@ -199,18 +199,18 @@ codeunit 99000843 "Undo Prod. Posting Mgmt."
         ItemJnlLine.Validate(Description, CapacityLedgEntry.Description);
 
         ItemJnlLine.Validate("Rev. Capacity Ledger Entry No.", CapacityLedgEntry."Entry No.");
-        ItemJnlLine.Validate("Setup Time", -Abs(CapacityLedgEntry."Setup Time"));
-        ItemJnlLine.Validate("Run Time", -Abs(CapacityLedgEntry."Run Time"));
-        ItemJnlLine.Validate("Stop Time", -Abs(CapacityLedgEntry."Stop Time"));
+        ItemJnlLine.Validate("Setup Time", -CapacityLedgEntry."Setup Time");
+        ItemJnlLine.Validate("Run Time", -CapacityLedgEntry."Run Time");
+        ItemJnlLine.Validate("Stop Time", -CapacityLedgEntry."Stop Time");
         if not IsLastOperation(CapacityLedgEntry) then
-            ItemJnlLine.Validate("Output Quantity", -Abs(CapacityLedgEntry."Output Quantity"));
+            ItemJnlLine.Validate("Output Quantity", -CapacityLedgEntry."Output Quantity");
 
         IsHandled := false;
         OnReverseOutputCapacityLedgerEntryOnBeforeValidateQuantity(ItemJnlLine, CapacityLedgEntry, IsHandled);
         if not IsHandled then begin
-            ItemJnlLine.Validate(Quantity, -Abs(CapacityLedgEntry.Quantity));
+            ItemJnlLine.Validate(Quantity, -CapacityLedgEntry.Quantity);
             ItemJnlLine.Validate("Scrap Code", CapacityLedgEntry."Scrap Code");
-            ItemJnlLine.Validate("Scrap Quantity", -Abs(CapacityLedgEntry."Scrap Quantity"));
+            ItemJnlLine.Validate("Scrap Quantity", -CapacityLedgEntry."Scrap Quantity");
         end;
 
         OnReverseOutputCapacityLedgerEntryOnBeforeItemJnlPostLine(ItemJnlLine, CapacityLedgEntry);
