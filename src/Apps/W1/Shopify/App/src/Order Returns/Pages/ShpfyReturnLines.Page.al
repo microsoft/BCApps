@@ -73,6 +73,15 @@ page 30149 "Shpfy Return Lines"
                     ApplicationArea = All;
                     Visible = PresentmentCurrencyVisible;
                 }
+                field("Restocking Fee Amount"; Rec."Restocking Fee Amount")
+                {
+                    ApplicationArea = All;
+                }
+                field("Pres. Restocking Fee Amount"; Rec."Pres. Restocking Fee Amount")
+                {
+                    ApplicationArea = All;
+                    Visible = PresentmentCurrencyVisible;
+                }
                 field(Weight; Rec.Weight)
                 {
                     ApplicationArea = All;
