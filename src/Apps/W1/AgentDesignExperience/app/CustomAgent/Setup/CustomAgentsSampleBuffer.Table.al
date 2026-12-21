@@ -50,6 +50,7 @@ table 4351 "Custom Agents Sample Buffer"
         {
             Caption = 'Supports business skills';
             ToolTip = 'Specifies whether the agent can run with business skills.';
+            InitValue = true;
         }
         field(7; "Use Business Skills"; Boolean)
         {

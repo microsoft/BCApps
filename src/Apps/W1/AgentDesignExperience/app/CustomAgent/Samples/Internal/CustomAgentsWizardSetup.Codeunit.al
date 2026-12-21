@@ -159,13 +159,10 @@ codeunit 4351 "Custom Agents Wizard Setup"
 
     local procedure SetBusinessSkillsSupport(ICustomAgentSample: Interface ICustomAgentSample; var CustomAgentsBuffer: Record "Custom Agents Sample Buffer")
     begin
-        if not ICustomAgentSample.SupportsBusinessSkills() then
-            exit;
-
         CustomAgentsBuffer.SetRange(Code, ICustomAgentSample.GetAgentCode());
         if CustomAgentsBuffer.FindFirst() then begin
-            CustomAgentsBuffer."Supports Business Skills" := true;
-            CustomAgentsBuffer."Use Business Skills" := true;
+            CustomAgentsBuffer."Supports Business Skills" := ICustomAgentSample.SupportsBusinessSkills();
+            CustomAgentsBuffer."Use Business Skills" := CustomAgentsBuffer."Supports Business Skills";
             CustomAgentsBuffer.Modify();
         end;
         CustomAgentsBuffer.SetRange(Code);
