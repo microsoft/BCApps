@@ -22,7 +22,7 @@ codeunit 10680 "Elec. VAT OAuth Mgt."
         ElecVATCodeLbl: Label 'ELECVAT-1';
         ServiceConnectionSetupLbl: Label 'Elec. VAT Return Submission Setup';
         OAuthSetupDescriptionLbl: Label 'Electronic VAT Submission', Locked = true;
-        ScopeTxt: Label 'openid skatteetaten:mvameldingvalidering skatteetaten:mvameldinginnsending', Locked = true;
+        ScopeTxt: Label 'openid skatteetaten:mvameldingvalidering altinn:instances.read altinn:instances.write', Locked = true;
         AuthorizationURLPathTxt: Label '/authorize', Locked = true;
         AccessTokenURLPathTxt: Label '/token', Locked = true;
         RefreshTokenURLPathTxt: Label '/token', Locked = true;
@@ -168,6 +168,26 @@ codeunit 10680 "Elec. VAT OAuth Mgt."
         repeat
             OAuth20Setup."Redirect URL" := RedirectURL;
             OAuth20Setup.Modify();
+        until OAuth20Setup.Next() = 0;
+    end;
+
+    procedure UpdateElecVATOAuthSetupRecordsWithScope()
+    var
+        OAuth20Setup: Record "OAuth 2.0 Setup";
+    begin
+        if not ElecVATSetup.GetRecordOnce() then
+            exit;
+        if IsNullGuid(ElecVATSetup."OAuth Feature GUID") then
+            exit;
+        if not OAuth20Setup.FindSetOAuth20SetupByFeature(ElecVATSetup."OAuth Feature GUID") then
+            exit;
+        repeat
+            if OAuth20Setup.Scope <> ScopeTxt then begin
+                OAuth20Setup.Scope := ScopeTxt;
+                // Tokens issued for the previous scope are not valid for the new scope, so the user must authorize again
+                OAuth20Setup.Status := OAuth20Setup.Status::Disabled;
+                OAuth20Setup.Modify();
+            end;
         until OAuth20Setup.Next() = 0;
     end;
 
