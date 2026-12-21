@@ -472,7 +472,7 @@
     var
         JobTask: Record "Job Task";
         JobJournalLine: Record "Job Journal Line";
-        LineNo: Integer;
+        LineNo: BigInteger;
     begin
         // Test functionality of Job Transfer To Planning Lines.
 
@@ -2017,7 +2017,7 @@
         JobPlanningLine.FindLast();
     end;
 
-    local procedure FindLastPlanningLineNo(JobTask: Record "Job Task"): Integer
+    local procedure FindLastPlanningLineNo(JobTask: Record "Job Task"): BigInteger
     var
         JobPlanningLine: Record "Job Planning Line";
     begin
@@ -2295,7 +2295,7 @@
         JobTask.Modify();
     end;
 
-    local procedure CreateJobPlanningLineInvoiceTable(var JobPlanningLineInvoice: Record "Job Planning Line Invoice"; JobNo: Code[20]; JobTaskNo: Code[20]; LineNo: Integer)
+    local procedure CreateJobPlanningLineInvoiceTable(var JobPlanningLineInvoice: Record "Job Planning Line Invoice"; JobNo: Code[20]; JobTaskNo: Code[20]; LineNo: BigInteger)
     begin
         JobPlanningLineInvoice.Init();
         JobPlanningLineInvoice.Validate("Job No.", JobNo);
@@ -2305,14 +2305,11 @@
     end;
 
     local procedure CreateJobPlanningLineTable(var JobPlanningLine: Record "Job Planning Line")
-    var
-        RecRef: RecordRef;
     begin
         JobPlanningLine.Init();
         JobPlanningLine."Job No." := LibraryUTUtility.GetNewCode();
         JobPlanningLine."Job Task No." := LibraryUTUtility.GetNewCode();
-        RecRef.GetTable(JobPlanningLine);
-        JobPlanningLine."Line No." := LibraryUtility.GetNewLineNo(RecRef, JobPlanningLine.FieldNo("Line No."));
+        JobPlanningLine."Line No." := LibraryJob.GetNextLineNo(JobPlanningLine);
         JobPlanningLine.Insert();
     end;
 
@@ -2391,7 +2388,7 @@
         JobLedgerEntry.TestField("Unit Cost", UnitCost);
     end;
 
-    local procedure VerifyTransferJobPlanningLine(JobJournalLine: Record "Job Journal Line"; LineType: Enum "Job Planning Line Line Type"; LineNo: Integer)
+    local procedure VerifyTransferJobPlanningLine(JobJournalLine: Record "Job Journal Line"; LineType: Enum "Job Planning Line Line Type"; LineNo: BigInteger)
     var
         JobPlanningLine: Record "Job Planning Line";
     begin

@@ -125,7 +125,7 @@ page 1029 "Job Invoices"
     var
         JobNo: Code[20];
         JobTaskNo: Code[20];
-        JobPlanningLineNo: Integer;
+        JobPlanningLineNo: BigInteger;
         DetailLevel: Option All,"Per Job","Per Job Task","Per Job Planning Line";
         ShowDetails: Boolean;
 

@@ -434,6 +434,7 @@ codeunit 137272 "SCM Reservation V"
     procedure LookupLineForJobPlanningLine()
     var
         JobPlanningLine: Record "Job Planning Line";
+        LibraryJob: Codeunit "Library - Job";
         JobPlanningLines: TestPage "Job Planning Lines";
     begin
         // [FEATURE] [UT]
@@ -444,7 +445,7 @@ codeunit 137272 "SCM Reservation V"
         else
             JobPlanningLine."Job Contract Entry No." := 1;
 
-        JobPlanningLine."Line No." := LibraryUtility.GetNewRecNo(JobPlanningLine, JobPlanningLine.FieldNo("Line No."));
+        JobPlanningLine."Line No." := LibraryJob.GetNextLineNo(JobPlanningLine);
         JobPlanningLine."No." := LibraryUtility.GenerateGUID();
         JobPlanningLine.Insert();
 

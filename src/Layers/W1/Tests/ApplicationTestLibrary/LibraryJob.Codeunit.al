@@ -966,7 +966,7 @@ codeunit 131920 "Library - Job"
         end
     end;
 
-    procedure GetNextLineNo(JobPlanningLine: Record "Job Planning Line"): Integer
+    procedure GetNextLineNo(JobPlanningLine: Record "Job Planning Line"): BigInteger
     begin
         JobPlanningLine.Reset();
         JobPlanningLine.SetRange("Job No.", JobPlanningLine."Job No.");

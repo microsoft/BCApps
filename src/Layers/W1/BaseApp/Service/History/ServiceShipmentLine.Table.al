@@ -372,7 +372,7 @@ table 5991 "Service Shipment Line"
             TableRelation = "Time Sheet Detail".Date where("Time Sheet No." = field("Time Sheet No."),
                                                             "Time Sheet Line No." = field("Time Sheet Line No."));
         }
-        field(1019; "Job Planning Line No."; Integer)
+        field(1019; "Job Planning Line No."; BigInteger)
         {
             AccessByPermission = TableData Job = R;
             BlankZero = true;

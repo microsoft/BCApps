@@ -25,7 +25,7 @@ codeunit 5991 "Sales Warehouse Mgt."
         WhseCreateSourceDocument: Codeunit "Whse.-Create Source Document";
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"WMS Management", 'OnShowSourceDocLine', '', false, false)]
-    local procedure OnShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: Integer)
+    local procedure OnShowSourceDocLine(SourceType: Integer; SourceSubType: Option; SourceNo: Code[20]; SourceLineNo: Integer; SourceSubLineNo: BigInteger)
     var
         SalesLine: Record "Sales Line";
         IsHandled: Boolean;
