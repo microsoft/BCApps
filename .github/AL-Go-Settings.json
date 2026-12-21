@@ -9,7 +9,7 @@
   "artifact": "bcinsider/Sandbox/28.8//latest",
   "country": "base",
   "useProjectDependencies": true,
-  "repoVersion": "28.8",
+  "repoVersion": "28.9",
   "incrementalBuilds": {
     "onPush": false,
     "onPull_Request": false,
