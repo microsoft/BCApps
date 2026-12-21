@@ -192,7 +192,13 @@ converted LCY full components, preserving full document conversion and
 supplier balancing. Ten source cases cover rate/account/sign and authority
 isolation, zero-full components, discounted bases, scope/totals/hook guards
 and checked FCY invoice posting. Unsupported country key dimensions/components
-and statistics/editing remain gates. These source cases have not been executed.
+and statistics/editing remain gates. Section 6.19 adds internal read-only
+purchase statistics entry points and a dedicated rate-group detail page.
+Fourteen source cases cover invoice/order modal views, independent original
+General/Invoicing/Shipping quantities, mixed-rate totals, source/filter and
+copy isolation, missing/edited/mismatched buffers, empty selections and
+consecutive documents. Ordinary statistics callers/editors, posted reports
+and mixed-rate activation remain gated. These source cases have not been executed.
 Extend F11's acceptance coverage before removing the restriction:
 
 - Automatic and Explicit sources at the same captured rate aggregate without

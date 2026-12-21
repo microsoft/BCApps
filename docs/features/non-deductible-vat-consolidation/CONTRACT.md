@@ -1057,10 +1057,61 @@ scope and document totals, late hook replacement, and checked FCY invoice
 posting. These are prepared for user-owned AL/runtime validation, not executed
 acceptance evidence.
 
-Statistics/report/editing transport and live-editor behavior are next.
+Section 6.19 adds opt-in read-only statistics transport. Report/editing
+transport and live-editor behavior remain pending.
 Ordinary caller switching, mixed-rate activation and coordinated
 validation/preflight relaxation remain blocked on those integrations,
 compatibility review and user-owned AL/runtime acceptance.
+
+### 6.19 Implemented: opt-in read-only purchase rate-group statistics
+
+Purchase Statistics and Purchase Order Statistics expose internal
+`GetNonDedVATStatistics` and `RunWithNonDedVATGroups` entry points. They do
+not replace ordinary page triggers, actions, header totals, posting sums or
+the existing table-290-only editors. The explicit run entry points open a
+dedicated read-only `Non-Ded. VAT Statistics` page. No ordinary caller is
+switched and no mixed-rate/setup/preflight restriction is relaxed.
+
+Codeunit 6267 snapshots the selected original purchase lines before calling
+the paired calculation for General, Invoicing or Shipping. It does not feed
+already-divided `GetPurchLines` results back into another quantity division.
+The source record, its filters and its stored ND values are not redistributed
+or updated. Existing full-tax calculation and rate-group splitting remain
+the only calculation engine; this slice introduces no scalar-rate summation,
+new VAT rounding or document-to-LCY statistics conversion.
+
+The detail page owns independent full-envelope/rate-group pairs for the
+three order quantity scopes. Invoice statistics supplies General only.
+Internal paired setters/getters deep-copy both buffers, stage copies before
+clearing destinations (including in-place copies), and reset output filters.
+Clearing a posting codeunit or deleting a returned copy cannot lose or mutate
+the page-owned pair. The displayed rows are another copy, not a shared
+rate-group table. Switching the order view selects the corresponding stored
+pair; invoice quantity-scope selection is disabled.
+
+Every handoff checks company/document/currency/factor/date/tax/quantity
+scope, captured authority and envelope/group reconciliation. A missing side
+buffer, unavailable quantity scope or changed page document/header scope
+errors explicitly. A new document requires a fresh page instance. Empty
+selections clear both outputs and are valid supplied empty scopes. Standard
+five-field tax-envelope keys and existing unmapped-component guards remain
+required; this is not country adapter certification.
+
+Rows show full base/VAT and deductible/ND amounts with separate captured
+authority and group rate. There is no weighted or first-rate mixed-document
+percentage. Modification is disabled, no close handler writes purchase lines,
+and buffers marked/changed by a difference or invoice-discount editor are
+rejected. Legacy VAT Specification Subform/VAT Amount Lines editing and
+ordinary statistics opening behavior remain unchanged. Posted statistics,
+reports, group-aware difference/discount editing and live-editor integration
+are still separate work.
+
+Fourteen focused source cases cover both modal detail views, independent
+order quantities, mixed zero/fifty totals, source/filter preservation, empty
+and filtered output rebuilding, lost/mismatched pairs, unavailable scopes,
+changed currency scope, edited buffers, detached/in-place copies and
+consecutive documents. They are prepared for user-owned AL/runtime
+validation, not executed acceptance evidence.
 
 ## 7. Dated rates and rollout boundaries
 

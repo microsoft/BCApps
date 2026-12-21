@@ -276,6 +276,25 @@ page 161 "Purchase Statistics"
         TotalAmount1ACY: Decimal;
         TotalAmount2ACY: Decimal;
 
+    internal procedure GetNonDedVATStatistics(var TempStatisticsVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    var
+        PurchaseLine: Record "Purchase Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        NonDedVATGroupMgt.CalculateStatistics(Rec, PurchaseLine, 0, TempStatisticsVATAmountLine, TempNonDedVATGroup);
+    end;
+
+    internal procedure RunWithNonDedVATGroups()
+    var
+        TempStatisticsVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATStatistics: Page "Non-Ded. VAT Statistics";
+    begin
+        GetNonDedVATStatistics(TempStatisticsVATAmountLine, TempNonDedVATGroup);
+        NonDedVATStatistics.SetBuffers(Rec, 0, TempStatisticsVATAmountLine, TempNonDedVATGroup);
+        NonDedVATStatistics.RunModal();
+    end;
+
     local procedure UpdateHeaderInfo()
     var
         CurrExchRate: Record "Currency Exchange Rate";

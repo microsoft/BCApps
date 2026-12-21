@@ -508,8 +508,18 @@ reconcile emitted ND to LCY totals. Ordinary full-amount conversion and
 supplier balancing are unchanged. Ten focused source cases are prepared
 for user-owned AL/runtime validation; country legacy workers remain intact.
 
-Next: complete
-statistics/report/editing transport and live-editor behavior before switching
+Eighth slice implemented: opt-in read-only purchase rate-group statistics
+(CONTRACT section 6.19). Internal invoice/order entry points calculate from
+original source snapshots and explicitly hand full-envelope/rate-group
+pairs to a dedicated read-only detail page. General/Invoicing/Shipping own
+independent pairs; copying or clearing another codeunit cannot supply hidden
+group state. Fourteen source cases, including modal invoice/order views,
+are prepared for user-owned AL/runtime validation. Ordinary statistics
+triggers/actions, legacy header totals/editors and activation gates remain
+unchanged.
+
+Next: complete group-aware VAT/ND difference and invoice-discount editing,
+posted statistics/report transport and live-editor behavior before switching
 ordinary callers. General difference edits remain gated in the internal route.
 F11 defines remaining acceptance cases. Grouping-event compatibility and
 external additive APIs still require review.

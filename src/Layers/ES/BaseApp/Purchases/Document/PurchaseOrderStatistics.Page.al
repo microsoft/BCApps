@@ -668,6 +668,28 @@ page 403 "Purchase Order Statistics"
         TotalAmount2: array[3] of Decimal;
         VATAmount: array[3] of Decimal;
 
+    internal procedure GetNonDedVATStatistics(QtyType: Option General,Invoicing,Shipping; var TempStatisticsVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    var
+        PurchaseLine: Record "Purchase Line";
+        NonDedVATGroupMgt: Codeunit "Non-Ded. VAT Group Mgt.";
+    begin
+        NonDedVATGroupMgt.CalculateStatistics(Rec, PurchaseLine, QtyType, TempStatisticsVATAmountLine, TempNonDedVATGroup);
+    end;
+
+    internal procedure RunWithNonDedVATGroups()
+    var
+        TempStatisticsVATAmountLine: Record "VAT Amount Line";
+        TempNonDedVATGroup: Record "Non-Ded. VAT Group";
+        NonDedVATStatistics: Page "Non-Ded. VAT Statistics";
+        QuantityType: Integer;
+    begin
+        for QuantityType := 0 to 2 do begin
+            GetNonDedVATStatistics(QuantityType, TempStatisticsVATAmountLine, TempNonDedVATGroup);
+            NonDedVATStatistics.SetBuffers(Rec, QuantityType, TempStatisticsVATAmountLine, TempNonDedVATGroup);
+        end;
+        NonDedVATStatistics.RunModal();
+    end;
+
     local procedure RefreshOnAfterGetRecord()
     var
         PurchLine: Record "Purchase Line";
