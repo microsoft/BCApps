@@ -28,6 +28,7 @@ codeunit 148338 "Expense Permissions Test"
         LibraryRandom: Codeunit "Library - Random";
         LibraryTestInitialize: Codeunit "Library - Test Initialize";
         IsInitialized: Boolean;
+        DescriptionMessageText: Text[1024];
         AgentAdminPermissionSetTok: Label 'Agent - Admin', Locked = true;
         BaseApplicationAppIdTok: Label '437dbf0e-84ff-417a-965d-ed2bb9650972', Locked = true;
         EmployeeOnlyPermissionSetTok: Label 'Exp. Emp. Only Test', Locked = true;
@@ -53,6 +54,13 @@ codeunit 148338 "Expense Permissions Test"
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
         UserAIConsumptionData: Record "User AI Consumption Data";
         BillingOverview: TestPage "EA Billing Overview";
+        CanReadV2Consumption: Boolean;
+        CanReadV1Consumption: Boolean;
+        ConsumptionDateTimeText: Text;
+        CreditsText: Text;
+        ProcessedForBillingText: Text;
+        CompanyNameText: Text;
+        SourceText: Text;
     begin
         // [SCENARIO] Expense readers can open the overview without access to either consumption ledger.
         Initialize();
@@ -61,21 +69,31 @@ codeunit 148338 "Expense Permissions Test"
         ExpenseAgentEnvConsumption."Consumption Source System ID" := CreateGuid();
         ExpenseAgentEnvConsumption.Insert();
 
+        Clear(DescriptionMessageText);
         LibraryLowerPermissions.SetExactPermissionSet('Expense Mgmt. Read');
-        Assert.IsFalse(AIConsumptionLogEntry.ReadPermission(), 'The caller must not have V2 consumption read permission.');
-        Assert.IsFalse(UserAIConsumptionData.ReadPermission(), 'The caller must not have V1 consumption read permission.');
+        CanReadV2Consumption := AIConsumptionLogEntry.ReadPermission();
+        CanReadV1Consumption := UserAIConsumptionData.ReadPermission();
 
         BillingOverview.OpenView();
         BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
-        Assert.AreEqual('', BillingOverview.ConsumptionDateTime.Value, 'Consumption dates must remain blank without read permission.');
-        Assert.AreEqual('', BillingOverview.Credits.Value, 'Credits must remain blank without read permission.');
-        Assert.AreEqual('', BillingOverview.ProcessedForBilling.Value, 'Billing status must remain blank without read permission.');
-        Assert.AreEqual('', BillingOverview.CompanyName.Value, 'Company names must remain blank without read permission.');
-        Assert.AreEqual('', BillingOverview.Source.Value, 'Sources must remain blank without consumption company context.');
+        ConsumptionDateTimeText := BillingOverview.ConsumptionDateTime.Value;
+        CreditsText := BillingOverview.Credits.Value;
+        ProcessedForBillingText := BillingOverview.ProcessedForBilling.Value;
+        CompanyNameText := BillingOverview.CompanyName.Value;
+        SourceText := BillingOverview.Source.Value;
         BillingOverview.Description.DrillDown();
         BillingOverview.Close();
 
         RestoreFullPermissions();
+
+        Assert.IsFalse(CanReadV2Consumption, 'The caller must not have V2 consumption read permission.');
+        Assert.IsFalse(CanReadV1Consumption, 'The caller must not have V1 consumption read permission.');
+        Assert.AreEqual('', ConsumptionDateTimeText, 'Consumption dates must remain blank without read permission.');
+        Assert.AreEqual('', CreditsText, 'Credits must remain blank without read permission.');
+        Assert.AreEqual('', ProcessedForBillingText, 'Billing status must remain blank without read permission.');
+        Assert.AreEqual('', CompanyNameText, 'Company names must remain blank without read permission.');
+        Assert.AreEqual('', SourceText, 'Sources must remain blank without consumption company context.');
+        Assert.AreEqual('No description available.', DescriptionMessageText, 'Descriptions must not be read without consumption read permission.');
     end;
 
     [Test]
@@ -606,7 +624,7 @@ codeunit 148338 "Expense Permissions Test"
     [MessageHandler]
     procedure NoDescriptionMessageHandler(MessageText: Text[1024])
     begin
-        Assert.AreEqual('No description available.', MessageText, 'Descriptions must not be read without consumption read permission.');
+        DescriptionMessageText := MessageText;
     end;
 
     local procedure Initialize()
