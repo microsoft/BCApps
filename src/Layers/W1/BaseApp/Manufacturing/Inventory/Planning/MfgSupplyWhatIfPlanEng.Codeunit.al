@@ -112,6 +112,20 @@ codeunit 99000848 "Mfg. Supply What-If Plan. Eng."
         IsHandled := true;
     end;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Supply What-If Planning Engine", OnSetImpactUnitOfMeasureOnElseCase, '', false, false)]
+    local procedure OnSetImpactUnitOfMeasureOnElseCase(var WhatIfImpact: Record "What-If Impact")
+    var
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        if WhatIfImpact."Impact Table Id" <> Database::"Prod. Order Line" then
+            exit;
+
+        ProdOrderLine.SetLoadFields("Unit of Measure Code", Description);
+        ProdOrderLine.Get(Enum::"Production Order Status".FromInteger(WhatIfImpact."Document Status"), WhatIfImpact."Document No.", WhatIfImpact."Document Line No.");
+        WhatIfImpact."Unit of Measure Code" := ProdOrderLine."Unit of Measure Code";
+        WhatIfImpact.Description := ProdOrderLine.Description;
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Supply What-If Planning Engine", OnAddItemToListOnAfterAddItem, '', false, false)]
     local procedure OnAddItemToListOnAfterAddItem(ItemNo: Code[20]; var Item: Record Item; var ItemsToAnalyze: List of [Code[20]])
     begin

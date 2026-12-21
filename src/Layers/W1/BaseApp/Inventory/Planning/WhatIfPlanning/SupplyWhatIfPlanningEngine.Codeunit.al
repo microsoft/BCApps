@@ -9,6 +9,7 @@ using Microsoft.Inventory.Requisition;
 using Microsoft.Inventory.Tracking;
 using Microsoft.Inventory.Transfer;
 using Microsoft.Purchases.Document;
+using Microsoft.Sales.Document;
 
 codeunit 5455 "Supply What-If Planning Engine"
 {
@@ -207,9 +208,42 @@ codeunit 5455 "Supply What-If Planning Engine"
 
         TempWhatIfImpact."Impacted Item No." := ImpactedItemNo;
         TempWhatIfImpact."Document Quantity (Base)" := ReservationEntry."Quantity (Base)";
-        TempWhatIfImpact."Description" := ReservationEntry.Description;
+        SetImpactUnitOfMeasureDescription(TempWhatIfImpact);
 
         TempWhatIfImpact.Insert();
+    end;
+
+    local procedure SetImpactUnitOfMeasureDescription(var WhatIfImpact: Record "What-If Impact")
+    var
+        PurchaseLine: Record "Purchase Line";
+        SalesLine: Record "Sales Line";
+        TransferLine: Record "Transfer Line";
+    begin
+        case WhatIfImpact."Impact Table Id" of
+            Database::"Purchase Line":
+                begin
+                    PurchaseLine.SetLoadFields("Unit of Measure Code", Description);
+                    PurchaseLine.Get(Enum::"Purchase Document Type".FromInteger(WhatIfImpact."Document Status"), WhatIfImpact."Document No.", WhatIfImpact."Document Line No.");
+                    WhatIfImpact."Unit of Measure Code" := PurchaseLine."Unit of Measure Code";
+                    WhatIfImpact.Description := PurchaseLine.Description;
+                end;
+            Database::"Sales Line":
+                begin
+                    SalesLine.SetLoadFields("Unit of Measure Code", Description);
+                    SalesLine.Get(Enum::"Sales Document Type".FromInteger(WhatIfImpact."Document Status"), WhatIfImpact."Document No.", WhatIfImpact."Document Line No.");
+                    WhatIfImpact."Unit of Measure Code" := SalesLine."Unit of Measure Code";
+                    WhatIfImpact.Description := SalesLine.Description;
+                end;
+            Database::"Transfer Line":
+                begin
+                    TransferLine.SetLoadFields("Unit of Measure Code", Description);
+                    TransferLine.Get(WhatIfImpact."Document No.", WhatIfImpact."Document Line No.");
+                    WhatIfImpact."Unit of Measure Code" := TransferLine."Unit of Measure Code";
+                    WhatIfImpact.Description := TransferLine.Description;
+                end;
+            else
+                OnSetImpactUnitOfMeasureOnElseCase(WhatIfImpact);
+        end;
     end;
 
     local procedure UpdateTableRecord(TempWhatIfScenario: Record "Supply What-If Scenario")
@@ -282,6 +316,11 @@ codeunit 5455 "Supply What-If Planning Engine"
 
     [IntegrationEvent(false, false)]
     local procedure OnBeforeInsertWhatIfImpact(ReservationEntry: Record "Reservation Entry"; var TableId: Integer; var DocumentLineNo: Integer; var ImpactedItemNo: Code[20]; var IsHandled: Boolean)
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnSetImpactUnitOfMeasureOnElseCase(var WhatIfImpact: Record "What-If Impact")
     begin
     end;
 
