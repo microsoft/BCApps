@@ -1606,7 +1606,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
             if GenJournalLine."Posting Group" = '' then
                 GenJournalLine."Posting Group" := Cust."Customer Posting Group"
             else
-                if GenJournalLine."Posting Group" <> Cust."Customer Posting Group" then
+                if (GenJournalLine."Posting Group" <> Cust."Customer Posting Group") and not GenJournalLine."Financial Void" then
                     Cust.CheckAllowMultiplePostingGroups();
 
             OnPostCustOnBeforeGetCustomerPostingGroup(GenJournalLine);
@@ -1746,7 +1746,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         if GenJournalLine."Posting Group" = '' then
             GenJournalLine."Posting Group" := Vend."Vendor Posting Group"
         else
-            if GenJournalLine."Posting Group" <> Vend."Vendor Posting Group" then
+            if (GenJournalLine."Posting Group" <> Vend."Vendor Posting Group") and not GenJournalLine."Financial Void" then
                 Vend.CheckAllowMultiplePostingGroups();
         GetVendorPostingGroup(GenJournalLine, VendPostingGr);
 
@@ -1894,7 +1894,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
         if GenJnlLine."Posting Group" = '' then
             GenJnlLine."Posting Group" := Employee."Employee Posting Group"
         else
-            if GenJnlLine."Posting Group" <> Employee."Employee Posting Group" then
+            if (GenJnlLine."Posting Group" <> Employee."Employee Posting Group") and not GenJnlLine."Financial Void" then
                 Employee.CheckAllowMultiplePostingGroups();
 
         EmployeePostingGr.Get(GenJnlLine."Posting Group");
@@ -9323,7 +9323,7 @@ codeunit 12 "Gen. Jnl.-Post Line"
 
     /// <summary>
     /// Sets the global variable IgnoreJournalTemplNameMandatoryCheck for the current instance of the codeunit.
-    /// If IgnoreJournalTemplNameMandatoryCheck is not set "Journal Templ. Name Mandatory" check is performed before gen. journal line 
+    /// If IgnoreJournalTemplNameMandatoryCheck is not set "Journal Templ. Name Mandatory" check is performed before gen. journal line
     /// </summary>
     procedure SetIgnoreJournalTemplNameMandatoryCheck()
     begin

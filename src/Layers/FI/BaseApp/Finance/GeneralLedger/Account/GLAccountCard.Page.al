@@ -534,8 +534,13 @@ page 17 "G/L Account Card"
                 RunObject = Report "G/L Register";
                 ToolTip = 'View posted G/L entries.';
             }
+#if not CLEAN30
+#pragma warning disable AL0432
             action("G/L Register FI")
             {
+                ObsoleteState = Pending;
+                ObsoleteTag = '30.0';
+                ObsoleteReason = 'Moved to FI Core app.';
                 ApplicationArea = Basic, Suite;
                 Caption = 'G/L Register FI';
                 Image = GLRegisters;
@@ -544,6 +549,8 @@ page 17 "G/L Account Card"
                 RunObject = Report "G/L Register FI";
                 ToolTip = 'View posted general ledger entries sorted and divided by each register. You can use filters to define the fields to include in the report.';
             }
+#pragma warning restore AL0432
+#endif
         }
         area(processing)
         {

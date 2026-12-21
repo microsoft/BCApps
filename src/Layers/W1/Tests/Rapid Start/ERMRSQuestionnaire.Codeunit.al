@@ -12,7 +12,6 @@ codeunit 136600 "ERM RS Questionnaire"
     var
         LibraryRapidStart: Codeunit "Library - Rapid Start";
         LibraryUtility: Codeunit "Library - Utility";
-        LibraryUtilityOnPrem: Codeunit "Library - Utility OnPrem";
         LibraryERM: Codeunit "Library - ERM";
         Assert: Codeunit Assert;
         FileMgt: Codeunit "File Management";
@@ -27,6 +26,7 @@ codeunit 136600 "ERM RS Questionnaire"
         AnswerNotAppliedError: Label 'The answer was not applied.';
         XMLCodeNotGeneratedError: Label '%1 was not generated in XML document.';
         SimpleXMLNotImportedError: Label 'Simple XML that contains only Config. Questionnaire definition was not imported.';
+        UTF16BOMErr: Label 'Expected a UTF-16 little-endian byte order mark in the exported questionnaire.';
         QuestionAreaRenameError: Label 'You cannot rename a question area.';
         ExcelControlVisibilityErr: Label 'Wrong Excel control visibility';
 
@@ -94,23 +94,61 @@ codeunit 136600 "ERM RS Questionnaire"
         ConfigQuestionnaire: Record "Config. Questionnaire";
         ConfigQuestionArea: Record "Config. Question Area";
         QuestionnaireManagement: Codeunit "Questionnaire Management";
+        TempBlob: Codeunit "Temp Blob";
+        QuestionnaireXML: XmlDocument;
+        XMLInStream: InStream;
+        FirstByte: Byte;
+        SecondByte: Byte;
         FilePath: Text;
     begin
-        // [SCENARIO] Questionnaire Setup can be exported to XML.
+        // [FEATURE] [XML]
+        // [SCENARIO] A questionnaire exported to a UTF-16 file preserves its Unicode description.
 
-        // [GIVEN] Create new Config. Questionnaire, Question Area, update Questions and input Comments.
+        // [GIVEN] A questionnaire with questions, comments and a description containing a supplementary character.
         SetupQuestionnaireTestScenarioWithComments(ConfigQuestionnaire, ConfigQuestionArea, FindTable());
+        ConfigQuestionnaire.Description := UnicodeDescription();
 
-        // [WHEN] Export Questionnaire to XML.
+        // [WHEN] Export the questionnaire to an XML file.
         QuestionnaireManagement.SetCalledFromCode();
         FilePath := FileMgt.ServerTempFileName('xml');
         QuestionnaireManagement.ExportQuestionnaireAsXML(FilePath, ConfigQuestionnaire);
 
-        // [THEN] Check the Questionnaire Setup is exported to XML.
-        LibraryUtilityOnPrem.CheckFileNotEmpty(FilePath);
-
+        // [THEN] The file starts with a UTF-16LE byte order mark.
+        FileMgt.BLOBImportFromServerFile(TempBlob, FilePath);
         Erase(FilePath);
+        TempBlob.CreateInStream(XMLInStream);
+        XMLInStream.Read(FirstByte);
+        XMLInStream.Read(SecondByte);
+        Assert.IsTrue((FirstByte = 255) and (SecondByte = 254), UTF16BOMErr);
+        // [THEN] An XML reader recovers the original description without using the questionnaire importer.
+        TempBlob.CreateInStream(XMLInStream);
+        XmlDocument.ReadFrom(XMLInStream, QuestionnaireXML);
+        Assert.AreEqual(ConfigQuestionnaire.Description, GetXMLNodeText(QuestionnaireXML, 'Description'), ConfigQuestionnaire.FieldCaption(Description));
     end;
+
+#if not CLEAN30
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLExport_LegacyDocumentPreservesUnicode()
+    var
+        ConfigQuestionnaire: Record "Config. Questionnaire";
+        QuestionnaireXML: DotNet XmlDocument;
+    begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Callers of the legacy XML export receive the full Unicode description.
+        Initialize();
+        // [GIVEN] A questionnaire whose description contains a non-ASCII letter and a supplementary character.
+        LibraryRapidStart.CreateQuestionnaire(ConfigQuestionnaire);
+        ConfigQuestionnaire.Description := UnicodeDescription();
+        QuestionnaireXML := QuestionnaireXML.XmlDocument();
+
+        // [WHEN] Generate the questionnaire in the caller's .NET XML document.
+        QuestionnaireManagement.GenerateQuestionnaireXMLDocument(QuestionnaireXML, ConfigQuestionnaire);
+
+        // [THEN] The Description element contains both characters unchanged.
+        Assert.AreEqual(ConfigQuestionnaire.Description, QuestionnaireXML.SelectSingleNode('/Questionnaire/Description').InnerText, ConfigQuestionnaire.FieldCaption(Description));
+    end;
+#endif
 
     [Test]
     [Scope('OnPrem')]
@@ -426,8 +464,7 @@ codeunit 136600 "ERM RS Questionnaire"
     var
         ConfigQuestionnaire: Record "Config. Questionnaire";
         QuestionnaireManagement: Codeunit "Questionnaire Management";
-        XMLDOMManagement: Codeunit "XML DOM Management";
-        RootXmlNode: DotNet XmlNode;
+        QuestionnaireXML: XmlDocument;
         QuestionnaireCode: Code[10];
         XMLText: Text[1024];
     begin
@@ -438,13 +475,115 @@ codeunit 136600 "ERM RS Questionnaire"
 
         CreateQuestionnaireXML(XMLText, ConfigQuestionnaire);
 
-        XMLDOMManagement.LoadXMLNodeFromText(
-          '<?xml version="1.0" encoding="UTF-16" standalone="yes"?>' + XMLText, RootXmlNode);
+        XmlDocument.ReadFrom(
+          '<?xml version="1.0" encoding="UTF-16" standalone="yes"?>' + XMLText, QuestionnaireXML);
 
         ConfigQuestionnaire.Delete();
-        QuestionnaireManagement.ImportQuestionnaireXMLDocument(RootXmlNode.OwnerDocument);
+        QuestionnaireManagement.ImportQuestionnaireXMLDocument(QuestionnaireXML);
 
         Assert.IsTrue(ConfigQuestionnaire.Get(QuestionnaireCode), SimpleXMLNotImportedError);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF8FileDeclaringUTF16_Ok()
+    begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Import defaults to UTF-8 when an editor saves the file without a byte order mark.
+        // [GIVEN] A UTF-8 questionnaire file without a BOM still declares UTF-16.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
+        VerifyQuestionnaireFileImport(0);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF8WithBOMFile_Ok()
+    begin
+        // [FEATURE] [XML]
+        // [SCENARIO] A UTF-8 byte order mark takes precedence over a stale XML declaration.
+        // [GIVEN] A questionnaire file starts with EF BB BF but declares UTF-16.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
+        VerifyQuestionnaireFileImport(65001);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF16LittleEndianFile_Ok()
+    begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Import preserves Unicode text in the questionnaire's standard export encoding.
+        // [GIVEN] A UTF-16 little-endian questionnaire file starts with FF FE.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
+        VerifyQuestionnaireFileImport(1200);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF16BigEndianFile_Ok()
+    begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Import respects the byte order of a big-endian UTF-16 questionnaire.
+        // [GIVEN] A UTF-16 big-endian questionnaire file starts with FE FF.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
+        VerifyQuestionnaireFileImport(1201);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF32LittleEndianFile_Ok()
+    begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Import distinguishes a UTF-32 little-endian byte order mark from its UTF-16 prefix.
+        // [GIVEN] A questionnaire file starts with FF FE 00 00 but declares UTF-16.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
+        VerifyQuestionnaireFileImport(12000);
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
+    procedure XMLImport_UTF32BigEndianFile_Ok()
+    begin
+        // [FEATURE] [XML]
+        // [SCENARIO] Import recognizes big-endian UTF-32 instead of falling back to UTF-8.
+        // [GIVEN] A questionnaire file starts with 00 00 FE FF but declares UTF-16.
+        // [WHEN] Import the file after deleting the original questionnaire.
+        // [THEN] The questionnaire is restored with its Unicode description intact.
+        VerifyQuestionnaireFileImport(12001);
+    end;
+
+    local procedure VerifyQuestionnaireFileImport(CodePage: Integer)
+    var
+        ConfigQuestionnaire: Record "Config. Questionnaire";
+        QuestionnaireCode: Code[10];
+        XMLText: Text[1024];
+        FilePath: Text;
+        CRLF: Text[2];
+    begin
+        Initialize();
+
+        // [GIVEN] The exported declaration remains UTF-16 even when an editor changes the encoding.
+        LibraryRapidStart.CreateQuestionnaire(ConfigQuestionnaire);
+        ConfigQuestionnaire.Description := UnicodeDescription();
+        QuestionnaireCode := ConfigQuestionnaire.Code;
+        CreateQuestionnaireXML(XMLText, ConfigQuestionnaire);
+        CRLF[1] := 13;
+        CRLF[2] := 10;
+        FilePath := FileMgt.ServerTempFileName('xml');
+        WriteQuestionnaireFile(FilePath, '<?xml version="1.0" encoding="UTF-16" standalone="yes"?>' + CRLF + XMLText + CRLF, CodePage);
+        ConfigQuestionnaire.Delete();
+
+        // [WHEN] The file is imported
+        QuestionnaireManagement.ImportQuestionnaireAsXML(FilePath);
+        Erase(FilePath);
+
+        // [THEN] Both BMP and supplementary characters survive the import.
+        ConfigQuestionnaire.Get(QuestionnaireCode);
+        Assert.AreEqual(UnicodeDescription(), ConfigQuestionnaire.Description, ConfigQuestionnaire.FieldCaption(Description));
     end;
 
     [Test]
@@ -455,8 +594,7 @@ codeunit 136600 "ERM RS Questionnaire"
         ConfigQuestionnaire: Record "Config. Questionnaire";
         ConfigQuestion: Record "Config. Question";
         QuestionnaireManagement: Codeunit "Questionnaire Management";
-        XMLDOMManagement: Codeunit "XML DOM Management";
-        RootXmlNode: DotNet XmlNode;
+        QuestionnaireXML: XmlDocument;
         QuestionnaireCode: Code[10];
         QuestionAreaCode: Code[10];
         QuestionNo: Integer;
@@ -476,13 +614,13 @@ codeunit 136600 "ERM RS Questionnaire"
         CreateQuestionAreaXML(XMLText, ConfigQuestionArea, true);
         CreateQuestionnaireXML(XMLText, ConfigQuestionnaire);
 
-        XMLDOMManagement.LoadXMLNodeFromText(
-          '<?xml version="1.0" encoding="UTF-16" standalone="yes"?>' + XMLText, RootXmlNode);
+        XmlDocument.ReadFrom(
+          '<?xml version="1.0" encoding="UTF-16" standalone="yes"?>' + XMLText, QuestionnaireXML);
 
         ConfigQuestionnaire.Delete(true);
 
         ConfigQuestion.Reset();
-        QuestionnaireManagement.ImportQuestionnaireXMLDocument(RootXmlNode.OwnerDocument);
+        QuestionnaireManagement.ImportQuestionnaireXMLDocument(QuestionnaireXML);
 
         Assert.IsTrue(
           ConfigQuestion.Get(QuestionnaireCode, QuestionAreaCode, QuestionNo), StrSubstNo(RecordNotImportedError, ConfigQuestion.TableCaption()));
@@ -497,7 +635,7 @@ codeunit 136600 "ERM RS Questionnaire"
         ConfigQuestion: Record "Config. Question";
         Customer: Record Customer;
         QuestionnaireManagement: Codeunit "Questionnaire Management";
-        QuestionnaireXML: DotNet XmlDocument;
+        QuestionnaireXML: XmlDocument;
         QuestionnaireCode: Code[10];
         QuestionAreaCode: Code[10];
         QuestionNo: Integer;
@@ -511,7 +649,6 @@ codeunit 136600 "ERM RS Questionnaire"
         QuestionAreaCode := ConfigQuestionArea.Code;
         QuestionNo := ConfigQuestion."No.";
 
-        QuestionnaireXML := QuestionnaireXML.XmlDocument();
         QuestionnaireManagement.GenerateQuestionnaireXMLDocument(QuestionnaireXML, ConfigQuestionnaire);
 
         ConfigQuestion.Reset();
@@ -528,17 +665,16 @@ codeunit 136600 "ERM RS Questionnaire"
     var
         ConfigQuestionnaire: Record "Config. Questionnaire";
         QuestionnaireManagement: Codeunit "Questionnaire Management";
-        XMLDocument: DotNet XmlDocument;
+        QuestionnaireXML: XmlDocument;
         XMLQuestionnaireCode: Code[20];
     begin
         Initialize();
 
         LibraryRapidStart.CreateQuestionnaire(ConfigQuestionnaire);
 
-        XMLDocument := XMLDocument.XmlDocument();
-        QuestionnaireManagement.GenerateQuestionnaireXMLDocument(XMLDocument, ConfigQuestionnaire);
+        QuestionnaireManagement.GenerateQuestionnaireXMLDocument(QuestionnaireXML, ConfigQuestionnaire);
 
-        XMLQuestionnaireCode := GetXMLNodeText(XMLDocument, ConfigQuestionnaire.FieldName(Code));
+        XMLQuestionnaireCode := GetXMLNodeText(QuestionnaireXML, ConfigQuestionnaire.FieldName(Code));
 
         Assert.AreEqual(
           XMLQuestionnaireCode, ConfigQuestionnaire.Code, StrSubstNo(XMLCodeNotGeneratedError, ConfigQuestionnaire.TableCaption()));
@@ -551,7 +687,7 @@ codeunit 136600 "ERM RS Questionnaire"
         ConfigQuestionnaire: Record "Config. Questionnaire";
         ConfigQuestionArea: Record "Config. Question Area";
         QuestionnaireManagement: Codeunit "Questionnaire Management";
-        XMLDocument: DotNet XmlDocument;
+        QuestionnaireXML: XmlDocument;
         XMLQuestionAreaCode: Code[20];
     begin
         Initialize();
@@ -559,11 +695,10 @@ codeunit 136600 "ERM RS Questionnaire"
         LibraryRapidStart.CreateQuestionnaire(ConfigQuestionnaire);
         CreateQuestionAreaWithTableID(ConfigQuestionArea, ConfigQuestionnaire.Code, FindTable());
 
-        XMLDocument := XMLDocument.XmlDocument();
-        QuestionnaireManagement.GenerateQuestionnaireXMLDocument(XMLDocument, ConfigQuestionnaire);
+        QuestionnaireManagement.GenerateQuestionnaireXMLDocument(QuestionnaireXML, ConfigQuestionnaire);
 
         XMLQuestionAreaCode :=
-          GetXMLQuestionnaireChildNodeText(XMLDocument, QuestionnaireManagement.GetElementName(ConfigQuestionArea.FieldName(Code)));
+          GetXMLQuestionnaireChildNodeText(QuestionnaireXML, QuestionnaireManagement.GetElementName(ConfigQuestionArea.FieldName(Code)));
 
         Assert.AreEqual(
           XMLQuestionAreaCode, ConfigQuestionArea.Code, StrSubstNo(XMLCodeNotGeneratedError, ConfigQuestionArea.TableCaption()));
@@ -577,32 +712,31 @@ codeunit 136600 "ERM RS Questionnaire"
         ConfigQuestionArea: Record "Config. Question Area";
         ConfigQuestion: Record "Config. Question";
         QuestionnaireManagement: Codeunit "Questionnaire Management";
-        XMLDocument: DotNet XmlDocument;
-        XMLNodes: DotNet XmlNodeList;
-        XMLNode: DotNet XmlNode;
+        QuestionnaireXML: XmlDocument;
+        XMLNodes: XmlNodeList;
+        XMLNode: XmlNode;
         QuestionnaireCode: Code[10];
         QuestionAreaCode: Code[10];
         InnerText: Text;
     begin
         SetupQuestionnaireTestScenario(ConfigQuestionnaire, ConfigQuestionArea, FindTable());
 
-        XMLDocument := XMLDocument.XmlDocument();
-        QuestionnaireManagement.GenerateQuestionnaireXMLDocument(XMLDocument, ConfigQuestionnaire);
+        QuestionnaireManagement.GenerateQuestionnaireXMLDocument(QuestionnaireXML, ConfigQuestionnaire);
 
-        QuestionnaireCode := CopyStr(GetXMLNodeText(XMLDocument, ConfigQuestionnaire.FieldName(Code)), 1, MaxStrLen(QuestionnaireCode));
+        QuestionnaireCode := CopyStr(GetXMLNodeText(QuestionnaireXML, ConfigQuestionnaire.FieldName(Code)), 1, MaxStrLen(QuestionnaireCode));
 
-        GetXMLQuestionnaireChildNodes(XMLDocument, XMLNodes);
+        GetXMLQuestionnaireChildNodes(QuestionnaireXML, XMLNodes);
         QuestionAreaCode :=
           CopyStr(
             GetXMLChildNodeText(XMLNodes, QuestionnaireManagement.GetElementName(ConfigQuestionArea.FieldName(Code))), 1,
             MaxStrLen(QuestionAreaCode));
 
-        XMLNode := XMLNodes.Item(0);
-        XMLNodes := XMLNode.SelectNodes('ConfigQuestion');
-        XMLNode := XMLNodes.Item(0);
-        XMLNode := XMLNode.SelectSingleNode(QuestionnaireManagement.GetElementName(ConfigQuestion.FieldName("No.")));
+        XMLNodes.Get(1, XMLNode);
+        XMLNode.SelectNodes('ConfigQuestion', XMLNodes);
+        XMLNodes.Get(1, XMLNode);
+        XMLNode.SelectSingleNode(QuestionnaireManagement.GetElementName(ConfigQuestion.FieldName("No.")), XMLNode);
 
-        InnerText := XMLNode.InnerText;
+        InnerText := XMLNode.AsXmlElement().InnerText;
         Assert.IsTrue(
           ConfigQuestion.Get(QuestionnaireCode, QuestionAreaCode, InnerText),
           StrSubstNo(XMLCodeNotGeneratedError, ConfigQuestion.TableCaption()));
@@ -865,6 +999,33 @@ codeunit 136600 "ERM RS Questionnaire"
         CreateXMLNode(XMLText, 'Questionnaire', XMLNodeText, true);
     end;
 
+    local procedure UnicodeDescription() Description: Text[3]
+    begin
+        // U+00F8 and U+1F600 (a UTF-16 surrogate pair).
+        Description[1] := 248;
+        Description[2] := 55357;
+        Description[3] := 56832;
+    end;
+
+    local procedure WriteQuestionnaireFile(FilePath: Text; Content: Text; CodePage: Integer)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        StreamWriter: Codeunit DotNet_StreamWriter;
+        Encoding: Codeunit DotNet_Encoding;
+        FileOutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(FileOutStream);
+        if CodePage = 0 then
+            StreamWriter.StreamWriter(FileOutStream) // UTF-8 without a BOM
+        else begin
+            Encoding.Encoding(CodePage);
+            StreamWriter.StreamWriter(FileOutStream, Encoding);
+        end;
+        StreamWriter.Write(Content);
+        StreamWriter.Dispose();
+        FileMgt.BLOBExportToServerFile(TempBlob, FilePath);
+    end;
+
     local procedure CreateXMLNode(var XMLText: Text[1024]; XMLNodeName: Text[50]; XMLNodeText: Text[1024]; InsertXMLText: Boolean)
     begin
         if InsertXMLText then
@@ -873,37 +1034,37 @@ codeunit 136600 "ERM RS Questionnaire"
             XMLText += CopyStr('<' + XMLNodeName + '>' + XMLNodeText + '</' + XMLNodeName + '>', 1, 1024);
     end;
 
-    local procedure GetXMLNodeText(var XMLDocument: DotNet XmlDocument; XMLNodeName: Text): Text[20]
+    local procedure GetXMLNodeText(var QuestionnaireXML: XmlDocument; XMLNodeName: Text): Text[20]
     var
-        XMLNode: DotNet XmlNode;
+        XMLNode: XmlNode;
     begin
-        XMLNode := XMLDocument.SelectSingleNode('//Questionnaire');
-        XMLNode := XMLNode.SelectSingleNode(XMLNodeName);
-        exit(XMLNode.InnerText);
+        QuestionnaireXML.SelectSingleNode('//Questionnaire', XMLNode);
+        XMLNode.SelectSingleNode(XMLNodeName, XMLNode);
+        exit(CopyStr(XMLNode.AsXmlElement().InnerText, 1, 20));
     end;
 
-    local procedure GetXMLChildNodeText(var XMLNodes: DotNet XmlNodeList; XMLNodeName: Text): Text[20]
+    local procedure GetXMLChildNodeText(var XMLNodes: XmlNodeList; XMLNodeName: Text): Text[20]
     var
-        XMLNode: DotNet XmlNode;
+        XMLNode: XmlNode;
     begin
-        XMLNode := XMLNodes.Item(0);
-        XMLNode := XMLNode.SelectSingleNode(XMLNodeName);
-        exit(XMLNode.InnerText);
+        XMLNodes.Get(1, XMLNode);
+        XMLNode.SelectSingleNode(XMLNodeName, XMLNode);
+        exit(CopyStr(XMLNode.AsXmlElement().InnerText, 1, 20));
     end;
 
-    local procedure GetXMLQuestionnaireChildNodes(var XMLDocument: DotNet XmlDocument; var XMLNodes: DotNet XmlNodeList)
+    local procedure GetXMLQuestionnaireChildNodes(var QuestionnaireXML: XmlDocument; var XMLNodes: XmlNodeList)
     var
-        XMLNode: DotNet XmlNode;
+        XMLNode: XmlNode;
     begin
-        XMLNode := XMLDocument.SelectSingleNode('//Questionnaire');
-        XMLNodes := XMLNode.SelectNodes('child::*[position() >= 3]');
+        QuestionnaireXML.SelectSingleNode('//Questionnaire', XMLNode);
+        XMLNode.SelectNodes('child::*[position() >= 3]', XMLNodes);
     end;
 
-    local procedure GetXMLQuestionnaireChildNodeText(var XMLDocument: DotNet XmlDocument; XMLNodeName: Text): Text[20]
+    local procedure GetXMLQuestionnaireChildNodeText(var QuestionnaireXML: XmlDocument; XMLNodeName: Text): Text[20]
     var
-        XMLNodes: DotNet XmlNodeList;
+        XMLNodes: XmlNodeList;
     begin
-        GetXMLQuestionnaireChildNodes(XMLDocument, XMLNodes);
+        GetXMLQuestionnaireChildNodes(QuestionnaireXML, XMLNodes);
         exit(GetXMLChildNodeText(XMLNodes, XMLNodeName));
     end;
 
