@@ -440,6 +440,7 @@ codeunit 31002 "SalesAdvLetterManagement CZZ"
         SalesAdvLetterEntryCZZ2.SetRange(Cancelled, false);
         SalesAdvLetterEntryCZZ2.SetRange("Related Entry", SalesAdvLetterEntryCZZ."Entry No.");
         SalesAdvLetterEntryCZZ2.SetRange("Entry Type", SalesAdvLetterEntryCZZ2."Entry Type"::"VAT Payment");
+        SalesAdvLetterEntryCZZ2.FindLast();
         SalesAdvLetterEntryCZZ2.EmailRecords(true);
     end;
 

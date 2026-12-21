@@ -272,6 +272,7 @@ Beyond interfaces, the framework publishes integration events for finer-grained 
 
 **Import processing** (in `EDocImport.Codeunit.al`):
 
+- `OnAfterGetStructureDataImplementation` -- choose the structuring implementation based on the received file, for example for a PDF with an embedded invoice
 - `OnAfterProcessIncomingEDocument` -- react after the import pipeline completes or advances a step
 
 *Updated: 2026-07-29 -- added Data Exchange bridge and attachment extension points.*
