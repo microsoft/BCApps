@@ -73,19 +73,20 @@ codeunit 144208 "FatturaPA Unit Tests"
           FileNamePrefix + PadStr('', 5 - StrLen(ProgressiveNo), '0') + ProgressiveNo,
           FatturaDocHelper.GetFileName(ProgressiveNo), '');
 
-        // [WHEN] "Progressive No." is longer than 5 chars, e.g. an open-ended number series grows from 99999 to 100000
-        // [THEN] An error is thrown instead of reusing the file name of an earlier progressive number
-        ProgressiveNo := '99999';
-        Assert.AreEqual(FileNamePrefix + ProgressiveNo, FatturaDocHelper.GetFileName(ProgressiveNo), '');
-        ProgressiveNo := '100000';
-        asserterror FatturaDocHelper.GetFileName(ProgressiveNo);
-        Assert.ExpectedError(StrSubstNo(ProgressiveNoTooLongErr, ProgressiveNo, 5));
-
         // [WHEN] "Progressive No." contains separator chars
         // [THEN] Separators are removed before the length check
         BaseString := LibraryUtility.GenerateRandomNumericText(5);
         ProgressiveNo := CopyStr(InsStr(BaseString, ',?;.:/-_ ', 3), 1, MaxStrLen(ProgressiveNo));
         Assert.AreEqual(FileNamePrefix + BaseString, FatturaDocHelper.GetFileName(ProgressiveNo), '');
+
+        // [WHEN] "Progressive No." is longer than 5 chars, e.g. an open-ended number series grows from 99999 to 100000
+        // [THEN] An error is thrown instead of reusing the file name of an earlier progressive number
+        // asserterror rolls back the uncommitted Fattura setup, so this must be the last check
+        ProgressiveNo := '99999';
+        Assert.AreEqual(FileNamePrefix + ProgressiveNo, FatturaDocHelper.GetFileName(ProgressiveNo), '');
+        ProgressiveNo := '100000';
+        asserterror FatturaDocHelper.GetFileName(ProgressiveNo);
+        Assert.ExpectedError(StrSubstNo(ProgressiveNoTooLongErr, ProgressiveNo, 5));
     end;
 
     [Test]
