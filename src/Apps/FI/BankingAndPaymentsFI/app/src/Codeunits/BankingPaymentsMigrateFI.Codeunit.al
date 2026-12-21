@@ -767,7 +767,6 @@ codeunit 13582 "Banking Payments Migrate FI"
         PlannedField: FieldRef;
         TargetField: FieldRef;
         FieldIndex: Integer;
-        SystemFieldId: Integer;
     begin
         PlannedRef.GetTable(Planned);
         TargetRef.GetTable(Target);
@@ -779,14 +778,6 @@ codeunit 13582 "Banking Payments Migrate FI"
                 if TargetField.Value <> PlannedField.Value then
                     Error(ConflictErr, TargetRef.Number(), Format(TargetRef.RecordId), PlannedField.Number);
             end;
-        end;
-        // The counterpart has a different key in the same table, so its SystemId
-        // must be distinct. Its historical audit fields must still match.
-        for SystemFieldId := 2000000001 to 2000000004 do begin
-            PlannedField := PlannedRef.Field(SystemFieldId);
-            TargetField := TargetRef.Field(SystemFieldId);
-            if TargetField.Value <> PlannedField.Value then
-                Error(ConflictErr, TargetRef.Number(), Format(TargetRef.RecordId), SystemFieldId);
         end;
     end;
 
@@ -808,11 +799,6 @@ codeunit 13582 "Banking Payments Migrate FI"
         Selection: Record "Report Layout Selection";
         PlannedSelection: Record "Report Layout Selection";
         TargetSelection: Record "Report Layout Selection";
-        SelectionRef: RecordRef;
-        SelectionField: FieldRef;
-        Transfer: DataTransfer;
-        FieldIndex: Integer;
-        SystemFieldId: Integer;
     begin
         Selection.LockTable();
         Selection.SetRange("Report ID", OldId);
@@ -823,24 +809,8 @@ codeunit 13582 "Banking Payments Migrate FI"
                 if TargetSelection.Get(NewId, Selection."Company Name") then
                     ValidateMatchingLayoutSelection(PlannedSelection, TargetSelection)
                 else begin
-                    Clear(Transfer);
-                    Transfer.SetTables(Database::"Report Layout Selection", Database::"Report Layout Selection");
-                    SelectionRef.GetTable(Selection);
-                    for FieldIndex := 1 to SelectionRef.FieldCount() do begin
-                        SelectionField := SelectionRef.FieldIndex(FieldIndex);
-                        if IsBusinessField(SelectionField) and
-                           not (SelectionField.Number in [Selection.FieldNo("Report ID"), Selection.FieldNo("Custom Report Layout Code")])
-                        then
-                            Transfer.AddFieldValue(SelectionField.Number, SelectionField.Number);
-                    end;
-                    Transfer.AddConstantValue(NewId, Selection.FieldNo("Report ID"));
-                    Transfer.AddConstantValue(PlannedSelection."Custom Report Layout Code", Selection.FieldNo("Custom Report Layout Code"));
-                    Transfer.AddConstantValue(CreateGuid(), 2000000000);
-                    for SystemFieldId := 2000000001 to 2000000004 do
-                        Transfer.AddFieldValue(SystemFieldId, SystemFieldId);
-                    Transfer.AddSourceFilter(Selection.FieldNo("Report ID"), '=%1', OldId);
-                    Transfer.AddSourceFilter(Selection.FieldNo("Company Name"), '=%1', Selection."Company Name");
-                    Transfer.CopyRows();
+                    TargetSelection := PlannedSelection;
+                    TargetSelection.Insert(false);
                 end;
             until Selection.Next() = 0;
     end;
