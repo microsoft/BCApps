@@ -7,6 +7,7 @@ namespace Microsoft.Agent.PayablesAgent;
 
 using System.Agents;
 using System.AI;
+using System.AI.BusinessSkills;
 using System.Email;
 
 page 3304 "Payables Agent Setup"
@@ -379,6 +380,37 @@ page 3304 "Payables Agent Setup"
                     }
                 }
             }
+            group(BusinessIQCard)
+            {
+                Caption = 'Business Skills (preview)';
+                InstructionalText = 'Let the agent use available business skills that are relevant to its tasks. Your existing settings and review requirements still apply.';
+
+                field(UseBusinessIQ; Rec."Use Business IQ")
+                {
+                    Caption = 'Use business skills';
+
+                    trigger OnValidate()
+                    begin
+                        SetupChanged := true;
+                        CurrPage.Update();
+                    end;
+                }
+                field(ViewBusinessSkills; ViewBusinessSkillsLbl)
+                {
+                    ShowCaption = false;
+                    Style = StandardAccent;
+                    StyleExpr = true;
+                    Editable = false;
+                    ToolTip = 'View the business skills available to the agent.';
+
+                    trigger OnDrillDown()
+                    begin
+                        if ShowOpenedForOtherAgent() then
+                            exit;
+                        Page.Run(Page::"Business Skills");
+                    end;
+                }
+            }
         }
     }
     actions
@@ -540,6 +572,7 @@ page 3304 "Payables Agent Setup"
         SelectFileLbl: Label 'Select file';
         PdfFileFilterLbl: Label 'PDF Files (*.pdf)|*.pdf';
         ManageKnownSendersLbl: Label 'Manage known senders';
+        ViewBusinessSkillsLbl: Label 'View available business skills';
         KnownSendersHintLbl: Label 'Add your regular senders and set the review policy for each. Approve emails automatically for senders you trust.';
         FolderIgnoresListConfirmLbl: Label 'You have %1 known senders. With subfolder ''%2'' configured, the agent will process every email there without consulting the list. The list is kept and will be used again if you remove the subfolder. Continue?', Comment = '%1 = number of known senders, %2 = folder name';
         PolicyIgnoresListConfirmLbl: Label 'You have %1 known senders. The list won''t affect processing while review is set to ''%2''. The list is kept and will be used again if you switch back to ''Manage per sender''. Continue?', Comment = '%1 = number of known senders, %2 = review policy';
@@ -605,6 +638,7 @@ page 3304 "Payables Agent Setup"
     begin
         CurrPage.AgentSetupPart.Page.GetAgentSetupBuffer(TempAgentSetupBuffer);
         PASetupUpdateParameters.SetAgentSetupBuffer(TempAgentSetupBuffer);
+        PASetupUpdateParameters.SetUseBusinessIQ(Rec."Use Business IQ");
         PASetupUpdateParameters.SetEmailMonitoring(Rec."Monitor Outlook", Rec."Email Review Policy", Rec."Email Account Id", Rec."Email Folder", Rec."Email Folder Id");
     end;
 

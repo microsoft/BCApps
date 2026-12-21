@@ -167,6 +167,12 @@ table 3303 "Payables Agent Setup"
 #endif
         }
 #endif
+        field(20; "Use Business IQ"; Boolean)
+        {
+            Caption = 'Use Business Skills';
+            ToolTip = 'Specifies whether the Payables Agent can use available business skills relevant to its tasks.', Comment = 'Payables Agent is a term, and should not be translated.';
+            DataClassification = SystemMetadata;
+        }
     }
     keys
     {

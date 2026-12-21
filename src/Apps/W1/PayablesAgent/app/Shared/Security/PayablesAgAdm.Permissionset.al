@@ -18,6 +18,7 @@ permissionset 3304 "Payables Ag. - Adm."
         "Email - Admin",
         M365EDocConnEdit;
     Permissions =
+        codeunit "PA Agent Feature Mgt." = X,
         tabledata "Payables Agent Setup" = IM,
         tabledata "PA Known Sender" = IMD,
         // Email Inbox duplicate cleanup mitigation
