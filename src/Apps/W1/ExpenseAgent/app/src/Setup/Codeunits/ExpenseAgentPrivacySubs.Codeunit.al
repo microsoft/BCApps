@@ -94,6 +94,7 @@ codeunit 6950 "Expense Agent Privacy Subs."
         DataClassificationEvalData.SetTableFieldsToNormal(Database::"Expense Alternate Approver");
         DataClassificationEvalData.SetTableFieldsToNormal(Database::"Expense Activities Cue");
         DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Expense Management Cue");
+        DataClassificationEvalData.SetTableFieldsToNormal(Database::"Expense Split Line");
 
         // Corporate Card tables
         DataClassificationEvalData.SetTableFieldsToNormal(Database::"EA Corp Card");
