@@ -239,8 +239,8 @@ codeunit 11724 "Cash Desk Management CZP"
         CustLedgerEntry.SetRange(Open, true);
         if CustLedgerEntry.IsEmpty() then
             exit;
-
-        PaymentMethod.Get(SalesInvoiceHeader."Payment Method Code");
+        if not PaymentMethod.Get(SalesInvoiceHeader."Payment Method Code") then
+            PaymentMethod.Init();
 
         CashDeskCZP.Get(SalesInvoiceHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", SalesInvoiceHeader."Currency Code");
@@ -281,8 +281,8 @@ codeunit 11724 "Cash Desk Management CZP"
         CustLedgerEntry.SetRange(Open, true);
         if CustLedgerEntry.IsEmpty() then
             exit;
-
-        PaymentMethod.Get(SalesCrMemoHeader."Payment Method Code");
+        if not PaymentMethod.Get(SalesCrMemoHeader."Payment Method Code") then
+            PaymentMethod.Init();
 
         CashDeskCZP.Get(SalesCrMemoHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", SalesCrMemoHeader."Currency Code");
@@ -323,8 +323,8 @@ codeunit 11724 "Cash Desk Management CZP"
         VendorLedgerEntry.SetRange(Open, true);
         if VendorLedgerEntry.IsEmpty() then
             exit;
-
-        PaymentMethod.Get(PurchInvHeader."Payment Method Code");
+        if not PaymentMethod.Get(PurchInvHeader."Payment Method Code") then
+            PaymentMethod.Init();
 
         CashDeskCZP.Get(PurchInvHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", PurchInvHeader."Currency Code");
@@ -365,8 +365,8 @@ codeunit 11724 "Cash Desk Management CZP"
         VendorLedgerEntry.SetRange(Open, true);
         if VendorLedgerEntry.IsEmpty() then
             exit;
-
-        PaymentMethod.Get(PurchCrMemoHdr."Payment Method Code");
+        if not PaymentMethod.Get(PurchCrMemoHdr."Payment Method Code") then
+            PaymentMethod.Init();
 
         CashDeskCZP.Get(PurchCrMemoHdr."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", PurchCrMemoHdr."Currency Code");
@@ -407,8 +407,8 @@ codeunit 11724 "Cash Desk Management CZP"
         CustLedgerEntry.SetRange(Open, true);
         if CustLedgerEntry.IsEmpty() then
             exit;
-
-        PaymentMethod.Get(ServiceInvoiceHeader."Payment Method Code");
+        if not PaymentMethod.Get(ServiceInvoiceHeader."Payment Method Code") then
+            PaymentMethod.Init();
 
         CashDeskCZP.Get(ServiceInvoiceHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", ServiceInvoiceHeader."Currency Code");
@@ -449,8 +449,8 @@ codeunit 11724 "Cash Desk Management CZP"
         CustLedgerEntry.SetRange(Open, true);
         if CustLedgerEntry.IsEmpty() then
             exit;
-
-        PaymentMethod.Get(ServiceCrMemoHeader."Payment Method Code");
+        if not PaymentMethod.Get(ServiceCrMemoHeader."Payment Method Code") then
+            PaymentMethod.Init();
 
         CashDeskCZP.Get(ServiceCrMemoHeader."Cash Desk Code CZP");
         CashDeskCZP.TestField("Currency Code", ServiceCrMemoHeader."Currency Code");
