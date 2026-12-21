@@ -113,9 +113,8 @@ page 6949 "Expense User"
                         ExpenseUser."No." := Rec."Approver No.";
                         if ExpenseUser."No." <> '' then
                             ExpenseUsers.SetRecord(ExpenseUser);
-                        ExpenseUser.SetFilter("E-mail", '<>%1', '');
-                        ExpenseUser.SetRange("Is a System User", true);
                         ExpenseUser.SetRange("Can Approve", true);
+                        ExpenseUser.SetFilter("User Id For Approvals", '<>%1', '');
                         ExpenseUsers.SetTableView(ExpenseUser);
                         ExpenseUsers.LookupMode(true);
                         if ExpenseUsers.RunModal() = Action::LookupOK then begin
