@@ -24,81 +24,27 @@ codeunit 144006 "UT REP Apply GL Entries"
     [HandlerFunctions('GLAccountStatementRequestPageHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
     [Scope('OnPrem')]
-    procedure EvaluationDateNotAppliedCapitalGLAccountStmt()
-    var
-        GLEntries: Option All,Applied,"Not Applied";
-    begin
-        // Purpose of the test is to validate G/L Entry - OnAfterGetRecord Trigger of Report - 10842 G/L Account Statement.
-
-        // Evaluation Date as WORKDATE and GL Entry Type as Not Applied for report G/L Account Statement. Letter for first and second GL Entry.
-        EvaluationDateEntryTypeLetterGLAccountStmt(WorkDate(), GLEntries::"Not Applied", CapitalLetterTxt, SmallLetterTxt);
-    end;
-
-    [Test]
-    [HandlerFunctions('GLAccountStatementRequestPageHandler')]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [Scope('OnPrem')]
-    procedure BlankEvaluationDateNotAppliedCapitalGLAccountStmt()
-    var
-        GLEntries: Option All,Applied,"Not Applied";
-    begin
-        // Purpose of the test is to validate G/L Entry - OnAfterGetRecord Trigger of Report - 10842 G/L Account Statement.
-
-        // Evaluation Date as blank and GL Entry Type as Not Applied for report G/L Account Statement. Letter for first and second GL Entry.
-        EvaluationDateEntryTypeLetterGLAccountStmt(0D, GLEntries::"Not Applied", CapitalLetterTxt, SmallLetterTxt);
-    end;
-
-    [Test]
-    [HandlerFunctions('GLAccountStatementRequestPageHandler')]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [Scope('OnPrem')]
-    procedure EvaluationDateAppliedSmallGLAccountStmt()
-    var
-        GLEntries: Option All,Applied,"Not Applied";
-    begin
-        // Purpose of the test is to validate G/L Entry - OnAfterGetRecord Trigger of Report - 10842 G/L Account Statement.
-
-        // Evaluation Date as WORKDATE and GL Entry Type as Applied for report G/L Account Statement. Letter for first and second GL Entry.
-        EvaluationDateEntryTypeLetterGLAccountStmt(WorkDate(), GLEntries::Applied, SmallLetterTxt, CapitalLetterTxt);
-    end;
-
-    [Test]
-    [HandlerFunctions('GLAccountStatementRequestPageHandler')]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    [Scope('OnPrem')]
-    procedure BlankEvaluationDateAppliedSmallGLAccountStmt()
-    var
-        GLEntries: Option All,Applied,"Not Applied";
-    begin
-        // Purpose of the test is to validate G/L Entry - OnAfterGetRecord Trigger of Report - 10842 G/L Account Statement.
-
-        // Evaluation Date as blank and GL Entry Type as Applied for report G/L Account Statement. Letter for first and second GL Entry.
-        EvaluationDateEntryTypeLetterGLAccountStmt(0D, GLEntries::Applied, SmallLetterTxt, CapitalLetterTxt);
-    end;
-
-    local procedure EvaluationDateEntryTypeLetterGLAccountStmt(EvaluationDate: Date; GLEntries: Option; Letter: Text[3]; Letter2: Text[3])
+    procedure GLAccountStatementIncludesEntriesRegardlessOfLetter()
     var
         GLEntry: Record "G/L Entry";
+        GLEntry2: Record "G/L Entry";
     begin
-        // Setup: Create two GL Entry with different Letter and Posting Date.
+        // [SCENARIO 664233] Report "G/L Account Statement" no longer filters G/L entries by application (lettering) status.
         Initialize();
-        CreateGLEntry(GLEntry, CreateGLAccount(), Letter, 0D);  // Using Posting Date as blank.
-        CreateGLEntry(GLEntry, GLEntry."G/L Account No.", Letter2, WorkDate()); // Using Posting Date as WORKDATE.
 
-        // Enqueue values in handler - GLAccountStatementRequestPageHandler.
+        // [GIVEN] G/L Entry "E1" with an applied (capital) letter and G/L Entry "E2" with a partially applied (small) letter.
+        CreateGLEntry(GLEntry, CreateGLAccount(), CapitalLetterTxt, WorkDate());
+        CreateGLEntry(GLEntry2, GLEntry."G/L Account No.", SmallLetterTxt, WorkDate());
+
+        // [WHEN] Run report "G/L Account Statement" for the G/L account.
         LibraryVariableStorage.Enqueue(GLEntry."G/L Account No.");
-        LibraryVariableStorage.Enqueue(EvaluationDate);
-        LibraryVariableStorage.Enqueue(GLEntries);
+        LibraryVariableStorage.Enqueue(WorkDate());
+        REPORT.Run(REPORT::"G/L Account Statement");
 
-        // Exercise.
-        REPORT.Run(REPORT::"G/L Account Statement");  // Opens handler - GLAccountStatementRequestPageHandler.
-
-        // Verify: Verify G/L Account Number, G/L Entry Number, Debit Amount and Letter on Report - G/L Account Statement.
+        // [THEN] Both "E1" and "E2" are printed.
         LibraryReportDataset.LoadDataSetFile();
-        LibraryReportDataset.AssertElementWithValueExists('No_GLAcc', GLEntry."G/L Account No.");
         LibraryReportDataset.AssertElementWithValueExists('EntryNo_GLEntry', GLEntry."Entry No.");
-        LibraryReportDataset.AssertElementWithValueExists('DebitAmount_GLAcc', GLEntry."Debit Amount");
-        LibraryReportDataset.AssertElementWithValueExists('Letter_GLEntry', Letter2);
+        LibraryReportDataset.AssertElementWithValueExists('EntryNo_GLEntry', GLEntry2."Entry No.");
     end;
 
     [Test]
@@ -159,15 +105,12 @@ codeunit 144006 "UT REP Apply GL Entries"
     procedure GLAccountStatementRequestPageHandler(var GLAccountStatement: TestRequestPage "G/L Account Statement")
     var
         EvaluationDate: Variant;
-        GLEntries: Variant;
         No: Variant;
     begin
         LibraryVariableStorage.Dequeue(No);
         LibraryVariableStorage.Dequeue(EvaluationDate);
-        LibraryVariableStorage.Dequeue(GLEntries);
         GLAccountStatement."G/L Account".SetFilter("No.", No);
         GLAccountStatement.EvaluationDate.SetValue(EvaluationDate);
-        GLAccountStatement.GLEntries.SetValue(GLEntries);
         GLAccountStatement.SaveAsXml(LibraryReportDataset.GetParametersFileName(), LibraryReportDataset.GetFileName());
     end;
 
