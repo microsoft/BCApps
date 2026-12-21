@@ -299,6 +299,7 @@ table 6923 "Expense User"
         CurrentBCUserHasNoAuthEmailErr: Label 'Your Business Central user account is not linked to an authentication email, so it cannot be matched to an Expense User. Ask your administrator to set the Authentication Email on your user record in Business Central.';
         CurrentBCUserNotMatchedToExpenseUserErr: Label 'No Expense User exists for the email %1 used by your Business Central account. Ask your administrator to create an Expense User with this email, or to update the email on the existing Expense User to match.', Comment = '%1 = authentication email of the current Business Central user';
         CurrentUserAlreadyExpenseUserErr: Label 'You are already set up as expense user %1.', Comment = '%1 = Expense User No.';
+        CurrentBCUserAuthEmailTooLongErr: Label 'The authentication email of your Business Central user account is longer than %1 characters, so it cannot be used as the email of an Expense User.', Comment = '%1 = maximum length of the Expense User email';
         ApprovalLimitMustNotBeNegativeErr: Label '%1 must not be negative.', Comment = '%1 = Approval Limit field caption';
         ConflictingApprovalsErr: Label 'You cannot have both a %1 and %2. ', Comment = '%1 = Approval Limit field caption, %2 = Unlimited Approval field caption';
         CannotMarkAsFalseBecauseDefaultApproverErr: Label 'You cannot mark %1 as false because Expense User %2 is the default approver in Expense Agent Setup.', Comment = '%1 = field caption, %2 = Expense User No.';
@@ -550,6 +551,7 @@ table 6923 "Expense User"
     /// <param name="ExpenseUser">The created expense user.</param>
     internal procedure AddCurrentUser(var ExpenseUser: Record "Expense User")
     var
+        LockedExpenseAgentSetup: Record "Expense Agent Setup";
         User: Record User;
         UserSecurityID: Guid;
         ExistingExpenseUserNo: Code[20];
@@ -558,6 +560,11 @@ table 6923 "Expense User"
         User.Get(UserSecurityID);
         if User."Authentication Email" = '' then
             Error(CurrentBCUserHasNoAuthEmailErr);
+        if StrLen(User."Authentication Email") > MaxStrLen(ExpenseUser."E-mail") then
+            Error(CurrentBCUserAuthEmailTooLongErr, MaxStrLen(ExpenseUser."E-mail"));
+
+        LockedExpenseAgentSetup.ReadIsolation := IsolationLevel::UpdLock;
+        LockedExpenseAgentSetup.Get();
 
         ExistingExpenseUserNo := FindExpenseUserNoForCurrentUser();
         if ExistingExpenseUserNo <> '' then
@@ -572,8 +579,7 @@ table 6923 "Expense User"
         ExpenseUser.Validate("E-mail", CopyStr(User."Authentication Email", 1, MaxStrLen(ExpenseUser."E-mail")));
         ExpenseUser.Insert(true);
 
-        ExpenseAgentSetup.GetRecordOnce();
-        if ExpenseAgentSetup."Create Emp. for Expense Users" then begin
+        if LockedExpenseAgentSetup."Create Emp. for Expense Users" then begin
             // Creating the employee can open the employee template selection, which is not allowed in a write transaction.
             Commit();
             ExpenseUser.CreateEmployeeFromExpenseUser();
