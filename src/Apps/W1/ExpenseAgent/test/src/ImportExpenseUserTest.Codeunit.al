@@ -26,6 +26,7 @@ codeunit 148316 "Import Expense User Test"
         EmployeesCreatedMsg: Label 'Employee creation completed for %1 expense user(s).', Comment = '%1 = number of processed expense users';
         NoAuthenticationEmailErr: Label 'Your Business Central user account is not linked to an authentication email';
         AlreadyExpenseUserErr: Label 'You are already set up as expense user %1.', Comment = '%1 = Expense User No.';
+        AuthEmailTooLongErr: Label 'The authentication email of your Business Central user account is longer than %1 characters, so it cannot be used as the email of an Expense User.', Comment = '%1 = maximum length of the Expense User email';
 
     [Test]
     [HandlerFunctions('MessageHandler')]
@@ -571,6 +572,26 @@ codeunit 148316 "Import Expense User Test"
 
         // [THEN] An error asks to set the authentication email.
         Assert.ExpectedError(NoAuthenticationEmailErr);
+    end;
+
+    [Test]
+    procedure AddCurrentUserFailsWhenAuthenticationEmailIsTooLong()
+    var
+        ExpenseUser: Record "Expense User";
+        LongEmail: Text[250];
+    begin
+        // [SCENARIO 651134] Add myself fails instead of saving a shortened email when the authentication email is longer than the expense user email.
+        Initialize();
+
+        // [GIVEN] The current user has an authentication email that is longer than the expense user email field.
+        LongEmail := CopyStr(PadStr('', MaxStrLen(ExpenseUser."E-mail"), 'a') + GenerateEmail(), 1, MaxStrLen(LongEmail));
+        SetCurrentUserNameAndEmail('Current User', LongEmail);
+
+        // [WHEN] The current user adds themselves.
+        asserterror ExpenseUser.AddCurrentUser(ExpenseUser);
+
+        // [THEN] An error states that the authentication email is too long.
+        Assert.ExpectedError(StrSubstNo(AuthEmailTooLongErr, MaxStrLen(ExpenseUser."E-mail")));
     end;
 
     local procedure SetCurrentUserNameAndEmail(FullName: Text[80]; AuthenticationEmail: Text[250])
