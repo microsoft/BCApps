@@ -16,6 +16,7 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using System.Environment.Configuration;
 
+// [FEATURE] [Subcontracting] [Italy] Legacy subcontracting migration
 codeunit 149956 "IT Subc. Migration Tests"
 {
     Subtype = Test;
@@ -251,6 +252,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         ITSubcMigration: Codeunit "IT Subc. Migration";
         SubcPurchaseLineType: Enum "Subc. Purchase Line Type";
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] MigratePurchaseLines sets "Subc. Purchase Line Type" = LastOperation when the routing line has no next operation
         Initialize();
 
@@ -299,6 +301,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         ITSubcMigration: Codeunit "IT Subc. Migration";
         SubcPurchaseLineType: Enum "Subc. Purchase Line Type";
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] MigratePurchaseLines sets "Subc. Purchase Line Type" = NotLastOperation when the routing line has a next operation
         Initialize();
 
@@ -1451,6 +1454,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         ITSubcMigration: Codeunit "IT Subc. Migration";
         BlockingError: Text;
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] The migration precheck reports every incompatible location and its unsupported warehouse settings
         Initialize();
 
@@ -1506,6 +1510,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         ITSubcMigration: Codeunit "IT Subc. Migration";
         BlockingError: Text;
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] The migration precheck aggregates missing and unsupported legacy subcontracting locations
         Initialize();
 
@@ -1582,6 +1587,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         SharedLocation: Record Location;
         ITSubcMigration: Codeunit "IT Subc. Migration";
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] The migration precheck still applies the stricter vendor rule set to a legacy location that
         // is referenced by both a vendor and a purchase header, even though the setting would be allowed if the
         // location were purchase-header-only
@@ -1629,6 +1635,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         PurchaseLine: Record "Purchase Line";
         ITSubcMigration: Codeunit "IT Subc. Migration";
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] Disabling legacy subcontracting stops before migration when a location is used as in-transit
         Initialize();
 
@@ -1681,6 +1688,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         ITSubcMigration: Codeunit "IT Subc. Migration";
         CanceledByUserErr: Label 'Canceled by user.', Locked = true;
     begin
+        // [FEATURE] [AI test 1.0]
         // [SCENARIO] StartDisableLegacySubcontracting does not migrate data or flip the flag when the user cancels the confirm dialog
         Initialize();
 

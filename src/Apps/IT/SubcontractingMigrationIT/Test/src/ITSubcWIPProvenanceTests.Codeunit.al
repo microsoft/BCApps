@@ -59,7 +59,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.PersistCapturedRecord(Certificate);
 
         // [THEN] The boundary rejects C without writing any certificate.
-        VerifyInvariantError();
+        VerifyPhysicalBufferError();
         Assert.RecordCount(Certificate, OriginalCount);
     end;
 
@@ -82,7 +82,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.PersistCapturedOperation(OperationState);
 
         // [THEN] No operation state is written.
-        VerifyInvariantError();
+        VerifyPhysicalBufferError();
         Assert.RecordCount(OperationState, OriginalCount);
     end;
 
@@ -105,7 +105,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.PersistCapturedRoot(GenerationID, ProductionOrder, CreateGuid());
 
         // [THEN] The physical buffer is rejected before production persistence.
-        VerifyInvariantError();
+        VerifyPhysicalBufferError();
         Assert.RecordCount(ProductionOrder, OriginalCount);
     end;
 
@@ -129,7 +129,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.AssertCapturedTombstone(Certificate, TempExpectedRecords);
 
         // [THEN] The absence exception rejects C without changing provenance.
-        VerifyInvariantError();
+        VerifyPhysicalBufferError();
         Assert.RecordCount(Certificate, OriginalCount);
     end;
 
@@ -152,7 +152,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         asserterror Manager.RegisterInherited(Database::"Purchase Line", CreateGuid(), Certificate);
 
         // [THEN] The boundary rejects C before creating inherited provenance.
-        VerifyInvariantError();
+        VerifyPhysicalBufferError();
         Assert.RecordCount(Certificate, OriginalCount);
     end;
 
@@ -5867,6 +5867,12 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         Certificate.Get(Database::"Transfer Line", RecordSystemId);
         Assert.AreEqual("Subc. WIP Evidence State"::Native, Certificate."Evidence State", 'The stored Native certificate must survive a rejected change.');
         Assert.AreEqual(SourceOperationNo, Certificate."Source Operation No.", 'The certified source must not follow later record mutation.');
+    end;
+
+    local procedure VerifyPhysicalBufferError()
+    begin
+        Assert.IsTrue(StrPos(GetLastErrorCallStack(), 'RequireTemporary') > 0, 'The temporary-buffer guard must reject the physical record.');
+        VerifyInvariantError();
     end;
 
     local procedure VerifyInvariantError()

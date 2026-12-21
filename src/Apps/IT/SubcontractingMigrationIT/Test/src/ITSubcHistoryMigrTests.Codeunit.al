@@ -3702,7 +3702,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
 
         // [WHEN] The callback writes N and errors.
         Commit();
-        AssertPriceMappingError('PRICE-PARTNER-ERROR', 'Dialog');
+        AssertPriceMappingError(PricePartnerErr, 'Dialog');
 
         // [THEN] No custom, native or mapped value leaks out of the failed attempt.
         VerifyPriceMappingRolledBack();
@@ -7493,7 +7493,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
                     NativePrice.Modify(false);
                     case PriceFault of
                         13:
-                            Error('PRICE-PARTNER-ERROR');
+                            Error(PricePartnerErr);
                         14:
                             Commit();
                     end;
@@ -7685,6 +7685,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ReceiptFixtureTemplateName: Code[10];
         ReceiptFixtureBatchName: Code[10];
         OrdinaryStatusSystemId: Guid;
+        PricePartnerErr: Label 'PRICE-PARTNER-ERROR', Locked = true;
         ComponentFixtureRollbackTok: Label 'Rolling back the component-transfer test fixture.', Locked = true;
 
     internal procedure ConfigureOrdinaryStatusTransaction(SourceSystemId: Guid)
