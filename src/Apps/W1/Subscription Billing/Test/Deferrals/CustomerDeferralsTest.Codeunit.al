@@ -351,6 +351,48 @@ codeunit 139912 "Customer Deferrals Test"
     end;
 
     [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,MessageHandler')]
+    procedure SecondPartialSalesCreditMemoReversesDeferralsOfItsContractLine()
+    var
+        FirstContractLineNo: Integer;
+        SecondContractLineNo: Integer;
+        FirstCreditMemoNo: Code[20];
+        SecondCreditMemoNo: Code[20];
+    begin
+        // [SCENARIO] A contract invoice with deferrals for two contract lines is credited in two steps, each corrective credit memo crediting one contract line.
+        // [SCENARIO] Each credit memo reverses the deferrals of exactly the contract line it credits.
+        Initialize();
+
+        // [GIVEN] Posted contract invoice with deferrals for two contract lines
+        CreateCustomerContractWithDeferrals('<2M-CM>', true, 2, false);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        PostSalesDocumentAndGetSalesInvoice();
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetFilter("Subscription Contract Line No.", '<>0');
+        SalesInvoiceLine.FindFirst();
+        FirstContractLineNo := SalesInvoiceLine."Subscription Contract Line No.";
+        SalesInvoiceLine.FindLast();
+        SecondContractLineNo := SalesInvoiceLine."Subscription Contract Line No.";
+        Assert.AreNotEqual(FirstContractLineNo, SecondContractLineNo, 'The invoice must contain two different contract lines.');
+
+        // [GIVEN] First corrective credit memo crediting only the first contract line has been posted
+        FirstCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(FirstContractLineNo);
+        VerifyCustomerContractLineDeferralsReversed(FirstContractLineNo, FirstCreditMemoNo);
+
+        // [WHEN] Second corrective credit memo crediting only the second contract line is posted
+        SecondCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(SecondContractLineNo);
+
+        // [THEN] The second credit memo reverses and releases the deferrals of the second contract line
+        VerifyCustomerContractLineDeferralsReversed(SecondContractLineNo, SecondCreditMemoNo);
+
+        // [THEN] The deferrals of the first contract line are not reversed again by the second credit memo
+        CustomerContractDeferral.Reset();
+        CustomerContractDeferral.SetRange("Document No.", SecondCreditMemoNo);
+        CustomerContractDeferral.SetRange("Subscription Contract Line No.", FirstContractLineNo);
+        Assert.RecordIsEmpty(CustomerContractDeferral);
+    end;
+
+    [Test]
     [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
     procedure DeferralsFollowLineSignOnCreditMemoWithNegativeQuantityLine()
     var
@@ -1731,6 +1773,50 @@ codeunit 139912 "Customer Deferrals Test"
     begin
         PostedDocumentNo := LibrarySales.PostSalesDocument(SalesHeader, true, true);
         SalesInvoiceHeader.Get(PostedDocumentNo);
+    end;
+
+    local procedure PostCorrectiveSalesCreditMemoForContractLine(ContractLineNo: Integer): Code[20]
+    var
+        CrMemoBillingLine: Record "Billing Line";
+        CrMemoSalesLine: Record "Sales Line";
+        LineNosToDelete: List of [Integer];
+        LineNo: Integer;
+    begin
+        CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesCrMemoHeader);
+        CrMemoBillingLine.SetRange(Partner, CrMemoBillingLine.Partner::Customer);
+        CrMemoBillingLine.SetRange("Document Type", CrMemoBillingLine."Document Type"::"Credit Memo");
+        CrMemoBillingLine.SetRange("Document No.", SalesCrMemoHeader."No.");
+        CrMemoBillingLine.SetFilter("Subscription Contract Line No.", '<>%1', ContractLineNo);
+        if CrMemoBillingLine.FindSet() then
+            repeat
+                if not LineNosToDelete.Contains(CrMemoBillingLine."Document Line No.") then
+                    LineNosToDelete.Add(CrMemoBillingLine."Document Line No.");
+            until CrMemoBillingLine.Next() = 0;
+        foreach LineNo in LineNosToDelete do
+            if CrMemoSalesLine.Get(SalesCrMemoHeader."Document Type", SalesCrMemoHeader."No.", LineNo) then
+                CrMemoSalesLine.Delete(true);
+        exit(LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true));
+    end;
+
+    local procedure VerifyCustomerContractLineDeferralsReversed(ContractLineNo: Integer; CreditMemoNo: Code[20])
+    var
+        InvoiceDeferral: Record "Cust. Sub. Contract Deferral";
+        CreditMemoDeferral: Record "Cust. Sub. Contract Deferral";
+    begin
+        InvoiceDeferral.SetRange("Document Type", InvoiceDeferral."Document Type"::Invoice);
+        InvoiceDeferral.SetRange("Document No.", SalesInvoiceHeader."No.");
+        InvoiceDeferral.SetRange("Subscription Contract Line No.", ContractLineNo);
+        Assert.RecordIsNotEmpty(InvoiceDeferral);
+
+        CreditMemoDeferral.SetRange("Document Type", CreditMemoDeferral."Document Type"::"Credit Memo");
+        CreditMemoDeferral.SetRange("Document No.", CreditMemoNo);
+        CreditMemoDeferral.SetRange("Subscription Contract Line No.", ContractLineNo);
+        Assert.RecordCount(CreditMemoDeferral, InvoiceDeferral.Count());
+
+        InvoiceDeferral.SetRange(Released, false);
+        Assert.RecordIsEmpty(InvoiceDeferral);
+        CreditMemoDeferral.SetRange(Released, false);
+        Assert.RecordIsEmpty(CreditMemoDeferral);
     end;
 
     local procedure ReleaseCustomerContractDeferralsOfDocument(DocumentNoFilter: Text)

@@ -265,7 +265,7 @@ codeunit 8067 "Customer Deferrals Mngmt."
             InsertContractDeferrals(SalesHeader, SalesLine, SalesCrMemoLine."Document No.");
             exit;
         end;
-        if SalesDocuments.IsInvoiceCredited(AppliesToDocNo) then
+        if SalesDocuments.IsInvoiceContractLineCredited(AppliesToDocNo, SalesCrMemoLine."Subscription Contract No.", SalesCrMemoLine."Subscription Contract Line No.") then
             exit;
         InvoiceCustContractDeferral.FilterOnDocumentTypeAndDocumentNo(Enum::"Rec. Billing Document Type"::Invoice, AppliesToDocNo);
         InvoiceCustContractDeferral.SetRange("Subscription Contract No.", SalesCrMemoLine."Subscription Contract No.");
