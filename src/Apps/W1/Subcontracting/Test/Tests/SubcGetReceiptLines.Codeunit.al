@@ -993,7 +993,7 @@ codeunit 149927 "Subc. Get Receipt Lines"
             2, true, false, 'INDIRECT-SN1', 1, 'INDIRECT-SN2', 1, true, 0, 10.01, 0, '', 0, false);
         CapacityLedgerEntry.SetRange("Document No.", PurchRcptLine."Document No.");
         CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
-        CapacityLedgerEntry.SetRange("Operation No.", PurchRcptLine."Operation No.");
+        CapacityLedgerEntry.SetRange("Work Center No.", PurchRcptLine."Work Center No.");
         Assert.RecordCount(CapacityLedgerEntry, 2);
 
         InvoiceTrackedReceiptAndVerify(PurchRcptLine, 2, 50, 0.73);
@@ -1002,6 +1002,7 @@ codeunit 149927 "Subc. Get Receipt Lines"
         ValueEntry.SetRange("Entry Type", ValueEntry."Entry Type"::"Indirect Cost");
         CapacityLedgerEntry.FindSet();
         repeat
+            CapacityLedgerEntry.TestField("Operation No.", PurchRcptLine."Operation No.");
             CapacityLedgerEntry.TestField(Quantity, 1);
             CapacityLedgerEntry.TestField("Invoiced Quantity", 1);
             ValueEntry.SetRange("Capacity Ledger Entry No.", CapacityLedgerEntry."Entry No.");
