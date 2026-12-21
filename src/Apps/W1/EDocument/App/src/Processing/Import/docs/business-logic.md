@@ -38,7 +38,7 @@ The pipeline is driven by `ImportEDocumentProcess.Codeunit.al`. Its `OnRun()` tr
 
 **Transition:** Unprocessed --> Readable
 
-The E-Document arrives with an `Unstructured Data Entry No.` pointing to a raw blob in `E-Doc. Data Storage`. The Structure step loads that blob, resolves the file format via `IEDocFileFormat`, and asks it for `PreferredStructureDataImplementation()` when the document has not already chosen one.
+The E-Document arrives with an `Unstructured Data Entry No.` pointing to a raw blob in `E-Doc. Data Storage`. The Structure step loads that blob, resolves the file format via `IEDocFileFormat`, and asks it for `PreferredStructureDataImplementation()` when the document has not already chosen one. Extensions can then replace that choice based on the received file, through the event `OnAfterGetStructureDataImplementation` on `E-Doc. Import`. When a user replaces the source document, an implementation that was chosen this way is cleared and chosen again for the new file. One that was set explicitly is kept.
 
 For XML and JSON, the preferred implementation is `Already Structured`; the raw data entry becomes the structured data entry. For PDF, `E-Doc. PDF File Format` now returns `MLLM`. `E-Document MLLM Handler` sends the PDF to Azure OpenAI with a UBL-shaped schema and the `EDocMLLMExtraction-SystemPrompt.md` resource. That prompt explicitly tells the model to extract only visible values, keep customer and vendor roles separate, use XML decimal format, and avoid combining post-discount prices with discount percentages. If MLLM returns empty text, invalid JSON, or JSON missing required vendor fields, the handler falls back to ADI.
 
