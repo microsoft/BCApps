@@ -9,6 +9,7 @@ using Microsoft.Bank.DirectDebit;
 using Microsoft.CRM.Team;
 using Microsoft.eServices.EDocument;
 using Microsoft.eServices.EDocument.Integration;
+using Microsoft.eServices.EDocument.Processing.Import;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Clause;
@@ -83,6 +84,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         HeaderTradeTaxTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax', Locked = true;
         LineMonetarySummationTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation', Locked = true;
         BilledQuantityTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity', Locked = true;
+        UBLInvoiceTok: Label '<?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><ID xmlns="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">UBL-1</ID></Invoice>', Locked = true;
         TaxCategoryStandardTok: Label 'S', Locked = true;
         ItemChargeReasonTextTok: Label 'Freight surcharge', Locked = true;
         ItemChargeReasonCodeTok: Label 'ZZZ', Locked = true;
@@ -4594,6 +4596,402 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, DocumentAllowanceChargeTok), 'The item charge must not be exported as a document level allowance/charge.');
     end;
     #endregion
+
+    #region ServiceSetup
+    [Test]
+    procedure SelectingZUGFeRDFormatSetsZUGFeRDDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing ZUGFeRD as the document format of a service also chooses ZUGFeRD as its draft format
+        Initialize();
+
+        // [GIVEN] A new e-document service without a draft format
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+
+        // [WHEN] ZUGFeRD is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+
+        // [THEN] The draft format is ZUGFeRD, so import process Version 2.0 can read the received documents into a draft
+        Assert.AreEqual("E-Doc. Read into Draft"::ZUGFeRD, NewEDocumentService."Read into Draft Impl.", 'Choosing ZUGFeRD as the document format must choose ZUGFeRD as the draft format.');
+    end;
+
+    [Test]
+    procedure SelectingZUGFeRDFormatKeepsChosenDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Choosing ZUGFeRD as the document format keeps a draft format that was already chosen
+        Initialize();
+
+        // [GIVEN] A new e-document service whose draft format is PEPPOL
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService."Read into Draft Impl." := "E-Doc. Read into Draft"::PEPPOL;
+        NewEDocumentService.Modify();
+
+        // [WHEN] ZUGFeRD is chosen as the document format
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+
+        // [THEN] The chosen draft format is kept
+        Assert.AreEqual("E-Doc. Read into Draft"::PEPPOL, NewEDocumentService."Read into Draft Impl.", 'Choosing ZUGFeRD as the document format must keep the chosen draft format.');
+    end;
+
+    [Test]
+    procedure SwitchingFromXRechnungToZUGFeRDSetsZUGFeRDDraftFormat()
+    var
+        NewEDocumentService: Record "E-Document Service";
+    begin
+        // [SCENARIO] Switching the document format from XRechnung to ZUGFeRD also switches the draft format to ZUGFeRD
+        Initialize();
+
+        // [GIVEN] A service whose document format is XRechnung, with the draft format that XRechnung chose
+        CreateServiceWithoutDraftFormat(NewEDocumentService);
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::XRechnung);
+
+        // [WHEN] The document format is switched to ZUGFeRD
+        NewEDocumentService.Validate("Document Format", NewEDocumentService."Document Format"::ZUGFeRD);
+
+        // [THEN] The draft format follows the new document format
+        Assert.AreEqual("E-Doc. Read into Draft"::ZUGFeRD, NewEDocumentService."Read into Draft Impl.", 'Switching the document format must replace the draft format of the previous document format.');
+    end;
+
+    #endregion
+
+    local procedure CreateServiceWithoutDraftFormat(var NewEDocumentService: Record "E-Document Service")
+    begin
+        NewEDocumentService.Get(LibraryEdocument.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::"No Integration"));
+    end;
+
+    #region ImportFromPDF
+    [Test]
+    procedure ZUGFeRDPdfIsStructuredFromItsEmbeddedInvoice()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] Import process Version 2.0 structures a received ZUGFeRD PDF from the invoice embedded in it instead of from the rendered page
+        Initialize();
+
+        // [GIVEN] A ZUGFeRD PDF of a posted sales invoice
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+
+        // [GIVEN] The PDF received as an e-document of a service with import process Version 2.0, without a structure implementation
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+
+        // [THEN] ZUGFeRD structures the e-document and reads it into a draft
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::ZUGFeRD, EDocument."Structure Data Impl.", 'A PDF with an embedded ZUGFeRD invoice must be structured by ZUGFeRD.');
+        Assert.AreEqual("E-Doc. Read into Draft"::ZUGFeRD, EDocument."Read into Draft Impl.", 'A PDF with an embedded ZUGFeRD invoice must be read into a draft by ZUGFeRD.');
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'The ZUGFeRD PDF must be structured.');
+
+        // [THEN] The structured data is the Cross Industry Invoice embedded in the PDF
+        EDocDataStorage.Get(EDocument."Structured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::XML, EDocDataStorage."File Format", 'The structured data must be the embedded XML.');
+        Assert.IsTrue(ReadDataStorage(EDocDataStorage).Contains(SalesInvoiceHeader."No."), 'The structured data must be the invoice embedded in the PDF.');
+    end;
+
+    [Test]
+    procedure PdfWithoutEmbeddedInvoiceKeepsPreferredStructureImplementation()
+    var
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received PDF without an embedded ZUGFeRD invoice keeps the preferred structure implementation of PDF files
+        Initialize();
+
+        // [GIVEN] A PDF without an embedded invoice, received as an e-document
+        CreatePdfWithoutAttachment(TempBlob);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] ZUGFeRD is not chosen and the preferred implementation is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'A PDF without an embedded ZUGFeRD invoice must keep the preferred structure implementation.');
+    end;
+
+    [Test]
+    procedure PdfWithEmbeddedNonCIIInvoiceKeepsPreferredStructureImplementation()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        UBLLibraryEDocDE: Codeunit "Library - E-Doc DE";
+        PDFDocument: Codeunit "PDF Document";
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentTempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received PDF whose embedded XML is not a Cross Industry Invoice is not structured as ZUGFeRD
+        Initialize();
+
+        // [GIVEN] A PDF of a posted sales invoice that embeds a UBL invoice instead of a ZUGFeRD invoice
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        UBLLibraryEDocDE.SetEmbeddedZUGFeRDXml(UBLInvoiceTok);
+        BindSubscription(UBLLibraryEDocDE);
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+        UnbindSubscription(UBLLibraryEDocDE);
+        Assert.IsTrue(PDFDocument.GetDocumentAttachmentStream(TempBlob.CreateInStream(), AttachmentTempBlob), 'The PDF must embed an invoice attachment.');
+
+        // [GIVEN] The PDF received as an e-document
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] ZUGFeRD is not chosen and the preferred implementation is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'A PDF whose embedded XML is not a Cross Industry Invoice must keep the preferred structure implementation.');
+    end;
+
+    [Test]
+    procedure ZUGFeRDPdfWithFurtherAttachmentIsStructuredFromItsInvoice()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        AttachmentLibraryEDocDE: Codeunit "Library - E-Doc DE";
+        PDFDocument: Codeunit "PDF Document";
+        TempBlob: Codeunit "Temp Blob";
+        StructuredContent: Text;
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received ZUGFeRD PDF that embeds a further file before the invoice is structured from the invoice
+        Initialize();
+
+        // [GIVEN] A ZUGFeRD invoice XML with an embedded document attachment
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        AttachmentLibraryEDocDE.SetEmbeddedZUGFeRDAttachment('timesheet.csv', 'Name,Value');
+
+        // [GIVEN] The PDF embeds a delivery note XML before the invoice XML
+        UpdateReport(Enum::"Report Selection Usage"::"S.Invoice", Report::"ZUGFeRD Custom Sales Invoice");
+        AttachmentLibraryEDocDE.SetAddedPdfAttachment('delivery-note.xml', '<DeliveryNote/>');
+        BindSubscription(AttachmentLibraryEDocDE);
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+        UnbindSubscription(AttachmentLibraryEDocDE);
+        Assert.AreEqual(2, PDFDocument.GetAttachmentNames(TempBlob.CreateInStream()).Count(), 'The PDF must embed the delivery note and the invoice.');
+
+        // [GIVEN] The PDF received as an e-document of a service with import process Version 2.0
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The received data is structured
+        RunStructureReceivedDataStep(EDocument);
+
+        // [THEN] ZUGFeRD structures the e-document from the invoice, including its document attachment
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::ZUGFeRD, EDocument."Structure Data Impl.", 'A ZUGFeRD PDF with a further attachment must be structured by ZUGFeRD.');
+        EDocDataStorage.Get(EDocument."Structured Data Entry No.");
+        StructuredContent := ReadDataStorage(EDocDataStorage);
+        Assert.IsTrue(StructuredContent.Contains(SalesInvoiceHeader."No."), 'The structured data must be the invoice embedded in the PDF.');
+        Assert.IsTrue(StructuredContent.Contains('timesheet.csv'), 'The structured data must keep the document attachment of the invoice.');
+        Assert.IsFalse(StructuredContent.Contains('DeliveryNote'), 'The further attachment must not be used as the structured data.');
+    end;
+
+    [Test]
+    procedure CorruptPdfKeepsPreferredStructureImplementation()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        PdfTempBlob: Codeunit "Temp Blob";
+        CorruptPdfTempBlob: Codeunit "Temp Blob";
+        PdfInStream: InStream;
+        CorruptPdfOutStream: OutStream;
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received PDF that cannot be read keeps the preferred structure implementation instead of failing the import
+        Initialize();
+
+        // [GIVEN] The first half of a ZUGFeRD PDF, received as an e-document
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ExportInvoicePdf(SalesInvoiceHeader, PdfTempBlob);
+        PdfTempBlob.CreateInStream(PdfInStream);
+        CorruptPdfTempBlob.CreateOutStream(CorruptPdfOutStream);
+        CopyStream(CorruptPdfOutStream, PdfInStream, PdfTempBlob.Length() div 2);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, CorruptPdfTempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] No error is raised and the preferred implementation is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'A PDF that cannot be read must keep the preferred structure implementation.');
+    end;
+
+    [Test]
+    procedure PasswordProtectedPdfKeepsPreferredStructureImplementation()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        PasswordLibraryEDocDE: Codeunit "Library - E-Doc DE";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] A received PDF that is protected by a password keeps the preferred structure implementation instead of failing the import
+        Initialize();
+
+        // [GIVEN] A password-protected PDF, received as an e-document
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        UpdateReport(Enum::"Report Selection Usage"::"S.Invoice", Report::"ZUGFeRD Custom Sales Invoice");
+        PasswordLibraryEDocDE.SetPdfPassword(LibraryUtility.GenerateGUID());
+        BindSubscription(PasswordLibraryEDocDE);
+        ExportZUGFeRDDocument.GenerateSalesInvoicePDFAttachment(SalesInvoiceHeader, TempBlob);
+        UnbindSubscription(PasswordLibraryEDocDE);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] No error is raised and the preferred implementation is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'A password-protected PDF must keep the preferred structure implementation.');
+    end;
+
+    [Test]
+    procedure EmbeddedInvoiceIsOnlyLookedUpInPdfFiles()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] ZUGFeRD is only chosen for files received as PDF
+        Initialize();
+
+        // [GIVEN] A ZUGFeRD PDF received as an e-document whose file format is XML
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::XML);
+
+        // [WHEN] The structure implementation is determined
+        // [THEN] The preferred implementation of the file format is kept
+        Assert.AreEqual(
+            "Structure Received E-Doc."::"Already Structured", EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::"Already Structured"),
+            'ZUGFeRD must only be chosen for files received as PDF.');
+    end;
+
+    [Test]
+    procedure OrdinaryPdfThatReplacesZUGFeRDPdfKeepsPreferredStructureImplementation()
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+        OrdinaryPdfTempBlob: Codeunit "Temp Blob";
+    begin
+        // [FEATURE] [Import from PDF]
+        // [SCENARIO] An ordinary PDF that replaces a ZUGFeRD PDF is not structured as ZUGFeRD
+        Initialize();
+
+        // [GIVEN] An e-document whose received ZUGFeRD PDF was structured from its embedded invoice
+        SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        ExportInvoicePdf(SalesInvoiceHeader, TempBlob);
+        CreatePdfWithoutAttachment(OrdinaryPdfTempBlob);
+        CreateReceivedEDocument(EDocument, EDocDataStorage, TempBlob, Enum::"E-Doc. File Format"::PDF);
+        RunStructureReceivedDataStep(EDocument);
+        EDocument.Get(EDocument."Entry No");
+        EDocument.TestField("Structure Data Impl.", "Structure Received E-Doc."::ZUGFeRD);
+
+        // [WHEN] A PDF without an embedded invoice replaces the source document
+        EDocImport.UploadDocument(EDocument, EDocument.GetEDocumentService(), 'Scan.pdf', OrdinaryPdfTempBlob.CreateInStream());
+
+        // [THEN] Neither the structure implementation nor the draft implementation of the ZUGFeRD PDF is kept
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual("Structure Received E-Doc."::Unspecified, EDocument."Structure Data Impl.", 'The structure implementation of the replaced PDF must not be kept.');
+        Assert.AreEqual("E-Doc. Read into Draft"::Unspecified, EDocument."Read into Draft Impl.", 'The draft implementation of the replaced PDF must not be kept.');
+
+        // [THEN] The preferred implementation structures the new PDF
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(
+            "Structure Received E-Doc."::MLLM, EDocImport.GetStructureDataImplementation(EDocument, EDocDataStorage, "Structure Received E-Doc."::MLLM),
+            'The PDF that replaced the ZUGFeRD PDF must keep the preferred structure implementation.');
+    end;
+    #endregion
+
+    local procedure ExportInvoicePdf(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempBlob: Codeunit "Temp Blob")
+    var
+        SalesInvoiceLine: Record "Sales Invoice Line";
+        EDocument: Record "E-Document";
+        SourceDocumentHeader: RecordRef;
+        SourceDocumentLines: RecordRef;
+    begin
+        SourceDocumentHeader.GetTable(SalesInvoiceHeader);
+        SourceDocumentLines.GetTable(SalesInvoiceLine);
+        ZUGFeRDFormat.Create(EDocumentService, EDocument, SourceDocumentHeader, SourceDocumentLines, TempBlob);
+    end;
+
+    local procedure CreatePdfWithoutAttachment(var TempBlob: Codeunit "Temp Blob")
+    var
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesInvoiceRecordRef: RecordRef;
+        PdfOutStream: OutStream;
+    begin
+        // Printing outside of the e-document export does not embed the ZUGFeRD XML
+        SalesInvoiceHeader.SetRange("No.", CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
+        SalesInvoiceRecordRef.GetTable(SalesInvoiceHeader);
+        TempBlob.CreateOutStream(PdfOutStream);
+        Report.SaveAs(Report::"Standard Sales - Invoice", '', ReportFormat::Pdf, PdfOutStream, SalesInvoiceRecordRef);
+    end;
+
+    local procedure CreateReceivedEDocument(var EDocument: Record "E-Document"; var EDocDataStorage: Record "E-Doc. Data Storage"; TempBlob: Codeunit "Temp Blob"; FileFormat: Enum "E-Doc. File Format")
+    var
+        ImportV2EDocumentService: Record "E-Document Service";
+        EDocLogRecord: Record "E-Document Log";
+        EDocumentLog: Codeunit "E-Document Log";
+        EDocumentProcessing: Codeunit "E-Document Processing";
+        LibraryLowerPermissions: Codeunit "Library - Lower Permissions";
+    begin
+        // The test runner restricts the permissions, and users cannot insert e-documents directly
+        LibraryLowerPermissions.SetOutsideO365Scope();
+        ImportV2EDocumentService.Get(LibraryEdocument.CreateService("E-Document Format"::Mock, "Service Integration"::"No Integration", "E-Document Import Process"::"Version 2.0"));
+        LibraryEdocument.CreateInboundEDocument(EDocument, ImportV2EDocumentService);
+        EDocumentLog.SetBlob('Invoice.pdf', FileFormat, TempBlob);
+        EDocumentLog.SetFields(EDocument, ImportV2EDocumentService);
+        EDocLogRecord := EDocumentLog.InsertLog(Enum::"E-Document Service Status"::Imported, Enum::"Import E-Doc. Proc. Status"::Unprocessed);
+        EDocument."Unstructured Data Entry No." := EDocLogRecord."E-Doc. Data Storage Entry No.";
+        EDocument."File Name" := 'Invoice.pdf';
+        EDocument.Modify();
+        EDocumentProcessing.ModifyEDocumentProcessingStatus(EDocument, "Import E-Doc. Proc. Status"::Unprocessed);
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+    end;
+
+    local procedure RunStructureReceivedDataStep(var EDocument: Record "E-Document")
+    var
+        TempEDocImportParameters: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
+        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParameters);
+    end;
+
+    local procedure ReadDataStorage(EDocDataStorage: Record "E-Doc. Data Storage") Content: Text
+    var
+        ContentTextBuilder: TextBuilder;
+        DataInStream: InStream;
+        Line: Text;
+    begin
+        EDocDataStorage.GetTempBlob().CreateInStream(DataInStream, TextEncoding::UTF8);
+        while not DataInStream.EOS() do begin
+            DataInStream.ReadText(Line);
+            ContentTextBuilder.AppendLine(Line);
+        end;
+        Content := ContentTextBuilder.ToText();
+    end;
 
     #region BuyerElectronicAddress
     [Test]

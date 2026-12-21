@@ -19,6 +19,9 @@ codeunit 104150 "UPG GB"
             exit;
 
         UpgradeIntrastatSetup();
+#if not CLEAN27
+        SecureGovTalkSubmissionData();
+#endif
     end;
 
     local procedure UpgradeIntrastatSetup()
@@ -38,6 +41,26 @@ codeunit 104150 "UPG GB"
 
         UpgradeTag.SetUpgradeTag(UpgradeTagDefCountry.GetUpdateIntrastatSetupTag());
     end;
+#if not CLEAN27
+
+    local procedure SecureGovTalkSubmissionData()
+    var
+        UpgradeTag: Codeunit "Upgrade Tag";
+        UpgradeTagDefCountry: Codeunit "Upgrade Tag Def - Country";
+#pragma warning disable AL0432
+        GovTalkMessageManagement: Codeunit GovTalkMessageManagement;
+        GovTalkSetupMgt: Codeunit "GovTalk Setup";
+#pragma warning restore AL0432
+    begin
+        if UpgradeTag.HasUpgradeTag(UpgradeTagDefCountry.GetGovTalkSecureSubmissionDataTag()) then
+            exit;
+
+        GovTalkMessageManagement.RemoveSenderCredentialsFromArchive();
+        GovTalkSetupMgt.ResetNotAllowedEndpoints();
+
+        UpgradeTag.SetUpgradeTag(UpgradeTagDefCountry.GetGovTalkSecureSubmissionDataTag());
+    end;
+#endif
 }
 #endif
 
