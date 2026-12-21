@@ -6,6 +6,10 @@ permissionsetextension 12900 "D365 BUS PREMIUM - Envestnet Yodlee Bank Feeds" ex
 {
     Permissions = tabledata "MS - Yodlee Bank Acc. Link" = RIMD,
                   tabledata "MS - Yodlee Bank Service Setup" = RIMD,
+#if not CLEAN30
+#pragma warning disable AL0432
                   tabledata "MS - Yodlee Bank Session" = RIMD,
+#pragma warning restore AL0432
+#endif
                   tabledata "MS - Yodlee Data Exchange Def" = RIMD;
 }

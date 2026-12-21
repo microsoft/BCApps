@@ -2,6 +2,7 @@
 codeunit 144525 "Test Submit VAT Declare Rqst"
 {
     Subtype = Test;
+    EventSubscriberInstance = Manual;
     ObsoleteState = Pending;
     ObsoleteReason = 'Moved to GovTalk app';
     ObsoleteTag = '27.0';
@@ -17,6 +18,7 @@ codeunit 144525 "Test Submit VAT Declare Rqst"
         Assert: Codeunit Assert;
         ServiceResponseURLTxt: Label 'https://localhost:8080/GovTalkGateway/response', Locked = true;
         ErrorResponseURLTxt: Label 'https://localhost:8080/GovTalkGateway/error', Locked = true;
+        MockServiceHostTok: Label 'localhost', Locked = true;
 
     [Test]
     [Scope('OnPrem')]
@@ -60,6 +62,7 @@ codeunit 144525 "Test Submit VAT Declare Rqst"
 
     local procedure Initialize(GovTalkEndpoint: Text)
     begin
+        if BindSubscription(this) then;
         SetupGovTalkParameters(GovTalkEndpoint);
     end;
 
@@ -114,6 +117,16 @@ codeunit 144525 "Test Submit VAT Declare Rqst"
         VATStatementReportLine."Box No." := Format(LineNo);
         VATStatementReportLine.Amount := Amount;
         VATStatementReportLine.Insert();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"GovTalk Setup", 'OnAfterIsEndpointAllowed', '', false, false)]
+    local procedure AllowMockServiceEndpoint(EndpointUrl: Text; var IsAllowed: Boolean)
+    var
+        Uri: Codeunit Uri;
+    begin
+        Uri.Init(EndpointUrl);
+        if Uri.GetHost() = MockServiceHostTok then
+            IsAllowed := true;
     end;
 }
 #endif

@@ -135,6 +135,10 @@ page 9455 "Storage Browser"
     begin
         if CurrentPageCaption <> '' then
             CurrPage.Caption(CurrentPageCaption);
+
+        // Listing content can start a write transaction, which would prevent RunModal.
+        if IsInLookupMode then
+            BrowseFolder(CurrentPath);
     end;
 
     internal procedure SetFileAccount(TempFileAccount: Record "File Account" temporary)
@@ -150,15 +154,13 @@ page 9455 "Storage Browser"
     internal procedure EnableFileLookupMode(Path: Text; PassedFileFilter: Text)
     begin
         FileFilter := PassedFileFilter;
-        EnableLookupMode();
-        BrowseFolder(Path);
+        EnableLookupMode(Path);
     end;
 
     internal procedure EnableDirectoryLookupMode(Path: Text)
     begin
         DoNotLoadFiles := true;
-        EnableLookupMode();
-        BrowseFolder(Path);
+        EnableLookupMode(Path);
     end;
 
     internal procedure EnableSaveFileLookupMode(Path: Text; FileNameSuggestion: Text; FileExtension: Text)
@@ -168,8 +170,7 @@ page 9455 "Storage Browser"
         ShowFileName := true;
         FileFilter := StrSubstNo(FileFilterTok, FileExtension);
         SaveFileName := FileNameSuggestion;
-        EnableLookupMode();
-        BrowseFolder(Path);
+        EnableLookupMode(Path);
     end;
 
     internal procedure GetCurrentDirectory(): Text
@@ -187,8 +188,9 @@ page 9455 "Storage Browser"
         CurrentPageCaption := NewCaption;
     end;
 
-    local procedure EnableLookupMode()
+    local procedure EnableLookupMode(Path: Text)
     begin
+        CurrentPath := Path;
         IsInLookupMode := true;
         CurrPage.LookupMode(true);
     end;

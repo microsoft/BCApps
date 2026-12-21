@@ -15,7 +15,6 @@ using Microsoft.Finance.VAT.Setup;
 /// </summary>
 table 6918 "Expense VAT Specification"
 {
-    Access = Internal;
     Caption = 'Expense VAT Specification';
     DataClassification = CustomerContent;
     LookupPageId = "Expense VAT Specification";
@@ -224,6 +223,7 @@ table 6918 "Expense VAT Specification"
         }
         field(40; Source; Enum "Expense VAT Spec Source")
         {
+            Access = Internal;
             Caption = 'Source';
             Editable = false;
             DataClassification = SystemMetadata;
@@ -231,6 +231,7 @@ table 6918 "Expense VAT Specification"
         }
         field(41; Confidence; Decimal)
         {
+            Access = Internal;
             AutoFormatType = 0;
             Caption = 'Confidence';
             DecimalPlaces = 0 : 5;
@@ -240,6 +241,7 @@ table 6918 "Expense VAT Specification"
         }
         field(42; Reasoning; Blob)
         {
+            Access = Internal;
             Caption = 'Reasoning';
             ToolTip = 'Specifies the AI reasoning text that explains how the VAT specification values were determined from the receipt or invoice.';
         }
@@ -257,7 +259,8 @@ table 6918 "Expense VAT Specification"
     begin
         if "VAT Bus. Posting Group" = '' then begin
             ExpenseAgentSetup.Get();
-            ExpenseAgentSetup.TestField("Default VAT Bus. Posting Group");
+            if Source <> Source::Agent then
+                ExpenseAgentSetup.TestField("Default VAT Bus. Posting Group");
             "VAT Bus. Posting Group" := ExpenseAgentSetup."Default VAT Bus. Posting Group";
         end;
     end;
@@ -333,12 +336,19 @@ table 6918 "Expense VAT Specification"
             end;
     end;
 
+    /// <summary>
+    /// Gets the currency code of the expense that the VAT specification belongs to.
+    /// </summary>
+    /// <returns>The currency code of the expense.</returns>
     protected procedure GetCurrencyCode(): Code[20]
     begin
         GetExpense();
         exit(Expense."Currency Code");
     end;
 
+    /// <summary>
+    /// Retrieves the expense that the VAT specification belongs to, if it is not already retrieved.
+    /// </summary>
     protected procedure GetExpense()
     begin
         if "Expense No." <> Expense."No." then
@@ -348,21 +358,36 @@ table 6918 "Expense VAT Specification"
     local procedure ValidateAmount()
     begin
         InitializeCurrency();
-        if Expense."Currency Code" = '' then
-            "Amount (LCY)" := Amount
-        else
-            "Amount (LCY)" := Round(
-                CurrExchRate.ExchangeAmtFCYToLCY(Expense."Expense Date", Expense."Currency Code", Amount, Expense."Currency Factor"));
+        "Amount (LCY)" := CalcAmountLCY();
 
         Amount := Round(Amount, Currency."Amount Rounding Precision");
 
         Validate("VAT %");
     end;
 
+    local procedure CalcAmountLCY(): Decimal
+    begin
+        GetExpense();
+        if Expense."Currency Code" = '' then
+            exit(Amount);
+        exit(Round(CurrExchRate.ExchangeAmtFCYToLCY(Expense."Expense Date", Expense."Currency Code", Amount, Expense."Currency Factor")));
+    end;
+
+    /// <summary>
+    /// Calculates the LCY amounts from the amount, VAT % and VAT amount the same way as for a manually entered line,
+    /// without recalculating the VAT amount. Used for lines created by the agent.
+    /// </summary>
+    internal procedure UpdateAmountsLCY()
+    begin
+        "Amount (LCY)" := CalcAmountLCY();
+        "VAT Amount (LCY)" := CalcVATAmountLCY();
+        "VAT Base Amount (LCY)" := "Amount (LCY)" - "VAT Amount (LCY)";
+    end;
+
     /// <summary>
     /// Stores a UTF-8 reasoning string into the Reasoning blob.
     /// </summary>
-    procedure SetReasoning(NewReasoning: Text)
+    internal procedure SetReasoning(NewReasoning: Text)
     var
         OutStream: OutStream;
     begin
@@ -374,7 +399,7 @@ table 6918 "Expense VAT Specification"
     /// <summary>
     /// Reads the Reasoning blob as a UTF-8 string.
     /// </summary>
-    procedure GetReasoning() Result: Text
+    internal procedure GetReasoning() Result: Text
     var
         InStream: InStream;
     begin
