@@ -2610,28 +2610,46 @@ codeunit 148153 "Usage Based Billing Test"
     end;
 
     [Test]
-    procedure RejectedCreditWithoutStoredNextBillingDateRestoresDayAfterOriginalInvoicedToDate()
-    var
-        UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
-        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+    procedure RejectedCreditWithoutStoredNextBillingDateKeepsAcceptedUsageDataNotBilledYet()
     begin
         // [SCENARIO] Usage data created before the Original Next Billing Date was stored can still be rejected. The Next Billing
-        // Date is then set to the day after the Original Invoiced to Date.
+        // Date is then the day after the last invoiced charge period, so accepted usage data that is not billed yet is not skipped.
 
-        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced, and an import crediting 15
-        // for October to December 2026 and delivering 10 for January 2027 without a stored Original Next Billing Date
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 is invoiced, and accepted usage data for
+        // January 2027 that is not billed yet
         Initialize();
         SetupYearlySubscriptionWithInvoicedUsageDataFor2026();
-        CreateYearlyUsageDataBilling(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
-        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
-        UsageDataBillingMetadata.SetRange("Subscription No.", SubscriptionHeader."No.");
-        UsageDataBillingMetadata.ModifyAll("Original Next Billing Date", 0D, false);
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
 
-        // [WHEN] The import is processed and rejected
-        ProcessUsageDataBilling.Run(UsageDataImport);
+        // [WHEN] An import without a stored Original Next Billing Date, crediting 15 for October to December 2026 and delivering
+        // 10 for February 2027, is processed and rejected
+        ProcessRejectedCreditWithoutStoredNextBillingDate();
 
         // [THEN] Both Subscription Lines have the Next Billing Date of 1 January 2027
         AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+    end;
+
+    [Test]
+    procedure RejectedCreditWithoutStoredNextBillingDateIgnoresOrderOfInvoicedUsageData()
+    begin
+        // [SCENARIO] A credit can be invoiced after usage data for a later charge period. When usage data without a stored Original
+        // Next Billing Date is rejected, the latest invoiced charge period counts, and not the one that was created last.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026, for January 2027, and then a credit of 5
+        // for October to December 2026 are invoiced
+        Initialize();
+        SetupYearlySubscriptionWithInvoicedUsageDataFor2026();
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        ProcessYearlyUsageDataImport(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -5);
+        MarkUsageDataBillingMetadataAsInvoiced();
+        SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 2, 2027));
+
+        // [WHEN] An import without a stored Original Next Billing Date, crediting 15 for October to December 2026 and delivering
+        // 10 for February 2027, is processed and rejected
+        ProcessRejectedCreditWithoutStoredNextBillingDate();
+
+        // [THEN] Both Subscription Lines have the Next Billing Date of 1 February 2027
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 2, 2027));
     end;
 
     [Test]
@@ -6833,6 +6851,19 @@ codeunit 148153 "Usage Based Billing Test"
         ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2026), DMY2Date(31, 12, 2026), 10);
         MarkUsageDataBillingMetadataAsInvoiced();
         SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+    end;
+
+    local procedure ProcessRejectedCreditWithoutStoredNextBillingDate()
+    var
+        UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
+        ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
+    begin
+        CreateYearlyUsageDataBilling(DMY2Date(1, 10, 2026), DMY2Date(31, 12, 2026), -15);
+        AddUsageDataBillingWithMetadataForChargePeriod(DMY2Date(1, 2, 2027), DMY2Date(28, 2, 2027), 10);
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 10, 2026));
+        UsageDataBillingMetadata.SetRange("Subscription No.", SubscriptionHeader."No.");
+        UsageDataBillingMetadata.ModifyAll("Original Next Billing Date", 0D, false);
+        ProcessUsageDataBilling.Run(UsageDataImport);
     end;
 
     local procedure AssertNextBillingDateOnSubscriptionLines(ExpectedNextBillingDate: Date)
