@@ -275,7 +275,7 @@ the existing Business Central test environment.
 # Entra user consumption API
 
 The `expenseCapabilities` collection always includes `CONSUMPTIONV2`
-(capability ordinal 18) with `isEnabled: true`. It advertises support for the
+(capability ordinal 19) with `isEnabled: true`. It advertises support for the
 V2 consumption reporting and principal-specific quota actions, not pipeline
 activation or available quota.
 
@@ -367,6 +367,37 @@ consumption record. Descriptions aren't loaded while browsing the list.
 
 The companion's legacy consumption FlowFields are obsolete. The overview loads
 display values per row instead of calculating those FlowFields.
+
+# Trip time zones
+
+The `expenseCapabilities` entry `perDiemTimeZones` is always
+enabled when the backend supports trip time zones. If it's absent, don't send the
+fields below.
+
+`travelRequests`, `expenses` and `expenseReportLines` accept `startTimeZone` and
+`endTimeZone` next to their start and end date-times (`actualStartDateAndTime` /
+`actualEndDateAndTime`, or `startingDateAndTime` / `endingDateAndTime`).
+`postedExpenseReportLines` returns them read-only.
+
+- Send the date-times in UTC (ISO 8601), as before.
+- Send the time zones as Windows time zone IDs, for example `Romance Standard Time`.
+  Convert IANA names first, for example with
+  `TimeZoneInfo.TryConvertIanaIdToWindowsId`. Send exact IDs; an unknown ID is
+  rejected.
+- Send the time zones in the same request as the date-times, so the per diem is
+  calculated once.
+- A blank `endTimeZone` means the start time zone. A blank `startTimeZone` means UTC.
+
+Per diem days are the local calendar days in the trip's time zones, independently
+of the time zone of the session that calculates them. BC copies the time zones from
+a travel request to its per diem expense report line and on posting.
+
+In the client, the time zones are shown by display name and default to the user's
+time zone when the start or end date-time is first entered on the page. API calls
+get no default.
+
+`Expense Trip Time Zone Test` covers the per diem calculation, and `Expense
+Capabilities API Test` covers the capability.
 
 # Reserved codeunit IDs
 

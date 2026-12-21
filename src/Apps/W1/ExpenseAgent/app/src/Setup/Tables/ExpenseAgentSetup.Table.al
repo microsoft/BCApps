@@ -782,19 +782,18 @@ table 6930 "Expense Agent Setup"
         }
         field(106; "Allow No Receipt"; Boolean)
         {
-            Access = Internal;
             Caption = 'Allow No Receipt';
             ToolTip = 'Specifies whether users can replace a missing original receipt with a system-generated no receipt declaration.';
         }
-        field(107; "Can Overwrite Interim Approver"; Boolean)
+        field(107; "Allow Change Interim Approver"; Boolean)
         {
             Access = Internal;
-            Caption = 'Can Overwrite Interim Approver';
+            Caption = 'Allow Change Interim Approver';
             ToolTip = 'Specifies whether submitters can assign or change the interim approver on their expense reports. When turned off, the interim approver is assigned only from the Expense Approval Setup and cannot be changed by the submitter. Requires Allow Interim Approvers to be turned on.';
 
             trigger OnValidate()
             begin
-                if Rec."Can Overwrite Interim Approver" then
+                if Rec."Allow Change Interim Approver" then
                     Rec.TestField("Allow Interim Approvers");
             end;
         }
@@ -862,7 +861,7 @@ table 6930 "Expense Agent Setup"
             Caption = 'Corp Card Default Provider';
             DataClassification = SystemMetadata;
             TableRelation = "EA Corp Card Provider".Code;
-            ToolTip = 'Specifies the default provider used for corporate card imports.';
+            ToolTip = 'Specifies the provider automatically selected when creating a corporate card without a provider supplied by the page filter. You can select a different provider on the new card.';
         }
         field(128; "Require Corporate Card"; Boolean)
         {
@@ -881,7 +880,7 @@ table 6930 "Expense Agent Setup"
             trigger OnValidate()
             begin
                 if not Rec."Allow Interim Approvers" then
-                    Rec.TestField("Can Overwrite Interim Approver", false);
+                    Rec.TestField("Allow Change Interim Approver", false);
             end;
         }
         field(150; "Use Canary Endpoint"; Boolean)

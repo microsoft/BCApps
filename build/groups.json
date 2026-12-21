@@ -9361,6 +9361,15 @@
     ]
   },
   {
+    "name": "Payables Agent Development Tools",
+    "groups": [
+      {
+        "name": "Internal",
+        "doNotInstall": true
+      }
+    ]
+  },
+  {
     "name": "VAT Audit Reports GB",
     "groups": [
       {

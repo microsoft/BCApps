@@ -12,7 +12,7 @@ codeunit 132581 WebServiceReqMgtTests
         Assert: Codeunit Assert;
         EmptyRequestBodyErr: Label 'The request body is not set.';
         ExpectedErrorFailedErr: Label 'Assert.ExpectedError failed. Expected: %1. Actual: %2.';
-        InvalidCertificateErr: Label 'Received an invalid status line: ''Secure Protocol: Tls''.';
+        InvalidResponseErr: Label 'There was an error while executing the HTTP request, error request: InvalidResponse', Comment = 'InvalidResponse is the HTTP request error name and must not be translated.';
         InvalidCredentialErr: Label '404, Wrong username and/or password (sa/main)';
         InternalErr: Label 'The remote service has returned the following error message:';
         InvalidUriErr: Label 'The URI is not valid.';
@@ -159,10 +159,9 @@ codeunit 132581 WebServiceReqMgtTests
         // [GIVEN] Username and password.
         // [GIVEN] Mock Service is running.
         // [WHEN] Send a POST request to the Web service, providing the Service URL, username and password.
-        // [THEN] The MockService returns a response that suggestes that the destination site's certificate is invalid.
-        // [THEN] The webservice call fails with an appropriate error mesage.
+        // [THEN] HttpClient reports the mock service's invalid certificate response as InvalidResponse.
         TestErrorConditions(MockServiceURLTxt, '<data>InvalidCertificate</data>',
-          InvalidCertificateErr, 'User1', 'Password1');
+          ConnectionErr + InvalidResponseErr, 'User1', 'Password1');
     end;
 
     [Test]
@@ -174,10 +173,9 @@ codeunit 132581 WebServiceReqMgtTests
         // [GIVEN] Username and password.
         // [GIVEN] Mock Service is running.
         // [WHEN] Send a POST request to the Web service, providing the Service URL, username and password.
-        // [THEN] The MockService returns a response that suggestes that the destination site's certificate has expired.
-        // [THEN] The webservice call fails with an appropriate error mesage.
+        // [THEN] HttpClient reports the mock service's expired certificate response as InvalidResponse.
         TestErrorConditions(MockServiceURLTxt, '<data>ExpiredCertificate</data>',
-          InvalidCertificateErr, 'User1', 'Password1');
+          ConnectionErr + InvalidResponseErr, 'User1', 'Password1');
     end;
 
     [Test]

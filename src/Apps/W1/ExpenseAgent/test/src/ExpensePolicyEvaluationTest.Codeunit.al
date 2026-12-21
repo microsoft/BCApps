@@ -1117,7 +1117,7 @@ codeunit 148340 "Expense Policy Evaluation Test"
         ExpenseReportLine.MarkPoliciesEvaluated(ExpenseReportLine."Policy Eval Version");
         EvaluatedVersion := ExpenseReportLine."Evaluated Policy Version";
 
-        ExpenseReportLine.Validate("Ending Date and Time", CreateDateTime(WorkDate() + 2, 235900T));
+        ExpenseReportLine.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(WorkDate() + 2, 235900T));
         ExpenseReportLine.Modify(true);
         ExpenseReportLine.Get(ExpenseReportLine."Document No.", ExpenseReportLine."Line No.");
 
@@ -1162,8 +1162,8 @@ codeunit 148340 "Expense Policy Evaluation Test"
         CreateEvaluatedPerDiemPageLine(ExpenseReportLine, ExpenseLocation);
         EvaluatedExpenseReportLine := ExpenseReportLine;
         OpenExpenseReportPage(ExpenseReportPage, ExpenseReportLine);
-        StartingDateTime := CreateDateTime(WorkDate() + 1, 000000T);
-        EndingDateTime := CreateDateTime(WorkDate() + 3, 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate() + 1, 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate() + 3, 235900T);
 
         // [WHEN] The end is extended, the start is moved, and the report is closed and reopened.
         ExpenseReportPage."Expense Report Subform"."Ending Date and Time".SetValue(EndingDateTime);
@@ -1883,8 +1883,8 @@ codeunit 148340 "Expense Policy Evaluation Test"
         ExpenseReportLine.SetSkipRuleApplication(true);
         ExpenseReportLine.Validate("Expense Category", ExpenseCategory.Code);
         ExpenseReportLine.Validate("Expense Date", WorkDate());
-        ExpenseReportLine.Validate("Starting Date and Time", CreateDateTime(WorkDate(), 000000T));
-        ExpenseReportLine.Validate("Ending Date and Time", CreateDateTime(WorkDate() + 1, 235900T));
+        ExpenseReportLine.Validate("Starting Date and Time", LibraryExpense.CreateTripDateTime(WorkDate(), 000000T));
+        ExpenseReportLine.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(WorkDate() + 1, 235900T));
         ExpenseReportLine.Modify(true);
         ExpenseReportLine.SetSkipRuleApplication(false);
         ExpenseReportLine.MarkPoliciesEvaluated(ExpenseReportLine."Policy Eval Version");
