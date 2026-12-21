@@ -199,6 +199,12 @@ General/Invoicing/Shipping quantities, mixed-rate totals, source/filter and
 copy isolation, missing/edited/mismatched buffers, empty selections and
 consecutive documents. Ordinary statistics callers/editors, posted reports
 and mixed-rate activation remain gated. These source cases have not been executed.
+Section 6.20 adds explicit internal VAT/ND amount and invoice-discount
+edit-and-apply operations, with fifteen source cases covering group-local
+differences, full-envelope rounding, signed/currency/partial-quantity
+conservation and fail-before-write guards. The page remains read-only;
+live-editor/header coordination and posted report transport are not delivered.
+These cases have not been executed.
 Extend F11's acceptance coverage before removing the restriction:
 
 - Automatic and Explicit sources at the same captured rate aggregate without

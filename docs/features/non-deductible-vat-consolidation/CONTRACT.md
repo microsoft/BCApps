@@ -2,7 +2,7 @@
 
 > Work packages: WP03 implementation and WP04 grouping design of `PLAN.md`
 > Design direction approved: 2026-12-18
-> Implementation: fixed-rate foundation, opt-in lifecycle handoffs, read-only evidence inventory and internal paired purchase VAT groups; mixed-rate posting, upgrades and broad activation pending
+> Implementation: fixed-rate foundation, opt-in lifecycle handoffs, read-only evidence inventory, paired purchase VAT groups and an explicit editing backend; mixed-rate posting, live editors, upgrades and broad activation pending
 > Parent baseline: WP01/WP02, commit `cef7d1c2bd`
 
 ## 1. Scope and delivery boundary
@@ -829,9 +829,10 @@ inside that group; a separate operation-local pass allocates ND base and
 checks that both ND components reconcile. No rate is refreshed or source
 intent reclassified. Shipping retains the existing no-redistribution behavior.
 
-General-scope edits to VAT/ND differences after calculation are explicitly
-rejected until group-aware statistics integrates their complete update policy.
-Existing source differences captured before calculation are supported.
+Direct General-scope edits to VAT/ND differences after calculation remain
+rejected. Section 6.20 adds explicit internal edit-and-apply operations;
+it does not enable existing statistics editors. Existing source differences
+captured before calculation are supported.
 Extension-handled calculation without groups, mismatched scopes, missing
 groups, impossible zero-denominator allocations and invalid splits are
 errors, not first-group or zero fallbacks. The new route does not certify
@@ -1104,7 +1105,8 @@ and buffers marked/changed by a difference or invoice-discount editor are
 rejected. Legacy VAT Specification Subform/VAT Amount Lines editing and
 ordinary statistics opening behavior remain unchanged. Posted statistics,
 reports, group-aware difference/discount editing and live-editor integration
-are still separate work.
+are separate work; section 6.20 implements the internal editing backend,
+not the page/editor integration.
 
 Fourteen focused source cases cover both modal detail views, independent
 order quantities, mixed zero/fifty totals, source/filter preservation, empty
@@ -1112,6 +1114,86 @@ and filtered output rebuilding, lost/mismatched pairs, unavailable scopes,
 changed currency scope, edited buffers, detached/in-place copies and
 consecutive documents. They are prepared for user-owned AL/runtime
 validation, not executed acceptance evidence.
+
+### 6.20 Implemented: explicit purchase rate-group editing backend
+
+Codeunit 6267 exposes internal `UpdateVATAmount`,
+`UpdateNonDeductibleVATAmount` and `UpdateInvoiceDiscountAmount` operations.
+The current row in the supplied rate-group buffer identifies the selected
+group. Each operation takes the explicit envelope/group pair and the original
+purchase source selection. It applies the edit to source lines and returns
+a detached, reconciled statistics pair; there is no hidden pending-edit state.
+The dedicated detail page remains read-only, and no ordinary caller is
+switched to this backend.
+
+The backend accepts General and temporary-source Invoicing, not Shipping.
+Persisted Invoicing edits remain gated: replacing full-line ND amounts with
+partial-scope amounts could also replace full-line cost/deferral schedules.
+Full-document editor coordination must be implemented before that gate moves.
+The backend locks/reloads a persisted header, requires an open document,
+preserves caller source filters,
+and stages both output buffers before changing their inputs. Existing scope,
+source-authority and reconciliation checks run before source redistribution.
+For edits, a fresh calculation also checks the supplied calculated amounts,
+discount bases and split components, not just original source snapshots.
+Rejected inputs do not replace the caller-owned pair.
+
+A VAT amount edit records the difference against that group's calculated
+full VAT and splits the edited VAT at the captured rate using the actual
+currency amount precision. An ND amount edit changes only that group's ND
+difference. Captured zero cannot acquire ND amounts or differences. Signed
+splits stay within their full components, and VAT-inclusive edits retain
+gross amounts while adjusting the selected group's base. VAT/ND edits
+require purchase setup to allow VAT differences; quotes and blanket orders
+are excluded.
+
+Invoice-discount edits reuse table 290's discount-base validation, clear the
+selected group's VAT and ND differences as the existing discount editor does,
+and rebuild the full-tax envelope once before rate-specific allocation.
+They do not run a separate full-tax calculation per rate. Other groups keep
+their differences; full-tax rounding can change their allocated full amounts
+when the envelope's weights change. Automatic vendor invoice-discount
+configuration blocks manual group discounts. Invoicing-scope discount edits
+require the header to be in manual Amount mode already; the backend does not
+silently convert discount policy or update header discount metadata. The
+future live editor owns that document-level coordination.
+
+Both difference limits use the sum of absolute differences across the full
+document's rate/sign groups in the selected quantity scope, including groups
+outside the caller's source filters. Opposing groups therefore cannot cancel
+or conceal an over-limit edit. Currency precision, prepayment groups,
+unmapped envelope components and additional document-rounding corrections
+are checked before writes. The latter contexts remain unsupported rather
+than losing their corrections during envelope recalculation. Invoicing
+redistribution also rejects raw invoice quantities that exceed the calculated
+receipt-limited group scope before changing any group.
+
+The existing group-local redistribution worker remains in use. The explicit
+editing route additionally persists General-scope VAT and ND differences,
+refreshes Invoicing-scope ND amounts and their dependent costs/deferrals, and
+verifies each group's discount/difference/ND totals.
+For General, cumulative ND allocation uses actual rounded source VAT rather
+than independent net weights; a zero-VAT source cannot receive another
+source's ND amount, and changed ND amounts refresh dependent costs/deferrals.
+Applied source snapshots are rebased only after reconciliation; the returned
+pair has Modified=false and can be copied to the read-only page or used for
+another explicit edit.
+Directly altering buffers does not gain access to this private editing route.
+Other quantity-scope pairs must be recalculated after source changes.
+
+Fifteen focused source cases cover sequential VAT/ND edits, signed
+VAT-inclusive conservation, selected-group discount resets, half-cent
+full-envelope rounding, three-decimal currency precision, partial invoicing,
+manual invoice-scope discounts, disabled/Shipping rejection, captured-zero
+and out-of-range splits, full-document limits outside filters, stale sources
+and excess discounts, persisted multi-line remainder allocation, bounded
+zero-VAT source allocation, receipt-limited quantity rejection and protection
+of persisted full-line amounts against partial-scope edits. These are
+prepared for user-owned AL/runtime validation, not executed acceptance evidence.
+
+Live page editing, header discount coordination, posted statistics/report
+transport, country/extension compatibility, mixed-rate posting acceptance
+and coordinated validation/preflight relaxation remain separate work.
 
 ## 7. Dated rates and rollout boundaries
 

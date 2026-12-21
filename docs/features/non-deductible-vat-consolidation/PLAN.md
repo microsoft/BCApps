@@ -2,7 +2,7 @@
 
 > Status: Architecture direction agreed; detailed design and accounting approvals pending
 > Reviewed baseline: `main`, commit `4e2fd308b7`
-> Last updated: 2026-12-19
+> Last updated: 2026-12-21
 
 WP01 repository inventory is complete in
 [REQUIREMENTS.md](REQUIREMENTS.md), including proposed dispositions,
@@ -518,9 +518,22 @@ are prepared for user-owned AL/runtime validation. Ordinary statistics
 triggers/actions, legacy header totals/editors and activation gates remain
 unchanged.
 
-Next: complete group-aware VAT/ND difference and invoice-discount editing,
-posted statistics/report transport and live-editor behavior before switching
-ordinary callers. General difference edits remain gated in the internal route.
+Ninth slice implemented: explicit internal purchase rate-group VAT/ND amount
+and invoice-discount edit-and-apply operations (CONTRACT section 6.20).
+The backend stages paired buffers, validates original/calculated source
+amounts and full-document absolute difference limits, and persists
+group-local differences and invoicing ND amounts. Applied pairs retain their
+ownership and can be copied or edited again. Fifteen focused source cases
+are prepared for user-owned AL/runtime validation. The detail page remains
+read-only; raw buffer editing, prepayments, extra document-rounding corrections
+and mismatched invoice quantities remain gated. Persisted Invoicing edits
+remain blocked pending full-line cost/deferral coordination; temporary-source
+Invoicing discount edits require existing manual Amount mode; header discount coordination is not
+silently introduced.
+
+Next: integrate live group-aware editors and header discount coordination,
+then posted statistics/report transport before switching ordinary callers.
+Direct general difference edits remain gated outside the explicit backend.
 F11 defines remaining acceptance cases. Grouping-event compatibility and
 external additive APIs still require review.
 Full-tax rounding stays separate from rate-specific ND allocation; splitting
