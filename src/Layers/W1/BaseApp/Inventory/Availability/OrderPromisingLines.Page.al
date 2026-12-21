@@ -168,12 +168,15 @@ page 99000959 "Order Promising Lines"
                 begin
                     if RestartPending then
                         Error(RestartNotCompletedErr);
-                    Accepted := true;
+                    if Restarted and LinesHiddenByFilters() then
+                        Error(ClearFiltersBeforeAcceptErr);
                     AvailabilityMgt.UpdateSource(Rec);
                     ReqLine.SetCurrentKey("Order Promising ID", "Order Promising Line ID", "Order Promising Line No.");
                     ReqLine.SetRange("Order Promising ID", CrntSourceID);
                     ReqLine.ModifyAll("Accept Action Message", true);
                     OnAcceptButtonOnActionOnBeforeClosePage(Rec, CrntSourceType, CrntSourceID, OrderPromisingCalculationDone);
+                    // Set only after the source has been updated, so a failed Accept still cleans up the results on close.
+                    Accepted := true;
                     CurrPage.Close();
                 end;
             }
@@ -213,6 +216,7 @@ page 99000959 "Order Promising Lines"
         OrderPromisingCalculationDone := false;
         Accepted := false;
         RestartPending := false;
+        Restarted := false;
         InitialSourceType := CrntSourceType;
         SourceTypeFilter := Rec.GetFilter("Source Type");
         SourceIDFilter := Rec.GetFilter("Source ID");
@@ -232,8 +236,10 @@ page 99000959 "Order Promising Lines"
         AcceptButtonEnable: Boolean;
         OrderPromisingCalculationDone: Boolean;
         RestartPending: Boolean;
+        Restarted: Boolean;
         StartNewCalculationQst: Label 'Do you want to start a new calculation? The dates shown in this window will be replaced.';
         RestartNotCompletedErr: Label 'The new calculation was not completed. Run Available-to-Promise or Capable-to-Promise again before you accept the dates.';
+        ClearFiltersBeforeAcceptErr: Label 'The new calculation includes lines that are hidden by the filters in this window. Remove the filters before you accept the dates.';
 
     procedure SetSource(SourceType: Enum "Order Promising Line Source Type")
     begin
@@ -283,7 +289,19 @@ page 99000959 "Order Promising Lines"
         CrntSourceID := NewSourceID;
         AcceptButtonEnable := NewAcceptButtonEnable;
         RestartPending := false;
+        Restarted := true;
         CurrPage.Update(false);
+    end;
+
+    local procedure LinesHiddenByFilters(): Boolean
+    var
+        TempScopeOrderPromisingLine: Record "Order Promising Line" temporary;
+    begin
+        // A restart calculates every line in the scope the page was opened with, but Accept only updates the visible lines.
+        TempScopeOrderPromisingLine.Copy(Rec, true);
+        TempScopeOrderPromisingLine.Reset();
+        SetSourceFilters(TempScopeOrderPromisingLine);
+        exit(TempScopeOrderPromisingLine.Count() <> Rec.Count());
     end;
 
     local procedure SetSourceFilters(var OrderPromisingLine: Record "Order Promising Line")

@@ -41,6 +41,7 @@ codeunit 137157 "SCM Order Promising II"
         PlannedDeliveryDateShippingTimeErr: Label 'Planned Delivery Date must include shipping time from service order';
         StartNewCalculationQst: Label 'Do you want to start a new calculation? The dates shown in this window will be replaced.';
         RestartNotCompletedErr: Label 'The new calculation was not completed. Run Available-to-Promise or Capable-to-Promise again before you accept the dates.';
+        ClearFiltersBeforeAcceptErr: Label 'The new calculation includes lines that are hidden by the filters in this window. Remove the filters before you accept the dates.';
         OrderPromisingLineCountErr: Label 'Incorrect number of Order Promising Lines after restarting the calculation.';
         RequisitionLineQuantityErr: Label 'The requisition lines of the restarted calculation must cover the sales quantity once.';
 
@@ -1860,6 +1861,84 @@ codeunit 137157 "SCM Order Promising II"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('OrderPromisingLinesFailedAcceptModalPageHandler,StartNewCalculationConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure FailedAcceptDoesNotSkipCleanupOfRestartedCalculation()
+    var
+        Item: array[2] of Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: array[2] of Record "Sales Line";
+        RequisitionLine: Record "Requisition Line";
+        CalculatedDate: Date;
+    begin
+        // [FEATURE] [Capable to Promise] [Available to Promise] [UI]
+        // [SCENARIO 662891] When Accept fails, a restarted calculation that is closed without Accept is still cleaned up.
+        Initialize();
+
+        // [GIVEN] Sales order with two lines for different items with lead time calculation and no inventory.
+        CreateItemWithLeadTimeCalculation(Item[1]);
+        CreateItemWithLeadTimeCalculation(Item[2]);
+        CalculatedDate := GetEarliestDeliveryDate(Item[1], '', false);
+        CreateSalesOrder(
+          SalesHeader, SalesLine[1], CalculatedDate, CalcDate('<' + Format(LibraryRandom.RandInt(5)) + 'D>', CalculatedDate),
+          Item[1]."No.", '', LibraryRandom.RandDec(100, 2));
+        LibrarySales.CreateSalesLine(SalesLine[2], SalesHeader, SalesLine[2].Type::Item, Item[2]."No.", LibraryRandom.RandDec(100, 2));
+
+        // [WHEN] Run Available-to-Promise, delete the second sales line, try to accept, restart with Capable-to-Promise and close the window without Accept.
+        LibraryVariableStorage.Enqueue(SalesLine[2]."Document No.");
+        LibraryVariableStorage.Enqueue(SalesLine[2]."Line No.");
+        LibraryVariableStorage.Enqueue(SalesHeader."No.");
+        LibraryVariableStorage.Enqueue(true);
+        OpenOrderPromisingFromSalesHeader(SalesHeader);
+
+        // [THEN] Accept fails and closing the window removes the requisition lines of the restarted calculation.
+        RequisitionLine.SetRange("Order Promising ID", SalesHeader."No.");
+        Assert.RecordIsEmpty(RequisitionLine);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('OrderPromisingLinesFilteredAcceptModalPageHandler,StartNewCalculationConfirmHandler')]
+    [Scope('OnPrem')]
+    procedure AcceptAfterRestartRequiresFiltersThatHideLinesToBeCleared()
+    var
+        Item: array[2] of Record Item;
+        SalesHeader: Record "Sales Header";
+        SalesLine: array[2] of Record "Sales Line";
+        AcceptedSalesLine: Record "Sales Line";
+        CalculatedDate: Date;
+        i: Integer;
+    begin
+        // [FEATURE] [Capable to Promise] [Available to Promise] [UI]
+        // [SCENARIO 662891] After a restart, Accept is blocked while page filters hide calculated lines, so every calculated line updates its source.
+        Initialize();
+
+        // [GIVEN] Sales order with two lines for different items with lead time calculation.
+        CreateItemWithLeadTimeCalculation(Item[1]);
+        CreateItemWithLeadTimeCalculation(Item[2]);
+        CalculatedDate := GetEarliestDeliveryDate(Item[1], '', false);
+        CreateSalesOrder(
+          SalesHeader, SalesLine[1], CalculatedDate, CalcDate('<' + Format(LibraryRandom.RandInt(5)) + 'D>', CalculatedDate),
+          Item[1]."No.", '', LibraryRandom.RandDec(100, 2));
+        LibrarySales.CreateSalesLine(SalesLine[2], SalesHeader, SalesLine[2].Type::Item, Item[2]."No.", LibraryRandom.RandDec(100, 2));
+
+        // [WHEN] Run Available-to-Promise, filter the page on the first item, restart with Capable-to-Promise and accept, then remove the filter and accept.
+        LibraryVariableStorage.Enqueue(Item[1]."No.");
+        LibraryVariableStorage.Enqueue(true);
+        OpenOrderPromisingFromSalesHeader(SalesHeader);
+
+        // [THEN] Accept with the filter fails, and Accept without the filter updates both sales lines with the restarted calculation.
+        for i := 1 to 2 do begin
+            AcceptedSalesLine.SetRange("Document Type", SalesHeader."Document Type");
+            AcceptedSalesLine.SetRange("Document No.", SalesHeader."No.");
+            AcceptedSalesLine.SetRange("No.", LibraryVariableStorage.DequeueText());
+            AcceptedSalesLine.FindFirst();
+            Assert.AreEqual(LibraryVariableStorage.DequeueDate(), AcceptedSalesLine."Planned Delivery Date", PlannedDeliveryDateErr);
+        end;
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -2608,6 +2687,51 @@ codeunit 137157 "SCM Order Promising II"
         LibraryVariableStorage.Enqueue(LineCount);
 
         OrderPromisingLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure OrderPromisingLinesFailedAcceptModalPageHandler(var OrderPromisingLines: TestPage "Order Promising Lines")
+    var
+        DeletedSalesLine: Record "Sales Line";
+        RequisitionLine: Record "Requisition Line";
+        DocumentNo: Code[20];
+        LineNo: Integer;
+    begin
+        OrderPromisingLines.AvailableToPromise.Invoke();
+
+        DocumentNo := CopyStr(LibraryVariableStorage.DequeueText(), 1, MaxStrLen(DocumentNo));
+        LineNo := LibraryVariableStorage.DequeueInteger();
+        DeletedSalesLine.Get(DeletedSalesLine."Document Type"::Order, DocumentNo, LineNo);
+        DeletedSalesLine.Delete(true);
+
+        asserterror OrderPromisingLines.AcceptButton.Invoke();
+        Assert.ExpectedErrorCannotFind(Database::"Sales Line");
+
+        RequisitionLine.SetRange("Order Promising ID", LibraryVariableStorage.DequeueText());
+        OrderPromisingLines.CapableToPromise.Invoke();
+        Assert.RecordIsNotEmpty(RequisitionLine);
+
+        OrderPromisingLines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure OrderPromisingLinesFilteredAcceptModalPageHandler(var OrderPromisingLines: TestPage "Order Promising Lines")
+    begin
+        OrderPromisingLines.AvailableToPromise.Invoke();
+        OrderPromisingLines.Filter.SetFilter("Item No.", LibraryVariableStorage.DequeueText());
+        OrderPromisingLines.CapableToPromise.Invoke();
+
+        asserterror OrderPromisingLines.AcceptButton.Invoke();
+        Assert.ExpectedError(ClearFiltersBeforeAcceptErr);
+
+        OrderPromisingLines.Filter.SetFilter("Item No.", '');
+        if OrderPromisingLines.First() then
+            repeat
+                LibraryVariableStorage.Enqueue(OrderPromisingLines."Item No.".Value());
+                LibraryVariableStorage.Enqueue(OrderPromisingLines."Planned Delivery Date".AsDate());
+            until not OrderPromisingLines.Next();
+
+        OrderPromisingLines.AcceptButton.Invoke();
     end;
 
     [ModalPageHandler]
