@@ -72,6 +72,35 @@ page 7079 "EA Billing Overview"
                     Caption = 'Is Feature Trial';
                     ToolTip = 'Specifies whether this consumption entry was part of a feature trial.';
                 }
+#if not CLEAN30
+                field(Credits; '')
+                {
+                    Caption = 'Copilot Credits';
+                    ObsoleteReason = 'This field is no longer shown in the billing overview.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ToolTip = 'Specifies the number of Copilot credits consumed by this entry.';
+                    Visible = false;
+                }
+                field(CSFeatureDisplayName; '')
+                {
+                    Caption = 'Copilot Studio Feature Display Name';
+                    ObsoleteReason = 'This field is no longer shown in the billing overview.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ToolTip = 'Specifies the display name of the Copilot Studio feature used.';
+                    Visible = false;
+                }
+                field(CSFeatureQuantity; '')
+                {
+                    Caption = 'Copilot Studio Feature Quantity';
+                    ObsoleteReason = 'This field is no longer shown in the billing overview.';
+                    ObsoleteState = Pending;
+                    ObsoleteTag = '30.0';
+                    ToolTip = 'Specifies the quantity of Copilot Studio feature units consumed.';
+                    Visible = false;
+                }
+#endif
                 field(ProcessedForBilling; ProcessedForBillingText)
                 {
                     Caption = 'Processed For Billing';
