@@ -380,8 +380,8 @@ page 8704 "Indexes List Part"
                 IndexEnabledEditable := false;
             VSIFTFields := KeyRec.SumIndexFields;
             MaintainVSIFT := EnabledSIFTIndexes.ContainsKey(GetSIFTIndexLookupKey(Rec."Source App ID", GetKeyIndexName(KeyRec, true)));
-            // Keys that don't maintain a SQL index have no enabled index row, but their SIFT index can still be managed.
-            SIFTEditable := Rec."Metadata Defined" and (VSIFTFields <> '') and (Rec.Enabled or (KeyRec.Enabled and not KeyRec.MaintainSQLIndex));
+            // The SIFT index is managed independently of the key's index, which can be turned off or not maintained at all.
+            SIFTEditable := Rec."Metadata Defined" and (VSIFTFields <> '') and KeyRec.Enabled;
         end else begin
             MaintainVSIFT := false;
             VSIFTFields := '';
@@ -554,23 +554,15 @@ page 8704 "Indexes List Part"
                 repeat
                     if Enable then
                         EnableIndex(KeyRec, Company.Name)
-                    else begin
-                        // The SIFT index must be turned off before the index, otherwise it remains enabled.
-                        if KeyFound and (KeyRec.SumIndexFields <> '') then
-                            SetSIFTIndexForCompany(KeyRec, Company.Name, false);
+                    else
                         if DatabaseIndex.Get(Rec.TableId, Rec."Index Name", Company.Name, Rec."Source App ID", Rec."Index Type") then
                             IndexManagement.DisableIndex(DatabaseIndex);
-                    end;
                 until Company.Next() = 0;
         end else
             if Enable then
                 EnableIndex(KeyRec, Rec."Company Name")
-            else begin
-                // The SIFT index must be turned off before the index, otherwise it remains enabled.
-                if KeyFound and (KeyRec.SumIndexFields <> '') then
-                    SetSIFTIndexForCompany(KeyRec, Rec."Company Name", false);
+            else
                 IndexManagement.DisableIndex(Rec);
-            end;
 
         if Enable then
             Message(TurnOnIndexQueueInfoMsg);
