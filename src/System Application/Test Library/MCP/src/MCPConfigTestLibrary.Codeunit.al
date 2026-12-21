@@ -62,11 +62,20 @@ codeunit 130131 "MCP Config Test Library"
         exit(MCPConfigImplementation.EncodeForMCPHeaderIfNonAscii(Value));
     end;
 
+    /// <summary>
+    /// Returns whether MCP agent tools are available in the current environment, regardless of any configuration's opt-in.
+    /// </summary>
+    /// <returns>True if agent tools are available; otherwise, false.</returns>
     procedure AreAgentToolsAvailable(): Boolean
     begin
         exit(MCPAgentToolsFeature.IsAvailable());
     end;
 
+    /// <summary>
+    /// Activates Agent Tools for the specified configuration through the same feature implementation as the Server Features page.
+    /// Raises an error if agent tools are unavailable in the current environment.
+    /// </summary>
+    /// <param name="ConfigId">The SystemId (GUID) of the configuration.</param>
     procedure ActivateAgentToolsFeature(ConfigId: Guid)
     begin
         MCPAgentToolsFeature.SetActive(ConfigId, true);

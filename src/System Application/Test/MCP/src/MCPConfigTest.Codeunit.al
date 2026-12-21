@@ -2074,6 +2074,7 @@ codeunit 130130 "MCP Config Test"
         Assert.IsFalse(MCPConfigCard.AgentList.Visible(), 'Available Agents must be hidden without an opt-in');
         Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Agent system tools must not appear without an opt-in');
         if not MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
+            Commit();
             // Invoke the same feature action that an already-open row would dispatch.
             asserterror MCPConfigTestLibrary.ActivateAgentToolsFeature(ConfigId);
             Assert.ExpectedError('Agent tools are no longer available in this environment. Reopen the configuration');

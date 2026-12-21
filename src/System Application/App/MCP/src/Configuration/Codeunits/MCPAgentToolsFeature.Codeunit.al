@@ -15,8 +15,9 @@ codeunit 8376 "MCP Agent Tools Feature" implements "MCP Server Features"
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
     begin
-        if Active and not IsAvailable() then
-            Error(AgentToolsUnavailableErr);
+        if Active then
+            if not IsAvailable() then
+                Error(AgentToolsUnavailableErr);
         MCPConfigImplementation.EnableAgents(ConfigId, Active);
     end;
 
@@ -31,7 +32,9 @@ codeunit 8376 "MCP Agent Tools Feature" implements "MCP Server Features"
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
     begin
-        exit(IsAvailable() and MCPConfigImplementation.IsAgentsEnabled(ConfigId));
+        if not IsAvailable() then
+            exit(false);
+        exit(MCPConfigImplementation.IsAgentsEnabled(ConfigId));
     end;
 
     procedure HasSettings(): Boolean
