@@ -743,6 +743,8 @@ codeunit 8 AccSchedManagement
         AccSchedExtensionManagement: Codeunit AccSchedExtensionManagement;
         GLAccCatCode: Integer;
         IsHandled: Boolean;
+        PreviousDivisionError: Boolean;
+        PreviousPeriodError: Boolean;
     begin
         IsHandled := false;
         OnBeforeCalcCellValue(AccSchedLine, ColumnLayout, CalcAddCurr, Result, IsHandled, AccountScheduleLine, TempAccSchedCellValue);
@@ -755,6 +757,11 @@ codeunit 8 AccSchedManagement
                 DivisionError := DivisionError or TempAccSchedCellValue."Has Error";
                 PeriodError := PeriodError or TempAccSchedCellValue."Period Error";
             end else begin
+                PreviousDivisionError := DivisionError;
+                PreviousPeriodError := PeriodError;
+                DivisionError := false;
+                PeriodError := false;
+
                 if ColumnLayout."Column Type" = ColumnLayout."Column Type"::Formula then
                     Result :=
                       EvaluateExpression(
@@ -885,6 +892,9 @@ codeunit 8 AccSchedManagement
                 TempAccSchedCellValue."Period Error" := PeriodError;
                 TempAccSchedCellValue."Schedule Name" := AccSchedLine."Schedule Name";
                 TempAccSchedCellValue.Insert();
+
+                DivisionError := DivisionError or PreviousDivisionError;
+                PeriodError := PeriodError or PreviousPeriodError;
             end;
         end;
         OnCalcCellValueOnBeforeExit(AccSchedLine, ColumnLayout, CalcAddCurr, StartDate, EndDate, Result);

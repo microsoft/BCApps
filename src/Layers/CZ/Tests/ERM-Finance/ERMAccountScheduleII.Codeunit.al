@@ -49,6 +49,7 @@
         LastRunByCurrentUserErr: Label 'The Your Last Run value must be calculated for the user in the User Security ID Filter flow filter.';
         FinancialReportCalculationCountErr: Label 'Financial report cells were not reused or recalculated as expected.';
         FinancialReportCellValueErr: Label 'The financial report cell value is incorrect.';
+        FinancialReportCellErrorErr: Label 'The financial report cell has an incorrect division error state.';
         IsInitialized: Boolean;
 
     [Test]
@@ -3412,6 +3413,40 @@
         VerifyFinancialReportCalculationCount(CalculationsBefore, 4);
     end;
 
+    [Test]
+    procedure CellCacheKeepsDependencyErrorStateLocal()
+    var
+        AccScheduleLine: Record "Acc. Schedule Line";
+        FormulaLine: Record "Acc. Schedule Line";
+        ColumnLayout: Record "Column Layout";
+        AccSchedManagement: Codeunit AccSchedManagement;
+        AlternateDimensionValueCode: Code[20];
+        ExpectedAmount: Decimal;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665929] An invalid hidden formula does not cache its error on a valid dependency.
+        Initialize();
+
+        // [GIVEN] Formula "F" divides by zero before calculating positive row "B".
+        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode) * 2 / 3;
+        AccScheduleLine.Validate(Totaling, '1/0+B');
+        AccScheduleLine.Validate(Show, AccScheduleLine.Show::"When Negative Balance");
+        AccScheduleLine.Modify(true);
+        FormulaLine.Copy(AccScheduleLine);
+        VerifyFinancialReportCellError(AccSchedManagement, FormulaLine, ColumnLayout, ExpectedAmount, true);
+
+        // [WHEN] The valid dependency "B" is marked for display.
+        AccScheduleLine.SetRange("Row No.", 'B');
+        AccScheduleLine.FindFirst();
+        AccScheduleLine.SetRange("Row No.");
+        AccScheduleLine.Mark(true);
+        AccScheduleLine.MarkedOnly(true);
+
+        // [THEN] The cached dependency has no error, while the formula retains its error.
+        VerifyFinancialReportCellError(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount, false);
+        VerifyFinancialReportCellError(AccSchedManagement, FormulaLine, ColumnLayout, ExpectedAmount, true);
+    end;
+
     local procedure Initialize()
     var
         FinancialReportMgt: Codeunit "Financial Report Mgt.";
@@ -3963,6 +3998,12 @@
     local procedure VerifyFinancialReportCell(var AccSchedManagement: Codeunit AccSchedManagement; var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; ExpectedAmount: Decimal)
     begin
         Assert.AreEqual(ExpectedAmount, AccSchedManagement.CalcCell(AccScheduleLine, ColumnLayout, false), FinancialReportCellValueErr);
+    end;
+
+    local procedure VerifyFinancialReportCellError(var AccSchedManagement: Codeunit AccSchedManagement; var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; ExpectedAmount: Decimal; ExpectedDivisionError: Boolean)
+    begin
+        VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount);
+        Assert.AreEqual(ExpectedDivisionError, AccSchedManagement.GetDivisionError(), FinancialReportCellErrorErr);
     end;
 
     [RequestPageHandler]
