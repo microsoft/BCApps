@@ -1,3 +1,78 @@
+                    column(VendorInvoiceNo_PurchInvHeader; "Purch. Inv. Header"."Vendor Invoice No.")
+                    {
+                    }
+                    column(ExternalDocumentNoCaption; ExternalDocumentNoCaptionLbl)
+                    {
+                    }
+                    column(CurrencyCode_PurchInvHeader; "Purch. Inv. Header"."Currency Code")
+                    {
+                        IncludeCaption = true;
+                    }
+                        column(PurchaseLineNoCaption; PurchaseLineNoCaptionLbl)
+                        {
+                        }
+                    dataitem(VATAmountSpecHeader; "Integer")
+                    {
+                        DataItemTableView = sorting(Number) where(Number = const(1));
+                        column(VATSpecHeaderCaption; VATAmtSpecificationCaptionLbl)
+                        {
+                        }
+                        column(VATSpecVATIdentifierCaption; VATIdentifierCaptionLbl)
+                        {
+                        }
+                        column(VATSpecVATPercentageCaption; VATPercentageCaptionLbl)
+                        {
+                        }
+                        column(VATSpecLineAmtCaption; LineAmtCaptionLbl)
+                        {
+                        }
+                        column(VATSpecInvDiscBaseAmtCaption; InvDiscBaseAmtCaptionLbl)
+                        {
+                        }
+                        column(VATSpecInvDiscAmtCaption; InvDiscAmtCaptionLbl)
+                        {
+                        }
+                        column(VATSpecVATBaseCaption; VATBaseCaptionLbl)
+                        {
+                        }
+                        column(VATSpecVATAmtCaption; VATAmtCaptionLbl)
+                        {
+                        }
+
+                        trigger OnPreDataItem()
+                        begin
+                            if not ShowVATAmountSpecification or TempVATAmountLine.IsEmpty() then
+                                CurrReport.Break();
+                        end;
+                    }
+                            if not ShowVATAmountSpecification then
+                                CurrReport.Break();
+
+                    dataitem(VATAmountSpecTotal; "Integer")
+                    {
+                        DataItemTableView = sorting(Number) where(Number = const(1));
+                        column(VATSpecTotalCaption; TotalCaptionLbl)
+                        {
+                        }
+
+                        trigger OnPreDataItem()
+                        begin
+                            if not ShowVATAmountSpecification or TempVATAmountLine.IsEmpty() then
+                                CurrReport.Break();
+                        end;
+                    }
+                            if not ShowVATAmountSpecification then
+                                CurrReport.Break();
+
+                    field(ShowVATAmountSpecification; ShowVATAmountSpecification)
+                    {
+                        ApplicationArea = Basic, Suite;
+                        Caption = 'Show VAT Amount Specification';
+                        ToolTip = 'Specifies if you want the printed report to show the VAT amount specification.';
+                    }
+        ShowVATAmountSpecification: Boolean;
+        PurchaseLineNoCaptionLbl: Label 'Item No.';
+        ExternalDocumentNoCaptionLbl: Label 'External Document No.';
 // ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
