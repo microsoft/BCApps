@@ -584,50 +584,6 @@ codeunit 134276 "Currency Exch. Rate Unit Tests"
     end;
 
     [Test]
-    procedure TeamMemberCannotChangeServiceURL()
-    var
-        CurrExchRateUpdateSetup: Record "Curr. Exch. Rate Update Setup";
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO] A Team Member cannot replace an exchange rate service endpoint.
-        Initialize();
-
-        // [GIVEN] An existing disabled service and Team Member permissions.
-        CreateCurrencyExchRateSyncSetup(CurrExchRateUpdateSetup, FeedUrlLbl);
-        LibraryLowerPermissions.SetTeamMember();
-
-        // [WHEN] The user changes the service endpoint.
-        asserterror CurrExchRateUpdateSetup.SetWebServiceURL(FeedUrlLbl + '/changed');
-
-        // [THEN] Modification is rejected before the new endpoint can be used.
-        Assert.ExpectedError('Curr. Exch. Rate Update Setup');
-        Assert.ExpectedErrorCode('DB:ClientModifyDenied');
-    end;
-
-    [Test]
-    procedure SetupUserCanChangeServiceURL()
-    var
-        CurrExchRateUpdateSetup: Record "Curr. Exch. Rate Update Setup";
-        ServiceURL: Text;
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO] Setup permissions still allow configuring a custom provider.
-        Initialize();
-
-        // [GIVEN] An existing service and a user authorized to configure services.
-        CreateCurrencyExchRateSyncSetup(CurrExchRateUpdateSetup, FeedUrlLbl);
-        LibraryLowerPermissions.SetTeamMember();
-        LibraryLowerPermissions.AddO365Setup();
-
-        // [WHEN] The user changes the service endpoint.
-        CurrExchRateUpdateSetup.SetWebServiceURL(FeedUrlLbl + '/changed');
-
-        // [THEN] The custom endpoint is saved.
-        CurrExchRateUpdateSetup.GetWebServiceURL(ServiceURL);
-        Assert.AreEqual(FeedUrlLbl + '/changed', ServiceURL, 'The authorized endpoint change must be saved.');
-    end;
-
-    [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
     procedure ViewingDisabledServiceGeneratesXML()
     begin

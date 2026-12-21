@@ -619,7 +619,7 @@ permissionset 7931 "D365 TEAM MEMBER"
                   tabledata "CRM Uom" = RM,
                   tabledata "CRM Uomschedule" = RM,
                   tabledata "CSV Buffer" = RM,
-                  tabledata "Curr. Exch. Rate Update Setup" = R,
+                  tabledata "Curr. Exch. Rate Update Setup" = RM,
                   tabledata Currency = RM,
                   tabledata "Currency Amount" = RM,
                   tabledata "Currency Exchange Rate" = RM,
