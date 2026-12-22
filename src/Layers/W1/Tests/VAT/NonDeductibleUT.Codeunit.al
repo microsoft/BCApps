@@ -5556,9 +5556,8 @@ codeunit 134282 "Non-Deductible UT"
         PurchaseHeader.Get(PurchaseHeader."Document Type", PurchaseHeader."No.");
         PurchaseLine.Get(PurchaseLine."Document Type", PurchaseLine."Document No.", PurchaseLine."Line No.");
         PurchaseLine.TestField("Quantity Received", 2);
-        PurchRcptLine.SetRange("Document No.", ReceiptNo);
-        PurchRcptLine.SetRange("No.", PurchaseLine."No.");
-        PurchRcptLine.FindFirst();
+        PurchRcptLine.Get(ReceiptNo, PurchaseLine."Line No.");
+        PurchRcptLine.TestField("No.", PurchaseLine."No.");
 
         CheckPurchasePreflightReadOnly(PurchaseLine, TempErrorMessage);
 
@@ -6237,7 +6236,7 @@ codeunit 134282 "Non-Deductible UT"
                 TempPurchaseLine.Modify();
             until TempPurchaseLine.Next() = 0;
         end;
-        TempPurchaseLine.FindFirst();
+        TempPurchaseLine.FindSet();
         PurchaseLine.Get(TempPurchaseLine."Document Type", TempPurchaseLine."Document No.", TempPurchaseLine."Line No.");
         PurchaseLine := TempPurchaseLine;
         PurchaseLine.Modify();

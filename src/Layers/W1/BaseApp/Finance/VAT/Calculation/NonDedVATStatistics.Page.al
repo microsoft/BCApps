@@ -237,9 +237,9 @@ page 6201 "Non-Ded. VAT Statistics"
         QtyType := QtyType::General;
     end;
 
-    internal procedure SetBuffers(PurchaseHeader: Record "Purchase Header"; QuantityType: Option General,Invoicing,Shipping; TempVATAmountLine: Record "VAT Amount Line"; TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    internal procedure SetBuffers(PurchaseHeader: Record "Purchase Header"; RequestedQtyType: Option General,Invoicing,Shipping; TempVATAmountLine: Record "VAT Amount Line"; TempNonDedVATGroup: Record "Non-Ded. VAT Group")
     begin
-        SetBuffers(PurchaseHeader, QuantityType, TempVATAmountLine, TempNonDedVATGroup, 0);
+        SetBuffers(PurchaseHeader, RequestedQtyType, TempVATAmountLine, TempNonDedVATGroup, 0);
     end;
 
     internal procedure SetPostedDocument(PurchInvHeader: Record "Purch. Inv. Header")
@@ -276,20 +276,20 @@ page 6201 "Non-Ded. VAT Statistics"
         SetBuffers(PurchaseHeader, 0, TempVATAmountLine, TempNonDedVATGroup, Database::"Purch. Cr. Memo Line");
     end;
 
-    local procedure SetBuffers(PurchaseHeader: Record "Purchase Header"; QuantityType: Option General,Invoicing,Shipping; TempVATAmountLine: Record "VAT Amount Line"; TempNonDedVATGroup: Record "Non-Ded. VAT Group"; NewSourceTableID: Integer)
+    local procedure SetBuffers(PurchaseHeader: Record "Purchase Header"; RequestedQtyType: Option General,Invoicing,Shipping; TempVATAmountLine: Record "VAT Amount Line"; TempNonDedVATGroup: Record "Non-Ded. VAT Group"; NewSourceTableID: Integer)
     begin
         if ScopeInitialized then begin
             if SourceTableID <> NewSourceTableID then
                 Error(StatisticsScopeErr);
             CheckScope(PurchaseHeader);
         end;
-        case QuantityType of
-            QuantityType::General:
-                NonDedVATGroupMgt.CopyStatistics(PurchaseHeader, QuantityType, TempVATAmountLine, TempNonDedVATGroup, TempGeneralVATAmountLine, TempGeneralNonDedVATGroup, NewSourceTableID);
-            QuantityType::Invoicing:
-                NonDedVATGroupMgt.CopyStatistics(PurchaseHeader, QuantityType, TempVATAmountLine, TempNonDedVATGroup, TempInvoicingVATAmountLine, TempInvoicingNonDedVATGroup, NewSourceTableID);
-            QuantityType::Shipping:
-                NonDedVATGroupMgt.CopyStatistics(PurchaseHeader, QuantityType, TempVATAmountLine, TempNonDedVATGroup, TempShippingVATAmountLine, TempShippingNonDedVATGroup, NewSourceTableID);
+        case RequestedQtyType of
+            RequestedQtyType::General:
+                NonDedVATGroupMgt.CopyStatistics(PurchaseHeader, RequestedQtyType, TempVATAmountLine, TempNonDedVATGroup, TempGeneralVATAmountLine, TempGeneralNonDedVATGroup, NewSourceTableID);
+            RequestedQtyType::Invoicing:
+                NonDedVATGroupMgt.CopyStatistics(PurchaseHeader, RequestedQtyType, TempVATAmountLine, TempNonDedVATGroup, TempInvoicingVATAmountLine, TempInvoicingNonDedVATGroup, NewSourceTableID);
+            RequestedQtyType::Shipping:
+                NonDedVATGroupMgt.CopyStatistics(PurchaseHeader, RequestedQtyType, TempVATAmountLine, TempNonDedVATGroup, TempShippingVATAmountLine, TempShippingNonDedVATGroup, NewSourceTableID);
             else
                 Error(MissingStatisticsScopeErr);
         end;
@@ -298,25 +298,25 @@ page 6201 "Non-Ded. VAT Statistics"
         ScopeCompany := CompanyName();
         ScopeInitialized := true;
         if not ScopeAvailable[1] and not ScopeAvailable[2] and not ScopeAvailable[3] then
-            QtyType := QuantityType;
-        ScopeAvailable[QuantityType + 1] := true;
+            QtyType := RequestedQtyType;
+        ScopeAvailable[RequestedQtyType + 1] := true;
         QuantityTypeEditable := ScopeAvailable[1] and ScopeAvailable[2] and ScopeAvailable[3];
     end;
 
-    internal procedure GetBuffers(QuantityType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
+    internal procedure GetBuffers(RequestedQtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group")
     begin
         CheckScope(ScopeHeader);
-        if not (QuantityType in [QuantityType::General, QuantityType::Invoicing, QuantityType::Shipping]) then
+        if not (RequestedQtyType in [RequestedQtyType::General, RequestedQtyType::Invoicing, RequestedQtyType::Shipping]) then
             Error(MissingStatisticsScopeErr);
-        if not ScopeAvailable[QuantityType + 1] then
+        if not ScopeAvailable[RequestedQtyType + 1] then
             Error(MissingStatisticsScopeErr);
-        case QuantityType of
-            QuantityType::General:
-                NonDedVATGroupMgt.CopyStatistics(ScopeHeader, QuantityType, TempGeneralVATAmountLine, TempGeneralNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup, SourceTableID);
-            QuantityType::Invoicing:
-                NonDedVATGroupMgt.CopyStatistics(ScopeHeader, QuantityType, TempInvoicingVATAmountLine, TempInvoicingNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup, SourceTableID);
-            QuantityType::Shipping:
-                NonDedVATGroupMgt.CopyStatistics(ScopeHeader, QuantityType, TempShippingVATAmountLine, TempShippingNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup, SourceTableID);
+        case RequestedQtyType of
+            RequestedQtyType::General:
+                NonDedVATGroupMgt.CopyStatistics(ScopeHeader, RequestedQtyType, TempGeneralVATAmountLine, TempGeneralNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup, SourceTableID);
+            RequestedQtyType::Invoicing:
+                NonDedVATGroupMgt.CopyStatistics(ScopeHeader, RequestedQtyType, TempInvoicingVATAmountLine, TempInvoicingNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup, SourceTableID);
+            RequestedQtyType::Shipping:
+                NonDedVATGroupMgt.CopyStatistics(ScopeHeader, RequestedQtyType, TempShippingVATAmountLine, TempShippingNonDedVATGroup, TempVATAmountLine, TempNonDedVATGroup, SourceTableID);
         end;
     end;
 
@@ -404,15 +404,15 @@ page 6201 "Non-Ded. VAT Statistics"
         PurchaseLine: Record "Purchase Line";
         TempVATAmountLine: array[3] of Record "VAT Amount Line";
         TempNonDedVATGroup: array[3] of Record "Non-Ded. VAT Group";
-        QuantityType: Integer;
-        LastQuantityType: Integer;
+        QtyTypeIndex: Integer;
+        LastQtyTypeIndex: Integer;
     begin
         if IncludeQuantityScopes then
-            LastQuantityType := 2;
-        for QuantityType := 0 to LastQuantityType do
-            NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, QuantityType, TempVATAmountLine[QuantityType + 1], TempNonDedVATGroup[QuantityType + 1]);
+            LastQtyTypeIndex := 2;
+        for QtyTypeIndex := 0 to LastQtyTypeIndex do
+            NonDedVATGroupMgt.CalculateStatistics(PurchaseHeader, PurchaseLine, QtyTypeIndex, TempVATAmountLine[QtyTypeIndex + 1], TempNonDedVATGroup[QtyTypeIndex + 1]);
         Clear(ScopeAvailable);
-        for QuantityType := 0 to LastQuantityType do
-            SetBuffers(PurchaseHeader, QuantityType, TempVATAmountLine[QuantityType + 1], TempNonDedVATGroup[QuantityType + 1]);
+        for QtyTypeIndex := 0 to LastQtyTypeIndex do
+            SetBuffers(PurchaseHeader, QtyTypeIndex, TempVATAmountLine[QtyTypeIndex + 1], TempNonDedVATGroup[QtyTypeIndex + 1]);
     end;
 }
