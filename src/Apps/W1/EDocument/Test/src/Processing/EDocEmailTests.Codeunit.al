@@ -221,7 +221,6 @@ codeunit 139746 "E-Doc. Email Tests"
         EntryList: List of [Text];
         AttachmentContent: Text;
         ExpectedServiceCode: Code[20];
-        EntryLength: Integer;
     begin
         // [FEATURE] [E-Document] [Processing]
         // [SCENARIO] E-document is exported by the flow service and recreated with a service outside the flow.
@@ -300,7 +299,7 @@ codeunit 139746 "E-Doc. Email Tests"
         Assert.IsTrue(EntryList.Get(2).Contains('.pdf'), 'Second attachment is not PDF document.');
 
         AttachmentBlob.CreateOutStream(AttachmentOutstream, TextEncoding::UTF8);
-        DataCompression.ExtractEntry(EntryList.Get(1), AttachmentOutstream, EntryLength);
+        DataCompression.ExtractEntry(EntryList.Get(1), AttachmentOutstream);
         DataCompression.CloseZipArchive();
         AttachmentBlob.CreateInStream(Instream, TextEncoding::UTF8);
         Instream.ReadText(AttachmentContent);
