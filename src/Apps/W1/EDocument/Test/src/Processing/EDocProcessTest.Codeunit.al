@@ -1450,4 +1450,238 @@ codeunit 139883 "E-Doc Process Test"
         ItemReference.Insert();
     end;
 
+    #region New from file
+
+    [Test]
+    procedure NewFromFileStoresXmlFileAsXml()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] A file uploaded with "New from file" is stored with its name, its content and the file format of its extension
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] An XML file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] The stored file is an XML file with the uploaded name and content
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::XML, EDocDataStorage."File Format", 'An uploaded .xml file must be stored as XML.');
+        Assert.AreEqual('Invoice.xml', EDocDataStorage.Name, 'The uploaded file must be stored under its file name.');
+        Assert.AreEqual('<Invoice/>', ReadDataStorage(EDocDataStorage), 'The uploaded content must be stored unchanged.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresPdfFileWithUpperCaseExtensionAsPdf()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" recognizes a PDF file by its extension, regardless of its case
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A PDF file with an upper-case extension is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.PDF', 'PDF content');
+
+        // [THEN] It is stored as PDF
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::PDF, EDocDataStorage."File Format", 'An uploaded .PDF file must be stored as PDF.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresJsonFileAsJson()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" recognizes a JSON file by its extension
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A JSON file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Data.json', '{}');
+
+        // [THEN] It is stored as JSON
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::JSON, EDocDataStorage."File Format", 'An uploaded .json file must be stored as JSON.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresTextFileAsUnspecified()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" keeps the file format unspecified when the extension does not name a known format
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A .txt file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Notes.txt', 'Some text');
+
+        // [THEN] It is stored with an unspecified file format
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::Unspecified, EDocDataStorage."File Format", 'A .txt file must not get a file format.');
+    end;
+
+    [Test]
+    procedure NewFromFileStoresFileWithoutExtensionAsUnspecified()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] "New from file" keeps the file format unspecified when the file has no extension
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+
+        // [WHEN] A file without extension is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice', 'Some text');
+
+        // [THEN] It is stored with an unspecified file format
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual(Enum::"E-Doc. File Format"::Unspecified, EDocDataStorage."File Format", 'A file without extension must not get a file format.');
+    end;
+
+    [Test]
+    procedure NewFromFileXmlIsStructuredByImportProcessV2()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocImportParameters: Record "E-Doc. Import Parameters";
+        EDocImport: Codeunit "E-Doc. Import";
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] An XML file uploaded with "New from file" passes the structuring step of import process Version 2.0
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and an XML file uploaded as a new e-document for it
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [WHEN] The received data is structured
+        EDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
+        EDocImport.ProcessIncomingEDocument(EDocument, EDocImportParameters);
+
+        // [THEN] The e-document is readable and the uploaded XML is used as its structured data
+        EDocument.CalcFields("Import Processing Status");
+        Assert.AreEqual(Enum::"Import E-Doc. Proc. Status"::Readable, EDocument."Import Processing Status", 'An uploaded XML file must be structured by import process Version 2.0.');
+        EDocument.Get(EDocument."Entry No");
+        Assert.AreEqual(EDocument."Unstructured Data Entry No.", EDocument."Structured Data Entry No.", 'An uploaded XML file is already structured.');
+    end;
+
+    [Test]
+    procedure ReplaceSourceDocumentStoresNewFileWithItsNameAndFormat()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocDataStorage: Record "E-Doc. Data Storage";
+        EDocumentLog: Record "E-Document Log";
+        FirstDataStorageEntryNo: Integer;
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] Replacing the source document of an e-document stores the new file with its name and file format and links it to the e-document
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 2.0 and an e-document created from an uploaded XML file
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 2.0");
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+        FirstDataStorageEntryNo := EDocument."Unstructured Data Entry No.";
+
+        // [WHEN] A PDF file replaces the source document of the same e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Scan.pdf', 'PDF content');
+
+        // [THEN] The e-document points to a new stored file with the name and file format of the PDF
+        Assert.AreNotEqual(FirstDataStorageEntryNo, EDocument."Unstructured Data Entry No.", 'The replaced source document must be stored as a new file.');
+        EDocDataStorage.Get(EDocument."Unstructured Data Entry No.");
+        Assert.AreEqual('Scan.pdf', EDocDataStorage.Name, 'The replacing file must be stored under its file name.');
+        Assert.AreEqual(Enum::"E-Doc. File Format"::PDF, EDocDataStorage."File Format", 'The replacing .pdf file must be stored as PDF.');
+        Assert.AreEqual('Scan.pdf', EDocument."File Name", 'The e-document must carry the name of the replacing file.');
+
+        // [THEN] The new file is linked through an imported log entry of the e-document and its service
+        EDocumentLog.SetRange("E-Doc. Entry No", EDocument."Entry No");
+        EDocumentLog.SetRange("Service Code", EDocService.Code);
+        EDocumentLog.SetRange(Status, Enum::"E-Document Service Status"::Imported);
+        EDocumentLog.SetRange("E-Doc. Data Storage Entry No.", EDocument."Unstructured Data Entry No.");
+        Assert.IsFalse(EDocumentLog.IsEmpty(), 'The replacing file must be logged as imported for the e-document and its service.');
+    end;
+
+    [Test]
+    procedure NewFromFileLogsFileForImportProcessV1()
+    var
+        EDocService: Record "E-Document Service";
+        EDocument: Record "E-Document";
+        EDocumentLog: Codeunit "E-Document Log";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        Content: Text;
+    begin
+        // [FEATURE] [New from file]
+        // [SCENARIO] Import process Version 1.0 still finds the file uploaded with "New from file" in the log of the e-document
+        Initialize(Enum::"Service Integration"::"Mock");
+
+        // [GIVEN] A service with import process Version 1.0
+        CreateServiceWithImportProcess(EDocService, Enum::"E-Document Import Process"::"Version 1.0");
+
+        // [WHEN] An XML file is uploaded as a new e-document
+        UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
+
+        // [THEN] The imported log entry of the e-document and its service holds the uploaded content
+        Assert.IsTrue(EDocumentLog.GetDocumentBlobFromLog(EDocument, EDocService, TempBlob, Enum::"E-Document Service Status"::Imported), 'The uploaded file must be logged as imported for the e-document and its service.');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        InStream.Read(Content);
+        Assert.AreEqual('<Invoice/>', Content, 'The logged file must hold the uploaded content.');
+    end;
+
+    local procedure CreateServiceWithImportProcess(var EDocService: Record "E-Document Service"; ImportProcess: Enum "E-Document Import Process")
+    begin
+        EDocService.Get(LibraryEDoc.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::Mock, ImportProcess));
+    end;
+
+    local procedure UploadFileAsNewEDocument(EDocService: Record "E-Document Service"; var EDocument: Record "E-Document"; FileName: Text; Content: Text)
+    var
+        EDocImport: Codeunit "E-Doc. Import";
+        TempBlob: Codeunit "Temp Blob";
+        OutStream: OutStream;
+        InStream: InStream;
+    begin
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText(Content);
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        EDocImport.UploadDocument(EDocument, EDocService, FileName, InStream);
+        EDocument.Get(EDocument."Entry No");
+        EDocument.TestField("Unstructured Data Entry No.");
+    end;
+
+    local procedure ReadDataStorage(EDocDataStorage: Record "E-Doc. Data Storage") Content: Text
+    var
+        InStream: InStream;
+    begin
+        EDocDataStorage.GetTempBlob().CreateInStream(InStream, TextEncoding::UTF8);
+        InStream.Read(Content);
+    end;
+
+    #endregion
+
 }
