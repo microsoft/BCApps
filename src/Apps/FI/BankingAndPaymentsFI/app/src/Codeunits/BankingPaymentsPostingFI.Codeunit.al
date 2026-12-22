@@ -209,16 +209,6 @@ codeunit 13579 "Banking Payments Posting FI"
         GenJournalLine."Payment Message 2" := PurchaseHeader."Payment Message 2";
     end;
 
-    [EventSubscriber(ObjectType::Report, Report::"Suggest Vendor Payments", 'OnMakeGenJnlLinesOnBeforeVendorPaymentBufferInsert', '', false, false)]
-    local procedure FillVendorBuffer(var TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary; VendorLederEntry: Record "Vendor Ledger Entry"; TempPayableVendorLedgerEntry: Record "Payable Vendor Ledger Entry" temporary)
-    begin
-#if not CLEAN30
-        if not Feature.IsEnabled() then
-            exit;
-#endif
-        CopyVendorPaymentFields(TempVendorPaymentBuffer, VendorLederEntry, TempPayableVendorLedgerEntry);
-    end;
-
     internal procedure CopyVendorPaymentFields(var TempVendorPaymentBuffer: Record "Vendor Payment Buffer" temporary; VendorLedgerEntry: Record "Vendor Ledger Entry"; TempPayableVendorLedgerEntry: Record "Payable Vendor Ledger Entry" temporary)
     begin
         TempVendorPaymentBuffer."Bank Message Type" := VendorLedgerEntry."Bank Message Type";
