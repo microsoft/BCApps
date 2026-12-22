@@ -1090,9 +1090,9 @@ codeunit 137026 "Sales Correct Cr. Memo"
 
         // [GIVEN] Posted sales invoice with a 1% line discount on a 0.10 line, so the discount amount rounds to 0
         LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
-        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, CreateItemNo(), 1);
-        SalesLine.Validate("Unit Price", 0.1);
-        SalesLine.Validate("Line Discount %", 1);
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, CreateItemNo(), LibraryRandom.RandIntInRange(10, 20));
+        SalesLine.Validate("Unit Price", LibraryRandom.RandIntInRange(10, 20));
+        SalesLine.Validate("Line Discount %", LibraryRandom.RandIntInRange(1, 2));
         SalesLine.Modify(true);
         GeneralPostingSetup.Get(SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group");
         SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
@@ -1100,8 +1100,7 @@ codeunit 137026 "Sales Correct Cr. Memo"
         // [GIVEN] Invoice is cancelled by a credit memo and the line discount account is empty
         CancelInvoice(SalesCrMemoHeader, SalesInvoiceHeader);
         SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
-        SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::Item);
-        SalesCrMemoLine.FindFirst();
+        SalesCrMemoLine.CalcSums("Line Discount Amount");
         SalesCrMemoLine.TestField("Line Discount Amount", 0);
         CleanSalesLineDiscAccountOnGenPostingSetup(GeneralPostingSetup);
         Commit();

@@ -557,7 +557,7 @@ codeunit 1339 "Cancel Posted Sales Cr. Memo"
     var
         SalesReceivablesSetup: Record "Sales & Receivables Setup";
     begin
-        if SalesCrMemoLine."Line Discount %" = 0 then
+        if (SalesCrMemoLine."Line Discount %" = 0) or (SalesCrMemoLine."Line Discount Amount" = 0) then
             exit(false);
         SalesReceivablesSetup.GetRecordOnce();
         exit(
