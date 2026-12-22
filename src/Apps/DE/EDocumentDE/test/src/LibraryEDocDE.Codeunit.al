@@ -12,7 +12,10 @@ using Microsoft.eServices.EDocument;
 #endif
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
+using System.IO;
 using System.Reflection;
+using System.Text;
+using System.Utilities;
 
 codeunit 13925 "Library - E-Doc DE"
 {
@@ -37,6 +40,13 @@ codeunit 13925 "Library - E-Doc DE"
         CustomerVATRegNoCheckPhase: Enum "E-Document Processing Phase";
         SkipCustomerVATRegNoCheckValue: Boolean;
         CapturedSkipCustomerVATRegNoCheck: Boolean;
+        EmbeddedZUGFeRDXml: Text;
+        EmbeddedZUGFeRDAttachmentName: Text;
+        EmbeddedZUGFeRDAttachmentContent: Text;
+        AddedPdfAttachmentName: Text;
+        AddedPdfAttachmentContent: Text;
+        PdfPassword: SecretText;
+
 
 
     /// <summary>
@@ -50,6 +60,7 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     /// <summary>
     /// Returns the Code of the E-Document Service carried by the last OnAfterFindEDocumentService event.
     /// </summary>
@@ -58,6 +69,7 @@ codeunit 13925 "Library - E-Doc DE"
     begin
         exit(CapturedEDocumentServiceCode);
     end;
+
 
 
     /// <summary>
@@ -70,6 +82,7 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
 #if not CLEAN30
 #pragma warning disable AL0432, AS0105
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", 'OnAfterFindEDocumentService', '', false, false)]
@@ -80,12 +93,14 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", 'OnAfterFindEDocumentService', '', false, false)]
     local procedure CaptureZUGFeRDOnAfterFindEDocumentService(var EDocumentService: Record "E-Document Service")
     begin
         CapturedEDocumentServiceCode := EDocumentService.Code;
         EDocumentServiceEventCount += 1;
     end;
+
 
 #pragma warning restore AL0432, AS0105
 #endif
@@ -101,6 +116,7 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertPaymentMeansOnBeforeAddToRoot, '', false, false)]
     local procedure CaptureXRechnungOnInsertPaymentMeansOnBeforeAddToRoot(var PaymentMeansElement: XmlElement; HeaderRecRef: RecordRef)
     begin
@@ -108,11 +124,13 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnInsertPaymentMethodOnBeforeAddToRoot, '', false, false)]
     local procedure CaptureZUGFeRDOnInsertPaymentMethodOnBeforeAddToRoot(var PaymentMethodElement: XmlElement; HeaderRecRef: RecordRef)
     begin
         CapturedPaymentMeansHeaderRecordId := HeaderRecRef.RecordId();
     end;
+
 
 
     /// <summary>
@@ -126,12 +144,14 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnInsertAttachmentOnAfterSetFilters, '', false, false)]
     local procedure ExcludeZUGFeRDAttachmentOnInsertAttachmentOnAfterSetFilters(TableNo: Integer; DocumentNo: Code[20]; var DocumentAttachment: Record "Document Attachment")
     begin
         if ExcludedAttachmentFileName <> '' then
             DocumentAttachment.SetFilter("File Name", '<>%1', ExcludedAttachmentFileName);
     end;
+
 
 
     /// <summary>
@@ -145,6 +165,7 @@ codeunit 13925 "Library - E-Doc DE"
         AddedContractID := ContractID;
         AddedProjectID := ProjectID;
     end;
+
 
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertApplicableHeaderTradeAgreement, '', false, false)]
@@ -167,6 +188,7 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     /// <summary>
     /// Creates a payment method with the SEPA direct debit payment means code '59'.
     /// </summary>
@@ -175,6 +197,7 @@ codeunit 13925 "Library - E-Doc DE"
     begin
         exit(CreatePaymentMethodWithMeansCode(SEPADirectDebitMeansCodeTok));
     end;
+
 
 
     /// <summary>
@@ -193,6 +216,7 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     /// <summary>
     /// Creates a customer with a bank account with an IBAN and a SEPA direct debit mandate for it.
     /// </summary>
@@ -207,6 +231,7 @@ codeunit 13925 "Library - E-Doc DE"
         LibrarySales.CreateCustomer(Customer);
         exit(AddDirectDebitMandateToCustomer(SEPADirectDebitMandate, CustomerBankAccount, Customer."No.", PaymentMethodCode));
     end;
+
 
 
     /// <summary>
@@ -238,6 +263,7 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     procedure CreateValidRoutingNo(): Text[50]
     var
         FineRouting: Text[20];
@@ -249,11 +275,13 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     local procedure GenerateAlphanumFineRouting(): Text[20]
     begin
         // CreateGuid() produces hex chars (0-9, A-F) which are valid alphanumeric fine routing characters
         exit(CopyStr(DelChr(Format(CreateGuid()), '=', '{-}'), 1, 20));
     end;
+
 
 
     local procedure ComputeCheckDigit(CoarseRouting: Text; FineRouting: Text): Text[2]
@@ -269,6 +297,7 @@ codeunit 13925 "Library - E-Doc DE"
             exit(CopyStr('0' + Format(CheckDigitValue), 1, 2));
         exit(CopyStr(Format(CheckDigitValue), 1, 2));
     end;
+
 
 
     local procedure ConvertToNumericString(Input: Text): Text
@@ -291,6 +320,7 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     local procedure ComputeMod97(NumericString: Text): Integer
     var
         Remainder: Integer;
@@ -304,6 +334,7 @@ codeunit 13925 "Library - E-Doc DE"
         end;
         exit(Remainder);
     end;
+
 
 
     /// <summary>
@@ -324,6 +355,7 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     /// <summary>
     /// Returns the incoming skip flag captured by the last matching customer identifier check event, before the override.
     /// </summary>
@@ -334,6 +366,7 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"XRechnung Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
     local procedure OverrideXRechnungCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
@@ -341,11 +374,13 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"ZUGFeRD Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
     local procedure OverrideZUGFeRDCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
         OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
     end;
+
 
 
     local procedure OverrideCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
@@ -357,5 +392,105 @@ codeunit 13925 "Library - E-Doc DE"
             CapturedSkipCustomerVATRegNoCheck := SkipCustomerVATRegNoCheck;
             SkipCustomerVATRegNoCheck := SkipCustomerVATRegNoCheckValue;
         end;
+    end;
+
+
+    /// <summary>
+    /// Sets the XML that the ZUGFeRD export of a sales invoice embeds into the PDF instead of the ZUGFeRD invoice.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
+    /// </summary>
+    /// <param name="XmlContent">The XML to embed.</param>
+    procedure SetEmbeddedZUGFeRDXml(XmlContent: Text)
+    begin
+        EmbeddedZUGFeRDXml := XmlContent;
+    end;
+
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnCreateXMLOnBeforeSalesInvXmlDocumentWriteToFile, '', false, false)]
+    local procedure ReplaceEmbeddedXmlOnCreateXMLOnBeforeSalesInvXmlDocumentWriteToFile(var XMLDoc: XmlDocument)
+    begin
+        if EmbeddedZUGFeRDXml <> '' then
+            XmlDocument.ReadFrom(EmbeddedZUGFeRDXml, XMLDoc);
+    end;
+
+
+    /// <summary>
+    /// Adds an attachment to the embedded ZUGFeRD invoice XML without depending on document attachment export.
+    /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
+    /// </summary>
+    /// <param name="AttachmentName">The name of the embedded file.</param>
+    /// <param name="AttachmentContent">The content of the embedded file.</param>
+    procedure SetEmbeddedZUGFeRDAttachment(AttachmentName: Text; AttachmentContent: Text)
+    begin
+        EmbeddedZUGFeRDAttachmentName := AttachmentName;
+        EmbeddedZUGFeRDAttachmentContent := AttachmentContent;
+    end;
+
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertApplicableHeaderTradeAgreement, '', false, false)]
+    local procedure AddEmbeddedAttachmentOnAfterInsertApplicableHeaderTradeAgreement(var HeaderTradeAgreementElement: XmlElement)
+    var
+        Base64Convert: Codeunit "Base64 Convert";
+        AdditionalReferencedDocumentElement: XmlElement;
+        XmlNamespaceRAM: Text;
+    begin
+        if EmbeddedZUGFeRDAttachmentName = '' then
+            exit;
+
+        XmlNamespaceRAM := HeaderTradeAgreementElement.NamespaceUri();
+        AdditionalReferencedDocumentElement := XmlElement.Create('AdditionalReferencedDocument', XmlNamespaceRAM);
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('IssuerAssignedID', XmlNamespaceRAM, EmbeddedZUGFeRDAttachmentName));
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('TypeCode', XmlNamespaceRAM, '916'));
+        AdditionalReferencedDocumentElement.Add(XmlElement.Create('AttachmentBinaryObject', XmlNamespaceRAM,
+            XmlAttribute.Create('mimeCode', 'text/csv'),
+            XmlAttribute.Create('filename', EmbeddedZUGFeRDAttachmentName),
+            Base64Convert.ToBase64(EmbeddedZUGFeRDAttachmentContent)));
+        HeaderTradeAgreementElement.Add(AdditionalReferencedDocumentElement);
+    end;
+
+
+    /// <summary>
+    /// Sets a file that report "ZUGFeRD Custom Sales Invoice" embeds into the PDF before the ZUGFeRD invoice.
+    /// Bind this codeunit with BindSubscription before printing and unbind afterwards.
+    /// </summary>
+    /// <param name="AttachmentName">The name of the embedded file.</param>
+    /// <param name="AttachmentContent">The content of the embedded file.</param>
+    procedure SetAddedPdfAttachment(AttachmentName: Text; AttachmentContent: Text)
+    begin
+        AddedPdfAttachmentName := AttachmentName;
+        AddedPdfAttachmentContent := AttachmentContent;
+    end;
+
+
+    /// <summary>
+    /// Sets the password that report "ZUGFeRD Custom Sales Invoice" protects the PDF with.
+    /// Bind this codeunit with BindSubscription before printing and unbind afterwards.
+    /// </summary>
+    /// <param name="NewPdfPassword">The password needed to open the PDF.</param>
+    procedure SetPdfPassword(NewPdfPassword: SecretText)
+    begin
+        PdfPassword := NewPdfPassword;
+    end;
+
+
+    [EventSubscriber(ObjectType::Report, Report::"ZUGFeRD Custom Sales Invoice", OnBeforeAddXMLAttachment, '', false, false)]
+    local procedure ChangePdfOnBeforeAddXMLAttachment(var RenderingPayload: JsonObject)
+    var
+        PDFDocument: Codeunit "PDF Document";
+        TempBlob: Codeunit "Temp Blob";
+        AttachmentOutStream: OutStream;
+    begin
+        if (AddedPdfAttachmentName = '') and PdfPassword.IsEmpty() then
+            exit;
+
+        PDFDocument.Initialize();
+        if AddedPdfAttachmentName <> '' then begin
+            TempBlob.CreateOutStream(AttachmentOutStream, TextEncoding::UTF8);
+            AttachmentOutStream.WriteText(AddedPdfAttachmentContent);
+            PDFDocument.AddAttachment(AddedPdfAttachmentName, Enum::"PDF Attach. Data Relationship"::Supplement, 'text/xml', TempBlob.CreateInStream(), AddedPdfAttachmentName, false);
+        end;
+        if not PdfPassword.IsEmpty() then
+            PDFDocument.ProtectDocument(PdfPassword, PdfPassword);
+        RenderingPayload := PDFDocument.ToJson(RenderingPayload);
     end;
 }
