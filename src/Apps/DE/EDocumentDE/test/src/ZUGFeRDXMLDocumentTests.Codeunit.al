@@ -7585,6 +7585,7 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [SCENARIO 8414] The obsolete OnAfterFindEDocumentService event still fires during the
         // deprecation window and carries the service threaded through the ZUGFeRD Export Context.
         Initialize();
+        UpdateReport(Enum::"Report Selection Usage"::"S.Invoice", Report::"Standard Sales - Invoice");
 
         // [GIVEN] Create and Post Sales Invoice and a trailing ZUGFeRD service
         SalesInvoiceHeader.Get(CreateAndPostSalesDocument("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
