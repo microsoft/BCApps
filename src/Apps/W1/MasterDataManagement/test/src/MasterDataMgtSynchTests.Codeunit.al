@@ -996,6 +996,106 @@ codeunit 139758 "Master Data Mgt. Synch. Tests"
         Assert.IsFalse(LibraryMasterDataMgt.FindMappingByIntegrationRecordId(IntegrationTableMapping, MasterDataMgtCoupling), 'A source record outside the integration table filter must not match the mapping.');
     end;
 
+    [Test]
+    [HandlerFunctions('SynchronizationEnabledMessageHandler')]
+    procedure ScheduledSynchRejectsChangedSystemTable()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A job rejects a mapping whose local table was changed to a system table after setup.
+        Initialize();
+
+        // [GIVEN] Job "J" references an existing normal-table mapping "M".
+        GetCustomerMapping(IntegrationTableMapping);
+        JobQueueEntry."Record ID to Process" := IntegrationTableMapping.RecordId();
+
+        // [GIVEN] The local table in "M" is changed without running setup validation.
+        IntegrationTableMapping."Table ID" := Database::"Table Metadata";
+        IntegrationTableMapping.Modify();
+
+        // [WHEN] "J" reloads and executes "M".
+        asserterror Codeunit.Run(Codeunit::"Integration Synch. Job Runner", JobQueueEntry);
+
+        // [THEN] Synchronization rejects the system table before processing records.
+        Assert.ExpectedError('System tables cannot be synchronized.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('SynchronizationEnabledMessageHandler')]
+    procedure ScheduledSynchRejectsChangedSystemIntegrationTable()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+        JobQueueEntry: Record "Job Queue Entry";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A job rejects a mapping whose integration table was changed to a system table after setup.
+        Initialize();
+
+        // [GIVEN] Job "J" references an existing normal-table mapping "M".
+        GetCustomerMapping(IntegrationTableMapping);
+        JobQueueEntry."Record ID to Process" := IntegrationTableMapping.RecordId();
+
+        // [GIVEN] The integration table in "M" is changed without running setup validation.
+        IntegrationTableMapping."Integration Table ID" := Database::"Table Metadata";
+        IntegrationTableMapping.Modify();
+
+        // [WHEN] "J" reloads and executes "M".
+        asserterror Codeunit.Run(Codeunit::"Integration Synch. Job Runner", JobQueueEntry);
+
+        // [THEN] Synchronization rejects the system table before processing records.
+        Assert.ExpectedError('System tables cannot be synchronized.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('SynchronizationEnabledMessageHandler')]
+    procedure ManualSynchRejectsChangedSystemTable()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Single-record synchronization rejects a local system table before looking up the source.
+        Initialize();
+
+        // [GIVEN] The local table in existing mapping "M" is changed without running setup validation.
+        GetCustomerMapping(IntegrationTableMapping);
+        IntegrationTableMapping."Table ID" := Database::"Table Metadata";
+        IntegrationTableMapping.Modify();
+
+        // [WHEN] A single-record synchronization is requested for "M".
+        asserterror LibraryMasterDataMgt.SynchRecord(IntegrationTableMapping, CreateGuid());
+
+        // [THEN] Synchronization rejects the system table even when the source record does not exist.
+        Assert.ExpectedError('System tables cannot be synchronized.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
+    [Test]
+    [HandlerFunctions('SynchronizationEnabledMessageHandler')]
+    procedure ManualSynchRejectsChangedSystemIntegrationTable()
+    var
+        IntegrationTableMapping: Record "Integration Table Mapping";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Single-record synchronization rejects an integration system table before looking up the source.
+        Initialize();
+
+        // [GIVEN] The integration table in existing mapping "M" is changed without running setup validation.
+        GetCustomerMapping(IntegrationTableMapping);
+        IntegrationTableMapping."Integration Table ID" := Database::"Table Metadata";
+        IntegrationTableMapping.Modify();
+
+        // [WHEN] A single-record synchronization is requested for "M".
+        asserterror LibraryMasterDataMgt.SynchRecord(IntegrationTableMapping, CreateGuid());
+
+        // [THEN] Synchronization rejects the system table even when the source record does not exist.
+        Assert.ExpectedError('System tables cannot be synchronized.');
+        Assert.ExpectedErrorCode('Dialog');
+    end;
+
     local procedure GetCustomerMapping(var IntegrationTableMapping: Record "Integration Table Mapping")
     begin
         IntegrationTableMapping.SetRange(Type, IntegrationTableMapping.Type::"Master Data Management");

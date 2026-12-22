@@ -19,6 +19,7 @@ codeunit 7231 "Integration Master Data Synch."
         PrevStatus: Option;
         MappingName: Code[20];
     begin
+        CheckSynchronizationTables(Rec);
         OnBeforeRun(Rec, IsHandled);
 
         // Run OnAfterRun even when a subscriber handled the run, so run-scoped subscriber state is always released.
@@ -54,6 +55,15 @@ codeunit 7231 "Integration Master Data Synch."
         CrossEnvCopyFailedTelemetryTxt: Label 'Cross-environment copy of a source record failed for table %1.', Locked = true, Comment = '%1 - integration table id';
         UnableToFindMappingErr: Label 'Unable to find Integration Table Mapping %1', Locked = true, Comment = '%1 - Mapping name';
         FieldKeyTxt: Label '%1-%2', Locked = true;
+        SystemTablesCannotBeSynchronizedErr: Label 'System tables cannot be synchronized.';
+
+    local procedure CheckSynchronizationTables(IntegrationTableMapping: Record "Integration Table Mapping")
+    begin
+        if (IntegrationTableMapping."Table ID" >= 2000000000) or
+           (IntegrationTableMapping."Integration Table ID" >= 2000000000)
+        then
+            Error(SystemTablesCannotBeSynchronizedErr);
+    end;
 
     internal procedure SplitLocalTableFilter(var IntegrationTableMapping: Record "Integration Table Mapping"; var TableFilterList: List of [Text]): Boolean
     var
@@ -365,6 +375,7 @@ codeunit 7231 "Integration Master Data Synch."
         FromRecordRef: RecordRef;
         ToRecordRef: RecordRef;
     begin
+        CheckSynchronizationTables(IntegrationTableMapping);
         if GetSourceRecordRef(IntegrationTableMapping, SourceID, FromRecordRef) then begin // sets the global OutOfMapFilter
             JobID := IntegrationTableSynch.BeginIntegrationSynchJob(TABLECONNECTIONTYPE::ExternalSQL, IntegrationTableMapping, FromRecordRef.Number);
             if not IsNullGuid(JobID) then begin
