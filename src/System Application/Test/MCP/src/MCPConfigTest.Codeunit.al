@@ -7,6 +7,8 @@ namespace System.Test.MCP;
 
 using System.AI;
 using System.MCP;
+using System.Privacy;
+using System.Reflection;
 using System.TestLibraries.AI;
 using System.TestLibraries.MCP;
 using System.TestLibraries.Utilities;
@@ -24,6 +26,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfig: Codeunit "MCP Config";
         MCPConfigTestLibrary: Codeunit "MCP Config Test Library";
         ExpectedConfigurationName: Text[100];
+        AzureOpenAITxt: Label 'Azure OpenAI', Locked = true;
         ConfigurationWithMissingAgentJsonTxt: Label '{"name":"Imported configuration","enableAgents":true,"tools":[],"agents":[{"agentId":"%1"}]}', Locked = true;
 
     #region Configurations
@@ -47,6 +50,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.AreEqual(Name, MCPConfiguration.Name, 'Name mismatch');
         Assert.AreEqual(Description, MCPConfiguration.Description, 'Description mismatch');
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools should be disabled by default');
     end;
 
     [Test]
@@ -228,6 +232,7 @@ codeunit 130130 "MCP Config Test"
         // [GIVEN] Source configuration and tool are created
         SourceConfigId := CreateMCPConfig(true, true, true, false);
         SourceConfigToolId := CreateMCPConfigTool(SourceConfigId);
+        MCPConfig.EnablePageTools(SourceConfigId, true);
 
         // [WHEN] Configuration is copied
         SourceMCPConfiguration.GetBySystemId(SourceConfigId);
@@ -241,6 +246,7 @@ codeunit 130130 "MCP Config Test"
         Assert.AreEqual(NewMCPConfiguration.Active, SourceMCPConfiguration.Active, 'Active is not true');
         Assert.AreEqual(NewMCPConfiguration.EnableDynamicToolMode, SourceMCPConfiguration.EnableDynamicToolMode, 'EnableDynamicToolMode is not true');
         Assert.AreEqual(NewMCPConfiguration.EnableAgents, SourceMCPConfiguration.EnableAgents, 'EnableAgents mismatch');
+        Assert.IsTrue(NewMCPConfiguration.EnablePageTools, 'Page Tools should remain enabled in the copied configuration');
         Assert.AreEqual(NewMCPConfiguration.AllowProdChanges, SourceMCPConfiguration.AllowProdChanges, 'AllowProdChanges is not true');
 
         NewMCPConfigurationTool.SetRange(ID, NewConfigId);
@@ -329,6 +335,64 @@ codeunit 130130 "MCP Config Test"
         MCPConfig.EnableDataQueryTools(ConfigId, false);
         MCPConfiguration.GetBySystemId(ConfigId);
         Assert.IsFalse(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be disabled');
+    end;
+
+    #endregion
+
+    #region Page Tools
+
+    [Test]
+    procedure TestEnablePageTools()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Enabling Page Tools does not enable API Tools.
+        // [GIVEN] A configuration with API Tools disabled
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+
+        // [WHEN] Page Tools are enabled
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        // [THEN] Only the Page Tools setting is enabled
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Page Tools should be enabled');
+        Assert.IsFalse(MCPConfiguration.EnableApiTools, 'Enabling Page Tools should not enable API Tools');
+    end;
+
+    [Test]
+    procedure TestDisablePageTools()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Page Tools can be disabled for a configuration.
+        // [GIVEN] A configuration with Page Tools enabled
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        // [WHEN] Page Tools are disabled
+        MCPConfig.EnablePageTools(ConfigId, false);
+
+        // [THEN] The saved Page Tools setting is cleared
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools should be disabled');
+    end;
+
+    [Test]
+    procedure TestEnablePageToolsForMissingConfiguration()
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Enabling Page Tools for a missing configuration reports an error.
+        // [GIVEN] A configuration ID that does not exist
+        // [WHEN] Page Tools are enabled for that ID
+        asserterror MCPConfig.EnablePageTools(CreateGuid(), true);
+
+        // [THEN] The configuration-not-found error is returned
+        Assert.ExpectedError('The MCP configuration was not found.');
     end;
 
     #endregion
@@ -1186,6 +1250,192 @@ codeunit 130130 "MCP Config Test"
     end;
 
     [Test]
+    procedure TestEmptyConfigurationWarningRespectsPageTools()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Only available, enabled Page Tools suppress the empty-configuration warning.
+        // [GIVEN] A configuration without any usable tools
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+
+        // [WHEN] The Page Tools opt-in is saved
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        // [THEN] The warning follows availability without clearing the saved opt-in
+        if MCPConfigTestLibrary.ArePageToolsAvailable() then
+            AssertEmptyConfigurationWarning(ConfigId, 0)
+        else
+            AssertEmptyConfigurationWarning(ConfigId, 1);
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Checking warnings should preserve the Page Tools opt-in');
+    end;
+
+    [Test]
+    procedure TestEmptyConfigurationWarningWhenPageToolsDisabled()
+    var
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Disabling the only tool family leaves an empty configuration.
+        // [GIVEN] A configuration with only Page Tools enabled
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        // [WHEN] Page Tools are disabled
+        MCPConfig.EnablePageTools(ConfigId, false);
+
+        // [THEN] The empty-configuration warning is present
+        AssertEmptyConfigurationWarning(ConfigId, 1);
+    end;
+
+    [Test]
+    procedure TestActivatePageOnlyConfigurationWithoutChatConsent()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        SystemPrivacyNoticeReg: Codeunit "System Privacy Notice Reg.";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Available Page Tools allow configuration activation without Chat consent.
+        // [GIVEN] A page-only configuration with Azure OpenAI allowed but Chat and its notices disabled
+        SetChatCapabilityStatus(Enum::"Copilot Status"::Inactive);
+        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftCopilotID(), Enum::"Privacy Notice Approval State"::Disagreed);
+        PrivacyNotice.SetApprovalState(SystemPrivacyNoticeReg.GetMicrosoftLearnID(), Enum::"Privacy Notice Approval State"::Disagreed);
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Agreed);
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+        if not MCPConfigTestLibrary.ArePageToolsAvailable() then begin
+            // [THEN] Unavailable Page Tools leave the configuration empty
+            AssertEmptyConfigurationWarning(ConfigId, 1);
+            exit;
+        end;
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+
+        // [WHEN] The configuration is activated from its card
+        MCPConfigCard.Active.SetValue(true);
+        MCPConfigCard.Close();
+
+        // [THEN] The configuration is active without requiring Chat consent
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.Active, 'A page-only configuration should activate without Chat activation or additional privacy notices.');
+    end;
+
+    [Test]
+    procedure TestPageToolsWarnWhenAzureOpenAIDisagreed()
+    var
+        TempMCPConfigWarning: Record "MCP Config Warning";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Page Tools warn only when Azure OpenAI access is explicitly disallowed.
+        // [GIVEN] Page Tools are enabled and Azure OpenAI access is disallowed
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Disagreed);
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        // [WHEN] Configuration warnings are checked
+        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
+        // [THEN] A prerequisite warning is present independently of tool availability
+        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Prerequisite Not Met");
+        Assert.RecordCount(TempMCPConfigWarning, 1);
+    end;
+
+    [Test]
+    procedure TestPageToolsAllowAgreedAzureOpenAINotice()
+    var
+        TempMCPConfigWarning: Record "MCP Config Warning";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Allowed Azure OpenAI access does not produce a Page Tools prerequisite warning.
+        // [GIVEN] Page Tools are enabled and Azure OpenAI access is allowed
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Agreed);
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        // [WHEN] Configuration warnings are checked
+        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
+
+        // [THEN] The prerequisite warning is absent
+        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Prerequisite Not Met");
+        Assert.RecordCount(TempMCPConfigWarning, 0);
+    end;
+
+    [Test]
+    procedure TestPageToolsAllowUnsetAzureOpenAINotice()
+    var
+        TempMCPConfigWarning: Record "MCP Config Warning";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] An unset Azure OpenAI notice does not produce a Page Tools prerequisite warning.
+        // [GIVEN] Page Tools are enabled and the Azure OpenAI notice is unset
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::"Not set");
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        // [WHEN] Configuration warnings are checked
+        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
+        // [THEN] No prerequisite warning is present
+        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Prerequisite Not Met");
+        Assert.RecordCount(TempMCPConfigWarning, 0);
+    end;
+
+    [Test]
+    procedure TestPageToolsAllowMissingAzureOpenAINotice()
+    var
+        PrivacyNotice: Record "Privacy Notice";
+        TempMCPConfigWarning: Record "MCP Config Warning";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] A missing Azure OpenAI notice does not produce a Page Tools prerequisite warning.
+        // [GIVEN] Page Tools are enabled and the Azure OpenAI notice does not exist
+        if PrivacyNotice.Get(AzureOpenAITxt) then
+            PrivacyNotice.Delete(true);
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+
+        // [WHEN] Configuration warnings are checked
+        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
+        // [THEN] No prerequisite warning is present
+        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Prerequisite Not Met");
+        Assert.RecordCount(TempMCPConfigWarning, 0);
+    end;
+
+    [Test]
+    procedure TestDisabledPageToolsIgnoreAzureOpenAIDisagreement()
+    var
+        TempMCPConfigWarning: Record "MCP Config Warning";
+        PrivacyNotice: Codeunit "Privacy Notice";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Disabled Page Tools do not warn about disallowed Azure OpenAI access.
+        // [GIVEN] Page Tools are disabled and Azure OpenAI access is disallowed
+        PrivacyNotice.SetApprovalState(AzureOpenAITxt, Enum::"Privacy Notice Approval State"::Disagreed);
+        ConfigId := CreateMCPConfig(false, false, false, false);
+
+        // [WHEN] Configuration warnings are checked
+        MCPConfig.FindWarningsForConfiguration(ConfigId, TempMCPConfigWarning);
+        // [THEN] No Page Tools prerequisite warning is present
+        TempMCPConfigWarning.SetRange("Warning Type", TempMCPConfigWarning."Warning Type"::"Prerequisite Not Met");
+        Assert.RecordCount(TempMCPConfigWarning, 0);
+    end;
+
+    [Test]
     procedure TestNoEmptyConfigurationWarningForSystemDefault()
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -1505,7 +1755,7 @@ codeunit 130130 "MCP Config Test"
         AgentsArray: JsonArray;
         AgentId: Guid;
     begin
-        // [GIVEN] Configuration with API, data query, and agent tools enabled is created
+        // [GIVEN] Configuration with API, data query, agent, and page tools enabled is created
         ConfigId := CreateMCPConfig(false, true, true, true);
         CreateMCPConfigTool(ConfigId);
         CreateMCPConfigTool(ConfigId);
@@ -1515,6 +1765,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.EnableApiTools := true;
         MCPConfiguration.EnableAlQueryTools := true;
         MCPConfiguration.EnableAgents := true;
+        MCPConfiguration.EnablePageTools := true;
         MCPConfiguration.Modify();
 
         // [WHEN] Export configuration is called
@@ -1540,6 +1791,9 @@ codeunit 130130 "MCP Config Test"
 
         ConfigJson.Get('enableAgents', JsonToken);
         Assert.AreEqual(true, JsonToken.AsValue().AsBoolean(), 'EnableAgents mismatch');
+
+        ConfigJson.Get('enablePageTools', JsonToken);
+        Assert.AreEqual(true, JsonToken.AsValue().AsBoolean(), 'EnablePageTools mismatch');
 
         ConfigJson.Get('tools', JsonToken);
         Assert.AreEqual(2, JsonToken.AsArray().Count(), 'Tools count mismatch');
@@ -1567,7 +1821,7 @@ codeunit 130130 "MCP Config Test"
         NewName: Text[100];
         NewDescription: Text[250];
     begin
-        // [GIVEN] Configuration with API, data query, and agent tools enabled is created and exported
+        // [GIVEN] Configuration with API, data query, agent, and page tools enabled is created and exported
         SourceConfigId := CreateMCPConfig(false, true, true, true);
         CreateMCPConfigTool(SourceConfigId);
         CreateMCPConfigTool(SourceConfigId);
@@ -1575,6 +1829,7 @@ codeunit 130130 "MCP Config Test"
         MCPConfiguration.EnableApiTools := true;
         MCPConfiguration.EnableAlQueryTools := true;
         MCPConfiguration.EnableAgents := true;
+        MCPConfiguration.EnablePageTools := true;
         MCPConfiguration.Modify();
 
         TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
@@ -1596,12 +1851,39 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfiguration.EnableApiTools, 'EnableApiTools mismatch');
         Assert.IsTrue(MCPConfiguration.EnableAlQueryTools, 'Data Query Tools should be enabled on import');
         Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents mismatch');
+        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Page Tools should remain enabled on import');
 
         // [THEN] Tools are imported with correct API version
         MCPConfigurationTool.SetRange(ID, ImportedConfigId);
         Assert.RecordCount(MCPConfigurationTool, 2);
         MCPConfigurationTool.FindFirst();
         Assert.AreEqual('v2.0', MCPConfigurationTool."API Version", 'API Version mismatch');
+    end;
+
+    [Test]
+    procedure TestImportConfigurationWithoutPageTools()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        TempBlob: Codeunit "Temp Blob";
+        InStream: InStream;
+        OutStream: OutStream;
+        ImportedConfigId: Guid;
+        NewName: Text[100];
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Importing a configuration without the Page Tools property leaves it disabled.
+        // [GIVEN] Configuration JSON without the Page Tools property
+        TempBlob.CreateOutStream(OutStream, TextEncoding::UTF8);
+        OutStream.WriteText('{"name":"Imported configuration","tools":[]}');
+        TempBlob.CreateInStream(InStream, TextEncoding::UTF8);
+        NewName := CopyStr(Format(CreateGuid()), 1, MaxStrLen(NewName));
+
+        // [WHEN] The configuration is imported
+        ImportedConfigId := MCPConfig.ImportConfiguration(InStream, NewName, 'Imported configuration');
+
+        // [THEN] Page Tools are disabled
+        MCPConfiguration.GetBySystemId(ImportedConfigId);
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools should be disabled when absent from imported JSON');
     end;
 
     [Test]
@@ -1952,6 +2234,40 @@ codeunit 130130 "MCP Config Test"
     #region Server Features
 
     [Test]
+    procedure TestConfigurationListShowsPageTools()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigList: TestPage "MCP Config List";
+        ConfigId: Guid;
+        OtherConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] The configuration list shows saved Page Tools settings only when available.
+        // [GIVEN] Two configurations with different Page Tools opt-ins
+        ConfigId := CreateMCPConfig(false, false, false, false);
+        OtherConfigId := CreateMCPConfig(false, false, false, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+        // [WHEN] The configuration list is opened
+        MCPConfigList.OpenView();
+        // [THEN] Column visibility follows availability and visible values reflect each opt-in
+        Assert.AreEqual(MCPConfigTestLibrary.ArePageToolsAvailable(), MCPConfigList.PageTools.Visible(), 'Page Tools column visibility should match availability');
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        MCPConfigList.GoToRecord(MCPConfiguration);
+        if MCPConfigList.PageTools.Visible() then
+            MCPConfigList.PageTools.AssertEquals(true);
+
+        MCPConfiguration.GetBySystemId(OtherConfigId);
+        MCPConfigList.GoToRecord(MCPConfiguration);
+        if MCPConfigList.PageTools.Visible() then
+            MCPConfigList.PageTools.AssertEquals(false);
+        MCPConfigList.Close();
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Opening the list should preserve the Page Tools setting');
+    end;
+
+    [Test]
     procedure TestServerFeaturesListShowsAvailableFeatures()
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -1977,7 +2293,11 @@ codeunit 130130 "MCP Config Test"
             Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
             Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected fourth feature');
         end;
-        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Next(), 'Unexpected extra feature rows');
+        Assert.AreEqual(MCPConfigTestLibrary.ArePageToolsAvailable(), MCPConfigCard.ServerFeatureList.Next(), 'Page Tools row visibility should match availability');
+        if MCPConfigTestLibrary.ArePageToolsAvailable() then begin
+            Assert.AreEqual('Page Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Unexpected Page Tools feature');
+            Assert.IsFalse(MCPConfigCard.ServerFeatureList.Next(), 'Unexpected extra feature rows');
+        end;
     end;
 
     [Test]
@@ -2004,8 +2324,14 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be enabled for Dynamic Tool Mode');
         MCPConfigCard.ServerFeatureList.Next(); // Data Query Tools
         Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Data Query Tools');
-        if MCPConfigCard.ServerFeatureList.Next() then // Agent Tools, when available
+        if MCPConfigTestLibrary.AreAgentToolsAvailable() then begin
+            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Agent Tools row is missing');
             Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Agent Tools');
+        end;
+        if MCPConfigTestLibrary.ArePageToolsAvailable() then begin
+            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Next(), 'Page Tools row is missing');
+            Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Configure should be disabled for Page Tools');
+        end;
     end;
 
     [Test]
@@ -2092,6 +2418,110 @@ codeunit 130130 "MCP Config Test"
         Assert.IsTrue(MCPConfiguration.EnableAgents, 'EnableAgents was not set');
         AssertConfigurationAgentCount(ConfigId, 0);
         AssertAgentSystemTools(MCPConfigCard);
+    end;
+
+    [Test]
+    procedure TestTogglePageToolsFromServerFeatures()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] The Server Features page toggles available Page Tools and rejects unavailable activation.
+        // [GIVEN] A configuration with all tool families disabled
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, false);
+        Assert.IsFalse(MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Page Tools should not be active without an opt-in');
+        MCPConfiguration.GetBySystemId(ConfigId);
+        // [WHEN] The configuration card is opened
+        MCPConfigCard.OpenEdit();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+        if not MCPConfigTestLibrary.ArePageToolsAvailable() then begin
+            // [THEN] No Page Tools row is shown
+            Assert.IsTrue(MCPConfigCard.ServerFeatureList.Last(), 'Server Features list is empty');
+            if MCPConfigTestLibrary.AreAgentToolsAvailable() then
+                Assert.AreEqual('Agent Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Page Tools should not be shown when unavailable')
+            else
+                Assert.AreEqual('Data Query Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Page Tools should not be shown when unavailable');
+            MCPConfigCard.Close();
+            Commit();
+            // [WHEN] A stale action dispatches Page Tools activation
+            asserterror MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, true);
+            // [THEN] Activation is rejected without changing the opt-in
+            Assert.ExpectedError('Page tools are no longer available in this environment. Reopen the configuration');
+            MCPConfiguration.GetBySystemId(ConfigId);
+            Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Rejected activation must not opt in the configuration');
+            exit;
+        end;
+        // [THEN] Available Page Tools are shown as inactive
+        Assert.IsTrue(MCPConfigCard.ServerFeatureList.Last(), 'Page Tools row is missing');
+        Assert.AreEqual('Page Tools (Preview)', MCPConfigCard.ServerFeatureList.Feature.Value, 'Not positioned on the Page Tools row');
+        Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools should initially be inactive');
+        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'No system tools should be active');
+
+        // [WHEN] Page Tools are activated
+        MCPConfigCard.ServerFeatureList.Activate.Invoke();
+
+        // [THEN] The opt-in and active tools reflect activation
+        MCPConfigCard.ServerFeatureList.Last();
+        Assert.AreEqual('Active', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools row is not Active');
+        Assert.IsFalse(MCPConfigCard.ServerFeatureList.Configure.Enabled(), 'Page Tools should not expose settings');
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'EnablePageTools was not set');
+        AssertPageSystemTools(MCPConfigCard);
+
+        // [WHEN] Page Tools are deactivated
+        MCPConfigCard.ServerFeatureList.Deactivate.Invoke();
+
+        // [THEN] The opt-in is cleared and page tools are removed
+        MCPConfigCard.ServerFeatureList.Last();
+        Assert.AreEqual('Inactive', MCPConfigCard.ServerFeatureList.Status.Value, 'Page Tools row is not Inactive');
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'EnablePageTools was not cleared');
+        Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Page system tools should be removed after deactivation');
+    end;
+
+    [Test]
+    procedure TestPageSystemToolsMatchAvailability()
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        MCPConfigCard: TestPage "MCP Config Card";
+        ConfigId: Guid;
+    begin
+        // [FEATURE] [MCP] [Page Tools]
+        // [SCENARIO] Saved Page Tools opt-ins expose tools only when available and can always be cleared.
+        // [GIVEN] A configuration with only Page Tools enabled
+        ConfigId := CreateMCPConfig(false, false, true, false);
+        MCPConfig.EnableAPITools(ConfigId, false);
+        MCPConfig.EnableDataQueryTools(ConfigId, false);
+        MCPConfig.EnableAgents(ConfigId, false);
+        MCPConfig.EnablePageTools(ConfigId, true);
+        Assert.AreEqual(MCPConfigTestLibrary.ArePageToolsAvailable(), MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Effective Page Tools activation should match availability for a saved opt-in');
+        MCPConfiguration.GetBySystemId(ConfigId);
+        // [WHEN] The configuration card is opened
+        MCPConfigCard.OpenView();
+        MCPConfigCard.GoToRecord(MCPConfiguration);
+
+        // [THEN] Tool visibility follows availability while the saved opt-in is preserved
+        if MCPConfigTestLibrary.ArePageToolsAvailable() then
+            AssertPageSystemTools(MCPConfigCard)
+        else
+            Assert.IsFalse(MCPConfigCard.SystemToolList.First(), 'Page system tools should not be shown when unavailable');
+        MCPConfigCard.Close();
+
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsTrue(MCPConfiguration.EnablePageTools, 'Opening the card should preserve the Page Tools setting');
+
+        // [WHEN] Page Tools are deactivated through the feature
+        MCPConfigTestLibrary.SetPageToolsFeatureActive(ConfigId, false);
+
+        // [THEN] The opt-in is cleared regardless of availability
+        MCPConfiguration.GetBySystemId(ConfigId);
+        Assert.IsFalse(MCPConfiguration.EnablePageTools, 'Page Tools deactivation should clear the saved opt-in regardless of availability');
+        Assert.IsFalse(MCPConfigTestLibrary.IsPageToolsFeatureActive(ConfigId), 'Page Tools should not be active after deactivation');
     end;
 
     [Test]
@@ -2202,6 +2632,16 @@ codeunit 130130 "MCP Config Test"
     #endregion
 
     #region Helpers
+
+    local procedure SetChatCapabilityStatus(Status: Enum "Copilot Status")
+    var
+        AllObjWithCaption: Record AllObjWithCaption;
+        CopilotTestLibrary: Codeunit "Copilot Test Library";
+    begin
+        AllObjWithCaption.Get(AllObjWithCaption."Object Type"::Codeunit, Codeunit::"Copilot Capability");
+        CopilotTestLibrary.RegisterCopilotCapabilityWithAppId(Enum::"Copilot Capability"::Chat, AllObjWithCaption."App ID");
+        CopilotTestLibrary.SetCopilotStatus(Enum::"Copilot Capability"::Chat, AllObjWithCaption."App ID", Status);
+    end;
 
     local procedure AssertEmptyConfigurationWarning(ConfigId: Guid; ExpectedCount: Integer)
     var
@@ -2317,6 +2757,24 @@ codeunit 130130 "MCP Config Test"
                 ToolName := MCPConfigCard.SystemToolList."Tool Name".Value;
                 Assert.IsTrue(ExpectedSystemTools.ContainsKey(ToolName), 'Unexpected active system tool: ' + ToolName);
                 Assert.AreEqual(ExpectedSystemTools.Get(ToolName), MCPConfigCard.SystemToolList."Tool Description".Value, 'Agent system tool description mismatch');
+            until not MCPConfigCard.SystemToolList.Next();
+
+        Assert.AreEqual(ExpectedSystemTools.Count(), ToolCount, 'Unexpected Active System Tools count');
+    end;
+
+    local procedure AssertPageSystemTools(var MCPConfigCard: TestPage "MCP Config Card")
+    var
+        ExpectedSystemTools: Dictionary of [Text, Text];
+        ToolName: Text;
+        ToolCount: Integer;
+    begin
+        MCPConfigTestLibrary.GetPageSystemTools(ExpectedSystemTools);
+        if MCPConfigCard.SystemToolList.First() then
+            repeat
+                ToolCount += 1;
+                ToolName := MCPConfigCard.SystemToolList."Tool Name".Value;
+                Assert.IsTrue(ExpectedSystemTools.ContainsKey(ToolName), 'Unexpected active system tool: ' + ToolName);
+                Assert.AreEqual(ExpectedSystemTools.Get(ToolName), MCPConfigCard.SystemToolList."Tool Description".Value, 'Page system tool description mismatch');
             until not MCPConfigCard.SystemToolList.Next();
 
         Assert.AreEqual(ExpectedSystemTools.Count(), ToolCount, 'Unexpected Active System Tools count');
