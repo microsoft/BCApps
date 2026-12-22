@@ -248,18 +248,25 @@ codeunit 20505 "Subcontracting Management"
         exit('');
     end;
 
-    internal procedure GetOutstandingQtyInRequisitionUOM(PurchaseLine: Record "Purchase Line"; RequisitionLine: Record "Requisition Line"): Decimal
+    internal procedure SetPurchaseChangeQuantity(var RequisitionLine: Record "Requisition Line"; PurchaseLine: Record "Purchase Line")
     var
         Item: Record Item;
         UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
-        OutstandingBaseQty: Decimal;
+        AdditionalQuantity: Decimal;
     begin
-        if PurchaseLine."Unit of Measure Code" = RequisitionLine."Unit of Measure Code" then
-            exit(PurchaseLine."Outstanding Quantity");
-
-        Item.Get(PurchaseLine."No.");
-        OutstandingBaseQty := PurchaseLine."Outstanding Quantity" * UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, PurchaseLine."Unit of Measure Code");
-        exit(Round(OutstandingBaseQty / UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, RequisitionLine."Unit of Measure Code"), UnitOfMeasureManagement.QtyRndPrecision()));
+        // Carry Out Action validates the new quantity without changing the existing purchase unit.
+        if RequisitionLine."Unit of Measure Code" <> PurchaseLine."Unit of Measure Code" then begin
+            Item.Get(PurchaseLine."No.");
+            AdditionalQuantity := Round(
+                RequisitionLine.Quantity * UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, RequisitionLine."Unit of Measure Code") /
+                UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, PurchaseLine."Unit of Measure Code"), UnitOfMeasureManagement.QtyRndPrecision());
+            // Unit of Measure Code revalidates Quantity, so supply the converted total first.
+            RequisitionLine.Quantity := PurchaseLine."Outstanding Quantity" + AdditionalQuantity;
+            RequisitionLine."Qty. Rounding Precision" := PurchaseLine."Qty. Rounding Precision";
+            RequisitionLine.Validate("Unit of Measure Code", PurchaseLine."Unit of Measure Code");
+        end else
+            RequisitionLine.Validate(Quantity, RequisitionLine.Quantity + PurchaseLine."Outstanding Quantity");
+        RequisitionLine."Quantity (Base)" := 0;
     end;
 
     internal procedure IsPurchaseCreatedOrder(ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean
