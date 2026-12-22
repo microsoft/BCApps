@@ -559,12 +559,12 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
     end;
 
     [Test]
-    procedure BlankLinkWithLegacyLocationStillRejects()
+    procedure PrecheckThenMigrationRejectBlankLinkWithLegacyLocation()
     var
         Location: Record Location;
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 658782] Direct legacy evidence still requires resolution even when routing links are blank.
+        // [SCENARIO 658782] After precheck rejects a blank link, direct migration must reject the same unchanged component.
         Initialize();
 
         // [GIVEN] C has a blank link but its exact production component has a real legacy original location.

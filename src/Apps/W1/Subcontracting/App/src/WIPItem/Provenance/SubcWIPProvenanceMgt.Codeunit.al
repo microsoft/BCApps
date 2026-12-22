@@ -789,7 +789,9 @@ codeunit 20585 "Subc. WIP Provenance Mgt."
         end else
             if (JournalLine."Item Shpt. Entry No." <> 0) or (JournalLine."Applies-to Value Entry" <> 0) then
                 exit(false);
-        if (ItemEntryNo <= 0) or not ItemEntry.Get(ItemEntryNo) then
+        if ItemEntryNo <= 0 then
+            exit(false);
+        if not ItemEntry.Get(ItemEntryNo) then
             exit(false);
         exit((ItemEntry."Entry Type" = JournalLine."Entry Type") and
             (ItemEntry."Order Type" = JournalLine."Order Type") and (ItemEntry."Order No." = JournalLine."Order No.") and
