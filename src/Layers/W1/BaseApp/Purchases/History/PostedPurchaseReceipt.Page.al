@@ -8,6 +8,9 @@ using Microsoft.CRM.Contact;
 using Microsoft.Finance.Dimension;
 using Microsoft.Foundation.Address;
 using Microsoft.Purchases.Comment;
+#if not CLEAN30
+using Microsoft.Purchases.Vendor;
+#endif
 using System.Automation;
 
 page 136 "Posted Purchase Receipt"
@@ -307,6 +310,15 @@ page 136 "Posted Purchase Receipt"
                         ToolTip = 'Specifies the contact person at the vendor that you received the invoice from.';
                     }
                 }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
                 field("Shortcut Dimension 1 Code"; Rec."Shortcut Dimension 1 Code")
                 {
                     ApplicationArea = Dimensions;
@@ -569,10 +581,17 @@ page 136 "Posted Purchase Receipt"
     }
 
     trigger OnOpenPage()
+#if not CLEAN30
+    var
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
     begin
         Rec.SetSecurityFilterOnRespCenter();
 
         ActivateFields();
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     trigger OnAfterGetRecord()
@@ -589,6 +608,9 @@ page 136 "Posted Purchase Receipt"
         IsBuyFromCountyVisible: Boolean;
         IsPayToCountyVisible: Boolean;
         IsShipToCountyVisible: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     local procedure ActivateFields()
     begin

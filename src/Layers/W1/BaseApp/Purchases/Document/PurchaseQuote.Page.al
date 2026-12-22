@@ -392,6 +392,14 @@ page 49 "Purchase Quote"
                     Importance = Additional;
                     Visible = IsPaymentMethodCodeVisible;
                 }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
+                }
                 field("Transaction Type"; Rec."Transaction Type")
                 {
                     ApplicationArea = Basic, Suite;
@@ -1546,8 +1554,14 @@ page 49 "Purchase Quote"
 
     trigger OnOpenPage()
     var
+#if not CLEAN30
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
         IsHandled: Boolean;
     begin
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
         IsHandled := false;
         OnBeforeOpenPage(IsHandled);
         if IsHandled then
@@ -1596,6 +1610,9 @@ page 49 "Purchase Quote"
         IsPaymentMethodCodeVisible: Boolean;
         EnableBuyFromVendorTemplateCode: Boolean;
         EnableNewBuyFromVendorTemplateCode: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     protected var
         ShipToOptions: Option "Default (Company Address)",Location,"Custom Address";

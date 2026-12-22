@@ -312,12 +312,18 @@ page 138 "Posted Purchase Invoice"
             group(Payment)
             {
                 Caption = 'Payment';
+#if not CLEAN30
                 field("Vendor Bank Acc. Code"; Rec."Vendor Bank Acc. Code")
                 {
                     ApplicationArea = Basic, Suite;
                     Editable = false;
                     ToolTip = 'Specifies the vendor''s bank code that was on the purchase header when this invoice was created.';
+                    ObsoleteState = Pending;
+                    ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+                    ObsoleteTag = '30.0';
+                    Visible = not VendorBankAccFeatureEnabled;
                 }
+#endif
                 field("Payment Terms Code"; Rec."Payment Terms Code")
                 {
                     ApplicationArea = Basic, Suite;
@@ -330,6 +336,15 @@ page 138 "Posted Purchase Invoice"
                     Editable = false;
                     Importance = Additional;
                     ToolTip = 'Specifies the method of payment to vendors. The program has copied the code from the Payment Method Code field on the purchase header.';
+                }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    Editable = false;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
                 }
                 field("Shortcut Dimension 1 Code"; Rec."Shortcut Dimension 1 Code")
                 {
@@ -1159,6 +1174,9 @@ page 138 "Posted Purchase Invoice"
     var
         OfficeMgt: Codeunit "Office Management";
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
+#if not CLEAN30
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
     begin
         Rec.SetSecurityFilterOnRespCenter();
         if GuiAllowed() then
@@ -1166,6 +1184,9 @@ page 138 "Posted Purchase Invoice"
 
         ActivateFields();
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     var
@@ -1181,6 +1202,9 @@ page 138 "Posted Purchase Invoice"
         IsShipToCountyVisible: Boolean;
         IsRemitToCountyVisible: Boolean;
         VATDateEnabled: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     local procedure ActivateFields()
     begin

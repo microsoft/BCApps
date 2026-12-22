@@ -457,11 +457,17 @@ page 51 "Purchase Invoice"
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the transaction mode used in telebanking.';
                 }
+#if not CLEAN30
                 field("Bank Account Code"; Rec."Bank Account Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the vendor''s bank account that is used for payments and collections through telebanking.';
+                    ObsoleteState = Pending;
+                    ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+                    ObsoleteTag = '30.0';
+                    Visible = not VendorBankAccFeatureEnabled;
                 }
+#endif
                 field("Payment Terms Code"; Rec."Payment Terms Code")
                 {
                     ApplicationArea = Basic, Suite;
@@ -472,6 +478,14 @@ page 51 "Purchase Invoice"
                     ApplicationArea = Basic, Suite;
                     Importance = Additional;
                     Visible = IsPaymentMethodCodeVisible;
+                }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
                 }
                 field("Reason Code"; Rec."Reason Code")
                 {
@@ -1861,6 +1875,9 @@ page 51 "Purchase Invoice"
         EnvironmentInfo: Codeunit "Environment Information";
         ICInboxOutboxMgt: Codeunit ICInboxOutboxMgt;
         VATReportingDateMgt: Codeunit "VAT Reporting Date Mgt";
+#if not CLEAN30
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
     begin
         DocAmountEnable := PurchSetup.ShouldDocumentTotalAmountsBeChecked(Rec);
         DocAmountsEditable := PurchSetup.CanDocumentTotalAmountsBeEdited(Rec);
@@ -1900,6 +1917,9 @@ page 51 "Purchase Invoice"
         end;
         VATDateEnabled := VATReportingDateMgt.IsVATDateEnabled();
         IsVendorInvoiceEditable := not Rec."Self-Billing Invoice";
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -1963,6 +1983,9 @@ page 51 "Purchase Invoice"
         VATDateEnabled: Boolean;
         DocAmountEnable, DocAmountsEditable : Boolean;
         IsVendorInvoiceEditable: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     protected var
         ShipToOptions: Option "Default (Company Address)",Location,"Custom Address";

@@ -66,7 +66,62 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         // [THEN] The invoice has no vendor bank account.
         Assert.AreEqual('', PurchaseHeader."Vendor Bank Account Code", PurchaseHeader.FieldCaption("Vendor Bank Account Code"));
     end;
+
+    [Test]
+    [Obsolete('The invoice-specific vendor bank account feature will always be enabled.', '30.0')]
+    procedure InvoicePageHidesFieldWhenKeyOff()
+    var
+        PurchaseInvoice: TestPage "Purchase Invoice";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A purchase invoice hides the vendor bank account when the feature is disabled.
+        Initialize();
+
+        // [GIVEN] The feature is disabled.
+        LibraryVendorBankAccFeat.SetEnabled(false);
+
+        // [WHEN] Open a new purchase invoice.
+        PurchaseInvoice.OpenNew();
+
+        // [THEN] The vendor bank account is hidden.
+        Assert.IsFalse(PurchaseInvoice."Vendor Bank Account Code".Visible(), '');
+        PurchaseInvoice.Close();
+    end;
 #endif
+
+    [Test]
+    procedure InvoicePageShowsFieldWhenKeyOn()
+    var
+        PurchaseInvoice: TestPage "Purchase Invoice";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A purchase invoice shows the vendor bank account when the feature is enabled.
+        Initialize();
+
+        // [WHEN] Open a new purchase invoice.
+        PurchaseInvoice.OpenNew();
+
+        // [THEN] The vendor bank account is visible.
+        Assert.IsTrue(PurchaseInvoice."Vendor Bank Account Code".Visible(), '');
+        PurchaseInvoice.Close();
+    end;
+
+    [Test]
+    procedure SetupPageShowsOptionWhenKeyOn()
+    var
+        PurchasesPayablesSetup: TestPage "Purchases & Payables Setup";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Purchases & Payables Setup shows the default vendor bank account option when the feature is enabled.
+        Initialize();
+
+        // [WHEN] Open Purchases & Payables Setup.
+        PurchasesPayablesSetup.OpenEdit();
+
+        // [THEN] The default vendor bank account option is visible.
+        Assert.IsTrue(PurchasesPayablesSetup."Default Vendor Bank Account".Visible(), '');
+        PurchasesPayablesSetup.Close();
+    end;
 
     [Test]
     procedure DefaultBlankLeavesFieldEmpty()

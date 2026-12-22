@@ -314,11 +314,17 @@ page 509 "Blanket Purchase Order"
             group(Payment)
             {
                 Caption = 'Payment';
+#if not CLEAN30
                 field("Vendor Bank Acc. Code"; Rec."Vendor Bank Acc. Code")
                 {
                     ApplicationArea = Basic, Suite;
                     ToolTip = 'Specifies the vendor bank code to assign to the purchase header in this field.';
+                    ObsoleteState = Pending;
+                    ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+                    ObsoleteTag = '30.0';
+                    Visible = not VendorBankAccFeatureEnabled;
                 }
+#endif
                 field("Prices Including VAT"; Rec."Prices Including VAT")
                 {
                     ApplicationArea = VAT;
@@ -340,6 +346,14 @@ page 509 "Blanket Purchase Order"
                 {
                     ApplicationArea = Suite;
                     Visible = IsPaymentMethodCodeVisible;
+                }
+                field("Vendor Bank Account Code"; Rec."Vendor Bank Account Code")
+                {
+                    ApplicationArea = Basic, Suite;
+                    ToolTip = 'Specifies the vendor bank account to pay for this document. If blank, payments use the vendor''s preferred bank account.';
+#if not CLEAN30
+                    Visible = VendorBankAccFeatureEnabled;
+#endif
                 }
                 field("Tax Liable"; Rec."Tax Liable")
                 {
@@ -1193,12 +1207,19 @@ page 509 "Blanket Purchase Order"
     end;
 
     trigger OnOpenPage()
+#if not CLEAN30
+    var
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
     begin
         Rec.SetSecurityFilterOnRespCenter();
 
         SetDocNoVisible();
 
         ActivateFields();
+#if not CLEAN30
+        VendorBankAccFeatureEnabled := VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
+#endif
     end;
 
     var
@@ -1219,6 +1240,9 @@ page 509 "Blanket Purchase Order"
         IsJournalTemplNameVisible: Boolean;
         IsPaymentMethodCodeVisible: Boolean;
         IsPurchaseLinesEditable: Boolean;
+#if not CLEAN30
+        VendorBankAccFeatureEnabled: Boolean;
+#endif
 
     local procedure ActivateFields()
     begin
