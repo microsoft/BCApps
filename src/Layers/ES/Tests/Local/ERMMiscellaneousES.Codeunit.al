@@ -1339,6 +1339,49 @@ codeunit 144072 "ERM Miscellaneous ES"
 
     [Test]
     [Scope('OnPrem')]
+    procedure CarteraBillKeepsBlankInvoiceBankAccountES()
+    var
+        CarteraDoc: Record "Cartera Doc.";
+        PurchaseHeader: Record "Purchase Header";
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        LibraryCarteraPayables: Codeunit "Library - Cartera Payables";
+#if not CLEAN30
+        LibraryVendorBankAccFeat: Codeunit "Library - Vendor Bank Acc Feat";
+#endif
+        PostedInvoiceNo: Code[20];
+    begin
+        // [FEATURE] [Purchase] [Cartera] [AI test 1.0]
+        // [SCENARIO 665597] A blank invoice account overrides the vendor's preferred account when creating bills.
+        Initialize();
+#if not CLEAN30
+        LibraryVendorBankAccFeat.SetEnabled(true);
+        BindSubscription(LibraryVendorBankAccFeat);
+#endif
+
+        // [GIVEN] A vendor with a preferred bank account and a purchase invoice with no selected account.
+        LibraryCarteraPayables.CreateCarteraVendorUseBillToCarteraPayment(Vendor, '');
+        LibraryCarteraPayables.CreateVendorBankAccount(Vendor, '');
+        Vendor.TestField("Preferred Bank Account Code");
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, Vendor."No.");
+        PurchaseHeader.Validate("Vendor Bank Account Code", '');
+        PurchaseHeader.Modify(true);
+
+        // [WHEN] Post the invoice and create a bill.
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+
+        // [THEN] The bill, its payable Cartera document and the invoice closing entry all have a blank account.
+        VendorLedgerEntry.SetRange("Vendor No.", Vendor."No.");
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Bill, PostedInvoiceNo);
+        VendorLedgerEntry.TestField("Recipient Bank Account", '');
+        CarteraDoc.Get(CarteraDoc.Type::Payable, VendorLedgerEntry."Entry No.");
+        CarteraDoc.TestField("Cust./Vendor Bank Acc. Code", '');
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::" ", PostedInvoiceNo);
+        VendorLedgerEntry.TestField("Recipient Bank Account", '');
+    end;
+
+    [Test]
+    [Scope('OnPrem')]
     procedure TryCorrectClosedPostedPurchInvoice()
     var
         PurchaseHeader: Record "Purchase Header";

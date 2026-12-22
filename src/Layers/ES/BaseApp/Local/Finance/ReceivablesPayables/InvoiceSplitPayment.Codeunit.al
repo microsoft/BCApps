@@ -306,7 +306,6 @@ codeunit 7000005 "Invoice-Split Payment"
         VATPostingSetup: Record "VAT Posting Setup";
         VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
         RecipientBankAccount: Code[20];
-        CopyRecipientBankAccount: Boolean;
         BillNo: Integer;
         IsHandled: Boolean;
     begin
@@ -357,11 +356,6 @@ codeunit 7000005 "Invoice-Split Payment"
         RemainingAmount := VendLedgEntry."Remaining Amount";
         RemainingAmountLCY := VendLedgEntry."Remaining Amt. (LCY)";
         RecipientBankAccount := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
-        CopyRecipientBankAccount := RecipientBankAccount <> '';
-#if not CLEAN30
-        if not CopyRecipientBankAccount then
-            CopyRecipientBankAccount := not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled();
-#endif
 
         // close invoice entry
         if PaymentMethod."Create Bills" then begin
@@ -390,8 +384,7 @@ codeunit 7000005 "Invoice-Split Payment"
             GenJnlLine."Currency Factor" := CurrencyFactor;
             GenJnlLine."Payment Terms Code" := PurchHeader."Payment Terms Code";
             GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
-            if CopyRecipientBankAccount then
-                GenJnlLine."Recipient Bank Account" := RecipientBankAccount;
+            GenJnlLine."Recipient Bank Account" := RecipientBankAccount;
             GenJnlLine."Salespers./Purch. Code" := PurchHeader."Purchaser Code";
 
             if GLSetup."Unrealized VAT" then begin
@@ -454,8 +447,7 @@ codeunit 7000005 "Invoice-Split Payment"
         GenJnlLine."Currency Factor" := CurrencyFactor;
         GenJnlLine."Payment Terms Code" := PurchHeader."Payment Terms Code";
         GenJnlLine."Payment Method Code" := PurchHeader."Payment Method Code";
-        if CopyRecipientBankAccount then
-            GenJnlLine."Recipient Bank Account" := RecipientBankAccount;
+        GenJnlLine."Recipient Bank Account" := RecipientBankAccount;
         GenJnlLine."Salespers./Purch. Code" := PurchHeader."Purchaser Code";
 
         CurrDocNo := 1;
