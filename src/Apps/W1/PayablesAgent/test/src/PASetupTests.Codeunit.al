@@ -68,6 +68,28 @@ codeunit 133723 "PA Setup Tests"
         Assert.IsFalse(PADemoGuide.IsEmailConfiguredForDemoEmail(PASetupUpdateParameters), 'Email should not be configured when no mailbox is set');
     end;
 
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure DraftReviewOnlyInVersion1()
+    var
+        Setup: Codeunit "PA Setup";
+    begin
+        // [SCENARIO] Only version 1 has drafts to review, so only version 1 shows the Ready for review cue.
+        // [GIVEN] Version 1 is active.
+        PATestFixtures.PrepareEvaluationVersion(1);
+
+        // [THEN] Draft review is supported.
+        Assert.IsTrue(Setup.SupportsDraftReview(), 'Version 1 reviews drafts');
+#if not CLEAN30
+
+        // [WHEN] Version 2 is active.
+        PATestFixtures.PrepareEvaluationVersion(2);
+
+        // [THEN] Draft review is not supported.
+        Assert.IsFalse(Setup.SupportsDraftReview(), 'Version 2 has no drafts to review');
+#endif
+    end;
+
     local procedure RegisterMailbox(): Guid
     var
         EmailOutlookAccount: Record "Email - Outlook Account";
