@@ -2417,6 +2417,9 @@ codeunit 22 "Item Jnl.-Post Line"
     /// </summary>
     /// <remarks>
     /// If the item is non-inventoriable, procedure is not executed.
+    /// Before default insertion or modification, existing owning, inbound and outbound item ledger entries are checked for matching item numbers.
+    /// The resulting application quantity sign must agree with the owning inbound or outbound entry.
+    /// Missing ledger references are skipped for item-number comparison to support posting and preview before those entries exist.
     /// </remarks>
     /// <param name="ItemLedgEntryNo">Item ledger entry no.</param>
     /// <param name="InboundItemEntry">Inbound item ledger entry no.</param>
@@ -2470,6 +2473,7 @@ codeunit 22 "Item Jnl.-Post Line"
 
                 OnInsertApplEntryOnBeforeModify(ItemApplnEntry);
 
+                VerifyItemApplicationEntryIntegrity(ItemApplnEntry);
                 ItemApplnEntry.Modify();
                 ItemApplnEntryExists := true;
             end;
@@ -2518,8 +2522,99 @@ codeunit 22 "Item Jnl.-Post Line"
             ItemApplnEntry."Creation Date" := CurrentDateTime;
             ItemApplnEntry."Created By User" := UserId;
             OnBeforeItemApplnEntryInsert(ItemApplnEntry, GlobalItemLedgEntry, OldItemLedgEntry, ItemApplnEntryNo);
+
+            VerifyItemApplicationEntryIntegrity(ItemApplnEntry);
             ItemApplnEntry.Insert(true);
             OnAfterItemApplnEntryInsert(ItemApplnEntry, GlobalItemLedgEntry, OldItemLedgEntry);
+        end;
+    end;
+
+    /// <summary>
+    /// Verifies item-number consistency and quantity-sign ownership of an item application entry.
+    /// </summary>
+    /// <param name="ItemApplicationEntry">The final application entry to validate before insertion or modification.</param>
+    local procedure VerifyItemApplicationEntryIntegrity(ItemApplicationEntry: Record "Item Application Entry")
+    begin
+        VerifyItemApplicationEntryItemNo(ItemApplicationEntry);
+        VerifyItemApplicationEntryQuantitySign(ItemApplicationEntry);
+    end;
+
+    /// <summary>
+    /// Verifies that existing owning, inbound and outbound item ledger entries refer to the same item.
+    /// </summary>
+    /// <remarks>
+    /// Zero and missing ledger references are skipped to support in-flight posting and preview.
+    /// This checks item-number consistency, not caller authorization or the existence of every referenced ledger entry.
+    /// </remarks>
+    /// <param name="ItemApplicationEntry">The application entry whose ledger references are checked.</param>
+    local procedure VerifyItemApplicationEntryItemNo(ItemApplicationEntry: Record "Item Application Entry")
+    var
+        ItemNo: Code[20];
+        ItemNoFound: Boolean;
+    begin
+        VerifyReferencedItemNo(ItemApplicationEntry."Item Ledger Entry No.", ItemNo, ItemNoFound);
+
+        if ItemApplicationEntry."Inbound Item Entry No." <> ItemApplicationEntry."Item Ledger Entry No." then
+            VerifyReferencedItemNo(ItemApplicationEntry."Inbound Item Entry No.", ItemNo, ItemNoFound);
+
+        if (ItemApplicationEntry."Outbound Item Entry No." <> ItemApplicationEntry."Item Ledger Entry No.") and
+           (ItemApplicationEntry."Outbound Item Entry No." <> ItemApplicationEntry."Inbound Item Entry No.")
+        then
+            VerifyReferencedItemNo(ItemApplicationEntry."Outbound Item Entry No.", ItemNo, ItemNoFound);
+
+    end;
+
+    /// <summary>
+    /// Establishes or verifies the common item number from a referenced item ledger entry.
+    /// </summary>
+    /// <remarks>
+    /// Zero or missing references leave ItemNo and ItemNoFound unchanged.
+    /// The first found entry establishes the common item number; subsequent found entries must match it.
+    /// </remarks>
+    /// <param name="ItemLedgerEntryNo">The referenced item ledger entry number.</param>
+    /// <param name="ItemNo">The common item number, initialized from the first found ledger entry.</param>
+    /// <param name="ItemNoFound">Whether a ledger entry has established the common item number, including a blank item number.</param>
+    local procedure VerifyReferencedItemNo(ItemLedgerEntryNo: BigInteger; var ItemNo: Code[20]; var ItemNoFound: Boolean)
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        if ItemLedgerEntryNo = 0 then
+            exit;
+
+        ItemLedgerEntry.SetLoadFields("Item No.");
+        if not ItemLedgerEntry.Get(ItemLedgerEntryNo) then
+            exit;
+
+        if ItemNoFound then
+            ItemLedgerEntry.TestField("Item No.", ItemNo)
+        else begin
+            ItemNo := ItemLedgerEntry."Item No.";
+            ItemNoFound := true;
+        end;
+    end;
+
+    /// <summary>
+    /// Verifies that the application quantity sign agrees with its owning ledger entry.
+    /// </summary>
+    /// <remarks>
+    /// Positive quantities must be owned by the inbound entry.
+    /// Negative quantities must be owned by the outbound entry and not the inbound entry.
+    /// Zero quantities impose no sign-based ownership restriction.
+    /// </remarks>
+    /// <param name="ItemApplicationEntry">The application entry whose final quantity and owner are checked.</param>
+    local procedure VerifyItemApplicationEntryQuantitySign(ItemApplicationEntry: Record "Item Application Entry")
+    var
+        ItemApplnEntryQuantitySignErr: Label 'The item application entry quantity has an invalid sign for its inbound and outbound item ledger entry numbers.';
+    begin
+        case true of
+            ItemApplicationEntry.Quantity > 0:
+                if ItemApplicationEntry."Item Ledger Entry No." <> ItemApplicationEntry."Inbound Item Entry No." then
+                    Error(ItemApplnEntryQuantitySignErr);
+            ItemApplicationEntry.Quantity < 0:
+                if (ItemApplicationEntry."Item Ledger Entry No." <> ItemApplicationEntry."Outbound Item Entry No.") or
+                   (ItemApplicationEntry."Item Ledger Entry No." = ItemApplicationEntry."Inbound Item Entry No.")
+                then
+                    Error(ItemApplnEntryQuantitySignErr);
         end;
     end;
 

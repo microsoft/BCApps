@@ -22,12 +22,19 @@ codeunit 137085 "Cost Adjustment Features"
         LibraryUtility: Codeunit "Library - Utility";
         Assert: Codeunit Assert;
         Initialized: Boolean;
+        IntegrityMutationEntryNo: BigInteger;
+        IntegrityMutationOnModify: Boolean;
+        IntegrityMutationHitCount: Integer;
+        ItemApplnEntryQuantitySignErr: Label 'The item application entry quantity has an invalid sign for its inbound and outbound item ledger entry numbers.';
 
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Cost Adjustment Features");
         LibrarySetupStorage.Restore();
         LibraryVariableStorage.Clear();
+        Clear(IntegrityMutationEntryNo);
+        Clear(IntegrityMutationOnModify);
+        Clear(IntegrityMutationHitCount);
         if Initialized then
             exit;
         LibraryTestInitialize.OnBeforeTestSuiteInitialize(Codeunit::"Cost Adjustment Features");
@@ -1830,6 +1837,295 @@ codeunit 137085 "Cost Adjustment Features"
             if Item."No." = LibraryVariableStorage.PeekText(3) then
                 Assert.Fail(Item."No.");
         end;
+    end;
+
+    [Test]
+    procedure InsertApplEntryRejectsCrossItemReferences()
+    var
+        OwnerEntry: Record "Item Ledger Entry";
+        OtherItemEntry: Record "Item Ledger Entry";
+        ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
+    begin
+        // [SCENARIO] Resolvable application references must belong to the same item, even when the owner is not stored.
+
+        Initialize();
+
+        // [GIVEN] Posted receipts for two different items.
+        CreatePostedReceiptForApplEntry(OwnerEntry);
+        CreatePostedReceiptForApplEntry(OtherItemEntry);
+        Commit();
+
+        // [WHEN] The inbound entry belongs to a different item than the owner.
+        asserterror ItemJnlPostLine.InsertApplEntry(
+            OwnerEntry."Entry No.", OtherItemEntry."Entry No.", 0, 0, WorkDate(), 0, true);
+
+        // [THEN] The item mismatch is rejected.
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError(OwnerEntry.FieldCaption("Item No."));
+
+        // [WHEN] The outbound entry belongs to a different item than the owner.
+        Clear(ItemJnlPostLine);
+        asserterror ItemJnlPostLine.InsertApplEntry(
+            OwnerEntry."Entry No.", OwnerEntry."Entry No.", OtherItemEntry."Entry No.", 0, WorkDate(), 1, true);
+
+        // [THEN] The item mismatch is rejected.
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError(OwnerEntry.FieldCaption("Item No."));
+
+        // [WHEN] The owner is not stored and the inbound and outbound entries belong to different items.
+        Clear(ItemJnlPostLine);
+        asserterror ItemJnlPostLine.InsertApplEntry(
+            0, OwnerEntry."Entry No.", OtherItemEntry."Entry No.", 0, WorkDate(), 0, true);
+
+        // [THEN] The stored references still establish an item mismatch.
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError(OwnerEntry.FieldCaption("Item No."));
+    end;
+
+    [Test]
+    procedure InsertApplEntryRejectsInvalidQuantitySign()
+    var
+        OwnerEntry: Record "Item Ledger Entry";
+        OtherEntry: Record "Item Ledger Entry";
+        ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
+    begin
+        // [SCENARIO] The final application quantity sign must agree with the owning inbound or outbound entry.
+
+        Initialize();
+
+        // [GIVEN] Two posted receipts for the same item.
+        CreatePostedReceiptForApplEntry(OwnerEntry);
+        PostItemJournalLine(OwnerEntry."Item No.", 10, 10, WorkDate());
+        OtherEntry.SetRange("Item No.", OwnerEntry."Item No.");
+        OtherEntry.FindLast();
+        Commit();
+
+        // [WHEN] A positive application is owned by an entry other than its inbound entry.
+        asserterror ItemJnlPostLine.InsertApplEntry(
+            OwnerEntry."Entry No.", OtherEntry."Entry No.", 0, 0, WorkDate(), 1, true);
+
+        // [THEN] The invalid sign and ownership relationship is rejected.
+        Assert.ExpectedError(ItemApplnEntryQuantitySignErr);
+
+        // [WHEN] A negative application is owned by an entry other than its outbound entry.
+        Clear(ItemJnlPostLine);
+        asserterror ItemJnlPostLine.InsertApplEntry(
+            OwnerEntry."Entry No.", OtherEntry."Entry No.", OtherEntry."Entry No.", 0, WorkDate(), -1, true);
+
+        // [THEN] The invalid sign and ownership relationship is rejected.
+        Assert.ExpectedError(ItemApplnEntryQuantitySignErr);
+
+        // [WHEN] A negative application is owned by its inbound entry.
+        Clear(ItemJnlPostLine);
+        asserterror ItemJnlPostLine.InsertApplEntry(
+            OwnerEntry."Entry No.", OwnerEntry."Entry No.", OwnerEntry."Entry No.", 0, WorkDate(), -1, true);
+
+        // [THEN] The invalid sign and ownership relationship is rejected.
+        Assert.ExpectedError(ItemApplnEntryQuantitySignErr);
+    end;
+
+    [Test]
+    procedure InsertApplEntryRejectsInvalidFinalQuantityOnModify()
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemApplicationEntry: Record "Item Application Entry";
+        ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
+        OriginalQuantity: Decimal;
+    begin
+        // [SCENARIO] A negative delta cannot turn an existing inbound application into a negative application.
+
+        Initialize();
+
+        // [GIVEN] A positive application created by posting an item receipt.
+        CreatePostedReceiptForApplEntry(ItemLedgerEntry);
+        FindReceiptApplicationEntry(ItemApplicationEntry, ItemLedgerEntry."Entry No.");
+        OriginalQuantity := ItemApplicationEntry.Quantity;
+        Commit();
+
+        // [WHEN] A negative delta would make the final application quantity negative.
+        asserterror ItemJnlPostLine.InsertApplEntry(
+            ItemLedgerEntry."Entry No.", ItemLedgerEntry."Entry No.", 0, 0, WorkDate(), -OriginalQuantity - 1, true);
+
+        // [THEN] The update is rejected and the stored application remains unchanged.
+        Assert.ExpectedError(ItemApplnEntryQuantitySignErr);
+        ItemApplicationEntry.Get(ItemApplicationEntry."Entry No.");
+        ItemApplicationEntry.TestField(Quantity, OriginalQuantity);
+    end;
+
+    [Test]
+    procedure InsertApplEntryChecksAfterInsertPublisher()
+    begin
+        // [SCENARIO] Application references changed by the before-insert publisher are validated before insertion.
+
+        CheckApplEntryAfterMutablePublisher(false);
+    end;
+
+    [Test]
+    procedure InsertApplEntryChecksAfterModifyPublisher()
+    begin
+        // [SCENARIO] Application references changed by the before-modify publisher are validated before modification.
+
+        CheckApplEntryAfterMutablePublisher(true);
+    end;
+
+    [Test]
+    procedure InsertApplEntryAllowsNegativeDeltaToZero()
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemApplicationEntry: Record "Item Application Entry";
+        ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
+        OriginalPostingDate: Date;
+    begin
+        // [SCENARIO] A negative delta may reduce an existing positive application to zero.
+
+        Initialize();
+
+        // [GIVEN] A positive application created by posting an item receipt.
+        CreatePostedReceiptForApplEntry(ItemLedgerEntry);
+        FindReceiptApplicationEntry(ItemApplicationEntry, ItemLedgerEntry."Entry No.");
+        OriginalPostingDate := ItemApplicationEntry."Posting Date";
+
+        // [WHEN] A negative delta reduces the final application quantity to zero.
+        ItemJnlPostLine.InsertApplEntry(
+            ItemLedgerEntry."Entry No.", ItemLedgerEntry."Entry No.", 0, 0,
+            WorkDate(), -ItemApplicationEntry.Quantity, true);
+
+        // [THEN] The existing application is updated without changing its posting date.
+        ItemApplicationEntry.Get(ItemApplicationEntry."Entry No.");
+        ItemApplicationEntry.TestField(Quantity, 0);
+        ItemApplicationEntry.TestField("Posting Date", OriginalPostingDate);
+    end;
+
+    [Test]
+    procedure InsertApplEntryAllowsInFlightTransferReceipt()
+    var
+        Item: Record Item;
+        FromLocation: Record Location;
+        ToLocation: Record Location;
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemApplicationEntry: Record "Item Application Entry";
+    begin
+        // [SCENARIO] Transfer posting may create the application before inserting its inbound ledger entry.
+
+        Initialize();
+
+        // [GIVEN] An item with inventory at the source location.
+        CreateItem(Item, Item."Costing Method"::FIFO);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(FromLocation);
+        LibraryWarehouse.CreateLocationWithInventoryPostingSetup(ToLocation);
+        PostItemJournalLine(Item."No.", FromLocation.Code, 10, 10, WorkDate());
+
+        // [WHEN] Inventory is transferred to another location through an item reclassification journal.
+        LibraryInventory.PostReclassificationJournalLine(
+            Item, WorkDate(), FromLocation.Code, ToLocation.Code, '', '', '', 5);
+
+        // [THEN] The receipt and its application are posted successfully.
+        ItemLedgerEntry.SetRange("Item No.", Item."No.");
+        ItemLedgerEntry.SetRange("Location Code", ToLocation.Code);
+        ItemLedgerEntry.FindFirst();
+        ItemLedgerEntry.TestField(Quantity, 5);
+        ItemApplicationEntry.SetRange("Item Ledger Entry No.", ItemLedgerEntry."Entry No.");
+        ItemApplicationEntry.SetRange("Inbound Item Entry No.", ItemLedgerEntry."Entry No.");
+        ItemApplicationEntry.FindFirst();
+        ItemApplicationEntry.TestField(Quantity, 5);
+    end;
+
+    [Test]
+    procedure InsertApplEntryAllowsUnresolvedNegativeReference()
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ItemApplicationEntry: Record "Item Application Entry";
+        ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
+        MissingEntryNo: BigInteger;
+    begin
+        // [SCENARIO] An unresolved negative ledger reference is allowed for preview and in-flight applications.
+
+        Initialize();
+
+        // [GIVEN] An unresolved negative ledger entry number.
+        MissingEntryNo := -2000000000;
+        Assert.IsFalse(ItemLedgerEntry.Get(MissingEntryNo), 'The fixture requires an unresolved entry number.');
+
+        // [WHEN] An application is created before its ledger entry exists.
+        ItemJnlPostLine.InsertApplEntry(MissingEntryNo, MissingEntryNo, 0, 0, WorkDate(), 1, true);
+
+        // [THEN] The matching owner and inbound references are accepted with an optional zero outbound reference.
+        FindReceiptApplicationEntry(ItemApplicationEntry, MissingEntryNo);
+        ItemApplicationEntry.TestField(Quantity, 1);
+    end;
+
+    local procedure CreatePostedReceiptForApplEntry(var ItemLedgerEntry: Record "Item Ledger Entry")
+    var
+        Item: Record Item;
+    begin
+        CreateItem(Item, Item."Costing Method"::FIFO);
+        PostItemJournalLine(Item."No.", 10, 10, WorkDate());
+        FindItemLedgerEntry(ItemLedgerEntry, Item."No.", WorkDate());
+    end;
+
+    local procedure FindReceiptApplicationEntry(var ItemApplicationEntry: Record "Item Application Entry"; ItemLedgerEntryNo: BigInteger)
+    begin
+        ItemApplicationEntry.SetRange("Item Ledger Entry No.", ItemLedgerEntryNo);
+        ItemApplicationEntry.SetRange("Inbound Item Entry No.", ItemLedgerEntryNo);
+        ItemApplicationEntry.SetRange("Outbound Item Entry No.", 0);
+        ItemApplicationEntry.FindFirst();
+    end;
+
+    local procedure CheckApplEntryAfterMutablePublisher(ModifyExisting: Boolean)
+    var
+        OwnerEntry: Record "Item Ledger Entry";
+        OtherItemEntry: Record "Item Ledger Entry";
+        ItemApplicationEntry: Record "Item Application Entry";
+        ItemJnlPostLine: Codeunit "Item Jnl.-Post Line";
+        OriginalQuantity: Decimal;
+        QuantityDelta: Decimal;
+    begin
+        Initialize();
+
+        // [GIVEN] A positive application and a posted receipt for a different item.
+        CreatePostedReceiptForApplEntry(OwnerEntry);
+        CreatePostedReceiptForApplEntry(OtherItemEntry);
+        FindReceiptApplicationEntry(ItemApplicationEntry, OwnerEntry."Entry No.");
+        OriginalQuantity := ItemApplicationEntry.Quantity;
+        Commit();
+
+        IntegrityMutationEntryNo := OtherItemEntry."Entry No.";
+        IntegrityMutationOnModify := ModifyExisting;
+        QuantityDelta := 1;
+        if ModifyExisting then
+            QuantityDelta := -1;
+
+        // [WHEN] A publisher replaces the outbound reference with an entry for another item.
+        BindSubscription(this);
+        asserterror ItemJnlPostLine.InsertApplEntry(
+            OwnerEntry."Entry No.", OwnerEntry."Entry No.", 0, 0, WorkDate(), QuantityDelta, true);
+        UnbindSubscription(this);
+
+        // [THEN] The final references are rejected before the existing application can be changed.
+        Assert.ExpectedErrorCode('TestField');
+        Assert.ExpectedError(OwnerEntry.FieldCaption("Item No."));
+        Assert.AreEqual(1, IntegrityMutationHitCount, 'The mutable publisher must be exercised.');
+        ItemApplicationEntry.Get(ItemApplicationEntry."Entry No.");
+        ItemApplicationEntry.TestField(Quantity, OriginalQuantity);
+        ItemApplicationEntry.TestField("Outbound Item Entry No.", 0);
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnBeforeItemApplnEntryInsert', '', false, false)]
+    local procedure ChangeApplEntryBeforeInsert(var ItemApplicationEntry: Record "Item Application Entry"; GlobalItemLedgerEntry: Record "Item Ledger Entry"; OldItemLedgerEntry: Record "Item Ledger Entry"; var ItemApplnEntryNo: BigInteger)
+    begin
+        if (IntegrityMutationEntryNo = 0) or IntegrityMutationOnModify then
+            exit;
+        ItemApplicationEntry."Outbound Item Entry No." := IntegrityMutationEntryNo;
+        IntegrityMutationHitCount += 1;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Item Jnl.-Post Line", 'OnInsertApplEntryOnBeforeModify', '', false, false)]
+    local procedure ChangeApplEntryBeforeModify(var ItemApplicationEntry: Record "Item Application Entry")
+    begin
+        if (IntegrityMutationEntryNo = 0) or not IntegrityMutationOnModify then
+            exit;
+        ItemApplicationEntry."Outbound Item Entry No." := IntegrityMutationEntryNo;
+        IntegrityMutationHitCount += 1;
     end;
 
     [ConfirmHandler]
