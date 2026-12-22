@@ -2235,8 +2235,7 @@ table 6907 "Expense Report Line"
         if Rec.Refundable then
             UpdateRefundableAmount();
 
-        if (Rec.Refundable) or (Rec."Reimbursement Type" <> Rec."Reimbursement Type"::"Employee Paid") then
-            UpdateReimbursableAmount();
+        UpdateReimbursableAmount();
     end;
 
     local procedure UpdateReimbursableAmount()
@@ -2246,7 +2245,7 @@ table 6907 "Expense Report Line"
         // If the setup is based on expense date, then the conversion date will be the expense date of the line.
 
         // When the reimbursement type is "Employee Paid" and Refundable is true, the Non-Refundable Amount will reduce from Amount and will be reimbursed to the employee.
-        // When the reimbursement type is not "Employee Paid" and Refundable is false, the amount will be paid by the employee that is the reimbursable amount.
+        // When Refundable is false, the whole amount is non-refundable, so the reimbursable amount is the negative of the amount, whatever the reimbursement type.
         if (Rec."Reimbursement Type" = Rec."Reimbursement Type"::"Employee Paid") or (not Rec.Refundable) then begin
             Rec."Reimbursable Amount (LCY)" :=
                 Round(
@@ -2257,7 +2256,7 @@ table 6907 "Expense Report Line"
                     CurrencyExchangeRate.ExchangeRate(GetReimbursementConversionDate(), ExpenseCurrency.Code)),
                 ExpenseCurrency."Amount Rounding Precision");
 
-            // When the reimbursement type is not "Employee Paid" and Refundable is false, the amount will be paid by the employee that is the reimbursable amount and sign must be negative.
+            // When Refundable is false, the sign of the reimbursable amount must be negative.
             if not Rec.Refundable then
                 Rec."Reimbursable Amount (LCY)" := -1 * Rec."Reimbursable Amount (LCY)";
 

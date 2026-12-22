@@ -2631,20 +2631,20 @@ codeunit 148306 "Expense Report Test"
         ExpenseReportLine.Validate(Refundable, false);
         ExpenseReportLine.Modify();
 
-        // [THEN] Verify that the Reimbursement Amount is zero when Refundable is false and Type is Employee Paid.
+        // [THEN] Verify that the Reimbursement Amount is the negative of the Amount when Refundable is false and Type is Employee Paid.
         Assert.AreEqual(
-            0,
+            -Amount,
             ExpenseReportLine."Reimbursable Amount",
-            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount"), 0, ExpenseReportLine.TableCaption()));
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount"), -Amount, ExpenseReportLine.TableCaption()));
         Assert.AreEqual(
-            0,
+            -Expense."Amount (LCY)",
             ExpenseReportLine."Reimbursable Amount (LCY)",
-            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount (LCY)"), 0, ExpenseReportLine.TableCaption()));
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount (LCY)"), -Expense."Amount (LCY)", ExpenseReportLine.TableCaption()));
 
         // [WHEN] Release Expense Report.
         ReleaseExpenseReportDocument.PerformManualRelease(ExpenseReportHeader);
 
-        // [THEN] Verify that Expense Report is released without reimbursing the non-refundable line.
+        // [THEN] Verify that Expense Report is released with the non-refundable line not reimbursed through posting.
         ExpenseReportHeader.Get(ExpenseReportHeader."No.");
         Assert.AreEqual(
             ExpenseReportHeader.Status::Released,
@@ -2660,13 +2660,13 @@ codeunit 148306 "Expense Report Test"
             ExpenseReportLine."Reimbursement Type",
             StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursement Type"), ExpenseReportLine."Reimbursement Type"::"Employee Paid", ExpenseReportLine.TableCaption()));
         Assert.AreEqual(
-            0,
+            -Amount,
             ExpenseReportLine."Reimbursable Amount",
-            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount"), 0, ExpenseReportLine.TableCaption()));
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount"), -Amount, ExpenseReportLine.TableCaption()));
         Assert.AreEqual(
-            0,
+            -Expense."Amount (LCY)",
             ExpenseReportLine."Reimbursable Amount (LCY)",
-            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount (LCY)"), 0, ExpenseReportLine.TableCaption()));
+            StrSubstNo(ValueMustBeEqualErr, ExpenseReportLine.FieldCaption("Reimbursable Amount (LCY)"), -Expense."Amount (LCY)", ExpenseReportLine.TableCaption()));
     end;
 
     [Test]

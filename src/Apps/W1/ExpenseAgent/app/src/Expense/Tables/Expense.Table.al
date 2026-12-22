@@ -1448,8 +1448,7 @@ table 6900 Expense
 
             Rec."Refundable Amount" := Rec.Amount - Rec."Non-Refundable Amount";
         end else
-            if Rec."Reimbursement Type" <> Rec."Reimbursement Type"::"Employee Paid" then
-                Rec."Reimbursable Amount" := -Rec.Amount;
+            Rec."Reimbursable Amount" := -Rec.Amount;
 
         UpdateAmountLCY();
     end;
