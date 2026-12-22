@@ -17,6 +17,8 @@ pageextension 20573 SubcTempBOMLineExt extends "Temp BOM Lines"
             {
                 ApplicationArea = Manufacturing;
                 Caption = 'Subcontracting Type';
+                Visible = PurchaseWizard;
+                Editable = PurchaseWizard;
                 ToolTip = 'Specifies the subcontracting type for this BOM component.';
 
                 trigger OnValidate()
@@ -33,14 +35,23 @@ pageextension 20573 SubcTempBOMLineExt extends "Temp BOM Lines"
         }
     }
 
+    trigger OnOpenPage()
+    var
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+    begin
+        PurchaseWizard := SubcontractingManagement.IsPurchaseWizard();
+    end;
+
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
-        Rec."Component Supply Method" := xRec."Component Supply Method";
+        if PurchaseWizard then
+            Rec."Component Supply Method" := xRec."Component Supply Method";
     end;
 
     var
         ManufacturingSetup: Record "Manufacturing Setup";
         ManufacturingSetupRead: Boolean;
+        PurchaseWizard: Boolean;
 
     local procedure GetManufacturingSetup()
     begin

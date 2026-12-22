@@ -5,6 +5,7 @@
 namespace Microsoft.Manufacturing.Subcontracting;
 
 using Microsoft.Foundation.Company;
+using Microsoft.Foundation.UOM;
 using Microsoft.Inventory;
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
@@ -247,7 +248,21 @@ codeunit 20505 "Subcontracting Management"
         exit('');
     end;
 
-    local procedure IsPurchaseCreatedOrder(ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean
+    internal procedure GetOutstandingQtyInRequisitionUOM(PurchaseLine: Record "Purchase Line"; RequisitionLine: Record "Requisition Line"): Decimal
+    var
+        Item: Record Item;
+        UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
+        OutstandingBaseQty: Decimal;
+    begin
+        if PurchaseLine."Unit of Measure Code" = RequisitionLine."Unit of Measure Code" then
+            exit(PurchaseLine."Outstanding Quantity");
+
+        Item.Get(PurchaseLine."No.");
+        OutstandingBaseQty := PurchaseLine."Outstanding Quantity" * UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, PurchaseLine."Unit of Measure Code");
+        exit(Round(OutstandingBaseQty / UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, RequisitionLine."Unit of Measure Code"), UnitOfMeasureManagement.QtyRndPrecision()));
+    end;
+
+    internal procedure IsPurchaseCreatedOrder(ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean
     var
         ProductionOrder: Record "Production Order";
     begin
@@ -565,6 +580,16 @@ codeunit 20505 "Subcontracting Management"
     internal procedure IsSubcontractingPurchaseLine(PurchaseLine: Record "Purchase Line"): Boolean
     begin
         exit((PurchaseLine."Prod. Order No." <> '') and (PurchaseLine."Prod. Order Line No." <> 0));
+    end;
+
+    internal procedure IsPurchaseWizard() IsPurchase: Boolean
+    begin
+        OnIsPurchaseWizard(IsPurchase);
+    end;
+
+    [InternalEvent(false, false)]
+    local procedure OnIsPurchaseWizard(var IsPurchase: Boolean)
+    begin
     end;
 
     local procedure GetManufacturingSetup()

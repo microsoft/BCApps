@@ -15,7 +15,18 @@ pageextension 20565 SubcTempProdOrdRtngListExt extends "Temp Prod. Ord. Rtng Lis
             field(SubcVendorNoSubcPrice; Rec."Vendor No. Subc. Price")
             {
                 ApplicationArea = Manufacturing;
+                Visible = PurchaseWizard;
             }
         }
     }
+
+    trigger OnOpenPage()
+    var
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+    begin
+        PurchaseWizard := SubcontractingManagement.IsPurchaseWizard();
+    end;
+
+    var
+        PurchaseWizard: Boolean;
 }

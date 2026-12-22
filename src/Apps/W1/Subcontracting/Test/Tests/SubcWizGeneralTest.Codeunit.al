@@ -1178,6 +1178,174 @@ codeunit 140003 "Subc. Wiz. General Test"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    procedure WizardTimeOverheadExcludesSetup()
+    var
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Time overhead without setup charges only the run time of the subcontracted operation.
+        Initialize();
+
+        // [GIVEN] Operation 20 has run time 8 and overhead 5 per time unit.
+        CreateTimeCostPurchaseLine(PurchaseLine, false, 1);
+
+        // [WHEN] The wizard links the purchase to operation 20.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Each unit carries 8 * 5 overhead.
+        VerifyWizardOverhead(PurchaseLine, 40, 56);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WizardTimeOverheadIncludesSetupOnce()
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+        PurchaseLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Setup overhead is spread over the entire purchase quantity.
+        Initialize();
+
+        // [GIVEN] Three packs of five pieces. Operation 20 has setup time 15 and run time 8 per lot of two.
+        CreateTimeCostPurchaseLine(PurchaseLine, true, 2);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, PurchaseLine."No.", 5);
+        PurchaseLine.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        PurchaseLine.Validate(Quantity, 3);
+        PurchaseLine.Modify(true);
+        PurchaseLine.Get(PurchaseLine.RecordId());
+
+        // [WHEN] The wizard links the purchase to operation 20.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Each piece takes 15 / 15 + 8 / 2 = 5 time units. A pack costs 5 * 5 * (2 + 5).
+        VerifyWizardOverhead(PurchaseLine, 25, 175);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WizardConvertsFallbackCostToPurchaseUnit()
+    var
+        PurchaseLine: Record "Purchase Line";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A cost per piece is converted to the retained purchase unit without a price list.
+        Initialize();
+
+        // [GIVEN] Two boxes of ten pieces at a work center cost of 5 per piece.
+        CreateBoxPurchaseLine(PurchaseLine, WorkCenter);
+
+        // [WHEN] The wizard creates production for twenty pieces.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Each box costs 50 and the purchase amount is 100.
+        VerifyBoxPurchaseCost(PurchaseLine, 50, 100);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    procedure WizardKeepsMatchingPurchaseUnitPrice()
+    var
+        PurchaseLine: Record "Purchase Line";
+        SubcontractorPrice: Record "Subcontractor Price";
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] An exact purchase-unit price must not be converted a second time.
+        Initialize();
+
+        // [GIVEN] The vendor offers a price of 37 per box of ten pieces.
+        CreateBoxPurchaseLine(PurchaseLine, WorkCenter);
+        SubcontractingMgmtLibrary.CreateSubContractingPrice(
+            SubcontractorPrice, WorkCenter."No.", PurchaseLine."Buy-from Vendor No.", PurchaseLine."No.", '', '', 0D, PurchaseLine."Unit of Measure Code", 0, '');
+        SubcontractorPrice.Validate("Direct Unit Cost", 37);
+        SubcontractorPrice.Modify(true);
+
+        // [WHEN] The wizard creates production for two boxes.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The purchase amount uses the box price exactly once.
+        VerifyBoxPurchaseCost(PurchaseLine, 37, 74);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('FinishWizardCheckingSubcontractingControls')]
+    procedure WizardUsesVendorCenterWithoutCommonDefault()
+    var
+        ManufacturingSetup: Record "Manufacturing Setup";
+        PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
+        WorkCenter: Record "Work Center";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A vendor work center is sufficient to generate the purchase operation.
+        Initialize();
+
+        // [GIVEN] Vendor V has a work center, but there is no common center or item routing.
+        PrepareWizardRegression();
+        CreateWizardPurchaseLine(PurchaseLine);
+        SubCreateProdOrdWizLibrary.CreateAndCalculateNeededWorkCenter(WorkCenter, true);
+        Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+        WorkCenter.Validate("Subcontractor No.", Vendor."No.");
+        WorkCenter.Modify(true);
+        Vendor.Validate("Subc. Work Center No.", WorkCenter."No.");
+        Vendor.Modify(true);
+        ManufacturingSetup.Get();
+        ManufacturingSetup.Validate("Def. Wiz. Work Center No.", '');
+        ManufacturingSetup.Modify(true);
+        Commit();
+
+        // [WHEN] The user finishes without adding an operation.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] The purchase links to one generated operation at V's center.
+        VerifySubcontractingControls(true);
+        VerifyVendorDefaultOperation(PurchaseLine, WorkCenter."No.", ManufacturingSetup."Subc. Rtng. Link Purch Prov");
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
+    [Test]
+    [HandlerFunctions('OpenSalesProductionWizard,SelectSalesProductionWizard,FinishWizardCheckingSubcontractingControls')]
+    procedure SalesPlanningWizardExcludesPurchaseEditors()
+    var
+        Item: Record Item;
+        ManufacturingSetup: Record "Manufacturing Setup";
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesOrderPlanning: Page "Sales Order Planning";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Sales planning uses the shared wizard without the purchase-only subcontracting controls.
+        Initialize();
+
+        // [GIVEN] A sales order for manufactured item I with an existing BOM and routing.
+        PrepareWizardRegression();
+        ManufacturingSetup.Get();
+        ManufacturingSetup.Validate("Always Save Modified Versions", false);
+        ManufacturingSetup.Modify(true);
+        Item.Get(SubCreateProdOrdWizLibrary.CreateItemWithBOMAndRouting(
+            SubCreateProdOrdWizLibrary.CreateBOMWithTwoLines(), SubCreateProdOrdWizLibrary.CreateRoutingWithTwoLines()));
+        Item.Validate("Replenishment System", Item."Replenishment System"::"Prod. Order");
+        Item.Modify(true);
+        LibrarySales.CreateSalesOrderWithLocation(SalesHeader, LibrarySales.CreateCustomerNo(), SubCreateProdOrdWizLibrary.CreateLocationCode());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 2);
+        SalesLine.Validate("Shipment Date", WorkDate());
+        SalesLine.Modify(true);
+        Commit();
+
+        // [WHEN] Sales Order Planning creates production through the wizard without saving definitions.
+        SalesOrderPlanning.SetSalesOrder(SalesHeader."No.");
+        SalesOrderPlanning.Run();
+
+        // [THEN] No purchase editors are offered and the released components retain the sales location.
+        VerifySubcontractingControls(false);
+        VerifySalesWizardComponents(SalesLine);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Wiz. General Test");
@@ -1207,6 +1375,65 @@ codeunit 140003 "Subc. Wiz. General Test"
         SubSetupLibrary.ConfigureSubManagementForNothingPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
         SubSetupLibrary.ConfigureSubManagementForPartiallyPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
         SubSetupLibrary.ConfigureSubManagementForBothPresentScenario("Prod. Definition Display"::Edit, "Prod. Definition Display"::Edit);
+    end;
+
+    local procedure CreateBoxPurchaseLine(var PurchaseLine: Record "Purchase Line"; var WorkCenter: Record "Work Center")
+    var
+        ItemUnitOfMeasure: Record "Item Unit of Measure";
+    begin
+        LibraryVariableStorage.Clear();
+        SubSetupLibrary.ConfigureSubManagementForBothPresentScenario("Prod. Definition Display"::Hide, "Prod. Definition Display"::Hide);
+        SubCreateProdOrdWizLibrary.CreateAndCalculateNeededWorkCenter(WorkCenter, true);
+        WorkCenter.Validate("Unit Cost Calculation", WorkCenter."Unit Cost Calculation"::Units);
+        WorkCenter.Validate("Specific Unit Cost", false);
+        WorkCenter.Validate("Direct Unit Cost", 5);
+        WorkCenter.Modify(true);
+        CreateSingleOperationPurchaseLine(PurchaseLine, "Capacity Type Routing"::"Work Center", WorkCenter."No.");
+        WorkCenter.Validate("Subcontractor No.", PurchaseLine."Buy-from Vendor No.");
+        WorkCenter.Modify(true);
+        LibraryInventory.CreateItemUnitOfMeasureCode(ItemUnitOfMeasure, PurchaseLine."No.", 10);
+        PurchaseLine.Validate("Unit of Measure Code", ItemUnitOfMeasure.Code);
+        PurchaseLine.Validate(Quantity, 2);
+        PurchaseLine.Validate("Line Discount %", 0);
+        PurchaseLine.Modify(true);
+        PurchaseLine.Get(PurchaseLine.RecordId());
+    end;
+
+    local procedure CreateTimeCostPurchaseLine(var PurchaseLine: Record "Purchase Line"; IncludeSetup: Boolean; LotSize: Decimal)
+    var
+        ManufacturingSetup: Record "Manufacturing Setup";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+        WorkCenter: Record "Work Center";
+        ItemNo: Code[20];
+    begin
+        LibraryVariableStorage.Clear();
+        SubSetupLibrary.ConfigureSubManagementForBothPresentScenario("Prod. Definition Display"::Hide, "Prod. Definition Display"::Hide);
+        ManufacturingSetup.Get();
+        ManufacturingSetup.Validate("Cost Incl. Setup", IncludeSetup);
+        ManufacturingSetup.Modify(true);
+        RoutingHeader.Get(SubCreateProdOrdWizLibrary.CreateRoutingWithTwoLines());
+        RoutingHeader.Validate(Status, RoutingHeader.Status::"Under Development");
+        RoutingHeader.Modify(true);
+        RoutingLine.Get(RoutingHeader."No.", '', '20');
+        WorkCenter.Get(RoutingLine."Work Center No.");
+        WorkCenter.Validate("Specific Unit Cost", false);
+        WorkCenter.Validate("Direct Unit Cost", 2);
+        WorkCenter.Validate("Indirect Cost %", 0);
+        WorkCenter.Validate("Overhead Rate", 5);
+        WorkCenter.Modify(true);
+        RoutingLine.Validate("Lot Size", LotSize);
+        RoutingLine.Validate("Concurrent Capacities", 1);
+        RoutingLine.Validate("Setup Time Unit of Meas. Code", WorkCenter."Unit of Measure Code");
+        RoutingLine.Validate("Run Time Unit of Meas. Code", WorkCenter."Unit of Measure Code");
+        RoutingLine.Modify(true);
+        RoutingHeader.Validate(Status, RoutingHeader.Status::Certified);
+        RoutingHeader.Modify(true);
+        ItemNo := SubCreateProdOrdWizLibrary.CreateItemWithBOMAndRouting(SubCreateProdOrdWizLibrary.CreateBOMWithTwoLines(), RoutingLine."Routing No.");
+        SubCreateProdOrdWizLibrary.CreatePurchaseLineWithSubcontractingVendor(PurchaseLine, ItemNo);
+        PurchaseLine.Validate(Quantity, 3);
+        PurchaseLine.Modify(true);
+        PurchaseLine.Get(PurchaseLine.RecordId());
     end;
 
     local procedure CreateSingleOperationPurchaseLine(var PurchaseLine: Record "Purchase Line"; CapacityType: Enum "Capacity Type Routing"; CenterNo: Code[20])
@@ -1394,6 +1621,69 @@ codeunit 140003 "Subc. Wiz. General Test"
         SalesLine.Modify(true);
     end;
 
+    local procedure VerifyBoxPurchaseCost(PurchaseLine: Record "Purchase Line"; ExpectedCost: Decimal; ExpectedAmount: Decimal)
+    var
+        ProductionOrder: Record "Production Order";
+        PurchaseUnit: Code[10];
+    begin
+        PurchaseUnit := PurchaseLine."Unit of Measure Code";
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProductionOrder.Get(ProductionOrder.Status::Released, PurchaseLine."Prod. Order No.");
+        Assert.AreEqual(20, ProductionOrder.Quantity, 'Production must be in pieces.');
+        Assert.AreEqual(PurchaseUnit, PurchaseLine."Unit of Measure Code", 'The purchase unit must remain boxes.');
+        Assert.AreEqual(2, PurchaseLine.Quantity, 'The order must retain two boxes.');
+        Assert.AreEqual(0, PurchaseLine."Quantity (Base)", 'The linked line must not provide item supply.');
+        Assert.AreEqual(ExpectedCost, PurchaseLine."Direct Unit Cost", 'The direct cost must be per box.');
+        Assert.AreEqual(ExpectedAmount, PurchaseLine."Line Amount", 'The line amount must be for two boxes.');
+    end;
+
+    local procedure VerifySalesWizardComponents(SalesLine: Record "Sales Line")
+    var
+        ProdOrderComponent: Record "Prod. Order Component";
+        ProdOrderLine: Record "Prod. Order Line";
+    begin
+        ProdOrderLine.SetRange(Status, ProdOrderLine.Status::Released);
+        ProdOrderLine.SetRange("Item No.", SalesLine."No.");
+        ProdOrderLine.FindFirst();
+        ProdOrderComponent.SetRange(Status, ProdOrderLine.Status);
+        ProdOrderComponent.SetRange("Prod. Order No.", ProdOrderLine."Prod. Order No.");
+        ProdOrderComponent.SetRange("Prod. Order Line No.", ProdOrderLine."Line No.");
+        Assert.RecordCount(ProdOrderComponent, 2);
+        ProdOrderComponent.FindSet();
+        repeat
+            Assert.AreEqual(SalesLine."Location Code", ProdOrderComponent."Location Code", 'Sales must retain its component location.');
+        until ProdOrderComponent.Next() = 0;
+    end;
+
+    local procedure VerifySubcontractingControls(ExpectedVisible: Boolean)
+    begin
+        Assert.AreEqual(ExpectedVisible, LibraryVariableStorage.DequeueBoolean(), 'Unexpected BOM supply method visibility.');
+        Assert.AreEqual(ExpectedVisible, LibraryVariableStorage.DequeueBoolean(), 'Unexpected component supply method visibility.');
+        Assert.AreEqual(ExpectedVisible, LibraryVariableStorage.DequeueBoolean(), 'Unexpected operation vendor visibility.');
+    end;
+
+    local procedure VerifyVendorDefaultOperation(PurchaseLine: Record "Purchase Line"; WorkCenterNo: Code[20]; RoutingLinkCode: Code[10])
+    var
+        ProdOrderRoutingLine: Record "Prod. Order Routing Line";
+    begin
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        ProdOrderRoutingLine.SetRange(Status, ProdOrderRoutingLine.Status::Released);
+        ProdOrderRoutingLine.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        Assert.RecordCount(ProdOrderRoutingLine, 1);
+        ProdOrderRoutingLine.FindFirst();
+        Assert.AreEqual(WorkCenterNo, PurchaseLine."Work Center No.", 'The purchase must use the vendor default.');
+        Assert.AreEqual(WorkCenterNo, ProdOrderRoutingLine."Work Center No.", 'The operation must use the vendor default.');
+        Assert.AreEqual(RoutingLinkCode, ProdOrderRoutingLine."Routing Link Code", 'The generated operation must use the purchase link.');
+    end;
+
+    local procedure VerifyWizardOverhead(PurchaseLine: Record "Purchase Line"; ExpectedRate: Decimal; ExpectedUnitCost: Decimal)
+    begin
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        Assert.AreEqual('20', PurchaseLine."Operation No.", 'The purchase must link to the subcontracted operation.');
+        Assert.AreEqual(ExpectedRate, PurchaseLine."Overhead Rate", 'Overhead must be per base unit.');
+        Assert.AreEqual(ExpectedUnitCost, PurchaseLine."Unit Cost (LCY)", 'Unit cost must include overhead once per purchased unit.');
+    end;
+
     local procedure VerifyInvalidRoutingRejected(PurchaseLine: Record "Purchase Line")
     begin
         Assert.ExpectedError('The routing must include a work center with a subcontractor.');
@@ -1572,6 +1862,34 @@ codeunit 140003 "Subc. Wiz. General Test"
         ProductionDefinitionWizard.ActionNext.Invoke();
         ProductionDefinitionWizard.ActionNext.Invoke();
         ProductionDefinitionWizard.ActionFinish.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure FinishWizardCheckingSubcontractingControls(var Wizard: TestPage "Production Definition Wizard")
+    begin
+        Wizard.ActionNext.Invoke();
+        LibraryVariableStorage.Enqueue(Wizard.BOMLinesPart.SubcComponentSupplyMethod.Visible());
+        Wizard.ActionNext.Invoke();
+        Wizard.ActionNext.Invoke();
+        LibraryVariableStorage.Enqueue(Wizard.ComponentsPart.SubcComponentSupplyMethod.Visible());
+        Wizard.ActionNext.Invoke();
+        LibraryVariableStorage.Enqueue(Wizard.ProdOrderRoutingPart.SubcVendorNoSubcPrice.Visible());
+        Wizard.ActionFinish.Invoke();
+    end;
+
+    [PageHandler]
+    procedure OpenSalesProductionWizard(var SalesOrderPlanning: TestPage "Sales Order Planning")
+    begin
+        SalesOrderPlanning."&Create Prod. Order".Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure SelectSalesProductionWizard(var CreateOrderFromSales: TestPage "Create Order From Sales")
+    begin
+        CreateOrderFromSales.Status.SetValue("Production Order Status"::Released);
+        CreateOrderFromSales.OrderType.SetValue("Create Production Order Type"::ItemOrder);
+        CreateOrderFromSales.UseProductDefinitionWizard.SetValue(true);
+        CreateOrderFromSales.Yes().Invoke();
     end;
 
     [ModalPageHandler]

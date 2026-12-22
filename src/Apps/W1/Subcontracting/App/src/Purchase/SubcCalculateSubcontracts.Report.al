@@ -257,7 +257,7 @@ report 20505 "Subc. Calculate Subcontracts"
         PurchLine.SetRange("Planning Flexibility", PurchLine."Planning Flexibility"::Unlimited);
         PurchLine.SetRange("Quantity Received", 0);
         if PurchLine.FindFirst() then begin
-            ReqLine.Validate(Quantity, ReqLine.Quantity + PurchLine."Outstanding Quantity");
+            ReqLine.Validate(Quantity, ReqLine.Quantity + SubcontractingManagement.GetOutstandingQtyInRequisitionUOM(PurchLine, ReqLine));
             ReqLine."Quantity (Base)" := 0;
             ReqLine."Replenishment System" := ReqLine."Replenishment System"::Purchase;
             ReqLine."Ref. Order No." := PurchLine."Document No.";

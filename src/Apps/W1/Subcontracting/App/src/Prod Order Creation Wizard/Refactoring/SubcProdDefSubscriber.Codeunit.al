@@ -4,6 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Manufacturing.Subcontracting;
 
+using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Requisition;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
@@ -16,7 +18,7 @@ using Microsoft.Purchases.Document;
 using Microsoft.Purchases.Vendor;
 using System.Reflection;
 
-codeunit 20582 "Subc. Prod. Def. Subscriber"
+codeunit 20583 "Subc. Prod. Def. Subscriber"
 {
     EventSubscriberInstance = Manual;
 
@@ -36,6 +38,12 @@ codeunit 20582 "Subc. Prod. Def. Subscriber"
     internal procedure SetSubcontractingPurchaseLine(PurchLine: Record "Purchase Line")
     begin
         SubcontractingPurchaseLine := PurchLine;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Subcontracting Management", 'OnIsPurchaseWizard', '', false, false)]
+    local procedure OnIsPurchaseWizard(var IsPurchase: Boolean)
+    begin
+        IsPurchase := SubcontractingPurchaseLine."Document No." <> '';
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Def. Source Initializer", 'OnBeforeInitializeFromSource', '', false, false)]
@@ -212,17 +220,62 @@ codeunit 20582 "Subc. Prod. Def. Subscriber"
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Definition Temp Data", 'OnBeforeInsertDefaultRoutingOperation', '', false, false)]
     local procedure OnBeforeInsertDefaultRoutingOperation(var TempRoutingLine: Record "Routing Line" temporary)
+    begin
+        ApplyPurchaseRoutingDefaults(TempRoutingLine, GetDefaultVendorWorkCenter());
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"Prod. Definition Temp Data", 'OnAfterInitializeNewTemporaryRoutingInformation', '', false, false)]
+    local procedure OnAfterInitializeNewTemporaryRoutingInformation(var TempRoutingHeader: Record "Routing Header" temporary; var TempRoutingLine: Record "Routing Line" temporary)
     var
+        WorkCenterNo: Code[20];
+    begin
+        // With no common work center the wizard skips the default operation and its before-insert event.
+        GetManufacturingSetup();
+        if (ManufacturingSetup."Def. Wiz. Work Center No." <> '') or not TempRoutingLine.IsEmpty() then
+            exit;
+        WorkCenterNo := GetDefaultVendorWorkCenter();
+        if WorkCenterNo = '' then
+            exit;
+
+        TempRoutingLine.Init();
+        TempRoutingLine."Routing No." := TempRoutingHeader."No.";
+        TempRoutingLine."Version Code" := '';
+        TempRoutingLine."Operation No." := '10';
+        TempRoutingLine.Type := "Capacity Type Routing"::"Work Center";
+        ApplyPurchaseRoutingDefaults(TempRoutingLine, WorkCenterNo);
+        TempRoutingLine.Insert();
+    end;
+
+    local procedure GetDefaultVendorWorkCenter(): Code[20]
+    var
+        Item: Record Item;
+        StockkeepingUnit: Record "Stockkeeping Unit";
         Vendor: Record Vendor;
     begin
-        GetManufacturingSetup();
         Vendor.SetLoadFields("Subc. Work Center No.");
-        if Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No.") then
-            if Vendor."Subc. Work Center No." <> '' then begin
-                TempRoutingLine."No." := Vendor."Subc. Work Center No.";
-                TempRoutingLine.Validate("No.");
-                TempRoutingLine.Validate("Work Center No.", Vendor."Subc. Work Center No.");
-            end;
+        Vendor.Get(SubcontractingPurchaseLine."Buy-from Vendor No.");
+        if Vendor."Subc. Work Center No." = '' then
+            exit('');
+
+        // The manager initializes defaults before replacing them with the item or SKU routing.
+        Item.SetLoadFields("Routing No.");
+        Item.Get(SubcontractingPurchaseLine."No.");
+        if Item."Routing No." <> '' then
+            exit('');
+        StockkeepingUnit.SetLoadFields("Routing No.");
+        if StockkeepingUnit.Get(SubcontractingPurchaseLine."Location Code", Item."No.", SubcontractingPurchaseLine."Variant Code") then
+            if StockkeepingUnit."Routing No." <> '' then
+                exit('');
+        exit(Vendor."Subc. Work Center No.");
+    end;
+
+    local procedure ApplyPurchaseRoutingDefaults(var TempRoutingLine: Record "Routing Line" temporary; WorkCenterNo: Code[20])
+    begin
+        GetManufacturingSetup();
+        if WorkCenterNo <> '' then begin
+            TempRoutingLine.Validate("No.", WorkCenterNo);
+            TempRoutingLine.Validate("Work Center No.", WorkCenterNo);
+        end;
         TempRoutingLine."Routing Link Code" := ManufacturingSetup."Subc. Rtng. Link Purch Prov";
     end;
 
@@ -459,7 +512,10 @@ codeunit 20582 "Subc. Prod. Def. Subscriber"
 
     local procedure FindRoutingLineForPurchaseVendor(var ProdOrderRtngLine: Record "Prod. Order Routing Line"; var ProdOrderLine: Record "Prod. Order Line"; VendorNo: Code[20]): Boolean
     begin
-        ProdOrderRtngLine.SetLoadFields("Work Center No.", "Operation No.", Description, "Routing No.", "Routing Reference No.", "Ending Date");
+        ProdOrderRtngLine.SetLoadFields(
+            "Work Center No.", "Operation No.", Description, "Routing No.", "Routing Reference No.", "Ending Date",
+            "Vendor No. Subc. Price", "Standard Task Code", Type, "Unit Cost Calculation", "Direct Unit Cost",
+            "Expected Operation Cost Amt.", "Expected Capacity Ovhd. Cost", "Run Time", "Setup Time");
         ProdOrderRtngLine.SetRange(Status, ProdOrderLine.Status);
         ProdOrderRtngLine.SetRange("Prod. Order No.", ProdOrderLine."Prod. Order No.");
         ProdOrderRtngLine.SetRange("Routing No.", ProdOrderLine."Routing No.");
@@ -504,7 +560,7 @@ codeunit 20582 "Subc. Prod. Def. Subscriber"
         PurchLine."Operation No." := ProdOrderRtngLine."Operation No.";
         PurchLine."Expected Receipt Date" := ProdOrderRtngLine."Ending Date";
         PurchLine.Validate("Work Center No.", ProdOrderRtngLine."Work Center No.");
-        SubPriceManagement.GetSubcPriceForPurchLine(PurchLine);
+        SubPriceManagement.GetSubcPriceForPurchLine(PurchLine, ProdOrderRtngLine);
         PurchLine.GetItemTranslation();
     end;
 

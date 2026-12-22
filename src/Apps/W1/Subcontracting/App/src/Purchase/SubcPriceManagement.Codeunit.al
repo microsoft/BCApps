@@ -549,7 +549,7 @@ codeunit 20508 "Subc. Price Management"
     begin
         ProdOrderRoutingLine.SetLoadFields(
             "Standard Task Code", Type, "Unit Cost Calculation", "Direct Unit Cost",
-            "Expected Operation Cost Amt.", "Expected Capacity Ovhd. Cost");
+            "Expected Operation Cost Amt.", "Expected Capacity Ovhd. Cost", "Vendor No. Subc. Price");
         GetProdOrderRtngLine(
             RequisitionLine."Prod. Order No.", RequisitionLine."Routing Reference No.",
             RequisitionLine."Routing No.", RequisitionLine."Operation No.", ProdOrderRoutingLine);
@@ -583,8 +583,11 @@ codeunit 20508 "Subc. Price Management"
     // for the same operation) to avoid re-reading the same Prod. Order Routing Line record.
     procedure GetSubcPriceForPurchLine(var PurchaseLine: Record "Purchase Line"; var ProdOrderRoutingLine: Record "Prod. Order Routing Line")
     var
+        SubcontractingManagement: Codeunit "Subcontracting Management";
         OrderDate: Date;
         DirectCost: Decimal;
+        CostFactor: Decimal;
+        IsWizardOperation: Boolean;
     begin
 #if not CLEAN28
 #pragma warning disable AL0432
@@ -596,41 +599,75 @@ codeunit 20508 "Subc. Price Management"
         if OrderDate = 0D then
             OrderDate := WorkDate();
 
-        if not TryGetSubcPriceListCostForPurchLine(PurchaseLine, OrderDate, DirectCost, ProdOrderRoutingLine) then begin
+        if not IsProdOrderRoutingLineForPurchLine(ProdOrderRoutingLine, PurchaseLine) then begin
+            ProdOrderRoutingLine.SetLoadFields(
+                "Standard Task Code", Type, "Unit Cost Calculation", "Direct Unit Cost",
+                "Expected Operation Cost Amt.", "Expected Capacity Ovhd. Cost", "Vendor No. Subc. Price");
+            GetProdOrderRtngLine(
+                PurchaseLine."Prod. Order No.", PurchaseLine."Routing Reference No.",
+                PurchaseLine."Routing No.", PurchaseLine."Operation No.", ProdOrderRoutingLine);
+        end;
+
+        IsWizardOperation := (ProdOrderRoutingLine."Vendor No. Subc. Price" <> '') and SubcontractingManagement.IsPurchaseCreatedOrder(ProdOrderRoutingLine);
+        if IsWizardOperation then
+            CostFactor := GetWizardCostFactorAndUpdateOverhead(PurchaseLine, ProdOrderRoutingLine);
+
+        if not TryGetSubcPriceListCostForPurchLine(PurchaseLine, OrderDate, DirectCost, ProdOrderRoutingLine, IsWizardOperation, CostFactor) then begin
             ProdOrderRoutingLine.TestField(Type, "Capacity Type"::"Work Center");
-            DirectCost := GetNonPriceListDirectCost(ProdOrderRoutingLine);
+            if IsWizardOperation then begin
+                // The wizard produces in base units but retains the purchase unit even after clearing base supply.
+                DirectCost := ProdOrderRoutingLine."Direct Unit Cost" * CostFactor * PurchaseLine.GetQuantityPerUOM();
+                ConvertWizardCostToPurchaseCurrency(PurchaseLine, OrderDate, '', DirectCost);
+            end else
+                DirectCost := GetNonPriceListDirectCost(ProdOrderRoutingLine);
         end;
 
         PurchaseLine."Direct Unit Cost" := DirectCost;
         PurchaseLine.Validate("Line Discount %");
     end;
 
-    local procedure TryGetSubcPriceListCostForPurchLine(PurchaseLine: Record "Purchase Line"; OrderDate: Date; var DirectCost: Decimal; var ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Boolean
+    local procedure GetWizardCostFactorAndUpdateOverhead(var PurchaseLine: Record "Purchase Line"; ProdOrderRoutingLine: Record "Prod. Order Routing Line") CostFactor: Decimal
+    var
+        GeneralLedgerSetup: Record "General Ledger Setup";
+        ProdOrderLine: Record "Prod. Order Line";
+        BaseQuantity: Decimal;
+    begin
+        if ProdOrderRoutingLine."Unit Cost Calculation" <> ProdOrderRoutingLine."Unit Cost Calculation"::Time then
+            exit(1);
+
+        // Purchase validation reprices before the production quantity is synchronized. Use the new base output for both costs.
+        BaseQuantity := PurchaseLine.GetQuantityBase();
+        ProdOrderLine.SetLoadFields("Scrap %");
+        ProdOrderLine.Get(ProdOrderRoutingLine.Status, PurchaseLine."Prod. Order No.", PurchaseLine."Prod. Order Line No.");
+        CostFactor := CalculateTimePerOutput(ProdOrderRoutingLine, BaseQuantity, ProdOrderLine."Scrap %", BaseQuantity);
+        GeneralLedgerSetup.Get();
+        // Purchase Line.GetOverheadRateFCY applies the purchase unit factor itself.
+        PurchaseLine."Overhead Rate" := Round(ProdOrderRoutingLine."Overhead Rate" * CostFactor, GeneralLedgerSetup."Unit-Amount Rounding Precision");
+    end;
+
+    local procedure ConvertWizardCostToPurchaseCurrency(PurchaseLine: Record "Purchase Line"; OrderDate: Date; PriceCurrencyCode: Code[10]; var DirectCost: Decimal)
+    var
+        Currency: Record Currency;
+        CurrencyExchangeRate: Record "Currency Exchange Rate";
+        PurchaseHeader: Record "Purchase Header";
+    begin
+        Currency.Initialize(PurchaseLine."Currency Code");
+        if (PriceCurrencyCode = '') and (PurchaseLine."Currency Code" <> '') then begin
+            PurchaseHeader.SetLoadFields("Currency Factor");
+            PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
+            PurchaseHeader.TestField("Currency Factor");
+            DirectCost := CurrencyExchangeRate.ExchangeAmtLCYToFCY(OrderDate, PurchaseLine."Currency Code", DirectCost, PurchaseHeader."Currency Factor");
+        end;
+        DirectCost := Round(DirectCost, Currency."Unit-Amount Rounding Precision");
+    end;
+
+    local procedure TryGetSubcPriceListCostForPurchLine(PurchaseLine: Record "Purchase Line"; OrderDate: Date; var DirectCost: Decimal; ProdOrderRoutingLine: Record "Prod. Order Routing Line"; IsWizardOperation: Boolean; CostFactor: Decimal): Boolean
     var
         SubcontractorPrice: Record "Subcontractor Price";
         PriceListUOM: Code[10];
-        CostFactor: Decimal;
         PriceListCost, PriceListQty, PriceListQtyPerUOM : Decimal;
     begin
         DirectCost := 0;
-#if not CLEAN28
-#pragma warning disable AL0432
-        if not SubcFeatureFlagHandler.IsSubcontractingEnabled() then
-#pragma warning restore AL0432
-            exit(false);
-#endif
-        if OrderDate = 0D then
-            OrderDate := WorkDate();
-
-        if not IsProdOrderRoutingLineForPurchLine(ProdOrderRoutingLine, PurchaseLine) then begin
-            ProdOrderRoutingLine.SetLoadFields(
-                "Standard Task Code", Type, "Unit Cost Calculation", "Direct Unit Cost",
-                "Expected Operation Cost Amt.", "Expected Capacity Ovhd. Cost");
-            GetProdOrderRtngLine(
-                PurchaseLine."Prod. Order No.", PurchaseLine."Routing Reference No.",
-                PurchaseLine."Routing No.", PurchaseLine."Operation No.", ProdOrderRoutingLine);
-        end;
-
         SubcontractorPrice.SetRange("Vendor No.", PurchaseLine."Buy-from Vendor No.");
         SubcontractorPrice.SetRange("Work Center No.", PurchaseLine."Work Center No.");
         SubcontractorPrice.SetRange("Item No.", PurchaseLine."No.");
@@ -647,7 +684,8 @@ codeunit 20508 "Subc. Price Management"
         if SubcontractorPrice."Unit of Measure Code" = PurchaseLine."Unit of Measure Code" then
             PriceListUOM := SubcontractorPrice."Unit of Measure Code";
         GetUOMPrice(PurchaseLine."No.", GetQuantityBase(PurchaseLine), SubcontractorPrice, PriceListUOM, PriceListQtyPerUOM, PriceListQty);
-        CostFactor := GetOperationCostFactor(ProdOrderRoutingLine);
+        if not IsWizardOperation then
+            CostFactor := GetOperationCostFactor(ProdOrderRoutingLine);
         if not GetPriceByUOM(SubcontractorPrice, PriceListQty, PriceListCost) then
             exit(false);
         PriceListCost *= CostFactor;
@@ -655,7 +693,10 @@ codeunit 20508 "Subc. Price Management"
             exit(true);
 
         ConvertPriceToUOM(PurchaseLine."Unit of Measure Code", PurchaseLine.GetQuantityPerUOM(), PriceListUOM, PriceListQtyPerUOM, PriceListCost, DirectCost);
-        ConvertPriceToCurrency(PurchaseLine."Currency Code", SubcontractorPrice."Currency Code", PriceListCost, DirectCost);
+        if IsWizardOperation then
+            ConvertWizardCostToPurchaseCurrency(PurchaseLine, OrderDate, SubcontractorPrice."Currency Code", DirectCost)
+        else
+            ConvertPriceToCurrency(PurchaseLine."Currency Code", SubcontractorPrice."Currency Code", PriceListCost, DirectCost);
         exit(true);
     end;
 
@@ -669,21 +710,26 @@ codeunit 20508 "Subc. Price Management"
 
     local procedure GetTimeBasedOperationCostFactor(ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Decimal
     var
-        ManufacturingSetup2: Record "Manufacturing Setup";
         ProdOrderLine: Record "Prod. Order Line";
+    begin
+        GetLine(ProdOrderLine, ProdOrderRoutingLine);
+        ProdOrderLine.CalcFields("Total Exp. Oper. Output (Qty.)");
+        exit(CalculateTimePerOutput(ProdOrderRoutingLine, ProdOrderLine."Quantity (Base)", ProdOrderLine."Scrap %", ProdOrderLine."Total Exp. Oper. Output (Qty.)"));
+    end;
+
+    local procedure CalculateTimePerOutput(ProdOrderRoutingLine: Record "Prod. Order Routing Line"; BaseQuantity: Decimal; ScrapPercent: Decimal; OutputQuantity: Decimal): Decimal
+    var
+        ManufacturingSetup2: Record "Manufacturing Setup";
         MfgCostCalculationMgt: Codeunit "Mfg. Cost Calculation Mgt.";
         CostTime: Decimal;
         MfgItemQtyBase: Decimal;
     begin
-        GetLine(ProdOrderLine, ProdOrderRoutingLine);
-        ProdOrderLine.CalcFields("Total Exp. Oper. Output (Qty.)");
-        if ProdOrderLine."Total Exp. Oper. Output (Qty.)" = 0 then
+        if OutputQuantity = 0 then
             exit(0);
 
         ManufacturingSetup2.SetLoadFields("Cost Incl. Setup");
         ManufacturingSetup2.Get();
-        MfgItemQtyBase :=
-            MfgCostCalculationMgt.CalcQtyAdjdForBOMScrap(ProdOrderLine."Quantity (Base)", ProdOrderLine."Scrap %");
+        MfgItemQtyBase := MfgCostCalculationMgt.CalcQtyAdjdForBOMScrap(BaseQuantity, ScrapPercent);
         CostTime :=
             MfgCostCalculationMgt.CalculateCostTime(
                 MfgItemQtyBase,
@@ -693,7 +739,7 @@ codeunit 20508 "Subc. Price Management"
                 ProdOrderRoutingLine."Fixed Scrap Qty. (Accum.)", ProdOrderRoutingLine."Work Center No.",
                 ProdOrderRoutingLine."Unit Cost Calculation", ManufacturingSetup2."Cost Incl. Setup",
                 ProdOrderRoutingLine."Concurrent Capacities");
-        exit(CostTime / ProdOrderLine."Total Exp. Oper. Output (Qty.)");
+        exit(CostTime / OutputQuantity);
     end;
 
     local procedure GetNonPriceListDirectCost(ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Decimal

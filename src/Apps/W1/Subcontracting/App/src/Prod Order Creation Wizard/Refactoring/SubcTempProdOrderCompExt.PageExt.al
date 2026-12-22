@@ -12,12 +12,28 @@ pageextension 20564 SubcTempProdOrderCompExt extends "Temp Prod. Order Comp. Lis
 {
     layout
     {
+        modify("Location Code")
+        {
+            trigger OnAfterValidate()
+            begin
+                UpdateComponentOrigin();
+            end;
+        }
+        modify("Flushing Method")
+        {
+            trigger OnAfterValidate()
+            begin
+                UpdateComponentOrigin();
+            end;
+        }
         addafter("Location Code")
         {
             field(SubcComponentSupplyMethod; Rec."Component Supply Method")
             {
                 ApplicationArea = Manufacturing;
                 Caption = 'Subcontracting Type';
+                Visible = PurchaseWizard;
+                Editable = PurchaseWizard;
                 ToolTip = 'Specifies the subcontracting type for this production order component.';
 
                 trigger OnValidate()
@@ -45,8 +61,17 @@ pageextension 20564 SubcTempProdOrderCompExt extends "Temp Prod. Order Comp. Lis
         }
     }
 
+    trigger OnOpenPage()
+    var
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+    begin
+        PurchaseWizard := SubcontractingManagement.IsPurchaseWizard();
+    end;
+
     trigger OnNewRecord(BelowxRec: Boolean)
     begin
+        if not PurchaseWizard then
+            exit;
         Rec."Component Supply Method" := xRec."Component Supply Method";
         Rec."Subc. Original Location Code" := xRec."Subc. Original Location Code";
     end;
@@ -54,6 +79,24 @@ pageextension 20564 SubcTempProdOrderCompExt extends "Temp Prod. Order Comp. Lis
     var
         ManufacturingSetup: Record "Manufacturing Setup";
         ManufacturingSetupRead: Boolean;
+        PurchaseWizard: Boolean;
+
+    local procedure UpdateComponentOrigin()
+    var
+        TempProdOrderComponent: Record "Prod. Order Component" temporary;
+    begin
+        if not PurchaseWizard then
+            exit;
+        if not (Rec."Component Supply Method" in ["Component Supply Method"::Empty, "Component Supply Method"::"Transfer to Vendor"]) then
+            exit;
+
+        // Temporary records skip UpdateBin when the location's SKU changes the flushing method.
+        TempProdOrderComponent := Rec;
+        TempProdOrderComponent.GetDefaultBin();
+        Rec."Bin Code" := TempProdOrderComponent."Bin Code";
+        Rec."Subc. Original Location Code" := Rec."Location Code";
+        Rec."Subc. Orig. Bin Code" := Rec."Bin Code";
+    end;
 
     local procedure GetManufacturingSetup()
     begin

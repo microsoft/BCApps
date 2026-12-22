@@ -633,6 +633,41 @@ codeunit 140007 "Subc. Wiz. Change Test"
         LibraryVariableStorage.AssertEmpty();
     end;
 
+    [Test]
+    [HandlerFunctions('EditEmptyComponentLocation')]
+    procedure WizardKeepsDirectComponentLocationEdit()
+    var
+        ConfiguredLocation: Record Location;
+        EditedLocation: Record Location;
+        ManufacturingSetup: Record "Manufacturing Setup";
+        PurchaseLine: Record "Purchase Line";
+        StockkeepingUnit: Record "Stockkeeping Unit";
+        ConfiguredBinCode: Code[20];
+        EditedBinCode: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Refresh must not undo a direct location edit on a linked component with Empty supply.
+        Initialize();
+
+        // [GIVEN] The default component returns to A when consignment is cleared. B has its own consumption bins.
+        CreateConfiguredLocationRestorationFixture(PurchaseLine, ConfiguredLocation, ConfiguredBinCode);
+        LibraryWarehouse.CreateLocation(EditedLocation);
+        CreateConsumptionBins(EditedLocation, EditedBinCode);
+        ManufacturingSetup.Get();
+        SubCreateProdOrdWizLibrary.CreateStockkeepingUnit(StockkeepingUnit, ManufacturingSetup."Def. Wiz. Comp Item No.", EditedLocation.Code);
+        StockkeepingUnit.Validate("Flushing Method", "Flushing Method"::"Pick + Backward");
+        StockkeepingUnit.Modify(true);
+        LibraryVariableStorage.Enqueue(EditedLocation.Code);
+        Commit();
+
+        // [WHEN] The user clears consignment, changes the location to B and finishes.
+        PurchaseLine.CreateSubcontractingProductionOrder();
+
+        // [THEN] Both the preview and the released component retain B and its shop-floor bin.
+        VerifyEditedComponentLocation(PurchaseLine, ConfiguredLocation.Code, ConfiguredBinCode, EditedLocation, EditedBinCode);
+        LibraryVariableStorage.AssertEmpty();
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(Codeunit::"Subc. Wiz. Change Test");
@@ -734,7 +769,6 @@ codeunit 140007 "Subc. Wiz. Change Test"
     local procedure VerifyConfiguredComponentLocationAndBin(PurchaseLine: Record "Purchase Line"; ExpectedLocationCode: Code[10]; ExpectedBinCode: Code[20])
     var
         Location: Record Location;
-        ProdOrderComponent: Record "Prod. Order Component";
         Vendor: Record Vendor;
     begin
         Vendor.Get(PurchaseLine."Buy-from Vendor No.");
@@ -742,16 +776,34 @@ codeunit 140007 "Subc. Wiz. Change Test"
         Assert.AreEqual(Vendor."Subc. Location Code", LibraryVariableStorage.DequeueText(), 'The component must initially be at the vendor location.');
         Assert.AreEqual(Format("Component Supply Method"::"Consignment at Vendor"), LibraryVariableStorage.DequeueText(), 'The component must initially use Consignment.');
         Assert.AreEqual(Location."Open Shop Floor Bin Code", LibraryVariableStorage.DequeueText(), 'Consignment must use the vendor shop-floor bin.');
+        VerifyEmptyComponentOrigin(PurchaseLine, ExpectedLocationCode, ExpectedBinCode);
+    end;
+
+    local procedure VerifyEditedComponentLocation(PurchaseLine: Record "Purchase Line"; ConfiguredLocationCode: Code[10]; ConfiguredBinCode: Code[20]; EditedLocation: Record Location; EditedBinCode: Code[20])
+    begin
+        Assert.AreEqual(ConfiguredLocationCode, LibraryVariableStorage.DequeueText(), 'Clearing consignment must restore the configured location.');
+        Assert.AreEqual(ConfiguredBinCode, LibraryVariableStorage.DequeueText(), 'The initial bin must belong to the configured location.');
+        Assert.AreEqual(EditedLocation.Code, LibraryVariableStorage.DequeueText(), 'The preview must show the edited location.');
+        Assert.AreEqual(EditedLocation."To-Production Bin Code", LibraryVariableStorage.DequeueText(), 'The location edit must use the SKU pick bin.');
+        Assert.AreEqual(EditedBinCode, LibraryVariableStorage.DequeueText(), 'The preview must use the new shop-floor bin.');
+        VerifyEmptyComponentOrigin(PurchaseLine, EditedLocation.Code, EditedBinCode);
+    end;
+
+    local procedure VerifyEmptyComponentOrigin(PurchaseLine: Record "Purchase Line"; ExpectedLocationCode: Code[10]; ExpectedBinCode: Code[20])
+    var
+        ProdOrderComponent: Record "Prod. Order Component";
+    begin
         PurchaseLine.Get(PurchaseLine.RecordId());
         ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
         ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
         Assert.RecordCount(ProdOrderComponent, 1);
         ProdOrderComponent.FindFirst();
         Assert.AreEqual("Component Supply Method"::Empty, ProdOrderComponent."Component Supply Method", 'The component supply method must be cleared.');
-        Assert.AreEqual(ExpectedLocationCode, ProdOrderComponent."Location Code", 'The component must return to the configured location.');
-        Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Bin Code", 'The restored bin must belong to the configured location.');
-        Assert.AreEqual(ExpectedLocationCode, ProdOrderComponent."Subc. Original Location Code", 'The original location must be the configured location.');
-        Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Subc. Orig. Bin Code", 'The original bin must come from the configured location, not the purchase location.');
+        Assert.AreNotEqual('', ProdOrderComponent."Routing Link Code", 'The component must remain linked to the operation.');
+        Assert.AreEqual(ExpectedLocationCode, ProdOrderComponent."Location Code", 'The released component must retain the origin location.');
+        Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Bin Code", 'The released component must retain the origin bin.');
+        Assert.AreEqual(ExpectedLocationCode, ProdOrderComponent."Subc. Original Location Code", 'The saved origin location is incorrect.');
+        Assert.AreEqual(ExpectedBinCode, ProdOrderComponent."Subc. Orig. Bin Code", 'The saved origin bin is incorrect.');
     end;
 
     local procedure VerifyTransferOrigin(PurchaseLine: Record "Purchase Line"; ExpectedLocationCode: Code[10]; ExpectedBinCode: Code[20])
@@ -813,6 +865,25 @@ codeunit 140007 "Subc. Wiz. Change Test"
         LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
         LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcTestBinCode.Value);
         LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Item No.".Value);
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionFinish.Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure EditEmptyComponentLocation(var ProductionDefinitionWizard: TestPage "Production Definition Wizard")
+    begin
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ActionNext.Invoke();
+        ProductionDefinitionWizard.ComponentsPart.First();
+        ProductionDefinitionWizard.ComponentsPart.SubcComponentSupplyMethod.SetValue("Component Supply Method"::Empty);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcTestBinCode.Value);
+        ProductionDefinitionWizard.ComponentsPart."Location Code".SetValue(LibraryVariableStorage.DequeueText());
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart."Location Code".Value);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcTestBinCode.Value);
+        ProductionDefinitionWizard.ComponentsPart."Flushing Method".SetValue("Flushing Method"::Manual);
+        LibraryVariableStorage.Enqueue(ProductionDefinitionWizard.ComponentsPart.SubcTestBinCode.Value);
         ProductionDefinitionWizard.ActionNext.Invoke();
         ProductionDefinitionWizard.ActionFinish.Invoke();
     end;
