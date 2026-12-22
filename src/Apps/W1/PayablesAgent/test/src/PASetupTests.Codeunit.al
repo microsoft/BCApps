@@ -120,6 +120,48 @@ codeunit 133723 "PA Setup Tests"
         VerifySetupChoice(true);
     end;
 
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure BusinessSkillsHiddenOnV1Setup()
+    var
+        SetupPage: TestPage "Payables Agent Setup";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] V1 setup hides both Business Skills controls.
+
+        // [GIVEN] Payables Agent V1 is active.
+        PATestFixtures.PrepareEvaluationVersion(1);
+
+        // [WHEN] The user opens Payables Agent setup.
+        SetupPage.OpenEdit();
+
+        // [THEN] Neither the toggle nor the link is visible.
+        VerifyBusinessSkillsVisibility(SetupPage, false);
+        SetupPage.Cancel.Invoke();
+    end;
+
+#if not CLEAN30
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure BusinessSkillsVisibleOnV2Setup()
+    var
+        SetupPage: TestPage "Payables Agent Setup";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] V2 setup shows both Business Skills controls.
+
+        // [GIVEN] Payables Agent V2 is active.
+        PATestFixtures.PrepareEvaluationVersion(2);
+
+        // [WHEN] The user opens Payables Agent setup.
+        SetupPage.OpenEdit();
+
+        // [THEN] Both the toggle and the link are visible.
+        VerifyBusinessSkillsVisibility(SetupPage, true);
+        SetupPage.Cancel.Invoke();
+    end;
+#endif
+
     local procedure Initialize(var SetupParameters: Codeunit "PA Setup Update Parameters"; var AgentUserId: Guid)
     var
         Setup: Codeunit "PA Setup";
@@ -144,6 +186,12 @@ codeunit 133723 "PA Setup Tests"
     begin
         Assert.AreEqual(Expected, Metadata.IsOptInFeatureEnabled(AgentUserId, "Agent Opt In Feature"::BusinessIQ), 'Unexpected Business Skills opt-in.');
         Assert.IsTrue(Metadata.IsOptInFeatureEnabled(AgentUserId, "Agent Opt In Feature"::DataQueryTools), 'Data query tools must remain enabled.');
+    end;
+
+    local procedure VerifyBusinessSkillsVisibility(var SetupPage: TestPage "Payables Agent Setup"; Expected: Boolean)
+    begin
+        Assert.AreEqual(Expected, SetupPage.UseBusinessIQ.Visible(), 'Unexpected visibility of the Business Skills toggle.');
+        Assert.AreEqual(Expected, SetupPage.ViewBusinessSkills.Visible(), 'Unexpected visibility of the available business skills link.');
     end;
 
     local procedure VerifySetupChoice(Expected: Boolean)

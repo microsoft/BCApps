@@ -286,6 +286,11 @@ codeunit 3343 "PA Setup"
         exit(not IsV2);
     end;
 
+    internal procedure SupportsBusinessSkills(): Boolean
+    begin
+        exit(IsV2);
+    end;
+
     internal procedure PrepareForApply(Enabling: Boolean)
     begin
         IsV2 := PAV1V2Flag.IsV2Active();

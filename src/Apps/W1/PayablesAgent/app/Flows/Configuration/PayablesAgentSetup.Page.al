@@ -384,6 +384,7 @@ page 3304 "Payables Agent Setup"
             {
                 Caption = 'Business Skills (preview)';
                 InstructionalText = 'Let the agent use available business skills that are relevant to its tasks. Your existing settings and review requirements still apply.';
+                Visible = BusinessSkillsVisible;
 
                 field(UseBusinessIQ; Rec."Use Business IQ")
                 {
@@ -451,6 +452,7 @@ page 3304 "Payables Agent Setup"
         PASetupUpdateParameters.CopyProposal(PASetup);
         Rec := PASetup.GetPageRecord();
         AdditionalFieldsSetupVisible := PASetup.SupportsAdditionalFields();
+        BusinessSkillsVisible := PASetup.SupportsBusinessSkills();
         MailboxAddress := PASetupUpdateParameters.GetEmailAccount()."Email Address";
         CalcOpenAgentDemoGuideVisible();
         CalcTrialExperienceVisible();
@@ -545,6 +547,7 @@ page 3304 "Payables Agent Setup"
         CostEstimateText: Text;
 #endif
         AdditionalFieldsSetupVisible: Boolean;
+        BusinessSkillsVisible: Boolean;
         TrialExperienceVisible: Boolean;
         IsEligibleForTrialVisible: Boolean;
         IsInTrialModeVisible: Boolean;
