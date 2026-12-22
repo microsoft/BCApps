@@ -280,9 +280,9 @@ V2 consumption reporting and principal-specific quota actions, not pipeline
 activation or available quota.
 
 POST `userConsumptions({expenseUserId})/Microsoft.NAV.logEntraUserAIConsumption`
-to report usage through the V2 consumption pipeline. Select this action only
-when the tenant's V2 consumption pipeline is active. Existing consumption
-actions use the V1 pipeline and skip reporting when V2 is active.
+to report usage through the V2 consumption pipeline. Once V2 API support is
+available, callers report through both V1 and V2. Only the active pipeline
+records usage; the other reporting actions intentionally skip it.
 
 All reporting actions validate their parameters before checking the active pipeline.
 When V2 is inactive, the Entra reporting action returns the supplied consumption GUID
@@ -298,14 +298,23 @@ the existing `consumptionSourceType`, `consumptionSourceSystemId`, and
 Leave both principal fields empty to request platform identity lookup, or
 provide both. The capability is always Expense Agent, and the task ID is zero.
 
+For explicit principal attribution, the caller is trusted to supply the
+token-derived Entra identity. The expense user's stored Entra ID can be empty
+and isn't authoritative for the request. A mismatch is logged but doesn't
+reject the call.
+
 The server stores the caller's nonempty `consumptionId` as the environment
 consumption companion record's SystemId and returns that GUID. The companion's
 unique ID field also contains the formatted consumption ID. The source fields
 describe the consumed work, but don't identify retries. The source ID can be
-empty.
+empty. When the platform persists the consumption, it uses the same GUID as
+the consumption log entry's SystemId.
 
 New V1 and V2 companion records store the current company name when inserted,
 including trial entries. Existing companion records aren't backfilled.
+
+Consumption companions are kept for billing history, deduplication, and trial
+accounting. The table isn't registered for retention-policy cleanup.
 
 Reuse `consumptionId` when retrying the same usage. If that SystemId already
 exists, the action returns the same GUID without incrementing trial usage or
