@@ -5095,8 +5095,8 @@ codeunit 149957 "IT Subc. History Migr. Tests"
     local procedure RollbackComponentTransferFixture(var Production: Record "Production Order")
     begin
         // Standard manufacturing wrappers commit setup; do not let the next case commit this completed assessment.
-        asserterror Error(ComponentFixtureRollbackTok);
-        Assert.ExpectedError(ComponentFixtureRollbackTok);
+        asserterror Error(ComponentFixtureRollbackErr);
+        Assert.ExpectedError(ComponentFixtureRollbackErr);
         Assert.ExpectedErrorCode('Dialog');
         Production.GetBySystemId(Production.SystemId);
         Assert.IsTrue(IsNullGuid(Production."Subc. WIP Provenance Root"), 'Migration and posting must roll back with the component fixture.');
@@ -7686,7 +7686,7 @@ codeunit 149957 "IT Subc. History Migr. Tests"
         ReceiptFixtureBatchName: Code[10];
         OrdinaryStatusSystemId: Guid;
         PricePartnerErr: Label 'PRICE-PARTNER-ERROR', Locked = true;
-        ComponentFixtureRollbackTok: Label 'Rolling back the component-transfer test fixture.', Locked = true;
+        ComponentFixtureRollbackErr: Label 'Rolling back the component-transfer test fixture.';
 
     internal procedure ConfigureOrdinaryStatusTransaction(SourceSystemId: Guid)
     begin

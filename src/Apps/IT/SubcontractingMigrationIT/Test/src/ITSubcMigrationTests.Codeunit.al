@@ -1686,7 +1686,7 @@ codeunit 149956 "IT Subc. Migration Tests"
         TransferLine: Record "Transfer Line";
         PurchaseLine: Record "Purchase Line";
         ITSubcMigration: Codeunit "IT Subc. Migration";
-        CanceledByUserErr: Label 'Canceled by user.', Locked = true;
+        CanceledByUserErr: Label 'Canceled by user.';
     begin
         // [FEATURE] [AI test 1.0]
         // [SCENARIO] StartDisableLegacySubcontracting does not migrate data or flip the flag when the user cancels the confirm dialog

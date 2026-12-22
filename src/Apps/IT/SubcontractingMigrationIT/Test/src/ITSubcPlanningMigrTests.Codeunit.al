@@ -1322,7 +1322,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         asserterror Migration.RunMigration();
 
         // [THEN] It identifies the exact worksheet row, retaining manual work and conflicting destinations.
-        Assert.ExpectedError(StrSubstNo(UnresolvedRequisitionTok,
+        Assert.ExpectedError(StrSubstNo(UnresolvedRequisitionErr,
             RequisitionLine."Worksheet Template Name", RequisitionLine."Journal Batch Name", RequisitionLine."Line No."));
         Assert.ExpectedErrorCode('Dialog');
         RequisitionLine.Get(RequisitionLine."Worksheet Template Name", RequisitionLine."Journal Batch Name", RequisitionLine."Line No.");
@@ -1993,7 +1993,7 @@ codeunit 149959 "IT Subc. Planning Migr. Tests"
         PassiveProductionOrderNo: Code[20];
         GuardedPlanningTemplate: Code[10];
         CorruptPlanningBin: Boolean;
-        UnresolvedRequisitionTok: Label 'Resolve legacy subcontracting routing for requisition line %1/%2/%3', Comment = '%1 = worksheet template name, %2 = journal batch name, %3 = line number', Locked = true;
+        UnresolvedRequisitionErr: Label 'Resolve legacy subcontracting routing for requisition line %1/%2/%3', Comment = '%1 = worksheet template name, %2 = journal batch name, %3 = line number';
         UnresolvedJournalTok: Label 'Resolve legacy WIP item journal %1/%2/%3', Comment = '%1 = journal template name, %2 = journal batch name, %3 = line number', Locked = true;
         UnresolvedPlanningTok: Label 'Resolve legacy subcontracting semantics for planning component %1/%2/%3/%4', Comment = '%1 = worksheet template name, %2 = worksheet batch name, %3 = worksheet line number, %4 = component line number', Locked = true;
 }

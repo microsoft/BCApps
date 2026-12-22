@@ -571,12 +571,10 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
     [Test]
     [TransactionModel(TransactionModel::AutoCommit)]
-    procedure MissingLegacyAuthorizationFailsClosed()
-    var
-        OtherManager: Codeunit "Subc. WIP Provenance Mgt.";
+    procedure ConsumedLegacyAuthorizationCannotBeReused()
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO 658782] W1 never guesses that a country legacy migration is authorized.
+        // [SCENARIO 658782] A capture approval is valid for only one call on the authorized manager.
         Initialize();
 
         // [GIVEN] The original manager has already started the capture.
@@ -588,6 +586,20 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
 
         // [THEN] The approval was consumed by the first call.
         VerifyInvariantError();
+        VerifyCapturing();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure MissingLegacyAuthorizationFailsClosed()
+    var
+        OtherManager: Codeunit "Subc. WIP Provenance Mgt.";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 658782] A second manager cannot join a capture using only its generation ID.
+        Initialize();
+
+        // [GIVEN] The original manager has started the capture.
         VerifyCapturing();
 
         // [WHEN] Another manager requests capture without its own approval.
@@ -4929,7 +4941,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     begin
         VerifyError('Automatic output/time for this protected operation is blocked');
         Assert.ExpectedError('later customization that would cancel posting');
-        Assert.ExpectedError(StrSubstNo(ContactAdministratorTok, ProductName.Short()));
+        Assert.ExpectedError(StrSubstNo(ContactAdministratorErr, ProductName.Short()));
         Assert.AreEqual(0, Observer.GetHandledRoutingCalls(), 'Late IsHandled suppression must not have run.');
         VerifyPreparedBoundary(Observer, 0, 0);
         VerifyLifecycleUnchanged(ProductionOrder, ProductionLine, RoutingLine);
@@ -5815,6 +5827,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
     var
         ShipmentHeader: Record "Transfer Shipment Header";
     begin
+        // Seed the posted destination before inheritance; current posting rejects a restricted source.
         ShipmentHeader."No." := LibraryUtility.GenerateGUID();
         ShipmentHeader.Insert(false);
         Shipment."Document No." := ShipmentHeader."No.";
@@ -6113,7 +6126,7 @@ codeunit 149958 "IT Subc. WIP Provenance Tests"
         PreparedDimensionCalls: Integer;
         HandledRoutingCalls: Integer;
         JournalBoundaryReachedErr: Label 'Transfer journal passed early guards.';
-        ContactAdministratorTok: Label 'Contact your %1 administrator', Comment = '%1 = configured product name', Locked = true;
+        ContactAdministratorErr: Label 'Contact your %1 administrator', Comment = '%1 = configured product name';
         GenerationID: Guid;
         InitialWIPCount: Integer;
         InitialTransferCount: Integer;
