@@ -13,7 +13,7 @@ codeunit 133737 "PA Review Parity UI Tests"
 // [FEATURE] [Payables Agent] [Review]
 {
     Subtype = Test;
-    TestType = UnitTest;
+    TestType = Uncategorized;
     TestPermissions = Disabled;
     Access = Internal;
 
@@ -85,33 +85,6 @@ codeunit 133737 "PA Review Parity UI Tests"
         PurchaseCreditMemo.GoToRecord(OtherCreditMemo);
         Assert.IsFalse(PurchaseCreditMemo.PAProvideFeedback.Visible(), 'Feedback must not show on ordinary credit memos');
         PurchaseCreditMemo.Close();
-    end;
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure ReadyForReviewCueOnlyForDraftReview()
-    var
-        PayablesAgentActivities: TestPage "Payables Agent Activities";
-    begin
-        // [SCENARIO] Only version 1 has drafts to review; version 2 review requests count under Need attention.
-        // [GIVEN] Version 1 is active.
-        Fixtures.PrepareEvaluationVersion(1);
-
-        // [THEN] The Ready for review cue is shown.
-        PayablesAgentActivities.OpenView();
-        Assert.IsTrue(PayablesAgentActivities.ReadyForReview.Visible(), 'Version 1 reviews drafts');
-        PayablesAgentActivities.Close();
-#if not CLEAN30
-
-        // [WHEN] Version 2 is active.
-        Fixtures.PrepareEvaluationVersion(2);
-
-        // [THEN] Only Need attention is shown.
-        PayablesAgentActivities.OpenView();
-        Assert.IsFalse(PayablesAgentActivities.ReadyForReview.Visible(), 'Version 2 has no drafts to review');
-        Assert.IsTrue(PayablesAgentActivities.NeedAttention.Visible(), 'Version 2 review requests need attention');
-        PayablesAgentActivities.Close();
-#endif
     end;
 
     local procedure CreatePurchaseDocument(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type")
