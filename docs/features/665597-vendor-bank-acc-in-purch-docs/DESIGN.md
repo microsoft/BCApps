@@ -24,7 +24,12 @@ The Payables Agent and E-Document changes that fill the field are a separate pul
 
 **Non-goals**
 - CZ. No CZ code changes in this project (see section 9).
-- Payables Agent extraction, matching and UI, including how the agent surfaces the feature key. That's the separate agent pull request.
+- Payables Agent and E-Document changes go in a separate pull request (user decision). They are:
+  1. Payee IBAN, SWIFT/BIC and account number fields on the draft table "E-Document Purchase Header".
+  2. Filling them when reading PDFs (ADI and the AI model) and PEPPOL XML. Related: work item 641042.
+  3. Matching the details to a bank account of the already-matched vendor, in the prepare-draft step.
+  4. Calling `SetVendorBankAccount` in `EDocCreatePurchaseInvoice.CreatePurchaseInvoice`, after `PurchaseHeader.Insert(true)`.
+  5. Agent review when no account matches, never creating a vendor bank account, and surfacing the feature key.
 - Sales, service, reminders and employee bank account fields in any country.
 - Creating vendor bank accounts from documents, autonomous posting or payment, bank statement matching.
 - A snapshot of IBAN or SWIFT on the documents. The field stores only the code.
@@ -186,7 +191,7 @@ Focused regression tests, in W1 Base App tests unless a country behavior is the 
 - ES, IT and NL: key off gives today's results (existing country tests stay green). Key on with the migration gives the same account on new and existing documents as before.
 - Migration: idempotent, covers each table in section 5.7, and sets the setup option per country.
 
-## 7. Calls made without the user (correct if wrong)
+## 7. Calls made during design (all approved by the user on 2026-12-22)
 
 - Field name "Vendor Bank Account Code", setup field name and enum value names.
 - Only "Pay-to Vendor No." triggers the fill. IT's trigger on "Buy-from Vendor No." is covered because that sets the pay-to vendor.
