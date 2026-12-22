@@ -3442,8 +3442,8 @@ codeunit 148309 "Expense Test II"
                 JustificationRequired, CurrencyCode, UnitOfMeasureCode, ConditionType, Value);
 
             LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, ExpenseSubCategory.Code, ExpenseLocation."No.", Refundable, CurrencyCode, Amount);
-            Expense.Validate("Starting Date and Time", CreateDateTime(EffectiveDate, Time));
-            Expense.Validate("Ending Date and Time", CreateDateTime(EffectiveDate, Time));
+            Expense.Validate("Starting Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
+            Expense.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
             Expense.Modify();
         end else begin
             LibraryExpense.CreateExpenseRuleWithCondition(

@@ -273,25 +273,29 @@ report 20501 "Subc. Create Transf. Order"
                         TransferLine."Subc. Routing Reference No." := PurchaseLine."Routing Reference No.";
                         TransferLine."Subc. Work Center No." := PurchaseLine."Work Center No.";
                         TransferLine."Subc. Operation No." := PurchaseLine."Operation No.";
-                        TransferLine.Modify();
 
-                        if ProdOrderComponent."Subc. Original Location Code" = '' then
-                            ProdOrderComponent."Subc. Original Location Code" := ProdOrderComponent."Location Code";
-                        if ProdOrderComponent."Subc. Orig. Bin Code" = '' then
-                            ProdOrderComponent."Subc. Orig. Bin Code" := ProdOrderComponent."Bin Code";
+                        if TransferHeader."Transfer-to Code" <> ProdOrderComponent."Location Code" then begin
+                            if ProdOrderComponent."Subc. Original Location Code" = '' then
+                                ProdOrderComponent."Subc. Original Location Code" := ProdOrderComponent."Location Code";
+                            if ProdOrderComponent."Subc. Orig. Bin Code" = '' then
+                                ProdOrderComponent."Subc. Orig. Bin Code" := ProdOrderComponent."Bin Code";
+                        end;
 
                         if SubcTransferManagement.ComponentHasExcessReservations(ProdOrderComponent, TransferLine."Quantity (Base)") then
                             Error(ExcessReservationsErr, TransferLine."Quantity (Base)", SubcTransferManagement.GetComponentReservedQtyBase(ProdOrderComponent), ProdOrderComponent."Item No.");
 
                         SubcTransferManagement.TransferReservationEntryFromProdOrderCompToTransferOrder(TransferLine, ProdOrderComponent);
-                        if TransferHeader."Transfer-to Code" <> ProdOrderComponent."Location Code" then
+                        if TransferHeader."Transfer-to Code" = ProdOrderComponent."Location Code" then
+                            SubcTransferManagement.CopyOutboundFlushingMethods(TransferLine)
+                        else
                             if Item."Order Tracking Policy" = Item."Order Tracking Policy"::None then
-                                SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(ProdOrderComponent, TransferHeader."Transfer-to Code")
+                                SubcontractingManagement.ValidateOutboundTransferLocation(ProdOrderComponent, TransferLine)
                             else begin
                                 BindSubscription(SubcProdOrdCompRes);
-                                SubcontractingManagement.ValidateProdOrderCompLocationPreservingFlushingMethod(ProdOrderComponent, TransferHeader."Transfer-to Code");
+                                SubcontractingManagement.ValidateOutboundTransferLocation(ProdOrderComponent, TransferLine);
                                 UnbindSubscription(SubcProdOrdCompRes);
                             end;
+                        TransferLine.Modify();
                         ProdOrderComponent.Modify();
 
                         SubcTransferManagement.CreateReservEntryForTransferReceiptToProdOrderComp(TransferLine, ProdOrderComponent);

@@ -170,6 +170,8 @@ codeunit 20544 "Subc. Transfer Line Ext."
         TransferLine."Subc. Work Center No." := TempTransferLine."Subc. Work Center No.";
         TransferLine."Subc. Operation No." := TempTransferLine."Subc. Operation No.";
         TransferLine."Subc. Return Order" := TempTransferLine."Subc. Return Order";
+        TransferLine."Subc. Original Flushing Method" := TempTransferLine."Subc. Original Flushing Method";
+        TransferLine."Subc. Applied Flushing Method" := TempTransferLine."Subc. Applied Flushing Method";
         TransferLine."Transfer WIP Item" := TempTransferLine."Transfer WIP Item";
     end;
 }
