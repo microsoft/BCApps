@@ -183,7 +183,7 @@ codeunit 3325 "PA Telemetry"
         Telemetry.LogMessage('0000QSE', DraftThumbsFeedbackTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
     end;
 
-    internal procedure LogPurchaseDocumentFeedbackAvailability(DocumentTableNo: Integer; Availability: Text)
+    internal procedure LogPurchaseDocumentFeedbackAvailability(DocumentTableNo: Integer; AgentActive: Boolean; FeedbackEnabled: Boolean)
     var
         Telemetry: Codeunit Telemetry;
         CustomDimensions: Dictionary of [Text, Text];
@@ -191,7 +191,8 @@ codeunit 3325 "PA Telemetry"
     begin
         CustomDimensions := GetCustomDimensions();
         CustomDimensions.Set('DocumentTableNo', Format(DocumentTableNo, 0, 9));
-        CustomDimensions.Set('Availability', Availability);
+        CustomDimensions.Set('AgentActive', Format(AgentActive, 0, 9));
+        CustomDimensions.Set('UserInitiatedFeedbackEnabled', Format(FeedbackEnabled, 0, 9));
         Telemetry.LogMessage('0000XLR', FeedbackAvailabilityTxt, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, CustomDimensions);
     end;
 

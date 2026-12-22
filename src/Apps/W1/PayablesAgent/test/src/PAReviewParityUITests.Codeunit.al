@@ -9,7 +9,7 @@ using Microsoft.Agent.PayablesAgent;
 using Microsoft.Purchases.Document;
 using System.Environment.Configuration;
 
-codeunit 133737 "PA Review Parity Tests"
+codeunit 133737 "PA Review Parity UI Tests"
 // [FEATURE] [Payables Agent] [Review]
 {
     Subtype = Test;
@@ -20,31 +20,6 @@ codeunit 133737 "PA Review Parity Tests"
     var
         Assert: Codeunit Assert;
         Fixtures: Codeunit "PA Test Fixtures";
-
-    [Test]
-    [TransactionModel(TransactionModel::AutoRollback)]
-    procedure AgentDocumentsAreRecognizedUntilPosted()
-    var
-        AgentInvoice: Record "Purchase Header";
-        OtherInvoice: Record "Purchase Header";
-        WorkItem: Codeunit "PA Work Item";
-    begin
-        // [SCENARIO] A purchase document counts as created by the agent while it is a work item's outcome.
-        // [GIVEN] An invoice registered as a work item's outcome and an invoice that is not.
-        CreatePurchaseDocument(AgentInvoice, AgentInvoice."Document Type"::Invoice);
-        RegisterAsOutcome(CreateWorkItem(), AgentInvoice);
-        CreatePurchaseDocument(OtherInvoice, OtherInvoice."Document Type"::Invoice);
-
-        // [THEN] Only the registered invoice is recognized.
-        Assert.IsTrue(WorkItem.IsRegisteredOutcome(AgentInvoice.RecordId()), 'The registered outcome is an agent document');
-        Assert.IsFalse(WorkItem.IsRegisteredOutcome(OtherInvoice.RecordId()), 'An ordinary invoice is not an agent document');
-
-        // [WHEN] Posting replaces the outcome with the posted document.
-        WorkItem.ReplaceOutcomeReferences(AgentInvoice.RecordId(), OtherInvoice.RecordId());
-
-        // [THEN] The unposted invoice is no longer recognized.
-        Assert.IsFalse(WorkItem.IsRegisteredOutcome(AgentInvoice.RecordId()), 'A replaced outcome is no longer an agent document');
-    end;
 
     [Test]
     [TransactionModel(TransactionModel::AutoRollback)]

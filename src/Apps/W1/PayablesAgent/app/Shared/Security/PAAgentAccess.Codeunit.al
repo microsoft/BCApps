@@ -90,8 +90,11 @@ codeunit 3350 "PA Agent Access"
     var
         Agent: Record Agent;
         PASetup: Codeunit "PA Setup";
+        AgentUtilities: Codeunit "Agent Utilities";
         CopilotCapability: Codeunit "Copilot Capability";
     begin
+        if not AgentUtilities.IsAgentsFeatureEnabled() then
+            exit(false);
         if not CopilotCapability.IsCapabilityActive("Copilot Capability"::"Payables Agent") then
             exit(false);
         if not PASetup.TryGetStoredAgent(Agent) then
