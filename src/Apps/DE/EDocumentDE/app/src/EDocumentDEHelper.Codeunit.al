@@ -47,7 +47,6 @@ codeunit 11038 "E-Document DE Helper"
         RoutingNoSchemeIDTok: Label '0204', Locked = true;
         GLNSchemeIDTok: Label '0088', Locked = true;
 
-
     /// <summary>
     /// Checks whether the given routing number (Leitweg-ID) is structurally valid.
     /// </summary>
@@ -57,7 +56,6 @@ codeunit 11038 "E-Document DE Helper"
     begin
         exit(TryValidateRoutingNo(RoutingNo));
     end;
-
 
     /// <summary>
     /// Determines whether the source document has a routing number (Leitweg-ID) available.
@@ -70,7 +68,6 @@ codeunit 11038 "E-Document DE Helper"
     begin
         exit(GetBuyerRoutingNo(SourceDocumentHeader) <> '');
     end;
-
 
     /// <summary>
     /// Gets the routing number (Leitweg-ID) of the buyer.
@@ -103,7 +100,6 @@ codeunit 11038 "E-Document DE Helper"
 
         exit('');
     end;
-
 
     /// <summary>
     /// Gets the e-mail address of the buyer. The XRechnung and ZUGFeRD exports write it as buyer contact e-mail (BT-58),
@@ -141,7 +137,6 @@ codeunit 11038 "E-Document DE Helper"
         exit(ReportSelections.GetEmailAddressExt(ReportUsage.AsInteger(), DocumentRecordVariant, BillToCustomerNo, TempBodyReportSelections));
     end;
 
-
     /// <summary>
     /// Gets the buyer electronic address (BT-49) and its scheme identifier (BT-49-1).
     /// Sources in this order: the buyer e-mail (scheme EM), the routing number (Leitweg-ID, scheme 0204),
@@ -159,7 +154,6 @@ codeunit 11038 "E-Document DE Helper"
     begin
         exit(GetBuyerElectronicAddress(RecordVariant, EDocumentService, BuyerEMail, EndpointID, SchemeID));
     end;
-
 
     /// <summary>
     /// Gets the buyer electronic address (BT-49) with its scheme identifier (BT-49-1) and the buyer e-mail (BT-58)
@@ -203,7 +197,6 @@ codeunit 11038 "E-Document DE Helper"
         exit(EndpointID <> '');
     end;
 
-
     /// <summary>
     /// Checks that a buyer electronic address (BT-49) can be resolved for the given document and raises an error if not.
     /// XRechnung, and ZUGFeRD as it declares the XRechnung guideline, require the buyer electronic address (PEPPOL-EN16931-R010). Uses GetBuyerElectronicAddress,
@@ -241,7 +234,6 @@ codeunit 11038 "E-Document DE Helper"
         Error(MissingBuyerElectronicAddressErrorInfo);
     end;
 
-
     local procedure SetElectronicAddress(Value: Text; ValueSchemeID: Text; var EndpointID: Text; var SchemeID: Text): Boolean
     begin
         if Value = '' then
@@ -250,7 +242,6 @@ codeunit 11038 "E-Document DE Helper"
         SchemeID := ValueSchemeID;
         exit(true);
     end;
-
 
     /// <summary>
     /// Gets the report selection usage that Business Central uses when it e-mails the document,
@@ -288,7 +279,6 @@ codeunit 11038 "E-Document DE Helper"
         end;
         exit("Report Selection Usage"::"S.Invoice");
     end;
-
 
     local procedure GetDocumentRecordVariant(SourceDocumentHeader: RecordRef; var DocumentRecordVariant: Variant)
     var
@@ -333,7 +323,6 @@ codeunit 11038 "E-Document DE Helper"
         end;
     end;
 
-
     /// <summary>
     /// Raised after the buyer electronic address (BT-49) has been resolved. Use it to provide a different
     /// buyer electronic address, for example a Peppol participant identifier with another scheme.
@@ -346,7 +335,6 @@ codeunit 11038 "E-Document DE Helper"
     local procedure OnAfterGetBuyerElectronicAddress(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; var EndpointID: Text; var SchemeID: Text)
     begin
     end;
-
 
     /// <summary>
     /// Validates the structure of a routing number (Leitweg-ID) and raises an error if it is invalid.
@@ -382,7 +370,6 @@ codeunit 11038 "E-Document DE Helper"
         ValidateCheckDigitMod97(CoarseRouting, FineRouting, CheckDigitText);
     end;
 
-
     local procedure ValidateCoarseRouting(CoarseRouting: Text)
     var
         TypeHelper: Codeunit "Type Helper";
@@ -406,7 +393,6 @@ codeunit 11038 "E-Document DE Helper"
             Error(StateCodeErr, StateCodeText);
     end;
 
-
     local procedure ValidateFineRouting(FineRouting: Text)
     begin
         if (StrLen(FineRouting) < 1) or (StrLen(FineRouting) > 30) then
@@ -415,7 +401,6 @@ codeunit 11038 "E-Document DE Helper"
         if not IsAlphanumOnly(FineRouting) then
             Error(FineRoutingCharsErr, FineRouting);
     end;
-
 
     local procedure ValidateCheckDigitFormat(CheckDigitText: Text)
     var
@@ -430,7 +415,6 @@ codeunit 11038 "E-Document DE Helper"
                 Error(CheckDigitFormatErr, CheckDigitText);
     end;
 
-
     local procedure ValidateCheckDigitMod97(CoarseRouting: Text; FineRouting: Text; CheckDigitText: Text)
     var
         FullNumeric: Text;
@@ -439,7 +423,6 @@ codeunit 11038 "E-Document DE Helper"
         if ComputeMod97(FullNumeric) <> 1 then
             Error(CheckDigitVerifyErr);
     end;
-
 
     local procedure ConvertToNumericString(Input: Text): Text
     var
@@ -460,7 +443,6 @@ codeunit 11038 "E-Document DE Helper"
         exit(Result);
     end;
 
-
     local procedure ComputeMod97(NumericString: Text): Integer
     var
         Remainder: Integer;
@@ -474,7 +456,6 @@ codeunit 11038 "E-Document DE Helper"
         end;
         exit(Remainder);
     end;
-
 
     local procedure IsAlphanumOnly(Input: Text): Boolean
     var
@@ -492,7 +473,6 @@ codeunit 11038 "E-Document DE Helper"
         exit(true);
     end;
 
-
     local procedure IsSupportedDocumentType(SourceDocumentHeader: RecordRef): Boolean
     begin
         exit(SourceDocumentHeader.Number() in
@@ -503,7 +483,6 @@ codeunit 11038 "E-Document DE Helper"
             Database::"Service Invoice Header",
             Database::"Service Cr.Memo Header"]);
     end;
-
 
     /// <summary>
     /// Resolves the Buyer Reference (BT-10) value using a priority chain.
@@ -541,7 +520,6 @@ codeunit 11038 "E-Document DE Helper"
         exit(YourReference);
     end;
 
-
     /// <summary>
     /// Checks whether a Buyer Reference (BT-10) can be resolved for the given document and raises an error if not.
     /// Only runs when the E-Document Service has "Buyer Reference Mandatory" enabled and the document is a supported type.
@@ -578,7 +556,6 @@ codeunit 11038 "E-Document DE Helper"
             Error(MissingBuyerReferenceErr, DocumentNoFieldRef.Value());
         end;
     end;
-
 
     /// <summary>
     /// Checks that the seller contact (BG-6) can be fully supplied from the source that the export uses,
@@ -621,7 +598,6 @@ codeunit 11038 "E-Document DE Helper"
             CompanyInformation.FieldError("Phone No.", SellerContactReasonErr);
     end;
 
-
     local procedure GetSalespersonCode(SourceDocumentHeader: RecordRef): Code[20]
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -639,7 +615,6 @@ codeunit 11038 "E-Document DE Helper"
         exit(SalespersonCodeFieldRef.Value());
     end;
 
-
     /// <summary>
     /// Tells whether a signed amount is reported as a charge or as an allowance.
     /// </summary>
@@ -649,7 +624,6 @@ codeunit 11038 "E-Document DE Helper"
     begin
         exit(SignedAmount >= 0);
     end;
-
 
     /// <summary>
     /// Gets the amount to report for a signed allowance/charge amount. The e-document formats report allowances with a
@@ -661,7 +635,6 @@ codeunit 11038 "E-Document DE Helper"
     begin
         exit(Abs(SignedAmount));
     end;
-
 
     /// <summary>
     /// Gets the MIME code of a document attachment that is exported as an additional supporting document (BG-24).
@@ -688,7 +661,6 @@ codeunit 11038 "E-Document DE Helper"
         end;
     end;
 
-
     local procedure GetAttachmentMimeCodeFromExtension(FileExtension: Text): Text
     begin
         case LowerCase(FileExtension) of
@@ -698,7 +670,6 @@ codeunit 11038 "E-Document DE Helper"
                 exit('application/vnd.oasis.opendocument.spreadsheet');
         end;
     end;
-
 
     /// <summary>
     /// Tells whether an additional supporting document (BT-125) with the given MIME code may be embedded in the e-document.
@@ -719,13 +690,11 @@ codeunit 11038 "E-Document DE Helper"
         exit(false);
     end;
 
-
     [TryFunction]
     local procedure TryValidateRoutingNo(RoutingNo: Text[50])
     begin
         ValidateRoutingNo(RoutingNo);
     end;
-
 
     /// <summary>
     /// Sets the draft format ("Read into Draft Impl.") that a German document format chosen on an e-document service reads with.
@@ -743,7 +712,6 @@ codeunit 11038 "E-Document DE Helper"
             exit;
         EDocumentService."Read into Draft Impl." := DraftFormat;
     end;
-
 
     local procedure GetDefaultDraftFormat(DocumentFormat: Enum "E-Document Format"): Enum "E-Doc. Read into Draft"
     begin

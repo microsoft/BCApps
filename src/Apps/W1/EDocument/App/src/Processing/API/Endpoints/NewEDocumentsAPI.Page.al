@@ -87,7 +87,6 @@ page 6115 "New E-Documents API"
         ContentOrFileEmptyErr: Label 'File content, E-Document Service or File Type cannot be empty.';
         EDocumentServiceNotFoundErr: Label 'E-Document Service %1 not found in environment.', Comment = '%1 - E-Document Service Code';
 
-
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
         EDocument: Record "E-Document";

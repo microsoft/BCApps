@@ -75,7 +75,6 @@ codeunit 13917 "Export ZUGFeRD Document"
         ResetProvidedService();
     end;
 
-
     /// <summary>
     /// Use this procedure to check if the current report print is for the ZUGFeRD export.
     /// </summary>

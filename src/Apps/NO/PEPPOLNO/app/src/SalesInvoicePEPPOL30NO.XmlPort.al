@@ -2313,7 +2313,6 @@ xmlport 37355 "Sales Invoice - PEPPOL30 NO"
         IsFormatSet: Boolean;
         GeneratePDF: Boolean;
 
-
     procedure SetFormat(Format: Enum "PEPPOL 3.0 Format")
     begin
         PEPPOL30Format := Format;

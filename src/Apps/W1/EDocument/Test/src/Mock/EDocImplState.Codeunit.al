@@ -328,7 +328,6 @@ codeunit 139630 "E-Doc. Impl. State"
             EDocErrorHelper.LogSimpleErrorMessage(EDocument, 'TEST');
     end;
 
-
 #if not CLEAN26
 #pragma warning disable AL0432
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"E-Doc. Integration Mock", 'OnSend', '', false, false)]
@@ -550,6 +549,5 @@ codeunit 139630 "E-Doc. Impl. State"
         StructureDataImpl := OfferedStructureDataImpl;
         exit(StructureDataImplRequests);
     end;
-
 
 }

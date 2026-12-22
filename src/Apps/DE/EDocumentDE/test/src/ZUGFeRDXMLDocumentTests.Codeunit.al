@@ -117,7 +117,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         OriginalCompanyVATRegistrationNo: Text[20];
         OriginalCompanyRegistrationNo: Text[20];
 
-
     [Test]
     procedure SalesCreditMemoExportsOriginalInvoiceReference()
     var
@@ -137,7 +136,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The original invoice number occurs exactly once in InvoiceReferencedDocument.
         VerifyOriginalInvoiceReference(TempXMLBuffer, SalesCrMemoHeader."Applies-to Doc. No.");
     end;
-
 
     [Test]
     procedure SalesCreditMemoOmitsBlankInvoiceReference()
@@ -161,7 +159,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
 
-
     [Test]
     procedure SalesCreditMemoOmitsNonInvoiceReference()
     var
@@ -183,7 +180,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] No InvoiceReferencedDocument is emitted.
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
-
 
     [Test]
     procedure SalesCreditMemoOmitsMissingInvoiceReference()
@@ -208,7 +204,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] Export succeeds without InvoiceReferencedDocument.
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
-
 
     [Test]
     procedure SalesCreditMemoDoesNotReferenceServiceInvoice()
@@ -237,7 +232,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
 
-
     [Test]
     procedure ServiceCreditMemoExportsOriginalInvoiceReference()
     var
@@ -257,7 +251,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The service invoice number occurs exactly once in InvoiceReferencedDocument.
         VerifyOriginalInvoiceReference(TempXMLBuffer, ServiceCrMemoHeader."Applies-to Doc. No.");
     end;
-
 
     [Test]
     procedure ServiceCreditMemoOmitsBlankInvoiceReference()
@@ -281,7 +274,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
 
-
     [Test]
     procedure ServiceCreditMemoOmitsNonInvoiceReference()
     var
@@ -303,7 +295,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] No InvoiceReferencedDocument is emitted.
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
-
 
     [Test]
     procedure ServiceCreditMemoOmitsMissingInvoiceReference()
@@ -328,7 +319,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] Export succeeds without InvoiceReferencedDocument.
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
-
 
     [Test]
     procedure ServiceCreditMemoDoesNotReferenceSalesInvoice()
@@ -356,7 +346,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] No reference to the sales invoice is emitted.
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
-
 
     [Test]
     procedure ServiceCreditMemoReferencesInvoiceWithCollidingNumber()
@@ -386,7 +375,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyOriginalInvoiceReference(TempXMLBuffer, ServiceCrMemoHeader."Applies-to Doc. No.");
     end;
 
-
     [Test]
     procedure SalesCreditMemoDoesNotReuseInvoiceReference()
     var
@@ -410,7 +398,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The previous reference is not retained.
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
-
 
     [Test]
     procedure ServiceCreditMemoDoesNotReuseInvoiceReference()
@@ -436,7 +423,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyNodeDoesNotExist(TempXMLBuffer, OriginalInvoiceReferencePath());
     end;
 
-
     #region SalesInvoice
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatVATRegNoNotMandatoryWithCustomerReference();
@@ -455,7 +441,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [WHEN/THEN] Check does not throw an error - VAT Registration No. is not required
         CheckSalesHeader(SalesHeader);
     end;
-
 
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatVATRegNoMandatoryWithYourReference();
@@ -476,7 +461,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyHeaderData();
     var
@@ -495,7 +479,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created
         VerifyHeaderData(SalesInvoiceHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyBuyerReferenceAsCustomerReference();
@@ -517,7 +500,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Customer.Get(SalesInvoiceHeader."Bill-to Customer No.");
         VerifyBuyerReference(Customer."E-Invoice Routing No.", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyBuyerReferenceAsYourReference();
@@ -541,7 +523,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyBuyerReference(SalesInvoiceHeader."Your Reference", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifySellerOrderReference();
     var
@@ -560,7 +541,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with seller order reference
         VerifySellerOrderReference(SalesInvoiceHeader."Order No.", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyBuyerOrderReference();
@@ -587,7 +567,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyBuyerOrderReference(ExternalDocumentNo, TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatMandateBuyerReferenceAsYourReference();
     var
@@ -611,7 +590,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         asserterror CheckSalesHeader(SalesHeader);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifySellerDataApplicableHeaderTradeAgreement();
     var
@@ -630,7 +608,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with company data as seller in applicable header trade agreement
         VerifySellerData(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty');
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithRespCenterVerifySellerDataApplicableHeaderTradeAgreement();
@@ -655,7 +632,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifySellerData(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty', ResponsibilityCenter);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyBuyerDataApplicableHeaderTradeAgreement();
     var
@@ -674,7 +650,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with customer data
         VerifyBuyerData(SalesInvoiceHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifySupplierRegistrationNo()
@@ -700,7 +675,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual('FC', GetAttributeByPathWithError(TempXMLBuffer, SellerTaxRegistrationTok, 'schemeID'), StrSubstNo(IncorrectValueErr, SellerTaxRegistrationTok + '/@schemeID'));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyCustomerRegistrationNo()
     var
@@ -723,7 +697,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(RegistrationNo, GetNodeByPathWithError(TempXMLBuffer, BuyerLegalOrganizationIdTok), StrSubstNo(IncorrectValueErr, BuyerLegalOrganizationIdTok));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyCustomerGLN();
     var
@@ -744,7 +717,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, BuyerGlobalIdTok);
         VerifyGLNIdentifier(ShipToGLN(), TempXMLBuffer, ShipToGlobalIdTok);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatDoesNotExportCustomerGLNWhenDisabled();
@@ -767,7 +739,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyNodeDoesNotExist(TempXMLBuffer, ShipToGlobalIdTok);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyBuyerContactWithAllFields();
     var
@@ -786,7 +757,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with all buyer contact fields
         VerifyBuyerContactData(SalesInvoiceHeader, TempXMLBuffer, true, true, true);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyBuyerContactWithoutPhone();
@@ -807,7 +777,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyBuyerContactData(SalesInvoiceHeader, TempXMLBuffer, true, false, true);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyBuyerContactWithoutContactName();
     var
@@ -827,7 +796,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyBuyerContactData(SalesInvoiceHeader, TempXMLBuffer, false, true, true);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyPaymentMeans();
     var
@@ -846,7 +814,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with bank information as payment means
         VerifyPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', SalesInvoiceHeader."Currency Code");
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyBankAccountPaymentMeans();
@@ -878,7 +845,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', BankAccountIBAN, BankAccountSWIFT);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyDirectDebitPaymentMeans();
     var
@@ -903,7 +869,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyDirectDebitPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', SEPADirectDebitMandate.ID, BankAccount, CustomerBankAccount.IBAN);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyPaymentTerms();
     var
@@ -922,7 +887,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with payment terms
         VerifyPaymentTerms(SalesInvoiceHeader."Payment Terms Code", SalesInvoiceHeader."Due Date", TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms');
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyDueDate();
@@ -947,7 +911,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyDueDate(SalesInvoiceHeader."Due Date", TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms');
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyTaxTotal();
     var
@@ -966,7 +929,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with different tax totals
         VerifyTaxTotals(SalesInvoiceHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyLegalMonetaryTotal();
@@ -987,7 +949,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyLegalMonetaryTotal(SalesInvoiceHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyLegalMonetaryTotalWithMultipleLines();
     var
@@ -1007,7 +968,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyLegalMonetaryTotal(SalesInvoiceHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyInvoiceLine();
     var
@@ -1026,7 +986,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with 2 invoice lines
         VerifyInvoiceLine(SalesInvoiceHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatIncludesGTIN()
@@ -1052,7 +1011,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(GTIN, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         Assert.AreEqual('0160', GetNodeByPathWithError(TempXMLBuffer, Path + '/@schemeID'), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatIncludesProductIdentifiers()
@@ -1090,7 +1048,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ItemReferenceNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatOmitsGTINForNonItemLine()
     var
@@ -1112,7 +1069,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyInvoiceLineWithLineDiscount();
     var
@@ -1131,7 +1087,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with 2 invoice lines and one line has line discount
         VerifyInvoiceLineWithDiscount(SalesInvoiceHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithCustomReportLayout();
@@ -1154,7 +1109,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created
         VerifyHeaderData(SalesInvoiceHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyVATEXCodeAndExemptionReason();
@@ -1186,7 +1140,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual('Not subject to VAT', GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure PrintPostedSalesInvoiceWithCustomReportLayout();
     var
@@ -1213,7 +1166,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.IsFalse(PDFDocument.GetDocumentAttachmentStream(PDFInStream, TempBlob), 'No Document Attachment should be found.');
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyGlobalID()
     var
@@ -1239,7 +1191,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(GTIN, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatNoGlobalIDWhenEmpty()
     var
@@ -1262,7 +1213,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyShipToAddress();
     var
@@ -1283,7 +1233,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ShipToTradeParty contains the Ship-to name and address
         VerifyShipToData(ShipToAddress, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyAlternateShipToAddress();
@@ -1311,7 +1260,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ShipToTradeParty contains the ship-to name and address entered on the document
         VerifyShipToData(TempShipToAddress, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatOmitsBlankShipToNameAndLineTwo();
@@ -1345,7 +1293,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(SalesInvoiceHeader."Ship-to Address", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithGLNOnlyOmitsPostalTradeAddress()
     var
@@ -1369,7 +1316,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:Name');
         VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress');
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithShipToNameOnlyOmitsPostalTradeAddress()
@@ -1396,7 +1342,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(SalesInvoiceHeader."Ship-to Name", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         VerifyNodeDoesNotExist(TempXMLBuffer, ShipToTradePartyTok + '/ram:PostalTradeAddress');
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithShipToCityOnlyOmitsEmptyAddressFields()
@@ -1430,7 +1375,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(CountryRegion."ISO Code", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatAnyShipToFieldExportsPostalTradeAddress()
     var
@@ -1463,7 +1407,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         end;
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyShipToCounty()
     var
@@ -1487,7 +1430,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := ShipToTradePartyTok + '/ram:PostalTradeAddress/ram:CountrySubDivisionName';
         Assert.AreEqual(SalesInvoiceHeader."Ship-to County", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyActualDeliveryDate()
@@ -1513,7 +1455,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(SalesInvoiceHeader."Shipment Date"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     #endregion
 
     #region SalesCreditMemo
@@ -1535,7 +1476,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created
         VerifyHeaderData(SalesCrMemoHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatIncludesGTIN()
@@ -1561,7 +1501,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(GTIN, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         Assert.AreEqual('0160', GetNodeByPathWithError(TempXMLBuffer, Path + '/@schemeID'), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatIncludesProductIdentifiers()
@@ -1598,7 +1537,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ItemReferenceNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatOmitsGTINForNonItemLine()
     var
@@ -1620,7 +1558,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyBuyerReferenceAsCustomerReference();
     var
@@ -1641,7 +1578,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Customer.Get(SalesCrMemoHeader."Bill-to Customer No.");
         VerifyBuyerReference(Customer."E-Invoice Routing No.", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyBuyerReferenceAsYourReference();
@@ -1665,7 +1601,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyBuyerReference(SalesCrMemoHeader."Your Reference", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyCustomerGLN();
     var
@@ -1687,7 +1622,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, ShipToGlobalIdTok);
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifySellerOrderReference();
     var
@@ -1706,7 +1640,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with seller order reference
         VerifySellerOrderReference(SalesCrMemoHeader."Return Order No.", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatMandateBuyerReferenceAsYourReference();
@@ -1731,7 +1664,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         asserterror CheckSalesHeader(SalesHeader);
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifySellerDataApplicableHeaderTradeAgreement();
     var
@@ -1750,7 +1682,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with company data as seller in applicable header trade agreement
         VerifySellerData(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty');
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithDueDateTodayExportsDueDate()
@@ -1844,7 +1775,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifySellerData(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty', ResponsibilityCenter);
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyBuyerDataApplicableHeaderTradeAgreement();
     var
@@ -1864,7 +1794,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyBuyerData(SalesCrMemoHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyPaymentMeans();
     var
@@ -1883,7 +1812,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with bank information as payment means
         VerifyPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', SalesCrMemoHeader."Currency Code");
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyBankAccountPaymentMeans();
@@ -1915,7 +1843,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', BankAccountIBAN, BankAccountSWIFT);
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyPaymentTerms();
     var
@@ -1934,7 +1861,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with payment terms
         VerifyPaymentTerms(SalesCrMemoHeader."Payment Terms Code", SalesCrMemoHeader."Due Date", TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms');
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyDueDate();
@@ -1959,7 +1885,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyDueDate(SalesCrMemoHeader."Due Date", TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms');
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyTaxTotal();
     var
@@ -1978,7 +1903,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with different tax totals
         VerifyTaxTotals(SalesCrMemoHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyLegalMonetaryTotal();
@@ -1999,7 +1923,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyLegalMonetaryTotal(SalesCrMemoHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyLegalMonetaryTotalWithMultipleLines();
     var
@@ -2019,7 +1942,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyLegalMonetaryTotal(SalesCrMemoHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyCrMemoLine();
     var
@@ -2038,7 +1960,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with 2 cr.memo lines
         VerifyCrMemoLine(SalesCrMemoHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyVATEXCodeAndExemptionReason();
@@ -2070,7 +1991,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual('Not subject to VAT', GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyGlobalID()
     var
@@ -2096,7 +2016,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(GTIN, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatNoGlobalIDWhenEmpty()
     var
@@ -2118,7 +2037,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentLineTok + '/ram:SpecifiedTradeProduct/ram:GlobalID';
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyCompanyIBANInPaymentMeans();
@@ -2153,7 +2071,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(GetIBAN(CompanyInformation.IBAN), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatWithoutShipToAddress()
     var
@@ -2183,7 +2100,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyHeaderData(SalesCrMemoHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyShipToAddress();
     var
@@ -2204,7 +2120,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ShipToTradeParty contains the Ship-to name and address
         VerifyShipToData(ShipToAddress, TempXMLBuffer);
     end;
-
 
     #endregion
 
@@ -2229,7 +2144,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyHeaderData(ServiceInvoiceHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyBuyerReferenceAsCustomerReference();
     var
@@ -2251,7 +2165,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Customer.Get(ServiceInvoiceHeader."Customer No.");
         VerifyBuyerReference(Customer."E-Invoice Routing No.", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
-
 
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyBuyerReferenceAsYourReference();
@@ -2275,7 +2188,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with buyer reference XX
         VerifyBuyerReference(ServiceInvoiceHeader."Your Reference", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
-
 
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatMandateBuyerReferenceAsYourReference();
@@ -2301,7 +2213,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         asserterror CheckServiceHeader(ServiceHeader);
     end;
 
-
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifySellerDataApplicableHeaderTradeAgreement();
     var
@@ -2321,7 +2232,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with company data as seller in applicable header trade agreement
         VerifySellerData(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty');
     end;
-
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
@@ -2348,7 +2258,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifySellerData(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty', ResponsibilityCenter);
     end;
 
-
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyBuyerDataApplicableHeaderTradeAgreement();
     var
@@ -2368,7 +2277,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with customer data
         VerifyBuyerData(ServiceInvoiceHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyPaymentMeans();
@@ -2390,7 +2298,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', ServiceInvoiceHeader."Currency Code");
     end;
 
-
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatPassesServiceHeaderToPaymentMeansEvent();
     var
@@ -2411,7 +2318,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The payment means event carried the posted service invoice
         Assert.AreEqual(ServiceInvoiceHeader.RecordId(), LibraryEDocDE.GetCapturedPaymentMeansHeaderRecordId(), 'The payment means event should carry the posted service invoice');
     end;
-
 
     [Test]
     procedure ReusedInstanceDirectCallPassesGivenHeaderToPaymentMeansEvent();
@@ -2454,7 +2360,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(SalesInvoiceHeader.RecordId(), LibraryEDocDE.GetCapturedPaymentMeansHeaderRecordId(), 'A direct call on a reused instance should pass its own header to the payment means event');
     end;
 
-
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyDirectDebitPaymentMeans();
     var
@@ -2479,7 +2384,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyDirectDebitPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', SEPADirectDebitMandate.ID, BankAccount, CustomerBankAccount.IBAN);
     end;
 
-
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyPaymentTerms();
     var
@@ -2499,7 +2403,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with payment terms
         VerifyPaymentTerms(ServiceInvoiceHeader."Payment Terms Code", ServiceInvoiceHeader."Due Date", TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms');
     end;
-
 
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyTaxTotal();
@@ -2521,7 +2424,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyTaxTotals(ServiceInvoiceHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyLegalMonetaryTotal();
     var
@@ -2541,7 +2443,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with document totals
         VerifyLegalMonetaryTotal(ServiceInvoiceHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyInvoiceLine();
@@ -2563,7 +2464,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyServiceInvoiceLine(ServiceInvoiceHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyShipToAddress();
     var
@@ -2584,7 +2484,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ShipToTradeParty contains the Ship-to name and address
         VerifyShipToData(ShipToAddress, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatWithoutShipToAddressOmitsShipToTradeParty()
@@ -2611,7 +2510,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyHeaderData(ServiceInvoiceHeader, TempXMLBuffer);
     end;
 
-
     #endregion
 
     #region ServiceCreditMemo
@@ -2635,7 +2533,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyHeaderData(ServiceCrMemoHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyBuyerReferenceAsCustomerReference();
     var
@@ -2657,7 +2554,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Customer.Get(ServiceCrMemoHeader."Customer No.");
         VerifyBuyerReference(Customer."E-Invoice Routing No.", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
-
 
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyBuyerReferenceAsYourReference();
@@ -2681,7 +2577,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with buyer reference XX
         VerifyBuyerReference(ServiceCrMemoHeader."Your Reference", TempXMLBuffer, '/rsm:CrossIndustryInvoice');
     end;
-
 
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatMandateBuyerReferenceAsYourReference();
@@ -2707,7 +2602,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         asserterror CheckServiceHeader(ServiceHeader);
     end;
 
-
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifySellerDataApplicableHeaderTradeAgreement();
     var
@@ -2727,7 +2621,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with company data as seller in applicable header trade agreement
         VerifySellerData(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty');
     end;
-
 
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
@@ -2754,7 +2647,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifySellerData(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty', ResponsibilityCenter);
     end;
 
-
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyBuyerDataApplicableHeaderTradeAgreement();
     var
@@ -2775,7 +2667,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyBuyerData(ServiceCrMemoHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyPaymentMeans();
     var
@@ -2795,7 +2686,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with bank informarion as payment means
         VerifyPaymentMeans(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement', ServiceCrMemoHeader."Currency Code");
     end;
-
 
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatPassesServiceHeaderToPaymentMeansEvent();
@@ -2818,7 +2708,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ServiceCrMemoHeader.RecordId(), LibraryEDocDE.GetCapturedPaymentMeansHeaderRecordId(), 'The payment means event should carry the posted service cr. memo');
     end;
 
-
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyPaymentTerms();
     var
@@ -2838,7 +2727,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with payment terms
         VerifyPaymentTerms(ServiceCrMemoHeader."Payment Terms Code", ServiceCrMemoHeader."Due Date", TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms');
     end;
-
 
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyTaxTotal();
@@ -2860,7 +2748,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyTaxTotals(ServiceCrMemoHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyLegalMonetaryTotal();
     var
@@ -2880,7 +2767,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with document totals
         VerifyLegalMonetaryTotal(ServiceCrMemoHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyCrMemoLine();
@@ -2902,7 +2788,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyServiceCrMemoLine(ServiceCrMemoHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyShipToAddress();
     var
@@ -2923,7 +2808,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ShipToTradeParty contains the Ship-to name and address
         VerifyShipToData(ShipToAddress, TempXMLBuffer);
     end;
-
 
     #endregion
     #region InvoiceDiscount
@@ -2947,7 +2831,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyInvoiceWithInvDiscount(SalesInvoiceHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyInvoiceWithInvoiceDiscountsAndLineDiscount();
     var
@@ -2968,7 +2851,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyInvoiceLineWithDiscount(SalesInvoiceHeader, TempXMLBuffer);
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyCrMemoWithInvoiceDiscounts();
     var
@@ -2987,7 +2869,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is created with 2 lines and invoice discount
         VerifyCrMemoWithInvDiscount(SalesCrMemoHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyCrMemoWithInvoiceDiscountsAndLineDiscount();
@@ -3009,7 +2890,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyCrMemoLineWithDiscounts(SalesCrMemoHeader, TempXMLBuffer);
     end;
 
-
     #endregion
     #region PurchaseInvoice
     [Test]
@@ -3029,7 +2909,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [THEN] No error occurs
     end;
-
 
     #endregion
 
@@ -3051,7 +2930,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [THEN] No error occurs
     end;
-
 
     #endregion
 
@@ -3079,7 +2957,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The error names the Phone No. field and the Salesperson/Purchaser as the source
         Assert.ExpectedError(StrSubstNo('%1 %2', SalespersonPurchaser.FieldCaption("Phone No."), SellerContactReasonErr));
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatWithoutDueDateAndPaymentTermsOmitsPaymentTerms()
@@ -3134,7 +3011,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SetCompleteCompanyInfoContact();
     end;
 
-
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatSalespersonWithCompleteContact();
     var
@@ -3164,7 +3040,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SetCompleteCompanyInfoContact();
     end;
 
-
     [Test]
     procedure CheckServiceInvoiceInZUGFeRDFormatNoSalespersonCompanyInfoWithoutPhoneNo();
     var
@@ -3192,7 +3067,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SetCompleteCompanyInfoContact();
     end;
 
-
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatSalespersonWithoutName();
     var
@@ -3217,7 +3091,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.ExpectedError(StrSubstNo('%1 %2', SalespersonPurchaser.FieldCaption(Name), SellerContactReasonErr));
     end;
 
-
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatSalespersonWithoutEmail();
     var
@@ -3241,7 +3114,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The error names the E-Mail field and the Salesperson/Purchaser as the source
         Assert.ExpectedError(StrSubstNo('%1 %2', SalespersonPurchaser.FieldCaption("E-Mail"), SellerContactReasonErr));
     end;
-
 
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatNoSalespersonCompanyInfoWithoutPhoneNo();
@@ -3269,7 +3141,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         SetCompleteCompanyInfoContact();
     end;
-
 
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatCompanyInfoWithoutEmail();
@@ -3300,7 +3171,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SetCompleteCompanyInfoContact();
     end;
 
-
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatNoSalespersonCompanyInfoComplete();
     var
@@ -3316,7 +3186,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [WHEN/THEN] Check does not throw an error
         CheckSalesHeader(SalesHeader);
     end;
-
 
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatDeletedSalespersonFallsBackToCompanyInfo();
@@ -3348,7 +3217,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SetCompleteCompanyInfoContact();
     end;
 
-
     [Test]
     procedure CheckServiceInvoiceInZUGFeRDFormatSalespersonWithoutPhoneNo();
     var
@@ -3374,7 +3242,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The error names the Phone No. field and the Salesperson/Purchaser as the source
         Assert.ExpectedError(StrSubstNo('%1 %2', SalespersonPurchaser.FieldCaption("Phone No."), SellerContactReasonErr));
     end;
-
 
     #endregion
 
@@ -3419,7 +3286,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, InvoiceLineAllowanceChargeTok), 'A document level charge must not be exported inside an invoice line.');
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyDocumentLevelItemChargeReason()
     var
@@ -3449,7 +3315,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentAllowanceChargeTok + '/ram:Reason';
         Assert.AreEqual(ItemChargeReasonTextTok, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyDocumentLevelItemChargeReasonFallsBackToDescription()
@@ -3481,7 +3346,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, DocumentAllowanceChargeTok + '/ram:ReasonCode'), 'An item charge without a reason code must not export an empty reason code.');
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyDocumentLevelItemChargeReasonFallsBackToItemChargeNo()
     var
@@ -3510,7 +3374,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentAllowanceChargeTok + '/ram:Reason';
         Assert.AreEqual(ItemChargeNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyDocumentLevelItemChargeWithReasonCodeOnlyKeepsTheReasonCode()
@@ -3544,7 +3407,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentAllowanceChargeTok + '/ram:Reason';
         Assert.AreEqual('', GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyLineLevelItemChargeAllowanceCharge()
@@ -3590,7 +3452,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(ItemSalesInvoiceLine.Amount + ChargeSalesInvoiceLine.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyLineLevelItemChargeOnlyAffectsTheAssignedLine()
     var
@@ -3629,7 +3490,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(AssignedLineAmount + ChargeSalesInvoiceLine.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(UnassignedLineAmount), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyItemChargeInvoiceLineUsesFallbackQuantityAndUnitCode()
@@ -3677,7 +3537,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.GetUoMCode(ItemSalesInvoiceLine."Unit of Measure Code"), GetAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyItemChargeInvoiceLineUsesUnitCodeOfItemCharge()
     var
@@ -3703,7 +3562,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := BilledQuantityTok;
         Assert.AreEqual(UnitCodeHourTok, GetLastAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyNegativeItemChargeInvoiceLineUsesNegativeQuantity()
@@ -3753,7 +3611,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             LineMonetarySummationTok + '/ram:LineTotalAmount');
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyNegativeItemChargeIsExportedAsAllowance()
     var
@@ -3796,7 +3653,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesInvoiceHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyForcedLineLevelItemChargeWithoutTargetLineIsDocumentLevel()
     var
@@ -3827,7 +3683,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The charge is not exported as an invoice line either
         Assert.AreEqual(2, GetNodeCountByPath(TempXMLBuffer, InvoiceLineTok), 'Only the item lines must be exported as invoice lines.');
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyTotalsWithDocumentLevelItemCharge()
@@ -3882,7 +3737,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesInvoiceHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyTotalsWithLineLevelItemCharge()
     var
@@ -3931,7 +3785,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesInvoiceHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyDocumentLevelItemChargeAllowanceCharge()
     var
@@ -3979,7 +3832,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, InvoiceLineAllowanceChargeTok), 'A document level charge must not be exported inside a credit memo line.');
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyDocumentLevelItemChargeReasonFallsBackToItemChargeNo()
     var
@@ -4008,7 +3860,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentAllowanceChargeTok + '/ram:Reason';
         Assert.AreEqual(ItemChargeNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyDocumentLevelItemChargeWithReasonCodeOnlyKeepsTheReasonCode()
@@ -4042,7 +3893,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentAllowanceChargeTok + '/ram:Reason';
         Assert.AreEqual('', GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyLineLevelItemChargeAllowanceCharge()
@@ -4088,7 +3938,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(ItemSalesCrMemoLine.Amount + ChargeSalesCrMemoLine.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyItemChargeCrMemoLineUsesFallbackQuantityAndUnitCode()
     var
@@ -4131,7 +3980,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, InvoiceLineAllowanceChargeTok), 'An item charge exported as a credit memo line must not be exported as an allowance/charge.');
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyNegativeItemChargeCrMemoLineUsesNegativeQuantity()
     var
@@ -4169,7 +4017,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             InvoiceLineTok + '/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:ChargeAmount',
             LineMonetarySummationTok + '/ram:LineTotalAmount');
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyNegativeItemChargeIsExportedAsAllowance()
@@ -4212,7 +4059,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := MonetarySummationTok + '/ram:TaxBasisTotalAmount';
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesCrMemoHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyTotalsWithDocumentLevelItemCharge()
@@ -4265,7 +4111,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesCrMemoHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyTotalsWithLineLevelItemCharge()
     var
@@ -4314,7 +4159,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesCrMemoHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyChargeKeepsInvoiceLineWhenTheOnlyItemLineIsNotExported()
     var
@@ -4351,7 +4195,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, DocumentAllowanceChargeTok), 'The item charge must not be exported as a document level allowance/charge.');
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyChargeKeepsCrMemoLineWhenTheOnlyItemLineIsNotExported()
     var
@@ -4385,7 +4228,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The charge is not exported as a document level allowance/charge
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, DocumentAllowanceChargeTok), 'The item charge must not be exported as a document level allowance/charge.');
     end;
-
 
     #endregion
 
@@ -4815,7 +4657,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostSalesCrMemoWithChargeAndZeroQuantityLine(var ItemChargeNo: Code[20]): Code[20]
     var
         Item: Record Item;
@@ -4846,7 +4687,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostReturnReceiptOnly(CustomerNo: Code[20]; Item: Record Item): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -4861,7 +4701,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ReturnReceiptHeader.FindFirst();
         exit(ReturnReceiptHeader."No.");
     end;
-
 
     local procedure AssignItemChargeToReturnReceipt(ChargeSalesLine: Record "Sales Line"; ReturnReceiptNo: Code[20])
     var
@@ -4887,7 +4726,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ItemChargeAssignmentSales.Modify(true);
     end;
 
-
     local procedure CreateAndPostShipmentOnly(CustomerNo: Code[20]; Item: Record Item): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -4902,7 +4740,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesShipmentHeader.FindFirst();
         exit(SalesShipmentHeader."No.");
     end;
-
 
     local procedure AssignItemChargeToShipment(ChargeSalesLine: Record "Sales Line"; ShipmentNo: Code[20])
     var
@@ -4928,30 +4765,25 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ItemChargeAssignmentSales.Modify(true);
     end;
 
-
     local procedure CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
     begin
         exit(CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines, NoOfItemLines, ChargeQuantity, ChargeUnitPrice, ItemChargeNo));
     end;
-
 
     local procedure CreateAndPostSalesCrMemoWithItemCharge(NoOfItemLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
     begin
         exit(CreateAndPostSalesDocumentWithItemCharge("Sales Document Type"::"Credit Memo", NoOfItemLines, NoOfItemLines, ChargeQuantity, ChargeUnitPrice, ItemChargeNo));
     end;
 
-
     local procedure CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines: Integer; NoOfAssignedLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
     begin
         exit(CreateAndPostSalesDocumentWithItemCharge("Sales Document Type"::Invoice, NoOfItemLines, NoOfAssignedLines, ChargeQuantity, ChargeUnitPrice, ItemChargeNo));
     end;
 
-
     local procedure CreateAndPostSalesDocumentWithItemCharge(DocumentType: Enum "Sales Document Type"; NoOfItemLines: Integer; NoOfAssignedLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
     begin
         exit(CreateAndPostSalesDocumentWithItemCharge(DocumentType, NoOfItemLines, NoOfAssignedLines, ChargeQuantity, ChargeUnitPrice, false, ItemChargeNo));
     end;
-
 
     local procedure CreateAndPostSalesDocumentWithItemCharge(DocumentType: Enum "Sales Document Type"; NoOfItemLines: Integer; NoOfAssignedLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; BlankChargeDescription: Boolean; var ItemChargeNo: Code[20]): Code[20]
     var
@@ -4989,7 +4821,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure PrepareItemChargePosting()
     var
         InventorySetup: Record "Inventory Setup";
@@ -5001,7 +4832,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         InventorySetup.Validate("Prevent Negative Inventory", false);
         InventorySetup.Modify(true);
     end;
-
 
     local procedure CreateItemSalesLine(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; Item: Record Item)
     var
@@ -5017,7 +4847,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesLine.Modify(true);
     end;
 
-
     local procedure CreateItemChargeForItem(Item: Record Item): Code[20]
     var
         ItemCharge: Record "Item Charge";
@@ -5029,13 +4858,11 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(ItemCharge."No.");
     end;
 
-
     local procedure SetServiceItemChargeMapping(ItemChargeMapping: Enum "Item Charge E-Invoice Mapping")
     begin
         EDocumentService."Item Charge E-Invoice Mapping" := ItemChargeMapping;
         EDocumentService.Modify();
     end;
-
 
     local procedure SetItemChargeReason(ItemChargeNo: Code[20]; ReasonText: Text[100]; ReasonCode: Code[10])
     var
@@ -5047,7 +4874,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ItemCharge.Modify(false);
     end;
 
-
     local procedure SetItemChargeUnitCode(ItemChargeNo: Code[20]; UnitCode: Code[10])
     var
         ItemCharge: Record "Item Charge";
@@ -5057,14 +4883,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ItemCharge.Modify(false);
     end;
 
-
     local procedure GetChargeInvoiceLine(SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line")
     begin
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
         SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"Charge (Item)");
         SalesInvoiceLine.FindFirst();
     end;
-
 
     local procedure GetItemInvoiceLine(SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line")
     begin
@@ -5073,7 +4897,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesInvoiceLine.FindFirst();
     end;
 
-
     local procedure GetChargeCrMemoLine(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SalesCrMemoLine: Record "Sales Cr.Memo Line")
     begin
         SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
@@ -5081,14 +4904,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesCrMemoLine.FindFirst();
     end;
 
-
     local procedure GetItemCrMemoLine(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SalesCrMemoLine: Record "Sales Cr.Memo Line")
     begin
         SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
         SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::Item);
         SalesCrMemoLine.FindFirst();
     end;
-
 
     local procedure GetNodeCountByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
     begin
@@ -5098,7 +4919,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(TempXMLBuffer.Count());
     end;
 
-
     local procedure NodeValueExists(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text; NodeValue: Text): Boolean
     begin
         TempXMLBuffer.Reset();
@@ -5107,7 +4927,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempXMLBuffer.SetRange(Value, NodeValue);
         exit(not TempXMLBuffer.IsEmpty());
     end;
-
 
     local procedure SumNodeValuesByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text) Total: Decimal
     var
@@ -5122,7 +4941,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
                 Total += NodeValue;
             until TempXMLBuffer.Next() = 0;
     end;
-
 
     local procedure GetAttributeByPathWithError(var TempXMLBuffer: Record "XML Buffer" temporary; ElementXPath: Text; AttributeName: Text): Text
     var
@@ -5143,7 +4961,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Error(AttributeNotFoundErr, AttributeName, ElementXPath);
     end;
 
-
     local procedure GetLastAttributeByPathWithError(var TempXMLBuffer: Record "XML Buffer" temporary; ElementXPath: Text; AttributeName: Text): Text
     var
         TempXMLBufferAttribute: Record "XML Buffer" temporary;
@@ -5163,7 +4980,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Error(AttributeNotFoundErr, AttributeName, ElementXPath);
     end;
 
-
     local procedure CreateAndPostSalesDocument(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5171,7 +4987,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader.Get(DocumentType, CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount));
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
-
 
     local procedure CreateAndPostSalesDocumentWithItemReference(DocumentType: Enum "Sales Document Type"; ItemReferenceNo: Code[50]): Code[20]
     var
@@ -5188,7 +5003,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostSalesInvoiceFromOrder(): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -5196,7 +5010,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader.Get("Sales Document Type"::Order, CreateSalesDocumentWithLine("Sales Document Type"::Order, Enum::"Sales Line Type"::Item, false));
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
-
 
     local procedure CreateAndPostSalesCrMemoFromReturnOrder(): Code[20]
     var
@@ -5206,7 +5019,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostSalesDocumentWithoutPhone(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -5214,7 +5026,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader.Get(DocumentType, CreateSalesDocumentWithoutPhone(DocumentType, LineType));
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
-
 
     local procedure CreateAndPostSalesDocumentWithoutContact(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20]
     var
@@ -5224,7 +5035,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostSalesDocumentWithTwoLines(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5232,7 +5042,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader.Get(DocumentType, CreateSalesDocumentWithTwoLine(DocumentType, LineType, InvoiceDiscount));
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
-
 
     local procedure CreateAndPostSalesDocumentWithTwoLinesLineDiscount(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
@@ -5242,7 +5051,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostSalesDocumentWithRespCenter(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; RespCenterCode: Code[10]): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5250,7 +5058,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader.Get(DocumentType, CreateSalesDocumentWithLine(DocumentType, LineType, false, RespCenterCode));
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
-
 
     local procedure CreateAndPostSalesDocumentWithBankAccount(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; BankAccountCode: Code[20]): Code[20];
     var
@@ -5263,7 +5070,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateCreditorBankAccount(): Code[20]
     var
         BankAccount: Record "Bank Account";
@@ -5275,7 +5081,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         BankAccount.Modify(true);
         exit(BankAccount."No.");
     end;
-
 
     local procedure CreateAndPostSalesInvoiceWithDirectDebit(var SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate"; var CustomerBankAccount: Record "Customer Bank Account"; var CompanyBankAccountCode: Code[20]): Code[20]
     var
@@ -5295,7 +5100,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostServiceInvoiceWithDirectDebit(var SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate"; var CustomerBankAccount: Record "Customer Bank Account"; var CompanyBankAccountCode: Code[20]): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5314,7 +5118,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(PostServiceDocument(ServiceHeader));
     end;
 
-
     local procedure CreateAndPostSalesDocumentForCustomer(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; CustomerNo: Code[20]): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5324,7 +5127,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostServiceDocument(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5333,7 +5135,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(PostServiceDocument(ServiceHeader));
     end;
 
-
     local procedure CreateAndPostServiceDocumentWithTwoLines(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5341,7 +5142,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceHeader.Get(ServiceHeader."Document Type"::Invoice, CreateServiceDocumentWithTwoLines());
         exit(PostServiceDocument(ServiceHeader));
     end;
-
 
     local procedure CreateAndPostServiceDocumentWithRespCenter(RespCenterCode: Code[10]): Code[20]
     var
@@ -5353,7 +5153,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(PostServiceDocument(ServiceHeader));
     end;
 
-
     local procedure PostServiceDocument(var ServiceHeader: Record "Service Header"): Code[20]
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
@@ -5363,7 +5162,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(ServiceInvoiceHeader."No.");
     end;
 
-
     local procedure CreateAndPostServiceCrMemoDocument(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5372,7 +5170,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(PostServiceCrMemoDocument(ServiceHeader));
     end;
 
-
     local procedure CreateAndPostServiceCrMemoDocumentWithTwoLines(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5380,7 +5177,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceHeader.Get(ServiceHeader."Document Type"::"Credit Memo", CreateServiceCrMemoDocumentWithTwoLines());
         exit(PostServiceCrMemoDocument(ServiceHeader));
     end;
-
 
     local procedure CreateAndPostServiceCrMemoDocumentWithRespCenter(RespCenterCode: Code[10]): Code[20]
     var
@@ -5392,7 +5188,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(PostServiceCrMemoDocument(ServiceHeader));
     end;
 
-
     local procedure PostServiceCrMemoDocument(var ServiceHeader: Record "Service Header"): Code[20]
     var
         ServiceCrMemoHeader: Record "Service Cr.Memo Header";
@@ -5401,7 +5196,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceCrMemoHeader.FindLast();
         exit(ServiceCrMemoHeader."No.");
     end;
-
 
     local procedure CreatePurchDocument(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type")
     var
@@ -5414,7 +5208,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         PurchaseLine.Modify(true);
     end;
 
-
     local procedure CreatePurchHeader(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type")
     var
         Vendor: Record Vendor;
@@ -5425,12 +5218,10 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         PurchaseHeader.Modify(true);
     end;
 
-
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20]
     begin
         exit(CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount, ''));
     end;
-
 
     local procedure CreateSalesDocumentWithoutPhone(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20]
     var
@@ -5442,7 +5233,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateSalesLine(SalesHeader, LineType, false);
         exit(SalesHeader."No.");
     end;
-
 
     local procedure CreateSalesDocumentWithoutContact(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20]
     var
@@ -5456,7 +5246,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateSalesLine(SalesHeader, LineType, false);
         exit(SalesHeader."No.");
     end;
-
 
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean; RespCenterCode: Code[20]): Code[20]
     var
@@ -5474,7 +5263,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(SalesHeader."No.");
     end;
 
-
     local procedure CreateSalesDocumentWithTwoLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5487,7 +5275,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             ApplyInvoiceDiscount(SalesHeader);
         exit(SalesHeader."No.");
     end;
-
 
     local procedure CreateSalesDocumentWithTwoLineLineDiscount(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
@@ -5502,7 +5289,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(SalesHeader."No.");
     end;
 
-
     local procedure ApplyInvoiceDiscount(SalesHeader: Record "Sales Header");
     var
         SalesCalcDiscountByType: Codeunit "Sales - Calc Discount By Type";
@@ -5512,12 +5298,10 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesCalcDiscountByType.ApplyInvDiscBasedOnAmt(SalesHeader.Amount / 2, SalesHeader);
     end;
 
-
     local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type");
     begin
         CreateSalesHeader(SalesHeader, DocumentType, CreateCustomer());
     end;
-
 
     local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]);
     var
@@ -5544,7 +5328,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader.Modify(true);
     end;
 
-
     local procedure CreateCustomer(): Code[20];
     var
         Customer: Record Customer;
@@ -5559,7 +5342,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(Customer."No.")
     end;
 
-
     local procedure CreateCustomerWithoutRoutingNo(): Code[20]
     var
         Customer: Record Customer;
@@ -5569,7 +5351,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Customer.Modify(true);
         exit(Customer."No.");
     end;
-
 
     local procedure CreateCustomerWithGLN(GLN: Code[13]; UseGLNInElectronicDocument: Boolean): Code[20]
     var
@@ -5581,7 +5362,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Customer.Modify(true);
         exit(Customer."No.");
     end;
-
 
     local procedure CreateAndPostSalesInvoiceForCustomerWithRegistrationNo(RegistrationNo: Text[50]): Code[20]
     var
@@ -5600,7 +5380,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostSalesInvoiceForCustomerWithGLNAndShipToGLN(GLN: Code[13]; NewShipToGLN: Code[13]; UseGLNInElectronicDocument: Boolean): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -5618,7 +5397,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostSalesCrMemoForCustomerWithGLN(GLN: Code[13]): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -5627,7 +5405,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
-
 
     local procedure CreateAndPostSalesDocumentWithShipToCode(DocumentType: Enum "Sales Document Type"; var ShipToAddress: Record "Ship-to Address"): Code[20]
     var
@@ -5647,7 +5424,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostServiceInvoiceWithShipToCode(var ShipToAddress: Record "Ship-to Address"): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5662,7 +5438,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ResetServicePostingNoSeriesDateUsage();
         exit(PostServiceDocument(ServiceHeader));
     end;
-
 
     local procedure CreateAndPostServiceCrMemoWithShipToCode(var ShipToAddress: Record "Ship-to Address"): Code[20]
     var
@@ -5683,14 +5458,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(PostServiceCrMemoDocument(ServiceHeader));
     end;
 
-
     local procedure CreateShipToAddressWithFullAddress(var ShipToAddress: Record "Ship-to Address"; CustomerNo: Code[20])
     begin
         LibrarySales.CreateShipToAddress(ShipToAddress, CustomerNo);
         InitShipToAddressValues(ShipToAddress);
         ShipToAddress.Modify(true);
     end;
-
 
     local procedure InitShipToAddressValues(var ShipToAddress: Record "Ship-to Address")
     var
@@ -5706,14 +5479,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ShipToAddress."Country/Region Code" := FindCountryRegionWithISOCodeOtherThan(CompanyInformation."Country/Region Code");
     end;
 
-
     local procedure SetShipToAddress(var SalesHeader: Record "Sales Header"; ShipToAddress: Record "Ship-to Address")
     begin
         SalesHeader.SetShipToAddress(
             ShipToAddress.Name, '', ShipToAddress.Address, ShipToAddress."Address 2",
             ShipToAddress.City, ShipToAddress."Post Code", '', ShipToAddress."Country/Region Code");
     end;
-
 
     local procedure FindCountryRegionWithISOCodeOtherThan(CountryRegionCode: Code[10]): Code[10]
     var
@@ -5727,18 +5498,15 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(CountryRegion.Code);
     end;
 
-
     local procedure CustomerGLN(): Code[13]
     begin
         exit('4313205158428');
     end;
 
-
     local procedure ShipToGLN(): Code[13]
     begin
         exit('1234567890128');
     end;
-
 
     local procedure CreateResponsibilityCenter(var ResponsibilityCenter: Record "Responsibility Center")
     begin
@@ -5753,7 +5521,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ResponsibilityCenter."Country/Region Code" := CompanyInformation."Country/Region Code";
         ResponsibilityCenter.Modify(true);
     end;
-
 
     local procedure CreateSalesLine(SalesHeader: Record "Sales Header"; LineType: Enum "Sales Line Type"; LineDiscount: Boolean);
     var
@@ -5778,7 +5545,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesLine.Modify(true);
     end;
 
-
     local procedure SetItemGTIN(SalesInvoiceHeader: Record "Sales Invoice Header"; GTIN: Code[14])
     var
         SalesInvoiceLine: Record "Sales Invoice Line";
@@ -5789,7 +5555,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SetItemGTIN(SalesInvoiceLine."No.", GTIN);
     end;
 
-
     local procedure SetItemGTIN(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; GTIN: Code[14])
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -5798,7 +5563,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesCrMemoLine.FindFirst();
         SetItemGTIN(SalesCrMemoLine."No.", GTIN);
     end;
-
 
     local procedure SetItemGTIN(ItemNo: Code[20]; GTIN: Code[14])
     var
@@ -5809,7 +5573,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Item.Modify(true);
     end;
 
-
     local procedure CreateServiceDocumentWithLine(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5818,7 +5581,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateServiceLine(ServiceHeader);
         exit(ServiceHeader."No.");
     end;
-
 
     local procedure CreateServiceDocumentWithTwoLines(): Code[20]
     var
@@ -5830,12 +5592,10 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(ServiceHeader."No.");
     end;
 
-
     local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header")
     begin
         CreateServiceHeader(ServiceHeader, CreateCustomer());
     end;
-
 
     local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
     var
@@ -5856,7 +5616,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceHeader.Modify(true);
     end;
 
-
     local procedure CreateServiceLine(ServiceHeader: Record "Service Header")
     var
         ServiceLine: Record "Service Line";
@@ -5872,7 +5631,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceLine.Modify(true);
     end;
 
-
     local procedure CreateServiceCrMemoDocumentWithLine(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5881,7 +5639,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateServiceLine(ServiceHeader);
         exit(ServiceHeader."No.");
     end;
-
 
     local procedure CreateServiceCrMemoDocumentWithTwoLines(): Code[20]
     var
@@ -5893,12 +5650,10 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(ServiceHeader."No.");
     end;
 
-
     local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header")
     begin
         CreateServiceCrMemoHeader(ServiceHeader, CreateCustomer());
     end;
-
 
     local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
     var
@@ -5919,7 +5674,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceHeader.Modify(true);
     end;
 
-
     local procedure CheckServiceHeader(ServiceHeader: Record "Service Header")
     var
         SourceDocumentHeader: RecordRef;
@@ -5928,7 +5682,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ZUGFeRDFormat.Check(SourceDocumentHeader, EDocumentService, "E-Document Processing Phase"::Release);
     end;
 
-
     local procedure CheckSalesHeader(SalesHeader: Record "Sales Header")
     var
         SourceDocumentHeader: RecordRef;
@@ -5936,7 +5689,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SourceDocumentHeader.GetTable(SalesHeader);
         ZUGFeRDFormat.Check(SourceDocumentHeader, EDocumentService, "E-Document Processing Phase"::Release);
     end;
-
 
     local procedure CreateSalespersonWithContactInfo(var SalespersonPurchaser: Record "Salesperson/Purchaser")
     begin
@@ -5947,14 +5699,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalespersonPurchaser.Modify(true);
     end;
 
-
     local procedure CreateSalesInvoiceWithSalesperson(var SalesHeader: Record "Sales Header"; SalespersonCode: Code[20])
     begin
         SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
         SalesHeader.Validate("Salesperson Code", SalespersonCode);
         SalesHeader.Modify(true);
     end;
-
 
     /// <summary>
     /// Fills the Company Information seller contact (BG-6) fields with valid values.
@@ -5972,7 +5722,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CompanyInfo.Modify();
     end;
 
-
     local procedure CreateSalesDocumentWithCustomerWithoutVATRegNo(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20];
     var
         Customer: Record Customer;
@@ -5988,7 +5737,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateSalesLine(SalesHeader, LineType, false);
         exit(SalesHeader."No.");
     end;
-
 
     local procedure CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20];
     var
@@ -6006,7 +5754,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateSalesLine(SalesHeader, LineType, false);
         exit(SalesHeader."No.");
     end;
-
 
     local procedure ExportInvoice(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
@@ -6032,7 +5779,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempXMLBuffer.LoadFromStream(PdfAttachmentStream);
     end;
 
-
     local procedure CreateCreditMemoWithInvoiceReference(var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
     var
         SalesHeader: Record "Sales Header";
@@ -6049,7 +5795,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader.Modify(true);
         SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
-
 
     local procedure CreateCreditMemoWithInvoiceReference(var ServiceCrMemoHeader: Record "Service Cr.Memo Header")
     var
@@ -6068,12 +5813,10 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceCrMemoHeader.Get(PostServiceCrMemoDocument(ServiceHeader));
     end;
 
-
     local procedure OriginalInvoiceReferencePath(): Text
     begin
         exit('/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoiceReferencedDocument');
     end;
-
 
     local procedure VerifyOriginalInvoiceReference(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedInvoiceNo: Code[20])
     begin
@@ -6085,7 +5828,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.RecordCount(TempXMLBuffer, 1);
         TempXMLBuffer.Reset();
     end;
-
 
     local procedure ExportCreditMemoOnSameInstance(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
@@ -6101,7 +5843,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempXMLBuffer.LoadFromStream(XmlInStream);
     end;
 
-
     local procedure ExportCreditMemoOnSameInstance(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         TempBlob: Codeunit "Temp Blob";
@@ -6115,7 +5856,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempXMLBuffer.DeleteAll();
         TempXMLBuffer.LoadFromStream(XmlInStream);
     end;
-
 
     local procedure ExportCreditMemo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
@@ -6141,7 +5881,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempXMLBuffer.LoadFromStream(PdfAttachmentStream);
     end;
 
-
     local procedure ExportServiceInvoice(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceInvoiceLine: Record "Service Invoice Line";
@@ -6165,7 +5904,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         PdfAttachmentStream.ResetPosition();
         TempXMLBuffer.LoadFromStream(PdfAttachmentStream);
     end;
-
 
     local procedure ExportServiceCreditMemo(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
@@ -6191,19 +5929,16 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempXMLBuffer.LoadFromStream(PdfAttachmentStream);
     end;
 
-
     local procedure VerifyGLNIdentifier(ExpectedGLN: Code[13]; var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text)
     begin
         Assert.AreEqual(ExpectedGLN, GetNodeByPathWithError(TempXMLBuffer, XPath), StrSubstNo(IncorrectValueErr, XPath));
         Assert.AreEqual('0088', GetAttributeByPathWithError(TempXMLBuffer, XPath, 'schemeID'), StrSubstNo(IncorrectValueErr, XPath + '/@schemeID'));
     end;
 
-
     local procedure VerifyNodeDoesNotExist(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text)
     begin
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, XPath), StrSubstNo(UnexpectedNodeErr, XPath));
     end;
-
 
     local procedure VerifyShipToData(ShipToAddress: Record "Ship-to Address"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
@@ -6225,7 +5960,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(CountryRegion."ISO Code", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyHeaderData(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentTok: Label '/rsm:CrossIndustryInvoice', Locked = true;
@@ -6241,7 +5975,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         if SalesInvoiceHeader."Order No." = '' then
             Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerOrderReferencedDocument'), 'Seller Order Reference should not exist');
     end;
-
 
     local procedure VerifyHeaderData(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
@@ -6259,7 +5992,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerOrderReferencedDocument'), 'Seller Order Reference should not exist');
     end;
 
-
     local procedure VerifyHeaderData(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceDocumentTok: Label '/rsm:CrossIndustryInvoice', Locked = true;
@@ -6272,7 +6004,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := ServiceDocumentTok + '/rsm:ExchangedDocument/ram:IssueDateTime/udt:DateTimeString';
         Assert.AreEqual(FormatDate(ServiceInvoiceHeader."Document Date"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifyHeaderData(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
@@ -6287,7 +6018,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(ServiceCrMemoHeader."Document Date"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyBuyerReference(BuyerReference: Text[50]; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
         Path: Text;
@@ -6295,7 +6025,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentTok + '/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerReference';
         Assert.AreEqual(BuyerReference, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifySellerOrderReference(OrderNo: Code[20]; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
@@ -6305,7 +6034,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(OrderNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyBuyerOrderReference(ExternalDocumentNo: Code[35]; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
         Path: Text;
@@ -6314,18 +6042,15 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExternalDocumentNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifySellerData(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     begin
         VerifySellerData(TempXMLBuffer, DocumentTok, CompanyInformation.Address, CompanyInformation."Post Code", CompanyInformation.City);
     end;
 
-
     local procedure VerifySellerData(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; ResponsibilityCenter: Record "Responsibility Center");
     begin
         VerifySellerData(TempXMLBuffer, DocumentTok, ResponsibilityCenter.Address, ResponsibilityCenter."Post Code", ResponsibilityCenter.City);
     end;
-
 
     local procedure VerifySellerData(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; Address: Text[100]; PostCode: Code[20]; City: Text[30])
     var
@@ -6348,7 +6073,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(GetVATRegistrationNo(CompanyInformation."VAT Registration No.", CompanyInformation."Country/Region Code"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyBuyerData(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentPartyTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty', Locked = true;
@@ -6363,7 +6087,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentPartyTok + '/ram:SpecifiedTaxRegistration/ram:ID';
         Assert.AreEqual(GetVATRegistrationNo(SalesInvoiceHeader."VAT Registration No.", CompanyInformation."Country/Region Code"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifyBuyerContactData(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary; ExpectContactName: Boolean; ExpectPhone: Boolean; ExpectEmail: Boolean);
     var
@@ -6400,7 +6123,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), 'EmailURIUniversalCommunication/URIID should not exist when email is empty');
     end;
 
-
     local procedure VerifyBuyerData(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentBuyerTradePartyTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty', Locked = true;
@@ -6411,7 +6133,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentBuyerTradePartyTok + '/ram:SpecifiedTaxRegistration/ram:ID';
         Assert.AreEqual(GetVATRegistrationNo(SalesCrMemoHeader."VAT Registration No.", CompanyInformation."Country/Region Code"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifyBuyerData(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
@@ -6428,7 +6149,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(GetVATRegistrationNo(ServiceInvoiceHeader."VAT Registration No.", CompanyInformation."Country/Region Code"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyBuyerData(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceDocumentBuyerTradePartyTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty', Locked = true;
@@ -6439,7 +6159,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := ServiceDocumentBuyerTradePartyTok + '/ram:SpecifiedTaxRegistration/ram:ID';
         Assert.AreEqual(GetVATRegistrationNo(ServiceCrMemoHeader."VAT Registration No.", CompanyInformation."Country/Region Code"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifyPaymentMeans(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; CurrencyCode: Code[10]);
     var
@@ -6452,7 +6171,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentTok + '/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayeePartyCreditorFinancialAccount/ram:IBANID';
         Assert.AreEqual(GetIBAN(CompanyInformation.IBAN), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifyPaymentMeans(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; ExpectedIBAN: Code[50]; ExpectedSWIFT: Code[20])
     var
@@ -6467,7 +6185,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             Assert.AreEqual(GetIBAN(ExpectedSWIFT), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         end;
     end;
-
 
     local procedure VerifyDirectDebitPaymentMeans(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; ExpectedMandateID: Code[35]; BankAccount: Record "Bank Account"; ExpectedPayerIBAN: Text[50])
     var
@@ -6489,7 +6206,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(BankAccount."Creditor No.", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyPaymentTerms(PaymentTermsCode: Code[10]; DueDate: Date; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
         PaymentTerms: Record "Payment Terms";
@@ -6502,7 +6218,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(DueDate), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyDueDate(DueDate: Date; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
         Path: Text;
@@ -6510,7 +6225,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentTok + '/ram:DueDateDateTime/udt:DateTimeString';
         Assert.AreEqual(FormatDate(DueDate), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifyTaxTotals(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
@@ -6521,7 +6235,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(GetTotalTaxAmount(SalesInvoiceHeader)), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyTaxTotals(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentTaxTotalsTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax', Locked = true;
@@ -6530,7 +6243,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentTaxTotalsTok + '/ram:CalculatedAmount';
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(GetTotalTaxAmount(SalesCrMemoHeader)), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifyTaxTotals(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
@@ -6541,7 +6253,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(GetTotalTaxAmount(ServiceInvoiceHeader)), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyTaxTotals(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceDocumentTaxTotalsTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax', Locked = true;
@@ -6550,7 +6261,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := ServiceDocumentTaxTotalsTok + '/ram:CalculatedAmount';
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(GetTotalTaxAmount(ServiceCrMemoHeader)), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifyLegalMonetaryTotal(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
@@ -6569,7 +6279,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(LineAmounts.Get(SalesInvoiceHeader.FieldName("Amount Including VAT"))), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyLegalMonetaryTotal(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         LineAmounts: Dictionary of [Text, Decimal];
@@ -6586,7 +6295,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Path := DocumentLegalMonetaryTotalsTok + '/ram:DuePayableAmount';
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(LineAmounts.Get(SalesCrMemoHeader.FieldName("Amount Including VAT"))), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
-
 
     local procedure VerifyLegalMonetaryTotal(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
@@ -6605,7 +6313,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(LineAmounts.Get(ServiceInvoiceHeader.FieldName("Amount Including VAT"))), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyLegalMonetaryTotal(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         LineAmounts: Dictionary of [Text, Decimal];
@@ -6623,7 +6330,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(LineAmounts.Get(ServiceCrMemoHeader.FieldName("Amount Including VAT"))), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyInvoiceLine(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesInvoiceLine: Record "Sales Invoice Line";
@@ -6635,7 +6341,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesInvoiceLine.Next();
         VerifySecondSalesInvoiceLine(SalesInvoiceLine, TempXMLBuffer, DocumentTok);
     end;
-
 
     local procedure VerifyFirstSalesInvoiceLine(SalesInvoiceLine: Record "Sales Invoice Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
@@ -6661,7 +6366,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(SalesInvoiceLine."Shipment Date"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifySecondSalesInvoiceLine(SalesInvoiceLine: Record "Sales Invoice Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
         Path: Text;
@@ -6686,7 +6390,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(SalesInvoiceLine."Shipment Date"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyInvoiceLineWithDiscount(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesInvoiceLine: Record "Sales Invoice Line";
@@ -6701,7 +6404,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesInvoiceLine."Line Discount Amount"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyInvoiceWithInvDiscount(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge', Locked = true;
@@ -6714,7 +6416,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesInvoiceHeader."Invoice Discount Amount"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyCrMemoLine(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -6726,7 +6427,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesCrMemoLine.Next();
         VerifySecondSalesCrMemoLine(SalesCrMemoLine, TempXMLBuffer, DocumentTok);
     end;
-
 
     local procedure VerifyFirstSalesICrMemoLine(SalesCrMemoLine: Record "Sales Cr.Memo Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
@@ -6752,7 +6452,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(SalesCrMemoLine."Shipment Date"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifySecondSalesCrMemoLine(SalesCrMemoLine: Record "Sales Cr.Memo Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
         Path: Text;
@@ -6777,7 +6476,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(SalesCrMemoLine."Shipment Date"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyCrMemoLineWithDiscounts(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -6792,7 +6490,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesCrMemoLine."Line Discount Amount"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyCrMemoWithInvDiscount(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentTok: Label '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge', Locked = true;
@@ -6805,7 +6502,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimal(SalesCrMemoHeader."Invoice Discount Amount"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyServiceInvoiceLine(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceInvoiceLine: Record "Service Invoice Line";
@@ -6817,7 +6513,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceInvoiceLine.Next();
         VerifySecondServiceInvoiceLine(ServiceInvoiceLine, TempXMLBuffer, DocumentTok);
     end;
-
 
     local procedure VerifyFirstServiceInvoiceLine(ServiceInvoiceLine: Record "Service Invoice Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
     var
@@ -6837,7 +6532,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimalUnlimited(ServiceInvoiceLine."Unit Price"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifySecondServiceInvoiceLine(ServiceInvoiceLine: Record "Service Invoice Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
     var
         Path: Text;
@@ -6856,7 +6550,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimalUnlimited(ServiceInvoiceLine."Unit Price"), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifyServiceCrMemoLine(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
@@ -6868,7 +6561,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceCrMemoLine.Next();
         VerifySecondServiceCrMemoLine(ServiceCrMemoLine, TempXMLBuffer, DocumentTok);
     end;
-
 
     local procedure VerifyFirstServiceCrMemoLine(ServiceCrMemoLine: Record "Service Cr.Memo Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
     var
@@ -6888,7 +6580,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimalUnlimited(ServiceCrMemoLine."Unit Price"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure VerifySecondServiceCrMemoLine(ServiceCrMemoLine: Record "Service Cr.Memo Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
     var
         Path: Text;
@@ -6907,7 +6598,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(ExportZUGFeRDDocument.FormatDecimalUnlimited(ServiceCrMemoLine."Unit Price"), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     local procedure GetCurrencyCode(CurrencyCode: Code[10]): Code[10];
     begin
         if CurrencyCode <> '' then
@@ -6916,13 +6606,11 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(GeneralLedgerSetup."LCY Code");
     end;
 
-
     local procedure SetBuyerReferenceMandatory()
     begin
         EDocumentService."Buyer Reference Mandatory" := true;
         EDocumentService.Modify();
     end;
-
 
     local procedure GetNodeByPathWithError(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Text
     begin
@@ -6933,7 +6621,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Error('Node not found: %1', XPath);
     end;
 
-
     local procedure NodeExistsByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Boolean
     begin
         TempXMLBuffer.Reset();
@@ -6942,7 +6629,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(TempXMLBuffer.FindFirst());
     end;
 
-
     local procedure CountNodesByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
     begin
         TempXMLBuffer.Reset();
@@ -6950,7 +6636,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempXMLBuffer.SetRange(Path, XPath);
         exit(TempXMLBuffer.Count());
     end;
-
 
     local procedure GetLastNodeByPathWithError(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Text
     begin
@@ -6961,7 +6646,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             exit(TempXMLBuffer.Value);
         Error('Node not found: %1', XPath);
     end;
-
 
     local procedure VerifyLastLineAmountMatchesQuantityTimesPrice(var TempXMLBuffer: Record "XML Buffer" temporary; QuantityXPath: Text; PriceXPath: Text; LineAmountXPath: Text)
     var
@@ -6975,14 +6659,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(LineAmount, Round(Quantity * Price, 0.01), 'The quantity times the unit price must stay the net amount of the line.');
     end;
 
-
     local procedure GetVATRegistrationNo(VATRegistrationNo: Text[20]; CountryRegionCode: Code[10]): Text[30];
     begin
         if CopyStr(VATRegistrationNo, 1, 2) <> CountryRegionCode then
             exit(CountryRegionCode + VATRegistrationNo);
         exit(VATRegistrationNo);
     end;
-
 
     local procedure GetIBAN(IBAN: Text[50]) IBANFormatted: Text[50]
     begin
@@ -6992,7 +6674,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         IBANFormatted := UpperCase(DelChr(IBAN, '=', ' '));
         exit(CopyStr(IBANFormatted, 1, 50));
     end;
-
 
     local procedure CalculateLineAmounts(SalesInvoiceHeader: Record "Sales Invoice Header"; var LineAmounts: Dictionary of [Text, Decimal])
     var
@@ -7020,7 +6701,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             LineAmounts.Add(SalesInvLine.FieldName("Inv. Discount Amount"), SalesInvLine."Inv. Discount Amount");
     end;
 
-
     local procedure CalculateLineAmounts(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var LineAmounts: Dictionary of [Text, Decimal])
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -7047,7 +6727,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             LineAmounts.Add(SalesCrMemoLine.FieldName("Inv. Discount Amount"), SalesCrMemoLine."Inv. Discount Amount");
     end;
 
-
     local procedure CalculateLineAmounts(ServiceInvoiceHeader: Record "Service Invoice Header"; var LineAmounts: Dictionary of [Text, Decimal])
     var
         ServiceInvoiceLine: Record "Service Invoice Line";
@@ -7061,7 +6740,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             LineAmounts.Add(ServiceInvoiceLine.FieldName("Amount Including VAT"), ServiceInvoiceLine."Amount Including VAT");
     end;
 
-
     local procedure CalculateLineAmounts(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var LineAmounts: Dictionary of [Text, Decimal])
     var
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
@@ -7074,7 +6752,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         if not LineAmounts.ContainsKey(ServiceCrMemoLine.FieldName("Amount Including VAT")) then
             LineAmounts.Add(ServiceCrMemoLine.FieldName("Amount Including VAT"), ServiceCrMemoLine."Amount Including VAT");
     end;
-
 
     local procedure GetTotalTaxAmount(SalesInvoiceHeader: Record "Sales Invoice Header"): Decimal
     var
@@ -7091,7 +6768,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(SalesInvLine."Amount Including VAT" - SalesInvLine.Amount);
     end;
 
-
     local procedure GetTotalTaxAmount(SalesCrMemoHeader: Record "Sales Cr.Memo Header"): Decimal
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -7106,7 +6782,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesCrMemoLine.SetRange("VAT Calculation Type");
         exit(SalesCrMemoLine."Amount Including VAT" - SalesCrMemoLine.Amount);
     end;
-
 
     local procedure GetTotalTaxAmount(ServiceInvoiceHeader: Record "Service Invoice Header"): Decimal
     var
@@ -7123,7 +6798,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(ServiceInvoiceLine."Amount Including VAT" - ServiceInvoiceLine.Amount);
     end;
 
-
     local procedure GetTotalTaxAmount(ServiceCrMemoHeader: Record "Service Cr.Memo Header"): Decimal
     var
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
@@ -7139,7 +6813,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(ServiceCrMemoLine."Amount Including VAT" - ServiceCrMemoLine.Amount);
     end;
 
-
     local procedure GetCurrencyCode(DocumentCurrencyCode: Code[10]; var Currency: Record Currency): Code[10]
     begin
         if DocumentCurrencyCode = '' then begin
@@ -7152,7 +6825,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             exit(DocumentCurrencyCode);
         end;
     end;
-
 
     local procedure UpdateReport(ReportUsage: Enum "Report Selection Usage"; ReportId: Integer)
     var
@@ -7175,14 +6847,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             ReportSelection.DeleteAll(true);
     end;
 
-
     procedure FormatDate(VarDate: Date): Text[20];
     begin
         if VarDate = 0D then
             exit('17530101');
         exit(Format(VarDate, 0, '<Year4><Month,2><Day,2>'));
     end;
-
 
     local procedure CreateVATClauseWithVATEXCode(VATBusPostingGroup: Code[20]; VATProductPostingGroup: Code[20])
     var
@@ -7201,7 +6871,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VATPostingSetup.Modify(true);
     end;
 
-
     local procedure SetCompanyRegistrationNo(RegistrationNo: Text[20])
     begin
         CompanyInformation.Get();
@@ -7212,7 +6881,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CompanyInformation."Use Reg. No. in E-Document" := true;
         CompanyInformation.Modify();
     end;
-
 
     local procedure ClearShipToAddress(var SalesHeader: Record "Sales Header")
     begin
@@ -7225,7 +6893,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesHeader."Ship-to County" := '';
         SalesHeader."Ship-to Country/Region Code" := '';
     end;
-
 
     local procedure ResetSalesPostingNoSeriesDateUsage()
     var
@@ -7240,7 +6907,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         NoSeriesLine.ModifyAll("Last Date Used", 0D);
     end;
 
-
     local procedure ResetServicePostingNoSeriesDateUsage()
     var
         NoSeriesLine: Record "No. Series Line";
@@ -7252,7 +6918,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             ServiceMgtSetup."Posted Service Shipment Nos.", ServiceMgtSetup."Posted Service Invoice Nos.", ServiceMgtSetup."Posted Serv. Credit Memo Nos.");
         NoSeriesLine.ModifyAll("Last Date Used", 0D);
     end;
-
 
     local procedure ClearShipToAddress(var SalesInvoiceHeader: Record "Sales Invoice Header")
     begin
@@ -7266,7 +6931,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesInvoiceHeader."Ship-to Country/Region Code" := '';
     end;
 
-
     local procedure ClearShipToAddress(var ServiceInvoiceHeader: Record "Service Invoice Header")
     begin
         ServiceInvoiceHeader."Ship-to Code" := '';
@@ -7279,7 +6943,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceInvoiceHeader."Ship-to Country/Region Code" := '';
     end;
 
-
     local procedure GetShipToAddressFieldNos() ShipToFieldNos: List of [Integer]
     var
         SalesInvoiceHeader: Record "Sales Invoice Header";
@@ -7291,7 +6954,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ShipToFieldNos.Add(SalesInvoiceHeader.FieldNo("Ship-to County"));
         ShipToFieldNos.Add(SalesInvoiceHeader.FieldNo("Ship-to Country/Region Code"));
     end;
-
 
     local procedure SetSingleShipToAddressField(var SalesInvoiceHeader: Record "Sales Invoice Header"; ShipToFieldNo: Integer)
     var
@@ -7308,7 +6970,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         SalesInvoiceHeaderRecRef.SetTable(SalesInvoiceHeader);
     end;
 
-
     local procedure VerifyNoEmptyShipToAddressElement(var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ElementName: Text;
@@ -7321,6 +6982,32 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         end;
     end;
 
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatIncludesDescription2()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Description2: Text[50];
+        Path: Text;
+    begin
+        // [SCENARIO 666199] The additional line description is exported as the CII product description.
+        Initialize();
+
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        LibrarySales.FindFirstSalesLine(SalesLine, SalesHeader);
+        Description2 := LibraryUtility.GenerateGUID();
+        SalesLine.Validate("Description 2", Description2);
+        SalesLine.Modify(true);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        Path := InvoiceLineTok + '/ram:SpecifiedTradeProduct/ram:Description';
+        Assert.AreEqual(Description2, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
 
     local procedure Initialize();
     begin
@@ -7355,7 +7042,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         LibraryTestInitialize.OnAfterTestSuiteInitialize(Codeunit::"ZUGFeRD XML Document Tests");
     end;
 
-
     local procedure RestoreCompanyIdentifiers()
     begin
         CompanyInformation.Get();
@@ -7367,13 +7053,11 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CompanyInformation.Modify();
     end;
 
-
     [ConfirmHandler]
     procedure ConfirmHandlerYes(Question: Text[1024]; var Reply: Boolean)
     begin
         Reply := true;
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyDocumentAttachments()
@@ -7400,7 +7084,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'document.csv', CSVText2);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyUnsupportedAttachmentIsSkipped()
     var
@@ -7425,7 +7108,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'data.csv', CSVText);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatExportsOnlyAttachmentsOfTheDocument()
@@ -7462,7 +7144,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'own.csv', CSVText);
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatSubscriberCanFilterAttachments()
     var
@@ -7491,7 +7172,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'kept.csv', CSVText);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatKeepsSchemaOrderOfReferencesAddedBySubscriber()
@@ -7526,7 +7206,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
             'AdditionalReferencedDocument must precede SpecifiedProcuringProject');
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatExportsXlsxButSkipsXlsAttachment()
     var
@@ -7548,7 +7227,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'sheet.xlsx', 'xlsx content', XLSXMimeCodeTok);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatExportsOdsButSkipsOtsAttachment()
@@ -7573,7 +7251,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'sheet.ods', 'ods content', ODSMimeCodeTok);
     end;
-
 
     [Test]
     procedure DirectInsertSupplyChainTradeTransactionExportsDocumentAttachments()
@@ -7621,7 +7298,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual('direct.csv', IssuerAssignedIDNode.AsXmlElement().InnerText(), StrSubstNo(IncorrectValueErr, 'IssuerAssignedID'));
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyDocumentAttachments()
     var
@@ -7643,7 +7319,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, AdditionalReferencedDocumentTok), StrSubstNo(IncorrectValueErr, AdditionalReferencedDocumentTok));
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText);
     end;
-
 
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyDocumentAttachments()
@@ -7667,7 +7342,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText);
     end;
 
-
     [Test]
     procedure ExportPostedServiceCrMemoInZUGFeRDFormatVerifyDocumentAttachments()
     var
@@ -7690,7 +7364,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         VerifyAdditionalReferencedDocument(TempXMLBuffer, 'attachment.csv', CSVText);
     end;
 
-
     local procedure GetFirstEntryNoByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
     begin
         TempXMLBuffer.Reset();
@@ -7700,7 +7373,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(TempXMLBuffer."Entry No.");
     end;
 
-
     local procedure GetLastEntryNoByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
     begin
         TempXMLBuffer.Reset();
@@ -7709,7 +7381,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TempXMLBuffer.FindLast();
         exit(TempXMLBuffer."Entry No.");
     end;
-
 
     local procedure CreateCSVDocumentAttachment(RecordVariant: Variant; FileName: Text) CSVText: Text
     var
@@ -7723,7 +7394,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         CreateDocumentAttachment(RecRef, FileName, CSVText);
     end;
 
-
     local procedure CreateDocumentAttachment(RecRef: RecordRef; FileName: Text; ContentText: Text)
     var
         DocumentAttachment: Record "Document Attachment";
@@ -7734,7 +7404,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         OutStream.WriteText(ContentText);
         DocumentAttachment.SaveAttachment(RecRef, FileName, TempBlob);
     end;
-
 
     local procedure CreateDocumentAttachmentWithExtension(SalesInvoiceHeader: Record "Sales Invoice Header"; FileName: Text[250]; FileExtension: Text[30]; ContentText: Text)
     var
@@ -7751,12 +7420,10 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         DocumentAttachment.Modify(true);
     end;
 
-
     local procedure VerifyAdditionalReferencedDocument(var TempXMLBuffer: Record "XML Buffer" temporary; FileName: Text; ExpectedContent: Text)
     begin
         VerifyAdditionalReferencedDocument(TempXMLBuffer, FileName, ExpectedContent, CSVMimeCodeTok);
     end;
-
 
     local procedure VerifyAdditionalReferencedDocument(var TempXMLBuffer: Record "XML Buffer" temporary; FileName: Text; ExpectedContent: Text; ExpectedMimeCode: Text)
     var
@@ -7773,7 +7440,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FileName, GetChildNodeValue(TempXMLBuffer, TempXMLBufferBinaryObject."Entry No.", 'filename'), StrSubstNo(IncorrectValueErr, 'filename'));
     end;
 
-
     local procedure FindAdditionalReferencedDocument(var TempXMLBuffer: Record "XML Buffer" temporary; FileName: Text): Integer
     begin
         TempXMLBuffer.Reset();
@@ -7787,7 +7453,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Error(AdditionalReferencedDocumentNotFoundErr, FileName);
     end;
 
-
     local procedure GetChildNodeValue(var TempXMLBuffer: Record "XML Buffer" temporary; ParentEntryNo: Integer; NodeName: Text): Text
     var
         TempXMLBufferChild: Record "XML Buffer" temporary;
@@ -7795,7 +7460,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         GetChildNode(TempXMLBuffer, ParentEntryNo, NodeName, TempXMLBufferChild);
         exit(TempXMLBufferChild.GetValue());
     end;
-
 
     local procedure GetChildNode(var TempXMLBuffer: Record "XML Buffer" temporary; ParentEntryNo: Integer; NodeName: Text; var TempXMLBufferChild: Record "XML Buffer" temporary)
     begin
@@ -7806,7 +7470,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         if not TempXMLBufferChild.FindFirst() then
             Error(ChildNodeNotFoundErr, NodeName, ParentEntryNo);
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithSecondServicePresent()
@@ -7832,7 +7495,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] ZUGFeRD Electronic Document is produced correctly.
         VerifyHeaderData(SalesInvoiceHeader, TempXMLBuffer);
     end;
-
 
     [Test]
     procedure ZUGFeRDExportContextCarriesServiceAndClearsOnStop()
@@ -7878,7 +7540,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual('', ServiceFromContext.Code, 'No service should be returned once the context is stopped');
     end;
 
-
     [Test]
     procedure ZUGFeRDBlankContextStillFallsBackToFindLastLookup()
     var
@@ -7915,7 +7576,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(TrailingServiceCode, LibraryEDocDE.GetCapturedEDocumentServiceCode(), 'A blank context must not suppress the legacy FindLast fallback');
     end;
 
-
     [Test]
     procedure OnAfterFindEDocumentServiceFiresWithProvidedServiceZUGFeRD()
     var
@@ -7941,7 +7601,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(1, LibraryEDocDE.GetEDocumentServiceEventCount(), 'OnAfterFindEDocumentService should be raised once');
         Assert.AreEqual(EDocumentService.Code, LibraryEDocDE.GetCapturedEDocumentServiceCode(), 'Event should carry the triggering service');
     end;
-
 
     [Test]
     procedure OnAfterFindEDocumentServiceFiresOnLegacyPathZUGFeRD()
@@ -7974,7 +7633,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(TrailingServiceCode, LibraryEDocDE.GetCapturedEDocumentServiceCode(), 'Event should carry the service resolved by FindLast');
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDUsesTriggeringServiceWithSecondServicePresent()
     var
@@ -8003,7 +7661,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(EDocumentService.Code, LibraryEDocDE.GetCapturedEDocumentServiceCode(), 'Report extension must push the triggering service through the context on the Cr.Memo path');
     end;
 
-
     local procedure CreateTrailingZUGFeRDService(): Code[20]
     var
         TrailingEDocumentService: Record "E-Document Service";
@@ -8017,7 +7674,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(TrailingEDocumentService.Code);
     end;
 
-
     local procedure RemoveTrailingZUGFeRDServices()
     var
         TrailingEDocumentService: Record "E-Document Service";
@@ -8027,7 +7683,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         TrailingEDocumentService.SetFilter(Code, '<>%1', EDocumentService.Code);
         TrailingEDocumentService.DeleteAll();
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatVerifyIssueDateUsesDocumentDate();
@@ -8052,7 +7707,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreNotEqual(FormatDate(SalesInvoiceHeader."Posting Date"), GetNodeByPathWithError(TempXMLBuffer, IssueDatePathTok), 'IssueDateTime should not equal Posting Date');
     end;
 
-
     [Test]
     procedure ExportPostedSalesCrMemoInZUGFeRDFormatVerifyIssueDateUsesDocumentDate();
     var
@@ -8075,7 +7729,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(SalesCrMemoHeader."Document Date"), GetNodeByPathWithError(TempXMLBuffer, IssueDatePathTok), StrSubstNo(IncorrectValueErr, IssueDatePathTok));
         Assert.AreNotEqual(FormatDate(SalesCrMemoHeader."Posting Date"), GetNodeByPathWithError(TempXMLBuffer, IssueDatePathTok), 'IssueDateTime should not equal Posting Date');
     end;
-
 
     [Test]
     procedure ExportPostedServiceInvoiceInZUGFeRDFormatVerifyIssueDateUsesDocumentDate();
@@ -8100,7 +7753,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreNotEqual(FormatDate(ServiceInvoiceHeader."Posting Date"), GetNodeByPathWithError(TempXMLBuffer, IssueDatePathTok), 'IssueDateTime should not equal Posting Date');
     end;
 
-
     local procedure CreateAndPostSalesDocumentWithDocumentDate(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; DocumentDate: Date): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -8113,7 +7765,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
 
-
     local procedure CreateAndPostServiceDocumentWithDocumentDate(DocumentDate: Date): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -8123,7 +7774,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceHeader.Modify(true);
         exit(PostServiceDocument(ServiceHeader));
     end;
-
 
     [Test]
     procedure ExportInvoiceFromShipmentsWithDifferentShipmentDatesExportsLineBillingPeriodPerShipment()
@@ -8153,7 +7803,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual(FormatDate(SecondShipmentDate), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
-
     [Test]
     procedure ExportServiceInvoiceWithShipmentKeysOfSalesShipmentDoesNotExportSalesShipmentDate()
     var
@@ -8173,7 +7822,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] No line billing period is exported from the unrelated sales shipment
         VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceLineTok + '/ram:SpecifiedLineTradeSettlement/ram:BillingSpecifiedPeriod');
     end;
-
 
     local procedure CreateAndPostInvoiceFromTwoShipmentsWithDifferentShipmentDates(FirstShipmentDate: Date; SecondShipmentDate: Date): Code[20]
     var
@@ -8205,7 +7853,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         exit(LibrarySales.PostSalesDocument(InvoiceSalesHeader, false, true));
     end;
 
-
     local procedure LinkServiceInvoiceLineToSalesShipmentLineKeys(ServiceInvoiceNo: Code[20])
     var
         ServiceInvoiceLine: Record "Service Invoice Line";
@@ -8221,7 +7868,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         ServiceInvoiceLine.ModifyAll("Shipment No.", SalesShipmentLine."Document No.", false);
         ServiceInvoiceLine.ModifyAll("Shipment Line No.", SalesShipmentLine."Line No.", false);
     end;
-
 
     [Test]
     procedure CheckSalesInvoiceCustomerVATRegNoSkippedBySubscriber()
@@ -8248,7 +7894,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.IsFalse(CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck(), 'Without a routing number, the subscriber must receive a false skip flag.');
     end;
 
-
     [Test]
     procedure CheckSalesInvoiceCustomerVATRegNoRequiredBySubscriber()
     var
@@ -8273,7 +7918,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The subscriber requires a customer identifier despite the routing number.
         VerifyCustomerVATRegNoRequiredBySubscriber(SalesHeader."Bill-to Customer No.", CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck());
     end;
-
 
     [Test]
     procedure CheckSalesInvoiceCustomerVATRegNoSkipKeepsOtherChecks()
@@ -8302,14 +7946,12 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Due Date"), '');
     end;
 
-
     local procedure VerifyCustomerVATRegNoRequiredBySubscriber(CustomerNo: Code[20]; IncomingSkipCustomerVATRegNoCheck: Boolean)
     begin
         Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, CustomerNo));
         Assert.ExpectedErrorCode('Dialog');
         Assert.IsTrue(IncomingSkipCustomerVATRegNoCheck, 'With a routing number, the subscriber must receive a true skip flag.');
     end;
-
 
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatWithRoutingNoWithoutEMail()
@@ -8331,7 +7973,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] No error is raised
     end;
 
-
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatWithoutSellToEMail()
     var
@@ -8351,7 +7992,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
 
         // [THEN] No error is raised
     end;
-
 
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatWithoutBuyerElectronicAddress()
@@ -8373,7 +8013,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] The error names the buyer electronic address (BT-49)
         Assert.ExpectedError('BT-49');
     end;
-
 
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatBuyerReferenceMandatoryOff()
@@ -8400,7 +8039,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         // [THEN] No error is raised
     end;
 
-
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatWithoutBuyerElectronicAddress()
     var
@@ -8426,7 +8064,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, BuyerURIIDTok), StrSubstNo(UnexpectedNodeErr, BuyerURIIDTok));
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, BuyerContactEMailTok), StrSubstNo(UnexpectedNodeErr, BuyerContactEMailTok));
     end;
-
 
     [Test]
     procedure ExportPostedSalesInvoiceInZUGFeRDFormatBuyerElectronicAddressFromRoutingNo()
@@ -8455,7 +8092,6 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
         Assert.AreEqual('0204', GetAttributeByPathWithError(TempXMLBuffer, BuyerURIIDTok, 'schemeID'), StrSubstNo(IncorrectValueErr, BuyerURIIDTok + '/@schemeID'));
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, BuyerContactEMailTok), StrSubstNo(UnexpectedNodeErr, BuyerContactEMailTok));
     end;
-
 
     local procedure CreateCustomerWithBuyerAddresses(WithEMail: Boolean; WithRoutingNo: Boolean): Code[20]
     var

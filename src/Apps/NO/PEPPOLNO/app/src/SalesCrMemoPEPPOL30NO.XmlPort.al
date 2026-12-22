@@ -2323,7 +2323,6 @@ xmlport 37356 "Sales Cr.Memo - PEPPOL30 NO"
                     if not PostedLineIterator.GetNextPostedLineAsSalesLine(PostedSourceLineRecRef, SalesLine) then
                         currXMLport.Break();
 
-
                     PEPPOLLineInfoProvider := GetFormat();
                     PEPPOLLineInfoProvider.GetLineGeneralInfo(
                       SalesLine,

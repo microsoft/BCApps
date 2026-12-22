@@ -1,4 +1,4 @@
-﻿// ------------------------------------------------------------------------------------------------
+// ------------------------------------------------------------------------------------------------
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License. See License.txt in the project root for license information.
 // ------------------------------------------------------------------------------------------------
@@ -374,7 +374,6 @@ codeunit 6140 "E-Doc. Import"
 
         EDocument.Modify(true);
     end;
-
 
     internal procedure UpdatePurchaseOrderLink(var EDocument: Record "E-Document")
     var
@@ -972,7 +971,6 @@ codeunit 6140 "E-Doc. Import"
         HideDialogs := Hide;
     end;
 
-
 #if not CLEAN26
     internal procedure V1_AfterInsertImportedEdocument(var EDocument: Record "E-Document"; var EDocumentService: Record "E-Document Service"; var TempBlob: Codeunit "Temp Blob"; EDocCount: Integer; var HttpRequest: HttpRequestMessage; var HttpResponse: HttpResponseMessage)
     begin
@@ -1082,7 +1080,6 @@ codeunit 6140 "E-Doc. Import"
     local procedure OnBeforeInsertImportedEdocument(var EDocument: Record "E-Document"; EDocumentService: Record "E-Document Service"; var TempBlob: Codeunit "Temp Blob"; EDocCount: Integer; HttpRequest: HttpRequestMessage; HttpResponse: HttpResponseMessage; var IsCreated: Boolean; var IsProcessed: Boolean)
     begin
     end;
-
 
 #endif
 }

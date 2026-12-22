@@ -35,7 +35,6 @@ codeunit 37203 "PEPPOL30 Sales Validation Impl"
         VatMustBeZeroForCategoryErr: Label 'VAT % must be 0 for tax category code %1', Comment = '%1 - Tax Category code';
         WrongLengthErr: Label 'should be %1 characters long', Comment = '%1 - field length';
 
-
     procedure CheckSalesDocument(SalesHeader: Record "Sales Header")
     var
         CompanyInfo: Record "Company Information";

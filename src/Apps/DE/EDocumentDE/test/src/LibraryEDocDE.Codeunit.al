@@ -47,7 +47,6 @@ codeunit 13925 "Library - E-Doc DE"
         AddedPdfAttachmentContent: Text;
         PdfPassword: SecretText;
 
-
     /// <summary>
     /// Resets the OnAfterFindEDocumentService capture state. Bind this codeunit with
     /// BindSubscription before the export and unbind afterwards.
@@ -58,7 +57,6 @@ codeunit 13925 "Library - E-Doc DE"
         Clear(EDocumentServiceEventCount);
     end;
 
-
     /// <summary>
     /// Returns the Code of the E-Document Service carried by the last OnAfterFindEDocumentService event.
     /// </summary>
@@ -67,7 +65,6 @@ codeunit 13925 "Library - E-Doc DE"
     begin
         exit(CapturedEDocumentServiceCode);
     end;
-
 
     /// <summary>
     /// Returns how many times OnAfterFindEDocumentService was raised while bound.
@@ -78,7 +75,6 @@ codeunit 13925 "Library - E-Doc DE"
         exit(EDocumentServiceEventCount);
     end;
 
-
 #if not CLEAN30
 #pragma warning disable AL0432, AS0105
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", 'OnAfterFindEDocumentService', '', false, false)]
@@ -88,14 +84,12 @@ codeunit 13925 "Library - E-Doc DE"
         EDocumentServiceEventCount += 1;
     end;
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", 'OnAfterFindEDocumentService', '', false, false)]
     local procedure CaptureZUGFeRDOnAfterFindEDocumentService(var EDocumentService: Record "E-Document Service")
     begin
         CapturedEDocumentServiceCode := EDocumentService.Code;
         EDocumentServiceEventCount += 1;
     end;
-
 
 #pragma warning restore AL0432, AS0105
 #endif
@@ -110,20 +104,17 @@ codeunit 13925 "Library - E-Doc DE"
         exit(CapturedPaymentMeansHeaderRecordId);
     end;
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertPaymentMeansOnBeforeAddToRoot, '', false, false)]
     local procedure CaptureXRechnungOnInsertPaymentMeansOnBeforeAddToRoot(var PaymentMeansElement: XmlElement; HeaderRecRef: RecordRef)
     begin
         CapturedPaymentMeansHeaderRecordId := HeaderRecRef.RecordId();
     end;
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnInsertPaymentMethodOnBeforeAddToRoot, '', false, false)]
     local procedure CaptureZUGFeRDOnInsertPaymentMethodOnBeforeAddToRoot(var PaymentMethodElement: XmlElement; HeaderRecRef: RecordRef)
     begin
         CapturedPaymentMeansHeaderRecordId := HeaderRecRef.RecordId();
     end;
-
 
     /// <summary>
     /// Makes the bound subscriber exclude document attachments with the given file name from the ZUGFeRD export.
@@ -135,14 +126,12 @@ codeunit 13925 "Library - E-Doc DE"
         ExcludedAttachmentFileName := FileName;
     end;
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnInsertAttachmentOnAfterSetFilters, '', false, false)]
     local procedure ExcludeZUGFeRDAttachmentOnInsertAttachmentOnAfterSetFilters(TableNo: Integer; DocumentNo: Code[20]; var DocumentAttachment: Record "Document Attachment")
     begin
         if ExcludedAttachmentFileName <> '' then
             DocumentAttachment.SetFilter("File Name", '<>%1', ExcludedAttachmentFileName);
     end;
-
 
     /// <summary>
     /// Makes the bound subscriber append a contract reference (BT-12) and a project reference (BT-11) to the ZUGFeRD header trade agreement.
@@ -155,7 +144,6 @@ codeunit 13925 "Library - E-Doc DE"
         AddedContractID := ContractID;
         AddedProjectID := ProjectID;
     end;
-
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertApplicableHeaderTradeAgreement, '', false, false)]
     local procedure AddZUGFeRDReferencesOnAfterInsertApplicableHeaderTradeAgreement(var HeaderTradeAgreementElement: XmlElement; HeaderRecordRef: RecordRef)
@@ -176,7 +164,6 @@ codeunit 13925 "Library - E-Doc DE"
         end;
     end;
 
-
     /// <summary>
     /// Creates a payment method with the SEPA direct debit payment means code '59'.
     /// </summary>
@@ -185,7 +172,6 @@ codeunit 13925 "Library - E-Doc DE"
     begin
         exit(CreatePaymentMethodWithMeansCode(SEPADirectDebitMeansCodeTok));
     end;
-
 
     /// <summary>
     /// Creates a payment method with the given UNCL4461 payment means code.
@@ -202,7 +188,6 @@ codeunit 13925 "Library - E-Doc DE"
         exit(PaymentMethod.Code);
     end;
 
-
     /// <summary>
     /// Creates a customer with a bank account with an IBAN and a SEPA direct debit mandate for it.
     /// </summary>
@@ -217,7 +202,6 @@ codeunit 13925 "Library - E-Doc DE"
         LibrarySales.CreateCustomer(Customer);
         exit(AddDirectDebitMandateToCustomer(SEPADirectDebitMandate, CustomerBankAccount, Customer."No.", PaymentMethodCode));
     end;
-
 
     /// <summary>
     /// Gives an existing customer a bank account with an IBAN and a SEPA direct debit mandate for it.
@@ -247,7 +231,6 @@ codeunit 13925 "Library - E-Doc DE"
         exit(Customer."No.");
     end;
 
-
     procedure CreateValidRoutingNo(): Text[50]
     var
         FineRouting: Text[20];
@@ -258,13 +241,11 @@ codeunit 13925 "Library - E-Doc DE"
         exit(CopyStr(DefaultCoarseRoutingTxt + '-' + FineRouting + '-' + CheckDigit, 1, 50));
     end;
 
-
     local procedure GenerateAlphanumFineRouting(): Text[20]
     begin
         // CreateGuid() produces hex chars (0-9, A-F) which are valid alphanumeric fine routing characters
         exit(CopyStr(DelChr(Format(CreateGuid()), '=', '{-}'), 1, 20));
     end;
-
 
     local procedure ComputeCheckDigit(CoarseRouting: Text; FineRouting: Text): Text[2]
     var
@@ -279,7 +260,6 @@ codeunit 13925 "Library - E-Doc DE"
             exit(CopyStr('0' + Format(CheckDigitValue), 1, 2));
         exit(CopyStr(Format(CheckDigitValue), 1, 2));
     end;
-
 
     local procedure ConvertToNumericString(Input: Text): Text
     var
@@ -300,7 +280,6 @@ codeunit 13925 "Library - E-Doc DE"
         exit(Result);
     end;
 
-
     local procedure ComputeMod97(NumericString: Text): Integer
     var
         Remainder: Integer;
@@ -314,7 +293,6 @@ codeunit 13925 "Library - E-Doc DE"
         end;
         exit(Remainder);
     end;
-
 
     /// <summary>
     /// Configures the customer identifier check override for a matching document, service and processing phase,
@@ -333,7 +311,6 @@ codeunit 13925 "Library - E-Doc DE"
         Clear(CapturedSkipCustomerVATRegNoCheck);
     end;
 
-
     /// <summary>
     /// Returns the incoming skip flag captured by the last matching customer identifier check event, before the override.
     /// </summary>
@@ -343,20 +320,17 @@ codeunit 13925 "Library - E-Doc DE"
         exit(CapturedSkipCustomerVATRegNoCheck);
     end;
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"XRechnung Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
     local procedure OverrideXRechnungCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
         OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
     end;
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"ZUGFeRD Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
     local procedure OverrideZUGFeRDCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
         OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
     end;
-
 
     local procedure OverrideCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
@@ -369,7 +343,6 @@ codeunit 13925 "Library - E-Doc DE"
         end;
     end;
 
-
     /// <summary>
     /// Sets the XML that the ZUGFeRD export of a sales invoice embeds into the PDF instead of the ZUGFeRD invoice.
     /// Bind this codeunit with BindSubscription before the export and unbind afterwards.
@@ -380,14 +353,12 @@ codeunit 13925 "Library - E-Doc DE"
         EmbeddedZUGFeRDXml := XmlContent;
     end;
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnCreateXMLOnBeforeSalesInvXmlDocumentWriteToFile, '', false, false)]
     local procedure ReplaceEmbeddedXmlOnCreateXMLOnBeforeSalesInvXmlDocumentWriteToFile(var XMLDoc: XmlDocument)
     begin
         if EmbeddedZUGFeRDXml <> '' then
             XmlDocument.ReadFrom(EmbeddedZUGFeRDXml, XMLDoc);
     end;
-
 
     /// <summary>
     /// Adds an attachment to the embedded ZUGFeRD invoice XML without depending on document attachment export.
@@ -400,7 +371,6 @@ codeunit 13925 "Library - E-Doc DE"
         EmbeddedZUGFeRDAttachmentName := AttachmentName;
         EmbeddedZUGFeRDAttachmentContent := AttachmentContent;
     end;
-
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertApplicableHeaderTradeAgreement, '', false, false)]
     local procedure AddEmbeddedAttachmentOnAfterInsertApplicableHeaderTradeAgreement(var HeaderTradeAgreementElement: XmlElement)
@@ -423,7 +393,6 @@ codeunit 13925 "Library - E-Doc DE"
         HeaderTradeAgreementElement.Add(AdditionalReferencedDocumentElement);
     end;
 
-
     /// <summary>
     /// Sets a file that report "ZUGFeRD Custom Sales Invoice" embeds into the PDF before the ZUGFeRD invoice.
     /// Bind this codeunit with BindSubscription before printing and unbind afterwards.
@@ -436,7 +405,6 @@ codeunit 13925 "Library - E-Doc DE"
         AddedPdfAttachmentContent := AttachmentContent;
     end;
 
-
     /// <summary>
     /// Sets the password that report "ZUGFeRD Custom Sales Invoice" protects the PDF with.
     /// Bind this codeunit with BindSubscription before printing and unbind afterwards.
@@ -446,7 +414,6 @@ codeunit 13925 "Library - E-Doc DE"
     begin
         PdfPassword := NewPdfPassword;
     end;
-
 
     [EventSubscriber(ObjectType::Report, Report::"ZUGFeRD Custom Sales Invoice", OnBeforeAddXMLAttachment, '', false, false)]
     local procedure ChangePdfOnBeforeAddXMLAttachment(var RenderingPayload: JsonObject)
