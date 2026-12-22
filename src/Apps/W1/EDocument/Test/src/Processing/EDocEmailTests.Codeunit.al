@@ -40,6 +40,7 @@ codeunit 139746 "E-Doc. Email Tests"
         EDocImplState: Codeunit "E-Doc. Impl. State";
         EmailScenario: Codeunit "Email Scenario";
         Assert: Codeunit Assert;
+        ServiceExportContentTxt: Label '<Service>%1</Service>', Locked = true;
 
 
 
@@ -214,8 +215,8 @@ codeunit 139746 "E-Doc. Email Tests"
         DataCompression: Codeunit "Data Compression";
         EmailMessage: Codeunit "Email Message";
         AttachmentBlob: Codeunit "Temp Blob";
-        SalesInvoicePage: TestPage "Posted Sales Invoice";
         EDocumentRef: RecordRef;
+        SalesInvoicePage: TestPage "Posted Sales Invoice";
         Instream: InStream;
         AttachmentOutstream: OutStream;
         EntryList: List of [Text];
@@ -303,7 +304,7 @@ codeunit 139746 "E-Doc. Email Tests"
         DataCompression.CloseZipArchive();
         AttachmentBlob.CreateInStream(Instream, TextEncoding::UTF8);
         Instream.ReadText(AttachmentContent);
-        Assert.AreEqual(StrSubstNo('<Service>%1</Service>', ExpectedServiceCode), AttachmentContent, 'The attachment must contain the export of the expected workflow service.');
+        Assert.AreEqual(StrSubstNo(ServiceExportContentTxt, ExpectedServiceCode), AttachmentContent, 'The attachment must contain the export of the expected workflow service.');
 
         UnbindSubscription(EDocImplState);
     end;
@@ -313,7 +314,7 @@ codeunit 139746 "E-Doc. Email Tests"
         EDocumentLog: Codeunit "E-Document Log";
     begin
         EDocumentLog.SetFields(EDocument, Service);
-        EDocumentLog.SetBlob('export.xml', Enum::"E-Doc. File Format"::XML, StrSubstNo('<Service>%1</Service>', Service.Code));
+        EDocumentLog.SetBlob('export.xml', Enum::"E-Doc. File Format"::XML, StrSubstNo(ServiceExportContentTxt, Service.Code));
         EDocumentLog.InsertLog(Enum::"E-Document Service Status"::Exported);
     end;
 
