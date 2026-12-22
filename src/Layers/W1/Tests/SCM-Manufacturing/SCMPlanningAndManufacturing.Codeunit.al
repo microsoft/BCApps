@@ -3176,6 +3176,74 @@ codeunit 137080 "SCM Planning And Manufacturing"
     end;
 
     [Test]
+    procedure WhatIfQuantityReductionOnUnreservedPOListsOnlyUncoveredSalesDemand()
+    var
+        Item: Record Item;
+        Customer: Record Customer;
+        PurchaseLine: Record "Purchase Line";
+        SalesLine: Record "Sales Line";
+        ReservationEntry: Record "Reservation Entry";
+        TempWhatIfScenario: Record "Supply What-If Scenario" temporary;
+        TempWhatIfImpact: Record "What-If Impact" temporary;
+        SupplyWhatIfPlanningEngine: Codeunit "Supply What-If Planning Engine";
+        ZeroDateFormula: DateFormula;
+        DueDate: Date;
+    begin
+        // [SCENARIO 663664] Reducing unreserved supply lists a sales order only when the reduced supply no longer covers it.
+        Initialize();
+
+        // [GIVEN] A lot-for-lot purchase item with no order tracking or planning time offsets.
+        CreatePurchaseReplenishedItem(Item);
+        Evaluate(ZeroDateFormula, '<0D>');
+        Item.Validate("Order Tracking Policy", Item."Order Tracking Policy"::None);
+        Item.Validate("Include Inventory", true);
+        Item.Validate("Lead Time Calculation", ZeroDateFormula);
+        Item.Validate("Safety Lead Time", ZeroDateFormula);
+        Item.Validate("Rescheduling Period", ZeroDateFormula);
+        Item.Validate("Lot Accumulation Period", ZeroDateFormula);
+        Item.Validate("Dampener Period", ZeroDateFormula);
+        Item.Modify(true);
+
+        // [GIVEN] An unreserved purchase line of 150 and an unreserved sales line of 100 due on the same date.
+        DueDate := CalcDate('<+10D>', WorkDate());
+        CreatePurchaseLineForItem(PurchaseLine, Item."Vendor No.", Item."No.", 150, DueDate);
+        PurchaseLine.Validate("Planning Flexibility", PurchaseLine."Planning Flexibility"::Unlimited);
+        PurchaseLine.Modify(true);
+        LibrarySales.CreateCustomer(Customer);
+        CreateSalesLineForItem(SalesLine, Customer."No.", Item."No.", 100, PurchaseLine."Expected Receipt Date");
+        ReservationEntry.SetRange("Item No.", Item."No.");
+        Assert.RecordIsEmpty(ReservationEntry);
+
+        // [WHEN] The purchase quantity is reduced from 150 to 130 without changing its date.
+        PrepareWhatIfScenarioForPurchase(TempWhatIfScenario, PurchaseLine, 130, PurchaseLine."Expected Receipt Date");
+        SupplyWhatIfPlanningEngine.RunWhatIfAnalysis(TempWhatIfScenario, TempWhatIfImpact);
+
+        // [THEN] The sales line is still fully covered, so no demand is listed.
+        Assert.RecordIsEmpty(TempWhatIfImpact);
+
+        // [WHEN] The purchase quantity is reduced from 150 to 80 without changing its date.
+        PrepareWhatIfScenarioForPurchase(TempWhatIfScenario, PurchaseLine, 80, PurchaseLine."Expected Receipt Date");
+        SupplyWhatIfPlanningEngine.RunWhatIfAnalysis(TempWhatIfScenario, TempWhatIfImpact);
+
+        // [THEN] The sales line is no longer covered and is the only listed demand.
+        Assert.AreEqual(1, TempWhatIfImpact.Count(), 'Unexpected number of impact entries.');
+        TempWhatIfImpact.SetRange("Impact Table Id", Database::"Sales Line");
+        TempWhatIfImpact.SetRange("Document No.", SalesLine."Document No.");
+        TempWhatIfImpact.SetRange("Document Line No.", SalesLine."Line No.");
+        Assert.RecordIsNotEmpty(TempWhatIfImpact);
+
+        // [THEN] The simulations leave the saved documents and reservation entries unchanged.
+        PurchaseLine.Find();
+        PurchaseLine.TestField(Quantity, 150);
+        PurchaseLine.TestField("Outstanding Qty. (Base)", 150);
+        PurchaseLine.TestField("Expected Receipt Date", DueDate);
+        SalesLine.Find();
+        SalesLine.TestField(Quantity, 100);
+        SalesLine.TestField("Shipment Date", DueDate);
+        Assert.RecordIsEmpty(ReservationEntry);
+    end;
+
+    [Test]
     procedure WhatIfQuantityChangeOnUnconnectedPOWithReceiptBeforeDemandDueDates()
     var
         Vendor: Record Vendor;
