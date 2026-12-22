@@ -83,6 +83,7 @@ page 8705 "Table Information Card"
                 SubPageLink = TableId = field(ID);
             }
 #if not CLEAN30
+#pragma warning disable AL0432
             part(IndexDetails; "Index Details")
             {
                 Provider = IndexLines;
@@ -96,6 +97,7 @@ page 8705 "Table Information Card"
                 ObsoleteState = Pending;
                 ObsoleteTag = '30.0';
             }
+#pragma warning restore AL0432
 #endif
         }
     }
