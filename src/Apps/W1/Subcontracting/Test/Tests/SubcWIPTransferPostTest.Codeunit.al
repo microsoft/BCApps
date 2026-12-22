@@ -414,6 +414,7 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
         WIPEntry: Record "Subcontractor WIP Ledger Entry";
         TransferWIPPosting: Codeunit "Subc. Transfer WIP Posting";
         StatusManagement: Codeunit "Prod. Order Status Management";
+        CleanupCount: Integer;
     begin
         // Programmatic status change skips the cleanup normally invoked by the status dialog.
         TransferWIPPosting.CreateAdjustmentWIPEntriesOnFinishProdOrder(ProductionOrder, WorkDate());
@@ -423,10 +424,14 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
         Assert.AreEqual(0, LibraryVariableStorage.DequeueDecimal(), 'The reopened order must have no WIP left.');
         LibraryVariableStorage.AssertEmpty();
         WIPEntry.SetProductionOrderFilter(ProductionOrder, true);
-        WIPEntry.SetRange("Document Type", WIPEntry."Document Type"::"Adjustment (Finish Prod Order)");
-        Assert.AreEqual(1, WIPEntry.Count(), 'The reopened order must retain a single finish adjustment.');
-        WIPEntry.FindFirst();
-        Assert.AreEqual(-ExpectedCleanup, WIPEntry."Quantity (Base)", 'Cleanup must offset the complete posted WIP balance.');
+        if WIPEntry.FindSet() then
+            repeat
+                if WIPEntry."Document Type" = WIPEntry."Document Type"::"Adjustment (Finish Prod Order)" then begin
+                    CleanupCount += 1;
+                    Assert.AreEqual(-ExpectedCleanup, WIPEntry."Quantity (Base)", 'Cleanup must offset the complete posted WIP balance.');
+                end;
+            until WIPEntry.Next() = 0;
+        Assert.AreEqual(1, CleanupCount, 'The reopened order must retain a single finish adjustment.');
     end;
 
     local procedure VerifyReopenedWIPTransfer(ProductionOrder: Record "Production Order"; WorkCenter: Record "Work Center"; ExpectedQuantity: Decimal)
