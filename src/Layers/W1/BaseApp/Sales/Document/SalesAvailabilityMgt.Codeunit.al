@@ -34,12 +34,12 @@ codeunit 99000872 "Sales Availability Mgt."
     begin
         OriginalFilterGroup := Item.FilterGroup();
         Item.FilterGroup(10);
-        OnSetSalesQuoteItemFilters(Item);
+        OnSetSalesQuoteItemFiltersOnBeforeRestoreFilterGroup(Item);
         Item.FilterGroup(OriginalFilterGroup);
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnSetSalesQuoteItemFilters(var Item: Record Item)
+    local procedure OnSetSalesQuoteItemFiltersOnBeforeRestoreFilterGroup(var Item: Record Item)
     begin
     end;
 
