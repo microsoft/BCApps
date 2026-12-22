@@ -58,7 +58,7 @@ codeunit 148338 "Expense Permissions Test"
         BillingOverview: TestPage "EA Billing Overview";
         CanReadV2Consumption: Boolean;
         CanReadV1Consumption: Boolean;
-        CreatedAtText: Text;
+        CreatedAt: DateTime;
         CreditsText: Text;
         ProcessedForBillingText: Text;
         CompanyNameText: Text;
@@ -86,7 +86,7 @@ codeunit 148338 "Expense Permissions Test"
         // [WHEN] The reader opens the overview and drills down on the description.
         BillingOverview.OpenView();
         BillingOverview.GoToRecord(ExpenseAgentEnvConsumption);
-        CreatedAtText := BillingOverview.ConsumptionDateTime.Value;
+        CreatedAt := BillingOverview.ConsumptionDateTime.AsDateTime();
         CreditsText := BillingOverview.Credits.Value;
         ProcessedForBillingText := BillingOverview.ProcessedForBilling.Value;
         CompanyNameText := BillingOverview.CompanyName.Value;
@@ -99,7 +99,7 @@ codeunit 148338 "Expense Permissions Test"
         // [THEN] Creation date, company, and source are available, while billing details stay blank and the description is unavailable.
         Assert.IsFalse(CanReadV2Consumption, 'The caller must not have V2 consumption read permission.');
         Assert.IsFalse(CanReadV1Consumption, 'The caller must not have V1 consumption read permission.');
-        Assert.AreEqual(Format(ExpenseAgentEnvConsumption.SystemCreatedAt), CreatedAtText, 'The creation date must remain available without consumption read permission.');
+        Assert.AreEqual(ExpenseAgentEnvConsumption.SystemCreatedAt, CreatedAt, 'The creation date must remain available without consumption read permission.');
         Assert.AreEqual('', CreditsText, 'Credits must remain blank without read permission.');
         Assert.AreEqual('', ProcessedForBillingText, 'Billing status must remain blank without read permission.');
         Assert.AreEqual(CompanyName(), CompanyNameText, 'The stored company must remain available without consumption read permission.');
