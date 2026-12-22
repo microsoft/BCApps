@@ -4,6 +4,7 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Reporting;
 
+using Microsoft.Finance.VAT.Reporting;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Budget;
 using Microsoft.Finance.GeneralLedger.Journal;
@@ -50,6 +51,7 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
         InternalDocCheckMsg: Label 'There is nothing internal document to exclusion in VAT Control Report No. %1.', Comment = '%1 = VAT Control Report No.';
         AmountTxt: Label 'Amount';
         AdditionalCurrencyAmountTxt: Label 'Additional-Currency Amount';
+        CorrectionNotAllowedErr: Label 'Correction type %1 is not allowed for VAT Control Report format %2.', Comment = '%1 = correction type, %2 = VAT Control Report format';
 
     procedure GetVATCtrlReportLines(VATCtrlReportHeaderCZL: Record "VAT Ctrl. Report Header CZL"; StartDate: Date; EndDate: Date; VATStmTemplCode: Code[10]; VATStmName: Code[10]; ProcessType: Option Add,Rewrite; ShowMessage: Boolean; UseMergeVATEntries: Boolean)
     var
@@ -75,7 +77,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
 
         Temp1VATCtrlReportEntLinkCZL.SetCurrentKey("VAT Entry No.");
         Temp2VATCtrlReportEntLinkCZL.SetCurrentKey("VAT Entry No.");
-
         if ShowMessage then
             WindowDialog.Open(ProgressDialogMsg);
 
@@ -108,10 +109,8 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
                                 VATPostingSetup.Get(TempVATEntry."VAT Bus. Posting Group", TempVATEntry."VAT Prod. Posting Group");
                                 VATPostingSetup.TestField("VAT Rate CZL");
                             end;
-
                             if VATCtrlReportSectionCZL.Code <> VATStatementLine."VAT Ctrl. Report Section CZL" then
                                 VATCtrlReportSectionCZL.Get(VATStatementLine."VAT Ctrl. Report Section CZL");
-
                             if UseMergeVATEntries then
                                 MergeVATEntry(TempVATEntry, Temp2VATCtrlReportEntLinkCZL);
 
@@ -175,7 +174,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
                         until Temp1VATCtrlReportEntLinkCZL.Next() = 0;
                 end;
             until TempVATCtrlReportBufferCZL.Next() = 0;
-
         if ShowMessage then begin
             WindowDialog.Close();
             Message(LineCreatedMsg, i);
@@ -327,7 +325,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
             Base := TempVATEntry.Base;
             Amount := TempVATEntry.Amount;
         end;
-
         if TempVATEntry."VAT Calculation Type" = TempVATEntry."VAT Calculation Type"::"Reverse Charge VAT" then
             exit(Base);
         exit(Base + Amount);
@@ -375,7 +372,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
         OnBeforeInsertVATCtrlReportBuffer(TempVATEntry, VATCtrlReportSectionCZL, VATPostingSetup, CommodityCode, TempVATCtrlReportEntLinkCZL, TempVATCtrlReportBufferCZL, IsHandled);
         if IsHandled then
             exit;
-
         case VATCtrlReportSectionCZL."Group By" of
             VATCtrlReportSectionCZL."Group By"::"Document No.":
                 InsertVATCtrlReportBufferDocNo(
@@ -528,7 +524,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
 
         TempDropShptPostBuffer.Reset();
         TempDropShptPostBuffer.DeleteAll();
-
         if VATEntry.Base <> 0 then
             case SectionCode of
                 'A1':
@@ -557,7 +552,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
                 else
                     exit;
             end;
-
         if not TempDropShptPostBuffer.FindFirst() then begin
             TempDropShptPostBuffer.Init();
             TempDropShptPostBuffer."Order No." := '';
@@ -707,7 +701,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
         TempGenJournalLine: Record "Gen. Journal Line" temporary;
     begin
         VATBaseAmtLCY := 0;
-
         if CurrCode = '' then
             VATBaseAmtLCY := VATBaseAmt
         else begin
@@ -727,7 +720,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
         CurrencyExchangeRate: Record "Currency Exchange Rate";
     begin
         VATAmtLCY := 0;
-
         if CurrCode = '' then
             VATAmtLCY := VATAmt
         else
@@ -751,7 +743,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
 
         TempVATCtrlReportBufferCZL.Reset();
         TempVATCtrlReportBufferCZL.DeleteAll();
-
         if ShowMessage then begin
             WindowDialog.Open(BufferCreateDialogMsg);
             WindowDialog.Update(1, VATCtrlReportHeaderCZL."No.");
@@ -798,7 +789,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
                 OnBeforeModifyVATCtrlReportBufferForStatistics(TempVATCtrlReportBufferCZL, VATCtrlReportLineCZL);
                 TempVATCtrlReportBufferCZL.Modify();
             until VATCtrlReportLineCZL.Next() = 0;
-
         if ShowMessage then
             WindowDialog.Close();
     end;
@@ -816,7 +806,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
 
         TempVATCtrlReportBufferCZL.Reset();
         TempVATCtrlReportBufferCZL.DeleteAll();
-
         if ShowMessage then begin
             WindowDialog.Open(BufferCreateDialogMsg);
             WindowDialog.Update(1, VATCtrlReportHeaderCZL."No.");
@@ -840,13 +829,11 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
                 TempVATCtrlReportBufferCZL.Reset();
                 TempVATCtrlReportBufferCZL.SetCurrentKey("Document No.", "Posting Date");
                 TempVATCtrlReportBufferCZL.SetRange("VAT Ctrl. Report Section Code", VATCtrlReportLineCZL."VAT Ctrl. Report Section Code");
-
                 if not (VATCtrlReportSectionCZL.Code in ['A5', 'B3']) then begin
                     TempVATCtrlReportBufferCZL.SetRange("Commodity Code", VATCtrlReportLineCZL."Commodity Code");
                     TempVATCtrlReportBufferCZL.SetRange("Supplies Mode Code", VATCtrlReportLineCZL."Supplies Mode Code");
                     TempVATCtrlReportBufferCZL.SetRange("Corrections for Bad Receivable", VATCtrlReportLineCZL."Corrections for Bad Receivable");
                     TempVATCtrlReportBufferCZL.SetRange("Ratio Use", VATCtrlReportLineCZL."Ratio Use");
-
                     case VATCtrlReportSectionCZL."Group By" of
                         VATCtrlReportSectionCZL."Group By"::"Document No.":
                             begin
@@ -859,7 +846,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
                                 TempVATCtrlReportBufferCZL.SetRange("Bill-to/Pay-to No.", VATCtrlReportLineCZL."Bill-to/Pay-to No.");
                             end;
                     end;
-
                     if VATCtrlReportSectionCZL."Group By" <> VATCtrlReportSectionCZL."Group By"::"Section Code" then
                         if VATReportingDateMgt.IsVATDateEnabled() then
                             TempVATCtrlReportBufferCZL.SetRange("Posting Date", VATCtrlReportLineCZL."VAT Date")
@@ -883,7 +869,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
                     end;
                     TempVATCtrlReportBufferCZL.Insert();
                 end;
-
                 case VATCtrlReportLineCZL."VAT Rate" of
                     VATCtrlReportLineCZL."VAT Rate"::Base:
                         begin
@@ -907,7 +892,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
                             TempVATCtrlReportBufferCZL."Add.-Currency Amount 3" += VATCtrlReportLineCZL."Additional-Currency Amount";
                         end;
                 end;
-
                 if (VATCtrlReportSectionCZL.Code in ['A4', 'B2']) and
                    (VATCtrlReportLineCZL."Corrections for Bad Receivable" = "VAT Ctrl. Report Corect. CZL"::"Insolvency Proceedings (p.44)")
                 then begin
@@ -919,7 +903,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
                 OnBeforeModifyVATCtrlReportBufferForExport(TempVATCtrlReportBufferCZL, VATCtrlReportLineCZL);
                 TempVATCtrlReportBufferCZL.Modify();
             until VATCtrlReportLineCZL.Next() = 0;
-
         if ShowMessage then
             WindowDialog.Close();
     end;
@@ -953,7 +936,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
     local procedure IsMandatoryField(SectionCode: Code[20]; FieldNo: Integer): Boolean
     begin
         InitializationMandatoryFields();
-
         if not TempErrorBuffer.Get(FieldNo) then
             exit(false);
 
@@ -1008,7 +990,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
         if VATCtrlReportLineCZL.IsEmpty() then
             Error(LinesNotExistErr, VATCtrlReportHeaderCZL."No.");
         VATCtrlReportLineCZL.FindSet();
-
         if NewCloseDate = 0D then
             NewCloseDate := WorkDate();
         if NewCloseDocNo = '' then begin
@@ -1022,7 +1003,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
             NewCloseDate := WorkDate();
         if NewCloseDocNo = '' then
             NewCloseDocNo := GenerateCloseDocNo(NewCloseDate);
-
         repeat
             VATCtrlReportLineCZL.TestField("VAT Ctrl. Report Section Code");
             if VATCtrlReportLineCZL."Closed by Document No." = '' then begin
@@ -1057,7 +1037,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
 
         Temp1VATCtrlReportBufferCZL.Reset();
         Temp1VATCtrlReportBufferCZL.DeleteAll();
-
         if ShowMessage then begin
             WindowDialog.Open(BufferCreateDialogMsg);
             WindowDialog.Update(1, VATCtrlReportHeaderCZL."No.");
@@ -1160,7 +1139,6 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
             TempExcelBuffer.OpenExcel();
         end else
             Message(InternalDocCheckMsg, VATCtrlReportHeaderCZL."No.");
-
         if ShowMessage then
             WindowDialog.Close();
     end;
@@ -1225,10 +1203,8 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
         TempVATCtrlReportBufferCZL.Name := VATCtrlReportLineCZL.Name;
         TempVATCtrlReportBufferCZL."Birth Date" := VATCtrlReportLineCZL."Birth Date";
         TempVATCtrlReportBufferCZL."Place of stay" := VATCtrlReportLineCZL."Place of stay";
-
         if TempVATCtrlReportBufferCZL."Original Document VAT Date" = 0D then
             TempVATCtrlReportBufferCZL."Original Document VAT Date" := TempVATCtrlReportBufferCZL."VAT Date";
-
         if (TempVATCtrlReportBufferCZL."VAT Registration No." = '') and
            (TempVATCtrlReportBufferCZL."VAT Ctrl. Report Section Code" = 'A4')
         then
@@ -1355,6 +1331,19 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
     begin
         TempVATEntry.Reset();
         exit(TempVATEntry.Count() <> 0);
+    end;
+
+    internal procedure IsVATCtrlReportCorrectionAllowed(VATCtrlReportCorect: Enum "VAT Ctrl. Report Corect. CZL"; VATCtrlReportFormatCZL: Enum "VAT Ctrl. Report Format CZL"): Boolean
+    begin
+        if VATCtrlReportFormatCZL = VATCtrlReportFormatCZL::"03_01_17" then
+            exit(true);
+        exit(VATCtrlReportCorect in [VATCtrlReportCorect::"Insolvency Proceedings (p.44)", VATCtrlReportCorect::"Bad Receivable (p.46 resp. 74a)"])
+    end;
+
+    internal procedure CheckVATCtrlReportCorrection(VATCtrlReportCorectCZL: Enum "VAT Ctrl. Report Corect. CZL"; VATCtrlReportFormatCZL: Enum "VAT Ctrl. Report Format CZL")
+    begin
+        if not IsVATCtrlReportCorrectionAllowed(VATCtrlReportCorectCZL, VATCtrlReportFormatCZL) then
+            Error(CorrectionNotAllowedErr, VATCtrlReportCorectCZL, VATCtrlReportFormatCZL);
     end;
 
     [IntegrationEvent(false, false)]

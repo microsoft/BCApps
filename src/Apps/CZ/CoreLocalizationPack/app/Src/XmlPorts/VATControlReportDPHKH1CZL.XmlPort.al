@@ -978,7 +978,6 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
         TempVATCtrlReportBufferCZL: Record "VAT Ctrl. Report Buffer CZL" temporary;
         VATStmtXMLExportHelperCZL: Codeunit "VAT Stmt XML Export Helper CZL";
         LengthMustBeErr: Label '%1 length must not be greater than %2.', Comment = '%1 = Field; %2 = Field Length';
-        CorrectionTypeNotAllowedErr: Label 'Correction type %1 is not allowed for report format %2.', Comment = '%1 = Correction Type; %2 = Report Format';
         PrintOnlyHeader: Boolean;
         VATCtrlReportFormatCZL: Enum "VAT Ctrl. Report Format CZL";
         SWNameTxt: Label 'Microsoft Dynamics 365 Business Central', Locked = true;
@@ -1244,8 +1243,10 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
     end;
 
     local procedure ConvertCorrectionsForBadReceivable(CorrectionsForBadReceivable: Enum "VAT Ctrl. Report Corect. CZL"): Text[1];
+    var
+        VATCtrlReportMgtCZL: Codeunit "VAT Ctrl. Report Mgt. CZL";
     begin
-        CheckCorrections(CorrectionsForBadReceivable);
+        VATCtrlReportMgtCZL.CheckVATCtrlReportCorrection(CorrectionsForBadReceivable, VATCtrlReportFormatCZL);
         case CorrectionsForBadReceivable of
             CorrectionsForBadReceivable::" ":
                 exit('N');
@@ -1265,17 +1266,6 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
             CorrectionsForBadReceivable::"Bad Rec. VAT Reg. Ch. (p.46fa)":
                 exit('F');
         end;
-    end;
-
-    local procedure CheckCorrections(CorrectionsForBadReceivable: Enum "VAT Ctrl. Report Corect. CZL")
-    begin
-        if VATCtrlReportFormatCZL = VATCtrlReportFormatCZL::"03_01_17" then
-            exit;
-        if not (CorrectionsForBadReceivable in [
-            CorrectionsForBadReceivable::"Insolvency Proceedings (p.44)",
-            CorrectionsForBadReceivable::"Bad Receivable (p.46 resp. 74a)"])
-        then
-            Error(CorrectionTypeNotAllowedErr, CorrectionsForBadReceivable, VATCtrlReportFormatCZL);
     end;
 
     local procedure GetCountryCodeFromVATRegistrationNo(VATRegistrationNo: Code[20]): Code[20]
