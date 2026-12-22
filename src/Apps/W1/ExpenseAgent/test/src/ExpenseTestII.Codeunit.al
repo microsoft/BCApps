@@ -517,6 +517,58 @@ codeunit 148309 "Expense Test II"
     end;
 
     [Test]
+    procedure ReimbursableAmountIsNegativeAmountWhenNotRefundableAndEmployeePaidInExpense()
+    var
+        ExpensePaymentMethod: Record "Expense Payment Method";
+        ExpenseUser: Record "Expense User";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseSubCategory: Record "Expense Subcategory";
+        Expense: Record Expense;
+        Amount: Decimal;
+    begin
+        // [SCENARIO 633651] The Reimbursable Amount of a non-refundable Employee Paid expense is the negative of the Amount.
+        Initialize();
+
+        // [GIVEN] Generate Random Amount.
+        Amount := LibraryRandom.RandIntInRange(100, 200);
+
+        // [GIVEN] Expense Category with an Employee Paid payment method, and an Expense User.
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Employee Paid");
+        LibraryExpense.CreateExpenseCategory(
+            ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ", ExpensePaymentMethod.Code);
+        LibraryExpense.CreateExpenseSubCategory(ExpenseSubCategory, ExpenseCategory.Code, true);
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+
+        // [WHEN] Create a non-refundable Expense.
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, ExpenseSubCategory.Code, '', false, '', Amount);
+
+        // [THEN] The Reimbursable Amount is the negative of the Amount.
+        Expense.TestField("Reimbursement Type", Expense."Reimbursement Type"::"Employee Paid");
+        Expense.TestField(Refundable, false);
+        Assert.AreEqual(
+            -Amount,
+            Expense."Reimbursable Amount",
+            StrSubstNo(ValueMustBeEqualErr, Expense.FieldCaption("Reimbursable Amount"), -Amount, Expense.TableCaption()));
+        Assert.AreEqual(
+            -Expense."Amount (LCY)",
+            Expense."Reimbursable Amount (LCY)",
+            StrSubstNo(ValueMustBeEqualErr, Expense.FieldCaption("Reimbursable Amount (LCY)"), -Expense."Amount (LCY)", Expense.TableCaption()));
+
+        // [WHEN] The Expense is made refundable.
+        Expense.Validate(Refundable, true);
+
+        // [THEN] The Reimbursable Amount is the Amount.
+        Assert.AreEqual(
+            Amount,
+            Expense."Reimbursable Amount",
+            StrSubstNo(ValueMustBeEqualErr, Expense.FieldCaption("Reimbursable Amount"), Amount, Expense.TableCaption()));
+        Assert.AreEqual(
+            Expense."Amount (LCY)",
+            Expense."Reimbursable Amount (LCY)",
+            StrSubstNo(ValueMustBeEqualErr, Expense.FieldCaption("Reimbursable Amount (LCY)"), Expense."Amount (LCY)", Expense.TableCaption()));
+    end;
+
+    [Test]
     procedure WhenToCreateExpenseReportValidationClearsDayOfWeekAndDayInMonthForDaily()
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
