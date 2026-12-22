@@ -231,6 +231,7 @@ table 38 "Purchase Header"
 
             trigger OnValidate()
             var
+                VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
                 IsHandled: Boolean;
             begin
                 IsHandled := false;
@@ -298,12 +299,20 @@ table 38 "Purchase Header"
                 Validate("Payment Method Code");
                 Validate("Currency Code");
                 Validate("Creditor No.", Vend."Creditor No.");
+                if "Pay-to Vendor No." <> xRec."Pay-to Vendor No." then
+#if not CLEAN30
+                    if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+#endif
+                        "Vendor Bank Account Code" := VendorBankAccountMgt.GetDefaultVendorBankAccount(Rec);
                 OnValidatePurchaseHeaderPayToVendorNoOnBeforeCheckDocType(Vend, Rec, xRec, SkipPayToContact);
 
                 if "Document Type" = "Document Type"::Order then
                     Validate("Prepayment %", Vend."Prepayment %");
 
-                "Vendor Bank Acc. Code" := Vend."Preferred Bank Account Code";
+#if not CLEAN30
+                if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+                    "Vendor Bank Acc. Code" := Vend."Preferred Bank Account Code";
+#endif
 
                 if "Pay-to Vendor No." = xRec."Pay-to Vendor No." then
                     if ReceivedPurchLinesExist() then
@@ -2372,6 +2381,18 @@ table 38 "Purchase Header"
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
         }
+        field(288; "Vendor Bank Account Code"; Code[20])
+        {
+            Caption = 'Vendor Bank Account Code';
+            DataClassification = CustomerContent;
+            TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Pay-to Vendor No."));
+
+            trigger OnValidate()
+            begin
+                if CurrFieldNo in [0, FieldNo("Vendor Bank Account Code")] then
+                    TestField(Status, Status::Open);
+            end;
+        }
         field(300; "A. Rcd. Not Inv. Ex. VAT (LCY)"; Decimal)
         {
             AutoFormatExpression = '';
@@ -3002,11 +3023,21 @@ table 38 "Purchase Header"
         {
             Caption = 'Applies-to Bill No.';
         }
+#if not CLEANSCHEMA33
         field(7000001; "Vendor Bank Acc. Code"; Code[20])
         {
             Caption = 'Vendor Bank Acc. Code';
             TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Pay-to Vendor No."));
+            ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
 #if not CLEANSCHEMA25
         field(7000003; "Pay-at Code"; Code[10])
         {

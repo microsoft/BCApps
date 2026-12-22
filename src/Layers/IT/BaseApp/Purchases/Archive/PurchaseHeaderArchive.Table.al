@@ -743,6 +743,12 @@ table 5109 "Purchase Header Archive"
             ToolTip = 'Specifies the telephone number of the company''s shipping address.';
             ExtendedDatatype = PhoneNo;
         }
+        field(288; "Vendor Bank Account Code"; Code[20])
+        {
+            Caption = 'Vendor Bank Account Code';
+            DataClassification = CustomerContent;
+            TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Pay-to Vendor No."));
+        }
         field(480; "Dimension Set ID"; Integer)
         {
             Caption = 'Dimension Set ID';
@@ -1023,11 +1029,21 @@ table 5109 "Purchase Header Archive"
         {
             Caption = 'Applies-to Occurrence No.';
         }
+#if not CLEANSCHEMA33
         field(12172; "Bank Account"; Code[20])
         {
             Caption = 'Bank Account';
             TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Buy-from Vendor No."));
+            ObsoleteReason = 'Replaced by the field "Vendor Bank Account Code".';
+#if not CLEAN30
+            ObsoleteState = Pending;
+            ObsoleteTag = '30.0';
+#else
+            ObsoleteState = Removed;
+            ObsoleteTag = '33.0';
+#endif
         }
+#endif
         field(12174; "3rd Party Loader Type"; Option)
         {
             Caption = '3rd Party Loader Type';

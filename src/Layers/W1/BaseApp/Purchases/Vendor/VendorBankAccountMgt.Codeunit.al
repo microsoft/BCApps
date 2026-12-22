@@ -4,6 +4,8 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.Vendor;
 
+using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Setup;
 #if not CLEAN30
 using System.Environment.Configuration;
 #endif
@@ -39,4 +41,29 @@ codeunit 1384 "Vendor Bank Account Mgt."
     begin
     end;
 #endif
+
+    procedure GetDefaultVendorBankAccount(PurchaseHeader: Record "Purchase Header"): Code[20]
+    var
+        PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+        Vendor: Record Vendor;
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        PurchasesPayablesSetup.Get();
+        if not (PurchasesPayablesSetup."Default Vendor Bank Account" in
+                ["Default Vendor Bank Account"::"Preferred Account", "Default Vendor Bank Account"::"Preferred or First Account"])
+        then
+            exit('');
+
+        if not Vendor.Get(PurchaseHeader."Pay-to Vendor No.") then
+            exit('');
+        if (Vendor."Preferred Bank Account Code" <> '') or
+           (PurchasesPayablesSetup."Default Vendor Bank Account" = "Default Vendor Bank Account"::"Preferred Account")
+        then
+            exit(Vendor."Preferred Bank Account Code");
+
+        VendorBankAccount.SetRange("Vendor No.", Vendor."No.");
+        if VendorBankAccount.FindFirst() then
+            exit(VendorBankAccount.Code);
+        exit('');
+    end;
 }
