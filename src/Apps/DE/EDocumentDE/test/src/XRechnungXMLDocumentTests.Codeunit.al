@@ -71,6 +71,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         DEXMLDocumentValidator: Codeunit "DE XML Document Validator";
         ExportXRechnungDocument: Codeunit "Export XRechnung Document";
         IncorrectValueErr: Label 'Incorrect value for %1', Locked = true;
+        MissingCustomerIdentifierErr: Label 'You must specify either GLN or VAT Registration No. for Customer %1.', Locked = true;
         AttributeNotFoundErr: Label 'Attribute %1 not found for node: %2', Locked = true, Comment = '%1 = XML attribute name, %2 = XML element XPath';
         SellerContactReasonErr: Label 'must be filled in. It is required for the seller contact (BG-6) of the electronic document', Locked = true;
         UnexpectedNodeErr: Label 'Node %1 must not exist.', Locked = true;
@@ -109,6 +110,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         OriginalCompanyRegistrationNo: Text[20];
 
 
+
     [Test]
     procedure SalesCreditMemoExportsOriginalInvoiceReference()
     var
@@ -128,6 +130,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The original invoice number occurs exactly once in BillingReference.
         VerifyOriginalInvoiceReference(TempXMLBuffer, SalesCrMemoHeader."Applies-to Doc. No.");
     end;
+
 
 
     [Test]
@@ -153,6 +156,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure SalesCreditMemoOmitsNonInvoiceReference()
     var
@@ -174,6 +178,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] No BillingReference is emitted.
         VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
     end;
+
 
 
     [Test]
@@ -199,6 +204,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] Export succeeds without BillingReference.
         VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
     end;
+
 
 
     [Test]
@@ -229,6 +235,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ServiceCreditMemoExportsOriginalInvoiceReference()
     var
@@ -248,6 +255,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The service invoice number occurs exactly once in BillingReference.
         VerifyOriginalInvoiceReference(TempXMLBuffer, ServiceCrMemoHeader."Applies-to Doc. No.");
     end;
+
 
 
     [Test]
@@ -273,6 +281,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ServiceCreditMemoOmitsNonInvoiceReference()
     var
@@ -294,6 +303,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] No BillingReference is emitted.
         VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
     end;
+
 
 
     [Test]
@@ -319,6 +329,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] Export succeeds without BillingReference.
         VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
     end;
+
 
 
     [Test]
@@ -347,6 +358,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] No reference to the sales invoice is emitted.
         VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
     end;
+
 
 
     [Test]
@@ -378,6 +390,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure SalesCreditMemoDoesNotReuseInvoiceReference()
     var
@@ -401,6 +414,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The previous reference is not retained.
         VerifyNodeDoesNotExist(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference');
     end;
+
 
 
     [Test]
@@ -428,6 +442,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     #region SalesInvoice
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatVATRegNoNotMandatoryWithCustomerReference();
@@ -448,6 +463,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatVATRegNoMandatoryWithYourReference();
     var
@@ -464,7 +480,9 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         // [WHEN/THEN] Check throws an error - VAT Registration No. is required
         asserterror CheckSalesHeader(SalesHeader);
+        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, SalesHeader."Bill-to Customer No."));
     end;
+
 
 
     [Test]
@@ -485,6 +503,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created
         VerifyHeaderData(SalesInvoiceHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -511,6 +530,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyIssueDateUsesDocumentDate();
     var
@@ -533,6 +553,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(FormatDate(SalesCrMemoHeader."Document Date"), GetNodeByPathWithError(TempXMLBuffer, IssueDatePathTok), StrSubstNo(IncorrectValueErr, IssueDatePathTok));
         Assert.AreNotEqual(FormatDate(SalesCrMemoHeader."Posting Date"), GetNodeByPathWithError(TempXMLBuffer, IssueDatePathTok), 'IssueDate should not equal Posting Date');
     end;
+
 
 
     [Test]
@@ -559,6 +580,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyBuyerReferenceAsCustomerReference();
     var
@@ -579,6 +601,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Customer.Get(SalesInvoiceHeader."Bill-to Customer No.");
         VerifyBuyerReference(Customer."E-Invoice Routing No.", TempXMLBuffer, '/ubl:Invoice');
     end;
+
 
 
     [Test]
@@ -602,6 +625,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with buyer reference XX
         VerifyBuyerReference(SalesInvoiceHeader."Your Reference", TempXMLBuffer, '/ubl:Invoice');
     end;
+
 
 
     [Test]
@@ -628,6 +652,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyAccountingSupplierParty();
     var
@@ -646,6 +671,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with company data as accounting supplier party
         VerifyAccountingSupplierParty(TempXMLBuffer, '/ubl:Invoice/cac:AccountingSupplierParty/cac:Party');
     end;
+
 
 
     [Test]
@@ -668,6 +694,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyPaymentMeans();
     var
@@ -686,6 +713,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with bank informarion as payment means
         VerifyPaymentMeans(TempXMLBuffer, '/ubl:Invoice/cac:PaymentMeans', CompanyInformation.IBAN, CompanyInformation."SWIFT Code");
     end;
+
 
 
     [Test]
@@ -719,6 +747,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyDirectDebitPaymentMeans();
     var
@@ -747,6 +776,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyPaymentTerms();
     var
@@ -765,6 +795,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with payment terms
         VerifyPaymentTerms(SalesInvoiceHeader."Payment Terms Code", TempXMLBuffer, '/ubl:Invoice/cac:PaymentTerms');
     end;
+
 
 
     [Test]
@@ -787,6 +818,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyLegalMonetaryTotal();
     var
@@ -807,6 +839,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyInvoiceLine();
     var
@@ -825,6 +858,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with 2 invoice lines
         VerifyInvoiceLine(SalesInvoiceHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -853,6 +887,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatOmitsBlankGTIN()
     var
@@ -875,6 +910,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatOmitsGTINForNonItemLine()
     var
@@ -895,6 +931,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := '/ubl:Invoice/cac:InvoiceLine/cac:Item/cac:StandardItemIdentification/cbc:ID';
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
     end;
+
 
 
     [Test]
@@ -923,6 +960,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyInvoiceLineWithLineDiscount();
     var
@@ -941,6 +979,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with 2 invoice lines and one line has line discount
         VerifyInvoiceLineWithDiscount(SalesInvoiceHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -964,6 +1003,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] PDF is embedded in the XML
         VerifyInvoicePDFEmbeddedToXML(TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -992,6 +1032,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceUsesTriggeringServiceWithPDFEmbedding()
     var
@@ -1016,6 +1057,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] PDF is embedded in the XML because the triggering service enables it
         VerifyInvoicePDFEmbeddedToXML(TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -1052,6 +1094,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure OnAfterFindEDocumentServiceFiresWithProvidedService()
     var
@@ -1077,6 +1120,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(1, LibraryEDocDE.GetEDocumentServiceEventCount(), 'OnAfterFindEDocumentService should be raised once');
         Assert.AreEqual(EDocumentService.Code, LibraryEDocDE.GetCapturedEDocumentServiceCode(), 'Event should carry the triggering service');
     end;
+
 
 
     [Test]
@@ -1109,6 +1153,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(1, LibraryEDocDE.GetEDocumentServiceEventCount(), 'OnAfterFindEDocumentService should be raised once');
         Assert.AreEqual(TrailingServiceCode, LibraryEDocDE.GetCapturedEDocumentServiceCode(), 'Event should carry the service resolved by FindLast');
     end;
+
 
 
     [Test]
@@ -1155,6 +1200,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifySellerAddressFromRespCenter();
     var
@@ -1177,6 +1223,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with company data as accounting supplier party
         VerifyAccountingSupplierParty(TempXMLBuffer, '/ubl:Invoice/cac:AccountingSupplierParty/cac:Party', ResponsibilityCenter);
     end;
+
 
 
     [Test]
@@ -1210,6 +1257,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatPartialShipToAddressFails()
     var
@@ -1230,6 +1278,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] "Ship-to Address" must have a value
         Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Ship-to Address"), '');
     end;
+
 
 
     [Test]
@@ -1256,6 +1305,7 @@ codeunit 13918 "XRechnung XML Document Tests"
             StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate'));
         VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceDeliveryTok + '/cac:DeliveryLocation');
     end;
+
 
 
     [Test]
@@ -1292,6 +1342,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatAnyShipToFieldExportsDeliveryAddress()
     var
@@ -1323,6 +1374,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyDeliveryCountrySubentity()
     var
@@ -1346,6 +1398,7 @@ codeunit 13918 "XRechnung XML Document Tests"
             SalesInvoiceHeader."Ship-to County", GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + '/cbc:CountrySubentity'),
             StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + '/cbc:CountrySubentity'));
     end;
+
 
 
     [Test]
@@ -1372,6 +1425,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatWithShipmentDateWorkDateExportsActualDeliveryDate()
     var
@@ -1394,6 +1448,7 @@ codeunit 13918 "XRechnung XML Document Tests"
             FormatDate(WorkDate()), GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate'),
             StrSubstNo(IncorrectValueErr, InvoiceDeliveryTok + '/cbc:ActualDeliveryDate'));
     end;
+
 
 
     #endregion
@@ -1420,6 +1475,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyBuyerReferenceAsCustomerReference();
     var
@@ -1441,6 +1497,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Customer.Get(ServiceInvoiceHeader."Customer No.");
         VerifyBuyerReference(Customer."E-Invoice Routing No.", TempXMLBuffer, '/ubl:Invoice');
     end;
+
 
 
     [Test]
@@ -1465,6 +1522,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with buyer reference XX
         VerifyBuyerReference(ServiceInvoiceHeader."Your Reference", TempXMLBuffer, '/ubl:Invoice');
     end;
+
 
 
     [Test]
@@ -1492,6 +1550,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyAccountingSupplierParty();
     var
@@ -1511,6 +1570,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with company data as accounting supplier party
         VerifyAccountingSupplierParty(TempXMLBuffer, '/ubl:Invoice/cac:AccountingSupplierParty/cac:Party');
     end;
+
 
 
     [Test]
@@ -1534,6 +1594,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyPaymentMeans();
     var
@@ -1553,6 +1614,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with bank information as payment means
         VerifyPaymentMeans(TempXMLBuffer, '/ubl:Invoice/cac:PaymentMeans');
     end;
+
 
 
     [Test]
@@ -1575,6 +1637,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The payment means event carried the posted service invoice
         Assert.AreEqual(ServiceInvoiceHeader.RecordId(), LibraryEDocDE.GetCapturedPaymentMeansHeaderRecordId(), 'The payment means event should carry the posted service invoice');
     end;
+
 
 
     [Test]
@@ -1605,6 +1668,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyPaymentTerms();
     var
@@ -1624,6 +1688,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with payment terms
         VerifyPaymentTerms(ServiceInvoiceHeader."Payment Terms Code", TempXMLBuffer, '/ubl:Invoice/cac:PaymentTerms');
     end;
+
 
 
     [Test]
@@ -1647,6 +1712,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyLegalMonetaryTotal();
     var
@@ -1668,6 +1734,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceInvoiceInXRechnungFormatVerifyInvoiceLine();
     var
@@ -1687,6 +1754,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with 2 invoice lines
         VerifyServiceInvoiceLine(ServiceInvoiceHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -1713,6 +1781,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
     procedure ExportPostedServiceInvoiceInXRechnungFormatVerifySellerAddressFromRespCenter();
@@ -1737,6 +1806,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with company data as accounting supplier party
         VerifyAccountingSupplierParty(TempXMLBuffer, '/ubl:Invoice/cac:AccountingSupplierParty/cac:Party', ResponsibilityCenter);
     end;
+
 
 
     [Test]
@@ -1766,6 +1836,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceInvoiceInXRechnungFormatWithoutShipToAddressOmitsDelivery()
     var
@@ -1793,6 +1864,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceInvoiceInXRechnungFormatOmitsActualDeliveryDate()
     var
@@ -1816,6 +1888,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     #endregion
 
     #region SalesCreditMemo
@@ -1837,6 +1910,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created
         VerifyHeaderData(SalesCrMemoHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -1866,6 +1940,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatIncludesGTIN()
     var
@@ -1892,6 +1967,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatOmitsBlankGTIN()
     var
@@ -1914,6 +1990,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatOmitsGTINForNonItemLine()
     var
@@ -1934,6 +2011,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := '/ns0:CreditNote/cac:CreditNoteLine/cac:Item/cac:StandardItemIdentification/cbc:ID';
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, Path), StrSubstNo(UnexpectedNodeErr, Path));
     end;
+
 
 
     [Test]
@@ -1962,6 +2040,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyBuyerReferenceAsCustomerReference();
     var
@@ -1982,6 +2061,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Customer.Get(SalesCrMemoHeader."Bill-to Customer No.");
         VerifyBuyerReference(Customer."E-Invoice Routing No.", TempXMLBuffer, '/ns0:CreditNote');
     end;
+
 
 
     [Test]
@@ -2005,6 +2085,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with buyer reference XX
         VerifyBuyerReference(SalesCrMemoHeader."Your Reference", TempXMLBuffer, '/ns0:CreditNote');
     end;
+
 
 
     [Test]
@@ -2031,6 +2112,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyAccountingSupplierParty();
     var
@@ -2049,6 +2131,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with company data as accounting supplier party
         VerifyAccountingSupplierParty(TempXMLBuffer, '/ns0:CreditNote/cac:AccountingSupplierParty/cac:Party');
     end;
+
 
 
     [Test]
@@ -2071,6 +2154,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyPaymentMeans();
     var
@@ -2089,6 +2173,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with bank informarion as payment means
         VerifyPaymentMeans(TempXMLBuffer, '/ns0:CreditNote/cac:PaymentMeans', CompanyInformation.IBAN, CompanyInformation."SWIFT Code");
     end;
+
 
 
     [Test]
@@ -2122,6 +2207,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyPaymentTerms();
     var
@@ -2140,6 +2226,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with payment terms
         VerifyPaymentTerms(SalesCrMemoHeader."Payment Terms Code", TempXMLBuffer, '/ns0:CreditNote/cac:PaymentTerms');
     end;
+
 
 
     [Test]
@@ -2162,6 +2249,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyLegalMonetaryTotal();
     var
@@ -2182,6 +2270,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyCrMemoLine();
     var
@@ -2200,6 +2289,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with 2 cr.memo lines
         VerifyCrMemoLine(SalesCrMemoHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -2225,6 +2315,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifySellerAddressFromRespCenter();
     var
@@ -2247,6 +2338,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with company data as accounting supplier party
         VerifyAccountingSupplierParty(TempXMLBuffer, '/ns0:CreditNote/cac:AccountingSupplierParty/cac:Party', ResponsibilityCenter);
     end;
+
 
 
     [Test]
@@ -2278,6 +2370,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := CrMemoTaxCategoryTok + '/cbc:TaxExemptionReason';
         Assert.AreEqual('Not subject to VAT', GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     [Test]
@@ -2314,6 +2407,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatWithoutShipToAddressOmitsDelivery()
     var
@@ -2342,6 +2436,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     #endregion
 
     #region ServiceCreditMemo
@@ -2364,6 +2459,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created
         VerifyHeaderData(ServiceCrMemoHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -2389,6 +2485,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyBuyerReferenceAsYourReference();
     var
@@ -2411,6 +2508,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with buyer reference XX
         VerifyBuyerReference(ServiceCrMemoHeader."Your Reference", TempXMLBuffer, '/ns0:CreditNote');
     end;
+
 
 
     [Test]
@@ -2438,6 +2536,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyAccountingSupplierParty();
     var
@@ -2457,6 +2556,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with company data as accounting supplier party
         VerifyAccountingSupplierParty(TempXMLBuffer, '/ns0:CreditNote/cac:AccountingSupplierParty/cac:Party');
     end;
+
 
 
     [Test]
@@ -2480,6 +2580,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyPaymentMeans();
     var
@@ -2499,6 +2600,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with bank information as payment means
         VerifyPaymentMeans(TempXMLBuffer, '/ns0:CreditNote/cac:PaymentMeans', CompanyInformation.IBAN, CompanyInformation."SWIFT Code");
     end;
+
 
 
     [Test]
@@ -2523,6 +2625,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyPaymentTerms();
     var
@@ -2542,6 +2645,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with payment terms
         VerifyPaymentTerms(ServiceCrMemoHeader."Payment Terms Code", TempXMLBuffer, '/ns0:CreditNote/cac:PaymentTerms');
     end;
+
 
 
     [Test]
@@ -2565,6 +2669,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyLegalMonetaryTotal();
     var
@@ -2586,6 +2691,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedServiceCrMemoInXRechnungFormatVerifyCrMemoLine();
     var
@@ -2605,6 +2711,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with 2 cr.memo lines
         VerifyServiceCrMemoLine(ServiceCrMemoHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -2631,6 +2738,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
     procedure ExportPostedServiceCrMemoInXRechnungFormatVerifySellerAddressFromRespCenter();
@@ -2655,6 +2763,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] XRechnung Electronic Document is created with company data as accounting supplier party
         VerifyAccountingSupplierParty(TempXMLBuffer, '/ns0:CreditNote/cac:AccountingSupplierParty/cac:Party', ResponsibilityCenter);
     end;
+
 
 
     [Test]
@@ -2684,6 +2793,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     #endregion
 
     #region InvoiceDiscount
@@ -2707,6 +2817,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyInvoiceWithInvoiceDiscountsAndLineDiscount();
     var
@@ -2726,6 +2837,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         VerifyInvoiceWithInvDiscount(SalesInvoiceHeader, TempXMLBuffer);
         VerifyInvoiceLineWithDiscount(SalesInvoiceHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -2748,6 +2860,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyCrMemoWithInvoiceDiscountsAndLineDiscount();
     var
@@ -2767,6 +2880,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         VerifyCrMemoWithInvDiscount(SalesCrMemoHeader, TempXMLBuffer);
         VerifyCrMemoLineWithDiscounts(SalesCrMemoHeader, TempXMLBuffer);
     end;
+
 
 
     [Test]
@@ -2815,6 +2929,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(ExpectedMultiplierFactor, GetNodeByPathWithError(TempXMLBuffer, MultiplierFactorTok), StrSubstNo(IncorrectValueErr, MultiplierFactorTok));
     end;
 
+
     #endregion
 
     #region GLN
@@ -2844,6 +2959,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyCustomerGLNWithSchemeID();
     var
@@ -2869,6 +2985,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatFallsBackToCustomerGLNWhenShipToGLNIsBlank();
     var
@@ -2888,6 +3005,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] Delivery location uses the customer GLN with schemeID 0088
         VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, DeliveryLocationIdTok);
     end;
+
 
 
     [Test]
@@ -2918,6 +3036,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     [HandlerFunctions('ConfirmHandlerYes')]
     procedure ExportPostedSalesInvoiceInXRechnungFormatUsesSellToGLNForCustomerParty();
@@ -2940,6 +3059,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, CustomerLegalEntityIdTok);
         VerifyGLNIdentifier(CustomerGLN(), TempXMLBuffer, DeliveryLocationIdTok);
     end;
+
 
 
     [Test]
@@ -2967,6 +3087,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyCustomerRegistrationNo()
     var
@@ -2988,6 +3109,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] Customer legal entity identifier contains the Registration No.
         Assert.AreEqual(RegistrationNo, GetNodeByPathWithError(TempXMLBuffer, CustomerLegalEntityIdTok), StrSubstNo(IncorrectValueErr, CustomerLegalEntityIdTok));
     end;
+
 
 
     [Test]
@@ -3024,6 +3146,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyCustomerGLNWithSchemeID();
     var
@@ -3047,6 +3170,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(CustomerGLN(), GetNodeByPathWithError(TempXMLBuffer, CreditMemoDeliveryLocationIdTok), StrSubstNo(IncorrectValueErr, CreditMemoDeliveryLocationIdTok));
         Assert.AreEqual('0088', GetAttributeByPathWithError(TempXMLBuffer, CreditMemoDeliveryLocationIdTok, 'schemeID'), StrSubstNo(IncorrectValueErr, CreditMemoDeliveryLocationIdTok + '/@schemeID'));
     end;
+
 
 
     [Test]
@@ -3074,6 +3198,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     #endregion
 
     #region PurchaseInvoice
@@ -3095,6 +3220,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] No error occurs
     end;
 
+
     #endregion
 
     #region PurchaseCreditMemo
@@ -3115,6 +3241,7 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         // [THEN] No error occurs
     end;
+
 
     #endregion
 
@@ -3144,6 +3271,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         VerifyAdditionalDocumentReferenceCount(TempXMLBuffer, 1);
         VerifyCSVAttachmentInXML(TempXMLBuffer, 'data.csv', 'text/csv', CSVText);
     end;
+
 
 
     [Test]
@@ -3176,6 +3304,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     #region TwoDecimalPlaces
     [Test]
     procedure FormatDecimalWithTwoDecimalPlacesFlagReturnsTrailingZero();
@@ -3192,6 +3321,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure FormatDecimalWithoutTwoDecimalPlacesFlagNoTrailingZero();
     begin
@@ -3205,6 +3335,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [WHEN/THEN] A value with two decimal places is unchanged
         Assert.AreEqual('1.23', ExportXRechnungDocument.FormatDecimal(1.23, false), 'FormatDecimal(1.23, false) should return ''1.23''');
     end;
+
 
 
     [Test]
@@ -3224,6 +3355,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure FormatDecimalUnlimitedWithoutMinTwoDecimalsUnbounded();
     begin
@@ -3239,6 +3371,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [WHEN/THEN] A value with extended decimal places preserves full precision
         Assert.AreEqual('5.12345', ExportXRechnungDocument.FormatDecimalUnlimited(5.12345, false), 'FormatDecimalUnlimited(5.12345, false) should return ''5.12345''');
     end;
+
 
     #endregion
 
@@ -3268,6 +3401,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatSalespersonWithoutPhoneNo();
     var
@@ -3293,6 +3427,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatSalespersonWithoutEmail();
     var
@@ -3316,6 +3451,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The error names the E-Mail field and the Salesperson/Purchaser as the source
         Assert.ExpectedError(StrSubstNo('%1 %2', SalespersonPurchaser.FieldCaption("E-Mail"), SellerContactReasonErr));
     end;
+
 
 
     [Test]
@@ -3348,6 +3484,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatNoSalespersonCompanyInfoWithoutContactPerson();
     var
@@ -3376,6 +3513,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatNoSalespersonCompanyInfoWithoutPhoneNo();
     var
@@ -3402,6 +3540,7 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         SetCompleteCompanyInfoContact();
     end;
+
 
 
     [Test]
@@ -3434,6 +3573,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure CheckSalesInvoiceInXRechnungFormatNoSalespersonCompanyInfoComplete();
     var
@@ -3449,6 +3589,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [WHEN/THEN] Check does not throw an error
         CheckSalesHeader(SalesHeader);
     end;
+
 
 
     [Test]
@@ -3482,6 +3623,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure CheckServiceInvoiceInXRechnungFormatSalespersonWithoutPhoneNo();
     var
@@ -3507,6 +3649,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The error names the Phone No. field and the Salesperson/Purchaser as the source
         Assert.ExpectedError(StrSubstNo('%1 %2', SalespersonPurchaser.FieldCaption("Phone No."), SellerContactReasonErr));
     end;
+
 
 
     [Test]
@@ -3535,6 +3678,7 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         SetCompleteCompanyInfoContact();
     end;
+
 
     #endregion
 
@@ -3580,6 +3724,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyDocumentLevelItemChargeReason()
     var
@@ -3609,6 +3754,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := DocumentAllowanceChargeTok + '/cbc:AllowanceChargeReason';
         Assert.AreEqual(ItemChargeReasonTextTok, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     [Test]
@@ -3642,6 +3788,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyDocumentLevelItemChargeReasonFallsBackToItemChargeNo()
     var
@@ -3670,6 +3817,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := DocumentAllowanceChargeTok + '/cbc:AllowanceChargeReason';
         Assert.AreEqual(ItemChargeNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     [Test]
@@ -3703,6 +3851,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The code of the item charge is not exported as the reason
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, DocumentAllowanceChargeTok + '/cbc:AllowanceChargeReason'), 'An item charge with a reason code must not fall back to the item charge code as the reason.');
     end;
+
 
 
     [Test]
@@ -3750,6 +3899,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyLineLevelItemChargeOnlyAffectsTheAssignedLine()
     var
@@ -3788,6 +3938,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(AssignedLineAmount + ChargeSalesInvoiceLine.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(UnassignedLineAmount), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     [Test]
@@ -3837,6 +3988,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyItemChargeInvoiceLineUsesUnitCodeOfItemCharge()
     var
@@ -3862,6 +4014,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := InvoiceLineTok + '/cbc:InvoicedQuantity';
         Assert.AreEqual(UnitCodeHourTok, GetLastAttributeByPathWithError(TempXMLBuffer, Path, 'unitCode'), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     [Test]
@@ -3911,6 +4064,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyNegativeItemChargeIsExportedAsAllowance()
     var
@@ -3954,6 +4108,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyForcedLineLevelItemChargeWithoutTargetLineIsDocumentLevel()
     var
@@ -3986,6 +4141,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyChargeOnlyInvoiceKeepsInvoiceLine()
     var
@@ -4012,6 +4168,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The charge is not exported as an allowance/charge
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, DocumentAllowanceChargeTok), 'The item charge must not be exported as a document level allowance/charge.');
     end;
+
 
 
     [Test]
@@ -4065,6 +4222,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyTotalsWithLineLevelItemCharge()
     var
@@ -4111,6 +4269,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := TaxTotalPathTok + '/cac:TaxSubtotal/cbc:TaxableAmount';
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(SalesInvoiceHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     [Test]
@@ -4161,6 +4320,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyDocumentLevelItemChargeReasonFallsBackToItemChargeNo()
     var
@@ -4189,6 +4349,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := CrMemoDocumentAllowanceChargeTok + '/cbc:AllowanceChargeReason';
         Assert.AreEqual(ItemChargeNo, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     [Test]
@@ -4222,6 +4383,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The code of the item charge is not exported as the reason
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, CrMemoDocumentAllowanceChargeTok + '/cbc:AllowanceChargeReason'), 'An item charge with a reason code must not fall back to the item charge code as the reason.');
     end;
+
 
 
     [Test]
@@ -4269,6 +4431,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyItemChargeCrMemoLineUsesFallbackQuantityAndUnitCode()
     var
@@ -4313,6 +4476,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyNegativeItemChargeCrMemoLineUsesNegativeQuantity()
     var
@@ -4349,6 +4513,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         VerifyLastLineAmountMatchesQuantityTimesPrice(
             TempXMLBuffer, CrMemoLineTok + '/cbc:CreditedQuantity', CrMemoLineTok + '/cac:Price/cbc:PriceAmount', CrMemoLineTok + '/cbc:LineExtensionAmount');
     end;
+
 
 
     [Test]
@@ -4392,6 +4557,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := CrMemoLegalMonetaryTotalTok + '/cbc:TaxExclusiveAmount';
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(SalesCrMemoHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     [Test]
@@ -4445,6 +4611,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesCrMemoInXRechnungFormatVerifyTotalsWithLineLevelItemCharge()
     var
@@ -4493,6 +4660,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportPostedSalesInvoiceInXRechnungFormatVerifyChargeKeepsInvoiceLineWhenTheOnlyItemLineIsNotExported()
     var
@@ -4528,6 +4696,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] The charge is not exported as a document level allowance/charge
         Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, DocumentAllowanceChargeTok), 'The item charge must not be exported as a document level allowance/charge.');
     end;
+
 
 
     [Test]
@@ -4567,6 +4736,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     #endregion
 
     local procedure CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
@@ -4575,10 +4745,12 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesCrMemoWithItemCharge(NoOfItemLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
     begin
         exit(CreateAndPostSalesDocumentWithItemCharge("Sales Document Type"::"Credit Memo", NoOfItemLines, NoOfItemLines, ChargeQuantity, ChargeUnitPrice, ItemChargeNo));
     end;
+
 
 
     local procedure CreateAndPostSalesInvoiceWithItemCharge(NoOfItemLines: Integer; NoOfAssignedLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
@@ -4587,10 +4759,12 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesDocumentWithItemCharge(DocumentType: Enum "Sales Document Type"; NoOfItemLines: Integer; NoOfAssignedLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; var ItemChargeNo: Code[20]): Code[20]
     begin
         exit(CreateAndPostSalesDocumentWithItemCharge(DocumentType, NoOfItemLines, NoOfAssignedLines, ChargeQuantity, ChargeUnitPrice, false, ItemChargeNo));
     end;
+
 
 
     local procedure CreateAndPostSalesDocumentWithItemCharge(DocumentType: Enum "Sales Document Type"; NoOfItemLines: Integer; NoOfAssignedLines: Integer; ChargeQuantity: Decimal; ChargeUnitPrice: Decimal; BlankChargeDescription: Boolean; var ItemChargeNo: Code[20]): Code[20]
@@ -4630,6 +4804,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesInvoiceWithShipmentChargeOnly(var ItemChargeNo: Code[20]): Code[20]
     var
         Item: Record Item;
@@ -4653,6 +4828,7 @@ codeunit 13918 "XRechnung XML Document Tests"
 
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
+
 
 
     local procedure CreateAndPostSalesInvoiceWithChargeAndZeroQuantityLine(var ItemChargeNo: Code[20]): Code[20]
@@ -4686,6 +4862,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesCrMemoWithChargeAndZeroQuantityLine(var ItemChargeNo: Code[20]): Code[20]
     var
         Item: Record Item;
@@ -4717,6 +4894,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostReturnReceiptOnly(CustomerNo: Code[20]; Item: Record Item): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -4731,6 +4909,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ReturnReceiptHeader.FindFirst();
         exit(ReturnReceiptHeader."No.");
     end;
+
 
 
     local procedure AssignItemChargeToReturnReceipt(ChargeSalesLine: Record "Sales Line"; ReturnReceiptNo: Code[20])
@@ -4758,6 +4937,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostShipmentOnly(CustomerNo: Code[20]; Item: Record Item): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -4772,6 +4952,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesShipmentHeader.FindFirst();
         exit(SalesShipmentHeader."No.");
     end;
+
 
 
     local procedure AssignItemChargeToShipment(ChargeSalesLine: Record "Sales Line"; ShipmentNo: Code[20])
@@ -4799,6 +4980,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure PrepareItemChargePosting()
     var
         InventorySetup: Record "Inventory Setup";
@@ -4810,6 +4992,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         InventorySetup.Validate("Prevent Negative Inventory", false);
         InventorySetup.Modify(true);
     end;
+
 
 
     local procedure CreateItemSalesLine(var SalesLine: Record "Sales Line"; SalesHeader: Record "Sales Header"; Item: Record Item)
@@ -4827,6 +5010,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateItemChargeForItem(Item: Record Item): Code[20]
     var
         ItemCharge: Record "Item Charge";
@@ -4839,11 +5023,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure SetServiceItemChargeMapping(ItemChargeMapping: Enum "Item Charge E-Invoice Mapping")
     begin
         EDocumentService."Item Charge E-Invoice Mapping" := ItemChargeMapping;
         EDocumentService.Modify();
     end;
+
 
 
     local procedure SetItemChargeReason(ItemChargeNo: Code[20]; ReasonText: Text[100]; ReasonCode: Code[10])
@@ -4857,6 +5043,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure SetItemChargeUnitCode(ItemChargeNo: Code[20]; UnitCode: Code[10])
     var
         ItemCharge: Record "Item Charge";
@@ -4867,12 +5054,14 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure GetChargeInvoiceLine(SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line")
     begin
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
         SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::"Charge (Item)");
         SalesInvoiceLine.FindFirst();
     end;
+
 
 
     local procedure GetChargeCrMemoLine(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SalesCrMemoLine: Record "Sales Cr.Memo Line")
@@ -4883,6 +5072,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure GetItemCrMemoLine(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var SalesCrMemoLine: Record "Sales Cr.Memo Line")
     begin
         SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
@@ -4891,12 +5081,14 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure GetItemInvoiceLine(SalesInvoiceHeader: Record "Sales Invoice Header"; var SalesInvoiceLine: Record "Sales Invoice Line")
     begin
         SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
         SalesInvoiceLine.SetRange(Type, SalesInvoiceLine.Type::Item);
         SalesInvoiceLine.FindFirst();
     end;
+
 
 
     local procedure GetNodeCountByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Integer
@@ -4908,6 +5100,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure NodeValueExists(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text; NodeValue: Text): Boolean
     begin
         TempXMLBuffer.Reset();
@@ -4916,6 +5109,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         TempXMLBuffer.SetRange(Value, NodeValue);
         exit(not TempXMLBuffer.IsEmpty());
     end;
+
 
 
     local procedure SumNodeValuesByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text) Total: Decimal
@@ -4931,6 +5125,7 @@ codeunit 13918 "XRechnung XML Document Tests"
                 Total += NodeValue;
             until TempXMLBuffer.Next() = 0;
     end;
+
 
 
     local procedure GetLastAttributeByPathWithError(var TempXMLBuffer: Record "XML Buffer" temporary; ElementXPath: Text; AttributeName: Text): Text
@@ -4953,6 +5148,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesDocument(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -4960,6 +5156,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesHeader.Get(DocumentType, CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount));
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
+
 
 
     local procedure CreateAndPostSalesDocumentWithLongDescription(DocumentType: Enum "Sales Document Type"): Code[20];
@@ -4979,6 +5176,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostServiceDocument(): Code[20];
     var
         ServiceHeader: Record "Service Header";
@@ -4986,6 +5184,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceHeader.Get(ServiceHeader."Document Type"::Invoice, CreateServiceDocumentWithLine());
         exit(PostServiceDocument(ServiceHeader));
     end;
+
 
 
     local procedure CreateAndPostServiceDocumentWithDocumentDate(DocumentDate: Date): Code[20];
@@ -4999,6 +5198,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostServiceDocumentWithTwoLines(): Code[20];
     var
         ServiceHeader: Record "Service Header";
@@ -5006,6 +5206,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceHeader.Get(ServiceHeader."Document Type"::Invoice, CreateServiceDocumentWithTwoLines());
         exit(PostServiceDocument(ServiceHeader));
     end;
+
 
 
     local procedure CreateAndPostServiceDocumentWithRespCenter(RespCenterCode: Code[10]): Code[20];
@@ -5019,6 +5220,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure PostServiceDocument(var ServiceHeader: Record "Service Header"): Code[20]
     var
         ServiceInvoiceHeader: Record "Service Invoice Header";
@@ -5027,6 +5229,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         LibraryService.FindServiceInvoiceHeader(ServiceInvoiceHeader, ServiceHeader."No.");
         exit(ServiceInvoiceHeader."No.");
     end;
+
 
 
     local procedure CreateAndPostServiceCrMemoDocument(): Code[20]
@@ -5038,6 +5241,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostServiceCrMemoDocumentWithTwoLines(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5045,6 +5249,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceHeader.Get(ServiceHeader."Document Type"::"Credit Memo", CreateServiceCrMemoDocumentWithTwoLines());
         exit(PostServiceCrMemoDocument(ServiceHeader));
     end;
+
 
 
     local procedure CreateAndPostServiceCrMemoDocumentWithRespCenter(RespCenterCode: Code[10]): Code[20]
@@ -5058,6 +5263,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure PostServiceCrMemoDocument(var ServiceHeader: Record "Service Header"): Code[20]
     var
         ServiceCrMemoHeader: Record "Service Cr.Memo Header";
@@ -5066,6 +5272,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceCrMemoHeader.FindLast();
         exit(ServiceCrMemoHeader."No.");
     end;
+
 
 
     local procedure CreateAndPostSalesDocumentWithTwoLines(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
@@ -5077,6 +5284,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesDocumentWithTwoLinesLineDiscount(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5086,6 +5294,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesDocumentWithRespCenter(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; RespCenterCode: Code[10]): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5093,6 +5302,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesHeader.Get(DocumentType, CreateSalesDocumentWithLine(DocumentType, LineType, false, RespCenterCode));
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
+
 
 
     local procedure CreateAndPostSalesDocumentWithDocumentDate(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; DocumentDate: Date): Code[20];
@@ -5108,6 +5318,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesDocumentWithBankAccount(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; BankAccountCode: Code[20]): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5120,6 +5331,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateCreditorBankAccount(): Code[20]
     var
         BankAccount: Record "Bank Account";
@@ -5130,6 +5342,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         BankAccount.Modify(true);
         exit(BankAccount."No.");
     end;
+
 
 
     local procedure CreateAndPostSalesInvoiceWithDirectDebit(var SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate"; var CustomerBankAccount: Record "Customer Bank Account"; var CompanyBankAccountCode: Code[20]): Code[20]
@@ -5151,6 +5364,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostServiceInvoiceWithDirectDebit(var SEPADirectDebitMandate: Record "SEPA Direct Debit Mandate"; var CustomerBankAccount: Record "Customer Bank Account"; var CompanyBankAccountCode: Code[20]): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5170,6 +5384,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesDocumentForCustomer(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; CustomerNo: Code[20]): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5178,6 +5393,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         CreateSalesLine(SalesHeader, LineType, false);
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
+
 
 
     local procedure CreatePurchDocument(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type")
@@ -5192,6 +5408,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreatePurchHeader(var PurchaseHeader: Record "Purchase Header"; DocumentType: Enum "Purchase Document Type")
     var
         Vendor: Record Vendor;
@@ -5203,10 +5420,12 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20]
     begin
         exit(CreateSalesDocumentWithLine(DocumentType, LineType, InvoiceDiscount, ''));
     end;
+
 
 
     local procedure CreateSalesDocumentWithLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean; RespCenterCode: Code[20]): Code[20]
@@ -5226,6 +5445,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateSalesDocumentWithTwoLine(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
     var
         SalesHeader: Record "Sales Header";
@@ -5238,6 +5458,7 @@ codeunit 13918 "XRechnung XML Document Tests"
             ApplyInvoiceDiscount(SalesHeader);
         exit(SalesHeader."No.");
     end;
+
 
 
     local procedure CreateSalesDocumentWithTwoLineLineDiscount(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"; InvoiceDiscount: Boolean): Code[20];
@@ -5254,6 +5475,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure ApplyInvoiceDiscount(SalesHeader: Record "Sales Header");
     var
         SalesCalcDiscountByType: Codeunit "Sales - Calc Discount By Type";
@@ -5264,10 +5486,12 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type");
     begin
         CreateSalesHeader(SalesHeader, DocumentType, CreateCustomer());
     end;
+
 
 
     local procedure CreateSalesHeader(var SalesHeader: Record "Sales Header"; DocumentType: Enum "Sales Document Type"; CustomerNo: Code[20]);
@@ -5291,6 +5515,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateCustomer(): Code[20];
     var
         Customer: Record Customer;
@@ -5306,6 +5531,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateCustomerWithoutRoutingNo(): Code[20]
     var
         Customer: Record Customer;
@@ -5315,6 +5541,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Customer.Modify(true);
         exit(Customer."No.");
     end;
+
 
 
     local procedure CreateCustomerWithGLN(GLN: Code[13]; UseGLNInElectronicDocument: Boolean): Code[20]
@@ -5327,6 +5554,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Customer.Modify(true);
         exit(Customer."No.");
     end;
+
 
 
     local procedure CreateAndPostSalesInvoiceForCustomerWithGLNAndShipToGLN(GLN: Code[13]; NewShipToGLN: Code[13]; UseGLNInElectronicDocument: Boolean): Code[20]
@@ -5347,6 +5575,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesInvoiceWithDifferentSellToAndBillToGLNs(SellToGLN: Code[13]; BillToGLN: Code[13]): Code[20]
     var
         BillToCustomer: Record Customer;
@@ -5364,6 +5593,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateAndPostSalesCrMemoForCustomerWithGLN(GLN: Code[13]): Code[20]
     var
         SalesHeader: Record "Sales Header";
@@ -5374,6 +5604,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure SetCompanyGLN(GLN: Code[13])
     begin
         CompanyInformation.Get();
@@ -5381,6 +5612,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         CompanyInformation."Use GLN in Electronic Document" := true;
         CompanyInformation.Modify();
     end;
+
 
 
     local procedure SetCompanyRegistrationNo(RegistrationNo: Text[20])
@@ -5395,10 +5627,12 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure SupplierGLN(): Code[13]
     begin
         exit('5018404000002');
     end;
+
 
 
     local procedure CustomerGLN(): Code[13]
@@ -5407,10 +5641,12 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure ShipToGLN(): Code[13]
     begin
         exit('1234567890128');
     end;
+
 
 
     local procedure CreateResponsibilityCenter(var ResponsibilityCenter: Record "Responsibility Center")
@@ -5426,6 +5662,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ResponsibilityCenter."Country/Region Code" := CompanyInformation."Country/Region Code";
         ResponsibilityCenter.Modify(true);
     end;
+
 
 
     local procedure CreateSalesLine(SalesHeader: Record "Sales Header"; LineType: Enum "Sales Line Type"; LineDiscount: Boolean);
@@ -5452,6 +5689,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure SetItemGTIN(SalesInvoiceHeader: Record "Sales Invoice Header"; GTIN: Code[14])
     var
         SalesInvoiceLine: Record "Sales Invoice Line";
@@ -5461,6 +5699,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesInvoiceLine.FindFirst();
         SetItemGTIN(SalesInvoiceLine."No.", GTIN);
     end;
+
 
 
     local procedure SetItemGTIN(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; GTIN: Code[14])
@@ -5473,6 +5712,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure SetItemGTIN(ItemNo: Code[20]; GTIN: Code[14])
     var
         Item: Record Item;
@@ -5483,6 +5723,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateServiceDocumentWithLine(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5491,6 +5732,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         CreateServiceLine(ServiceHeader);
         exit(ServiceHeader."No.");
     end;
+
 
 
     local procedure CreateServiceDocumentWithTwoLines(): Code[20]
@@ -5504,10 +5746,12 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header")
     begin
         CreateServiceHeader(ServiceHeader, CreateCustomer());
     end;
+
 
 
     local procedure CreateServiceHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
@@ -5530,6 +5774,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateServiceLine(ServiceHeader: Record "Service Header")
     var
         ServiceLine: Record "Service Line";
@@ -5546,6 +5791,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateServiceCrMemoDocumentWithLine(): Code[20]
     var
         ServiceHeader: Record "Service Header";
@@ -5554,6 +5800,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         CreateServiceLine(ServiceHeader);
         exit(ServiceHeader."No.");
     end;
+
 
 
     local procedure CreateServiceCrMemoDocumentWithTwoLines(): Code[20]
@@ -5567,10 +5814,12 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header")
     begin
         CreateServiceCrMemoHeader(ServiceHeader, CreateCustomer());
     end;
+
 
 
     local procedure CreateServiceCrMemoHeader(var ServiceHeader: Record "Service Header"; CustomerNo: Code[20])
@@ -5593,6 +5842,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CheckServiceHeader(ServiceHeader: Record "Service Header")
     var
         SourceDocumentHeader: RecordRef;
@@ -5600,6 +5850,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         SourceDocumentHeader.GetTable(ServiceHeader);
         ExportXRechnungFormat.Check(SourceDocumentHeader, EDocumentService, "E-Document Processing Phase"::Release);
     end;
+
 
 
     local procedure CreateSalespersonWithContactInfo(var SalespersonPurchaser: Record "Salesperson/Purchaser")
@@ -5612,12 +5863,14 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateSalesInvoiceWithSalesperson(var SalesHeader: Record "Sales Header"; SalespersonCode: Code[20])
     begin
         SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithLine("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item, false));
         SalesHeader.Validate("Salesperson Code", SalespersonCode);
         SalesHeader.Modify(true);
     end;
+
 
 
     /// <summary>
@@ -5637,6 +5890,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CheckSalesHeader(SalesHeader: Record "Sales Header")
     var
         SourceDocumentHeader: RecordRef;
@@ -5646,18 +5900,23 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateSalesDocumentWithCustomerWithoutVATRegNo(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20];
     var
         Customer: Record Customer;
         SalesHeader: Record "Sales Header";
     begin
         Customer.Get(CreateCustomer());
+        Customer.GLN := '';
         Customer."VAT Registration No." := '';
+        Customer."Registration Number" := '';
+        Customer."Use Reg. No. in E-Document" := false;
         Customer.Modify(true);
         CreateSalesHeader(SalesHeader, DocumentType, Customer."No.");
         CreateSalesLine(SalesHeader, LineType, false);
         exit(SalesHeader."No.");
     end;
+
 
 
     local procedure CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo(DocumentType: Enum "Sales Document Type"; LineType: Enum "Sales Line Type"): Code[20];
@@ -5666,13 +5925,17 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesHeader: Record "Sales Header";
     begin
         Customer.Get(CreateCustomer());
+        Customer.GLN := '';
         Customer."VAT Registration No." := '';
+        Customer."Registration Number" := '';
+        Customer."Use Reg. No. in E-Document" := false;
         Customer."E-Invoice Routing No." := '';
         Customer.Modify(true);
         CreateSalesHeader(SalesHeader, DocumentType, Customer."No.");
         CreateSalesLine(SalesHeader, LineType, false);
         exit(SalesHeader."No.");
     end;
+
 
 
     local procedure CreateAndPostSalesInvoiceForCustomerWithRegistrationNo(RegistrationNo: Text[50]): Code[20]
@@ -5691,6 +5954,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
         exit(LibrarySales.PostSalesDocument(SalesHeader, true, true));
     end;
+
 
 
     local procedure ExportInvoice(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
@@ -5712,6 +5976,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure ExportServiceInvoice(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceInvoiceLine: Record "Service Invoice Line";
@@ -5729,6 +5994,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         FileInStream.ResetPosition();
         TempXMLBuffer.LoadFromStream(FileInStream);
     end;
+
 
 
     local procedure CreateCreditMemoWithInvoiceReference(var SalesCrMemoHeader: Record "Sales Cr.Memo Header")
@@ -5749,6 +6015,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateCreditMemoWithInvoiceReference(var ServiceCrMemoHeader: Record "Service Cr.Memo Header")
     var
         ServiceHeader: Record "Service Header";
@@ -5767,6 +6034,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyOriginalInvoiceReference(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedInvoiceNo: Code[20])
     begin
         Assert.AreEqual(ExpectedInvoiceNo, GetNodeByPathWithError(TempXMLBuffer, '/ns0:CreditNote/cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID'), 'The original invoice number must be exported.');
@@ -5777,6 +6045,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.RecordCount(TempXMLBuffer, 1);
         TempXMLBuffer.Reset();
     end;
+
 
 
     local procedure ExportCreditMemoOnSameInstance(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
@@ -5794,6 +6063,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure ExportCreditMemoOnSameInstance(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         TempBlob: Codeunit "Temp Blob";
@@ -5807,6 +6077,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         TempXMLBuffer.DeleteAll();
         TempXMLBuffer.LoadFromStream(XmlInStream);
     end;
+
 
 
     local procedure ExportCreditMemo(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
@@ -5828,6 +6099,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure ExportServiceCreditMemo(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
@@ -5847,6 +6119,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyGLNIdentifier(ExpectedGLN: Code[13]; var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text)
     begin
         Assert.AreEqual(ExpectedGLN, GetNodeByPathWithError(TempXMLBuffer, XPath), StrSubstNo(IncorrectValueErr, XPath));
@@ -5854,10 +6127,12 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyNodeDoesNotExist(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text)
     begin
         Assert.IsFalse(NodeExistsByPath(TempXMLBuffer, XPath), StrSubstNo(UnexpectedNodeErr, XPath));
     end;
+
 
 
     local procedure VerifyHeaderData(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
@@ -5876,6 +6151,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyHeaderData(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentCreditNoteTok: Label '/ns0:CreditNote', Locked = true;
@@ -5890,6 +6166,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := DocumentCreditNoteTok + '/cbc:DocumentCurrencyCode';
         Assert.AreEqual(GetCurrencyCode(SalesCrMemoHeader."Currency Code"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     local procedure VerifyHeaderData(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
@@ -5908,6 +6185,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyHeaderData(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceDocumentCreditNoteTok: Label '/ns0:CreditNote', Locked = true;
@@ -5924,6 +6202,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyBuyerReference(BuyerReference: Text[50]; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
         Path: Text;
@@ -5933,16 +6212,19 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyAccountingSupplierParty(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
     begin
         VerifyAccountingSupplierParty(TempXMLBuffer, DocumentTok, CompanyInformation.Address, CompanyInformation."Post Code", CompanyInformation.City);
     end;
 
 
+
     local procedure VerifyAccountingSupplierParty(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; ResponsibilityCenter: Record "Responsibility Center")
     begin
         VerifyAccountingSupplierParty(TempXMLBuffer, DocumentTok, ResponsibilityCenter.Address, ResponsibilityCenter."Post Code", ResponsibilityCenter.City);
     end;
+
 
 
     local procedure VerifyAccountingSupplierParty(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; Address: Text; PostCode: Code[20]; City: Text[30])
@@ -5961,6 +6243,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyAccountingCustomerParty(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesDocumentPartyTok: Label '/ubl:Invoice/cac:AccountingCustomerParty/cac:Party', Locked = true;
@@ -5973,6 +6256,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := SalesDocumentPartyTok + '/cac:PostalAddress/cbc:CityName';
         Assert.AreEqual(SalesInvoiceHeader."Bill-to City", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     local procedure VerifyAccountingCustomerParty(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
@@ -5989,6 +6273,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyAccountingCustomerParty(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         DocumentServicePartyTok: Label '/ubl:Invoice/cac:AccountingCustomerParty/cac:Party', Locked = true;
@@ -6001,6 +6286,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := DocumentServicePartyTok + '/cac:PostalAddress/cbc:CityName';
         Assert.AreEqual(ServiceInvoiceHeader."Bill-to City", GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     local procedure VerifyAccountingCustomerParty(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
@@ -6017,6 +6303,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyPaymentMeans(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
         Path: Text;
@@ -6024,6 +6311,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := DocumentTok + '/cbc:PaymentMeansCode';
         Assert.AreEqual('58', GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     local procedure VerifyPaymentMeans(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; ExpectedIBAN: Text; ExpectedSWIFT: Text);
@@ -6040,6 +6328,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyDirectDebitPaymentMeans(var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text; ExpectedMandateID: Code[35]; ExpectedPayerIBAN: Text)
     var
         Path: Text;
@@ -6054,6 +6343,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyDirectDebitCreditorNo(var TempXMLBuffer: Record "XML Buffer" temporary; PartyTok: Text; ExpectedCreditorNo: Code[35])
     var
         Path: Text;
@@ -6062,6 +6352,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(ExpectedCreditorNo, GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         Assert.AreEqual('SEPA', GetLastAttributeByPathWithError(TempXMLBuffer, Path, 'schemeID'), StrSubstNo(IncorrectValueErr, Path + '/@schemeID'));
     end;
+
 
 
     local procedure VerifyPaymentTerms(PaymentTermsCode: Code[10]; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
@@ -6075,6 +6366,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyTaxTotals(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentTaxTotalTok: Label '/ubl:Invoice/cac:TaxTotal', Locked = true;
@@ -6083,6 +6375,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := DocumentTaxTotalTok + '/cbc:TaxAmount';
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(GetTotalTaxAmount(SalesInvoiceHeader)), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     local procedure VerifyTaxTotals(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
@@ -6095,6 +6388,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyTaxTotals(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceDocumentTaxTotalTok: Label '/ubl:Invoice/cac:TaxTotal', Locked = true;
@@ -6105,6 +6399,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyTaxTotals(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceDocumentTaxTotalsTok: Label '/ns0:CreditNote/cac:TaxTotal', Locked = true;
@@ -6113,6 +6408,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := ServiceDocumentTaxTotalsTok + '/cbc:TaxAmount';
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(GetTotalTaxAmount(ServiceCrMemoHeader)), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     local procedure VerifyLegalMonetaryTotal(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
@@ -6133,6 +6429,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyLegalMonetaryTotal(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         LineAmounts: Dictionary of [Text, Decimal];
@@ -6149,6 +6446,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := DocumentLegalMonetaryTotalsTok + '/cbc:PayableAmount';
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(LineAmounts.Get(SalesCrMemoHeader.FieldName("Amount Including VAT"))), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     local procedure VerifyLegalMonetaryTotal(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
@@ -6169,6 +6467,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyLegalMonetaryTotal(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         LineAmounts: Dictionary of [Text, Decimal];
@@ -6187,6 +6486,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyInvoiceLine(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesInvoiceLine: Record "Sales Invoice Line";
@@ -6200,6 +6500,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyServiceInvoiceLine(ServiceInvoiceHeader: Record "Service Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceInvoiceLine: Record "Service Invoice Line";
@@ -6211,6 +6512,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceInvoiceLine.Next();
         VerifySecondServiceInvoiceLine(ServiceInvoiceLine, TempXMLBuffer, DocumentTok);
     end;
+
 
 
     local procedure VerifyFirstServiceInvoiceLine(ServiceInvoiceLine: Record "Service Invoice Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
@@ -6232,6 +6534,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifySecondServiceInvoiceLine(ServiceInvoiceLine: Record "Service Invoice Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
     var
         Path: Text;
@@ -6251,6 +6554,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyServiceCrMemoLine(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
@@ -6262,6 +6566,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceCrMemoLine.Next();
         VerifySecondServiceCrMemoLine(ServiceCrMemoLine, TempXMLBuffer, DocumentTok);
     end;
+
 
 
     local procedure VerifyFirstServiceCrMemoLine(ServiceCrMemoLine: Record "Service Cr.Memo Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
@@ -6283,6 +6588,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifySecondServiceCrMemoLine(ServiceCrMemoLine: Record "Service Cr.Memo Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
     var
         Path: Text;
@@ -6300,6 +6606,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Path := DocumentTok + '/cac:Price/cbc:PriceAmount';
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimalUnlimited(ServiceCrMemoLine."Unit Price"), GetLastNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
+
 
 
     local procedure VerifyFirstInvoiceLine(SalesInvoiceLine: Record "Sales Invoice Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
@@ -6327,6 +6634,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifySecondInvoiceLine(SalesInvoiceLine: Record "Sales Invoice Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text);
     var
         Path: Text;
@@ -6352,6 +6660,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyInvoiceLineWithDiscount(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesInvoiceLine: Record "Sales Invoice Line";
@@ -6371,6 +6680,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyInvoiceWithInvDiscount(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentTok: Label '/ubl:Invoice/cac:AllowanceCharge', Locked = true;
@@ -6388,6 +6698,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyCrMemoLine(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -6399,6 +6710,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesCrMemoLine.Next();
         VerifySecondCrMemoLine(SalesCrMemoLine, TempXMLBuffer, DocumentTok);
     end;
+
 
 
     local procedure VerifyFirstCrMemoLine(SalesCrMemoLine: Record "Sales Cr.Memo Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
@@ -6426,6 +6738,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifySecondCrMemoLine(SalesCrMemoLine: Record "Sales Cr.Memo Line"; var TempXMLBuffer: Record "XML Buffer" temporary; DocumentTok: Text)
     var
         Path: Text;
@@ -6451,6 +6764,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyCrMemoLineWithDiscounts(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -6470,6 +6784,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyCrMemoWithInvDiscount(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var TempXMLBuffer: Record "XML Buffer" temporary);
     var
         DocumentTok: Label '/ns0:CreditNote/cac:AllowanceCharge', Locked = true;
@@ -6487,11 +6802,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyInvoicePDFEmbeddedToXML(var TempXMLBuffer: Record "XML Buffer" temporary)
     begin
         TempXMLBuffer.SetRange(Path, '/ubl:Invoice/cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject');
         Assert.RecordIsNotEmpty(TempXMLBuffer, '');
     end;
+
 
 
     local procedure VerifyInvoicePDFNotEmbeddedToXML(var TempXMLBuffer: Record "XML Buffer" temporary)
@@ -6501,11 +6818,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyCrMemoPDFEmbeddedToXML(var TempXMLBuffer: Record "XML Buffer" temporary)
     begin
         TempXMLBuffer.SetRange(Path, '/ns0:CreditNote/cac:AdditionalDocumentReference/cac:Attachment/cbc:EmbeddedDocumentBinaryObject');
         Assert.RecordIsNotEmpty(TempXMLBuffer, '');
     end;
+
 
 
     local procedure VerifyCSVAttachments(var TempXMLBuffer: Record "XML Buffer" temporary; FileName1: Text; CSVText1: Text; FileName2: Text; CSVText2: Text)
@@ -6522,6 +6841,7 @@ codeunit 13918 "XRechnung XML Document Tests"
 
 
 
+
     local procedure VerifyAdditionalDocumentReferenceCount(var TempXMLBuffer: Record "XML Buffer" temporary; ExpectedCount: Integer)
     begin
         TempXMLBuffer.Reset();
@@ -6529,6 +6849,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         TempXMLBuffer.SetRange(Path, '/ubl:Invoice/cac:AdditionalDocumentReference');
         Assert.AreEqual(ExpectedCount, TempXMLBuffer.Count, 'Incorrect number of AdditionalDocumentReference nodes');
     end;
+
 
 
     local procedure VerifyCSVAttachmentInXML(var TempXMLBuffer: Record "XML Buffer" temporary; AttachmentID: Text; ExpectedMIMEType: Text; ExpectedCSVText: Text)
@@ -6539,6 +6860,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Base64EncodedContent := Base64Convert.ToBase64(ExpectedCSVText);
         VerifyAttachmentInXML(TempXMLBuffer, AttachmentID, ExpectedMIMEType, Base64EncodedContent);
     end;
+
 
 
     local procedure VerifyAttachmentInXML(var TempXMLBuffer: Record "XML Buffer" temporary; AttachmentID: Text; ExpectedMIMEType: Text; ExpectedBase64Content: Text)
@@ -6600,6 +6922,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure FindAttachmentByID(var TempXMLBuffer: Record "XML Buffer" temporary; AttachmentID: Text; var TempXMLBufferResult: Record "XML Buffer" temporary): Boolean
     var
         TempXMLBufferID: Record "XML Buffer" temporary;
@@ -6626,6 +6949,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure GetCurrencyCode(CurrencyCode: Code[10]): Code[10];
     begin
         if CurrencyCode <> '' then
@@ -6635,11 +6959,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure SetEdocumentServiceEmbedPDFInExport(NewEmbedPDFInExport: Boolean);
     begin
         EDocumentService."Embed PDF in export" := NewEmbedPDFInExport;
         EDocumentService.Modify();
     end;
+
 
 
     local procedure CreateTrailingXRechnungService(EmbedPDFInExport: Boolean): Code[20]
@@ -6657,6 +6983,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure RemoveTrailingXRechnungServices()
     var
         TrailingEDocumentService: Record "E-Document Service";
@@ -6668,11 +6995,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure SetBuyerReferenceMandatory()
     begin
         EDocumentService."Buyer Reference Mandatory" := true;
         EDocumentService.Modify();
     end;
+
 
 
     local procedure GetNodeByPathWithError(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Text
@@ -6686,6 +7015,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure NodeExistsByPath(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Boolean
     begin
         TempXMLBuffer.Reset();
@@ -6693,6 +7023,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         TempXMLBuffer.SetRange(Path, XPath);
         exit(TempXMLBuffer.FindFirst());
     end;
+
 
 
     local procedure GetLastNodeByPathWithError(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text): Text
@@ -6706,6 +7037,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyLastLineAmountMatchesQuantityTimesPrice(var TempXMLBuffer: Record "XML Buffer" temporary; QuantityXPath: Text; PriceXPath: Text; LineAmountXPath: Text)
     var
         LineAmount: Decimal;
@@ -6717,6 +7049,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         Evaluate(LineAmount, GetLastNodeByPathWithError(TempXMLBuffer, LineAmountXPath), 9);
         Assert.AreEqual(LineAmount, Round(Quantity * Price, 0.01), 'The quantity times the unit price must stay the net amount of the line.');
     end;
+
 
 
     local procedure GetAttributeByPathWithError(var TempXMLBuffer: Record "XML Buffer" temporary; ElementXPath: Text; AttributeName: Text): Text
@@ -6739,12 +7072,14 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure GetVATRegistrationNo(VATRegistrationNo: Text[20]; CountryRegionCode: Code[10]): Text[30];
     begin
         if CopyStr(VATRegistrationNo, 1, 2) <> CountryRegionCode then
             exit(CountryRegionCode + VATRegistrationNo);
         exit(VATRegistrationNo);
     end;
+
 
 
     local procedure CalculateLineAmounts(SalesInvoiceHeader: Record "Sales Invoice Header"; var LineAmounts: Dictionary of [Text, Decimal])
@@ -6774,6 +7109,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CalculateLineAmounts(SalesCrMemoHeader: Record "Sales Cr.Memo Header"; var LineAmounts: Dictionary of [Text, Decimal])
     var
         SalesCrMemoLine: Record "Sales Cr.Memo Line";
@@ -6799,6 +7135,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         if not LineAmounts.ContainsKey(SalesCrMemoLine.FieldName("Inv. Discount Amount")) then
             LineAmounts.Add(SalesCrMemoLine.FieldName("Inv. Discount Amount"), SalesCrMemoLine."Inv. Discount Amount");
     end;
+
 
 
     local procedure CalculateLineAmounts(ServiceInvoiceHeader: Record "Service Invoice Header"; var LineAmounts: Dictionary of [Text, Decimal])
@@ -6828,6 +7165,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CalculateLineAmounts(ServiceCrMemoHeader: Record "Service Cr.Memo Header"; var LineAmounts: Dictionary of [Text, Decimal])
     var
         ServiceCrMemoLine: Record "Service Cr.Memo Line";
@@ -6855,6 +7193,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure GetTotalTaxAmount(SalesInvoiceHeader: Record "Sales Invoice Header"): Decimal
     var
         SalesInvLine: Record "Sales Invoice Line";
@@ -6869,6 +7208,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesInvLine.SetRange("VAT Calculation Type");
         exit(SalesInvLine."Amount Including VAT" - SalesInvLine.Amount);
     end;
+
 
 
     local procedure GetTotalTaxAmount(SalesCrMemoHeader: Record "Sales Cr.Memo Header"): Decimal
@@ -6887,6 +7227,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure GetTotalTaxAmount(ServiceInvoiceHeader: Record "Service Invoice Header"): Decimal
     var
         ServiceInvLine: Record "Service Invoice Line";
@@ -6901,6 +7242,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceInvLine.SetRange("VAT Calculation Type");
         exit(ServiceInvLine."Amount Including VAT" - ServiceInvLine.Amount);
     end;
+
 
 
     local procedure GetTotalTaxAmount(ServiceCrMemoHeader: Record "Service Cr.Memo Header"): Decimal
@@ -6921,6 +7263,7 @@ codeunit 13918 "XRechnung XML Document Tests"
 
 
 
+
     local procedure CreateCSVDocumentAttachment(ServiceInvoiceHeader: Record "Service Invoice Header"; FileName: Text): Text
     var
         RecRef: RecordRef;
@@ -6928,6 +7271,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         RecRef.GetTable(ServiceInvoiceHeader);
         exit(CreateCSVDocumentAttachment(RecRef, FileName));
     end;
+
 
 
     local procedure CreateCSVDocumentAttachment(RecRef: RecordRef; FileName: Text): Text
@@ -6954,6 +7298,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure CreateDocumentAttachment(RecRef: RecordRef; FileName: Text; ContentText: Text)
     var
         DocumentAttachment: Record "Document Attachment";
@@ -6964,6 +7309,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         OutStream.WriteText(ContentText);
         DocumentAttachment.SaveAttachment(RecRef, FileName, TempBlob);
     end;
+
 
 
     local procedure CreateDocumentAttachmentWithExtension(SalesInvoiceHeader: Record "Sales Invoice Header"; FileName: Text[250]; FileExtension: Text[30]; ContentText: Text)
@@ -6982,6 +7328,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure GetCurrencyCode(DocumentCurrencyCode: Code[10]; var Currency: Record Currency): Code[10]
     begin
         if DocumentCurrencyCode = '' then begin
@@ -6996,12 +7343,14 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure FormatDate(VarDate: Date): Text[20];
     begin
         if VarDate = 0D then
             exit('1753-01-01');
         exit(Format(VarDate, 0, '<Year4>-<Month,2>-<Day,2>'));
     end;
+
 
 
     local procedure CreateVATClauseWithVATEXCode(VATBusPostingGroup: Code[20]; VATProductPostingGroup: Code[20])
@@ -7022,6 +7371,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure ClearShipToAddress(var SalesHeader: Record "Sales Header")
     begin
         SalesHeader."Ship-to Code" := '';
@@ -7032,6 +7382,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         SalesHeader."Ship-to County" := '';
         SalesHeader."Ship-to Country/Region Code" := '';
     end;
+
 
 
     local procedure ClearShipToAddress(var SalesInvoiceHeader: Record "Sales Invoice Header")
@@ -7046,6 +7397,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure ClearShipToAddress(var ServiceHeader: Record "Service Header")
     begin
         ServiceHeader."Ship-to Code" := '';
@@ -7056,6 +7408,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceHeader."Ship-to County" := '';
         ServiceHeader."Ship-to Country/Region Code" := '';
     end;
+
 
 
     local procedure GetShipToAddressFieldNos() ShipToFieldNos: List of [Integer]
@@ -7069,6 +7422,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         ShipToFieldNos.Add(SalesInvoiceHeader.FieldNo("Ship-to County"));
         ShipToFieldNos.Add(SalesInvoiceHeader.FieldNo("Ship-to Country/Region Code"));
     end;
+
 
 
     local procedure SetSingleShipToAddressField(var SalesInvoiceHeader: Record "Sales Invoice Header"; ShipToFieldNo: Integer)
@@ -7092,6 +7446,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure VerifyNoEmptyDeliveryAddressElement(var TempXMLBuffer: Record "XML Buffer" temporary)
     var
         ElementName: Text;
@@ -7100,6 +7455,7 @@ codeunit 13918 "XRechnung XML Document Tests"
             if NodeExistsByPath(TempXMLBuffer, InvoiceDeliveryAddressTok + ElementName) then
                 Assert.AreNotEqual('', GetNodeByPathWithError(TempXMLBuffer, InvoiceDeliveryAddressTok + ElementName), StrSubstNo(IncorrectValueErr, InvoiceDeliveryAddressTok + ElementName));
     end;
+
 
 
     local procedure ResetPostingNoSeriesDateUsage()
@@ -7117,6 +7473,7 @@ codeunit 13918 "XRechnung XML Document Tests"
             ServiceMgtSetup."Posted Service Invoice Nos.", ServiceMgtSetup."Posted Serv. Credit Memo Nos.");
         NoSeriesLine.ModifyAll("Last Date Used", 0D);
     end;
+
 
 
     local procedure Initialize();
@@ -7156,6 +7513,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure RestoreCompanyIdentifiers()
     begin
         CompanyInformation.Get();
@@ -7168,11 +7526,13 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [ConfirmHandler]
     procedure ConfirmHandlerYes(Question: Text[1024]; var Reply: Boolean)
     begin
         Reply := true;
     end;
+
 
 
     [Test]
@@ -7203,6 +7563,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     [Test]
     procedure ExportServiceInvoiceWithShipmentKeysOfSalesShipmentDoesNotExportSalesShipmentDate()
     var
@@ -7222,6 +7583,7 @@ codeunit 13918 "XRechnung XML Document Tests"
         // [THEN] No invoice line period is exported from the unrelated sales shipment
         VerifyNodeDoesNotExist(TempXMLBuffer, InvoiceLineTok + '/cac:InvoicePeriod');
     end;
+
 
 
     local procedure CreateAndPostInvoiceFromTwoShipmentsWithDifferentShipmentDates(FirstShipmentDate: Date; SecondShipmentDate: Date): Code[20]
@@ -7255,6 +7617,7 @@ codeunit 13918 "XRechnung XML Document Tests"
     end;
 
 
+
     local procedure LinkServiceInvoiceLineToSalesShipmentLineKeys(ServiceInvoiceNo: Code[20])
     var
         ServiceInvoiceLine: Record "Service Invoice Line";
@@ -7269,5 +7632,93 @@ codeunit 13918 "XRechnung XML Document Tests"
         ServiceInvoiceLine.SetRange("Document No.", ServiceInvoiceNo);
         ServiceInvoiceLine.ModifyAll("Shipment No.", SalesShipmentLine."Document No.", false);
         ServiceInvoiceLine.ModifyAll("Shipment Line No.", SalesShipmentLine."Line No.", false);
+    end;
+
+
+    [Test]
+    procedure CheckSalesInvoiceCustomerVATRegNoSkippedBySubscriber()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A subscriber receives the document context and overrides the default identifier check.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" without customer identifiers or a routing number and a subscriber that skips the identifier check.
+        SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
+        BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound.
+        CheckSalesHeader(SalesHeader);
+        UnbindSubscription(CustomerVATRegNoSubscriber);
+
+        // [THEN] Validation succeeds and the subscriber received the default false skip flag.
+        Assert.IsFalse(CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck(), 'Without a routing number, the subscriber must receive a false skip flag.');
+    end;
+
+
+    [Test]
+    procedure CheckSalesInvoiceCustomerVATRegNoRequiredBySubscriber()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] A subscriber receives a true default skip flag and can require a customer identifier.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" with a routing number but no customer identifiers and a subscriber that requires the identifier check.
+        SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, false);
+        BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound, then the subscriber is unbound.
+        asserterror CheckSalesHeader(SalesHeader);
+        UnbindSubscription(CustomerVATRegNoSubscriber);
+
+        // [THEN] The subscriber requires a customer identifier despite the routing number.
+        VerifyCustomerVATRegNoRequiredBySubscriber(SalesHeader."Bill-to Customer No.", CustomerVATRegNoSubscriber.GetCapturedSkipCustomerVATRegNoCheck());
+    end;
+
+
+    [Test]
+    procedure CheckSalesInvoiceCustomerVATRegNoSkipKeepsOtherChecks()
+    var
+        SalesHeader: Record "Sales Header";
+        CustomerVATRegNoSubscriber: Codeunit "Library - E-Doc DE";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Skipping the customer identifier check does not skip the remaining PEPPOL validation.
+        Initialize();
+
+        // [GIVEN] Invoice "SI" without customer identifiers, a routing number or sell-to email and a subscriber that skips the identifier check.
+        SetBuyerReferenceMandatory();
+        SalesHeader.Get("Sales Document Type"::Invoice, CreateSalesDocumentWithCustomerWithoutVATRegNoAndRoutingNo("Sales Document Type"::Invoice, Enum::"Sales Line Type"::Item));
+        SalesHeader."Sell-to E-Mail" := '';
+        SalesHeader.Modify();
+
+        CustomerVATRegNoSubscriber.SetCustomerVATRegNoCheckOverride(SalesHeader.RecordId(), EDocumentService.Code, "E-Document Processing Phase"::Release, true);
+        BindSubscription(CustomerVATRegNoSubscriber);
+
+        // [WHEN] Invoice "SI" is checked with the subscriber bound, then the subscriber is unbound.
+        asserterror CheckSalesHeader(SalesHeader);
+        UnbindSubscription(CustomerVATRegNoSubscriber);
+
+        // [THEN] The missing sell-to email is still reported for "SI".
+        Assert.ExpectedTestFieldError(SalesHeader.FieldCaption("Sell-to E-Mail"), '');
+    end;
+
+
+    local procedure VerifyCustomerVATRegNoRequiredBySubscriber(CustomerNo: Code[20]; IncomingSkipCustomerVATRegNoCheck: Boolean)
+    begin
+        Assert.ExpectedError(StrSubstNo(MissingCustomerIdentifierErr, CustomerNo));
+        Assert.ExpectedErrorCode('Dialog');
+        Assert.IsTrue(IncomingSkipCustomerVATRegNoCheck, 'With a routing number, the subscriber must receive a true skip flag.');
     end;
 }
