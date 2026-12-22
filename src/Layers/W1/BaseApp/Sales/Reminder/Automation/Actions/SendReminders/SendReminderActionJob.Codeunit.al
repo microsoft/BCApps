@@ -108,13 +108,18 @@ codeunit 6754 "Send Reminder Action Job"
     local procedure RunSendReminder(var IssuedReminderHeader: Record "Issued Reminder Header"): Boolean
     var
         Success: Boolean;
+        ErrorMessage: Text;
+        ReminderContextLbl: Label 'Reminder %1, Customer %2: %3', Comment = '%1 = reminder number, %2 = customer number, %3 = error message';
     begin
         Commit();
         OnSendReminderSafe(IssuedReminderHeader, GlobalSendReminderSetup, Success);
         if Success then
             exit(true);
 
-        ReminderAutomationLogError.LogLastError(Enum::"Reminder Automation Error Type"::"Send Reminder");
+        if GetLastErrorCode() <> '' then begin
+            ErrorMessage := StrSubstNo(ReminderContextLbl, IssuedReminderHeader."No.", IssuedReminderHeader."Customer No.", GetLastErrorText());
+            ReminderAutomationLogError.LogError(ErrorMessage, GetLastErrorCallStack(), Enum::"Reminder Automation Error Type"::"Send Reminder");
+        end;
         ClearLastError();
         exit(false);
     end;
