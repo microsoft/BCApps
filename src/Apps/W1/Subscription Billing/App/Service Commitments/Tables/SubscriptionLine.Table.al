@@ -1979,7 +1979,7 @@ table 8059 "Subscription Line"
             NextBillingDate := UsageDataBillingMetadata."Original Next Billing Date";
         // Metadata created before the Original Next Billing Date was stored has no such date.
         if NextBillingDate = 0D then
-            NextBillingDate := GetDayAfterLastInvoicedSupplierCharge();
+            NextBillingDate := GetNextBillingDateWithoutStoredDate();
         Rec."Next Billing Date" := NextBillingDate;
         Rec.Modify(false);
     end;
@@ -2008,18 +2008,30 @@ table 8059 "Subscription Line"
         exit(UsageDataBillingMetadata.FindLast());
     end;
 
-    local procedure GetDayAfterLastInvoicedSupplierCharge(): Date
+    /// <summary>
+    /// Returns the Next Billing Date for rebilling usage data that was created before the Original Next Billing Date was stored.
+    /// </summary>
+    /// <remarks>
+    /// The date is the day after the last invoiced charge period, as rebilling usage data always has one. It is not later than the
+    /// start of usage data that is accepted and not invoiced, for example usage data created again by an invoice correction.
+    /// </remarks>
+    local procedure GetNextBillingDateWithoutStoredDate() NextBillingDate: Date
     var
         UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
     begin
-        // Rebilling usage data always has an invoiced charge period. The Original Invoiced to Date of its metadata cannot be used,
-        // because it can be the end of usage data that is accepted but not billed yet.
         UsageDataBillingMetadata.SetCurrentKey("Supplier Charge End Date");
         UsageDataBillingMetadata.FilterOnServiceCommitment(Rec."Entry No.");
         UsageDataBillingMetadata.SetRange(Invoiced, true);
-        if not UsageDataBillingMetadata.FindLast() then
-            exit(Rec."Next Billing Date");
-        exit(CalcDate('<+1D>', UsageDataBillingMetadata."Supplier Charge End Date"));
+        if UsageDataBillingMetadata.FindLast() then
+            NextBillingDate := CalcDate('<+1D>', UsageDataBillingMetadata."Supplier Charge End Date")
+        else
+            NextBillingDate := Rec."Next Billing Date";
+
+        UsageDataBillingMetadata.SetCurrentKey("Supplier Charge Start Date");
+        UsageDataBillingMetadata.SetRange(Invoiced, false);
+        UsageDataBillingMetadata.SetFilter("Supplier Charge Start Date", '<%1', NextBillingDate);
+        if UsageDataBillingMetadata.FindFirstOfAcceptedUsageData() then
+            NextBillingDate := UsageDataBillingMetadata."Supplier Charge Start Date";
     end;
 
     local procedure FilterOpenRebillingMetadata(var UsageDataBillingMetadata: Record "Usage Data Billing Metadata")

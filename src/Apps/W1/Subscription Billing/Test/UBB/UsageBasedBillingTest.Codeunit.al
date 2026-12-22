@@ -2653,6 +2653,32 @@ codeunit 148153 "Usage Based Billing Test"
     end;
 
     [Test]
+    procedure RejectedCreditWithoutStoredNextBillingDateKeepsUsageDataOfCorrectedInvoice()
+    begin
+        // [SCENARIO] Correcting an invoice creates the usage data of its charge period again, while the metadata of the corrected
+        // invoice stays invoiced. When usage data without a stored Original Next Billing Date is rejected, the Next Billing Date must
+        // not skip the usage data created again.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 and January 2027 is invoiced
+        Initialize();
+        SetupYearlySubscriptionWithInvoicedUsageDataFor2026();
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        MarkUsageDataBillingMetadataAsInvoiced();
+
+        // [GIVEN] The invoice for January 2027 is corrected, so its usage data is created again and not billed yet
+        CreateYearlyUsageDataBilling(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        SetUsageDataBillingOfImportAsNotRebilling();
+        SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+
+        // [WHEN] An import without a stored Original Next Billing Date, crediting 15 for October to December 2026 and delivering
+        // 10 for February 2027, is processed and rejected
+        ProcessRejectedCreditWithoutStoredNextBillingDate();
+
+        // [THEN] Both Subscription Lines have the Next Billing Date of 1 January 2027
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 1, 2027));
+    end;
+
+    [Test]
     procedure DeletingRejectedCreditKeepsNextBillingDateAdvancedSince()
     var
         UsageDataBilling: Record "Usage Data Billing";
@@ -6855,6 +6881,7 @@ codeunit 148153 "Usage Based Billing Test"
 
     local procedure ProcessRejectedCreditWithoutStoredNextBillingDate()
     var
+        UsageDataBilling: Record "Usage Data Billing";
         UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
         ProcessUsageDataBilling: Codeunit "Process Usage Data Billing";
     begin
@@ -6864,6 +6891,25 @@ codeunit 148153 "Usage Based Billing Test"
         UsageDataBillingMetadata.SetRange("Subscription No.", SubscriptionHeader."No.");
         UsageDataBillingMetadata.ModifyAll("Original Next Billing Date", 0D, false);
         ProcessUsageDataBilling.Run(UsageDataImport);
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.");
+        UsageDataBilling.SetFilter("Processing Status", '<>%1', "Processing Status"::Error);
+        Assert.RecordIsEmpty(UsageDataBilling);
+    end;
+
+    local procedure SetUsageDataBillingOfImportAsNotRebilling()
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+        UsageDataBillingMetadata: Record "Usage Data Billing Metadata";
+    begin
+        // Usage data created again by an invoice correction is copied from the invoiced usage data, which is not rebilling.
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.");
+        UsageDataBilling.FindSet();
+        repeat
+            UsageDataBilling.Rebilling := false;
+            UsageDataBilling.Modify(false);
+            UsageDataBillingMetadata.SetRange("Usage Data Billing Entry No.", UsageDataBilling."Entry No.");
+            UsageDataBillingMetadata.ModifyAll(Rebilling, false, false);
+        until UsageDataBilling.Next() = 0;
     end;
 
     local procedure AssertNextBillingDateOnSubscriptionLines(ExpectedNextBillingDate: Date)
