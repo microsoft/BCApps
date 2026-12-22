@@ -409,6 +409,47 @@ codeunit 139913 "Vendor Deferrals Test"
 
     [Test]
     [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure PurchCreditMemoUsesCorrectionInvoiceOfCurrentLine()
+    var
+        CrMemoBillingLine: Record "Billing Line";
+        ContractLineNo: Integer;
+        FirstDocumentLineNo: Integer;
+        CreditMemoNo: Code[20];
+    begin
+        // [GIVEN] A posted invoice with deferrals for two contract lines
+        Initialize();
+        CreateVendorContractWithDeferrals('<2M-CM>', true, 2);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        PostPurchDocumentAndGetPurchInvoice();
+        CorrectPostedPurchaseInvoice.CreateCreditMemoCopyDocument(PurchaseInvoiceHeader, PurchaseCrMemoHeader);
+        PurchaseCrMemoHeader."Applies-to Doc. Type" := PurchaseCrMemoHeader."Applies-to Doc. Type"::" ";
+        PurchaseCrMemoHeader."Applies-to Doc. No." := '';
+        PurchaseCrMemoHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
+        PurchaseCrMemoHeader.Modify(false);
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
+
+        // [GIVEN] The first credit memo line refers to a different correction invoice
+        CrMemoBillingLine.SetRange(Partner, CrMemoBillingLine.Partner::Vendor);
+        CrMemoBillingLine.SetRange("Document Type", CrMemoBillingLine."Document Type"::"Credit Memo");
+        CrMemoBillingLine.SetRange("Document No.", PurchaseCrMemoHeader."No.");
+        CrMemoBillingLine.FindFirst();
+        FirstDocumentLineNo := CrMemoBillingLine."Document Line No.";
+        CrMemoBillingLine."Correction Document No." := 'OTHER-INVOICE';
+        CrMemoBillingLine.Modify(false);
+        CrMemoBillingLine.FindLast();
+        ContractLineNo := CrMemoBillingLine."Subscription Contract Line No.";
+        Assert.AreNotEqual(FirstDocumentLineNo, CrMemoBillingLine."Document Line No.", 'The credit memo must have two different lines.');
+        Assert.AreEqual(PurchaseInvoiceHeader."No.", CrMemoBillingLine."Correction Document No.", 'The last line must refer to the posted invoice.');
+
+        // [WHEN] The credit memo is posted
+        CreditMemoNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
+
+        // [THEN] The last line reverses the deferrals of its own invoice
+        VerifyVendorContractLineDeferralsReversed(ContractLineNo, CreditMemoNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
     procedure RepeatedPurchCreditMemoForSameContractLineDoesNotReverseDeferralsAgain()
     var
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";

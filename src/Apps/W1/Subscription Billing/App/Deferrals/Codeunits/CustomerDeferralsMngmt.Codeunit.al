@@ -256,11 +256,15 @@ codeunit 8067 "Customer Deferrals Mngmt."
         InvoiceCustContractDeferral: Record "Cust. Sub. Contract Deferral";
         CreditMemoCustContractDeferral: Record "Cust. Sub. Contract Deferral";
         SalesInvoiceLine: Record "Sales Invoice Line";
+        BillingLine: Record "Billing Line";
         ContractDeferralRelease: Report "Contract Deferrals Release";
         SalesDocuments: Codeunit "Sales Documents";
         AppliesToDocNo: Code[20];
     begin
-        AppliesToDocNo := SalesDocuments.GetAppliesToDocNo(SalesHeader);
+        BillingLine.SetRange("Document Line No.", SalesLine."Line No.");
+        AppliesToDocNo := BillingLine.GetCorrectionDocumentNo("Service Partner"::Customer, SalesHeader."No.");
+        if AppliesToDocNo = '' then
+            AppliesToDocNo := SalesHeader."Applies-to Doc. No.";
         if AppliesToDocNo = '' then begin
             InsertContractDeferrals(SalesHeader, SalesLine, SalesCrMemoLine."Document No.");
             exit;

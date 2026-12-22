@@ -248,11 +248,15 @@ codeunit 8068 "Vendor Deferrals Mngmt."
         InvoiceVendorContractDeferral: Record "Vend. Sub. Contract Deferral";
         CreditMemoVendorContractDeferral: Record "Vend. Sub. Contract Deferral";
         PurchInvLine: Record "Purch. Inv. Line";
+        BillingLine: Record "Billing Line";
         ContractDeferralRelease: Report "Contract Deferrals Release";
         PurchaseDocuments: Codeunit "Purchase Documents";
         AppliesToDocNo: Code[20];
     begin
-        AppliesToDocNo := GetAppliesToDocNo(PurchaseHeader);
+        BillingLine.SetRange("Document Line No.", PurchaseLine."Line No.");
+        AppliesToDocNo := BillingLine.GetCorrectionDocumentNo("Service Partner"::Vendor, PurchaseHeader."No.");
+        if AppliesToDocNo = '' then
+            AppliesToDocNo := PurchaseHeader."Applies-to Doc. No.";
         if AppliesToDocNo = '' then begin
             InsertContractDeferrals(PurchaseHeader, PurchaseLine, PurchCrMemoLine."Document No.");
             exit;
@@ -359,15 +363,6 @@ codeunit 8068 "Vendor Deferrals Mngmt."
     internal procedure SetDeferralNo(NewDeferralNo: Integer)
     begin
         DeferralEntryNo := NewDeferralNo;
-    end;
-
-    local procedure GetAppliesToDocNo(PurchHeader: Record "Purchase Header"): Code[20]
-    var
-        BillingLine: Record "Billing Line";
-    begin
-        if PurchHeader."Applies-to Doc. No." <> '' then
-            exit(PurchHeader."Applies-to Doc. No.");
-        exit(BillingLine.GetCorrectionDocumentNo("Service Partner"::Vendor, PurchHeader."No."));
     end;
 
     local procedure CalcPartialMonthAmounts(MonthDays: Integer; LineAmountPerDay: Decimal; LineDiscountAmountPerDay: Decimal; var PartialMonthAmount: Decimal; var PartialMonthDiscountAmount: Decimal)
