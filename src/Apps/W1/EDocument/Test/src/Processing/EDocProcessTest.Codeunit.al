@@ -1569,7 +1569,7 @@ codeunit 139883 "E-Doc Process Test"
     var
         EDocService: Record "E-Document Service";
         EDocument: Record "E-Document";
-        TempEDocImportParameters: Record "E-Doc. Import Parameters";
+        EDocImportParameters: Record "E-Doc. Import Parameters";
         EDocImport: Codeunit "E-Doc. Import";
     begin
         // [FEATURE] [New from file]
@@ -1581,8 +1581,8 @@ codeunit 139883 "E-Doc Process Test"
         UploadFileAsNewEDocument(EDocService, EDocument, 'Invoice.xml', '<Invoice/>');
 
         // [WHEN] The received data is structured
-        TempEDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
-        EDocImport.ProcessIncomingEDocument(EDocument, TempEDocImportParameters);
+        EDocImportParameters."Step to Run" := "Import E-Document Steps"::"Structure received data";
+        EDocImport.ProcessIncomingEDocument(EDocument, EDocImportParameters);
 
         // [THEN] The e-document is readable and the uploaded XML is used as its structured data
         EDocument.CalcFields("Import Processing Status");
