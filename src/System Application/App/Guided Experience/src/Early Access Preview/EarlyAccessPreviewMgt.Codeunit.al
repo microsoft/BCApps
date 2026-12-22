@@ -5,6 +5,8 @@
 
 namespace System.Environment.Configuration;
 
+using System.Utilities;
+
 codeunit 1965 "Early Access Preview Mgt."
 {
     Access = Internal;
@@ -81,6 +83,54 @@ codeunit 1965 "Early Access Preview Mgt."
         Clear(GettingStarted);
         if Overviews.Get(FeatureCode, Overview) then;
         if GettingStartedGuides.Get(FeatureCode, GettingStarted) then;
+    end;
+
+    procedure PlayVideo(VideoUrl: Text)
+    var
+        VideoPlayer: Page "Early Access Video";
+    begin
+        if VideoUrl = '' then
+            exit;
+
+        if not IsDirectMp4Url(VideoUrl) then begin
+            Hyperlink(VideoUrl);
+            exit;
+        end;
+
+        VideoPlayer.SetUrl(VideoUrl);
+        VideoPlayer.RunModal();
+    end;
+
+    internal procedure IsDirectMp4Url(VideoUrl: Text): Boolean
+    var
+        Uri: Codeunit Uri;
+        Authority: Text;
+        Host: Text;
+        Path: Text;
+    begin
+        if not Uri.IsValidUri(VideoUrl) then
+            exit(false);
+        Uri.Init(VideoUrl);
+        if not ((Uri.GetScheme() = 'https') or (Uri.GetScheme() = 'http')) then
+            exit(false);
+        Authority := Uri.GetAbsoluteUri().Split('://').Get(2);
+        Authority := Authority.Split('/').Get(1);
+        if Authority.Contains('@') then
+            exit(false);
+
+        Host := DelChr(LowerCase(Uri.GetHost()), '>', '.');
+        Path := LowerCase(Uri.GetAbsolutePath());
+
+        if (Host = 'youtube.com') or Host.EndsWith('.youtube.com') or
+           (Host = 'youtu.be') or Host.EndsWith('.youtu.be') or
+           (Host = 'youtube-nocookie.com') or Host.EndsWith('.youtube-nocookie.com')
+        then
+            exit(false);
+        if ((Host = 'github.com') or Host.EndsWith('.github.com')) and Path.Contains('/blob/') then
+            exit(false);
+
+        // AbsolutePath excludes the query and fragment, unlike a substring match.
+        exit(Path.EndsWith('.mp4'));
     end;
 
     local procedure LoadFeatureMetadata(FeatureObject: JsonObject; FeatureCode: Code[300]; FeatureNo: Integer)

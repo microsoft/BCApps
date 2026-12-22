@@ -1861,6 +1861,7 @@ table 27 Item
             trigger OnValidate()
             var
                 ItemTrackingCodeChangeMgt: Codeunit "Item Tracking Code Change Mgt.";
+                ItemTrackingChangeLogger: Codeunit "Item Tracking Change Logger";
                 EmptyDateFormula: DateFormula;
             begin
                 if "Item Tracking Code" <> '' then
@@ -1874,13 +1875,14 @@ table 27 Item
                 if not ItemTrackingCode2.Get(xRec."Item Tracking Code") then
                     Clear(ItemTrackingCode2);
 
-                ItemTrackingCode2.TestField("Use Expiration Dates", false);
-
                 if ItemTrackingCodeChangeMgt.ShouldUseAdvancedValidation(Rec, ItemTrackingCode, ItemTrackingCode2) then begin
+                    ItemTrackingChangeLogger.TestPermission("No.");
                     if (CurrFieldNo <> 0) and GuiAllowed() then
                         if not Confirm(ItemTrackingCodeChangeQst, false) then
                             Error('');
-                    ItemTrackingCodeChangeMgt.ValidateItemTrackingCodeChangeAdvanced(Rec, ItemTrackingCode, ItemTrackingCode2)
+                    ItemTrackingCodeChangeMgt.ValidateItemTrackingCodeChangeAdvanced(Rec, ItemTrackingCode, ItemTrackingCode2);
+                    if not IsTemporary() then
+                        ItemTrackingChangeLogger.LogChange("No.", xRec."Item Tracking Code", "Item Tracking Code");
                 end else
                     ValidateItemTrackingCodeChangeBasic(ItemTrackingCode, ItemTrackingCode2);
 
@@ -2993,43 +2995,10 @@ table 27 Item
         OnValidateItemTrackingCodeOnBeforeTestNoEntriesExist(Rec, xRec, CurrFieldNo, IsHandled);
         if NewItemTrackingCode.IsSpecificTrackingChanged(PreviousItemTrackingCode) then
             if not IsHandled then
-                TestNoEntriesPreventItemTrackingCodeChange(CopyStr(FieldCaption("Item Tracking Code"), 1, 100));
+                TestNoEntriesExist(CopyStr(FieldCaption("Item Tracking Code"), 1, 100));
 
         if NewItemTrackingCode.IsWarehouseTrackingChanged(PreviousItemTrackingCode) then
             TestNoWhseEntriesExist(FieldCaption("Item Tracking Code"));
-    end;
-
-    local procedure TestNoEntriesPreventItemTrackingCodeChange(CurrentFieldName: Text[100])
-    var
-        ItemLedgEntry: Record "Item Ledger Entry";
-        PurchaseLine: Record "Purchase Line";
-        IsHandled: Boolean;
-    begin
-        if "No." = '' then
-            exit;
-
-        IsHandled := false;
-        OnBeforeTestNoItemLedgEntiesExist(Rec, CurrentFieldName, IsHandled);
-        if not IsHandled then begin
-            ItemLedgEntry.SetRange("Item No.", "No.");
-            if not ItemLedgEntry.IsEmpty() then
-                Error(Text007, CurrentFieldName);
-        end;
-
-        IsHandled := false;
-        OnBeforeTestNoPurchLinesExist(Rec, CurrentFieldName, IsHandled);
-        if IsHandled then
-            exit;
-
-        PurchaseLine.SetCurrentKey("Document Type", Type, "No.");
-        PurchaseLine.SetFilter(
-            "Document Type", '%1|%2',
-            PurchaseLine."Document Type"::Order,
-            PurchaseLine."Document Type"::"Return Order");
-        PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
-        PurchaseLine.SetRange("No.", "No.");
-        if PurchaseLine.FindFirst() then
-            Error(Text008, CurrentFieldName, PurchaseLine."Document Type");
     end;
 
     procedure TestNoWhseEntriesExist(CurrentFieldName: Text)

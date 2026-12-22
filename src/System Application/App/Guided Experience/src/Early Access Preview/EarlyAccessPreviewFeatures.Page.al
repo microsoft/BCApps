@@ -83,7 +83,7 @@ page 1965 "Early Access Preview Features"
                     begin
                         if Rec."Video URL" = '' then
                             exit;
-                        Hyperlink(Rec."Video URL")
+                        EarlyAccessPreviewMgt.PlayVideo(Rec."Video URL");
                     end;
                 }
             }
@@ -162,7 +162,7 @@ page 1965 "Early Access Preview Features"
                 begin
                     if Rec."Video URL" = '' then
                         exit;
-                    Hyperlink(Rec."Video URL")
+                    EarlyAccessPreviewMgt.PlayVideo(Rec."Video URL");
                 end;
             }
         }

@@ -191,12 +191,12 @@ page 6910 "Expense Report"
                 field("Anti-Corruption Attestation"; Rec."Anti-corruption attestation")
                 {
                     ApplicationArea = Basic, Suite;
-                    ToolTip = 'Specifies whether you accepted the anti-corruption attestation.';
+                    ToolTip = 'Specifies whether users can attest that expenses comply with anti-corruption rules. A statement is required when they attest.';
                 }
                 field("Anti-Corruption Description"; Rec."Anti-corruption description")
                 {
                     ApplicationArea = All;
-                    ToolTip = 'Specifies details that explain the anti-corruption attestation when required.';
+                    ToolTip = 'Specifies the statement explaining the anti-corruption attestation.';
                 }
             }
             group(Administration)
@@ -820,7 +820,7 @@ page 6910 "Expense Report"
         ReopenSubmittedEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::"Reopen Submitted");
         ApproveEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::Approve);
         ReopenApprovedEnabled := ExpenseReportApprovalMgt.CanPerformApprovalAction(Rec, RefActionType::"Reopen Approved");
-        AssignInterimApproverEnabled := ExpenseReportApprovalMgt.CanAssignInterimApprover(Rec) and ExpenseReportApprovalMgt.IsInterimApproverOverwriteAllowed();
+        AssignInterimApproverEnabled := ExpenseReportApprovalMgt.CanAssignInterimApprover(Rec) and ExpenseReportApprovalMgt.IsInterimApproverChangeAllowed();
 
         ExpenseAgentSetup.GetRecordOnce();
         AgentEnabled := ExpenseAgentSetup."Enable Agent";

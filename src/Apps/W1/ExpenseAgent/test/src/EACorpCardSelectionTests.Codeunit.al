@@ -30,7 +30,66 @@ codeunit 148364 EACorpCardSelectionTests
         CardExpenseFieldCannotChangeErr: Label '%1 cannot be changed on an expense linked to a corporate card transaction.', Comment = '%1 = field caption';
         CannotDeleteFeedLinkedExpenseErr: Label 'You cannot delete expense %1 because it is linked to corporate card transaction %2.', Comment = '%1 = expense number, %2 = corporate card transaction entry number';
         CannotDeleteWithExpenseReportErr: Label 'You cannot delete expense %1 because it is associated with expense report %2.', Comment = '%1 = Expense No., %2 = Expense Report No.';
-        CardDigitLimitErr: Label 'must not contain more than %1 digits', Comment = '%1 = maximum number of card identification digits';
+        CardDigitCountErr: Label 'must contain exactly %1 digits', Comment = '%1 = required number of card identification digits';
+
+    [Test]
+    procedure NonEvaluationDefaultsDoNotCreateDemoCards()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+        DataExchDef: Record "Data Exch. Def";
+        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
+    begin
+        // [SCENARIO] Normal setup remains available without generating demo cards in a non-evaluation company.
+        Initialize();
+        InitializeDefaultBankAccount();
+        CorpCard.DeleteAll();
+        CorpCardTestLib.SetEvaluationCompany(false);
+
+        CreateCorpCardSetup.CreateDefaults();
+
+        Assert.IsTrue(CorpCard.IsEmpty(), 'Default setup must not create demo card links in a non-evaluation company.');
+        CorpCardProvider.SetFilter(Code, '%1|%2', 'CORPCARDCSV', 'CORPCARDXML');
+        Assert.AreEqual(2, CorpCardProvider.Count(), 'Both standard providers must remain available.');
+        CorpCardProvider.FindSet();
+        repeat
+            CorpCardProvider.TestField("Corp Card ID No. Series");
+            DataExchDef.Get(CorpCardProvider."Data Exch Def Code");
+        until CorpCardProvider.Next() = 0;
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure NonEvaluationCompanyRejectsDirectSampleCreation()
+    var
+        CorpCardStatement: Record "EA Corp Card Statement";
+        SecondCorpCardStatement: Record "EA Corp Card Statement";
+        CorpCardTrans: Record "EA Corp Card Trans";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        GLEntry: Record "G/L Entry";
+        CreateCorpCardSetup: Codeunit "EA Create Corp Card Setup";
+        GLEntryCount: Integer;
+    begin
+        // [SCENARIO] Direct calls fail before sample imports, posting, or company-wide policy changes.
+        Initialize();
+        CorpCardTestLib.SetEvaluationCompany(false);
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Require Corporate Card" := false;
+        ExpenseAgentSetup.Modify(true);
+        GLEntryCount := GLEntry.Count();
+        Commit();
+
+        asserterror CreateCorpCardSetup.CreateSampleScenario('CORPCARDCSV');
+        Assert.ExpectedError('Corporate card samples can only be created in an evaluation company.');
+        asserterror CreateCorpCardSetup.ImportSampleStatements('CORPCARDXML', CorpCardStatement, SecondCorpCardStatement);
+        Assert.ExpectedError('Corporate card samples can only be created in an evaluation company.');
+
+        Assert.IsTrue(CorpCardStatement.IsEmpty(), 'Rejected sample creation must not import statements.');
+        Assert.IsTrue(CorpCardTrans.IsEmpty(), 'Rejected sample creation must not import transactions.');
+        Assert.AreEqual(GLEntryCount, GLEntry.Count(), 'Rejected sample creation must not post ledger entries.');
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Require Corporate Card", false);
+    end;
 
     [Test]
     procedure DefaultProviderSetupUsesNeutralShortNames()
@@ -721,21 +780,21 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardNumberAllowsOnlyProviderConfiguredDigits()
+    procedure IdentificationCardDigitsAllowOnlyProviderConfiguredDigits()
     begin
-        // [SCENARIO] Card identification respects the provider's configured maximum of four, five, or six digits.
+        // [SCENARIO] Card identification requires exactly the provider's configured four, five, or six digits.
         Initialize();
 
         // [GIVEN] The provider is configured with each supported identification length.
         // [WHEN] Identification values at, below, and above each limit are validated.
-        // [THEN] Numeric values within the limit are accepted and values exceeding it are rejected.
-        CheckMaskedCardDigitLimit(Enum::"EA Corp Card ID Length"::"4", 4, '0001');
-        CheckMaskedCardDigitLimit(Enum::"EA Corp Card ID Length"::"5", 5, '00001');
-        CheckMaskedCardDigitLimit(Enum::"EA Corp Card ID Length"::"6", 6, '000001');
+        // [THEN] Only values with exactly the configured number of digits are accepted.
+        CheckIdentificationCardDigitsCount(Enum::"EA Corp Card ID Length"::"4", 4, '0001');
+        CheckIdentificationCardDigitsCount(Enum::"EA Corp Card ID Length"::"5", 5, '00001');
+        CheckIdentificationCardDigitsCount(Enum::"EA Corp Card ID Length"::"6", 6, '000001');
     end;
 
     [Test]
-    procedure MaskedCardNumberRejectsSymbolsAndSpaces()
+    procedure IdentificationCardDigitsRejectSymbolsAndSpaces()
     var
         CorpCard: Record "EA Corp Card";
         InvalidValues: List of [Text];
@@ -761,7 +820,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardNumberRejectsFullNumberWithoutDisclosure()
+    procedure IdentificationCardDigitsRejectFullNumberWithoutDisclosure()
     var
         CorpCard: Record "EA Corp Card";
     begin
@@ -775,12 +834,12 @@ codeunit 148364 EACorpCardSelectionTests
         asserterror CorpCard.Validate("Masked Card No.", '4111111111111111');
 
         // [THEN] The digit limit is enforced without disclosing the supplied number in the error.
-        Assert.ExpectedError('must not contain more than 4 digits');
+        Assert.ExpectedError('must contain exactly 4 digits');
         Assert.AreEqual(0, StrPos(GetLastErrorText(), '4111111111111111'), 'The error must not disclose the supplied card number.');
     end;
 
     [Test]
-    procedure MaskedCardNumberCannotBeCleared()
+    procedure IdentificationCardDigitsCannotBeCleared()
     var
         CorpCard: Record "EA Corp Card";
     begin
@@ -798,7 +857,7 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardNumberIsRequiredOnRecordWrites()
+    procedure IdentificationCardDigitsAreRequiredOnRecordWrites()
     var
         CorpCard: Record "EA Corp Card";
     begin
@@ -914,47 +973,51 @@ codeunit 148364 EACorpCardSelectionTests
     end;
 
     [Test]
-    procedure MaskedCardDigitLimitAppliesOnModify()
+    procedure IdentificationCardDigitsCountAppliesOnModify()
     var
         CorpCard: Record "EA Corp Card";
+        InvalidValues: List of [Text];
+        InvalidValue: Text;
     begin
-        // [SCENARIO] The card modify trigger enforces the identification digit limit when field validation is bypassed.
+        // [SCENARIO] The card modify trigger rejects both too few and too many identification digits.
         Initialize();
 
-        // [GIVEN] A four-digit provider's card is assigned six identification digits directly.
-        CorpCard.Get('CORPCARD-0001');
-        CorpCard."Masked Card No." := '001234';
+        InvalidValues.Add('001');
+        InvalidValues.Add('001234');
+        foreach InvalidValue in InvalidValues do begin
+            CorpCard.Get('CORPCARD-0001');
+            CorpCard."Masked Card No." := CopyStr(InvalidValue, 1, MaxStrLen(CorpCard."Masked Card No."));
 
-        // [WHEN] The existing card is modified with table triggers.
-        asserterror CorpCard.Modify(true);
-
-        // [THEN] The provider's four-digit limit is enforced.
-        Assert.ExpectedError('must not contain more than 4 digits');
+            asserterror CorpCard.Modify(true);
+            Assert.ExpectedError('must contain exactly 4 digits');
+        end;
     end;
 
     [Test]
-    procedure MaskedCardDigitLimitAppliesOnInsert()
+    procedure IdentificationCardDigitsCountAppliesOnInsert()
     var
         CorpCard: Record "EA Corp Card";
+        InvalidValues: List of [Text];
+        InvalidValue: Text;
     begin
-        // [SCENARIO] The card insert trigger enforces the identification digit limit when field validation is bypassed.
+        // [SCENARIO] The card insert trigger rejects both too few and too many identification digits.
         Initialize();
 
-        // [GIVEN] A new card for a four-digit provider is assigned six identification digits directly.
-        CorpCard.Init();
-        CorpCard."Card Id" := 'EXCESS-DIGITS';
-        CorpCard."Provider Code" := 'CORPCARDCSV';
-        CorpCard."Masked Card No." := '001234';
+        InvalidValues.Add('001');
+        InvalidValues.Add('001234');
+        foreach InvalidValue in InvalidValues do begin
+            CorpCard.Init();
+            CorpCard."Card Id" := 'INVALID-DIGIT-COUNT';
+            CorpCard."Provider Code" := 'CORPCARDCSV';
+            CorpCard."Masked Card No." := CopyStr(InvalidValue, 1, MaxStrLen(CorpCard."Masked Card No."));
 
-        // [WHEN] The new card is inserted with table triggers.
-        asserterror CorpCard.Insert(true);
-
-        // [THEN] The provider's four-digit limit prevents insertion.
-        Assert.ExpectedError('must not contain more than 4 digits');
+            asserterror CorpCard.Insert(true);
+            Assert.ExpectedError('must contain exactly 4 digits');
+        end;
     end;
 
     [Test]
-    procedure ChangingCardProviderChecksMaskedCardDigits()
+    procedure ChangingCardProviderChecksIdentificationCardDigits()
     var
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
@@ -964,8 +1027,8 @@ codeunit 148364 EACorpCardSelectionTests
 
         // [GIVEN] A CSV card has six identification digits while XML allows only four.
         CorpCardProvider.Get('CORPCARDCSV');
-        CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"6");
-        CorpCardProvider.Modify(true);
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
         CorpCard.Get('CORPCARD-0001');
         CorpCard.Validate("Masked Card No.", '001234');
 
@@ -973,7 +1036,26 @@ codeunit 148364 EACorpCardSelectionTests
         asserterror CorpCard.Validate("Provider Code", 'CORPCARDXML');
 
         // [THEN] The change is rejected with the new provider's digit limit and code.
-        Assert.ExpectedError('must not contain more than 4 digits');
+        Assert.ExpectedError('must contain exactly 4 digits');
+        Assert.ExpectedError('CORPCARDXML');
+    end;
+
+    [Test]
+    procedure ChangingCardProviderRejectsTooFewDigits()
+    var
+        CorpCard: Record "EA Corp Card";
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
+        // [SCENARIO] Changing to a provider requiring more digits rejects the card's shorter identification.
+        Initialize();
+        CorpCardProvider.Get('CORPCARDXML');
+        CorpCardProvider."No. of Identification Digits" := CorpCardProvider."No. of Identification Digits"::"6";
+        CorpCardProvider.Modify();
+        CorpCard.Get('CORPCARD-0001');
+
+        asserterror CorpCard.Validate("Provider Code", 'CORPCARDXML');
+
+        Assert.ExpectedError('must contain exactly 6 digits');
         Assert.ExpectedError('CORPCARDXML');
     end;
 
@@ -987,6 +1069,9 @@ codeunit 148364 EACorpCardSelectionTests
         Initialize();
 
         // [GIVEN] CSV has a card with six identification digits.
+        CorpCard.SetRange("Provider Code", 'CORPCARDCSV');
+        CorpCard.ModifyAll("Masked Card No.", '001234');
+        CorpCard.Reset();
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"6");
         CorpCardProvider.Modify(true);
@@ -1005,25 +1090,50 @@ codeunit 148364 EACorpCardSelectionTests
         asserterror CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"4");
 
         // [THEN] The existing CSV card prevents the reduction and is identified in the error.
-        Assert.ExpectedError('must not contain more than 4 digits');
+        Assert.ExpectedError('must contain exactly 4 digits');
         Assert.ExpectedError(CorpCard."Card Id");
     end;
 
-    local procedure CheckMaskedCardDigitLimit(IdentificationLength: Enum "EA Corp Card ID Length"; MaxDigits: Integer; CardSuffix: Text[6])
+    [Test]
+    procedure IncreasingProviderDigitCountChecksItsExistingCards()
+    var
+        CorpCardProvider: Record "EA Corp Card Provider";
+    begin
+        // [SCENARIO] A provider cannot require more identification digits than its existing cards contain.
+        Initialize();
+        CorpCardProvider.Get('CORPCARDCSV');
+
+        asserterror CorpCardProvider.Validate("No. of Identification Digits", CorpCardProvider."No. of Identification Digits"::"5");
+
+        Assert.ExpectedError('must contain exactly 5 digits');
+        Assert.ExpectedError('CORPCARDCSV');
+    end;
+
+    local procedure CheckIdentificationCardDigitsCount(IdentificationLength: Enum "EA Corp Card ID Length"; RequiredDigits: Integer; CardSuffix: Text[6])
+    begin
+        ValidateIdentificationCardDigitsCount(IdentificationLength, CardSuffix);
+
+        // Configure the provider inside each expected-error call because the error rolls its changes back.
+        asserterror ValidateIdentificationCardDigitsCount(IdentificationLength, CopyStr(CardSuffix, 1, StrLen(CardSuffix) - 1));
+        Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
+
+        asserterror ValidateIdentificationCardDigitsCount(IdentificationLength, '0' + CardSuffix);
+        Assert.ExpectedError(StrSubstNo(CardDigitCountErr, RequiredDigits));
+    end;
+
+    local procedure ValidateIdentificationCardDigitsCount(IdentificationLength: Enum "EA Corp Card ID Length"; CardSuffix: Text)
     var
         CorpCard: Record "EA Corp Card";
         CorpCardProvider: Record "EA Corp Card Provider";
     begin
+        CorpCard.SetRange("Provider Code", 'CORPCARDCSV');
+        CorpCard.DeleteAll();
         CorpCardProvider.Get('CORPCARDCSV');
         CorpCardProvider.Validate("No. of Identification Digits", IdentificationLength);
         CorpCardProvider.Modify(true);
-        CorpCard.Get('CORPCARD-0001');
-        CorpCard.Validate("Masked Card No.", CardSuffix);
-        CorpCard.Validate("Masked Card No.", CopyStr(CardSuffix, 1, 1));
-
-        asserterror CorpCard.Validate("Masked Card No.", '0' + CardSuffix);
-
-        Assert.ExpectedError(StrSubstNo(CardDigitLimitErr, MaxDigits));
+        CorpCard.Init();
+        CorpCard."Provider Code" := 'CORPCARDCSV';
+        CorpCard.Validate("Masked Card No.", CopyStr(CardSuffix, 1, MaxStrLen(CorpCard."Masked Card No.")));
     end;
 
     [Test]
@@ -1170,6 +1280,76 @@ codeunit 148364 EACorpCardSelectionTests
 
         // [THEN] Card selection fails with the blocked-card error.
         Assert.ExpectedError(CorpCard.FieldCaption(Blocked));
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure CardValidityDatesRejectReversedRangeInEitherEntryOrder()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Either validity date rejects an end date before the start date.
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.Validate("Valid From", WorkDate());
+        CorpCard.Validate("Valid To", WorkDate() + 1);
+        CorpCard.Modify(true);
+        Commit();
+
+        asserterror CorpCard.Validate("Valid To", WorkDate() - 1);
+        Assert.ExpectedError('Valid To must not be before Valid From.');
+
+        CorpCard.Get('CORPCARD-0001');
+        asserterror CorpCard.Validate("Valid From", WorkDate() + 2);
+        Assert.ExpectedError('Valid To must not be before Valid From.');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoCommit)]
+    procedure SavingCardRejectsDirectlyAssignedReversedValidityDates()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Insert and modify reject invalid date ranges even when field validation is bypassed.
+        Initialize();
+        Commit();
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Valid From" := WorkDate();
+        CorpCard."Valid To" := WorkDate() - 1;
+
+        asserterror CorpCard.Modify(true);
+        Assert.ExpectedError('Valid To must not be before Valid From.');
+
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard."Card Id" := 'INVALID-VALIDITY-RANGE';
+        CorpCard."Masked Card No." := '0001';
+        CorpCard."Valid From" := WorkDate();
+        CorpCard."Valid To" := WorkDate() - 1;
+        asserterror CorpCard.Insert(true);
+        Assert.ExpectedError('Valid To must not be before Valid From.');
+    end;
+
+    [Test]
+    procedure CardValidityDatesAllowSameDayAndOpenEndedRanges()
+    var
+        CorpCard: Record "EA Corp Card";
+    begin
+        // [SCENARIO] Same-day validity and either unspecified validity boundary remain supported.
+        Initialize();
+        CorpCard.Get('CORPCARD-0001');
+
+        CorpCard.Validate("Valid From", WorkDate());
+        CorpCard.Validate("Valid To", WorkDate());
+        CorpCard.Modify(true);
+        CorpCard.Validate("Valid From", 0D);
+        CorpCard.Modify(true);
+        CorpCard.Validate("Valid From", WorkDate());
+        CorpCard.Validate("Valid To", 0D);
+        CorpCard.Modify(true);
+
+        CorpCard.Get('CORPCARD-0001');
+        CorpCard.TestField("Valid From", WorkDate());
+        CorpCard.TestField("Valid To", 0D);
     end;
 
     [Test]
@@ -3062,6 +3242,7 @@ codeunit 148364 EACorpCardSelectionTests
 
     local procedure Initialize()
     begin
+        CorpCardTestLib.SetEvaluationCompany(true);
         CorpCardTestLib.InitializeCorpCardData();
     end;
 

@@ -126,6 +126,9 @@ codeunit 148306 "Expense Report Test"
         CoverApprovedByLbl: Label 'ApprovedBy';
         ExpenseReportTitleLbl: Label 'Expense Report';
         ExpenseReportLocationMissingMsg: Label '%1 is missing in Expense Report No. %2, Line No. %3.', Comment = '%1 = Expense Location Caption, %2 = Expense Report No., %3 = Line No.';
+        AttestationStatementMandatoryErr: Label '%1 is mandatory on Expense Report No. %2.', Comment = '%1 = Attestation Statement field caption, %2 = Expense Report No.';
+        RuleViolationPresentOnLineErr: Label 'There are one or more rule violations in this expense report. Check the expenses marked for review before submitting again.';
+        AttestationStatementTxt: Label 'Expenses comply with anti-corruption rules.', Locked = true;
 
     [Test]
     procedure ExpenseReportNosIsRequiredWhenCreatingExpenseReport()
@@ -2707,8 +2710,8 @@ codeunit 148306 "Expense Report Test"
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(Amount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -2789,8 +2792,8 @@ codeunit 148306 "Expense Report Test"
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(Amount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -2868,8 +2871,8 @@ codeunit 148306 "Expense Report Test"
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(Amount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -3920,8 +3923,8 @@ codeunit 148306 "Expense Report Test"
         ExpectedAmountLCY := Round(LibraryERM.ConvertCurrency(Amount, CurrencyCode, '', WorkDate()), Currency."Amount Rounding Precision");
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -5782,8 +5785,8 @@ codeunit 148306 "Expense Report Test"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -5854,8 +5857,8 @@ codeunit 148306 "Expense Report Test"
         Amount := LibraryRandom.RandIntInRange(100, 200);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [WHEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -5935,8 +5938,8 @@ codeunit 148306 "Expense Report Test"
         LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::"Per Diem", ExpensePaymentMethod.Code);
 
         // [GIVEN] Create Starting DateTime and Ending DateTime for Full Complete Days.
-        StartingDateTime := CreateDateTime(WorkDate(), 000000T);
-        EndingDateTime := CreateDateTime(WorkDate(), 235900T);
+        StartingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 000000T);
+        EndingDateTime := LibraryExpense.CreateTripDateTime(WorkDate(), 235900T);
 
         // [GIVEN] Create Expense Report with Rule "Per Diem".
         CreateAndReleaseExpenseReportWithPerDiemRule(
@@ -6576,6 +6579,140 @@ codeunit 148306 "Expense Report Test"
         VerifyExpenseReportSummaryPageValuesInDataset(ExpenseReportHeader, MileageAmount, PerDiemAmount, OtherExpenseAmount);
     end;
 
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure AttestationWithoutStatementAddsLineRuleViolationAndBlocksRelease()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] Selecting anti-corruption attestation without a statement adds a rule violation on the report lines and blocks release.
+        Initialize();
+
+        // [GIVEN] An open expense report with one line.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+
+        // [WHEN] Anti-corruption attestation is selected without a statement.
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+        Commit();
+
+        // [THEN] The report line has the attestation statement rule violation.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordCount(ExpenseReportRuleViolation, 1);
+
+        // [THEN] The report cannot be released.
+        asserterror ExpenseReportHeader.PerformManualRelease();
+        Assert.ExpectedError(RuleViolationPresentOnLineErr);
+        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Open);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure AttestationStatementResolvesLineRuleViolation()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] Entering the attestation statement removes the rule violation and allows release.
+        Initialize();
+
+        // [GIVEN] An expense report with attestation selected but no statement.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+
+        // [WHEN] The attestation statement is entered.
+        ExpenseReportHeader.Validate("Anti-Corruption Description", AttestationStatementTxt);
+        ExpenseReportHeader.Modify(true);
+
+        // [THEN] The rule violation is removed and the report can be released.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+        ExpenseReportHeader.PerformManualRelease();
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure ClearingAttestationRemovesLineRuleViolation()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] Clearing anti-corruption attestation removes the rule violation and allows release.
+        Initialize();
+
+        // [GIVEN] An expense report with attestation selected but no statement.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+
+        // [WHEN] Anti-corruption attestation is cleared.
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", false);
+        ExpenseReportHeader.Modify(true);
+
+        // [THEN] The rule violation is removed and the report can be released.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordIsEmpty(ExpenseReportRuleViolation);
+        ExpenseReportHeader.PerformManualRelease();
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure AttestationRuleViolationDoesNotBlockReleaseWhenRulesAreDisabled()
+    var
+        Expense: Record Expense;
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportRuleViolation: Record "Expense Report Rule Violation";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+    begin
+        // [SCENARIO 651044] The attestation rule violation does not block release when rules are disabled.
+        Initialize();
+
+        // [GIVEN] Rules are disabled.
+        LibraryExpense.UpdateUseRulesInAgentSetup(false);
+
+        // [GIVEN] An expense report with attestation selected but no statement.
+        CreateExpense(Expense, true, '', LibraryRandom.RandInt(50));
+        ReleaseExpenseDocument.PerformManualRelease(Expense);
+        CreateAndAttachExpenseReport(ExpenseReportHeader, Expense);
+        FindExpenseReportLine(ExpenseReportLine, Expense);
+        ExpenseReportHeader.Validate("Anti-Corruption Attestation", true);
+        ExpenseReportHeader.Modify(true);
+
+        // [THEN] The rule violation is shown on the report line.
+        FilterAttestationRuleViolation(ExpenseReportRuleViolation, ExpenseReportHeader, ExpenseReportLine);
+        Assert.RecordCount(ExpenseReportRuleViolation, 1);
+
+        // [WHEN] The report is released.
+        ExpenseReportHeader.PerformManualRelease();
+
+        // [THEN] The report is released.
+        ExpenseReportHeader.TestField(Status, ExpenseReportHeader.Status::Released);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
@@ -6706,8 +6843,8 @@ codeunit 148306 "Expense Report Test"
                 JustificationRequired, CurrencyCode, UnitOfMeasureCode, ConditionType, Value);
 
             LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, ExpenseSubCategory.Code, ExpenseLocation."No.", Refundable, CurrencyCode, Amount);
-            Expense.Validate("Starting Date and Time", CreateDateTime(EffectiveDate, Time));
-            Expense.Validate("Ending Date and Time", CreateDateTime(EffectiveDate, Time));
+            Expense.Validate("Starting Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
+            Expense.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(EffectiveDate, Time));
             Expense.Modify();
         end else begin
             LibraryExpense.CreateExpenseRuleWithCondition(
@@ -6901,8 +7038,8 @@ codeunit 148306 "Expense Report Test"
         ExpenseReportLine.Validate("Expense Date", WorkDate());
         ExpenseReportLine.Validate(Refundable, Refundable);
         ExpenseReportLine.Validate("Expense Location", ExpenseLocation."No.");
-        ExpenseReportLine.Validate("Starting Date and Time", CreateDateTime(WorkDate(), 080000T));
-        ExpenseReportLine.Validate("Ending Date and Time", CreateDateTime(WorkDate(), 180000T));
+        ExpenseReportLine.Validate("Starting Date and Time", LibraryExpense.CreateTripDateTime(WorkDate(), 080000T));
+        ExpenseReportLine.Validate("Ending Date and Time", LibraryExpense.CreateTripDateTime(WorkDate(), 180000T));
         ExpenseReportLine.Modify(true);
     end;
 
@@ -7224,6 +7361,18 @@ codeunit 148306 "Expense Report Test"
         ExpenseReportLinePerDiem.SetRange("Expense Report Line No.", ExpenseReportLineNo);
         if ExpenseReportLinePerDiem.FindFirst() then
             exit(ExpenseReportLinePerDiem."Original Per Diem Amount")
+    end;
+
+    local procedure FilterAttestationRuleViolation(var ExpenseReportRuleViolation: Record "Expense Report Rule Violation"; ExpenseReportHeader: Record "Expense Report Header"; ExpenseReportLine: Record "Expense Report Line")
+    begin
+        ExpenseReportRuleViolation.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
+        ExpenseReportRuleViolation.SetRange("Report Line No.", ExpenseReportLine."Line No.");
+        ExpenseReportRuleViolation.SetRange(
+            Description,
+            StrSubstNo(
+                AttestationStatementMandatoryErr,
+                ExpenseReportHeader.FieldCaption("Anti-Corruption Description"),
+                ExpenseReportHeader."No."));
     end;
 
     [ConfirmHandler]

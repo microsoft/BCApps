@@ -7,9 +7,11 @@ namespace Microsoft.Manufacturing.Subcontracting;
 using Microsoft.Foundation.Company;
 using Microsoft.Inventory;
 using Microsoft.Inventory.Item;
+using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Planning;
 using Microsoft.Inventory.Requisition;
+using Microsoft.Inventory.Transfer;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.Routing;
@@ -66,35 +68,93 @@ codeunit 20505 "Subcontracting Management"
         end;
     end;
 
+    internal procedure ValidateOutboundTransferLocation(var ProdOrderComponent: Record "Prod. Order Component"; var TransferLine: Record "Transfer Line")
+    var
+        OriginalFlushingMethod: Enum "Flushing Method";
+    begin
+        if not CanApplyDestinationFlushingMethod(ProdOrderComponent, TransferLine."Transfer-to Code") then begin
+            ValidateProdOrderCompLocationPreservingFlushingMethod(ProdOrderComponent, TransferLine."Transfer-to Code");
+            exit;
+        end;
+
+        OriginalFlushingMethod := ProdOrderComponent."Flushing Method";
+        ProdOrderComponent.Validate("Location Code", TransferLine."Transfer-to Code");
+        if ProdOrderComponent."Flushing Method" <> OriginalFlushingMethod then begin
+            TransferLine."Subc. Original Flushing Method" := OriginalFlushingMethod;
+            TransferLine."Subc. Applied Flushing Method" := ProdOrderComponent."Flushing Method";
+        end;
+    end;
+
+    internal procedure RestoreOutboundFlushingMethod(var ProdOrderComponent: Record "Prod. Order Component"; TransferLine: Record "Transfer Line")
+    begin
+        // Equal values mean no automatic change was recorded, including on pre-upgrade lines.
+        if TransferLine."Subc. Original Flushing Method" = TransferLine."Subc. Applied Flushing Method" then
+            exit;
+        if (ProdOrderComponent."Location Code" <> TransferLine."Transfer-to Code") or
+           (ProdOrderComponent."Flushing Method" <> TransferLine."Subc. Applied Flushing Method")
+        then
+            exit;
+        if not HasConsumptionHistory(ProdOrderComponent) then
+            ProdOrderComponent.Validate("Flushing Method", TransferLine."Subc. Original Flushing Method");
+    end;
+
+    local procedure CanApplyDestinationFlushingMethod(ProdOrderComponent: Record "Prod. Order Component"; NewLocationCode: Code[10]): Boolean
+    var
+        SourceSKU: Record "Stockkeeping Unit";
+        PlanningGetParameters: Codeunit "Planning-Get Parameters";
+    begin
+        if ProdOrderComponent."Location Code" = NewLocationCode then
+            exit(false);
+
+        PlanningGetParameters.AtSKU(SourceSKU, ProdOrderComponent."Item No.", ProdOrderComponent."Variant Code", ProdOrderComponent."Location Code");
+        if ProdOrderComponent."Flushing Method" <> SourceSKU."Flushing Method" then
+            exit(false);
+
+        exit(not HasConsumptionHistory(ProdOrderComponent));
+    end;
+
+    local procedure HasConsumptionHistory(ProdOrderComponent: Record "Prod. Order Component"): Boolean
+    var
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        // Match the component's flushing validation: even reversed consumption counts as history.
+        ItemLedgerEntry.SetRange("Order Type", ItemLedgerEntry."Order Type"::Production);
+        ItemLedgerEntry.SetRange("Order No.", ProdOrderComponent."Prod. Order No.");
+        ItemLedgerEntry.SetRange("Order Line No.", ProdOrderComponent."Prod. Order Line No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Consumption);
+        ItemLedgerEntry.SetRange("Prod. Order Comp. Line No.", ProdOrderComponent."Line No.");
+        if ProdOrderComponent."Line No." = 0 then
+            ItemLedgerEntry.SetRange("Item No.", ProdOrderComponent."Item No.");
+        exit(not ItemLedgerEntry.IsEmpty());
+    end;
+
     internal procedure ValidateProdOrderCompLocationPreservingFlushingMethod(var ProdOrderComponent: Record "Prod. Order Component"; NewLocationCode: Code[10])
     var
+        SubcCompFlushPreservation: Codeunit "Subc. Comp. Flush Preservation";
         PreservedFlushingMethod: Enum "Flushing Method";
         PreservedLocationCode: Code[10];
         PreservedBinCode: Code[20];
     begin
-        // Validating "Location Code" re-reads the planning parameters from the item or SKU (Prod. Order Component.GetUpdateFromSKU),
-        // which silently overwrites a manually chosen "Flushing Method". Subcontracting only shuttles the component between the
-        // shop floor and the subcontractor location, so a manually set "Flushing Method" must survive that automatic move.
-        // The "Flushing Method" is restored by direct assignment on purpose: re-validating it errors once consumption has been
-        // posted at the subcontractor (see the return leg), which is a lifecycle subcontracting must support.
         PreservedFlushingMethod := ProdOrderComponent."Flushing Method";
         PreservedLocationCode := ProdOrderComponent."Location Code";
         PreservedBinCode := ProdOrderComponent."Bin Code";
 
+        // Only eligible outbound moves adopt defaults. On other moves even transiently validating
+        // a Backward default can fail after consumption, before the stored method can be restored.
+        if not ProdOrderComponent.IsTemporary() then begin
+            SubcCompFlushPreservation.SetTarget(ProdOrderComponent.RecordId(), NewLocationCode);
+            BindSubscription(SubcCompFlushPreservation);
+        end;
         ProdOrderComponent.Validate("Location Code", NewLocationCode);
+        if not ProdOrderComponent.IsTemporary() then
+            UnbindSubscription(SubcCompFlushPreservation);
 
         if ProdOrderComponent."Flushing Method" <> PreservedFlushingMethod then
             ProdOrderComponent."Flushing Method" := PreservedFlushingMethod;
 
-        // Restoring the "Flushing Method" by direct assignment does not undo the "Bin Code" that the "Location Code"/temporary
-        // "Flushing Method" validation already derived (GetDefaultBin/GetUpdateFromSKU -> UpdateBin). Realign the default bin with
-        // the preserved flushing method so it never lingers on the bin picked for the item/SKU flushing method.
         if ProdOrderComponent."Location Code" <> PreservedLocationCode then
-            // The component actually moved: recompute the default bin, now evaluated against the preserved flushing method.
             ProdOrderComponent.GetDefaultBin()
         else
-            // Same location (e.g. the direct-transfer post revalidates the current location to trigger side effects): keep the
-            // component on the bin it already had instead of the one derived for the temporary flushing method.
             ProdOrderComponent."Bin Code" := PreservedBinCode;
     end;
 
@@ -512,7 +572,7 @@ codeunit 20505 "Subcontracting Management"
     begin
     end;
 
-    [InternalEvent(false, false)]
+    [IntegrationEvent(false, false)]
     local procedure OnBeforeGetSubcontractor(WorkCenterNo: Code[20]; var Vendor: Record Vendor; var HasSubcontractor: Boolean; var IsHandled: Boolean)
     begin
     end;
