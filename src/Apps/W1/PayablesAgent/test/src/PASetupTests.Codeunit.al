@@ -76,7 +76,7 @@ codeunit 133723 "PA Setup Tests"
         AgentUserId: Guid;
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] Business skills default to off and can be enabled and disabled independently of data query tools.
+        // [SCENARIO] Business skills default to off and can be enabled for one agent independently of data query tools.
         Initialize(SetupParameters, AgentUserId);
 
         // [GIVEN] Agent A has no saved preference.
@@ -89,11 +89,25 @@ codeunit 133723 "PA Setup Tests"
         VerifyBusinessSkills(AgentUserId, true);
         VerifyBusinessSkills(CreateGuid(), false);
         VerifySetupChoice(true);
+    end;
 
-        // [WHEN] Business skills are disabled again.
+    [Test]
+    procedure DisablingBusinessSkillsOptsOutTheConfiguredAgent()
+    var
+        SetupParameters: Codeunit "PA Setup Update Parameters";
+        AgentUserId: Guid;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO] Business skills can be disabled without affecting data query tools.
+        Initialize(SetupParameters, AgentUserId);
+
+        // [GIVEN] Agent A uses business skills.
+        ApplyBusinessSkills(SetupParameters, true);
+
+        // [WHEN] Business skills are disabled for A.
         ApplyBusinessSkills(SetupParameters, false);
 
-        // [THEN] A can still use data query tools.
+        // [THEN] A no longer opts in but can still use data query tools, and the setup page reflects the saved choice.
         VerifyBusinessSkills(AgentUserId, false);
         VerifySetupChoice(false);
     end;

@@ -21,6 +21,7 @@ table 3309 "PA Agent Feature Setup"
         field(1; "Agent User ID"; Guid)
         {
             Caption = 'Agent User ID';
+            DataClassification = EndUserPseudonymousIdentifiers;
         }
         field(2; "Use Business IQ"; Boolean)
         {
