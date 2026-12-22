@@ -467,6 +467,8 @@ codeunit 137162 "SCM Order Promising UI"
         OrderPromisingSetup.Get();
         OrderPromisingSetup."Order Promising Template" := '';
         OrderPromisingSetup.Modify();
+        // Keep the test data and the first calculation when asserterror rolls back the transaction.
+        Commit();
 
         LibraryVariableStorage.Enqueue(true);
         asserterror OrderPromisingLines.CapableToPromise.Invoke();
@@ -513,6 +515,8 @@ codeunit 137162 "SCM Order Promising UI"
         LineNo := LibraryVariableStorage.DequeueInteger();
         DeletedSalesLine.Get(DeletedSalesLine."Document Type"::Order, DocumentNo, LineNo);
         DeletedSalesLine.Delete(true);
+        // Keep the test data and the calculation when asserterror rolls back the transaction.
+        Commit();
 
         asserterror OrderPromisingLines.AcceptButton.Invoke();
         Assert.ExpectedErrorCannotFind(Database::"Sales Line");
@@ -530,6 +534,8 @@ codeunit 137162 "SCM Order Promising UI"
         OrderPromisingLines.AvailableToPromise.Invoke();
         OrderPromisingLines.Filter.SetFilter("Item No.", LibraryVariableStorage.DequeueText());
         OrderPromisingLines.CapableToPromise.Invoke();
+        // Keep the test data and the restarted calculation when asserterror rolls back the transaction.
+        Commit();
 
         asserterror OrderPromisingLines.AcceptButton.Invoke();
         Assert.ExpectedError(ClearFiltersBeforeAcceptErr);
