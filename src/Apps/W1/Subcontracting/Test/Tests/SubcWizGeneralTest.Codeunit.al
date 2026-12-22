@@ -1799,6 +1799,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         WorkCenter.Get(ProdOrderRoutingLine."Work Center No.");
         Assert.AreEqual(WorkCenterVendorNo, WorkCenter."Subcontractor No.", 'Wizard pricing must not change the work center vendor.');
         Assert.AreEqual(VendorOverride, ProdOrderRoutingLine."Vendor No. Subc. Price", 'Only the selected operation must override its work center vendor.');
+        Assert.AreEqual(VendorOverride, ProdOrderRoutingLine."Subc. Subcontractor No.", 'The operation vendor must match the purchase selection.');
         Assert.AreEqual(StandardTaskCode, ProdOrderRoutingLine."Standard Task Code", 'The standard task must survive before operation repricing.');
         Assert.AreEqual(DirectUnitCost, ProdOrderRoutingLine."Direct Unit Cost", 'The operation must use its own vendor price.');
     end;

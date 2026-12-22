@@ -190,6 +190,8 @@ codeunit 20583 "Subc. Prod. Def. Subscriber"
         SubcPriceManagement: Codeunit "Subc. Price Management";
     begin
         ProdOrderRoutingLine."Vendor No. Subc. Price" := TempProdOrderRoutingLine."Vendor No. Subc. Price";
+        // The operation vendor also drives the worksheet and remains after the purchase is invoiced.
+        ProdOrderRoutingLine."Subc. Subcontractor No." := TempProdOrderRoutingLine."Vendor No. Subc. Price";
         ProdOrderRoutingLine."Standard Task Code" := TempProdOrderRoutingLine."Standard Task Code";
         ProdOrderRoutingLine."Transfer WIP Item" := TempProdOrderRoutingLine."Transfer WIP Item";
         ProdOrderRoutingLine."Transfer Description" := TempProdOrderRoutingLine."Transfer Description";

@@ -2643,6 +2643,7 @@ codeunit 139982 "Subc. Pricing Test"
     end;
 
     [Test]
+    [HandlerFunctions('ConfirmHandler')]
     procedure WorksheetVendorChangeKeepsDueDate()
     var
         Item: Record Item;
@@ -2669,20 +2670,25 @@ codeunit 139982 "Subc. Pricing Test"
         Assert.AreEqual(ProdOrderRoutingLine."Ending Date", BaselineDueDate, WorksheetDueDateAssertMsg);
         NewVendor.Get(LibraryMfgManagement.CreateSubcontractorWithCurrency(''));
 
-        // [WHEN] Only Vendor No. is changed on the Subcontracting Worksheet page.
+        // [WHEN] Change the worksheet vendor and decline the operation subcontractor change.
         SubcSubcontractingWorksheet.Trap();
         ReqJnlManagement.TemplateSelectionFromBatch(RequisitionWkshName);
         SubcSubcontractingWorksheet.GoToRecord(RequisitionLine);
         SubcSubcontractingWorksheet."Vendor No.".SetValue(NewVendor."No.");
         SubcSubcontractingWorksheet.Close();
 
-        // [THEN] Due Date and the production routing schedule are unchanged.
+        // [THEN] Only the worksheet vendor changes, not the due date, subcontractor or routing schedule.
+        Assert.AreEqual(
+            StrSubstNo(ChangeRoutingVendorQst, ProdOrderRoutingLine."Operation No.", ProductionOrder."No.", RequisitionLine."Vendor No.", NewVendor."No."),
+            LibraryVariableStorage.DequeueText(), 'Unexpected worksheet confirmation.');
+        LibraryVariableStorage.AssertEmpty();
         RequisitionLine.Get(RequisitionLine."Worksheet Template Name", RequisitionLine."Journal Batch Name", RequisitionLine."Line No.");
         Assert.AreEqual(NewVendor."No.", RequisitionLine."Vendor No.", VendorChangeVendorAssertMsg);
         Assert.AreEqual(BaselineDueDate, RequisitionLine."Due Date", VendorChangeDueDateAssertMsg);
         RoutingLineAfterChange.Get(
             ProdOrderRoutingLine.Status, ProdOrderRoutingLine."Prod. Order No.", ProdOrderRoutingLine."Routing Reference No.",
             ProdOrderRoutingLine."Routing No.", ProdOrderRoutingLine."Operation No.");
+        Assert.AreEqual(ProdOrderRoutingLine."Subc. Subcontractor No.", RoutingLineAfterChange."Subc. Subcontractor No.", 'The operation subcontractor must not change.');
         Assert.AreEqual(ProdOrderRoutingLine."Starting Date-Time", RoutingLineAfterChange."Starting Date-Time", VendorChangeRoutingScheduleAssertMsg);
         Assert.AreEqual(ProdOrderRoutingLine."Ending Date-Time", RoutingLineAfterChange."Ending Date-Time", VendorChangeRoutingScheduleAssertMsg);
     end;
@@ -2940,4 +2946,5 @@ codeunit 139982 "Subc. Pricing Test"
         VendorChangeDueDateAssertMsg: Label 'Changing only the vendor must not change the worksheet Due Date.';
         VendorChangeRoutingScheduleAssertMsg: Label 'Changing the worksheet vendor must not change the production routing schedule.';
         VendorChangeVendorAssertMsg: Label 'The worksheet vendor must be the changed vendor.';
+        ChangeRoutingVendorQst: Label 'Do you want to update the subcontractor on operation %1 of production order %2 from %3 to %4?', Comment = '%1 = operation number, %2 = production order number, %3 = previous vendor number, %4 = new vendor number';
 }

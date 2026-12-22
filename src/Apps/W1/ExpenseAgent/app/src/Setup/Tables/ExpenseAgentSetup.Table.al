@@ -785,15 +785,15 @@ table 6930 "Expense Agent Setup"
             Caption = 'Allow No Receipt';
             ToolTip = 'Specifies whether users can replace a missing original receipt with a system-generated no receipt declaration.';
         }
-        field(107; "Can Overwrite Interim Approver"; Boolean)
+        field(107; "Allow Change Interim Approver"; Boolean)
         {
             Access = Internal;
-            Caption = 'Can Overwrite Interim Approver';
+            Caption = 'Allow Change Interim Approver';
             ToolTip = 'Specifies whether submitters can assign or change the interim approver on their expense reports. When turned off, the interim approver is assigned only from the Expense Approval Setup and cannot be changed by the submitter. Requires Allow Interim Approvers to be turned on.';
 
             trigger OnValidate()
             begin
-                if Rec."Can Overwrite Interim Approver" then
+                if Rec."Allow Change Interim Approver" then
                     Rec.TestField("Allow Interim Approvers");
             end;
         }
@@ -880,7 +880,7 @@ table 6930 "Expense Agent Setup"
             trigger OnValidate()
             begin
                 if not Rec."Allow Interim Approvers" then
-                    Rec.TestField("Can Overwrite Interim Approver", false);
+                    Rec.TestField("Allow Change Interim Approver", false);
             end;
         }
         field(150; "Use Canary Endpoint"; Boolean)
