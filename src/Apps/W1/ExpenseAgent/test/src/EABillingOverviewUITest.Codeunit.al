@@ -24,13 +24,13 @@ codeunit 148379 "EA Billing Overview UI Test"
 
     [Test]
     [HandlerFunctions('NoDescriptionMessageHandler')]
-    procedure BillingOverviewLeavesMissingConsumptionDetailsBlank()
+    procedure BillingOverviewLeavesMissingConsumptionDetailsBlankFlow()
     var
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
         BillingOverview: TestPage "EA Billing Overview";
     begin
         // [FEATURE] [Expense Agent] [Billing] [UI]
-        // [SCENARIO] A legacy companion without a stored company or consumption record has no billing details or source.
+        // [SCENARIO] A billing overview flow shows no billing details, source, or description for a legacy companion without a stored company or consumption record.
         Initialize();
 
         // [GIVEN] A legacy companion without a stored company or matching consumption record.
@@ -62,6 +62,8 @@ codeunit 148379 "EA Billing Overview UI Test"
     var
         Expense: Record Expense;
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
         ExpenseConsumptionHandler: Codeunit "Expense Consumption Handler";
         ExpenseAgentQuotaMock: Codeunit "Expense Agent Quota Mock";
         BillingOverview: TestPage "EA Billing Overview";
@@ -72,8 +74,9 @@ codeunit 148379 "EA Billing Overview UI Test"
         Initialize();
 
         // [GIVEN] An expense processed through V1 trial consumption.
-        Expense."No." := CopyStr(Format(CreateGuid(), 0, 9), 1, MaxStrLen(Expense."No."));
-        Expense.Insert();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', 100);
         ExpenseAgentQuotaMock.SetTrialQuota(1);
         ExpenseAgentQuotaMock.SetV2ConsumptionActive(false);
         ExpenseConsumptionHandler.SetQuotaProvider(ExpenseAgentQuotaMock);

@@ -153,6 +153,7 @@ page 7079 "EA Billing Overview"
 
         UserAIConsumptionData.SetCurrentKey("Unique Id");
         UserAIConsumptionData.SetRange("Unique Id", Rec."Consumption Unique ID");
+        UserAIConsumptionData.SetLoadFields(Actions, "Copilot Credits", "Processed For Billing");
         if not UserAIConsumptionData.FindFirst() then
             exit;
 

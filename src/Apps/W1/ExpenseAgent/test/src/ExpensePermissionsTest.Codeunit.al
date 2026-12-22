@@ -54,6 +54,8 @@ codeunit 148338 "Expense Permissions Test"
         AIConsumptionLogEntry: Record "AI Consumption Log Entry";
         Expense: Record Expense;
         ExpenseAgentEnvConsumption: Record "Expense Agent Env. Consumption";
+        ExpenseCategory: Record "Expense Category";
+        ExpenseUser: Record "Expense User";
         UserAIConsumptionData: Record "User AI Consumption Data";
         BillingOverview: TestPage "EA Billing Overview";
         CanReadV2Consumption: Boolean;
@@ -69,8 +71,9 @@ codeunit 148338 "Expense Permissions Test"
         Initialize();
 
         // [GIVEN] An expense companion with a stored company and a reader without access to either consumption ledger.
-        Expense."No." := CopyStr(Format(CreateGuid(), 0, 9), 1, MaxStrLen(Expense."No."));
-        Expense.Insert();
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        LibraryExpense.CreateExpenseCategory(ExpenseCategory, ExpenseCategory."Reimbursement Type"::"Employee Paid", ExpenseCategory."Expense Detail Required"::" ");
+        LibraryExpense.CreateExpense(Expense, ExpenseUser."No.", ExpenseCategory.Code, '', '', true, '', 100);
         ExpenseAgentEnvConsumption."Consumption Unique ID" := Format(CreateGuid(), 0, 9);
         ExpenseAgentEnvConsumption."Consumption Source Type" := Enum::"Expense Agent Cons. Source"::Expense;
         ExpenseAgentEnvConsumption."Consumption Source System ID" := Expense.SystemId;
