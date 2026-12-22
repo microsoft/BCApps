@@ -100,6 +100,7 @@ codeunit 6987 "Expense Report-Post"
         AgentVATSpecificationsPostedLbl: Label 'Agent-authored VAT specifications posted.', Locked = true;
         ShowItLbl: Label 'Show it';
         ShowTravelRequestLbl: Label 'Show travel request';
+        ReimbursementNotificationCanceledErr: Label 'Reimbursement notification cannot be sent because posted expense report %1 has been canceled.', Comment = '%1 = Posted Expense Report No.';
 
     internal procedure RunWithCheck(var ExpenseReportHeader: Record "Expense Report Header")
     var
@@ -1701,6 +1702,9 @@ codeunit 6987 "Expense Report-Post"
 
     internal procedure CheckAndSendReimbursementNotification(PostedExpReportHeader: Record "Posted Expense Report Header"): Boolean
     begin
+        if PostedExpReportHeader.Canceled then
+            Error(ReimbursementNotificationCanceledErr, PostedExpReportHeader."No.");
+
         ExpenseAgentSetup.GetRecordOnce();
         if not ExpenseAgentSetup."Enable Agent" then
             Error(GetReimbursementSetupErrorInfo(AgentNotEnabledErr));

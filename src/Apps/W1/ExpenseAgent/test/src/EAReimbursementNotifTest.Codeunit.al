@@ -19,6 +19,7 @@ codeunit 148336 "EA Reimbursement Notif. Test"
         CommunicationDisabledErr: Label 'Sending emails to users is turned off. Turn on Communication for the Expense Agent before sending reimbursement notifications.';
         NoNoreplyAccountErr: Label 'No account is set for sending emails. Set the send mail account for the Expense Agent before sending reimbursement notifications.';
         ReimbursementCannotBeSentErr: Label 'Reimbursement notification cannot be sent as the reimbursable amount is 0.';
+        ReimbursementCanceledErr: Label 'has been canceled';
 
     [Test]
     procedure ReimbursementNotificationFailEarlyGuards()
@@ -86,6 +87,29 @@ codeunit 148336 "EA Reimbursement Notif. Test"
         Clear(ExpenseReportPost);
         asserterror ExpenseReportPost.CheckAndSendReimbursementNotification(PostedExpReportHeader);
         Assert.ExpectedError(ReimbursementCannotBeSentErr);
+    end;
+
+    [Test]
+    procedure ReimbursementNotificationFailsForCanceledReport()
+    var
+        Setup: Record "Expense Agent Setup";
+        ExpenseUser: Record "Expense User";
+        PostedExpReportHeader: Record "Posted Expense Report Header";
+        ExpenseReportPost: Codeunit "Expense Report-Post";
+    begin
+        // [SCENARIO 665305] The manual "send reimbursement notification" action fails for a canceled posted expense report.
+
+        // [GIVEN] A posted expense report that has been canceled.
+        InitReimbursementScenario(Setup, ExpenseUser, PostedExpReportHeader);
+        PostedExpReportHeader.Canceled := true;
+        PostedExpReportHeader.Modify();
+        Commit();
+
+        // [WHEN] Sending the reimbursement notification.
+        asserterror ExpenseReportPost.CheckAndSendReimbursementNotification(PostedExpReportHeader);
+
+        // [THEN] An error states that the report has been canceled.
+        Assert.ExpectedError(ReimbursementCanceledErr);
     end;
 
     local procedure InitReimbursementScenario(var Setup: Record "Expense Agent Setup"; var ExpenseUser: Record "Expense User"; var PostedExpReportHeader: Record "Posted Expense Report Header")
