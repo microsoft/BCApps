@@ -15,7 +15,7 @@ The Payables Agent and E-Document changes that fill the field are a separate pul
 ## 2. Goals, non-goals, anti-goals
 
 **Goals**
-- A W1 field on purchase documents, posted invoices, posted credit memos and archives that holds a bank account of the pay-to vendor.
+- A W1 field on purchase documents, posted receipts, posted invoices, posted credit memos and archives that holds a bank account of the pay-to vendor.
 - With the key on, the field reaches "Recipient Bank Account" on the vendor ledger entry for invoices, credit memos and prepayments.
 - With the key on, Suggest Vendor Payments and Create Payment pay each entry to its own account, with one payment per vendor bank account when summarizing.
 - ES, IT and NL keep today's behavior, with the key off and with the key on.
@@ -52,7 +52,7 @@ The Payables Agent and E-Document changes that fill the field are a separate pul
   | `PurchaseInvoice.Page.al` | copy | copy | copy | none |
 
   The builder checks every other file the change touches the same way.
-- **Field number 288** is free on "Purchase Header", "Purch. Inv. Header", "Purch. Cr. Memo Hdr." and "Purchase Header Archive" in W1, ES, IT and NL. It matches "Recipient Bank Account" (288) on the journal line and the vendor ledger entry. `TransferFields` carries it from the header to the posted documents and the archive.
+- **Field number 288** is free on "Purchase Header", "Purch. Rcpt. Header", "Purch. Inv. Header", "Purch. Cr. Memo Hdr." and "Purchase Header Archive" in W1, ES, IT and NL (where a copy exists). It matches "Recipient Bank Account" (288) on the journal line and the vendor ledger entry. `TransferFields` carries it from the header to the posted documents and the archive.
 
 ## 4. Approaches considered
 
@@ -66,7 +66,8 @@ The user picked approach 2, with everything in the Base Application.
 
 ### 5.1 Data model
 
-- **Field 288 "Vendor Bank Account Code"**, Code[20], on "Purchase Header", "Purch. Inv. Header", "Purch. Cr. Memo Hdr." and "Purchase Header Archive". The name is the builder's call.
+- **Field 288 "Vendor Bank Account Code"**, Code[20], on "Purchase Header", "Purch. Rcpt. Header", "Purch. Inv. Header", "Purch. Cr. Memo Hdr." and "Purchase Header Archive". The name is the builder's call.
+  - On "Purch. Rcpt. Header" it is for display only, as in ES today (user decision). No code reads it.
   - TableRelation: "Vendor Bank Account".Code where "Vendor No." = "Pay-to Vendor No.".
   - On "Purchase Header": a user change requires `Status = Open`. Changing "Pay-to Vendor No." clears it and then fills it again from the setup option (5.3).
   - The field means the vendor's account on every document type, credit memos and return orders included. This matches ES and NL.
@@ -79,7 +80,7 @@ The user picked approach 2, with everything in the Base Application.
   | Preferred or First Account | Preferred account, else the pay-to vendor's first bank account, or empty | IT |
 
   The setup field and its enum are permanent; they are not CLEAN-tagged.
-- **Page visibility.** With the key on, the W1 field shows on purchase documents, posted invoices, posted credit memos, archives and "Posted Purch. Invoice - Update", and the setup field shows on the setup page. With the key off, both are hidden. In ES, IT and NL the local field shows only with the key off. After CLEAN30, the W1 field and setup field are always visible.
+- **Page visibility.** With the key on, the W1 field shows on purchase documents, posted receipts (read-only), posted invoices, posted credit memos, archives and "Posted Purch. Invoice - Update", and the setup field shows on the setup page. With the key off, both are hidden. In ES, IT and NL the local field shows only with the key off. After CLEAN30, the W1 field and setup field are always visible.
 
 ### 5.2 The helper codeunit
 
@@ -122,7 +123,16 @@ With the key on:
 - **Stored account wins (user decision).** An entry's "Recipient Bank Account" is used even when it is only a copy of the preferred account at posting time. For example, W1 journal-posted invoices get one from `GetVendorAccount` (`GenJournalLine.Table.al:7904`). A stale account is fixed through "Vend. Entry-Edit". No marker field is added.
 - **Credit memos and other negative entries (user decision).** When summarizing, they net only inside their own account group. A group whose total is zero or less gets no payment line, and its entries stay open for a later run. This extends the existing per-currency rule in `ClearNegative`. Example: INV1 1,000 on BANK2 and CM1 −300 blank (preferred BANK1) give one line of 1,000 to BANK2; CM1 stays open. Giving CM1 the account BANK2 makes the run pay 700.
 - **Checks.** The account is part of the grouping for every "Bank Payment Type" except "Computer Check" and "Manual Check". For checks, lines group as today, so a vendor gets one check. Blank is included, because W1 SEPA export doesn't require a payment type.
-- **Manual application** in the payment journal: setting "Applies-to Doc. No." takes the applied entry's account, if it has one. With "Applies-to ID", the account is taken when all applied entries carry the same non-blank account; otherwise the line keeps its current account. Clearing the application goes back to the vendor's preferred account. ES and NL already do this in their copies; their code moves under the key-off branch.
+- **Manual application** in the payment journal, following ES and NL (`SetJournalLineFieldsFromApplication` in their copies; user decision):
+  - "Applies-to Doc. No." takes the applied entry's account, if it has one.
+  - "Applies-to ID" takes the account of the first applied entry, if it has one.
+  - Clearing the application goes back to the vendor's preferred account.
+  - The ES and NL code moves under the key-off branch.
+- **Notification on mismatch (user decision).** With the key on, the payment journal shows a non-blocking notification, with "Don't show again" in "My Notifications", in two cases:
+  1. The entries under one Applies-to ID carry different non-blank accounts. The text names the account the payment goes to and suggests separate lines or Suggest Vendor Payments.
+  2. The user changes "Recipient Bank Account" on a line that is applied to an entry with a different non-blank account.
+
+  No notification when the applied entries share one account. No confirm dialog, so API calls and agents aren't blocked. The chosen account is the same with or without the notification.
 - **Remittance advice.** The E-Document remittance advice groups by journal template, batch, account and Document No. (`EDocRemittanceAdviceMgt.Codeunit.al`, `SetGroupFilters`). Since each account gets its own Document No., no E-Document change is expected. The builder checks reports 399 and 400 the same way, and fixes them in Base App if they group by vendor only.
 - **Country payment flows.** IT Vendor Bills and NL Telebank read the ledger entry's account, so they need no change. ES Cartera bills carry the account into Cartera documents; the builder confirms where Cartera reads it, and points it at the W1 value when the key is on.
 
@@ -140,11 +150,11 @@ With the key off, all of this behaves as today.
 
   | Country | Source field | Tables migrated |
   |---|---|---|
-  | ES | "Vendor Bank Acc. Code" (7000001) | Purchase Header, Purch. Inv. Header, Purch. Cr. Memo Hdr. |
+  | ES | "Vendor Bank Acc. Code" (7000001) | Purchase Header, Purch. Rcpt. Header, Purch. Inv. Header, Purch. Cr. Memo Hdr. |
   | IT | "Bank Account" (12172) | Purchase Header, Purch. Inv. Header, Purchase Header Archive |
   | NL | "Bank Account Code" / "Bank Account" (11000001) | Purchase Header, Purch. Inv. Header, Purch. Cr. Memo Hdr. |
 
-  It also sets the setup option: Preferred Account in ES and NL, Preferred or First Account in IT. In W1 and other countries it moves no data and leaves the option on Blank. ES "Purch. Rcpt. Header" has the field but has no W1 counterpart; it isn't migrated. Ledger entries already hold the account in ES, IT and NL, so they aren't migrated.
+  It also sets the setup option: Preferred Account in ES and NL, Preferred or First Account in IT. In W1 and other countries it moves no data and leaves the option on Blank. Ledger entries already hold the account in ES, IT and NL, so they aren't migrated.
 - **Two callers**, following `UpgradePaymentManagementFR.Codeunit.al`:
   - the feature's data update codeunit ("Feature Data Update" interface, new value in enum "Feature To Update"), when a company turns the key on;
   - the Base App upgrade, when the app's major version is 33 or higher, for companies that never turned it on.
@@ -166,7 +176,9 @@ Focused regression tests, in W1 Base App tests unless a country behavior is the 
 - Key on, Summarize per Vendor with a credit memo: netting happens inside its account group only; a group with a total of zero or less gets no line and its entries stay open.
 - Key on, Summarize per Vendor with "Computer Check": one line per vendor, no split.
 - Key on, SEPA credit transfer export uses the entry's account.
-- Key on, manual application by Applies-to Doc. No. and by Applies-to ID takes the entry's account.
+- Key on, manual application by Applies-to Doc. No. takes the entry's account, and by Applies-to ID takes the first entry's account.
+- Key on, the mismatch notification appears for mixed accounts under one Applies-to ID and for a changed account on an applied line, and not when the accounts match.
+- Key on, posting a receipt copies the field to the posted receipt.
 - Key on, "Posted Purch. Invoice - Update" and "Vend. Entry-Edit" keep both sides in sync.
 - Key on, deleting a vendor bank account used on an open document fails.
 - Key on, each setup option value fills a new invoice as described.
@@ -179,12 +191,10 @@ Focused regression tests, in W1 Base App tests unless a country behavior is the 
 - Field name "Vendor Bank Account Code", setup field name and enum value names.
 - Only "Pay-to Vendor No." triggers the fill. IT's trigger on "Buy-from Vendor No." is covered because that sets the pay-to vendor.
 - The data update and the upgrade set the setup option per country.
-- Manual application with mixed accounts under one Applies-to ID keeps the line's account.
 - "Vend. Entry-Edit" writes back to the posted invoice.
-- No receipt field in W1, so ES receipt values aren't migrated.
 - The Payables Agent and E-Document extraction belong to the separate agent pull request.
-- `SetVendorBankAccount` errors when the key is off and requires an open document.
-- Check payments ("Computer Check", "Manual Check") don't split per account.
+
+Confirmed by the user after the first draft: `SetVendorBankAccount` errors when the key is off and requires an open document; check payments don't split per account; Applies-to ID takes the first entry's account, with a mismatch notification; W1 adds the field to "Purch. Rcpt. Header" and ES receipts are migrated.
 
 ## 7a. Open pull requests that touch the same files (as of 2026-12-22)
 
