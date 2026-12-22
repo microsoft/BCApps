@@ -64,6 +64,13 @@ page 8350 "MCP Config List"
                     Editable = false;
                     Visible = AgentToolsAvailable;
                 }
+                field(PageTools; Rec.EnablePageTools)
+                {
+                    Caption = 'Page Tools';
+                    ToolTip = 'Specifies whether the Page Tools feature is enabled for this configuration.';
+                    Editable = false;
+                    Visible = PageToolsAvailable;
+                }
             }
         }
     }
@@ -214,9 +221,11 @@ page 8350 "MCP Config List"
     trigger OnOpenPage()
     var
         MCPAgentToolsFeature: Codeunit "MCP Agent Tools Feature";
+        MCPPageToolsFeature: Codeunit "MCP Page Tools Feature";
         MCPNotifications: Codeunit "MCP Notifications";
     begin
         AgentToolsAvailable := MCPAgentToolsFeature.IsAvailable();
+        PageToolsAvailable := MCPPageToolsFeature.IsAvailable();
         HadActiveConfigsOnOpen := not MCPConfigImplementation.HasNoActiveConfigurations();
         MCPNotifications.ShowFeatureDisabledIfApplicable();
     end;
@@ -233,6 +242,7 @@ page 8350 "MCP Config List"
     var
         MCPConfigImplementation: Codeunit "MCP Config Implementation";
         AgentToolsAvailable: Boolean;
+        PageToolsAvailable: Boolean;
         HadActiveConfigsOnOpen: Boolean;
 
 }
