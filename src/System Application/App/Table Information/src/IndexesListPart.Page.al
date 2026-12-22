@@ -94,6 +94,22 @@ page 8704 "Indexes List Part"
                         SetSIFTIndex(MaintainVSIFT);
                     end;
                 }
+                field("AL Enabled"; ALKeyEnabled)
+                {
+                    Editable = false;
+                    Visible = false;
+                    Caption = 'AL Enabled';
+                    ToolTip = 'Specifies the value of the Enabled property of the key as defined in AL. Compare with Enabled in Database to see whether the index has been changed at runtime.';
+                    StyleExpr = IndexStyleExpr;
+                }
+                field("AL Maintain SIFT"; ALMaintainSIFT)
+                {
+                    Editable = false;
+                    Visible = false;
+                    Caption = 'AL Maintain SIFT';
+                    ToolTip = 'Specifies the value of the MaintainSIFTIndex property of the key as defined in AL. Compare with Maintain SIFT to see whether the SIFT index has been changed at runtime.';
+                    StyleExpr = IndexStyleExpr;
+                }
                 field("SIFT Fields"; VSIFTFields)
                 {
                     Editable = false;
@@ -380,13 +396,17 @@ page 8704 "Indexes List Part"
                 IndexEnabledEditable := false;
             VSIFTFields := KeyRec.SumIndexFields;
             MaintainVSIFT := EnabledSIFTIndexes.ContainsKey(GetSIFTIndexLookupKey(Rec."Source App ID", GetKeyIndexName(KeyRec, true)));
-            // The SIFT index is managed independently of the key's index, which can be turned off or not maintained at all.
-            // Keys disabled in AL can still be managed when their index has been enabled for the company.
-            SIFTEditable := Rec."Metadata Defined" and (VSIFTFields <> '') and (KeyRec.Enabled or Rec.Enabled);
+            ALKeyEnabled := KeyRec.Enabled;
+            ALMaintainSIFT := KeyRec.MaintainSIFTIndex;
+            // The SIFT index is managed independently of the key's index and of the AL definition (Enabled, MaintainSIFTIndex),
+            // including for the primary key. Only keys with SIFT fields can have a SIFT index.
+            SIFTEditable := VSIFTFields <> '';
         end else begin
             MaintainVSIFT := false;
             VSIFTFields := '';
             SIFTEditable := false;
+            ALKeyEnabled := false;
+            ALMaintainSIFT := false;
         end;
 
         if Rec."User seeks" <> 0 then
@@ -725,6 +745,8 @@ page 8704 "Indexes List Part"
         ReadWriteRatio: Decimal;
         MaintainVSIFT: Boolean;
         SIFTEditable: Boolean;
+        ALKeyEnabled: Boolean;
+        ALMaintainSIFT: Boolean;
         IndexEnabled: Boolean;
         IndexEnabledEditable: Boolean;
         NoDateTimeValueLbl: Label '-', Locked = true;
