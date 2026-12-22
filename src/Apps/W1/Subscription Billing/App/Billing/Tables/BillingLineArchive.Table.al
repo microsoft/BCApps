@@ -300,6 +300,18 @@ table 8064 "Billing Line Archive"
         Rec.SetRange("Subscription Line Entry No.", ServiceCommitmentEntryNo);
     end;
 
+#if not CLEAN30
+    [Obsolete('Replaced by IsInvoiceContractLineCredited.', '30.0')]
+    internal procedure IsInvoiceCredited(ServicePartner: Enum "Service Partner"; DocumentNo: Code[20]): Boolean
+    begin
+        Rec.SetRange(Partner, ServicePartner);
+        Rec.SetRange("Document Type", Rec."Document Type"::"Credit Memo");
+        Rec.SetRange("Correction Document Type", Rec."Correction Document Type"::Invoice);
+        Rec.SetRange("Correction Document No.", DocumentNo);
+        exit(not Rec.IsEmpty());
+    end;
+#endif
+
     internal procedure IsInvoiceContractLineCredited(ServicePartner: Enum "Service Partner"; DocumentNo: Code[20]; SubscriptionContractNo: Code[20]; SubscriptionContractLineNo: Integer): Boolean
     begin
         Rec.SetRange(Partner, ServicePartner);

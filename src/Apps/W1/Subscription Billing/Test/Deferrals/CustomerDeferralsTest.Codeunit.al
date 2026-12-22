@@ -393,6 +393,50 @@ codeunit 139912 "Customer Deferrals Test"
     end;
 
     [Test]
+    [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,MessageHandler')]
+    procedure RepeatedSalesCreditMemoForSameContractLineDoesNotReverseDeferralsAgain()
+    var
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        ContractLineNo: Integer;
+        ReleaseGLEntryCount: Integer;
+        FirstCreditMemoNo: Code[20];
+        RepeatedCreditMemoNo: Code[20];
+    begin
+        // [SCENARIO] Crediting a customer contract line that has already been credited does not reverse or release its deferrals again.
+        Initialize();
+
+        // [GIVEN] Posted contract invoice with deferrals for two contract lines
+        CreateCustomerContractWithDeferrals('<2M-CM>', true, 2, false);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        PostSalesDocumentAndGetSalesInvoice();
+        SalesInvoiceLine.SetRange("Document No.", SalesInvoiceHeader."No.");
+        SalesInvoiceLine.SetFilter("Subscription Contract Line No.", '<>0');
+        SalesInvoiceLine.FindFirst();
+        ContractLineNo := SalesInvoiceLine."Subscription Contract Line No.";
+
+        // [GIVEN] Corrective credit memo crediting only the first contract line has been posted
+        FirstCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(ContractLineNo);
+        VerifyCustomerContractLineDeferralsReversed(ContractLineNo, FirstCreditMemoNo);
+        ReleaseGLEntryCount := CountDeferralsReleaseGLEntries();
+
+        // [WHEN] Another corrective credit memo crediting the same contract line is posted
+        RepeatedCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(ContractLineNo);
+
+        // [THEN] A new credit memo for the contract line exists
+        Assert.AreNotEqual(FirstCreditMemoNo, RepeatedCreditMemoNo, 'A new credit memo must be posted.');
+        SalesCrMemoLine.SetRange("Document No.", RepeatedCreditMemoNo);
+        SalesCrMemoLine.SetRange("Subscription Contract Line No.", ContractLineNo);
+        Assert.RecordIsNotEmpty(SalesCrMemoLine);
+
+        // [THEN] The repeated credit memo creates no deferrals and releases no amounts
+        CustomerContractDeferral.Reset();
+        CustomerContractDeferral.SetRange("Document No.", RepeatedCreditMemoNo);
+        Assert.RecordIsEmpty(CustomerContractDeferral);
+        Assert.AreEqual(ReleaseGLEntryCount, CountDeferralsReleaseGLEntries(), 'The repeated credit memo must not post deferral release entries.');
+        VerifyCustomerContractLineDeferralsReversed(ContractLineNo, FirstCreditMemoNo);
+    end;
+
+    [Test]
     [HandlerFunctions('CreateCustomerBillingDocsContractPageHandler,ContractDeferralsReleaseRequestPageHandler,MessageHandler')]
     procedure DeferralsFollowLineSignOnCreditMemoWithNegativeQuantityLine()
     var
@@ -1779,10 +1823,17 @@ codeunit 139912 "Customer Deferrals Test"
     var
         CrMemoBillingLine: Record "Billing Line";
         CrMemoSalesLine: Record "Sales Line";
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
         LineNosToDelete: List of [Integer];
         LineNo: Integer;
     begin
-        CorrectPostedSalesInvoice.CreateCreditMemoCopyDocument(SalesInvoiceHeader, SalesCrMemoHeader);
+        // The invoice is no longer fully open after the first partial credit memo, so CreateCreditMemoCopyDocument would not create another one.
+        Clear(SalesCrMemoHeader);
+        SalesCrMemoHeader."Document Type" := SalesCrMemoHeader."Document Type"::"Credit Memo";
+        SalesCrMemoHeader.Insert(true);
+        CopyDocumentMgt.SetPropertiesForCorrectiveCreditMemo(true);
+        CopyDocumentMgt.CopySalesDocForInvoiceCancelling(SalesInvoiceHeader."No.", SalesCrMemoHeader);
+        ContractTestLibrary.SetReasonCode(SalesCrMemoHeader);
         CrMemoBillingLine.SetRange(Partner, CrMemoBillingLine.Partner::Customer);
         CrMemoBillingLine.SetRange("Document Type", CrMemoBillingLine."Document Type"::"Credit Memo");
         CrMemoBillingLine.SetRange("Document No.", SalesCrMemoHeader."No.");
@@ -1796,6 +1847,16 @@ codeunit 139912 "Customer Deferrals Test"
             if CrMemoSalesLine.Get(SalesCrMemoHeader."Document Type", SalesCrMemoHeader."No.", LineNo) then
                 CrMemoSalesLine.Delete(true);
         exit(LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true));
+    end;
+
+    local procedure CountDeferralsReleaseGLEntries(): Integer
+    var
+        GLEntry: Record "G/L Entry";
+        SourceCodeSetup: Record "Source Code Setup";
+    begin
+        SourceCodeSetup.Get();
+        GLEntry.SetRange("Source Code", SourceCodeSetup."Sub. Contr. Deferrals Release");
+        exit(GLEntry.Count());
     end;
 
     local procedure VerifyCustomerContractLineDeferralsReversed(ContractLineNo: Integer; CreditMemoNo: Code[20])
