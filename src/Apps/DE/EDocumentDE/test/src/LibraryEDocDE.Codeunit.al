@@ -48,7 +48,6 @@ codeunit 13925 "Library - E-Doc DE"
         PdfPassword: SecretText;
 
 
-
     /// <summary>
     /// Resets the OnAfterFindEDocumentService capture state. Bind this codeunit with
     /// BindSubscription before the export and unbind afterwards.
@@ -58,7 +57,6 @@ codeunit 13925 "Library - E-Doc DE"
         Clear(CapturedEDocumentServiceCode);
         Clear(EDocumentServiceEventCount);
     end;
-
 
 
     /// <summary>
@@ -71,7 +69,6 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     /// <summary>
     /// Returns how many times OnAfterFindEDocumentService was raised while bound.
     /// </summary>
@@ -82,7 +79,6 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
 #if not CLEAN30
 #pragma warning disable AL0432, AS0105
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", 'OnAfterFindEDocumentService', '', false, false)]
@@ -91,7 +87,6 @@ codeunit 13925 "Library - E-Doc DE"
         CapturedEDocumentServiceCode := EDocumentService.Code;
         EDocumentServiceEventCount += 1;
     end;
-
 
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", 'OnAfterFindEDocumentService', '', false, false)]
@@ -116,7 +111,6 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export XRechnung Document", OnInsertPaymentMeansOnBeforeAddToRoot, '', false, false)]
     local procedure CaptureXRechnungOnInsertPaymentMeansOnBeforeAddToRoot(var PaymentMeansElement: XmlElement; HeaderRecRef: RecordRef)
     begin
@@ -124,13 +118,11 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnInsertPaymentMethodOnBeforeAddToRoot, '', false, false)]
     local procedure CaptureZUGFeRDOnInsertPaymentMethodOnBeforeAddToRoot(var PaymentMethodElement: XmlElement; HeaderRecRef: RecordRef)
     begin
         CapturedPaymentMeansHeaderRecordId := HeaderRecRef.RecordId();
     end;
-
 
 
     /// <summary>
@@ -144,14 +136,12 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnInsertAttachmentOnAfterSetFilters, '', false, false)]
     local procedure ExcludeZUGFeRDAttachmentOnInsertAttachmentOnAfterSetFilters(TableNo: Integer; DocumentNo: Code[20]; var DocumentAttachment: Record "Document Attachment")
     begin
         if ExcludedAttachmentFileName <> '' then
             DocumentAttachment.SetFilter("File Name", '<>%1', ExcludedAttachmentFileName);
     end;
-
 
 
     /// <summary>
@@ -165,7 +155,6 @@ codeunit 13925 "Library - E-Doc DE"
         AddedContractID := ContractID;
         AddedProjectID := ProjectID;
     end;
-
 
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Export ZUGFeRD Document", OnAfterInsertApplicableHeaderTradeAgreement, '', false, false)]
@@ -188,7 +177,6 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     /// <summary>
     /// Creates a payment method with the SEPA direct debit payment means code '59'.
     /// </summary>
@@ -197,7 +185,6 @@ codeunit 13925 "Library - E-Doc DE"
     begin
         exit(CreatePaymentMethodWithMeansCode(SEPADirectDebitMeansCodeTok));
     end;
-
 
 
     /// <summary>
@@ -216,7 +203,6 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     /// <summary>
     /// Creates a customer with a bank account with an IBAN and a SEPA direct debit mandate for it.
     /// </summary>
@@ -231,7 +217,6 @@ codeunit 13925 "Library - E-Doc DE"
         LibrarySales.CreateCustomer(Customer);
         exit(AddDirectDebitMandateToCustomer(SEPADirectDebitMandate, CustomerBankAccount, Customer."No.", PaymentMethodCode));
     end;
-
 
 
     /// <summary>
@@ -263,7 +248,6 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     procedure CreateValidRoutingNo(): Text[50]
     var
         FineRouting: Text[20];
@@ -275,13 +259,11 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     local procedure GenerateAlphanumFineRouting(): Text[20]
     begin
         // CreateGuid() produces hex chars (0-9, A-F) which are valid alphanumeric fine routing characters
         exit(CopyStr(DelChr(Format(CreateGuid()), '=', '{-}'), 1, 20));
     end;
-
 
 
     local procedure ComputeCheckDigit(CoarseRouting: Text; FineRouting: Text): Text[2]
@@ -297,7 +279,6 @@ codeunit 13925 "Library - E-Doc DE"
             exit(CopyStr('0' + Format(CheckDigitValue), 1, 2));
         exit(CopyStr(Format(CheckDigitValue), 1, 2));
     end;
-
 
 
     local procedure ConvertToNumericString(Input: Text): Text
@@ -320,7 +301,6 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     local procedure ComputeMod97(NumericString: Text): Integer
     var
         Remainder: Integer;
@@ -334,7 +314,6 @@ codeunit 13925 "Library - E-Doc DE"
         end;
         exit(Remainder);
     end;
-
 
 
     /// <summary>
@@ -355,7 +334,6 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     /// <summary>
     /// Returns the incoming skip flag captured by the last matching customer identifier check event, before the override.
     /// </summary>
@@ -366,7 +344,6 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"XRechnung Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
     local procedure OverrideXRechnungCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
@@ -374,13 +351,11 @@ codeunit 13925 "Library - E-Doc DE"
     end;
 
 
-
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"ZUGFeRD Format", OnCheckOnBeforeSetSkipCustomerVATRegNoCheck, '', false, false)]
     local procedure OverrideZUGFeRDCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)
     begin
         OverrideCustomerVATRegNoCheck(SourceDocumentHeader, EDocumentService, EDocumentProcessingPhase, SkipCustomerVATRegNoCheck);
     end;
-
 
 
     local procedure OverrideCustomerVATRegNoCheck(SourceDocumentHeader: RecordRef; EDocumentService: Record "E-Document Service"; EDocumentProcessingPhase: Enum "E-Document Processing Phase"; var SkipCustomerVATRegNoCheck: Boolean)

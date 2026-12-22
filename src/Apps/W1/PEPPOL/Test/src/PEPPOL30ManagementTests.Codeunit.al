@@ -1353,7 +1353,6 @@ codeunit 139235 "PEPPOL30 Management Tests"
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, Item."No.", 1);
 
 
-
         SalesLine.SetRecFilter();
         SalesLine.SetRange("Line No.");
         CODEUNIT.Run(CODEUNIT::"Sales-Calc. Discount", SalesLine);
