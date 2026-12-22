@@ -1184,9 +1184,7 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
     local procedure CalcTotalAmountsBuffer(var VarTempVATCtrlReportBufferCZL: Record "VAT Ctrl. Report Buffer CZL" temporary)
     begin
         VarTempVATCtrlReportBufferCZL.Reset();
-        VarTempVATCtrlReportBufferCZL.SetFilter("Corrections for Bad Receivable", '%1|%2',
-            VarTempVATCtrlReportBufferCZL."Corrections for Bad Receivable"::" ",
-            VarTempVATCtrlReportBufferCZL."Corrections for Bad Receivable"::"Bad Receivable (p.46 resp. 74a)");
+        VarTempVATCtrlReportBufferCZL.SetFilter("Corrections for Bad Receivable", '<>%1', VarTempVATCtrlReportBufferCZL."Corrections for Bad Receivable"::"Insolvency Proceedings (p.44)");
         VarTempVATCtrlReportBufferCZL.CalcSums("Base 1", "Base 2", "Base 3", "Add.-Currency Base 1", "Add.-Currency Base 2", "Add.-Currency Base 3");
     end;
 
