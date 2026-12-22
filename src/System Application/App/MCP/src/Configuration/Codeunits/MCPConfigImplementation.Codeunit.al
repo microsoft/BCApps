@@ -328,6 +328,29 @@ codeunit 8351 "MCP Config Implementation"
         exit(MCPConfiguration.EnableAlQueryTools);
     end;
 
+    internal procedure EnablePageTools(ConfigId: Guid; Enable: Boolean)
+    var
+        MCPConfiguration: Record "MCP Configuration";
+        xMCPConfiguration: Record "MCP Configuration";
+    begin
+        if not MCPConfiguration.GetBySystemId(ConfigId) then
+            Error(ConfigurationNotFoundErr);
+
+        xMCPConfiguration := MCPConfiguration;
+        MCPConfiguration.EnablePageTools := Enable;
+        MCPConfiguration.Modify();
+        LogConfigurationModified(MCPConfiguration, xMCPConfiguration);
+    end;
+
+    internal procedure IsPageToolsEnabled(ConfigId: Guid): Boolean
+    var
+        MCPConfiguration: Record "MCP Configuration";
+    begin
+        if not MCPConfiguration.GetBySystemId(ConfigId) then
+            MCPConfiguration.Init();
+        exit(MCPConfiguration.EnablePageTools);
+    end;
+
     internal procedure EnableAgents(ConfigId: Guid; Enable: Boolean)
     var
         MCPConfiguration: Record "MCP Configuration";
@@ -1586,6 +1609,7 @@ codeunit 8351 "MCP Config Implementation"
         ConfigJson.Add('enableApiTools', MCPConfiguration.EnableApiTools);
         ConfigJson.Add('enableAlQueryTools', MCPConfiguration.EnableAlQueryTools);
         ConfigJson.Add('enableAgents', MCPConfiguration.EnableAgents);
+        ConfigJson.Add('enablePageTools', MCPConfiguration.EnablePageTools);
 
         MCPConfigurationTool.SetRange(ID, ConfigId);
         if MCPConfigurationTool.FindSet() then
@@ -1682,6 +1706,10 @@ codeunit 8351 "MCP Config Implementation"
 
         if ConfigJson.Contains('enableAgents') then
             MCPConfiguration.EnableAgents := ConfigJson.GetBoolean('enableAgents');
+
+        MCPConfiguration.EnablePageTools := false;
+        if ConfigJson.Contains('enablePageTools') then
+            MCPConfiguration.EnablePageTools := ConfigJson.GetBoolean('enablePageTools');
 
         MCPConfiguration.Insert();
         LogConfigurationCreated(MCPConfiguration);
@@ -1858,6 +1886,10 @@ codeunit 8351 "MCP Config Implementation"
         if MCPConfiguration.EnableAgents <> xMCPConfiguration.EnableAgents then begin
             Dimensions.Add('OldEnableAgents', Format(xMCPConfiguration.EnableAgents));
             Dimensions.Add('NewEnableAgents', Format(MCPConfiguration.EnableAgents));
+        end;
+        if MCPConfiguration.EnablePageTools <> xMCPConfiguration.EnablePageTools then begin
+            Dimensions.Add('OldPageTools', Format(xMCPConfiguration.EnablePageTools));
+            Dimensions.Add('NewPageTools', Format(MCPConfiguration.EnablePageTools));
         end;
         Session.LogMessage('0000QE9', MCPConfigurationModifiedLbl, Verbosity::Normal, DataClassification::SystemMetadata, TelemetryScope::All, Dimensions);
         Session.LogAuditMessage(StrSubstNo(MCPConfigurationAuditModifiedLbl, MCPConfiguration.Name, UserSecurityId(), CompanyName()), SecurityOperationResult::Success, AuditCategory::ApplicationManagement, 3, 0);

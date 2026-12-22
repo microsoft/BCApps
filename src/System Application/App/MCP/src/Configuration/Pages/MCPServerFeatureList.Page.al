@@ -131,12 +131,17 @@ page 8368 "MCP Server Feature List"
     local procedure InsertRow(NewFeature: Enum "MCP Server Feature")
     var
         MCPAgentToolsFeature: Codeunit "MCP Agent Tools Feature";
+        MCPPageToolsFeature: Codeunit "MCP Page Tools Feature";
         ServerFeature: Interface "MCP Server Features";
         ParentFeature: Enum "MCP Server Feature";
         Indentation: Integer;
     begin
         if NewFeature = NewFeature::"Agent Tools" then
             if not MCPAgentToolsFeature.IsAvailable() then
+                exit;
+
+        if NewFeature = NewFeature::"Page Tools" then
+            if not MCPPageToolsFeature.IsAvailable() then
                 exit;
 
         ServerFeature := NewFeature;
