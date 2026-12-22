@@ -3429,6 +3429,7 @@
         AccSchedManagement: Codeunit AccSchedManagement;
         AlternateDimensionValueCode: Code[20];
         CalculationsBefore: Integer;
+        DependencyLineNo: Integer;
         ExpectedAmount: Decimal;
     begin
         // [FEATURE] [AI test 1.0]
@@ -3436,7 +3437,7 @@
         Initialize();
 
         // [GIVEN] A filtered row definition "R" has a cached formula "F" totaling two posted accounts.
-        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode);
+        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode, DependencyLineNo);
         CalculationsBefore := StartFinancialReportCalculationCoverage();
         VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount);
 
@@ -3460,6 +3461,7 @@
         AccSchedManagement: Codeunit AccSchedManagement;
         AlternateDimensionValueCode: Code[20];
         CalculationsBefore: Integer;
+        DependencyLineNo: Integer;
         ExpectedAmount: Decimal;
     begin
         // [FEATURE] [AI test 1.0]
@@ -3467,7 +3469,7 @@
         Initialize();
 
         // [GIVEN] A cached formula "F" has ten times the amount under dimension value "D2".
-        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode);
+        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode, DependencyLineNo);
         CalculationsBefore := StartFinancialReportCalculationCoverage();
         VerifyFinancialReportCell(AccSchedManagement, AccScheduleLine, ColumnLayout, ExpectedAmount);
 
@@ -3488,6 +3490,7 @@
         ColumnLayout: Record "Column Layout";
         AccSchedManagement: Codeunit AccSchedManagement;
         AlternateDimensionValueCode: Code[20];
+        DependencyLineNo: Integer;
         ExpectedAmount: Decimal;
     begin
         // [FEATURE] [AI test 1.0]
@@ -3495,7 +3498,7 @@
         Initialize();
 
         // [GIVEN] Formula "F" divides by zero before calculating positive row "B".
-        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode) * 2 / 3;
+        ExpectedAmount := CreateCellCacheFixture(AccScheduleLine, ColumnLayout, AlternateDimensionValueCode, DependencyLineNo) * 2 / 3;
         AccScheduleLine.Validate(Totaling, '1/0+B');
         AccScheduleLine.Validate(Show, AccScheduleLine.Show::"When Negative Balance");
         AccScheduleLine.Modify(true);
@@ -3503,9 +3506,7 @@
         VerifyFinancialReportCellError(AccSchedManagement, FormulaLine, ColumnLayout, ExpectedAmount, true);
 
         // [WHEN] The valid dependency "B" is marked for display.
-        AccScheduleLine.SetRange("Row No.", 'B');
-        AccScheduleLine.FindFirst();
-        AccScheduleLine.SetRange("Row No.");
+        AccScheduleLine.Get(AccScheduleLine."Schedule Name", DependencyLineNo);
         AccScheduleLine.Mark(true);
         AccScheduleLine.MarkedOnly(true);
 
@@ -3987,7 +3988,7 @@
         FinRepStatus.Insert(true);
     end;
 
-    local procedure CreateCellCacheFixture(var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; var AlternateDimensionValueCode: Code[20]): Decimal
+    local procedure CreateCellCacheFixture(var AccScheduleLine: Record "Acc. Schedule Line"; var ColumnLayout: Record "Column Layout"; var AlternateDimensionValueCode: Code[20]; var DependencyLineNo: Integer): Decimal
     var
         AccScheduleName: Record "Acc. Schedule Name";
         ColumnLayoutName: Record "Column Layout Name";
@@ -4013,6 +4014,7 @@
         CreateAccScheduleLineWithGLAcc(AccScheduleLine, AccScheduleName.Name, GLAccountNo[2], AccScheduleLine.Show::Yes);
         AccScheduleLine.Validate("Row No.", 'B');
         AccScheduleLine.Modify(true);
+        DependencyLineNo := AccScheduleLine."Line No.";
         CreateAccScheduleLine(AccScheduleLine, AccScheduleName.Name, AccScheduleLine."Totaling Type"::Formula, 'A+B');
         AccScheduleLine.Validate("Row No.", 'F');
         AccScheduleLine.Modify(true);
