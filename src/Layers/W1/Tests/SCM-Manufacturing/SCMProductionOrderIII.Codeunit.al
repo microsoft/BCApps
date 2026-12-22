@@ -8543,6 +8543,89 @@ codeunit 137079 "SCM Production Order III"
             StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption("Output Quantity"), 6, CapacityLedgerEntry.TableCaption()));
     end;
 
+    [Test]
+    [HandlerFunctions('ConfirmHandler,MessageHandlerWithoutValidation')]
+    procedure ReverseCapacityLedgerEntryWithNegativeOutputDoesNotFlushComponentsAgain()
+    var
+        CapacityLedgerEntry: Record "Capacity Ledger Entry";
+        ComponentItem: Record Item;
+        Item: Record Item;
+        ItemLedgerEntry: Record "Item Ledger Entry";
+        ProductionBOMHeader: Record "Production BOM Header";
+        ProductionBOMLine: Record "Production BOM Line";
+        ProductionOrder: Record "Production Order";
+        RoutingHeader: Record "Routing Header";
+        RoutingLine: Record "Routing Line";
+        WorkCenter: Record "Work Center";
+        CapacityLedgerEntries: TestPage "Capacity Ledger Entries";
+        RoutingLinkCode: Code[10];
+        I: Integer;
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 666307] Reversing a capacity ledger entry with negative output quantity does not flush the backward-flushed components of the operation again.
+        Initialize();
+
+        // [GIVEN] Component item with backward flushing and 100 units on inventory.
+        LibraryInventory.CreateItem(ComponentItem);
+        ComponentItem.Validate("Flushing Method", ComponentItem."Flushing Method"::Backward);
+        ComponentItem.Modify(true);
+        CreateAndPostItemJournalLine(ComponentItem."No.", 100, '', '');
+
+        // [GIVEN] Routing of three operations; the first operation has a routing link code.
+        LibraryManufacturing.CreateRoutingHeader(RoutingHeader, RoutingHeader.Type::Serial);
+        CreateWorkCenter(WorkCenter, false);
+        CreateRoutingLineWithRoutingLink(RoutingLine, RoutingHeader, WorkCenter."No.");
+        RoutingLinkCode := RoutingLine."Routing Link Code";
+        for I := 2 to 3 do begin
+            CreateWorkCenter(WorkCenter, false);
+            CreateRoutingLine(RoutingLine, RoutingHeader, WorkCenter."No.");
+        end;
+        LibraryManufacturing.UpdateRoutingStatus(RoutingHeader, RoutingHeader.Status::Certified);
+
+        // [GIVEN] Production BOM with 1 component per unit, linked to the first operation.
+        LibraryManufacturing.CreateProductionBOMHeader(ProductionBOMHeader, ComponentItem."Base Unit of Measure");
+        LibraryManufacturing.CreateProductionBOMLine(
+            ProductionBOMHeader, ProductionBOMLine, '', ProductionBOMLine.Type::Item, ComponentItem."No.", 1);
+        ProductionBOMLine.Validate("Routing Link Code", RoutingLinkCode);
+        ProductionBOMLine.Modify(true);
+        LibraryManufacturing.UpdateProductionBOMStatus(ProductionBOMHeader, ProductionBOMHeader.Status::Certified);
+
+        // [GIVEN] Production item with the routing and the production BOM, and a released production order for 10 units.
+        CreateProductionItem(Item, ProductionBOMHeader."No.");
+        Item.Validate("Routing No.", RoutingHeader."No.");
+        Item.Modify(true);
+        CreateAndRefreshReleasedProductionOrder(ProductionOrder, Item."No.", 10, '', '');
+
+        // [GIVEN] Output quantity 6 posted on the first operation, which flushes 6 components.
+        PostOutputOnFirstOperation(ProductionOrder."No.", 6);
+
+        // [GIVEN] Output quantity -2 posted on the first operation, which does not flush components.
+        PostOutputOnFirstOperation(ProductionOrder."No.", -2);
+
+        // [WHEN] Invoke "Reverse" on the capacity ledger entry with output quantity -2.
+        CapacityLedgerEntry.SetRange("Order Type", CapacityLedgerEntry."Order Type"::Production);
+        CapacityLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        CapacityLedgerEntry.FindLast();
+        CapacityLedgerEntries.OpenEdit();
+        CapacityLedgerEntries.Filter.SetFilter("Entry No.", Format(CapacityLedgerEntry."Entry No."));
+        CapacityLedgerEntries.Reverse.Invoke();
+
+        // [THEN] The total output quantity of the first operation is back to 6.
+        CapacityLedgerEntry.CalcSums("Output Quantity");
+        Assert.AreEqual(
+            6, CapacityLedgerEntry."Output Quantity",
+            StrSubstNo(ValueMustBeEqualErr, CapacityLedgerEntry.FieldCaption("Output Quantity"), 6, CapacityLedgerEntry.TableCaption()));
+
+        // [THEN] The consumed component quantity stays at 6.
+        ItemLedgerEntry.SetRange("Order Type", ItemLedgerEntry."Order Type"::Production);
+        ItemLedgerEntry.SetRange("Order No.", ProductionOrder."No.");
+        ItemLedgerEntry.SetRange("Entry Type", ItemLedgerEntry."Entry Type"::Consumption);
+        ItemLedgerEntry.CalcSums(Quantity);
+        Assert.AreEqual(
+            -6, ItemLedgerEntry.Quantity,
+            StrSubstNo(ValueMustBeEqualErr, ItemLedgerEntry.FieldCaption(Quantity), -6, ItemLedgerEntry.TableCaption()));
+    end;
+
     local procedure Initialize()
     begin
         LibraryTestInitialize.OnTestInitialize(CODEUNIT::"SCM Production Order III");
