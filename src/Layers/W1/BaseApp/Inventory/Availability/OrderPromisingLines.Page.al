@@ -168,8 +168,9 @@ page 99000959 "Order Promising Lines"
                 begin
                     if RestartPending then
                         Error(RestartNotCompletedErr);
-                    if Restarted and LinesHiddenByFilters() then
-                        Error(ClearFiltersBeforeAcceptErr);
+                    if Restarted then
+                        if LinesHiddenByFilters() then
+                            Error(ClearFiltersBeforeAcceptErr);
                     AvailabilityMgt.UpdateSource(Rec);
                     ReqLine.SetCurrentKey("Order Promising ID", "Order Promising Line ID", "Order Promising Line No.");
                     ReqLine.SetRange("Order Promising ID", CrntSourceID);
