@@ -106,7 +106,10 @@ tableextension 11738 "VAT Posting Setup CZL" extends "VAT Posting Setup"
             var
                 StatutoryReportingSetup: Record "Statutory Reporting Setup CZL";
             begin
-                if Rec."Corrections Bad Receivable CZL" > Rec."Corrections Bad Receivable CZL"::"Bad Receivable (p.46 resp. 74a)" then
+                if not (Rec."Corrections Bad Receivable CZL" in [
+                    Rec."Corrections Bad Receivable CZL"::"Insolvency Proceedings (p.44)",
+                    Rec."Corrections Bad Receivable CZL"::"Bad Receivable (p.46 resp. 74a)"])
+                then
                     StatutoryReportingSetup.CheckVATControlReportXMLFormat(Enum::"VAT Ctrl. Report Format CZL"::"03_01_17");
             end;
         }

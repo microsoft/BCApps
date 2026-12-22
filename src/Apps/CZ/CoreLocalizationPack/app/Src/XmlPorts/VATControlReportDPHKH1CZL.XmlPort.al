@@ -1271,7 +1271,10 @@ xmlport 31110 "VAT Control Report DPHKH1 CZL"
     begin
         if VATCtrlReportFormatCZL = VATCtrlReportFormatCZL::"03_01_17" then
             exit;
-        if CorrectionsForBadReceivable > CorrectionsForBadReceivable::"Bad Receivable (p.46 resp. 74a)" then
+        if not (CorrectionsForBadReceivable in [
+            CorrectionsForBadReceivable::"Insolvency Proceedings (p.44)",
+            CorrectionsForBadReceivable::"Bad Receivable (p.46 resp. 74a)"])
+        then
             Error(CorrectionTypeNotAllowedErr, CorrectionsForBadReceivable, VATCtrlReportFormatCZL);
     end;
 

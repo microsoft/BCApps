@@ -155,7 +155,10 @@ table 31107 "VAT Ctrl. Report Line CZL"
             var
                 StatutoryReportingSetup: Record "Statutory Reporting Setup CZL";
             begin
-                if Rec."Corrections for Bad Receivable" > Rec."Corrections for Bad Receivable"::"Bad Receivable (p.46 resp. 74a)" then
+                if not (Rec."Corrections for Bad Receivable" in [
+                    Rec."Corrections for Bad Receivable"::"Insolvency Proceedings (p.44)",
+                    Rec."Corrections for Bad Receivable"::"Bad Receivable (p.46 resp. 74a)"])
+                then
                     StatutoryReportingSetup.CheckVATControlReportXMLFormat(Enum::"VAT Ctrl. Report Format CZL"::"03_01_17");
             end;
         }
