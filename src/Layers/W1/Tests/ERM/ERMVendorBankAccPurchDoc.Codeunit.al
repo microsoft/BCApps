@@ -25,6 +25,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+    EventSubscriberInstance = Manual;
 
     var
         Assert: Codeunit Assert;
@@ -753,6 +754,164 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 
     [Test]
+    procedure SummarizedCreditCoversLaterDiscountedInvoice()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Keep today's BANK1 credit until eligible discounted invoices have been collected.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 1000, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'CM1', -300, '', '');
+        PostDiscountedInvoice(VendorNo, 200);
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '', true, 'PAY001');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyUnapplied(VendorNo, 'CM1');
+        VerifyUnapplied(VendorNo, 'INV2');
+    end;
+
+    [Test]
+    procedure SummarizedCreditReducesLaterDiscountedInvoice()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Today's 300 credit and a 5 discount reduce the later BANK1 invoice to 195.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'CM1', -300, '', '');
+        PostDiscountedInvoice(VendorNo, 500);
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 195, '', true, 'PAY001');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK1', 195);
+        VerifyApplication(GenJournalLine, 'CM1');
+        VerifyApplication(GenJournalLine, 'INV2');
+    end;
+
+    [Test]
+    [HandlerFunctions('PriorityPaymentsRequestPageHandler,SkipLaterPostingsHandler')]
+    procedure SummarizedLaterPostingDoesNotExhaustPriorityBudget()
+    var
+        Vendor: Record Vendor;
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        GenJournalLine: Record "Gen. Journal Line";
+        SuggestVendorPayments: Report "Suggest Vendor Payments";
+        PriorityVendorNo: Code[20];
+        OtherVendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A future posting for a priority vendor cannot consume the 100 available for another vendor.
+        Initialize();
+        PriorityVendorNo := CreateVendorWithBankAccounts();
+        Vendor.Get(PriorityVendorNo);
+        Vendor.Validate(Priority, 1);
+        Vendor.Modify(true);
+        PostVendorEntry(PriorityVendorNo, 'INV1', 100, 'BANK2', '');
+        PostVendorEntry(PriorityVendorNo, 'CM1', -100, 'BANK1', '');
+        FindPaymentEntry(VendorLedgerEntry, PriorityVendorNo, 'INV1');
+        VendorLedgerEntry."Posting Date" := WorkDate() + 1;
+        VendorLedgerEntry.Modify();
+        OtherVendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(OtherVendorNo, 'INV2', 100, 'BANK1', '');
+        CreatePaymentJournal(GenJournalLine);
+        Vendor.SetFilter("No.", '%1|%2', PriorityVendorNo, OtherVendorNo);
+        SuggestVendorPayments.SetTableView(Vendor);
+        SuggestVendorPayments.SetGenJnlLine(GenJournalLine);
+        Commit();
+
+        SuggestVendorPayments.RunModal();
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK1', 100);
+        GenJournalLine.TestField("Account No.", OtherVendorNo);
+        VerifyApplication(GenJournalLine, 'INV2');
+        VerifyUnapplied(PriorityVendorNo, 'INV1');
+        VerifyUnapplied(PriorityVendorNo, 'CM1');
+    end;
+
+    [Test]
+    procedure SummarizedLimitUsesRoundedPaymentAmounts()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+        CurrencyCode: Code[10];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Four 0.33 entries would create two rounded LCY payments of 0.67, exceeding 1.33.
+        Initialize();
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), 3, 3);
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 1, 'BANK2', CurrencyCode);
+        PostVendorEntry(VendorNo, 'INV2', 1, 'BANK2', CurrencyCode);
+        PostVendorEntry(VendorNo, 'INV3', 1, 'BANK1', CurrencyCode);
+        PostVendorEntry(VendorNo, 'INV4', 1, 'BANK1', CurrencyCode);
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 1.33, '');
+
+        Assert.RecordCount(GenJournalLine, 2);
+        GenJournalLine.CalcSums("Amount (LCY)");
+        Assert.AreEqual(1, GenJournalLine."Amount (LCY)", GenJournalLine.FieldCaption("Amount (LCY)"));
+        VerifyPayment(GenJournalLine, 'BANK2', 2);
+        GenJournalLine.TestField("Amount (LCY)", 0.67);
+        VerifyPayment(GenJournalLine, 'BANK1', 1);
+        GenJournalLine.TestField("Amount (LCY)", 0.33);
+        VerifyApplication(GenJournalLine, 'INV3');
+        VerifyUnapplied(VendorNo, 'INV4');
+    end;
+
+    [Test]
+    procedure SummarizedRejectsNonincrementingStartingNumber()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] InitializeRequest without a request page must not leave the second application ID blank.
+        Initialize();
+        VendorNo := PostSplitInvoices('');
+        Commit();
+
+        asserterror SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '', false, 'PAY');
+
+        Assert.ExpectedError('Starting Document No.');
+        VerifyUnapplied(VendorNo, 'INV1');
+        VerifyUnapplied(VendorNo, 'INV2');
+    end;
+
+    [Test]
+    procedure SummarizedRejectsInterveningApplication()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        OtherApplication: Codeunit "ERM Vendor Bank Acc Purch Doc";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] An entry claimed between selection and application invalidates the whole payment.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 100, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'INV2', 200, 'BANK2', '');
+        Commit();
+        BindSubscription(OtherApplication);
+
+        asserterror SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        UnbindSubscription(OtherApplication);
+        Assert.ExpectedTestFieldError(VendorLedgerEntry.FieldCaption("Applies-to ID"), '');
+        VerifyUnapplied(VendorNo, 'INV1');
+    end;
+
+    [Test]
     procedure SummarizedComputerCheckNoSplit()
     begin
         // [FEATURE] [AI test 1.0]
@@ -993,28 +1152,55 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     end;
 
     local procedure SuggestPayments(var GenJournalLine: Record "Gen. Journal Line"; VendorNo: Code[20]; Summarize: Boolean; BankPaymentType: Enum "Bank Payment Type"; AvailableAmount: Decimal; BankAccountNo: Code[20])
+    begin
+        SuggestPayments(GenJournalLine, VendorNo, Summarize, BankPaymentType, AvailableAmount, BankAccountNo, false, 'PAY001');
+    end;
+
+    local procedure PostDiscountedInvoice(VendorNo: Code[20]; Amount: Decimal)
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        PostVendorEntry(VendorNo, 'INV2', Amount, 'BANK1', '');
+        FindPaymentEntry(VendorLedgerEntry, VendorNo, 'INV2');
+        VendorLedgerEntry."Due Date" := PaymentDate() + 1;
+        VendorLedgerEntry."Pmt. Discount Date" := PaymentDate();
+        VendorLedgerEntry."Original Pmt. Disc. Possible" := -5;
+        VendorLedgerEntry."Remaining Pmt. Disc. Possible" := -5;
+        VendorLedgerEntry.Modify();
+    end;
+
+    local procedure PaymentDate(): Date
+    begin
+        if WorkDate() < Today() then
+            exit(Today());
+        exit(WorkDate());
+    end;
+
+    local procedure CreatePaymentJournal(var GenJournalLine: Record "Gen. Journal Line")
     var
         GenJournalBatch: Record "Gen. Journal Batch";
-        Vendor: Record Vendor;
-        SuggestVendorPayments: Report "Suggest Vendor Payments";
-        PostingDate: Date;
     begin
         LibraryERM.CreateGenJournalBatch(GenJournalBatch, LibraryPurchase.SelectPmtJnlTemplate());
         GenJournalLine.Validate("Journal Template Name", GenJournalBatch."Journal Template Name");
         GenJournalLine.Validate("Journal Batch Name", GenJournalBatch.Name);
-        PostingDate := WorkDate();
-        if PostingDate < Today() then
-            PostingDate := Today();
+        GenJournalLine.SetRange("Journal Template Name", GenJournalBatch."Journal Template Name");
+        GenJournalLine.SetRange("Journal Batch Name", GenJournalBatch.Name);
+    end;
+
+    local procedure SuggestPayments(var GenJournalLine: Record "Gen. Journal Line"; VendorNo: Code[20]; Summarize: Boolean; BankPaymentType: Enum "Bank Payment Type"; AvailableAmount: Decimal; BankAccountNo: Code[20]; FindPaymentDiscounts: Boolean; StartingDocumentNo: Code[20])
+    var
+        Vendor: Record Vendor;
+        SuggestVendorPayments: Report "Suggest Vendor Payments";
+    begin
+        CreatePaymentJournal(GenJournalLine);
         Vendor.SetRange("No.", VendorNo);
         SuggestVendorPayments.SetTableView(Vendor);
         SuggestVendorPayments.SetGenJnlLine(GenJournalLine);
         SuggestVendorPayments.UseRequestPage(false);
         SuggestVendorPayments.InitializeRequest(
-            PostingDate, false, AvailableAmount, true, PostingDate, 'PAY001', Summarize,
+            PaymentDate(), FindPaymentDiscounts, AvailableAmount, true, PaymentDate(), StartingDocumentNo, Summarize,
             GenJournalLine."Bal. Account Type"::"Bank Account", BankAccountNo, BankPaymentType);
         SuggestVendorPayments.RunModal();
-        GenJournalLine.SetRange("Journal Template Name", GenJournalBatch."Journal Template Name");
-        GenJournalLine.SetRange("Journal Batch Name", GenJournalBatch.Name);
     end;
 
     local procedure VerifyPayment(var GenJournalLine: Record "Gen. Journal Line"; AccountCode: Code[20]; Amount: Decimal)
@@ -1130,6 +1316,34 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     begin
         LibraryReportDataset.SetXmlNodeList(StrSubstNo('Column[@name="DocNo_GenJnlLine" and text()="%1"]/..', DocumentNo));
         LibraryReportDataset.AssertElementWithValueExists('Amt_GenJournalLine', Amount);
+    end;
+
+    [EventSubscriber(ObjectType::Report, Report::"Suggest Vendor Payments", 'OnUpdateVendorPaymentBufferFromVendorLedgerEntry', '', false, false)]
+    local procedure ApplySecondInvoiceDuringSuggestion(VendorLedgerEntry: Record "Vendor Ledger Entry")
+    begin
+        if VendorLedgerEntry."External Document No." = 'INV2' then begin
+            VendorLedgerEntry."Applies-to ID" := 'OTHER';
+            VendorLedgerEntry.Modify();
+        end;
+    end;
+
+    [RequestPageHandler]
+    procedure PriorityPaymentsRequestPageHandler(var SuggestVendorPayments: TestRequestPage "Suggest Vendor Payments")
+    begin
+        SuggestVendorPayments.PostingDate.SetValue(WorkDate());
+        SuggestVendorPayments.LastPaymentDate.SetValue(WorkDate());
+        SuggestVendorPayments."Available Amount (LCY)".SetValue(100);
+        SuggestVendorPayments.SummarizePerVendor.SetValue(true);
+        SuggestVendorPayments.StartingDocumentNo.SetValue('PAY001');
+        SuggestVendorPayments.BalAccountType.SetValue("Gen. Journal Account Type"::"Bank Account".AsInteger());
+        SuggestVendorPayments.BankPaymentType.SetValue("Bank Payment Type"::"Electronic Payment".AsInteger());
+        SuggestVendorPayments.OK().Invoke();
+    end;
+
+    [ConfirmHandler]
+    procedure SkipLaterPostingsHandler(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := false;
     end;
 
     [MessageHandler]
