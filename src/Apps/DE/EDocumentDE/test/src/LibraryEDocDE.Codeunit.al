@@ -6,10 +6,10 @@ namespace Microsoft.eServices.EDocument.Formats;
 
 using Microsoft.Bank.BankAccount;
 using Microsoft.Bank.DirectDebit;
-using Microsoft.Foundation.Attachment;
 #if not CLEAN30
 using Microsoft.eServices.EDocument;
 #endif
+using Microsoft.Foundation.Attachment;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Setup;
 using System.IO;
