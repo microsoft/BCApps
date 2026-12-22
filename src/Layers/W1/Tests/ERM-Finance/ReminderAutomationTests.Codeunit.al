@@ -636,6 +636,7 @@ codeunit 134979 "Reminder Automation Tests"
         ErrorText: Text;
         ReminderContextLbl: Label 'Reminder %1, Customer %2:', Comment = '%1 = reminder number, %2 = customer number';
     begin
+        // [SCENARIO 665449] Send reminder automation error log identifies the reminder and customer
         Initialize();
 
         // [GIVEN] A customer with overdue entries

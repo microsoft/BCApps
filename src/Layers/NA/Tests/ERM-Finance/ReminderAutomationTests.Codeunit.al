@@ -575,6 +575,62 @@ codeunit 134979 "Reminder Automation Tests"
         Assert.IsTrue(SendRemindersSetup.IsEmpty(), 'The setup record was not deleted');
     end;
 
+    [HandlerFunctions('NewReminderActionModalPageHandler,CreateRemindersSetupModalPageHandler,IssueRemindersSetupModalPageHandler,SendRemindersSetupModalPageHandler,SelectRemTermsAutomationHandler')]
+    [Test]
+    procedure TestSendReminderAutomationErrorIncludesReminderAndCustomer()
+    var
+        Customer: Record Customer;
+        ReminderTerms: Record "Reminder Terms";
+        ReminderActionGroup: Record "Reminder Action Group";
+        JobQueueEntry: Record "Job Queue Entry";
+        IssuedReminderHeader: Record "Issued Reminder Header";
+        ReminderAction: Record "Reminder Action";
+        ReminderAutomationError: Record "Reminder Automation Error";
+        ReminderAutomationJob: Codeunit "Reminders Automation Job";
+        ReminderAutomationMock: Codeunit "Reminder Automation Mock";
+        ReminderAutomationCard: TestPage "Reminder Automation Card";
+        NumberOfOverdueEntries: Integer;
+        ErrorText: Text;
+        ReminderContextLbl: Label 'Reminder %1, Customer %2:', Comment = '%1 = reminder number, %2 = customer number';
+    begin
+        // [SCENARIO 665449] Send reminder automation error log identifies the reminder and customer
+        Initialize();
+
+        // [GIVEN] A customer with overdue entries
+        CreateReminderTermsWithLevels(ReminderTerms, GetDefaultDueDatePeriodForReminderLevel(), Any.IntegerInRange(2, 5));
+        NumberOfOverdueEntries := Any.IntegerInRange(2, 5);
+        CreateCustomerWithOverdueEntries(Customer, ReminderTerms, NumberOfOverdueEntries);
+
+        // [GIVEN] A reminder automation group with create, issue and send actions
+        CreateReminderAutomationGroupViaUI(ReminderAutomationCard, ReminderTerms);
+        CreateReminderAction(ReminderAutomationCard, Enum::"Reminder Action"::"Create Reminder");
+        CreateReminderAction(ReminderAutomationCard, Enum::"Reminder Action"::"Issue Reminder");
+        CreateReminderAction(ReminderAutomationCard, Enum::"Reminder Action"::"Send Reminder");
+        ReminderActionGroup.Get(ReminderAutomationCard.Code.Value());
+
+        // [GIVEN] Sending a reminder fails for this customer
+        ReminderAutomationMock.SetThrowErrorsOnSendReminder(true);
+        ReminderAutomationMock.SetBlockedSendReminderCustomer(Customer."No.");
+        BindSubscription(ReminderAutomationMock);
+
+        // [WHEN] The reminder automation runs
+        JobQueueEntry := CreateTestJobQueueEntry(ReminderActionGroup);
+        ReminderAutomationJob.Run(JobQueueEntry);
+        UnbindSubscription(ReminderAutomationMock);
+
+        // [THEN] The error log identifies the reminder and customer
+        IssuedReminderHeader.SetRange("Customer No.", Customer."No.");
+        IssuedReminderHeader.FindFirst();
+        ReminderAction.SetRange("Reminder Action Group Code", ReminderActionGroup.Code);
+        ReminderAction.SetRange(Type, Enum::"Reminder Action"::"Send Reminder");
+        ReminderAction.FindFirst();
+        ReminderAutomationError.SetRange(ReminderActionId, ReminderAction.Code);
+        Assert.IsTrue(ReminderAutomationError.FindLast(), 'No reminder automation error was logged for the send action');
+        ErrorText := ReminderAutomationError.GetErrorMessage();
+        Assert.IsTrue(StrPos(ErrorText, StrSubstNo(ReminderContextLbl, IssuedReminderHeader."No.", IssuedReminderHeader."Customer No.")) > 0,
+            'Reminder and customer numbers are missing from the automation error log');
+    end;
+
     [HandlerFunctions('NewReminderActionModalPageHandler,CreateRemindersSetupModalPageHandler,IssueRemindersSetupModalPageHandler,SelectRemTermsAutomationHandler')]
     [Test]
     procedure TestSendReminderAutomationExcludesEntriesFromOtherPaymentTerms()
