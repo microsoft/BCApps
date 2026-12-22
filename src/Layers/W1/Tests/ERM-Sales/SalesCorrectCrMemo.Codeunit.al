@@ -1071,6 +1071,50 @@ codeunit 137026 "Sales Correct Cr. Memo"
         RestoreGenPostingSetup(GeneralPostingSetup);
     end;
 
+    [Test]
+    procedure CanCancelSalesCrMemoWithLineDiscountRoundedToZeroWhenSalesLineDiscAccountIsEmpty()
+    var
+        GeneralPostingSetup: Record "General Posting Setup";
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesCrMemoLine: Record "Sales Cr.Memo Line";
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        SalesLine: Record "Sales Line";
+        SalesReceivablesSetup: Record "Sales & Receivables Setup";
+    begin
+        // [SCENARIO 658550] Cassie can cancel a Posted Sales Credit Memo when line discount posting is enabled but the line discount amount rounds to zero and the line discount account is empty.
+        Initialize();
+
+        // [GIVEN] Line discount posting is enabled
+        LibrarySales.SetDiscountPosting(SalesReceivablesSetup."Discount Posting"::"Line Discounts");
+
+        // [GIVEN] Posted sales invoice with a 1% line discount on a 0.10 line, so the discount amount rounds to 0
+        LibrarySales.CreateSalesHeader(SalesHeader, SalesHeader."Document Type"::Invoice, LibrarySales.CreateCustomerNo());
+        LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, CreateItemNo(), 1);
+        SalesLine.Validate("Unit Price", 0.1);
+        SalesLine.Validate("Line Discount %", 1);
+        SalesLine.Modify(true);
+        GeneralPostingSetup.Get(SalesLine."Gen. Bus. Posting Group", SalesLine."Gen. Prod. Posting Group");
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [GIVEN] Invoice is cancelled by a credit memo and the line discount account is empty
+        CancelInvoice(SalesCrMemoHeader, SalesInvoiceHeader);
+        SalesCrMemoLine.SetRange("Document No.", SalesCrMemoHeader."No.");
+        SalesCrMemoLine.SetRange(Type, SalesCrMemoLine.Type::Item);
+        SalesCrMemoLine.FindFirst();
+        SalesCrMemoLine.TestField("Line Discount Amount", 0);
+        CleanSalesLineDiscAccountOnGenPostingSetup(GeneralPostingSetup);
+        Commit();
+
+        // [WHEN] Cancel the Sales Credit Memo
+        CancelCrMemo(SalesCrMemoHeader);
+
+        // [THEN] Corrective invoice is created
+        LibrarySmallBusiness.FindSalesCorrectiveInvoice(SalesInvoiceHeader, SalesCrMemoHeader);
+
+        RestoreGenPostingSetup(GeneralPostingSetup);
+    end;
+
     local procedure Initialize()
     var
         LibraryERMCountryData: Codeunit "Library - ERM Country Data";
