@@ -82,6 +82,8 @@ table 6908 "Expense Report Line Particip."
                 if Rec."Participant Employee No." <> '' then
                     Rec.TestField("Participant Type", Rec."Participant Type"::Employee);
 
+                CheckEmployeeNotAlreadyParticipant();
+
                 if Rec."Participant Employee No." <> xRec."Participant Employee No." then
                     ClearParticipantsInformation();
 
@@ -182,6 +184,23 @@ table 6908 "Expense Report Line Particip."
     var
         ExpenseReportLine: Record "Expense Report Line";
         ExpenseReportHelper: Codeunit "Expense Report";
+        EmployeeAlreadyParticipantErr: Label 'Employee %1 is already added as a participant to expense report line %2 of expense report %3.', Comment = '%1 = Employee No., %2 = Expense Report Line No., %3 = Expense Report No.';
+
+    local procedure CheckEmployeeNotAlreadyParticipant()
+    var
+        ExpenseReportLineParticip: Record "Expense Report Line Particip.";
+    begin
+        if Rec."Participant Employee No." = '' then
+            exit;
+
+        ExpenseReportLineParticip.SetRange("Expense Report No.", Rec."Expense Report No.");
+        ExpenseReportLineParticip.SetRange("Expense Report Line No.", Rec."Expense Report Line No.");
+        ExpenseReportLineParticip.SetRange("Participant Type", ExpenseReportLineParticip."Participant Type"::Employee);
+        ExpenseReportLineParticip.SetRange("Participant Employee No.", Rec."Participant Employee No.");
+        ExpenseReportLineParticip.SetFilter("Line No.", '<>%1', Rec."Line No.");
+        if not ExpenseReportLineParticip.IsEmpty() then
+            Error(EmployeeAlreadyParticipantErr, Rec."Participant Employee No.", Rec."Expense Report Line No.", Rec."Expense Report No.");
+    end;
 
     local procedure InvalidateParentPolicy()
     var

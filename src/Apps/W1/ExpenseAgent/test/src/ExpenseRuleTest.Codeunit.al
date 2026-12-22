@@ -60,6 +60,7 @@ codeunit 148301 "Expense Rule Test"
         RequiredSpecificMerchantEnabledMsg: Label 'Required Specific Merchant should be enabled for a non-mileage category.';
         ExpenseSubCategoryMustBeRequiredInExpenseErr: Label '%1 must be required in Expense No.=%2, Line No.=%3.', Comment = '%1 = Field Caption, %2 = Expense No., %3 = Line No.';
         ExpenseSubCategoryMustBeRequiredInExpenseReportErr: Label '%1 must be required in Expense Report No.=%2, Expense Report Line No.=%3, Line No.=%4.', Comment = '%1 = Field Caption, %2 = Expense Report No., %3 = Expense Report Line No., %4 = Line No.';
+        EmployeeAlreadyParticipantErr: Label 'Employee %1 is already added as a participant to expense report line %2 of expense report %3.', Comment = '%1 = Employee No., %2 = Expense Report Line No., %3 = Expense Report No.';
 
     [Test]
     procedure AmountLCYIsConvertedBasedOnCurrencyInExpense()
@@ -9264,6 +9265,69 @@ codeunit 148301 "Expense Rule Test"
 
         // [THEN] 54 * 47 % = 25.38 is rounded to 25.5.
         Assert.AreEqual(25.5, PartialDayAmount, PartialDayPerDiemAmountErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure SameEmployeeCannotBeAddedTwiceAsExpenseReportLineParticipant()
+    var
+        Expense: Record Expense;
+        PostCode: Record "Post Code";
+        Currency: Record Currency;
+        Employee: Record Employee;
+        ExpensePaymentMethod: Record "Expense Payment Method";
+        ExpenseRuleHeader: Record "Expense Rule Header";
+        ExpenseRuleCondition: Record "Expense Rule Condition";
+        ExpenseUser: Record "Expense User";
+        ExpenseParticipant: Record "Expense Participant";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseReportLine: Record "Expense Report Line";
+        ExpenseReportLineParticipant: Record "Expense Report Line Particip.";
+        NewExpenseReportLineParticipant: Record "Expense Report Line Particip.";
+        ReleaseExpenseDocument: Codeunit "Release Expense Document";
+        CreateExpenseReport: Codeunit "Create Expense Report";
+        Amount: Decimal;
+        CurrencyCode: Code[10];
+        ExpenseReportNo: Code[20];
+    begin
+        // [SCENARIO 665176] Verify that the same employee cannot be added more than once as a participant to an expense report line.
+        Initialize();
+
+        // [GIVEN] Create Expense with Rule "Participants" and an employee participant.
+        LibraryERM.FindPostCode(PostCode);
+        CurrencyCode := LibraryERM.CreateCurrencyWithExchangeRate(WorkDate(), LibraryRandom.RandDec(10, 2), LibraryRandom.RandDec(10, 2));
+        Currency.Get(CurrencyCode);
+        Amount := LibraryRandom.RandInt(100);
+        CreateExpenseWithRule(
+            Expense, ExpenseRuleHeader, ExpenseRuleCondition, PostCode."Country/Region Code", PostCode.City, CurrencyCode, Amount, WorkDate(),
+            "Expense Detail Needed"::Participants, ExpenseRuleHeader."Justification Required"::" ", '', ExpenseRuleCondition."Condition Type"::"Max Amount", true, Amount);
+        LibraryExpense.FindExpensePaymentMethod(ExpensePaymentMethod, ExpensePaymentMethod."Reimbursement Type"::"Employee Paid");
+        Expense.Validate("Payment Method Code", ExpensePaymentMethod.Code);
+        Expense.Modify();
+        ExpenseUser.Get(Expense."Expense User No.");
+        Employee.Get(ExpenseUser."Employee No.");
+        LibraryExpense.UpdateExpenseAccountInEmployeePostingGroup(Employee."Employee Posting Group");
+        LibraryExpense.CreateExpenseParticipant(ExpenseParticipant, Expense);
+        ReleaseExpenseDocument.PerformManualCheckAndRelease(Expense);
+
+        // [GIVEN] Create Expense Report with the expense line and its participant.
+        LibraryExpense.CreateExpenseReport(ExpenseReportHeader, ExpenseUser."No.", Currency.Code, Expense."VAT Bus. Posting Group");
+        ExpenseReportNo := ExpenseReportHeader."No.";
+        CreateExpenseReport.AddExpensesToReport(ExpenseReportHeader);
+        FindExpenseReportLine(ExpenseReportLine, ExpenseReportNo);
+        FindExpenseReportLineParticipant(ExpenseReportLineParticipant, ExpenseReportNo, ExpenseReportLine);
+
+        // [WHEN] Add a second participant with the same employee to the expense report line.
+        NewExpenseReportLineParticipant.Init();
+        NewExpenseReportLineParticipant."Expense Report No." := ExpenseReportNo;
+        NewExpenseReportLineParticipant."Expense Report Line No." := ExpenseReportLine."Line No.";
+        NewExpenseReportLineParticipant."Line No." := ExpenseReportLineParticipant."Line No." + 10000;
+        NewExpenseReportLineParticipant.Validate("Participant Type", NewExpenseReportLineParticipant."Participant Type"::Employee);
+        asserterror NewExpenseReportLineParticipant.Validate("Participant Employee No.", ExpenseReportLineParticipant."Participant Employee No.");
+
+        // [THEN] An error is thrown.
+        Assert.ExpectedError(
+            StrSubstNo(EmployeeAlreadyParticipantErr, ExpenseReportLineParticipant."Participant Employee No.", ExpenseReportLine."Line No.", ExpenseReportNo));
     end;
 
     local procedure SetupPerDiemCalculation(var ExpenseAgentSetup: Record "Expense Agent Setup"; FullPerDiemCalculation: Enum "Exp. Full Per Diem Calculation"; PartialDayRules: Enum "Expense Partial Day Rules"; PercentageForPartialDay: Decimal; MinimumHoursForPerDiem: Decimal; MinimumHoursForPartialPerDiem: Decimal; PartialDayRoundingPrecision: Decimal)
