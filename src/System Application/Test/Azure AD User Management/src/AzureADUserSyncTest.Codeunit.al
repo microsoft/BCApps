@@ -806,6 +806,25 @@ codeunit 132928 "Azure AD User Sync Test"
     end;
 
     [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    [CommitBehavior(CommitBehavior::Ignore)]
+    procedure TestSynchronizeLicensedUserFromDirectoryReturnsTrueForExistingUser()
+    var
+        AzureADUserManagement: Codeunit "Azure AD User Management";
+    begin
+        Initialize();
+
+        // [GIVEN] Users are present in Azure AD and have corresponding users in BC
+        CreateUsers(false);
+
+        // [WHEN] A user that exists in Azure AD is synchronized
+        // [THEN] SynchronizeLicensedUserFromDirectory returns true
+        LibraryAssert.IsTrue(AzureADUserManagement.SynchronizeLicensedUserFromDirectory(EssentialEmailTxt), 'Expected true for a user that exists in Azure AD.');
+
+        TearDown();
+    end;
+
+    [Test]
     procedure TestNotAllChangesAreApplied()
     var
         User: Record User;
