@@ -177,7 +177,7 @@ codeunit 6135 "E-Document WorkFlow Processing"
                 Error(NotSupportedEDocTypeErr, EDocument."Document Type");
         end;
 
-        EDocumentProcessing.ProcessEDocumentAsEmail(DocumentSendingProfile, ReportUsage, Variant, DocumentNo, DocumentTypeText, CustomerNo, false);
+        EDocumentProcessing.ProcessEDocumentAsEmail(DocumentSendingProfile, ReportUsage, Variant, DocumentNo, DocumentTypeText, CustomerNo, false, false);
     end;
 
     internal procedure GetEDocumentServiceFromPreviousSendOrExportResponse(WorkflowStepInstance: Record "Workflow Step Instance"; var EDocumentService: Record "E-Document Service"): Boolean

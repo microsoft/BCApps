@@ -171,6 +171,12 @@ codeunit 6108 "E-Document Processing"
 
     procedure ProcessEDocumentAsEmail(DocumentSendingProfile: Record "Document Sending Profile"; ReportUsage: Enum "Report Selection Usage"; RecordVariant: Variant;
                                         DocNo: Code[20]; DocName: Text[150]; ToCust: Code[20]; ShowDialog: Boolean)
+    begin
+        ProcessEDocumentAsEmail(DocumentSendingProfile, ReportUsage, RecordVariant, DocNo, DocName, ToCust, ShowDialog, true);
+    end;
+
+    internal procedure ProcessEDocumentAsEmail(DocumentSendingProfile: Record "Document Sending Profile"; ReportUsage: Enum "Report Selection Usage"; RecordVariant: Variant;
+                                        DocNo: Code[20]; DocName: Text[150]; ToCust: Code[20]; ShowDialog: Boolean; UseSelectedWorkflow: Boolean)
     var
         EDocument: Record "E-Document";
         EDocumentService: Record "E-Document Service";
@@ -190,7 +196,7 @@ codeunit 6108 "E-Document Processing"
             exit;
 
         // Find exported blobs for the services of the flow and add them to email attachments
-        if GetEDocumentServicesForEmail(DocumentSendingProfile, EDocument, EDocumentService) then
+        if GetEDocumentServicesForEmail(DocumentSendingProfile, EDocument, EDocumentService, UseSelectedWorkflow) then
             if EDocumentService.FindSet() then
                 repeat
                     Clear(TempBlob);
@@ -204,15 +210,16 @@ codeunit 6108 "E-Document Processing"
         EDocumentEmailing.SendEDocumentEmail(DocumentSendingProfile, ReportUsage, RecordVariant, DocNo, DocName, ToCust, ShowDialog);
     end;
 
-    local procedure GetEDocumentServicesForEmail(DocumentSendingProfile: Record "Document Sending Profile"; EDocument: Record "E-Document"; var EDocumentService: Record "E-Document Service"): Boolean
+    local procedure GetEDocumentServicesForEmail(DocumentSendingProfile: Record "Document Sending Profile"; EDocument: Record "E-Document"; var EDocumentService: Record "E-Document Service"; UseSelectedWorkflow: Boolean): Boolean
     var
         Workflow: Record Workflow;
         EDocumentWorkflowProcessing: Codeunit "E-Document WorkFlow Processing";
     begin
         // Flow selected in the Send Document to dialog takes precedence over the one stored on the e-document
-        if (DocumentSendingProfile."Electronic Document" = DocumentSendingProfile."Electronic Document"::"Extended E-Document Service Flow") and
-           Workflow.Get(DocumentSendingProfile."Electronic Service Flow")
-        then
+        if UseSelectedWorkflow and
+              (DocumentSendingProfile."Electronic Document" = DocumentSendingProfile."Electronic Document"::"Extended E-Document Service Flow") and
+              Workflow.Get(DocumentSendingProfile."Electronic Service Flow")
+          then
             exit(EDocumentWorkflowProcessing.DoesFlowHasEDocService(EDocumentService, Workflow.Code));
 
         exit(GetEDocumentServicesFromWorkflow(EDocument, EDocumentService));

@@ -12,9 +12,11 @@ using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
 using Microsoft.Sales.Document;
 using Microsoft.Sales.History;
+using System.Automation;
 using System.Email;
 using System.IO;
 using System.TestLibraries.Email;
+using System.Utilities;
 
 
 codeunit 139746 "E-Doc. Email Tests"
@@ -187,18 +189,39 @@ codeunit 139746 "E-Doc. Email Tests"
     [Test]
     [HandlerFunctions('SelectSendingOptionsHandler')]
     procedure TestSendAfterRecreateWithOtherServiceAttachesOnlySelectedFlowServices()
+    begin
+        VerifyEmailAttachmentAfterWorkflowChange(true);
+    end;
+
+    [Test]
+    [HandlerFunctions('SelectSendingOptionsHandler')]
+    procedure TestWorkflowEmailUsesStoredWorkflowAfterProfileChanges()
+    begin
+        VerifyEmailAttachmentAfterWorkflowChange(false);
+    end;
+
+    local procedure VerifyEmailAttachmentAfterWorkflowChange(ManualSend: Boolean)
     var
         SalesHeader: Record "Sales Header";
         SentEmails: Record "Sent Email";
         SalesInvoiceHeader: Record "Sales Invoice Header";
         DocumentSendingProfile: Record "Document Sending Profile";
+        OtherDocumentSendingProfile: Record "Document Sending Profile";
         OtherEDocumentService: Record "E-Document Service";
+        WorkflowStepInstance: Record "Workflow Step Instance";
         EDocExport: Codeunit "E-Doc. Export";
+        EDocumentWorkflowProcessing: Codeunit "E-Document WorkFlow Processing";
         DataCompression: Codeunit "Data Compression";
         EmailMessage: Codeunit "Email Message";
+        AttachmentBlob: Codeunit "Temp Blob";
         SalesInvoicePage: TestPage "Posted Sales Invoice";
+        EDocumentRef: RecordRef;
         Instream: InStream;
+        AttachmentOutstream: OutStream;
         EntryList: List of [Text];
+        AttachmentContent: Text;
+        ExpectedServiceCode: Code[20];
+        EntryLength: Integer;
     begin
         // [FEATURE] [E-Document] [Processing]
         // [SCENARIO] E-document is exported by the flow service and recreated with a service outside the flow.
@@ -242,13 +265,28 @@ codeunit 139746 "E-Doc. Email Tests"
         EDocument."Workflow Step Instance ID" := CreateGuid();
         EDocument.Modify();
         EDocExport.Recreate(EDocument, OtherEDocumentService);
+        InsertServiceExport(EDocumentService);
+        InsertServiceExport(OtherEDocumentService);
 
-        // [WHEN] Posted invoice is sent by email again
-        SalesInvoicePage.OpenView();
-        SalesInvoicePage.GoToRecord(SalesInvoiceHeader);
-        SalesInvoicePage.SendCustom.Invoke();
+        LibraryEDoc.CreateDocSendingProfile(OtherDocumentSendingProfile);
+        DocumentSendingProfile."Electronic Service Flow" := LibraryEDoc.CreateFlowWithService(OtherDocumentSendingProfile.Code, OtherEDocumentService.Code);
+        DocumentSendingProfile.Modify();
+        Assert.AreNotEqual(EDocument."Workflow Code", DocumentSendingProfile."Electronic Service Flow", 'The selected and stored workflows must differ.');
 
-        // [THEN] Only the e-document of service A and the PDF are attached
+        if ManualSend then begin
+            ExpectedServiceCode := OtherEDocumentService.Code;
+            SalesInvoicePage.OpenView();
+            SalesInvoicePage.GoToRecord(SalesInvoiceHeader);
+            SalesInvoicePage.SendCustom.Invoke();
+            SalesInvoicePage.Close();
+        end else begin
+            ExpectedServiceCode := EDocumentService.Code;
+            WorkflowStepInstance.ID := EDocument."Workflow Step Instance ID";
+            WorkflowStepInstance."Workflow Code" := EDocument."Workflow Code";
+            EDocumentRef.GetTable(EDocument);
+            EDocumentWorkflowProcessing.SendEDocFromEmail(EDocumentRef, WorkflowStepInstance, Enum::"Document Sending Profile Attachment Type"::"PDF & E-Document");
+        end;
+
         SentEmails.FindLast();
         EmailMessage.Get(SentEmails.GetMessageId());
         EmailMessage.Attachments_First();
@@ -261,7 +299,23 @@ codeunit 139746 "E-Doc. Email Tests"
         Assert.IsTrue(EntryList.Get(1).Contains('.xml'), 'First attachment is not e-document.');
         Assert.IsTrue(EntryList.Get(2).Contains('.pdf'), 'Second attachment is not PDF document.');
 
+        AttachmentBlob.CreateOutStream(AttachmentOutstream, TextEncoding::UTF8);
+        DataCompression.ExtractEntry(EntryList.Get(1), AttachmentOutstream, EntryLength);
+        DataCompression.CloseZipArchive();
+        AttachmentBlob.CreateInStream(Instream, TextEncoding::UTF8);
+        Instream.ReadText(AttachmentContent);
+        Assert.AreEqual(StrSubstNo('<Service>%1</Service>', ExpectedServiceCode), AttachmentContent, 'The attachment must contain the export of the expected workflow service.');
+
         UnbindSubscription(EDocImplState);
+    end;
+
+    local procedure InsertServiceExport(Service: Record "E-Document Service")
+    var
+        EDocumentLog: Codeunit "E-Document Log";
+    begin
+        EDocumentLog.SetFields(EDocument, Service);
+        EDocumentLog.SetBlob('export.xml', Enum::"E-Doc. File Format"::XML, StrSubstNo('<Service>%1</Service>', Service.Code));
+        EDocumentLog.InsertLog(Enum::"E-Document Service Status"::Exported);
     end;
 
     [ModalPageHandler]
