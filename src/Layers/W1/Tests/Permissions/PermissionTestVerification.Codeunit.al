@@ -45,6 +45,8 @@ codeunit 139430 "Permission Test Verification"
         // [SCENARIO] The real AI Consumption View permission set allows the overview without raw-ledger access.
         Assert.IsFalse(CopilotQuota.IsV2ConsumptionActive(), 'The test requires the previous AI consumption model.');
         LibraryLowerPermissions.SetExactPermissionSet('AI Consumption View');
+        // Allow object execution without adding tabledata permissions.
+        LibraryLowerPermissions.AddPermissionSet('All Objects');
 
         Assert.IsTrue(AIConsumptionSummary.ReadPermission(), 'AI Consumption View must grant summary read access.');
         Assert.IsFalse(AIConsumptionLogEntry.ReadPermission(), 'AI Consumption View must not grant raw-ledger read access.');
