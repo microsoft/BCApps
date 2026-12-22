@@ -2,8 +2,19 @@
 
 This file lets a fresh agent session continue the work without redoing the analysis. Read it before you do anything else.
 
-- Previous Copilot CLI session: `49a4c538-2d17-4940-9fc8-edf0825a3695`. The session store has the full transcript.
-- Written: 2026-12-21.
+## 0. Current status (2026-12-22) – start here
+
+- **Design approved:** `DESIGN.md` in this folder. All open questions in sections 3 and 8 below are settled there.
+- **Plan written:** `PLAN.md` in this folder, 12 tasks. The next session executes it with `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans`.
+- **Branch pushed** to BCApps `origin` (`features/665597-VendorBankAccInPurchDocs`), rebased on `main` on 2026-12-22.
+- **Platform key** is registered in bc-platform commit `e0aed301370` on branch `features/665597-VendorBankAccInPurchDocs` (`C:\depot\bc-platform`).
+- **Environments:** the platform update and the W1 environment were set up at the end of session `2dc723f5-43ca-40a2-b767-728280e36049`. Check their result in that session, or re-run the `bc-al-localenv` pre-flight for W1, ES, IT and NL.
+- Sections 1-8 below are the history from 2026-12-21. Where they conflict with `DESIGN.md`, `DESIGN.md` wins.
+
+---
+
+- Previous Copilot CLI sessions: `49a4c538-2d17-4940-9fc8-edf0825a3695` (analysis), `2dc723f5-43ca-40a2-b767-728280e36049` (design and plan). The session store has the full transcripts.
+- Written: 2026-12-21. Status section added 2026-12-22.
 
 ## 1. Where things are
 
