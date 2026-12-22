@@ -171,23 +171,25 @@ codeunit 139653 "Replication Mgt Page Tests"
         ReplicationTableMapping."Destination Sql Table Name" := 'Access Control';
         ReplicationTableMapping.Insert();
 
-        // [GIVEN] The Access Control table is marked for replication in Intelligent Cloud Status
+        // [GIVEN] The Access Control table is excluded from replication
         IntelligentCloudStatus.SetRange("Table Name", 'Access Control');
-        if not IntelligentCloudStatus.IsEmpty() then
-            IntelligentCloudStatus.ModifyAll("Replicate Data", true)
-        else begin
+        if not IntelligentCloudStatus.FindFirst() then begin
             IntelligentCloudStatus.Init();
             IntelligentCloudStatus."Table Id" := Database::"Access Control";
             IntelligentCloudStatus."Table Name" := 'Access Control';
-            IntelligentCloudStatus."Replicate Data" := true;
             IntelligentCloudStatus.Insert();
         end;
 
-        // [WHEN] Validate the tables for migration
+        // [GIVEN] The no-code mode is disabled
+        IntelligentCloudSetup.Get();
+        IntelligentCloudSetup."Custom Migration Enabled" := false;
+        IntelligentCloudSetup.Modify(false);
+
+        // [WHEN] Validate the destination without enabling no-code migration
         asserterror HybridCloudManagement.ValidateCustomMigrationTables();
 
-        // [THEN] An error is thrown indicating the internal table cannot be replicated
-        Assert.ExpectedError('The replication properties of the following tables cannot be changed because they are internal. Changing the replication of the sensitive tables is not allowed: Access Control');
+        // [THEN] The mode flag cannot disable destination eligibility checks
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
     end;
 
     [Test]
@@ -200,9 +202,9 @@ codeunit 139653 "Replication Mgt Page Tests"
         // [SCENARIO] Custom migration validation fails when Replication Table Mapping includes a table not configured for replication
         Initialize(true);
 
-        // [GIVEN] Custom migration is enabled in the Intelligent Cloud Setup
+        // [GIVEN] Custom migration validation is disabled in the Intelligent Cloud Setup
         if IntelligentCloudSetup.Get() then begin
-            IntelligentCloudSetup."Custom Migration Enabled" := true;
+            IntelligentCloudSetup."Custom Migration Enabled" := false;
             IntelligentCloudSetup.Modify();
         end;
 
@@ -335,25 +337,108 @@ codeunit 139653 "Replication Mgt Page Tests"
         MigrationSetupMapping."Source Sql Table Name" := 'Access Control';
         MigrationSetupMapping.Insert();
 
-        // [GIVEN] The Access Control table is marked for replication in Intelligent Cloud Status
+        // [GIVEN] The Access Control table is excluded from replication
         IntelligentCloudStatus.SetRange("Table Name", 'Access Control');
-        if not IntelligentCloudStatus.IsEmpty() then begin
-            IntelligentCloudStatus."Replicate Data" := true;
-            IntelligentCloudStatus.Modify();
-        end
-        else begin
+        if not IntelligentCloudStatus.FindFirst() then begin
             IntelligentCloudStatus.Init();
             IntelligentCloudStatus."Table Id" := Database::"Access Control";
             IntelligentCloudStatus."Table Name" := 'Access Control';
-            IntelligentCloudStatus."Replicate Data" := true;
             IntelligentCloudStatus.Insert();
         end;
 
-        // [WHEN] Validate the tables for migration
+        // [GIVEN] The no-code mode is disabled
+        IntelligentCloudSetup.Get();
+        IntelligentCloudSetup."Custom Migration Enabled" := false;
+        IntelligentCloudSetup.Modify(false);
+
+        // [WHEN] Validate the setup mapping without enabling no-code migration
         asserterror HybridCloudManagement.ValidateCustomMigrationTables();
 
-        // [THEN] An error is thrown indicating the internal table cannot be replicated
-        Assert.ExpectedError('The replication properties of the following tables cannot be changed because they are internal. Changing the replication of the sensitive tables is not allowed: Access Control');
+        // [THEN] Setup mappings have the same unconditional eligibility check
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestValidatePlatformEnabledReportLayouts()
+    var
+        IntelligentCloudSetup: Record "Intelligent Cloud Setup";
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        TableMetadata: Record "Table Metadata";
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+        TableIDs: List of [Integer];
+        TableID: Integer;
+    begin
+        Initialize(true);
+        IntelligentCloudSetup.Get();
+        IntelligentCloudSetup."Custom Migration Enabled" := true;
+        IntelligentCloudSetup.Modify();
+
+        TableIDs.Add(Database::"Tenant Report Layout");
+        TableIDs.Add(Database::"Tenant Report Layout Selection");
+        TableIDs.Add(Database::"Tenant Report Layout Override");
+        TableIDs.Add(Database::"Tenant Report Layout Cfg");
+        foreach TableID in TableIDs do begin
+            TableMetadata.Get(TableID);
+            if IntelligentCloudStatus.Get(TableMetadata.Name, '') then
+                IntelligentCloudStatus.Delete();
+
+            IntelligentCloudStatus.Init();
+            IntelligentCloudStatus."Table Id" := TableID;
+            IntelligentCloudStatus."Table Name" := TableMetadata.Name;
+            IntelligentCloudStatus."Company Name" := '';
+            IntelligentCloudStatus."Replicate Data" := true;
+            IntelligentCloudStatus.Insert(false);
+        end;
+
+        HybridCloudManagement.ValidateCustomMigrationTables();
+    end;
+
+    [Test]
+    procedure TestDirectReplicationChangesRejectProtectedSystemTable()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        Initialize(true);
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Access Control");
+        IntelligentCloudStatus.DeleteAll();
+        IntelligentCloudStatus.Reset();
+        IntelligentCloudStatus.Init();
+        IntelligentCloudStatus."Table Id" := Database::"Access Control";
+        IntelligentCloudStatus."Table Name" := 'Access Control';
+        IntelligentCloudStatus.Insert(false);
+        Commit();
+
+        IntelligentCloudStatus."Replicate Data" := true;
+        asserterror IntelligentCloudStatus.Modify(false);
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+
+        IntelligentCloudStatus.Get('Access Control', '');
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Access Control");
+        asserterror IntelligentCloudStatus.ModifyAll("Replicate Data", true, false);
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+
+        IntelligentCloudStatus.Get('Access Control', '');
+        IntelligentCloudStatus."Preserve Cloud Data" := not IntelligentCloudStatus."Preserve Cloud Data";
+        asserterror IntelligentCloudStatus.Modify(false);
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+    end;
+
+    [Test]
+    procedure TestDirectReplicationInsertRejectsProtectedSystemTable()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+    begin
+        Initialize(true);
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Access Control");
+        IntelligentCloudStatus.DeleteAll();
+        IntelligentCloudStatus.Reset();
+        IntelligentCloudStatus.Init();
+        IntelligentCloudStatus."Table Id" := Database::"Access Control";
+        IntelligentCloudStatus."Table Name" := 'Access Control';
+        IntelligentCloudStatus."Replicate Data" := true;
+
+        asserterror IntelligentCloudStatus.Insert(false);
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
     end;
 
     [Test]

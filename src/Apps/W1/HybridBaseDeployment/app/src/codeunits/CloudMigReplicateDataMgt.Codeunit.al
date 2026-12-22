@@ -20,14 +20,50 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
     var
         TableMetadata: Record "Table Metadata";
     begin
-        if ((TableID >= 2000000000) and (TableID <= 2000100000) and (not (TableID in [Database::"Tenant Feature Key", Database::"Tenant Media", Database::"Tenant Media Set", Database::"Tenant Media Thumbnails", Database::"Record Link"]))) then
-            exit(false);
-
         if not TableMetadata.Get(TableID) then
             exit(false);
 
         IsObsolete := TableMetadata.ObsoleteState = TableMetadata.ObsoleteState::Removed;
+        if (TableID >= 2000000000) and (TableID <= 2000100000) then
+            if not (TableID in [Database::"Tenant Feature Key", Database::"Tenant Media", Database::"Tenant Media Set", Database::"Tenant Media Thumbnails", Database::"Record Link"]) then
+                exit(TableMetadata.ReplicateData and (TableMetadata.Scope = TableMetadata.Scope::Cloud) and (TableMetadata.Access = TableMetadata.Access::Public));
+
         exit(true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Intelligent Cloud Status", OnAfterInsertEvent, '', false, false)]
+    local procedure CheckInsertedIntelligentCloudStatus(var Rec: Record "Intelligent Cloud Status")
+    begin
+        if Rec.IsTemporary() or not Rec."Replicate Data" then
+            exit;
+
+        CheckIntelligentCloudStatusCanBeChanged(Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"Intelligent Cloud Status", OnAfterModifyEvent, '', false, false)]
+    local procedure CheckModifiedIntelligentCloudStatus(var Rec: Record "Intelligent Cloud Status"; var xRec: Record "Intelligent Cloud Status")
+    begin
+        if Rec.IsTemporary() then
+            exit;
+
+        if (Rec."Replicate Data" = xRec."Replicate Data") and
+           (Rec."Preserve Cloud Data" = xRec."Preserve Cloud Data") and
+           (Rec."Table Id" = xRec."Table Id")
+        then
+            exit;
+
+        if Rec."Table Id" <> xRec."Table Id" then
+            CheckIntelligentCloudStatusCanBeChanged(xRec);
+
+        CheckIntelligentCloudStatusCanBeChanged(Rec);
+    end;
+
+    local procedure CheckIntelligentCloudStatusCanBeChanged(IntelligentCloudStatus: Record "Intelligent Cloud Status")
+    var
+        IsObsolete: Boolean;
+    begin
+        if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsolete) then
+            Error(TableReplicationPropertiesCannotBeChangedErr, IntelligentCloudStatus."Table Name");
     end;
 
     internal procedure CheckCanChangeAllIntelligentCloudStatus()
@@ -557,21 +593,29 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
             until SetupMap.Next() = 0;
     end;
 
-    local procedure EnableReplicateDataForTable(var IntelligentCloudStatus: Record "Intelligent Cloud Status"): Boolean
+    internal procedure CheckCanChangeMappedTables()
     var
-        IsObsolete: Boolean;
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        IncludedMappingTableNames: Dictionary of [Text[128], Boolean];
+        TableName: Text[128];
     begin
-        if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsolete) then
-            exit(false);
+        LoadIncludedTableNamesFromMappings(IncludedMappingTableNames);
 
-        IntelligentCloudStatus."Replicate Data" := true;
-        IntelligentCloudStatus.Modify();
-        exit(true);
+        foreach TableName in IncludedMappingTableNames.Keys() do begin
+            IntelligentCloudStatus.SetRange("Table Name", TableName);
+            if not IntelligentCloudStatus.FindSet() then
+                Error(TableMappingsIncorrectErr, '', GetMissingTablesErrorPart(TableName));
+
+            repeat
+                CheckIntelligentCloudStatusCanBeChanged(IntelligentCloudStatus);
+            until IntelligentCloudStatus.Next() = 0;
+        end;
     end;
 
     internal procedure ValidateAndEnableTableReplication(TableName: Text[128]; var CannotEnableTable: Boolean; var TableDoesNotExist: Boolean)
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        IsObsolete: Boolean;
     begin
         IntelligentCloudStatus.SetRange("Table Name", TableName);
         if not IntelligentCloudStatus.FindSet() then begin
@@ -580,9 +624,13 @@ codeunit 40021 "Cloud Mig. Replicate Data Mgt."
         end;
 
         repeat
-            if not IntelligentCloudStatus."Replicate Data" then
-                if not EnableReplicateDataForTable(IntelligentCloudStatus) then
-                    CannotEnableTable := true;
+            if not CanChangeIntelligentCloudStatus(IntelligentCloudStatus."Table Id", IsObsolete) then
+                CannotEnableTable := true
+            else
+                if not IntelligentCloudStatus."Replicate Data" then begin
+                    IntelligentCloudStatus."Replicate Data" := true;
+                    IntelligentCloudStatus.Modify();
+                end;
         until IntelligentCloudStatus.Next() = 0;
     end;
 

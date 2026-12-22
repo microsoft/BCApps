@@ -502,6 +502,44 @@ codeunit 139656 "Hybrid Cloud Management Tests"
     end;
 
     [Test]
+    procedure TestReportLayoutReplicationRules()
+    var
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
+    begin
+        Initialize();
+        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
+        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
+
+        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
+        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(Database::"Tenant Report Layout"));
+        CloudMigSelectTables.ExcludeTablesFromMigration.Invoke();
+        VerifyReplicateDataProperty(CloudMigSelectTables, false, Database::"Tenant Report Layout");
+
+        CloudMigSelectTables.IncludeTablesInMigration.Invoke();
+        VerifyReplicateDataProperty(CloudMigSelectTables, true, Database::"Tenant Report Layout");
+    end;
+
+    [Test]
+    procedure TestRecordLinkReplicationRules()
+    var
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+        CloudMigSelectTables: TestPage "Cloud Mig - Select Tables";
+    begin
+        Initialize();
+        LibraryHybridManagement.SetCanModifyDataReplicationRules(true);
+        HybridCloudManagement.RefreshIntelligentCloudStatusTable();
+
+        OpenCloudMigSelectTablesPage(CloudMigSelectTables);
+        CloudMigSelectTables.Filter.SetFilter("Table Id", Format(Database::"Record Link"));
+        CloudMigSelectTables.IncludeTablesInMigration.Invoke();
+        VerifyReplicateDataProperty(CloudMigSelectTables, true, Database::"Record Link");
+
+        CloudMigSelectTables.ExcludeTablesFromMigration.Invoke();
+        VerifyReplicateDataProperty(CloudMigSelectTables, false, Database::"Record Link");
+    end;
+
+    [Test]
     procedure TestExcludingTableFromReplication()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
