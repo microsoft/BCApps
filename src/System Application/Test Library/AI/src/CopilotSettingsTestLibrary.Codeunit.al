@@ -44,6 +44,32 @@ codeunit 132934 "Copilot Settings Test Library"
         exit(CopilotSettings."App ID");
     end;
 
+    procedure RegisterSystemCapabilities()
+    var
+        CopilotCapabilityInstall: Codeunit "Copilot Capability Install";
+    begin
+        CopilotCapabilityInstall.RegisterCapabilities();
+    end;
+
+    procedure FindCapability(Capability: Enum "Copilot Capability"): Boolean
+    begin
+        CopilotSettings.Reset();
+        CopilotSettings.SetRange(Capability, Capability);
+        exit(CopilotSettings.FindFirst());
+    end;
+
+    procedure Get(Capability: Enum "Copilot Capability"; AppId: Guid)
+    begin
+        CopilotSettings.Reset();
+        CopilotSettings.Get(Capability, AppId);
+    end;
+
+    procedure SetAvailability(Availability: Enum "Copilot Availability")
+    begin
+        CopilotSettings.Availability := Availability;
+        CopilotSettings.Modify();
+    end;
+
     procedure GetAvailability(): Enum "Copilot Availability"
     begin
         exit(CopilotSettings."Availability");
