@@ -4,7 +4,6 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Finance.VAT.Reporting;
 
-using Microsoft.Finance.VAT.Reporting;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Budget;
 using Microsoft.Finance.GeneralLedger.Journal;
@@ -1335,6 +1334,8 @@ codeunit 31102 "VAT Ctrl. Report Mgt. CZL"
 
     internal procedure IsVATCtrlReportCorrectionAllowed(VATCtrlReportCorect: Enum "VAT Ctrl. Report Corect. CZL"; VATCtrlReportFormatCZL: Enum "VAT Ctrl. Report Format CZL"): Boolean
     begin
+        if VATCtrlReportCorect = VATCtrlReportCorect::" " then
+            exit(true);
         if VATCtrlReportFormatCZL = VATCtrlReportFormatCZL::"03_01_17" then
             exit(true);
         exit(VATCtrlReportCorect in [VATCtrlReportCorect::"Insolvency Proceedings (p.44)", VATCtrlReportCorect::"Bad Receivable (p.46 resp. 74a)"])

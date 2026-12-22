@@ -7,7 +7,6 @@ namespace Microsoft.Finance.VAT.Reporting;
 using Microsoft.Finance.Currency;
 using Microsoft.Finance.GeneralLedger.Setup;
 using Microsoft.Finance.VAT.Setup;
-using Microsoft.Foundation.Company;
 using Microsoft.Foundation.Navigate;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Sales.Customer;
