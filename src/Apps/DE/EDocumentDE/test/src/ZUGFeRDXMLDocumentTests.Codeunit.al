@@ -4913,6 +4913,36 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
     #endregion
 
+    [Test]
+    procedure ExportPostedSalesInvoiceInZUGFeRDFormatIncludesDescription2()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Description2: Text[50];
+        Path: Text;
+    begin
+        // [SCENARIO 666107] The additional line description is exported as the CII product description.
+        Initialize();
+
+        // [GIVEN] A posted sales invoice with an additional item description
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        LibrarySales.FindFirstSalesLine(SalesLine, SalesHeader);
+        Description2 := LibraryUtility.GenerateGUID();
+        SalesLine.Validate("Description 2", Description2);
+        SalesLine.Modify(true);
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] The invoice is exported as ZUGFeRD
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The product description contains Description 2
+        Path := InvoiceLineTok + '/ram:SpecifiedTradeProduct/ram:Description';
+        Assert.AreEqual(Description2, GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
     #region BuyerElectronicAddress
     [Test]
     procedure CheckSalesInvoiceInZUGFeRDFormatWithRoutingNoWithoutEMail()
