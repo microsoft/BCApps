@@ -81,13 +81,13 @@ codeunit 13582 "Banking Payments Migrate FI"
 
     internal procedure ValidateLegacySchema()
     var
-        Objects: Record AllObj;
+        TableMetadata: Record "Table Metadata";
         SourceTableIds: List of [Integer];
         SourceTableId: Integer;
     begin
         SourceTableIds.AddRange(32000000, 32000001, 32000002, 32000003, 32000004);
         foreach SourceTableId in SourceTableIds do
-            if not Objects.Get(Objects."Object Type"::Table, SourceTableId) then
+            if not TableMetadata.Get(SourceTableId) then
                 Error(MissingTableErr, SourceTableId);
         CopyStandardFields(true);
     end;
