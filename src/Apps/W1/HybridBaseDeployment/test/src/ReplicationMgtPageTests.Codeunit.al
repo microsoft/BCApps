@@ -435,9 +435,10 @@ codeunit 139653 "Replication Mgt Page Tests"
     end;
 
     [Test]
-    procedure TestDirectReplicationInsertRejectsProtectedSystemTable()
+    procedure TestReplicationRejectsEnabledProtectedSystemTable()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
     begin
         Initialize(true);
         IntelligentCloudStatus.SetRange("Table Id", Database::"Access Control");
@@ -448,8 +449,10 @@ codeunit 139653 "Replication Mgt Page Tests"
         IntelligentCloudStatus."Table Name" := 'Access Control';
         IntelligentCloudStatus."Replicate Data" := true;
 
-        asserterror IntelligentCloudStatus.Insert(false);
-        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+        IntelligentCloudStatus.Insert(false);
+
+        asserterror HybridCloudManagement.ValidateCustomMigrationTables();
+        Assert.ExpectedError('The replication properties of the following tables cannot be changed because they are internal. Changing the replication of the sensitive tables is not allowed: Access Control');
     end;
 
     [Test]
