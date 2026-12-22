@@ -2679,6 +2679,37 @@ codeunit 148153 "Usage Based Billing Test"
     end;
 
     [Test]
+    procedure RejectedCreditWithoutStoredNextBillingDateIgnoresUsageDataOfDeletedCorrection()
+    var
+        UsageDataBilling: Record "Usage Data Billing";
+    begin
+        // [SCENARIO] Deleting a corrective credit memo before it is posted deletes the usage data created again for the corrected
+        // charge period, but not its metadata. When usage data without a stored Original Next Billing Date is rejected, the Next
+        // Billing Date must not go back to the charge period that is still invoiced.
+
+        // [GIVEN] A yearly Subscription with a quantity of 10, whose usage data for 2026 and January 2027 is invoiced
+        Initialize();
+        SetupYearlySubscriptionWithInvoicedUsageDataFor2026();
+        ProcessYearlyUsageDataImport(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        MarkUsageDataBillingMetadataAsInvoiced();
+
+        // [GIVEN] A corrective credit memo for January 2027 that is deleted before it is posted, so only the metadata of the usage
+        // data created again is left
+        CreateYearlyUsageDataBilling(DMY2Date(1, 1, 2027), DMY2Date(31, 1, 2027), 10);
+        SetUsageDataBillingOfImportAsNotRebilling();
+        FilterUsageDataBillingOnUsageDataImport(UsageDataBilling, UsageDataImport."Entry No.");
+        UsageDataBilling.DeleteAll(false);
+        SetNextBillingDateOnSubscriptionLines(DMY2Date(1, 2, 2027));
+
+        // [WHEN] An import without a stored Original Next Billing Date, crediting 15 for October to December 2026 and delivering
+        // 10 for February 2027, is processed and rejected
+        ProcessRejectedCreditWithoutStoredNextBillingDate();
+
+        // [THEN] Both Subscription Lines have the Next Billing Date of 1 February 2027
+        AssertNextBillingDateOnSubscriptionLines(DMY2Date(1, 2, 2027));
+    end;
+
+    [Test]
     procedure DeletingRejectedCreditKeepsNextBillingDateAdvancedSince()
     var
         UsageDataBilling: Record "Usage Data Billing";

@@ -2030,7 +2030,8 @@ table 8059 "Subscription Line"
         UsageDataBillingMetadata.SetCurrentKey("Supplier Charge Start Date");
         UsageDataBillingMetadata.SetRange(Invoiced, false);
         UsageDataBillingMetadata.SetFilter("Supplier Charge Start Date", '<%1', NextBillingDate);
-        if UsageDataBillingMetadata.FindFirstOfAcceptedUsageData() then
+        // Only usage data that still exists waits to be billed.
+        if UsageDataBillingMetadata.FindFirstOfAcceptedUsageData(false) then
             NextBillingDate := UsageDataBillingMetadata."Supplier Charge Start Date";
     end;
 
