@@ -7,7 +7,7 @@ namespace System.TestTools.AITestToolkit;
 
 /// <summary>
 /// Collects the scores, metrics, tags and other values an eval reports through AIT Eval Scores, and logs them with the eval's log entry.
-/// AIT Test Context Impl. holds one instance per eval.
+/// Each AIT Eval Scores instance holds its own instance of this codeunit.
 /// </summary>
 codeunit 149040 "AIT Eval Scores Impl."
 {
@@ -56,21 +56,16 @@ codeunit 149040 "AIT Eval Scores Impl."
     end;
 
     /// <summary>
-    /// Saves what the eval reported to its log entry, after the log entry is inserted, and starts over for the next eval.
+    /// Saves what the eval reported to its log entry, after the log entry is inserted. The framework clears the scores after each eval.
     /// </summary>
     /// <param name="AITLogEntry">The inserted log entry of the eval.</param>
     procedure LogEvaluationScores(var AITLogEntry: Record "AIT Log Entry")
-    var
-        GroupName: Text;
     begin
         if GlobalEvaluationScores.Keys().Count() = 0 then
             exit;
 
         AITLogEntry.SetEvaluationScores(GlobalEvaluationScores);
         AITLogEntry.Modify();
-
-        foreach GroupName in GlobalEvaluationScores.Keys() do
-            GlobalEvaluationScores.Remove(GroupName);
     end;
 
     local procedure SetGroupValue(GroupName: Text; Name: Text; NewValue: Variant)
