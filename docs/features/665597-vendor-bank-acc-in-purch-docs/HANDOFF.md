@@ -8,7 +8,9 @@ This file lets a fresh agent session continue the work without redoing the analy
 - **Plan written:** `PLAN.md` in this folder, 12 tasks. The next session executes it with `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans`.
 - **Branch pushed** to BCApps `origin` (`features/665597-VendorBankAccInPurchDocs`), rebased on `main` on 2026-12-22.
 - **Platform key** is registered in bc-platform commit `e0aed301370` on branch `features/665597-VendorBankAccInPurchDocs` (`C:\depot\bc-platform`).
-- **Environments:** the platform update and the W1 environment were set up at the end of session `2dc723f5-43ca-40a2-b767-728280e36049`. Check their result in that session, or re-run the `bc-al-localenv` pre-flight for W1, ES, IT and NL.
+- **Environments (verified 2026-12-22 13:05):** platform updated to 30.0.60229.0 (NST, web client, ALDevEnv; backups in `Run\*.before-30.0.59709.0-b33dea19`). W1 was refreshed because its old database needed conversion. Resolver passes for W1 (`NAV2`, route `Navision_NAV2`, 270 symbols), ES (`NAV2_ES`, 277), IT (`NAV2_IT`, 267), NL (`NAV2_NL`, 272); CZ (`NAV2_CZ`, 285) is running with fresh symbols. Application health (browser check) was not run. Web client ports change on each start; the resolver prints them. Run `bc-al-mcp` (`Set-ALMcpConfig.ps1`) before the first compile.
+- **AL language server:** the session's `lsp-al` was stopped to update `Run\ALDevEnv`. A new session starts its own from `.github\lsp.json` (currently the CZ project set; rewrite it with `bc-al-lsp-setup` for W1/ES/IT/NL).
+- **Git lock:** something in this enlistment runs `git status` every few seconds, so `git add`/`commit` in the BCApps submodule sometimes fails with `index.lock: File exists`. Retry after a moment.
 - Sections 1-8 below are the history from 2026-12-21. Where they conflict with `DESIGN.md`, `DESIGN.md` wins.
 
 ---

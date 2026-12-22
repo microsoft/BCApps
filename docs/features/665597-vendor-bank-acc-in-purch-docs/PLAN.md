@@ -35,6 +35,7 @@
 
 ## Prerequisites (need the user's OK; do before Task 1)
 
+- Prerequisites done on 2026-12-22 (see `HANDOFF.md` section 0): platform update applied and the W1 environment refreshed. Still needed in the new session: `bc-al-mcp` configuration per country.
 - Platform update: `Run\NST` is 30.0.59709.0, older than corext 30.0.60229.0. Run `.github\skills\bc-al-localenv\scripts\Update-BCPlatform.ps1 -InetRoot "C:\depot\NAV2" -CountryCode ES -PlanOnly`, then without `-PlanOnly`, then `Sync-BCSymbols.ps1` per printed country. It restarts all NAV2 services.
 - A W1 environment: `bc-al-localenv` skill, mode `setup`, CountryCode `W1`. ES, IT and NL environments exist.
 - AL tooling: `bc-al-mcp` skill (compile, publish, test) per country. CLEAN compile: `bc-compile-clean` skill.
