@@ -4,7 +4,9 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.Vendor;
 
+using Microsoft.Bank.BankAccount;
 using Microsoft.Purchases.Document;
+using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 #if not CLEAN30
 using System.Environment.Configuration;
@@ -74,5 +76,27 @@ codeunit 1384 "Vendor Bank Account Mgt."
             exit('');
 #endif
         exit(PurchaseHeader."Vendor Bank Account Code");
+    end;
+
+    internal procedure UsePaymentBankAccount(BankPaymentType: Enum "Bank Payment Type"): Boolean
+    begin
+#if not CLEAN30
+        if not IsInvoiceSpecificVendorBankAccountEnabled() then
+            exit(false);
+#endif
+        exit(not (BankPaymentType in [BankPaymentType::"Computer Check", BankPaymentType::"Manual Check"]));
+    end;
+
+    procedure GetPaymentBankAccount(VendorLedgerEntry: Record "Vendor Ledger Entry"; BankPaymentType: Enum "Bank Payment Type"): Code[20]
+    var
+        Vendor: Record Vendor;
+    begin
+        if not UsePaymentBankAccount(BankPaymentType) then
+            exit('');
+        if VendorLedgerEntry."Recipient Bank Account" <> '' then
+            exit(VendorLedgerEntry."Recipient Bank Account");
+
+        Vendor.Get(VendorLedgerEntry."Vendor No.");
+        exit(Vendor."Preferred Bank Account Code");
     end;
 }

@@ -4,12 +4,19 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.Test;
 
+using Microsoft.Bank.BankAccount;
+using Microsoft.Bank.DirectDebit;
+using Microsoft.Bank.Payment;
+using Microsoft.Bank.Setup;
+using Microsoft.Finance.Dimension;
 using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
 using Microsoft.Purchases.Payables;
+using Microsoft.Purchases.Remittance;
+using Microsoft.Purchases.Reports;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
@@ -21,6 +28,7 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
 
     var
         Assert: Codeunit Assert;
+        LibraryERM: Codeunit "Library - ERM";
         LibraryPurchase: Codeunit "Library - Purchase";
         LibrarySetupStorage: Codeunit "Library - Setup Storage";
 #if not CLEAN30
@@ -114,6 +122,28 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
 
         // [THEN] The vendor ledger entry has no recipient bank account.
         VerifyRecipientBankAccount(PurchaseHeader."Pay-to Vendor No.", "Gen. Journal Document Type"::Invoice, PostedInvoiceNo, '');
+    end;
+
+    [Test]
+    [Obsolete('The invoice-specific vendor bank account feature will always be enabled.', '30.0')]
+    procedure KeyOffSummarizedOneLine()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Without the feature, even an existing BANK2 entry is paid to BANK1.
+        Initialize();
+        VendorNo := PostSplitInvoices('');
+        FindPaymentEntry(VendorLedgerEntry, VendorNo, 'INV1');
+        VendorLedgerEntry.TestField("Recipient Bank Account", 'BANK2');
+        LibraryVendorBankAccFeat.SetEnabled(false);
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK1', 1500);
     end;
 #endif
 
@@ -512,6 +542,324 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         VerifyRecipientBankAccount(PurchaseHeader."Pay-to Vendor No.", "Gen. Journal Document Type"::Invoice, PostedInvoiceNo, '');
     end;
 
+    [Test]
+    procedure SummarizedSplitsPerAccount()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+        FirstDocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Each actual account gets its own document and application even without New Doc. No. per Line.
+        Initialize();
+        VendorNo := PostSplitInvoices('');
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        VerifyApplication(GenJournalLine, 'INV1');
+        FirstDocumentNo := GenJournalLine."Document No.";
+        VerifyPayment(GenJournalLine, 'BANK1', 500);
+        VerifyApplication(GenJournalLine, 'INV2');
+        Assert.AreNotEqual(FirstDocumentNo, GenJournalLine."Document No.", GenJournalLine.FieldCaption("Document No."));
+    end;
+
+    [Test]
+    procedure SummarizedBlankAndPreferredMerge()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A blank account and the explicit preferred account are the same payee.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 300, '', '');
+        PostVendorEntry(VendorNo, 'INV2', 200, 'BANK1', '');
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK1', 500);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyApplication(GenJournalLine, 'INV2');
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure NotSummarizedUsesEntryAccount()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Single-invoice payments with a balancing bank use separate accounts and documents.
+        Initialize();
+        VerifyNotSummarizedPayments(LibraryERM.CreateBankAccountNo());
+    end;
+
+    [Test]
+    procedure NotSummarizedNoBalAccountSeparatesDocuments()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] An empty balancing account must not combine different recipients under one document.
+        Initialize();
+        VerifyNotSummarizedPayments('');
+    end;
+
+    [Test]
+    procedure NotSummarizedNoBalAccountKeepsNumberForSamePayee()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+        FirstDocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Without a balancing account, changing currency alone does not start a new document.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 1000, 'BANK2', LibraryERM.GetCurrencyCode('EUR'));
+        PostVendorEntry(VendorNo, 'INV2', 500, 'BANK2', LibraryERM.GetCurrencyCode('USD'));
+
+        SuggestPayments(GenJournalLine, VendorNo, false, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        FirstDocumentNo := GenJournalLine."Document No.";
+        VerifyPayment(GenJournalLine, 'BANK2', 500);
+        GenJournalLine.TestField("Document No.", FirstDocumentNo);
+    end;
+
+    [Test]
+    procedure SummarizedCreditMemoNetsInGroup()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The credit to BANK1 reduces only the invoice paid to BANK1.
+        Initialize();
+        VendorNo := PostSplitInvoices('');
+        PostVendorEntry(VendorNo, 'CM1', -300, '', '');
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyPayment(GenJournalLine, 'BANK1', 200);
+        VerifyApplication(GenJournalLine, 'INV2');
+        VerifyApplication(GenJournalLine, 'CM1');
+    end;
+
+    [Test]
+    procedure SummarizedNegativeGroupNoLine()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A credit on its own stays open instead of reducing the payment to BANK2.
+        Initialize();
+        VerifyCreditOnOtherAccount(-300);
+    end;
+
+    [Test]
+    procedure SummarizedNonPositiveVendorPaysPositiveAccount()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A larger credit on BANK1 must not hide a payable BANK2 invoice.
+        Initialize();
+        VerifyCreditOnOtherAccount(-1200);
+    end;
+
+    [Test]
+    procedure SummarizedZeroGroupStaysUnapplied()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Neither entry in an offsetting group is marked for application.
+        Initialize();
+        VendorNo := PostSplitInvoices('');
+        PostVendorEntry(VendorNo, 'CM1', -500, 'BANK1', '');
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        VerifyUnapplied(VendorNo, 'INV2');
+        VerifyUnapplied(VendorNo, 'CM1');
+    end;
+
+    [Test]
+    procedure SummarizedSkippedSubgroupsStayUnapplied()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        RemitAddress: Record "Remit Address";
+        SelectedDimension: Record "Selected Dimension";
+        DimensionValue: Record "Dimension Value";
+        LibraryDimension: Codeunit "Library - Dimension";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A zero dimension group and a negative remit-to group are not applied to a positive payment.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 1000, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'INV2', 300, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'CM1', -300, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'CM2', -100, 'BANK2', '');
+        LibraryDimension.CreateDimWithDimValue(DimensionValue);
+        LibraryDimension.CreateSelectedDimension(SelectedDimension, 3, Report::"Suggest Vendor Payments", '', DimensionValue."Dimension Code");
+        VendorLedgerEntry.SetRange("Vendor No.", VendorNo);
+        VendorLedgerEntry.SetFilter("External Document No.", 'INV2|CM1');
+        VendorLedgerEntry.ModifyAll("Dimension Set ID", LibraryDimension.CreateDimSet(0, DimensionValue."Dimension Code", DimensionValue.Code));
+        LibraryPurchase.CreateRemitToAddress(RemitAddress, VendorNo);
+        VendorLedgerEntry.SetRange("External Document No.", 'CM2');
+        VendorLedgerEntry.ModifyAll("Remit-to Code", RemitAddress.Code);
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyUnapplied(VendorNo, 'INV2');
+        VerifyUnapplied(VendorNo, 'CM1');
+        VerifyUnapplied(VendorNo, 'CM2');
+    end;
+
+    [Test]
+    procedure SummarizedOtherAccountCreditCannotIncreaseLimit()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Both BANK2 invoices fit separately, but a credit to BANK1 cannot fund the second.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 600, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'INV2', 400, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'INV3', 500, 'BANK1', '');
+        PostVendorEntry(VendorNo, 'CM1', -300, '', '');
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 800, '');
+
+        Assert.RecordCount(GenJournalLine, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 600);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyUnapplied(VendorNo, 'INV2');
+        VerifyPayment(GenJournalLine, 'BANK1', 200);
+        VerifyApplication(GenJournalLine, 'INV3');
+        VerifyApplication(GenJournalLine, 'CM1');
+    end;
+
+    [Test]
+    procedure SummarizedComputerCheckNoSplit()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A computer check still covers both invoices.
+        Initialize();
+        VerifySingleCheck("Bank Payment Type"::"Computer Check");
+    end;
+
+    [Test]
+    procedure SummarizedManualCheckNoSplit()
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A manual check still covers both invoices.
+        Initialize();
+        VerifySingleCheck("Bank Payment Type"::"Manual Check");
+    end;
+
+    [Test]
+    procedure SummarizedBlankPaymentTypeSplits()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Blank is not a check type and allows separate SEPA payments.
+        Initialize();
+
+        SuggestPayments(GenJournalLine, PostSplitInvoices(''), true, "Bank Payment Type"::" ", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        VerifyPayment(GenJournalLine, 'BANK1', 500);
+    end;
+
+    [Test]
+    procedure SummarizedTwoCurrenciesSameAccount()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+        FirstDocumentNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The same recipient still needs separate EUR and USD payments.
+        Initialize();
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 1000, 'BANK2', LibraryERM.GetCurrencyCode('EUR'));
+        PostVendorEntry(VendorNo, 'INV2', 500, 'BANK2', LibraryERM.GetCurrencyCode('USD'));
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        GenJournalLine.TestField("Currency Code", LibraryERM.GetCurrencyCode('EUR'));
+        VerifyApplication(GenJournalLine, 'INV1');
+        FirstDocumentNo := GenJournalLine."Document No.";
+        VerifyPayment(GenJournalLine, 'BANK2', 500);
+        GenJournalLine.TestField("Currency Code", LibraryERM.GetCurrencyCode('USD'));
+        VerifyApplication(GenJournalLine, 'INV2');
+        Assert.AreNotEqual(FirstDocumentNo, GenJournalLine."Document No.", GenJournalLine.FieldCaption("Document No."));
+    end;
+
+    [Test]
+    [HandlerFunctions('MessageHandler')]
+    procedure SEPAExportUsesEntryAccount()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        TempPaymentExportData: Record "Payment Export Data" temporary;
+        SEPACTFillExportBuffer: Codeunit "SEPA CT-Fill Export Buffer";
+        VendorNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] The SEPA transfer of 1000 goes to BANK2's IBAN, not the vendor's preferred IBAN.
+        Initialize();
+        VendorNo := PostSplitInvoices(LibraryERM.GetCurrencyCode('EUR'));
+        SetVendorIBAN(VendorNo, 'BANK1', 'DE89370400440532013000');
+        SetVendorIBAN(VendorNo, 'BANK2', 'GB82WEST12345698765432');
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, CreateSEPABankAccount());
+
+        SEPACTFillExportBuffer.FillExportBuffer(GenJournalLine, TempPaymentExportData);
+
+        Assert.RecordCount(TempPaymentExportData, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        TempPaymentExportData.SetRange("Document No.", GenJournalLine."Document No.");
+        TempPaymentExportData.FindFirst();
+        TempPaymentExportData.TestField(Amount, 1000);
+        TempPaymentExportData.TestField("Recipient Bank Acc. No.", 'GB82WEST12345698765432');
+    end;
+
+    [Test]
+    procedure RemittanceAdviceJournalListsBothLines()
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        LibraryReportDataset: Codeunit "Library - Report Dataset";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Journal remittance advice lists each payment document with its own amount.
+        Initialize();
+        SuggestPayments(GenJournalLine, PostSplitInvoices(''), true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        LibraryReportDataset.RunReportAndLoad(Report::"Remittance Advice - Journal", GenJournalLine, '');
+
+        Assert.RecordCount(GenJournalLine, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        VerifyRemittanceLine(LibraryReportDataset, GenJournalLine."Document No.", 1000);
+        VerifyPayment(GenJournalLine, 'BANK1', 500);
+        VerifyRemittanceLine(LibraryReportDataset, GenJournalLine."Document No.", 500);
+    end;
+
     local procedure Initialize()
     begin
         LibrarySetupStorage.Restore();
@@ -591,7 +939,6 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     local procedure VerifyRecipientBankAccount(VendorNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; ExpectedAccount: Code[20])
     var
         VendorLedgerEntry: Record "Vendor Ledger Entry";
-        LibraryERM: Codeunit "Library - ERM";
     begin
         VendorLedgerEntry.SetRange("Vendor No.", VendorNo);
         LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, DocumentType, DocumentNo);
@@ -616,5 +963,177 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         Assert.AreEqual(ExpectedAccount, PurchInvHeader."Vendor Bank Account Code", PurchInvHeader.TableCaption());
         PurchCrMemoHdr.Get(PostedCreditMemoNo);
         Assert.AreEqual(ExpectedAccount, PurchCrMemoHdr."Vendor Bank Account Code", PurchCrMemoHdr.TableCaption());
+    end;
+
+    local procedure PostSplitInvoices(CurrencyCode: Code[10]) VendorNo: Code[20]
+    begin
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 1000, 'BANK2', CurrencyCode);
+        PostVendorEntry(VendorNo, 'INV2', 500, '', CurrencyCode);
+    end;
+
+    local procedure PostVendorEntry(VendorNo: Code[20]; ExternalDocumentNo: Code[35]; PaymentAmount: Decimal; AccountCode: Code[20]; CurrencyCode: Code[10])
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        LibraryJournals: Codeunit "Library - Journals";
+        DocumentType: Enum "Gen. Journal Document Type";
+    begin
+        if PaymentAmount < 0 then
+            DocumentType := DocumentType::"Credit Memo"
+        else
+            DocumentType := DocumentType::Invoice;
+        LibraryJournals.CreateGenJournalLineWithBatch(GenJournalLine, DocumentType, GenJournalLine."Account Type"::Vendor, VendorNo, -PaymentAmount);
+        GenJournalLine.Validate("External Document No.", ExternalDocumentNo);
+        GenJournalLine.Validate("Payment Terms Code", '');
+        GenJournalLine.Validate("Due Date", WorkDate());
+        GenJournalLine.Validate("Currency Code", CurrencyCode);
+        GenJournalLine.Validate("Recipient Bank Account", AccountCode);
+        GenJournalLine.Modify(true);
+        LibraryERM.PostGeneralJnlLine(GenJournalLine);
+    end;
+
+    local procedure SuggestPayments(var GenJournalLine: Record "Gen. Journal Line"; VendorNo: Code[20]; Summarize: Boolean; BankPaymentType: Enum "Bank Payment Type"; AvailableAmount: Decimal; BankAccountNo: Code[20])
+    var
+        GenJournalBatch: Record "Gen. Journal Batch";
+        Vendor: Record Vendor;
+        SuggestVendorPayments: Report "Suggest Vendor Payments";
+        PostingDate: Date;
+    begin
+        LibraryERM.CreateGenJournalBatch(GenJournalBatch, LibraryPurchase.SelectPmtJnlTemplate());
+        GenJournalLine.Validate("Journal Template Name", GenJournalBatch."Journal Template Name");
+        GenJournalLine.Validate("Journal Batch Name", GenJournalBatch.Name);
+        PostingDate := WorkDate();
+        if PostingDate < Today() then
+            PostingDate := Today();
+        Vendor.SetRange("No.", VendorNo);
+        SuggestVendorPayments.SetTableView(Vendor);
+        SuggestVendorPayments.SetGenJnlLine(GenJournalLine);
+        SuggestVendorPayments.UseRequestPage(false);
+        SuggestVendorPayments.InitializeRequest(
+            PostingDate, false, AvailableAmount, true, PostingDate, 'PAY001', Summarize,
+            GenJournalLine."Bal. Account Type"::"Bank Account", BankAccountNo, BankPaymentType);
+        SuggestVendorPayments.RunModal();
+        GenJournalLine.SetRange("Journal Template Name", GenJournalBatch."Journal Template Name");
+        GenJournalLine.SetRange("Journal Batch Name", GenJournalBatch.Name);
+    end;
+
+    local procedure VerifyPayment(var GenJournalLine: Record "Gen. Journal Line"; AccountCode: Code[20]; Amount: Decimal)
+    begin
+        GenJournalLine.SetRange(Amount, Amount);
+        GenJournalLine.FindFirst();
+        GenJournalLine.SetRange(Amount);
+        GenJournalLine.TestField("Recipient Bank Account", AccountCode);
+        GenJournalLine.TestField("Document No.");
+    end;
+
+    local procedure FindPaymentEntry(var VendorLedgerEntry: Record "Vendor Ledger Entry"; VendorNo: Code[20]; ExternalDocumentNo: Code[35])
+    begin
+        VendorLedgerEntry.SetRange("Vendor No.", VendorNo);
+        VendorLedgerEntry.SetRange("External Document No.", ExternalDocumentNo);
+        VendorLedgerEntry.FindFirst();
+    end;
+
+    local procedure VerifyApplication(GenJournalLine: Record "Gen. Journal Line"; ExternalDocumentNo: Code[35])
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        GenJournalLine.TestField("Applies-to ID", GenJournalLine."Document No.");
+        FindPaymentEntry(VendorLedgerEntry, GenJournalLine."Account No.", ExternalDocumentNo);
+        VendorLedgerEntry.TestField("Applies-to ID", GenJournalLine."Applies-to ID");
+        VendorLedgerEntry.CalcFields("Remaining Amount");
+        VendorLedgerEntry.TestField("Amount to Apply", VendorLedgerEntry."Remaining Amount");
+    end;
+
+    local procedure VerifyUnapplied(VendorNo: Code[20]; ExternalDocumentNo: Code[35])
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+    begin
+        FindPaymentEntry(VendorLedgerEntry, VendorNo, ExternalDocumentNo);
+        VendorLedgerEntry.TestField(Open);
+        VendorLedgerEntry.TestField("Applies-to ID", '');
+        VendorLedgerEntry.TestField("Amount to Apply", 0);
+    end;
+
+    local procedure VerifyNotSummarizedPayments(BankAccountNo: Code[20])
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        FirstDocumentNo: Code[20];
+    begin
+        SuggestPayments(GenJournalLine, PostSplitInvoices(''), false, "Bank Payment Type"::"Electronic Payment", 0, BankAccountNo);
+
+        Assert.RecordCount(GenJournalLine, 2);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        GenJournalLine.TestField("Applies-to Ext. Doc. No.", 'INV1');
+        FirstDocumentNo := GenJournalLine."Document No.";
+        VerifyPayment(GenJournalLine, 'BANK1', 500);
+        GenJournalLine.TestField("Applies-to Ext. Doc. No.", 'INV2');
+        Assert.AreNotEqual(FirstDocumentNo, GenJournalLine."Document No.", GenJournalLine.FieldCaption("Document No."));
+    end;
+
+    local procedure VerifyCreditOnOtherAccount(CreditAmount: Decimal)
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+        VendorNo: Code[20];
+    begin
+        VendorNo := CreateVendorWithBankAccounts();
+        PostVendorEntry(VendorNo, 'INV1', 1000, 'BANK2', '');
+        PostVendorEntry(VendorNo, 'CM1', CreditAmount, '', '');
+
+        SuggestPayments(GenJournalLine, VendorNo, true, "Bank Payment Type"::"Electronic Payment", 0, '');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK2', 1000);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyUnapplied(VendorNo, 'CM1');
+    end;
+
+    local procedure VerifySingleCheck(BankPaymentType: Enum "Bank Payment Type")
+    var
+        GenJournalLine: Record "Gen. Journal Line";
+    begin
+        SuggestPayments(GenJournalLine, PostSplitInvoices(''), true, BankPaymentType, 0, '');
+
+        Assert.RecordCount(GenJournalLine, 1);
+        VerifyPayment(GenJournalLine, 'BANK1', 1500);
+        VerifyApplication(GenJournalLine, 'INV1');
+        VerifyApplication(GenJournalLine, 'INV2');
+    end;
+
+    local procedure SetVendorIBAN(VendorNo: Code[20]; AccountCode: Code[20]; IBAN: Code[50])
+    var
+        VendorBankAccount: Record "Vendor Bank Account";
+    begin
+        VendorBankAccount.Get(VendorNo, AccountCode);
+        VendorBankAccount.Validate(IBAN, IBAN);
+        VendorBankAccount.Modify(true);
+    end;
+
+    local procedure CreateSEPABankAccount(): Code[20]
+    var
+        BankAccount: Record "Bank Account";
+        BankExportImportSetup: Record "Bank Export/Import Setup";
+        LibraryUtility: Codeunit "Library - Utility";
+    begin
+        BankExportImportSetup.Code := LibraryUtility.GenerateGUID();
+        BankExportImportSetup.Direction := BankExportImportSetup.Direction::Export;
+        BankExportImportSetup."Check Export Codeunit" := Codeunit::"SEPA CT-Check Line";
+        BankExportImportSetup.Insert();
+        LibraryERM.CreateBankAccount(BankAccount);
+        BankAccount.Validate(IBAN, 'NL91ABNA0417164300');
+        BankAccount."Credit Transfer Msg. Nos." := LibraryERM.CreateNoSeriesCode();
+        BankAccount."Payment Export Format" := BankExportImportSetup.Code;
+        BankAccount.Modify(true);
+        exit(BankAccount."No.");
+    end;
+
+    local procedure VerifyRemittanceLine(var LibraryReportDataset: Codeunit "Library - Report Dataset"; DocumentNo: Code[20]; Amount: Decimal)
+    begin
+        LibraryReportDataset.SetXmlNodeList(StrSubstNo('Column[@name="DocNo_GenJnlLine" and text()="%1"]/..', DocumentNo));
+        LibraryReportDataset.AssertElementWithValueExists('Amt_GenJournalLine', Amount);
+    end;
+
+    [MessageHandler]
+    procedure MessageHandler(Message: Text[1024])
+    begin
     end;
 }

@@ -111,6 +111,12 @@ table 475 "Vendor Payment Buffer"
             Caption = 'Applies-to Ext. Doc. No.';
             DataClassification = SystemMetadata;
         }
+        field(288; "Recipient Bank Account"; Code[20])
+        {
+            Caption = 'Recipient Bank Account';
+            DataClassification = CustomerContent;
+            TableRelation = "Vendor Bank Account".Code where("Vendor No." = field("Vendor No."));
+        }
         field(290; "Exported to Payment File"; Boolean)
         {
             Caption = 'Exported to Payment File';
@@ -134,7 +140,7 @@ table 475 "Vendor Payment Buffer"
 
     keys
     {
-        key(Key1; "Vendor No.", "Currency Code", "Vendor Ledg. Entry No.", "Dimension Entry No.", "Remit-to Code")
+        key(Key1; "Vendor No.", "Currency Code", "Vendor Ledg. Entry No.", "Dimension Entry No.", "Remit-to Code", "Recipient Bank Account")
         {
             Clustered = true;
         }
@@ -168,6 +174,8 @@ table 475 "Vendor Payment Buffer"
         GenJournalLine."Applies-to Ext. Doc. No." := "Applies-to Ext. Doc. No.";
         GenJournalLine."Posting Group" := "Vendor Posting Group";
         GenJournalLine."Remit-to Code" := "Remit-to Code";
+        if "Recipient Bank Account" <> '' then
+            GenJournalLine.Validate("Recipient Bank Account", "Recipient Bank Account");
 
         OnCopyFieldsToGenJournalLine(Rec, GenJournalLine);
         OnAfterCopyFieldsToGenJournalLine(Rec, GenJournalLine);
