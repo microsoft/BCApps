@@ -7433,6 +7433,9 @@ table 81 "Gen. Journal Line"
     procedure CopyFromPurchHeaderPrepmtPost(PurchHeader: Record "Purchase Header"; UsePmtDisc: Boolean)
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+#if not CLEAN30
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
     begin
         "Account Type" := "Account Type"::Vendor;
         "Account No." := PurchHeader."Pay-to Vendor No.";
@@ -7449,7 +7452,12 @@ table 81 "Gen. Journal Line"
         "Due Date" := PurchHeader."Prepayment Due Date";
         "Payment Terms Code" := PurchHeader."Payment Terms Code";
         "Payment Method Code" := PurchHeader."Payment Method Code";
-        "Recipient Bank Account" := PurchHeader."Vendor Bank Acc. Code";
+#if not CLEAN30
+        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+            "Recipient Bank Account" := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader)
+        else
+#endif
+            CopyPurchHeaderRecipientBankAccount(PurchHeader);
         if PurchHeader."Payment Reference" <> '' then
             "Payment Reference" := PurchHeader."Payment Reference"
         else begin
@@ -7478,6 +7486,9 @@ table 81 "Gen. Journal Line"
     procedure CopyFromPurchHeaderPayment(PurchHeader: Record "Purchase Header")
     var
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
+#if not CLEAN30
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
     begin
         "Due Date" := PurchHeader."Due Date";
         "Invoice Received Date" := PurchHeader."Invoice Received Date";
@@ -7493,8 +7504,22 @@ table 81 "Gen. Journal Line"
                 "Payment Reference" := PurchHeader."Vendor Invoice No.";
         end;
         "Payment Method Code" := PurchHeader."Payment Method Code";
+#if not CLEAN30
+        if VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+#endif
+            CopyPurchHeaderRecipientBankAccount(PurchHeader);
 
         OnAfterCopyGenJnlLineFromPurchHeaderPayment(PurchHeader, Rec);
+    end;
+
+    local procedure CopyPurchHeaderRecipientBankAccount(PurchHeader: Record "Purchase Header")
+    var
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        RecipientBankAccount: Code[20];
+    begin
+        RecipientBankAccount := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
+        if RecipientBankAccount <> '' then
+            "Recipient Bank Account" := RecipientBankAccount;
     end;
 
     procedure CopyFromSalesHeader(SalesHeader: Record "Sales Header")

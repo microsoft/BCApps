@@ -1294,6 +1294,9 @@ codeunit 444 "Purchase-Post Prepayments"
     local procedure PostVendorEntry(PurchHeader: Record "Purchase Header"; TotalPrepmtInvLineBuffer: Record "Prepayment Inv. Line Buffer"; TotalPrepmtInvLineBufferLCY: Record "Prepayment Inv. Line Buffer"; DocumentType: Option Invoice,"Credit Memo"; PostingDescription: Text[100]; DocType: Enum "Gen. Journal Document Type"; DocNo: Code[20]; ExtDocNo: Text[35]; SrcCode: Code[10]; PostingNoSeriesCode: Code[20]; CalcPmtDisc: Boolean)
     var
         GenJnlLine: Record "Gen. Journal Line";
+#if not CLEAN30
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+#endif
         IsHandled: Boolean;
     begin
         IsHandled := false;
@@ -1311,7 +1314,10 @@ codeunit 444 "Purchase-Post Prepayments"
 
         GenJnlLine.CopyFromPurchHeaderPrepmtPost(PurchHeader, (DocumentType = DocumentType::Invoice) or CalcPmtDisc);
         GenJnlLine."Transaction Mode Code" := PurchHeader."Transaction Mode Code";
-        GenJnlLine."Recipient Bank Account" := PurchHeader."Bank Account Code";
+#if not CLEAN30
+        if not VendorBankAccountMgt.IsInvoiceSpecificVendorBankAccountEnabled() then
+            GenJnlLine."Recipient Bank Account" := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
+#endif
 
         GenJnlLine.Amount := -TotalPrepmtInvLineBuffer."Amount Incl. VAT";
         GenJnlLine."Source Currency Amount" := -TotalPrepmtInvLineBuffer."Amount Incl. VAT";

@@ -7271,6 +7271,7 @@ table 81 "Gen. Journal Line"
             "Pmt. Discount Date" := PurchHeader."Prepmt. Pmt. Discount Date";
             "Payment Discount %" := PurchHeader."Prepmt. Payment Discount %";
         end;
+        CopyPurchHeaderRecipientBankAccount(PurchHeader);
 
         OnAfterCopyGenJnlLineFromPurchHeaderPrepmtPost(PurchHeader, Rec, UsePmtDisc);
     end;
@@ -7303,8 +7304,19 @@ table 81 "Gen. Journal Line"
                 "Payment Reference" := PurchHeader."Vendor Invoice No.";
         end;
         "Payment Method Code" := PurchHeader."Payment Method Code";
+        CopyPurchHeaderRecipientBankAccount(PurchHeader);
 
         OnAfterCopyGenJnlLineFromPurchHeaderPayment(PurchHeader, Rec);
+    end;
+
+    local procedure CopyPurchHeaderRecipientBankAccount(PurchHeader: Record "Purchase Header")
+    var
+        VendorBankAccountMgt: Codeunit "Vendor Bank Account Mgt.";
+        RecipientBankAccount: Code[20];
+    begin
+        RecipientBankAccount := VendorBankAccountMgt.GetRecipientBankAccount(PurchHeader);
+        if RecipientBankAccount <> '' then
+            "Recipient Bank Account" := RecipientBankAccount;
     end;
 
     procedure CopyFromSalesHeader(SalesHeader: Record "Sales Header")

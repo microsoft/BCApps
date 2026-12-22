@@ -66,4 +66,13 @@ codeunit 1384 "Vendor Bank Account Mgt."
             exit(VendorBankAccount.Code);
         exit('');
     end;
+
+    procedure GetRecipientBankAccount(PurchaseHeader: Record "Purchase Header"): Code[20]
+    begin
+#if not CLEAN30
+        if not IsInvoiceSpecificVendorBankAccountEnabled() then
+            exit('');
+#endif
+        exit(PurchaseHeader."Vendor Bank Account Code");
+    end;
 }

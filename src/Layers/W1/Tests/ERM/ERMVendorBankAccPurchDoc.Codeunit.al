@@ -4,9 +4,12 @@
 // ------------------------------------------------------------------------------------------------
 namespace Microsoft.Purchases.Test;
 
+using Microsoft.Finance.GeneralLedger.Account;
+using Microsoft.Finance.GeneralLedger.Journal;
 using Microsoft.Purchases.Archive;
 using Microsoft.Purchases.Document;
 using Microsoft.Purchases.History;
+using Microsoft.Purchases.Payables;
 using Microsoft.Purchases.Setup;
 using Microsoft.Purchases.Vendor;
 using Microsoft.Utilities;
@@ -86,6 +89,31 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         // [THEN] The vendor bank account is hidden.
         Assert.IsFalse(PurchaseInvoice."Vendor Bank Account Code".Visible(), '');
         PurchaseInvoice.Close();
+    end;
+
+    [Test]
+    [Obsolete('The invoice-specific vendor bank account feature will always be enabled.', '30.0')]
+    procedure PostInvoiceKeyOffIgnoresField()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PostedInvoiceNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Posting ignores a stored invoice account when the feature is disabled.
+        Initialize();
+
+        // [GIVEN] An invoice with BANK2 stored directly while the feature is disabled.
+        LibraryVendorBankAccFeat.SetEnabled(false);
+        LibraryPurchase.CreatePurchaseInvoice(PurchaseHeader);
+        CreateVendorBankAccount(PurchaseHeader."Pay-to Vendor No.", 'BANK2');
+        PurchaseHeader."Vendor Bank Account Code" := 'BANK2';
+        PurchaseHeader.Modify();
+
+        // [WHEN] Post the invoice.
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+
+        // [THEN] The vendor ledger entry has no recipient bank account.
+        VerifyRecipientBankAccount(PurchaseHeader."Pay-to Vendor No.", "Gen. Journal Document Type"::Invoice, PostedInvoiceNo, '');
     end;
 #endif
 
@@ -400,6 +428,90 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         Assert.AreEqual('BANK2', TargetInvoice."Vendor Bank Account Code", TargetInvoice.FieldCaption("Vendor Bank Account Code"));
     end;
 
+    [Test]
+    procedure PostInvoiceNonPreferredAccountReachesVLE()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PostedInvoiceNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Posting an invoice uses the selected account, not the vendor's preferred account.
+        Initialize();
+
+        // [GIVEN] An invoice uses BANK2 instead of the preferred BANK1.
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, CreateVendorWithBankAccounts());
+        SelectBankAccount(PurchaseHeader, 'BANK2');
+
+        // [WHEN] Post the invoice.
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+
+        // [THEN] The invoice ledger entry uses BANK2.
+        VerifyRecipientBankAccount(PurchaseHeader."Pay-to Vendor No.", "Gen. Journal Document Type"::Invoice, PostedInvoiceNo, 'BANK2');
+    end;
+
+    [Test]
+    procedure PostCreditMemoAccountReachesVLE()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PostedCreditMemoNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Posting a credit memo carries the selected account to the vendor ledger entry.
+        Initialize();
+
+        // [GIVEN] A credit memo uses BANK2 instead of the preferred BANK1.
+        LibraryPurchase.CreatePurchaseCreditMemoForVendorNo(PurchaseHeader, CreateVendorWithBankAccounts());
+        SelectBankAccount(PurchaseHeader, 'BANK2');
+
+        // [WHEN] Post the credit memo.
+        PostedCreditMemoNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+
+        // [THEN] The credit memo ledger entry uses BANK2.
+        VerifyRecipientBankAccount(PurchaseHeader."Pay-to Vendor No.", "Gen. Journal Document Type"::"Credit Memo", PostedCreditMemoNo, 'BANK2');
+    end;
+
+    [Test]
+    procedure PostPrepaymentAccountReachesVLE()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PrepaymentInvoiceNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] A prepayment invoice carries the order's selected account to the vendor ledger entry.
+        Initialize();
+
+        // [GIVEN] An order requires 100% prepayment to BANK2.
+        CreatePrepaymentOrder(PurchaseHeader);
+        SelectBankAccount(PurchaseHeader, 'BANK2');
+
+        // [WHEN] Post the prepayment invoice.
+        PrepaymentInvoiceNo := LibraryPurchase.PostPurchasePrepaymentInvoice(PurchaseHeader);
+
+        // [THEN] The prepayment invoice ledger entry uses BANK2.
+        VerifyRecipientBankAccount(PurchaseHeader."Pay-to Vendor No.", "Gen. Journal Document Type"::Invoice, PrepaymentInvoiceNo, 'BANK2');
+    end;
+
+    [Test]
+    procedure PostInvoiceBlankFieldLeavesVLEBlank()
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PostedInvoiceNo: Code[20];
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 665597] Posting an invoice without a selected account does not fall back to the preferred account.
+        Initialize();
+
+        // [GIVEN] An invoice has no account even though the vendor prefers BANK1.
+        SetDefaultVendorBankAccount("Default Vendor Bank Account"::Blank);
+        LibraryPurchase.CreatePurchaseInvoiceForVendorNo(PurchaseHeader, CreateVendorWithBankAccounts());
+
+        // [WHEN] Post the invoice.
+        PostedInvoiceNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, false, true);
+
+        // [THEN] The invoice ledger entry has no recipient bank account.
+        VerifyRecipientBankAccount(PurchaseHeader."Pay-to Vendor No.", "Gen. Journal Document Type"::Invoice, PostedInvoiceNo, '');
+    end;
+
     local procedure Initialize()
     begin
         LibrarySetupStorage.Restore();
@@ -416,6 +528,23 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
     begin
         LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Invoice, CreateVendorWithBankAccounts());
         SelectBankAccount(PurchaseHeader, 'BANK2');
+    end;
+
+    local procedure CreatePrepaymentOrder(var PurchaseHeader: Record "Purchase Header")
+    var
+        GLAccount: Record "G/L Account";
+        PurchaseLine: Record "Purchase Line";
+        VendorNo: Code[20];
+    begin
+        LibraryPurchase.CreatePrepaymentVATSetup(GLAccount, PurchaseLine."VAT Calculation Type"::"Normal VAT");
+        VendorNo := LibraryPurchase.CreateVendorWithBusPostingGroups(GLAccount."Gen. Bus. Posting Group", GLAccount."VAT Bus. Posting Group");
+        CreateVendorBankAccount(VendorNo, 'BANK2');
+        LibraryPurchase.CreatePurchHeader(PurchaseHeader, PurchaseHeader."Document Type"::Order, VendorNo);
+        PurchaseHeader.Validate("Prepayment %", 100);
+        PurchaseHeader.Modify(true);
+        LibraryPurchase.CreatePurchaseLine(PurchaseLine, PurchaseHeader, PurchaseLine.Type::"G/L Account", GLAccount."No.", 1);
+        PurchaseLine.Validate("Direct Unit Cost", 100);
+        PurchaseLine.Modify(true);
     end;
 
     local procedure CreateVendorBankAccount(VendorNo: Code[20]; AccountCode: Code[20])
@@ -457,6 +586,16 @@ codeunit 134656 "ERM Vendor Bank Acc Purch Doc"
         PurchasesPayablesSetup.Get();
         PurchasesPayablesSetup.Validate("Default Vendor Bank Account", DefaultVendorBankAccount);
         PurchasesPayablesSetup.Modify(true);
+    end;
+
+    local procedure VerifyRecipientBankAccount(VendorNo: Code[20]; DocumentType: Enum "Gen. Journal Document Type"; DocumentNo: Code[20]; ExpectedAccount: Code[20])
+    var
+        VendorLedgerEntry: Record "Vendor Ledger Entry";
+        LibraryERM: Codeunit "Library - ERM";
+    begin
+        VendorLedgerEntry.SetRange("Vendor No.", VendorNo);
+        LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, DocumentType, DocumentNo);
+        Assert.AreEqual(ExpectedAccount, VendorLedgerEntry."Recipient Bank Account", VendorLedgerEntry.FieldCaption("Recipient Bank Account"));
     end;
 
     local procedure VerifyPostedAndArchivedAccounts(OrderNo: Code[20]; PostedInvoiceNo: Code[20]; PostedCreditMemoNo: Code[20]; ExpectedAccount: Code[20])
