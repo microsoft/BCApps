@@ -37,7 +37,7 @@ pageextension 11757 "VAT Posting Setup Card CZL" extends "VAT Posting Setup Card
                 field("Corrections Bad Receivable CZL"; Rec."Corrections Bad Receivable CZL")
                 {
                     ApplicationArea = VAT;
-                    ToolTip = 'Specifies the designation of the receivable for the purposes of VAT Control Report.';
+                    ToolTip = 'Specifies the type of correction for the VAT Control Report.';
                 }
                 field("Supplies Mode Code CZL"; Rec."Supplies Mode Code CZL")
                 {
