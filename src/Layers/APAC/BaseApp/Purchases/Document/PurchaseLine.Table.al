@@ -7863,7 +7863,7 @@ table 39 "Purchase Line"
             TempVATAmountLine.UpdateFullVATLines(
                 TotalVATAmount, Currency, PurchHeader."Currency Factor", PurchHeader."Prices Including VAT",
                 PurchHeader."VAT Base Discount %", PurchHeader."Tax Area Code", PurchHeader."Tax Liable", PurchHeader."Posting Date")
-        else begin
+        else
             if TempVATAmountLine.FindSet() then
                 repeat
                     if (TempPrevVATAmountLine."VAT Identifier" <> TempVATAmountLine."VAT Identifier") or
@@ -8035,7 +8035,6 @@ table 39 "Purchase Line"
                     TempVATAmountLine."Calculated VAT Amount (ACY)" := TempVATAmountLine."VAT Amount (ACY)" - TempVATAmountLine."VAT Difference (ACY)";
                     TempVATAmountLine.Modify();
                 until TempVATAmountLine.Next() = 0;
-        end;
 
         ShouldProcessRounding := RoundingLineInserted and (TotalVATAmount <> 0);
         OnCalcVATAmountLinesOnAfterCalcShouldProcessRounding(PurchLine, TempVATAmountLine, TotalVATAmount, Currency, ShouldProcessRounding);
