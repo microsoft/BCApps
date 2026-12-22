@@ -7407,6 +7407,8 @@ codeunit 13918 "XRechnung XML Document Tests"
             // service leaves it behind under codeunit-level isolation. Remove it so every test starts
             // from the single-service fixture regardless of a previous failure.
             RemoveTrailingXRechnungServices();
+            EDocumentService.Get(EDocumentService.Code);
+            SetEdocumentServiceEmbedPDFInExport(false);
             RestoreCompanyIdentifiers();
             exit;
         end;
