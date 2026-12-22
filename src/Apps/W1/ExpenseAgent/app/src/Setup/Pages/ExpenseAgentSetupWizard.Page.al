@@ -239,6 +239,15 @@ page 6991 "Expense Agent Setup Wizard"
                                 ConfigUpdated();
                             end;
                         }
+                        field("Allow Change Interim Approver"; Rec."Allow Change Interim Approver")
+                        {
+                            Enabled = Rec."Allow Interim Approvers";
+
+                            trigger OnValidate()
+                            begin
+                                ConfigUpdated();
+                            end;
+                        }
                     }
                 }
             }

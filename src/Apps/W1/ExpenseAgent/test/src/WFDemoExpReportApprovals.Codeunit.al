@@ -1193,24 +1193,38 @@ codeunit 148304 "WF Demo Exp. Report Approvals"
         // [SCENARIO 649594] The approval settings on the Expense Management Setup page are disabled when approvals are turned off.
         Initialize();
 
-        // [GIVEN] The setup page is opened while approvals are turned on and the settings that only apply to approvals are turned off.
+        // [GIVEN] The setup page is opened while approvals, the workflow, and interim approver settings are turned on.
         ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Enable Approvals" := true;
+        ExpenseAgentSetup."Enable Approval Workflow" := true;
         ExpenseAgentSetup."Enable Approval Notif." := false;
-        ExpenseAgentSetup."Allow Change Interim Approver" := false;
-        ExpenseAgentSetup."Allow Interim Approvers" := false;
+        ExpenseAgentSetup."Allow Change Interim Approver" := true;
+        ExpenseAgentSetup."Allow Interim Approvers" := true;
         ExpenseAgentSetup.Modify();
         ExpenseAgentSetupPage.OpenEdit();
         Assert.IsTrue(ExpenseAgentSetupPage."Enable Approval Workflow".Enabled(), 'The approval workflow must be enabled when approvals are turned on.');
         Assert.IsTrue(ExpenseAgentSetupPage.DefaultApprover.Enabled(), 'The default approver must be enabled when approvals are turned on.');
+        Assert.IsTrue(ExpenseAgentSetupPage."Allow Interim Approvers".Visible(), 'Interim approvers must be visible on setup.');
 
-        // [WHEN] Approvals are turned off.
+        // [WHEN] The prerequisites and then approvals are turned off on the page.
         ExpenseAgentSetupPage."Enable Approval Workflow".SetValue(false);
+        ExpenseAgentSetupPage."Allow Change Interim Approver".SetValue(false);
+        ExpenseAgentSetupPage."Allow Interim Approvers".SetValue(false);
         ExpenseAgentSetupPage."Enable Approvals".SetValue(false);
 
         // [THEN] The approval settings are disabled.
         Assert.IsFalse(ExpenseAgentSetupPage."Enable Approval Workflow".Enabled(), 'The approval workflow must be disabled when approvals are turned off.');
         Assert.IsFalse(ExpenseAgentSetupPage.DefaultApprover.Enabled(), 'The default approver must be disabled when approvals are turned off.');
+        Assert.IsFalse(ExpenseAgentSetupPage."Allow Interim Approvers".Enabled(), 'Interim approvers must be disabled when approvals are turned off.');
+        Assert.IsFalse(ExpenseAgentSetupPage."Allow Change Interim Approver".Enabled(), 'Changing the interim approver must be disabled when interim approvers are turned off.');
         ExpenseAgentSetupPage.Close();
+
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Enable Approvals", false);
+        ExpenseAgentSetup.TestField("Enable Approval Workflow", false);
+        ExpenseAgentSetup.TestField("Enable Approval Notif.", false);
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", false);
+        ExpenseAgentSetup.TestField("Allow Change Interim Approver", false);
     end;
 
     [Test]
