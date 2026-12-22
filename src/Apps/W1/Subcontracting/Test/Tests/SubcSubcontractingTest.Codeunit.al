@@ -4640,24 +4640,24 @@ codeunit 139989 "Subc. Subcontracting Test"
         Assert.AreEqual(0, ValueEntry."Invoiced Quantity", 'Invoiced Quantity must be zero on value entry.');
     end;
 
-    local procedure MockSubcontractingPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line" temporary; Undone: Boolean)
+    local procedure MockSubcontractingPurchRcptLine(var TempPurchRcptLine: Record "Purch. Rcpt. Line" temporary; Undone: Boolean)
     var
         Item: Record Item;
         LibraryUtility: Codeunit "Library - Utility";
     begin
         LibraryInventory.CreateItem(Item);
-        PurchRcptLine.Init();
-        PurchRcptLine."Document No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchRcptLine."Document No."));
-        PurchRcptLine."Line No." := 10000;
-        PurchRcptLine.Type := PurchRcptLine.Type::Item;
-        PurchRcptLine."No." := Item."No.";
-        PurchRcptLine."Prod. Order No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchRcptLine."Prod. Order No."));
-        PurchRcptLine."Routing No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(PurchRcptLine."Routing No."));
-        PurchRcptLine."Operation No." := '10';
-        PurchRcptLine.Quantity := LibraryRandom.RandIntInRange(5, 10);
-        PurchRcptLine."Qty. Rcd. Not Invoiced" := PurchRcptLine.Quantity;
-        PurchRcptLine.Correction := Undone;
-        PurchRcptLine.Insert();
+        TempPurchRcptLine.Init();
+        TempPurchRcptLine."Document No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(TempPurchRcptLine."Document No."));
+        TempPurchRcptLine."Line No." := 10000;
+        TempPurchRcptLine.Type := TempPurchRcptLine.Type::Item;
+        TempPurchRcptLine."No." := Item."No.";
+        TempPurchRcptLine."Prod. Order No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(TempPurchRcptLine."Prod. Order No."));
+        TempPurchRcptLine."Routing No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(TempPurchRcptLine."Routing No."));
+        TempPurchRcptLine."Operation No." := '10';
+        TempPurchRcptLine.Quantity := LibraryRandom.RandIntInRange(5, 10);
+        TempPurchRcptLine."Qty. Rcd. Not Invoiced" := TempPurchRcptLine.Quantity;
+        TempPurchRcptLine.Correction := Undone;
+        TempPurchRcptLine.Insert();
     end;
 
     local procedure CreateSubcontractingPurchOrderPostAndGetPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line")

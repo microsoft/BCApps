@@ -617,7 +617,7 @@ codeunit 20508 "Subc. Price Management"
             if IsWizardOperation then begin
                 // The wizard produces in base units but retains the purchase unit even after clearing base supply.
                 DirectCost := ProdOrderRoutingLine."Direct Unit Cost" * CostFactor * PurchaseLine.GetQuantityPerUOM();
-                ConvertWizardCostToPurchaseCurrency(PurchaseLine, OrderDate, '', DirectCost);
+                ConvertWizardCostToDocumentPrice(PurchaseLine, OrderDate, '', DirectCost);
             end else
                 DirectCost := GetNonPriceListDirectCost(ProdOrderRoutingLine);
         end;
@@ -645,19 +645,21 @@ codeunit 20508 "Subc. Price Management"
         PurchaseLine."Overhead Rate" := Round(ProdOrderRoutingLine."Overhead Rate" * CostFactor, GeneralLedgerSetup."Unit-Amount Rounding Precision");
     end;
 
-    local procedure ConvertWizardCostToPurchaseCurrency(PurchaseLine: Record "Purchase Line"; OrderDate: Date; PriceCurrencyCode: Code[10]; var DirectCost: Decimal)
+    local procedure ConvertWizardCostToDocumentPrice(PurchaseLine: Record "Purchase Line"; OrderDate: Date; PriceCurrencyCode: Code[10]; var DirectCost: Decimal)
     var
         Currency: Record Currency;
         CurrencyExchangeRate: Record "Currency Exchange Rate";
         PurchaseHeader: Record "Purchase Header";
     begin
         Currency.Initialize(PurchaseLine."Currency Code");
+        PurchaseHeader.SetLoadFields("Currency Factor", "Prices Including VAT");
+        PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
         if (PriceCurrencyCode = '') and (PurchaseLine."Currency Code" <> '') then begin
-            PurchaseHeader.SetLoadFields("Currency Factor");
-            PurchaseHeader.Get(PurchaseLine."Document Type", PurchaseLine."Document No.");
             PurchaseHeader.TestField("Currency Factor");
             DirectCost := CurrencyExchangeRate.ExchangeAmtLCYToFCY(OrderDate, PurchaseLine."Currency Code", DirectCost, PurchaseHeader."Currency Factor");
         end;
+        if PurchaseHeader."Prices Including VAT" then
+            DirectCost *= 1 + PurchaseLine.GetVATPct() / 100;
         DirectCost := Round(DirectCost, Currency."Unit-Amount Rounding Precision");
     end;
 
@@ -694,7 +696,7 @@ codeunit 20508 "Subc. Price Management"
 
         ConvertPriceToUOM(PurchaseLine."Unit of Measure Code", PurchaseLine.GetQuantityPerUOM(), PriceListUOM, PriceListQtyPerUOM, PriceListCost, DirectCost);
         if IsWizardOperation then
-            ConvertWizardCostToPurchaseCurrency(PurchaseLine, OrderDate, SubcontractorPrice."Currency Code", DirectCost)
+            ConvertWizardCostToDocumentPrice(PurchaseLine, OrderDate, SubcontractorPrice."Currency Code", DirectCost)
         else
             ConvertPriceToCurrency(PurchaseLine."Currency Code", SubcontractorPrice."Currency Code", PriceListCost, DirectCost);
         exit(true);

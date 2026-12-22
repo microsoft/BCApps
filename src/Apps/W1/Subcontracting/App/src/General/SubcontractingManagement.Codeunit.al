@@ -253,13 +253,17 @@ codeunit 20505 "Subcontracting Management"
         Item: Record Item;
         UnitOfMeasureManagement: Codeunit "Unit of Measure Management";
         AdditionalQuantity: Decimal;
+        AdditionalQuantityBase: Decimal;
     begin
         // Carry Out Action validates the new quantity without changing the existing purchase unit.
         if RequisitionLine."Unit of Measure Code" <> PurchaseLine."Unit of Measure Code" then begin
             Item.Get(PurchaseLine."No.");
-            AdditionalQuantity := Round(
-                RequisitionLine.Quantity * UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, RequisitionLine."Unit of Measure Code") /
-                UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, PurchaseLine."Unit of Measure Code"), UnitOfMeasureManagement.QtyRndPrecision());
+            AdditionalQuantityBase := UnitOfMeasureManagement.CalcBaseQty(
+                Item."No.", RequisitionLine."Variant Code", RequisitionLine."Unit of Measure Code", RequisitionLine.Quantity,
+                UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, RequisitionLine."Unit of Measure Code"), RequisitionLine."Qty. Rounding Precision (Base)");
+            AdditionalQuantity := UnitOfMeasureManagement.CalcQtyFromBase(
+                Item."No.", PurchaseLine."Variant Code", PurchaseLine."Unit of Measure Code", AdditionalQuantityBase,
+                UnitOfMeasureManagement.GetQtyPerUnitOfMeasure(Item, PurchaseLine."Unit of Measure Code"));
             // Unit of Measure Code revalidates Quantity, so supply the converted total first.
             RequisitionLine.Quantity := PurchaseLine."Outstanding Quantity" + AdditionalQuantity;
             RequisitionLine."Qty. Rounding Precision" := PurchaseLine."Qty. Rounding Precision";
