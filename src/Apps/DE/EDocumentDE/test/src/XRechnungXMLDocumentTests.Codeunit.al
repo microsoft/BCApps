@@ -35,6 +35,7 @@ using Microsoft.Service.Document;
 using Microsoft.Service.History;
 using Microsoft.Service.Setup;
 using Microsoft.Service.Test;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Utilities;
@@ -83,6 +84,8 @@ codeunit 13918 "XRechnung XML Document Tests"
         UnexpectedNodeErr: Label 'Node %1 must not exist.', Locked = true;
         DocumentAllowanceChargeTok: Label '/ubl:Invoice/cac:AllowanceCharge', Locked = true;
         InvoiceLineTok: Label '/ubl:Invoice/cac:InvoiceLine', Locked = true;
+        InvoiceNoteTok: Label '/ubl:Invoice/cbc:Note', Locked = true;
+        CrMemoNoteTok: Label '/ns0:CreditNote/cbc:Note', Locked = true;
         InvoiceLineAllowanceChargeTok: Label '/ubl:Invoice/cac:InvoiceLine/cac:AllowanceCharge', Locked = true;
         LegalMonetaryTotalTok: Label '/ubl:Invoice/cac:LegalMonetaryTotal', Locked = true;
         TaxTotalPathTok: Label '/ubl:Invoice/cac:TaxTotal', Locked = true;
@@ -3276,6 +3279,546 @@ codeunit 13918 "XRechnung XML Document Tests"
         VerifyNodeDoesNotExist(TempXMLBuffer, CreditMemoDeliveryTok + '/cac:DeliveryParty');
     end;
 
+    #endregion
+
+    #region Prepayment
+    [Test]
+    procedure FinalInvoiceReportsPrepaymentAsPaidAmount()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A final invoice reports the full value of the sale, the deducted prepayment as paid amount and the remaining amount due
+        Initialize();
+
+        // [GIVEN] A final invoice over 1000 with 19 % VAT and 500 with 7 % VAT that deducts a 30 % prepayment
+        CreateOrderWithTwoVATRates(SalesHeader, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The totals cover the full sale of 1725, the prepayment of 517.50 is paid and 1207.50 is due
+        VerifyPrepaymentTotals(TempXMLBuffer, LegalMonetaryTotalTok, 1500, 1725, 517.5, 1207.5);
+
+        // [THEN] The amount due is the amount of the posted invoice
+        SalesInvoiceHeader.CalcFields("Amount Including VAT");
+        SalesInvoiceHeader.TestField("Amount Including VAT", 1207.5);
+
+        // [THEN] Only the two sold lines are exported and the VAT breakdown covers the full sale
+        Assert.AreEqual(2, GetNodeCountByPath(TempXMLBuffer, InvoiceLineTok), 'The prepayment lines must not be exported.');
+        Assert.AreEqual(1500, SumNodeValuesByPath(TempXMLBuffer, TaxTotalPathTok + '/cac:TaxSubtotal/cbc:TaxableAmount'), 'The VAT breakdown must cover the full sale.');
+        Assert.AreEqual(225, SumNodeValuesByPath(TempXMLBuffer, TaxTotalPathTok + '/cac:TaxSubtotal/cbc:TaxAmount'), 'The VAT breakdown must carry the VAT of the full sale.');
+    end;
+
+    [Test]
+    procedure FinalInvoiceNoteStatesPrepaymentPerVATRate()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A final invoice states the net amount and the VAT of the deducted prepayment per VAT rate in the invoice note
+        Initialize();
+
+        // [GIVEN] A final invoice with two VAT rates that deducts a 30 % prepayment
+        CreateOrderWithTwoVATRates(SalesHeader, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The note states the prepayment in total and per VAT rate
+        VerifyPrepaymentNote(TempXMLBuffer, InvoiceNoteTok, 'Less prepayments: net 450.00 %1, VAT 67.50 %1, gross 517.50 %1. At 19 % VAT: net 300.00 %1, VAT 57.00 %1. At 7 % VAT: net 150.00 %1, VAT 10.50 %1.', GeneralLedgerSetup."LCY Code");
+    end;
+
+    [Test]
+    procedure FullyPrepaidInvoiceHasNothingDue()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A final invoice that is prepaid in full reports the whole amount as paid and nothing as due
+        Initialize();
+
+        // [GIVEN] A final invoice with two VAT rates that deducts a 100 % prepayment
+        CreateOrderWithTwoVATRates(SalesHeader, 100);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The whole amount is paid and nothing is due
+        VerifyPrepaymentTotals(TempXMLBuffer, LegalMonetaryTotalTok, 1500, 1725, 1725, 0);
+    end;
+
+    [Test]
+    procedure FinalInvoiceWithInvoiceDiscountReportsPrepayment()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        SalesCalcDiscountByType: Codeunit "Sales - Calc Discount By Type";
+    begin
+        // [SCENARIO] The invoice discount and the prepayment of a final invoice are reported separately
+        Initialize();
+
+        // [GIVEN] A final invoice over 1500 with an invoice discount of 150 that deducts a 30 % prepayment
+        CreateOrderWithTwoVATRates(SalesHeader, 30);
+        SalesCalcDiscountByType.ApplyInvDiscBasedOnAmt(150, SalesHeader);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The totals cover the discounted sale of 1552.50, the prepayment of 465.75 is paid and 1086.75 is due
+        VerifyPrepaymentTotals(TempXMLBuffer, LegalMonetaryTotalTok, 1350, 1552.5, 465.75, 1086.75);
+        VerifyAmountNode(TempXMLBuffer, LegalMonetaryTotalTok + '/cbc:AllowanceTotalAmount', 150);
+    end;
+
+    [Test]
+    procedure FinalInvoiceInForeignCurrencyReportsPrepaymentInThatCurrency()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] The prepayment of a final invoice in a foreign currency is reported in the invoice currency
+        Initialize();
+
+        // [GIVEN] A final invoice in a foreign currency that deducts a 30 % prepayment
+        CreateOrderForPrepayment(SalesHeader);
+        SalesHeader.Validate("Currency Code", LibraryEDocDE.CreateForeignCurrencyWithISOCode());
+        SalesHeader.Modify(true);
+        AddLinesWithTwoVATRates(SalesHeader, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The amounts and the note are stated in the invoice currency
+        VerifyPrepaymentTotals(TempXMLBuffer, LegalMonetaryTotalTok, 1500, 1725, 517.5, 1207.5);
+        VerifyPrepaymentNote(TempXMLBuffer, InvoiceNoteTok, 'Less prepayments: net 450.00 %1, VAT 67.50 %1, gross 517.50 %1. At 19 % VAT: net 300.00 %1, VAT 57.00 %1. At 7 % VAT: net 150.00 %1, VAT 10.50 %1.', SalesInvoiceHeader."Currency Code");
+    end;
+
+    [Test]
+    procedure FinalInvoiceWithPricesInclVATReportsPrepayment()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        AccountNo: Code[20];
+    begin
+        // [SCENARIO] The prepayment of a final invoice with prices including VAT is reported with its net amount and VAT
+        Initialize();
+
+        // [GIVEN] A final invoice over 1190 including 19 % VAT that deducts a 30 % prepayment
+        CreateOrderForPrepayment(SalesHeader);
+        SalesHeader.Validate("Prices Including VAT", true);
+        SalesHeader.Modify(true);
+        AccountNo := LibraryEDocDE.CreateSalesAccountWithPrepaymentSetup(SalesHeader."Sell-to Customer No.", 19);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, AccountNo, 1, 1190, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The prepayment of 357 is paid and 833 is due
+        VerifyPrepaymentTotals(TempXMLBuffer, LegalMonetaryTotalTok, 1000, 1190, 357, 833);
+        VerifyPrepaymentNote(TempXMLBuffer, InvoiceNoteTok, 'Less prepayments: net 300.00 %1, VAT 57.00 %1, gross 357.00 %1. At 19 % VAT: net 300.00 %1, VAT 57.00 %1.', GeneralLedgerSetup."LCY Code");
+    end;
+
+    [Test]
+    procedure PrepaymentLinesWithTheSameVATRateAreSummed()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        AccountNo: Code[20];
+    begin
+        // [SCENARIO] Several prepayment lines with the same VAT rate are summed
+        Initialize();
+
+        // [GIVEN] A final invoice over two lines of 1000 and 500 with 19 % VAT that deducts a 30 % prepayment
+        CreateOrderForPrepayment(SalesHeader);
+        SalesHeader.Validate("Compress Prepayment", false);
+        SalesHeader.Modify(true);
+        AccountNo := LibraryEDocDE.CreateSalesAccountWithPrepaymentSetup(SalesHeader."Sell-to Customer No.", 19);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, AccountNo, 1, 1000, 30);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, AccountNo, 1, 500, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The prepayment of 535.50 is paid and stated once for the VAT rate
+        VerifyPrepaymentTotals(TempXMLBuffer, LegalMonetaryTotalTok, 1500, 1785, 535.5, 1249.5);
+        VerifyPrepaymentNote(TempXMLBuffer, InvoiceNoteTok, 'Less prepayments: net 450.00 %1, VAT 85.50 %1, gross 535.50 %1. At 19 % VAT: net 450.00 %1, VAT 85.50 %1.', GeneralLedgerSetup."LCY Code");
+    end;
+
+    [Test]
+    procedure CompressedPrepaymentIsReportedLikeSeparateLines()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        AccountNo: Code[20];
+    begin
+        // [SCENARIO] A prepayment that is compressed into one line is reported like separate prepayment lines
+        Initialize();
+
+        // [GIVEN] A final invoice over two lines of 1000 and 500 with 19 % VAT that deducts a 30 % prepayment
+        CreateOrderForPrepayment(SalesHeader);
+        SalesHeader.Validate("Compress Prepayment", true);
+        SalesHeader.Modify(true);
+        AccountNo := LibraryEDocDE.CreateSalesAccountWithPrepaymentSetup(SalesHeader."Sell-to Customer No.", 19);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, AccountNo, 1, 1000, 30);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, AccountNo, 1, 500, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The prepayment of 535.50 is paid and stated once for the VAT rate
+        VerifyPrepaymentTotals(TempXMLBuffer, LegalMonetaryTotalTok, 1500, 1785, 535.5, 1249.5);
+        VerifyPrepaymentNote(TempXMLBuffer, InvoiceNoteTok, 'Less prepayments: net 450.00 %1, VAT 85.50 %1, gross 535.50 %1. At 19 % VAT: net 450.00 %1, VAT 85.50 %1.', GeneralLedgerSetup."LCY Code");
+    end;
+
+    [Test]
+    procedure NegativeSalesLineIsNotReportedAsPrepayment()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        AccountNo: Code[20];
+    begin
+        // [SCENARIO] A negative line that is not a prepayment stays an invoice line of the final invoice
+        Initialize();
+
+        // [GIVEN] A final invoice with a line of 1000 that deducts a 30 % prepayment, and a deduction line of -200
+        CreateOrderForPrepayment(SalesHeader);
+        AccountNo := LibraryEDocDE.CreateSalesAccountWithPrepaymentSetup(SalesHeader."Sell-to Customer No.", 19);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, AccountNo, 1, 1000, 30);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, AccountNo, -1, 200, 0);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The deduction line reduces the sale to 952 and only the prepayment of 357 is paid
+        VerifyPrepaymentTotals(TempXMLBuffer, LegalMonetaryTotalTok, 800, 952, 357, 595);
+        Assert.AreEqual(2, GetNodeCountByPath(TempXMLBuffer, InvoiceLineTok), 'The deduction line must be exported.');
+    end;
+
+    [Test]
+    procedure CreditMemoForFinalInvoiceReportsPrepaymentAsPaidAmount()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A credit memo applied to a final invoice reports the prepayment that it takes back as paid amount
+        Initialize();
+
+        // [GIVEN] A posted credit memo with two VAT rates that is applied to a final invoice with the same lines and a 30 % prepayment
+        PostCreditMemoForFinalInvoice(SalesCrMemoHeader, 0);
+
+        // [WHEN] The credit memo is exported
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The totals cover the full sale, the prepayment is paid and the remaining amount is due
+        VerifyPrepaymentTotals(TempXMLBuffer, CrMemoLegalMonetaryTotalTok, 1500, 1725, 517.5, 1207.5);
+        VerifyPrepaymentNote(TempXMLBuffer, CrMemoNoteTok, 'Less prepayments: net 450.00 %1, VAT 67.50 %1, gross 517.50 %1. At 19 % VAT: net 300.00 %1, VAT 57.00 %1. At 7 % VAT: net 150.00 %1, VAT 10.50 %1.', GeneralLedgerSetup."LCY Code");
+        Assert.AreEqual(2, GetNodeCountByPath(TempXMLBuffer, CrMemoLineTok), 'The prepayment lines must not be exported.');
+    end;
+
+    [Test]
+    procedure NegativeCreditMemoLineIsNotReportedAsPrepayment()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A negative line that is not a prepayment stays a line of the credit memo
+        Initialize();
+
+        // [GIVEN] A posted credit memo over 1500 that takes back a 30 % prepayment, and a deduction line of -200 with 19 % VAT
+        PostCreditMemoForFinalInvoice(SalesCrMemoHeader, 200);
+
+        // [WHEN] The credit memo is exported
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] The deduction line reduces the credit memo to 1487 and only the prepayment of 517.50 is paid
+        VerifyPrepaymentTotals(TempXMLBuffer, CrMemoLegalMonetaryTotalTok, 1300, 1487, 517.5, 969.5);
+        Assert.AreEqual(3, GetNodeCountByPath(TempXMLBuffer, CrMemoLineTok), 'The deduction line must be exported.');
+    end;
+
+    [Test]
+    procedure PrepaymentIsNotCarriedOverToTheNextExportedCreditMemo()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesHeader: Record "Sales Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] The prepayment of one credit memo does not appear in the next credit memo exported by the same instance
+        Initialize();
+
+        // [GIVEN] A credit memo that takes back a prepayment, exported first
+        PostCreditMemoForFinalInvoice(SalesCrMemoHeader, 0);
+        ExportCreditMemoOnSameInstance(SalesCrMemoHeader, TempXMLBuffer);
+        VerifyPrepaymentTotals(TempXMLBuffer, CrMemoLegalMonetaryTotalTok, 1500, 1725, 517.5, 1207.5);
+
+        // [GIVEN] A posted sales credit memo without a prepayment
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::"Credit Memo");
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        LibraryEDocDE.ResetSalesPostingNoSeriesDateUsage();
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] The credit memo is exported by the same instance
+        ExportCreditMemoOnSameInstance(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Nothing is reported as prepaid
+        VerifyNoPrepayment(TempXMLBuffer, CrMemoLegalMonetaryTotalTok, CrMemoNoteTok);
+    end;
+
+    [Test]
+    procedure PrepaidAmountFollowsTheTwoDecimalPlacesSetting()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempCrMemoXMLBuffer: Record "XML Buffer" temporary;
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        TwoDecimalPlacesLibraryEDocDE: Codeunit "Library - E-Doc DE";
+    begin
+        // [SCENARIO] When an extension requests two decimal places for all amounts, the paid amount is written that way too
+        Initialize();
+
+        // [GIVEN] A final invoice that deducts a prepayment and a credit memo that takes back a prepayment
+        CreateOrderWithTwoVATRates(SalesHeader, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+        PostCreditMemoForFinalInvoice(SalesCrMemoHeader, 0);
+
+        // [WHEN] Both are exported while two decimal places are requested
+        TwoDecimalPlacesLibraryEDocDE.SetAlwaysIncludeTwoDecimalPlaces(true);
+        BindSubscription(TwoDecimalPlacesLibraryEDocDE);
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+        ExportCreditMemo(SalesCrMemoHeader, TempCrMemoXMLBuffer);
+        UnbindSubscription(TwoDecimalPlacesLibraryEDocDE);
+
+        // [THEN] The paid amount has two decimal places
+        Assert.AreEqual('517.50', GetNodeByPathWithError(TempXMLBuffer, LegalMonetaryTotalTok + '/cbc:PrepaidAmount'), StrSubstNo(IncorrectValueErr, LegalMonetaryTotalTok));
+        Assert.AreEqual('517.50', GetNodeByPathWithError(TempCrMemoXMLBuffer, CrMemoLegalMonetaryTotalTok + '/cbc:PrepaidAmount'), StrSubstNo(IncorrectValueErr, CrMemoLegalMonetaryTotalTok));
+    end;
+
+    [Test]
+    procedure InvoiceWithoutPrepaymentHasNoPrepaymentInformation()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] An invoice without a prepayment carries no paid amount and no prepayment note
+        Initialize();
+
+        // [GIVEN] A posted sales invoice without a prepayment
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        LibraryEDocDE.ResetSalesPostingNoSeriesDateUsage();
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] The invoice is exported
+        ExportInvoice(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Nothing is reported as prepaid
+        VerifyNoPrepayment(TempXMLBuffer, LegalMonetaryTotalTok, InvoiceNoteTok);
+    end;
+
+    [Test]
+    procedure CreditMemoWithoutPrepaymentHasNoPrepaymentInformation()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        SalesHeader: Record "Sales Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A credit memo without a prepayment carries no paid amount and no prepayment note
+        Initialize();
+
+        // [GIVEN] A posted sales credit memo without a prepayment
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::"Credit Memo");
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        LibraryEDocDE.ResetSalesPostingNoSeriesDateUsage();
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] The credit memo is exported
+        ExportCreditMemo(SalesCrMemoHeader, TempXMLBuffer);
+
+        // [THEN] Nothing is reported as prepaid
+        VerifyNoPrepayment(TempXMLBuffer, CrMemoLegalMonetaryTotalTok, CrMemoNoteTok);
+    end;
+
+    [Test]
+    procedure ServiceInvoiceHasNoPrepaymentInformation()
+    var
+        ServiceInvoiceHeader: Record "Service Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] A service invoice, which cannot have a prepayment, carries no paid amount and no prepayment note
+        Initialize();
+
+        // [GIVEN] A posted service invoice
+        ServiceInvoiceHeader.Get(CreateAndPostServiceDocument());
+
+        // [WHEN] The service invoice is exported
+        ExportServiceInvoice(ServiceInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Nothing is reported as prepaid
+        VerifyNoPrepayment(TempXMLBuffer, LegalMonetaryTotalTok, InvoiceNoteTok);
+    end;
+
+    [Test]
+    procedure PrepaymentIsNotCarriedOverToTheNextExportedInvoice()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+    begin
+        // [SCENARIO] The prepayment of one invoice does not appear in the next invoice exported by the same instance
+        Initialize();
+
+        // [GIVEN] A final invoice that deducts a prepayment, exported first
+        CreateOrderWithTwoVATRates(SalesHeader, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+        ExportInvoiceOnSameInstance(SalesInvoiceHeader, TempXMLBuffer);
+        VerifyPrepaymentTotals(TempXMLBuffer, LegalMonetaryTotalTok, 1500, 1725, 517.5, 1207.5);
+
+        // [GIVEN] A posted sales invoice without a prepayment
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Invoice);
+        CreateSalesLine(SalesHeader, Enum::"Sales Line Type"::Item, false);
+        LibraryEDocDE.ResetSalesPostingNoSeriesDateUsage();
+        SalesInvoiceHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+
+        // [WHEN] The invoice is exported by the same instance
+        ExportInvoiceOnSameInstance(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] Nothing is reported as prepaid
+        VerifyNoPrepayment(TempXMLBuffer, LegalMonetaryTotalTok, InvoiceNoteTok);
+    end;
+
+    [Test]
+    procedure ExportOfPrepaymentKeepsTheSessionLanguage()
+    var
+        Language: Record Language;
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        SessionLanguageId: Integer;
+    begin
+        // [SCENARIO] The export of a final invoice in the language of the customer leaves the session language unchanged
+        Initialize();
+
+        // [GIVEN] A final invoice that deducts a prepayment, in a language that differs from the session language
+        CreateOrderWithTwoVATRates(SalesHeader, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+        SessionLanguageId := GlobalLanguage();
+        Language.SetFilter("Windows Language ID", '<>%1&<>0', SessionLanguageId);
+        Language.FindFirst();
+        SalesInvoiceHeader."Language Code" := Language.Code;
+
+        // [WHEN] The invoice is exported by the same instance
+        ExportInvoiceOnSameInstance(SalesInvoiceHeader, TempXMLBuffer);
+
+        // [THEN] The session language is unchanged
+        Assert.AreEqual(SessionLanguageId, GlobalLanguage(), 'The export must restore the session language.');
+    end;
+
+    local procedure CreateOrderForPrepayment(var SalesHeader: Record "Sales Header")
+    begin
+        LibraryEDocDE.SetPostedPrepaymentInvoiceNos();
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::Order);
+    end;
+
+    local procedure CreateOrderWithTwoVATRates(var SalesHeader: Record "Sales Header"; PrepaymentPct: Decimal)
+    begin
+        CreateOrderForPrepayment(SalesHeader);
+        AddLinesWithTwoVATRates(SalesHeader, PrepaymentPct);
+    end;
+
+    local procedure PostCreditMemoForFinalInvoice(var SalesCrMemoHeader: Record "Sales Cr.Memo Header"; DeductionAmount: Decimal)
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        ReducedAccountNo: Code[20];
+        StandardAccountNo: Code[20];
+    begin
+        CreateOrderForPrepayment(SalesHeader);
+        StandardAccountNo := LibraryEDocDE.CreateSalesAccountWithPrepaymentSetup(SalesHeader."Sell-to Customer No.", 19);
+        ReducedAccountNo := LibraryEDocDE.CreateSalesAccountWithPrepaymentSetup(SalesHeader."Sell-to Customer No.", 7);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, StandardAccountNo, 1, 1000, 30);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, ReducedAccountNo, 1, 500, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+
+        CreateSalesHeader(SalesHeader, "Sales Document Type"::"Credit Memo", SalesInvoiceHeader."Sell-to Customer No.");
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, StandardAccountNo, 1, 1000, 0);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, ReducedAccountNo, 1, 500, 0);
+        if DeductionAmount <> 0 then
+            LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, StandardAccountNo, -1, DeductionAmount, 0);
+        SalesHeader.Validate("Applies-to Doc. Type", SalesHeader."Applies-to Doc. Type"::Invoice);
+        SalesHeader.Validate("Applies-to Doc. No.", SalesInvoiceHeader."No.");
+        SalesHeader.Modify(true);
+        SalesCrMemoHeader.Get(LibrarySales.PostSalesDocument(SalesHeader, true, true));
+    end;
+
+    local procedure AddLinesWithTwoVATRates(SalesHeader: Record "Sales Header"; PrepaymentPct: Decimal)
+    begin
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, LibraryEDocDE.CreateSalesAccountWithPrepaymentSetup(SalesHeader."Sell-to Customer No.", 19), 1, 1000, PrepaymentPct);
+        LibraryEDocDE.CreateGLAccountSalesLine(SalesHeader, LibraryEDocDE.CreateSalesAccountWithPrepaymentSetup(SalesHeader."Sell-to Customer No.", 7), 1, 500, PrepaymentPct);
+    end;
+
+    local procedure ExportInvoiceOnSameInstance(SalesInvoiceHeader: Record "Sales Invoice Header"; var TempXMLBuffer: Record "XML Buffer" temporary)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        XmlInStream: InStream;
+        XmlOutStream: OutStream;
+    begin
+        TempBlob.CreateOutStream(XmlOutStream, TextEncoding::UTF8);
+        ExportXRechnungDocument.CreateXML(SalesInvoiceHeader, XmlOutStream);
+        TempBlob.CreateInStream(XmlInStream);
+        DEXMLDocumentValidator.ValidateXRechnungInvoiceXML(XmlInStream);
+        XmlInStream.ResetPosition();
+        TempXMLBuffer.Reset();
+        TempXMLBuffer.DeleteAll();
+        TempXMLBuffer.LoadFromStream(XmlInStream);
+    end;
+
+    local procedure VerifyPrepaymentTotals(var TempXMLBuffer: Record "XML Buffer" temporary; TotalsPath: Text; ExpectedNetAmount: Decimal; ExpectedGrossAmount: Decimal; ExpectedPrepaidAmount: Decimal; ExpectedDueAmount: Decimal)
+    begin
+        VerifyAmountNode(TempXMLBuffer, TotalsPath + '/cbc:TaxExclusiveAmount', ExpectedNetAmount);
+        VerifyAmountNode(TempXMLBuffer, TotalsPath + '/cbc:TaxInclusiveAmount', ExpectedGrossAmount);
+        VerifyAmountNode(TempXMLBuffer, TotalsPath + '/cbc:PrepaidAmount', ExpectedPrepaidAmount);
+        VerifyAmountNode(TempXMLBuffer, TotalsPath + '/cbc:PayableAmount', ExpectedDueAmount);
+    end;
+
+    local procedure VerifyAmountNode(var TempXMLBuffer: Record "XML Buffer" temporary; XPath: Text; ExpectedAmount: Decimal)
+    var
+        ActualAmount: Decimal;
+    begin
+        Evaluate(ActualAmount, GetNodeByPathWithError(TempXMLBuffer, XPath), 9);
+        Assert.AreEqual(ExpectedAmount, ActualAmount, StrSubstNo(IncorrectValueErr, XPath));
+    end;
+
+    local procedure VerifyPrepaymentNote(var TempXMLBuffer: Record "XML Buffer" temporary; NotePath: Text; ExpectedNote: Text; CurrencyCode: Code[10])
+    begin
+        Assert.AreEqual(ExpectedNote.Replace('%1', CurrencyCode), GetNodeByPathWithError(TempXMLBuffer, NotePath), StrSubstNo(IncorrectValueErr, NotePath));
+        Assert.AreEqual(1, GetNodeCountByPath(TempXMLBuffer, NotePath), 'The prepayment must be stated in one note.');
+    end;
+
+    local procedure VerifyNoPrepayment(var TempXMLBuffer: Record "XML Buffer" temporary; TotalsPath: Text; NotePath: Text)
+    begin
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, TotalsPath + '/cbc:PrepaidAmount'), StrSubstNo(UnexpectedNodeErr, TotalsPath + '/cbc:PrepaidAmount'));
+        Assert.AreEqual(GetNodeByPathWithError(TempXMLBuffer, TotalsPath + '/cbc:TaxInclusiveAmount'), GetNodeByPathWithError(TempXMLBuffer, TotalsPath + '/cbc:PayableAmount'), 'The whole amount must be due.');
+        Assert.AreEqual(0, GetNodeCountByPath(TempXMLBuffer, NotePath), StrSubstNo(UnexpectedNodeErr, NotePath));
+    end;
     #endregion
 
     #region InvoiceDiscount
