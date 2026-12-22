@@ -310,8 +310,8 @@ codeunit 148316 "Import Expense User Test"
     var
         Employee: Record Employee;
         ExistingExpenseUser: Record "Expense User";
-        DuplicateCandidate: Record "Expense User";
-        ValidCandidate: Record "Expense User";
+        DuplicateExpenseUser: Record "Expense User";
+        ValidExpenseUser: Record "Expense User";
         ImportExpenseUser: Codeunit "Import Expense User";
     begin
         // [SCENARIO 651010] ImportExpenseUser skips an organization user whose Employee is already linked to another Expense User.
@@ -327,33 +327,33 @@ codeunit 148316 "Import Expense User Test"
         ExistingExpenseUser.Validate("E-mail", GenerateUniqueEmail());
         ExistingExpenseUser.Modify(true);
 
-        // [WHEN] A candidate with the company email of "E" is processed first.
-        DuplicateCandidate.Init();
-        DuplicateCandidate.Validate("E-mail", Employee."Company E-Mail");
-        DuplicateCandidate.Validate(Name, 'Duplicate Candidate');
-        ImportExpenseUser.UpdateExpenseUser(DuplicateCandidate);
+        // [WHEN] An Expense User with the company email of "E" is processed first.
+        DuplicateExpenseUser.Init();
+        DuplicateExpenseUser.Validate("E-mail", Employee."Company E-Mail");
+        DuplicateExpenseUser.Validate(Name, 'Duplicate Expense User');
+        ImportExpenseUser.UpdateExpenseUser(DuplicateExpenseUser);
 
-        // [THEN] The candidate is skipped and no second Expense User is linked to "E".
-        Assert.AreEqual('', DuplicateCandidate."No.", 'Duplicate Employee link must be skipped.');
+        // [THEN] The Expense User is skipped and no second Expense User is linked to "E".
+        Assert.AreEqual('', DuplicateExpenseUser."No.", 'Duplicate Employee link must be skipped.');
         ExistingExpenseUser.Reset();
         ExistingExpenseUser.SetRange("Employee No.", Employee."No.");
         Assert.AreEqual(1, ExistingExpenseUser.Count(), 'No duplicate Expense User must be created.');
 
-        // [WHEN] A second candidate with an email not used by an Employee or Expense User is processed.
-        ValidCandidate.Init();
-        ValidCandidate.Validate("E-mail", GenerateUniqueEmail());
-        ValidCandidate.Validate(Name, 'Valid Candidate');
-        ImportExpenseUser.UpdateExpenseUser(ValidCandidate);
+        // [WHEN] A second Expense User with an email not used by an Employee or Expense User is processed.
+        ValidExpenseUser.Init();
+        ValidExpenseUser.Validate("E-mail", GenerateUniqueEmail());
+        ValidExpenseUser.Validate(Name, 'Valid Expense User');
+        ImportExpenseUser.UpdateExpenseUser(ValidExpenseUser);
 
         // [THEN] Processing continues and creates the second Expense User.
-        Assert.AreNotEqual('', ValidCandidate."No.", 'Valid candidate must still be imported after a skipped candidate.');
+        Assert.AreNotEqual('', ValidExpenseUser."No.", 'Valid Expense User must still be imported after a skipped Expense User.');
     end;
 
     [Test]
     procedure ImportExpenseUserSkipsEmailUsedByAnotherExpenseUserInDifferentCase()
     var
         ExistingExpenseUser: Record "Expense User";
-        Candidate: Record "Expense User";
+        ExpenseUser: Record "Expense User";
         ImportExpenseUser: Codeunit "Import Expense User";
         Email: Text[80];
         ExpenseUserCount: Integer;
@@ -362,21 +362,23 @@ codeunit 148316 "Import Expense User Test"
         Initialize();
         LibraryExpense.UpdateCreateEmpForExpenseUsersInAgentSetup(false);
 
-        // [GIVEN] An Expense User with an email in upper case.
+        // [GIVEN] An Expense User to import with an email in lower case.
         Email := GenerateUniqueEmail();
+        ExpenseUser.Init();
+        ExpenseUser.Validate("E-mail", Email);
+        ExpenseUser.Validate(Name, 'Expense User');
+
+        // [GIVEN] Another Expense User with the same email in upper case.
         LibraryExpense.CreateExpenseUser(ExistingExpenseUser);
         ExistingExpenseUser.Validate("E-mail", UpperCase(Email));
         ExistingExpenseUser.Modify(true);
         ExpenseUserCount := ExistingExpenseUser.Count();
 
-        // [WHEN] A candidate with the same email in lower case is processed.
-        Candidate.Init();
-        Candidate.Validate("E-mail", Email);
-        Candidate.Validate(Name, 'Candidate');
-        ImportExpenseUser.UpdateExpenseUser(Candidate);
+        // [WHEN] The Expense User is processed.
+        ImportExpenseUser.UpdateExpenseUser(ExpenseUser);
 
-        // [THEN] The candidate is skipped and no Expense User is created.
-        Assert.AreEqual('', Candidate."No.", 'An organization user whose email is already used must be skipped.');
+        // [THEN] The Expense User is skipped and no Expense User is created.
+        Assert.AreEqual('', ExpenseUser."No.", 'An organization user whose email is already used must be skipped.');
         Assert.AreEqual(ExpenseUserCount, ExistingExpenseUser.Count(), 'No Expense User must be created for an email that is already used.');
     end;
 
