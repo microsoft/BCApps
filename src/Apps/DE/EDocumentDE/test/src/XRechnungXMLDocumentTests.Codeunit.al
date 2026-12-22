@@ -4467,6 +4467,14 @@ codeunit 13918 "XRechnung XML Document Tests"
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(SalesCrMemoHeader."Amount Including VAT"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
         Path := CrMemoLegalMonetaryTotalTok + '/cbc:PayableAmount';
         Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(SalesCrMemoHeader."Amount Including VAT"), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+
+        // [THEN] The tax subtotal still covers the charge
+        Path := CrMemoTaxTotalPathTok + '/cbc:TaxAmount';
+        Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(SalesCrMemoHeader."Amount Including VAT" - SalesCrMemoHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+        Path := CrMemoTaxTotalPathTok + '/cac:TaxSubtotal/cbc:TaxableAmount';
+        Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(SalesCrMemoHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
+    end;
+
     #region ServiceSetup
     [Test]
     procedure SelectingXRechnungFormatSetsXRechnungDraftFormat()
@@ -4550,14 +4558,6 @@ codeunit 13918 "XRechnung XML Document Tests"
     local procedure CreateServiceWithoutDraftFormat(var NewEDocumentService: Record "E-Document Service")
     begin
         NewEDocumentService.Get(LibraryEdocument.CreateService(Enum::"E-Document Format"::Mock, Enum::"Service Integration"::"No Integration"));
-    end;
-
-
-        // [THEN] The tax subtotal still covers the charge
-        Path := CrMemoTaxTotalPathTok + '/cbc:TaxAmount';
-        Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(SalesCrMemoHeader."Amount Including VAT" - SalesCrMemoHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
-        Path := CrMemoTaxTotalPathTok + '/cac:TaxSubtotal/cbc:TaxableAmount';
-        Assert.AreEqual(ExportXRechnungDocument.FormatDecimal(SalesCrMemoHeader.Amount), GetNodeByPathWithError(TempXMLBuffer, Path), StrSubstNo(IncorrectValueErr, Path));
     end;
 
     [Test]
