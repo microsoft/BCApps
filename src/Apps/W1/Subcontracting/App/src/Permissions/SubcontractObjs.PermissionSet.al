@@ -31,6 +31,7 @@ permissionset 20501 "Subcontract. - Objs"
         codeunit "Subc. Carry Out Action Ext." = X,
         codeunit "Subc. DirectTransferLine Ext." = X,
         codeunit "Subc. Comp. Factbox Mgmt." = X,
+        codeunit "Subc. Comp. Flush Preservation" = X,
         codeunit "Subc. ProdO. Factbox Mgmt." = X,
         codeunit "Subc. Purch. Factbox Mgmt." = X,
         codeunit "Subc. Routing Factbox Mgmt." = X,

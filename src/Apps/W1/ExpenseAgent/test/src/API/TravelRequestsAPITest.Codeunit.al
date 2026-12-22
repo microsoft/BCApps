@@ -341,11 +341,11 @@ codeunit 148347 "Travel Requests API Test"
         ExpenseReportLine.FindFirst();
         ExpenseReportLine.TestField("Expense Category", ExpenseCategory.Code);
         ExpenseReportLine.TestField("Expense Location", ExpenseLocation."No.");
-        ExpenseReportLine.TestField("Expense Date", DT2Date(TravelRequest."Actual Start Date and Time"));
+        ExpenseReportLine.TestField("Expense Date", LibraryExpense.GetTripDate(TravelRequest."Actual Start Date and Time"));
         ExpenseReportLinePerDiem.SetRange("Expense Report No.", ExpenseReportLine."Document No.");
         ExpenseReportLinePerDiem.SetRange("Expense Report Line No.", ExpenseReportLine."Line No.");
         Assert.RecordCount(
-            ExpenseReportLinePerDiem, DT2Date(TravelRequest."Actual End Date and Time") - DT2Date(TravelRequest."Actual Start Date and Time") + 1);
+            ExpenseReportLinePerDiem, LibraryExpense.GetTripDate(TravelRequest."Actual End Date and Time") - LibraryExpense.GetTripDate(TravelRequest."Actual Start Date and Time") + 1);
         ExpenseReportLinePerDiem.CalcSums("Per Diem Amount");
         Assert.AreEqual(ExpenseReportLinePerDiem."Per Diem Amount", ExpenseReportLine.Amount, 'The per diem line amount must be the sum of its daily rows.');
 
@@ -1000,8 +1000,8 @@ codeunit 148347 "Travel Requests API Test"
         // [GIVEN] An open travel request with actual dates.
         LibraryExpense.CreateExpenseUser(ExpenseUser);
         CreateTravelRequest(TravelRequest, ExpenseUser."Employee No.");
-        ActualStart := CreateDateTime(WorkDate() + 30, 080000T);
-        ActualEnd := CreateDateTime(WorkDate() + 32, 180000T);
+        ActualStart := LibraryExpense.CreateTripDateTime(WorkDate() + 30, 080000T);
+        ActualEnd := LibraryExpense.CreateTripDateTime(WorkDate() + 32, 180000T);
         TravelRequest.Validate("Actual Start Date and Time", ActualStart);
         TravelRequest.Validate("Actual End Date and Time", ActualEnd);
         TravelRequest.Modify(true);
@@ -1010,8 +1010,8 @@ codeunit 148347 "Travel Requests API Test"
             Format(TravelRequest.SystemId), Page::"Travel Requests API", TravelRequestsServiceNameTok);
 
         // [WHEN] PATCH moves the actual start past the old actual end, together with the actual end.
-        ActualStart := CreateDateTime(WorkDate() + 40, 080000T);
-        ActualEnd := CreateDateTime(WorkDate() + 42, 180000T);
+        ActualStart := LibraryExpense.CreateTripDateTime(WorkDate() + 40, 080000T);
+        ActualEnd := LibraryExpense.CreateTripDateTime(WorkDate() + 42, 180000T);
         Request.Add('actualStartDateAndTime', ActualStart);
         Request.Add('actualEndDateAndTime', ActualEnd);
         Request.WriteTo(RequestBody);
@@ -1391,8 +1391,8 @@ codeunit 148347 "Travel Requests API Test"
         TravelRequest.Validate("Expected End Date", WorkDate() + 2);
         TravelRequest.Validate("Per Diem Included", true);
         TravelRequest.Validate("Expense Location", ExpenseLocationNo);
-        TravelRequest.Validate("Actual Start Date and Time", CreateDateTime(WorkDate(), 080000T));
-        TravelRequest.Validate("Actual End Date and Time", CreateDateTime(WorkDate() + 2, 180000T));
+        TravelRequest.Validate("Actual Start Date and Time", LibraryExpense.CreateTripDateTime(WorkDate(), 080000T));
+        TravelRequest.Validate("Actual End Date and Time", LibraryExpense.CreateTripDateTime(WorkDate() + 2, 180000T));
         TravelRequest.Modify(true);
         LibraryExpense.SetSpendRequestStatus(TravelRequest, TravelRequest.Status::Released);
     end;

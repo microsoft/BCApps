@@ -17,7 +17,7 @@ using Microsoft.Purchases.History;
 using Microsoft.Purchases.Posting;
 using Microsoft.Warehouse.Document;
 
-codeunit 20582 "Subc. WIP Consumer Guard"
+codeunit 20586 "Subc. WIP Consumer Guard"
 {
     Access = Internal;
 

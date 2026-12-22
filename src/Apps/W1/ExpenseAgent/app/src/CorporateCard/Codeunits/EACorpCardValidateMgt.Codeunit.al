@@ -19,6 +19,7 @@ codeunit 7435 "EA Corp Card Validate Mgt"
         AmbiguousExpenseErr: Label 'More than one expense or corporate card matches this transaction. Review the card and expense setup.';
         CardNotFoundErr: Label 'The corporate card could not be found.';
         BlockedCardErr: Label 'The corporate card is blocked.';
+        CardNotValidOnDateErr: Label 'The corporate card is not valid on transaction date %1.', Comment = '%1 = transaction date';
         MissingProviderTransIdErr: Label 'Provider Trans Id is missing.';
         MissingTransDateErr: Label 'Trans Date is missing.';
         CardProviderMismatchErr: Label 'Card %1 belongs to provider %2, not provider %3.', Comment = '%1 = card id, %2 = card provider code, %3 = transaction provider code';
@@ -62,10 +63,8 @@ codeunit 7435 "EA Corp Card Validate Mgt"
             ValidationReason := CardNotFoundErr;
             exit(false);
         end;
-        if CorpCard.Blocked then begin
-            ValidationReason := BlockedCardErr;
+        if not CheckCardValidity(CorpCard, CorpCardTrans."Trans Date", ValidationReason) then
             exit(false);
-        end;
         if CorpCard."Provider Code" <> CorpCardTrans."Provider Code" then begin
             ValidationReason := CopyStr(StrSubstNo(CardProviderMismatchErr, CorpCardTrans."Card Id", CorpCard."Provider Code", CorpCardTrans."Provider Code"), 1, MaxStrLen(ValidationReason));
             exit(false);
@@ -100,7 +99,15 @@ codeunit 7435 "EA Corp Card Validate Mgt"
         CorpCard.SetRange("Provider Code", CorpCardTrans."Provider Code");
         CorpCard.SetFilter("Masked Card No.", '%1', '*' + CorpCardTrans.GetIdentificationDigits());
         CorpCard.SetRange(Blocked, false);
+        CorpCard.SetFilter("Valid From", '%1|..%2', 0D, CorpCardTrans."Trans Date");
+        CorpCard.SetFilter("Valid To", '%1|%2..', 0D, CorpCardTrans."Trans Date");
         if not CorpCard.FindFirst() then begin
+            CorpCard.SetRange("Valid From");
+            CorpCard.SetRange("Valid To");
+            if not CorpCard.IsEmpty() then begin
+                ValidationReason := CopyStr(StrSubstNo(CardNotValidOnDateErr, CorpCardTrans."Trans Date"), 1, MaxStrLen(ValidationReason));
+                exit(false);
+            end;
             CorpCard.SetRange(Blocked);
             if CorpCard.IsEmpty() then
                 ValidationReason := NoCardMatchErr
@@ -123,6 +130,7 @@ codeunit 7435 "EA Corp Card Validate Mgt"
         ExpensePaymentMethod: Record "Expense Payment Method";
         TempExpensePaymentMethod: Record "Expense Payment Method" temporary;
         MatchedCardId: Code[50];
+        CardValidationReason: Text[250];
     begin
         ExpenseNo := '';
         Expense.SetRange("Credit Card Feed No.", 0);
@@ -132,12 +140,15 @@ codeunit 7435 "EA Corp Card Validate Mgt"
         Expense.SetLoadFields("Expense User No.", "Payment Method Code", "Corporate Card Id", Status);
         if Expense.FindSet() then begin
             ProviderCorpCard.SetRange("Provider Code", CorpCardTrans."Provider Code");
-            ProviderCorpCard.SetLoadFields("Expense User No.");
+            ProviderCorpCard.SetLoadFields("Expense User No.", Blocked, "Valid From", "Valid To");
             if ProviderCorpCard.FindSet() then
                 repeat
                     TempCorpCard.Init();
                     TempCorpCard."Card Id" := ProviderCorpCard."Card Id";
                     TempCorpCard."Expense User No." := ProviderCorpCard."Expense User No.";
+                    TempCorpCard.Blocked := ProviderCorpCard.Blocked;
+                    TempCorpCard."Valid From" := ProviderCorpCard."Valid From";
+                    TempCorpCard."Valid To" := ProviderCorpCard."Valid To";
                     TempCorpCard.Insert();
                 until ProviderCorpCard.Next() = 0;
             TempCorpCard.SetCurrentKey("Expense User No.");
@@ -165,24 +176,45 @@ codeunit 7435 "EA Corp Card Validate Mgt"
                         continue;
                 if not TempCorpCard.FindSet() then
                     continue;
-                if (ExpenseNo <> '') or (TempCorpCard.Next() <> 0) then begin
-                    ValidationReason := AmbiguousExpenseErr;
-                    exit(false);
-                end;
-                ExpenseNo := Expense."No.";
-                MatchedCardId := TempCorpCard."Card Id";
+                repeat
+                    if CheckCardValidity(TempCorpCard, CorpCardTrans."Trans Date", CardValidationReason) then begin
+                        if ExpenseNo <> '' then begin
+                            ValidationReason := AmbiguousExpenseErr;
+                            exit(false);
+                        end;
+                        ExpenseNo := Expense."No.";
+                        MatchedCardId := TempCorpCard."Card Id";
+                    end;
+                until TempCorpCard.Next() = 0;
             until Expense.Next() = 0;
         end;
         if ExpenseNo = '' then begin
             ValidationReason := NoCardMatchErr;
+            if CardValidationReason <> '' then
+                ValidationReason := CardValidationReason;
             exit(false);
         end;
         CorpCard.Reset();
         CorpCard.Get(MatchedCardId);
+        if not CheckCardValidity(CorpCard, CorpCardTrans."Trans Date", ValidationReason) then
+            exit(false);
+        ValidationReason := '';
+        exit(true);
+    end;
+
+    internal procedure CheckCardValidity(CorpCard: Record "EA Corp Card"; TransDate: Date; var ValidationReason: Text[250]): Boolean
+    begin
         if CorpCard.Blocked then begin
             ValidationReason := BlockedCardErr;
             exit(false);
         end;
+        if ((CorpCard."Valid From" <> 0D) and (TransDate < CorpCard."Valid From")) or
+           ((CorpCard."Valid To" <> 0D) and (TransDate > CorpCard."Valid To"))
+        then begin
+            ValidationReason := CopyStr(StrSubstNo(CardNotValidOnDateErr, TransDate), 1, MaxStrLen(ValidationReason));
+            exit(false);
+        end;
+        ValidationReason := '';
         exit(true);
     end;
 

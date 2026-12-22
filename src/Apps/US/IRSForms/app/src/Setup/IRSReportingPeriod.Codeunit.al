@@ -15,6 +15,11 @@ using System.Telemetry;
 codeunit 10042 "IRS Reporting Period"
 {
     Access = Internal;
+    Permissions = tabledata "Vendor Ledger Entry" = rm,
+                  tabledata "Posted Gen. Journal Line" = rm,
+                  tabledata "Purch. Inv. Header" = rm,
+                  tabledata "Purch. Cr. Memo Hdr." = rm,
+                  tabledata "Purchase Header Archive" = rm;
 
     var
         Telemetry: Codeunit Telemetry;
