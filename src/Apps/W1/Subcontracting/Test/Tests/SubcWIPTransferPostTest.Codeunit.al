@@ -315,6 +315,145 @@ codeunit 149910 "Subc. WIP Transfer Post Test"
         Assert.IsTrue(FinishedOrder.Get(FinishedOrder.Status::Finished, FinishedOrder."No."), 'Native finish must succeed with No alone.');
     end;
 
+    [Test]
+    [HandlerFunctions('HandleTransferOrder,SummaryReopenConfirmHandler,SummaryReopenedCardHandler')]
+    procedure FinishCleanupAllowsNewWIPAfterReopen()
+    var
+        ProductionOrder: Record "Production Order";
+        WorkCenter: Record "Work Center";
+        OriginalLine: Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] Finish cleanup must not block a new purchase for the reopened operation.
+        Initialize();
+
+        // [GIVEN] Four units of WIP and output are posted for one purchase.
+        CreateWIPOrderWithTransferRoutes(ProductionOrder, WorkCenter);
+        PostWIPAndOutput(ProductionOrder, WorkCenter, 4, OriginalLine);
+
+        // [WHEN] The order is finished with cleanup and reopened.
+        FinishCleanAndReopenOrder(ProductionOrder, 4);
+
+        // [THEN] A new purchase can transfer and return all eight remaining units.
+        VerifyReopenedWIPTransfer(ProductionOrder, WorkCenter, 8);
+        VerifyPurchaseWIPOwnership(ProductionOrder, OriginalLine, 0);
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleTransferOrder,SummaryReopenConfirmHandler,SummaryReopenedCardHandler')]
+    procedure FinishCleanupClearsMixedWIPAfterReopen()
+    var
+        ProductionOrder: Record "Production Order";
+        WorkCenter: Record "Work Center";
+        FirstLine, SecondLine : Record "Purchase Line";
+    begin
+        // [FEATURE] [AI test 1.0]
+        // [SCENARIO 654802] One finish adjustment clears the full balance of two purchases at one location.
+        Initialize();
+
+        // [GIVEN] Two purchases contribute four and two units to the same operation.
+        CreateWIPOrderWithTransferRoutes(ProductionOrder, WorkCenter);
+        PostWIPAndOutput(ProductionOrder, WorkCenter, 4, FirstLine);
+        PostWIPAndOutput(ProductionOrder, WorkCenter, 2, SecondLine);
+        Assert.AreNotEqual(FirstLine."Document No.", SecondLine."Document No.", 'The cleanup must span two purchases.');
+
+        // [WHEN] The order is finished with cleanup and reopened.
+        FinishCleanAndReopenOrder(ProductionOrder, 6);
+
+        // [THEN] A new purchase can transfer and return all six units without choosing an old owner.
+        VerifyReopenedWIPTransfer(ProductionOrder, WorkCenter, 6);
+        VerifyPurchaseWIPOwnership(ProductionOrder, FirstLine, 0);
+        VerifyPurchaseWIPOwnership(ProductionOrder, SecondLine, 0);
+    end;
+
+    local procedure CreateWIPOrderWithTransferRoutes(var ProductionOrder: Record "Production Order"; var WorkCenter: Record "Work Center")
+    var
+        Vendor: Record Vendor;
+        InTransitLocation: Record Location;
+    begin
+        SubcWarehouseLibrary.CreateSummaryOrder(12, ProductionOrder, WorkCenter);
+        Vendor.Get(WorkCenter."Subcontractor No.");
+        LibraryWarehouse.CreateInTransitLocation(InTransitLocation);
+        SubcWarehouseLibrary.CreateTransferRoutesForWIPTransfer(ProductionOrder."Location Code", Vendor."Subc. Location Code", InTransitLocation.Code);
+    end;
+
+    local procedure PostWIPAndOutput(ProductionOrder: Record "Production Order"; WorkCenter: Record "Work Center"; OutputQuantity: Decimal; var PurchaseLine: Record "Purchase Line")
+    var
+        PurchaseHeader: Record "Purchase Header";
+        TransferHeader: Record "Transfer Header";
+    begin
+        SubcWarehouseLibrary.CreateSummaryPurchase(ProductionOrder, WorkCenter, PurchaseHeader, PurchaseLine);
+        PurchaseHeader.Validate("Vendor Invoice No.", PurchaseHeader."No.");
+        PurchaseHeader.Modify(true);
+        PurchaseLine.Validate(Quantity, OutputQuantity);
+        PurchaseLine.Modify(true);
+        SubcWarehouseLibrary.CreateSubcontractingForwardTransferFromPurchaseOrder(PurchaseHeader);
+        SubcWarehouseLibrary.FindSubcontractingTransferHeader(PurchaseHeader, false, TransferHeader);
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+        LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
+        VerifyPurchaseWIPOwnership(ProductionOrder, PurchaseLine, OutputQuantity);
+    end;
+
+    local procedure VerifyPurchaseWIPOwnership(ProductionOrder: Record "Production Order"; PurchaseLine: Record "Purchase Line"; ExpectedQuantity: Decimal)
+    var
+        ProductionLine: Record "Prod. Order Line";
+        Routing: Record "Prod. Order Routing Line";
+        Vendor: Record Vendor;
+        SubcontractingManagement: Codeunit "Subcontracting Management";
+    begin
+        ProductionLine.Get(ProductionOrder.Status, ProductionOrder."No.", PurchaseLine."Prod. Order Line No.");
+        Routing.Get(ProductionOrder.Status, ProductionOrder."No.", PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", PurchaseLine."Operation No.");
+        Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+        Assert.AreEqual(ExpectedQuantity, SubcontractingManagement.GetWIPReturnOwnedQuantity(ProductionLine, Routing, PurchaseLine, Vendor."Subc. Location Code"),
+            'The original purchase must not retain ownership of cleaned WIP.');
+    end;
+
+    local procedure FinishCleanAndReopenOrder(var ProductionOrder: Record "Production Order"; ExpectedCleanup: Decimal)
+    var
+        FinishedOrder: Record "Production Order";
+        WIPEntry: Record "Subcontractor WIP Ledger Entry";
+        TransferWIPPosting: Codeunit "Subc. Transfer WIP Posting";
+        StatusManagement: Codeunit "Prod. Order Status Management";
+        CleanupCount: Integer;
+    begin
+        // Programmatic status change skips the cleanup normally invoked by the status dialog.
+        TransferWIPPosting.CreateAdjustmentWIPEntriesOnFinishProdOrder(ProductionOrder, WorkDate());
+        StatusManagement.ChangeProdOrderStatus(ProductionOrder, FinishedOrder, FinishedOrder.Status::Finished, WorkDate(), false);
+        StatusManagement.ReopenFinishedProdOrder(FinishedOrder);
+        ProductionOrder.Get(ProductionOrder.Status::Released, FinishedOrder."No.");
+        Assert.AreEqual(0, LibraryVariableStorage.DequeueDecimal(), 'The reopened order must have no WIP left.');
+        LibraryVariableStorage.AssertEmpty();
+        WIPEntry.SetProductionOrderFilter(ProductionOrder, true);
+        if WIPEntry.FindSet() then
+            repeat
+                if WIPEntry."Document Type" = WIPEntry."Document Type"::"Adjustment (Finish Prod Order)" then begin
+                    CleanupCount += 1;
+                    Assert.AreEqual(-ExpectedCleanup, WIPEntry."Quantity (Base)", 'Cleanup must offset the complete posted WIP balance.');
+                end;
+            until WIPEntry.Next() = 0;
+        Assert.AreEqual(1, CleanupCount, 'The reopened order must retain a single finish adjustment.');
+    end;
+
+    local procedure VerifyReopenedWIPTransfer(ProductionOrder: Record "Production Order"; WorkCenter: Record "Work Center"; ExpectedQuantity: Decimal)
+    var
+        PurchaseHeader: Record "Purchase Header";
+        PurchaseLine: Record "Purchase Line";
+        TransferHeader, ReturnHeader : Record "Transfer Header";
+        TransferLine: Record "Transfer Line";
+    begin
+        SubcWarehouseLibrary.CreateSummaryPurchase(ProductionOrder, WorkCenter, PurchaseHeader, PurchaseLine);
+        SubcWarehouseLibrary.CreateSubcontractingForwardTransferFromPurchaseOrder(PurchaseHeader);
+        SubcWarehouseLibrary.FindSubcontractingTransferHeader(PurchaseHeader, false, TransferHeader);
+        FindSummaryOriginal(TransferHeader, TransferLine);
+        Assert.AreEqual(PurchaseHeader."No.", TransferLine."Subc. Purch. Order No.", 'The transfer must belong to the new purchase.');
+        Assert.AreEqual(ExpectedQuantity, TransferLine.Quantity, 'Cleaned WIP must not cover the new purchase.');
+        LibraryWarehouse.PostTransferOrder(TransferHeader, true, true);
+        SubcWarehouseLibrary.CreateSummaryReturn(PurchaseHeader, ReturnHeader);
+        FindSummaryOriginal(ReturnHeader, TransferLine);
+        Assert.AreEqual(PurchaseHeader."No.", TransferLine."Subc. Purch. Order No.", 'The return must belong to the new purchase.');
+        Assert.AreEqual(ExpectedQuantity, TransferLine.Quantity, 'Only the fresh WIP can be returned.');
+    end;
+
     local procedure PrepareSummaryWIPOrder(Quantity: Decimal; var ProductionOrder: Record "Production Order"; var WorkCenter: Record "Work Center"; var PurchaseHeader: Record "Purchase Header"; var TransferHeader: Record "Transfer Header")
     var
         PurchaseLine: Record "Purchase Line";
