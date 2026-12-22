@@ -181,4 +181,13 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Per Diem Time Zones', Locked = true;
     }
+
+    /// <summary>
+    /// Expense reports go through approval. Reported enabled only when Enable Approvals is turned on in the Expense Agent Setup.
+    /// When disabled, submitting an expense report for approval is not possible.
+    /// </summary>
+    value(19; Approvals)
+    {
+        Caption = 'Approvals', Locked = true;
+    }
 }

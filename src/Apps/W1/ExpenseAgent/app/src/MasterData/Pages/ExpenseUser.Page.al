@@ -91,6 +91,7 @@ page 6949 "Expense User"
                 field("Can Approve"; Rec."Can Approve")
                 {
                     ApplicationArea = Basic, Suite;
+                    Editable = IsApprovalsEnabled;
                 }
                 field(ApproverNo; Rec."Approver No.")
                 {
@@ -103,6 +104,7 @@ page 6949 "Expense User"
                     ApplicationArea = Basic, Suite;
                     DrillDown = false;
                     ToolTip = 'Specifies the name of the approver for this expense user.';
+                    Enabled = IsApprovalsEnabled;
 
                     trigger OnAssistEdit()
                     var
@@ -162,6 +164,7 @@ page 6949 "Expense User"
             group("Approval Information")
             {
                 Caption = 'Approval Information';
+                Enabled = IsApprovalsEnabled;
                 Visible = Rec."Can Approve";
 
                 field("Approval Limit (LCY)"; Rec."Approval Limit (LCY)")
@@ -177,6 +180,7 @@ page 6949 "Expense User"
             {
                 ApplicationArea = Basic, Suite;
                 Caption = 'Can approve for these Expense Users';
+                Enabled = IsApprovalsEnabled;
                 Visible = Rec."Can Approve";
                 SubPageLink = "Approver No." = field("No.");
             }
@@ -227,6 +231,7 @@ page 6949 "Expense User"
                 Caption = 'Approval Setup';
                 ToolTip = 'Opens the Expense Approval Setup page for this expense user.';
                 Image = Approvals;
+                Enabled = IsApprovalsEnabled;
 
                 trigger OnAction()
                 var
@@ -243,6 +248,7 @@ page 6949 "Expense User"
                 RunObject = Page "Expense Alternate Approvers";
                 RunPageLink = "Primary Approver No." = field("No.");
                 RunPageMode = Edit;
+                Enabled = IsApprovalsEnabled;
                 Visible = Rec."Can Approve";
                 ToolTip = 'Configure planned alternate approvers and their coverage dates.';
             }
@@ -320,6 +326,7 @@ page 6949 "Expense User"
     var
         NoFieldVisible: Boolean;
         IsCreateEmployeeVisible: Boolean;
+        IsApprovalsEnabled: Boolean;
         IsDeletingExpenseUser: Boolean;
         AlternateApproverName: Text[100];
         CloseWithoutEmployeeNoQst: Label '%1 is blank. The expense user will not be linked to an employee.\\Are you sure you want to exit?', Comment = '%1 = Employee No. field caption';
@@ -337,10 +344,11 @@ page 6949 "Expense User"
         ExpenseAgentSetup: Record "Expense Agent Setup";
         ExpenseReportApprovalMgmt: Codeunit "Expense Report Approval Mgmt";
     begin
-        ExpenseAgentSetup.SetLoadFields("Create Emp. for Expense Users");
+        ExpenseAgentSetup.SetLoadFields("Create Emp. for Expense Users", "Enable Approvals");
         ExpenseAgentSetup.GetRecordOnce();
 
         IsCreateEmployeeVisible := ExpenseAgentSetup."Create Emp. for Expense Users";
+        IsApprovalsEnabled := ExpenseAgentSetup."Enable Approvals";
 
         AlternateApproverName := '';
         if ExpenseUser.Get(ExpenseReportApprovalMgmt.GetActiveAlternateApproverNo(Rec."No.", WorkDate())) then

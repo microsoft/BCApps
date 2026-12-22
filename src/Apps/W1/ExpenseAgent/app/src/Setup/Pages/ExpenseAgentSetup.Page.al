@@ -337,13 +337,18 @@ page 6996 "Expense Agent Setup"
             {
                 Caption = 'Approval';
 
+                field("Enable Approvals"; Rec."Enable Approvals")
+                {
+                }
                 field("Enable Approval Workflow"; Rec."Enable Approval Workflow")
                 {
+                    Enabled = Rec."Enable Approvals";
                     Importance = Additional;
                 }
                 field(DefaultApprover; Rec."Default Approver Name")
                 {
                     DrillDown = false;
+                    Enabled = Rec."Enable Approvals";
 
                     trigger OnAssistEdit()
                     var

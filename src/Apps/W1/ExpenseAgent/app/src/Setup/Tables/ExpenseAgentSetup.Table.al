@@ -519,8 +519,10 @@ table 6930 "Expense Agent Setup"
 
             trigger OnValidate()
             begin
-                if Rec."Enable Approval Workflow" then
+                if Rec."Enable Approval Workflow" then begin
                     Rec.TestField("Enable Agent", false);
+                    Rec.TestField("Enable Approvals", true);
+                end;
                 if (not Rec."Enable Approval Workflow") and xRec."Enable Approval Workflow" then
                     CheckBeforeDisableApprovalWorkflow();
             end;
@@ -627,6 +629,12 @@ table 6930 "Expense Agent Setup"
             Caption = 'Notify users about approval updates';
             DataClassification = SystemMetadata;
             ToolTip = 'Specifies whether the system sends email notifications when expense reports are submitted, approved, or rejected. Notifications are only sent when an email account is configured.';
+
+            trigger OnValidate()
+            begin
+                if Rec."Enable Approval Notif." then
+                    Rec.TestField("Enable Approvals", true);
+            end;
         }
         field(89; "Enable Email with Receipts"; Boolean)
         {
@@ -879,8 +887,24 @@ table 6930 "Expense Agent Setup"
 
             trigger OnValidate()
             begin
+                if Rec."Allow Interim Approvers" then
+                    Rec.TestField("Enable Approvals", true);
                 if not Rec."Allow Interim Approvers" then
                     Rec.TestField("Allow Change Interim Approver", false);
+            end;
+        }
+        field(130; "Enable Approvals"; Boolean)
+        {
+            Access = Internal;
+            Caption = 'Enable approvals';
+            DataClassification = SystemMetadata;
+            InitValue = true;
+            ToolTip = 'Specifies whether expense reports must be approved before they are posted. When turned off, expense reports can be posted as soon as they are released, and the approval settings and the approval fields on expense users are not available.';
+
+            trigger OnValidate()
+            begin
+                if (not Rec."Enable Approvals") and xRec."Enable Approvals" then
+                    CheckBeforeDisableApprovals();
             end;
         }
         field(150; "Use Canary Endpoint"; Boolean)
@@ -965,6 +989,7 @@ table 6930 "Expense Agent Setup"
         DefaultSetupNotCreatedErr: Label 'You must create the default setup data before enabling the agent. Use the Apply Default Settings action to create it.';
         MissingCategoryErr: Label 'You must ensure that %1 has values when %2 is enabled', Comment = '%1 is a table name, e.g. Category, %2 is a field name, e.g. Check categories';
         CannotDisableApprovalWorkflowErr: Label 'You cannot disable approval workflow because there are expense reports pending approval. Please complete or cancel the approval process for those expense reports before disabling this feature.';
+        CannotDisableApprovalsErr: Label 'You cannot disable approvals because there are expense reports pending approval. Please complete or cancel the approval process for those expense reports before disabling this feature.';
         FeatureNameLbl: Label 'Expense Agent', Locked = true;
         ClearNoreplyAccountQst: Label 'Do you want to clear the no-reply email account? The agent will no longer send welcome, reimbursement, approval or reminder emails until you configure one.';
         ClearMailboxAccountQst: Label 'Do you want to clear the mailbox account? The agent will no longer process emailed receipts until you configure a mailbox.';
@@ -1538,6 +1563,20 @@ table 6930 "Expense Agent Setup"
         ExpenseReportHeader.SetRange(Status, ExpenseReportHeader.Status::"Pending Approval");
         if not ExpenseReportHeader.IsEmpty() then
             Error(CannotDisableApprovalWorkflowErr);
+    end;
+
+    local procedure CheckBeforeDisableApprovals()
+    var
+        ExpenseReportHeader: Record "Expense Report Header";
+    begin
+        ExpenseReportHeader.SetFilter(Status, '%1|%2', ExpenseReportHeader.Status::"Pending Approval", ExpenseReportHeader.Status::"Interim Approved");
+        if not ExpenseReportHeader.IsEmpty() then
+            Error(CannotDisableApprovalsErr);
+
+        Rec.TestField("Enable Approval Workflow", false);
+        Rec.TestField("Enable Approval Notif.", false);
+        Rec.TestField("Allow Change Interim Approver", false);
+        Rec.TestField("Allow Interim Approvers", false);
     end;
 
     local procedure GetExpenseUserName(ExpenseUserNo: Code[20]): Text
