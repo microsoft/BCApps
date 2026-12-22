@@ -4562,36 +4562,6 @@ codeunit 139989 "Subc. Subcontracting Test"
     end;
 
     [Test]
-    procedure AssignItemChargeToUndoneSubcontractingReceiptIsBlocked()
-    var
-        TempPurchRcptLine: Record "Purch. Rcpt. Line" temporary;
-        ItemChargeAssignmentPurch: Record "Item Charge Assignment (Purch)";
-        ItemChargeAssgntPurch: Codeunit "Item Charge Assgnt. (Purch.)";
-        LibraryUtility: Codeunit "Library - Utility";
-    begin
-        // [SCENARIO 637503] Assigning an item charge to a subcontracting receipt line that has been undone must be blocked,
-        // otherwise posting it would book the capacity cost onto the original entry while the undo entry stays at 0.
-
-        // [GIVEN] An undone subcontracting receipt line
-        Initialize();
-        MockSubcontractingPurchRcptLine(TempPurchRcptLine, true);
-
-        // [GIVEN] An item charge assignment context on a purchase invoice line
-        ItemChargeAssignmentPurch."Document Type" := ItemChargeAssignmentPurch."Document Type"::Invoice;
-        ItemChargeAssignmentPurch."Document No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(ItemChargeAssignmentPurch."Document No."));
-        ItemChargeAssignmentPurch."Document Line No." := 10000;
-        ItemChargeAssignmentPurch."Line No." := 10000;
-
-        // [WHEN] Assigning the item charge to the undone receipt line
-        TempPurchRcptLine.SetRecFilter();
-        asserterror ItemChargeAssgntPurch.CreateRcptChargeAssgnt(TempPurchRcptLine, ItemChargeAssignmentPurch);
-
-        // [THEN] It is blocked
-        Assert.ExpectedError('has been undone');
-        Assert.ExpectedErrorCode('Dialog');
-    end;
-
-    [Test]
     procedure TestPostItemChargeAssignedToSubcontractingLing_ValueEntryWithCapacityRelation()
     var
         ItemCharge: Record "Item Charge";
@@ -4638,26 +4608,6 @@ codeunit 139989 "Subc. Subcontracting Test"
         Assert.AreEqual(PurchRcptLine."Item Rcpt. Entry No.", ValueEntry."Capacity Ledger Entry No.", 'The value entry must reference the capacity entry for the assigned receipt.');
         Assert.AreEqual("Inventory Order Type"::Production, ValueEntry."Order Type", 'Order Type must be Production on value entry.');
         Assert.AreEqual(0, ValueEntry."Invoiced Quantity", 'Invoiced Quantity must be zero on value entry.');
-    end;
-
-    local procedure MockSubcontractingPurchRcptLine(var TempPurchRcptLine: Record "Purch. Rcpt. Line" temporary; Undone: Boolean)
-    var
-        Item: Record Item;
-        LibraryUtility: Codeunit "Library - Utility";
-    begin
-        LibraryInventory.CreateItem(Item);
-        TempPurchRcptLine.Init();
-        TempPurchRcptLine."Document No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(TempPurchRcptLine."Document No."));
-        TempPurchRcptLine."Line No." := 10000;
-        TempPurchRcptLine.Type := TempPurchRcptLine.Type::Item;
-        TempPurchRcptLine."No." := Item."No.";
-        TempPurchRcptLine."Prod. Order No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(TempPurchRcptLine."Prod. Order No."));
-        TempPurchRcptLine."Routing No." := CopyStr(LibraryUtility.GenerateGUID(), 1, MaxStrLen(TempPurchRcptLine."Routing No."));
-        TempPurchRcptLine."Operation No." := '10';
-        TempPurchRcptLine.Quantity := LibraryRandom.RandIntInRange(5, 10);
-        TempPurchRcptLine."Qty. Rcd. Not Invoiced" := TempPurchRcptLine.Quantity;
-        TempPurchRcptLine.Correction := Undone;
-        TempPurchRcptLine.Insert();
     end;
 
     local procedure CreateSubcontractingPurchOrderPostAndGetPurchRcptLine(var PurchRcptLine: Record "Purch. Rcpt. Line")

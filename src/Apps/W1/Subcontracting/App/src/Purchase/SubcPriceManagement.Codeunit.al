@@ -545,11 +545,18 @@ codeunit 20508 "Subc. Price Management"
         exit(GetAutomaticSubcCostForReqLine(RequisitionLine, ProdOrderRoutingLine));
     end;
 
-    internal procedure GetAutomaticSubcCostForReqLine(RequisitionLine: Record "Requisition Line"; var ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Decimal
+    internal procedure SetRoutingPriceLoadFields(var ProdOrderRoutingLine: Record "Prod. Order Routing Line")
     begin
         ProdOrderRoutingLine.SetLoadFields(
             "Standard Task Code", Type, "Unit Cost Calculation", "Direct Unit Cost",
-            "Expected Operation Cost Amt.", "Expected Capacity Ovhd. Cost", "Vendor No. Subc. Price");
+            "Expected Operation Cost Amt.", "Expected Capacity Ovhd. Cost", "Subc. Subcontractor No.", "Vendor No. Subc. Price",
+            "Overhead Rate", "Work Center No.", "Setup Time", "Setup Time Unit of Meas. Code", "Run Time", "Run Time Unit of Meas. Code",
+            "Lot Size", "Scrap Factor % (Accumulated)", "Fixed Scrap Qty. (Accum.)", "Concurrent Capacities");
+    end;
+
+    internal procedure GetAutomaticSubcCostForReqLine(RequisitionLine: Record "Requisition Line"; var ProdOrderRoutingLine: Record "Prod. Order Routing Line"): Decimal
+    begin
+        SetRoutingPriceLoadFields(ProdOrderRoutingLine);
         GetProdOrderRtngLine(
             RequisitionLine."Prod. Order No.", RequisitionLine."Routing Reference No.",
             RequisitionLine."Routing No.", RequisitionLine."Operation No.", ProdOrderRoutingLine);
@@ -600,15 +607,13 @@ codeunit 20508 "Subc. Price Management"
             OrderDate := WorkDate();
 
         if not IsProdOrderRoutingLineForPurchLine(ProdOrderRoutingLine, PurchaseLine) then begin
-            ProdOrderRoutingLine.SetLoadFields(
-                "Standard Task Code", Type, "Unit Cost Calculation", "Direct Unit Cost",
-                "Expected Operation Cost Amt.", "Expected Capacity Ovhd. Cost", "Vendor No. Subc. Price");
+            SetRoutingPriceLoadFields(ProdOrderRoutingLine);
             GetProdOrderRtngLine(
                 PurchaseLine."Prod. Order No.", PurchaseLine."Routing Reference No.",
                 PurchaseLine."Routing No.", PurchaseLine."Operation No.", ProdOrderRoutingLine);
         end;
 
-        IsWizardOperation := (ProdOrderRoutingLine."Vendor No. Subc. Price" <> '') and SubcontractingManagement.IsPurchaseCreatedOrder(ProdOrderRoutingLine);
+        IsWizardOperation := SubcontractingManagement.IsPurchaseWizardOperation(ProdOrderRoutingLine);
         if IsWizardOperation then
             CostFactor := GetWizardCostFactorAndUpdateOverhead(PurchaseLine, ProdOrderRoutingLine);
 

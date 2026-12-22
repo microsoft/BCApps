@@ -6,7 +6,6 @@ namespace Microsoft.Manufacturing.Subcontracting.Test;
 
 using Microsoft.Inventory.Item;
 using Microsoft.Inventory.Location;
-using Microsoft.Inventory.Tracking;
 using Microsoft.Manufacturing.Capacity;
 using Microsoft.Manufacturing.Document;
 using Microsoft.Manufacturing.MachineCenter;
@@ -109,6 +108,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         // [THEN] The wizard reports the vendor block.
         Assert.ExpectedError(StrSubstNo(VendorBlockedErr, Vendor."No.", Vendor.Blocked));
         Assert.ExpectedErrorCode('Dialog');
+        VerifyNoConversion(PurchLine);
     end;
 
     [Test]
@@ -822,7 +822,7 @@ codeunit 140003 "Subc. Wiz. General Test"
 
     [Test]
     [HandlerFunctions('FinishRegressionWizard')]
-    procedure WizardRepricesOnlySelectedPurchaseOperation()
+    procedure WizardPricesRoutingWithPurchaseVendor()
     var
         PurchaseLine: Record "Purchase Line";
         RoutingLine: array[2] of Record "Routing Line";
@@ -832,7 +832,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         ItemNo: Code[20];
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] The selected operation uses P's vendor while another operation uses its own vendor's task-specific price.
+        // [SCENARIO] The purchase vendor prices both operations but supplies only the selected one.
         Initialize();
 
         // [GIVEN] Neither work center vendor matches P; O1 is the fallback with different vendor-specific prices.
@@ -855,9 +855,9 @@ codeunit 140003 "Subc. Wiz. General Test"
         // [WHEN] The wizard creates the production order.
         PurchaseLine.CreateSubcontractingProductionOrder();
 
-        // [THEN] O1 uses P's price; O2 uses its own vendor's task price, not its generic or P's price.
+        // [THEN] O1 uses P's price and O2 uses P's task-specific price without changing its subcontractor.
         VerifyOperationPrice(PurchaseLine, '10', PurchaseLine."Buy-from Vendor No.", Vendor[1]."No.", '', 37);
-        VerifyOperationPrice(PurchaseLine, '20', '', Vendor[2]."No.", StandardTask.Code, 47);
+        VerifyOperationPrice(PurchaseLine, '20', '', Vendor[2]."No.", StandardTask.Code, 89);
         PurchaseLine.Get(PurchaseLine.RecordId());
         Assert.AreEqual('10', PurchaseLine."Operation No.", 'The first subcontractor is the fallback purchase operation.');
         Assert.AreEqual(37, PurchaseLine."Direct Unit Cost", 'The purchase line must use its vendor price.');
@@ -994,13 +994,15 @@ codeunit 140003 "Subc. Wiz. General Test"
     end;
 
     [Test]
-    procedure WizardRequiresPurchaseLinkForDefaultConsignment()
+    procedure WizardDefaultConsignmentWithoutPurchaseLink()
     var
         ManufacturingSetup: Record "Manufacturing Setup";
+        ProdOrderComponent: Record "Prod. Order Component";
         PurchaseLine: Record "Purchase Line";
+        Vendor: Record Vendor;
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] A default consignment needs a routing link to identify the vendor.
+        // [SCENARIO] A default consignment uses the purchase vendor without requiring a routing link.
         Initialize();
 
         // [GIVEN] Item I has no BOM and the setup has no purchase provision link.
@@ -1013,12 +1015,17 @@ codeunit 140003 "Subc. Wiz. General Test"
         Commit();
 
         // [WHEN] The wizard builds the default component.
-        asserterror PurchaseLine.CreateSubcontractingProductionOrder();
+        PurchaseLine.CreateSubcontractingProductionOrder();
 
-        // [THEN] The missing setup field is identified before conversion.
-        Assert.ExpectedError(ManufacturingSetup.FieldCaption("Subc. Rtng. Link Purch Prov"));
-        Assert.ExpectedErrorCode('TestField');
-        VerifyNoConversion(PurchaseLine);
+        // [THEN] The component remains unlinked at the purchase vendor's location.
+        PurchaseLine.Get(PurchaseLine.RecordId());
+        Vendor.Get(PurchaseLine."Buy-from Vendor No.");
+        ProdOrderComponent.SetRange(Status, ProdOrderComponent.Status::Released);
+        ProdOrderComponent.SetRange("Prod. Order No.", PurchaseLine."Prod. Order No.");
+        Assert.RecordCount(ProdOrderComponent, 1);
+        ProdOrderComponent.FindFirst();
+        Assert.AreEqual('', ProdOrderComponent."Routing Link Code", 'The wizard must not invent a routing link.');
+        Assert.AreEqual(Vendor."Subc. Location Code", ProdOrderComponent."Location Code", 'Consignment must use the purchase vendor location.');
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -1063,52 +1070,6 @@ codeunit 140003 "Subc. Wiz. General Test"
 
         // [THEN] The locked recheck rejects the conversion.
         VerifyReservationRejected();
-        LibraryVariableStorage.AssertEmpty();
-    end;
-
-    [Test]
-    [HandlerFunctions('FinishRegressionWizard')]
-    procedure StaleReservationCannotUseConvertedPurchaseSupply()
-    var
-        PurchaseLine: Record "Purchase Line";
-        ReservationEntry: Record "Reservation Entry";
-        SalesLine: Record "Sales Line";
-        TrackingSpecification: Record "Tracking Specification";
-        PurchLineReserve: Codeunit "Purch. Line-Reserve";
-        SalesLineReserve: Codeunit "Sales Line-Reserve";
-        ProductionOrderNo: Code[20];
-        ExpectedReceiptDate: Date;
-    begin
-        // [FEATURE] [AI test 1.0]
-        // [SCENARIO] A reservation prepared before conversion cannot consume the old purchase supply afterward.
-        Initialize();
-
-        // [GIVEN] S selects ordinary purchase supply P before the wizard links P to production.
-        PrepareWizardRegression();
-        CreateWizardPurchaseLine(PurchaseLine);
-        CreateSalesDemand(PurchaseLine, SalesLine);
-        ExpectedReceiptDate := PurchaseLine."Expected Receipt Date";
-        PurchLineReserve.InitFromPurchLine(TrackingSpecification, PurchaseLine);
-        SalesLineReserve.CreateReservationSetFrom(TrackingSpecification);
-        Commit();
-        PurchaseLine.CreateSubcontractingProductionOrder();
-        PurchaseLine.Get(PurchaseLine.RecordId());
-        ProductionOrderNo := PurchaseLine."Prod. Order No.";
-        Assert.AreNotEqual('', ProductionOrderNo, 'The purchase line must have been converted.');
-        Commit();
-
-        // [WHEN] S finishes the reservation using the original source.
-        asserterror SalesLineReserve.CreateReservation(
-            SalesLine, SalesLine.Description, ExpectedReceiptDate,
-            SalesLine.Quantity, SalesLine."Quantity (Base)", ReservationEntry);
-
-        // [THEN] Neither side is inserted and the production link survives.
-        Assert.ExpectedError('You cannot reserve a subcontracting purchase line that no longer supplies inventory.');
-        Assert.ExpectedErrorCode('Dialog');
-        PurchaseLine.Get(PurchaseLine.RecordId());
-        Assert.AreEqual(ProductionOrderNo, PurchaseLine."Prod. Order No.", 'The production link must remain intact.');
-        Assert.IsFalse(PurchaseLine.ReservEntryExist(), 'No supply reservation should remain on the purchase line.');
-        Assert.IsFalse(SalesLine.ReservEntryExist(), 'No demand reservation should remain on the sales line.');
         LibraryVariableStorage.AssertEmpty();
     end;
 
@@ -1273,7 +1234,7 @@ codeunit 140003 "Subc. Wiz. General Test"
 
     [Test]
     [HandlerFunctions('FinishWizardCheckingSubcontractingControls')]
-    procedure WizardUsesVendorCenterWithoutCommonDefault()
+    procedure WizardReplacesCommonDefaultWithVendorCenter()
     var
         ManufacturingSetup: Record "Manufacturing Setup";
         PurchaseLine: Record "Purchase Line";
@@ -1281,10 +1242,10 @@ codeunit 140003 "Subc. Wiz. General Test"
         WorkCenter: Record "Work Center";
     begin
         // [FEATURE] [AI test 1.0]
-        // [SCENARIO] A vendor work center is sufficient to generate the purchase operation.
+        // [SCENARIO] The vendor work center replaces the common default operation's work center.
         Initialize();
 
-        // [GIVEN] Vendor V has a work center, but there is no common center or item routing.
+        // [GIVEN] Vendor V has a different work center from the common default and the item has no routing.
         PrepareWizardRegression();
         CreateWizardPurchaseLine(PurchaseLine);
         SubCreateProdOrdWizLibrary.CreateAndCalculateNeededWorkCenter(WorkCenter, true);
@@ -1294,8 +1255,7 @@ codeunit 140003 "Subc. Wiz. General Test"
         Vendor.Validate("Subc. Work Center No.", WorkCenter."No.");
         Vendor.Modify(true);
         ManufacturingSetup.Get();
-        ManufacturingSetup.Validate("Def. Wiz. Work Center No.", '');
-        ManufacturingSetup.Modify(true);
+        ManufacturingSetup.TestField("Def. Wiz. Work Center No.");
         Commit();
 
         // [WHEN] The user finishes without adding an operation.
@@ -1605,20 +1565,14 @@ codeunit 140003 "Subc. Wiz. General Test"
 
     local procedure ReservePurchaseSupply(PurchaseLine: Record "Purchase Line")
     var
-        SalesLine: Record "Sales Line";
-    begin
-        CreateSalesDemand(PurchaseLine, SalesLine);
-        LibrarySales.AutoReserveSalesLine(SalesLine);
-    end;
-
-    local procedure CreateSalesDemand(PurchaseLine: Record "Purchase Line"; var SalesLine: Record "Sales Line")
-    var
         SalesHeader: Record "Sales Header";
+        SalesLine: Record "Sales Line";
     begin
         LibrarySales.CreateSalesOrderWithLocation(SalesHeader, LibrarySales.CreateCustomerNo(), PurchaseLine."Location Code");
         LibrarySales.CreateSalesLine(SalesLine, SalesHeader, SalesLine.Type::Item, PurchaseLine."No.", PurchaseLine.Quantity);
         SalesLine.Validate("Shipment Date", CalcDate('<1W>', PurchaseLine."Expected Receipt Date"));
         SalesLine.Modify(true);
+        LibrarySales.AutoReserveSalesLine(SalesLine);
     end;
 
     local procedure VerifyBoxPurchaseCost(PurchaseLine: Record "Purchase Line"; ExpectedCost: Decimal; ExpectedAmount: Decimal)
@@ -1722,10 +1676,10 @@ codeunit 140003 "Subc. Wiz. General Test"
         Assert.RecordCount(ProdOrderRoutingLine, 2);
         ProdOrderRoutingLine.FindSet();
         Assert.AreEqual('10', ProdOrderRoutingLine."Operation No.", 'The first operation number must be reused.');
-        Assert.AreEqual(PurchaseLine."Buy-from Vendor No.", ProdOrderRoutingLine."Vendor No. Subc. Price", 'The fallback must carry the purchase vendor.');
+        Assert.AreEqual(PurchaseLine."Buy-from Vendor No.", ProdOrderRoutingLine."Subc. Subcontractor No.", 'The fallback must carry the purchase vendor.');
         ProdOrderRoutingLine.Next();
         Assert.AreEqual('20', ProdOrderRoutingLine."Operation No.", 'The second operation number must be reused.');
-        Assert.AreEqual('', ProdOrderRoutingLine."Vendor No. Subc. Price", 'The old match must not retain the purchase vendor.');
+        Assert.AreEqual('', ProdOrderRoutingLine."Subc. Subcontractor No.", 'The old match must not retain the purchase vendor.');
     end;
 
     local procedure VerifyReservationRejected()
@@ -1798,10 +1752,10 @@ codeunit 140003 "Subc. Wiz. General Test"
             PurchaseLine."Routing Reference No.", PurchaseLine."Routing No.", OperationNo);
         WorkCenter.Get(ProdOrderRoutingLine."Work Center No.");
         Assert.AreEqual(WorkCenterVendorNo, WorkCenter."Subcontractor No.", 'Wizard pricing must not change the work center vendor.');
-        Assert.AreEqual(VendorOverride, ProdOrderRoutingLine."Vendor No. Subc. Price", 'Only the selected operation must override its work center vendor.');
+        Assert.AreEqual(PurchaseLine."Buy-from Vendor No.", ProdOrderRoutingLine."Vendor No. Subc. Price", 'All operations must use the purchase vendor for pricing.');
         Assert.AreEqual(VendorOverride, ProdOrderRoutingLine."Subc. Subcontractor No.", 'The operation vendor must match the purchase selection.');
         Assert.AreEqual(StandardTaskCode, ProdOrderRoutingLine."Standard Task Code", 'The standard task must survive before operation repricing.');
-        Assert.AreEqual(DirectUnitCost, ProdOrderRoutingLine."Direct Unit Cost", 'The operation must use its own vendor price.');
+        Assert.AreEqual(DirectUnitCost, ProdOrderRoutingLine."Direct Unit Cost", 'The operation must use the purchase vendor price.');
     end;
 
     local procedure VerifyOrdinaryLineReceivedAndInvoiced(PurchaseLine: Record "Purchase Line")

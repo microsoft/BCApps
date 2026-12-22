@@ -748,7 +748,8 @@ codeunit 20557 "Subc. Purchase Order Creator"
         SetVendorItemNo(RequisitionLine);
 
         if PurchLineExists(PurchaseLine, ProdOrderLine, ProdOrderRoutingLine) then begin
-            SubcontractingManagement.SetPurchaseChangeQuantity(RequisitionLine, PurchaseLine);
+            RequisitionLine.Validate(Quantity, RequisitionLine.Quantity + PurchaseLine."Outstanding Quantity");
+            RequisitionLine."Quantity (Base)" := 0;
             RequisitionLine."Replenishment System" := "Replenishment System"::Purchase;
 
             RequisitionLine."Ref. Order No." := PurchaseLine."Document No.";
