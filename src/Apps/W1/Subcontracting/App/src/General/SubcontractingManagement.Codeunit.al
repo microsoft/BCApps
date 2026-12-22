@@ -359,7 +359,7 @@ codeunit 20505 "Subcontracting Management"
 
             TempReplay := Entry;
             TempReplay.Insert();
-            if (Entry."Document Type" = Entry."Document Type"::"Adjustment (Manual)") and
+            if (Entry."Document Type" in [Entry."Document Type"::"Adjustment (Manual)", Entry."Document Type"::"Adjustment (Finish Prod Order)"]) and
                (Entry."Entry Type" = Entry."Entry Type"::"Negative Adjustment") and (Entry."Quantity (Base)" < 0)
             then
                 continue;
@@ -589,13 +589,15 @@ codeunit 20505 "Subcontracting Management"
     var
         OwnerKey, OnlyOwner : Text;
         OwnerCount: Integer;
+        IsFinishCleanup: Boolean;
     begin
+        IsFinishCleanup := Entry."Document Type" = Entry."Document Type"::"Adjustment (Finish Prod Order)";
         foreach OwnerKey in Balances.Keys() do
             if Balances.Get(OwnerKey) > 0 then begin
                 OnlyOwner := OwnerKey;
                 OwnerCount += 1;
             end;
-        if (OwnerCount = 1) and (TempPendingSpend."Quantity (Base)" = 0) then begin
+        if not IsFinishCleanup and (OwnerCount = 1) and (TempPendingSpend."Quantity (Base)" = 0) then begin
             ApplyWIPOwnerEntry(Entry, OnlyOwner, Balances, TempPendingSpend);
             exit;
         end;
@@ -608,6 +610,9 @@ codeunit 20505 "Subcontracting Management"
         else
             TempPendingSpend."Quantity (Base)" += Entry."Quantity (Base)";
         ReconcileMixedWIPSpend(Balances, TempPendingSpend);
+        // Finish cleanup must close the entire operation/location balance, even across purchases.
+        if IsFinishCleanup and (TempPendingSpend."Quantity (Base)" <> 0) then
+            Error(WIPSourceEvidenceErr, Entry."Operation No.", Entry."Prod. Order No.", Entry."Location Code", Entry."Document No.");
     end;
 
     local procedure ReconcileMixedWIPSpend(var Balances: Dictionary of [Text, Decimal]; var TempPendingSpend: Record "Subcontractor WIP Ledger Entry" temporary)
