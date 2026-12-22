@@ -381,7 +381,8 @@ page 8704 "Indexes List Part"
             VSIFTFields := KeyRec.SumIndexFields;
             MaintainVSIFT := EnabledSIFTIndexes.ContainsKey(GetSIFTIndexLookupKey(Rec."Source App ID", GetKeyIndexName(KeyRec, true)));
             // The SIFT index is managed independently of the key's index, which can be turned off or not maintained at all.
-            SIFTEditable := Rec."Metadata Defined" and (VSIFTFields <> '') and KeyRec.Enabled;
+            // Keys disabled in AL can still be managed when their index has been enabled for the company.
+            SIFTEditable := Rec."Metadata Defined" and (VSIFTFields <> '') and (KeyRec.Enabled or Rec.Enabled);
         end else begin
             MaintainVSIFT := false;
             VSIFTFields := '';
