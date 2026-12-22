@@ -51,6 +51,7 @@ codeunit 3321 "PA Setup Update Parameters"
         TempLoadedAgentSetupBuffer: Record "Agent Setup Buffer";
         StoredSetup: Codeunit "PA Setup";
         PayablesAgentMetadata: Codeunit "Payables Agent Metadata";
+        AgentFeatureMgt: Codeunit "PA Agent Feature Mgt.";
         AgentSetup: Codeunit "Agent Setup";
     begin
         if not SkipAgentConfiguration then begin
@@ -68,11 +69,21 @@ codeunit 3321 "PA Setup Update Parameters"
 
         Clear(DesiredSetup);
         DesiredSetup.LoadStoredOrDefaults();
+        // The resolved agent can differ from the company's stored association.
+        if SkipAgentConfiguration then
+            DesiredSetup.SetUseBusinessIQ(AgentFeatureMgt.IsBusinessIQEnabled(DesiredSetup.GetUserSecurityId()))
+        else
+            DesiredSetup.SetUseBusinessIQ(AgentFeatureMgt.IsBusinessIQEnabled(TempAgentSetupBuffer."User Security ID"));
     end;
 
     procedure CopyProposal(var Proposal: Codeunit "PA Setup")
     begin
         Proposal := DesiredSetup;
+    end;
+
+    internal procedure SetUseBusinessIQ(Enabled: Boolean)
+    begin
+        DesiredSetup.SetUseBusinessIQ(Enabled);
     end;
 
     procedure SetEmailMonitoring(Enabled: Boolean; ReviewPolicy: Enum "PA Email Review Policy"; AccountId: Guid; FolderName: Text[2048]; FolderId: Text[2048])

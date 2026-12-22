@@ -133,6 +133,7 @@ codeunit 3343 "PA Setup"
         PageRecord.Id := PayablesAgentSetupRecord.Id;
         PageRecord."Monitor Outlook" := PayablesAgentSetupRecord."Monitor Outlook";
         PageRecord."Email Review Policy" := PayablesAgentSetupRecord."Email Review Policy";
+        PageRecord."Use Business IQ" := PayablesAgentSetupRecord."Use Business IQ";
         PageRecord."User Security Id" := PayablesAgentSetupRecord."User Security Id";
         PageRecord."Last Activated" := PayablesAgentSetupRecord."Last Activated";
         PageRecord."Applied Instr. Config Hash" := PayablesAgentSetupRecord."Applied Instr. Config Hash";
@@ -172,6 +173,11 @@ codeunit 3343 "PA Setup"
     internal procedure SetEmailReviewPolicy(Value: Enum "PA Email Review Policy")
     begin
         PayablesAgentSetupRecord."Email Review Policy" := Value;
+    end;
+
+    internal procedure SetUseBusinessIQ(Enabled: Boolean)
+    begin
+        PayablesAgentSetupRecord."Use Business IQ" := Enabled;
     end;
 
     internal procedure SetMailboxSelection(AccountId: Guid; FolderName: Text[2048]; FolderId: Text[2048])
@@ -280,6 +286,11 @@ codeunit 3343 "PA Setup"
         exit(not IsV2);
     end;
 
+    internal procedure SupportsBusinessSkills(): Boolean
+    begin
+        exit(IsV2);
+    end;
+
     internal procedure PrepareForApply(Enabling: Boolean)
     begin
         IsV2 := PAV1V2Flag.IsV2Active();
@@ -301,6 +312,7 @@ codeunit 3343 "PA Setup"
         StoredSetup: Record "Payables Agent Setup";
         Agent: Record Agent;
         TempEmailAccount: Record "Email Account" temporary;
+        AgentFeatureMgt: Codeunit "PA Agent Feature Mgt.";
         EmailAccount: Codeunit "Email Account";
     begin
         PrepareForApply(Enabling);
@@ -323,6 +335,7 @@ codeunit 3343 "PA Setup"
         StoredSetup.GetOrCreateSetup();
         StoredSetup."Monitor Outlook" := PayablesAgentSetupRecord."Monitor Outlook";
         StoredSetup."Email Review Policy" := PayablesAgentSetupRecord."Email Review Policy";
+        StoredSetup."Use Business IQ" := PayablesAgentSetupRecord."Use Business IQ";
         StoredSetup."Email Account Id" := GetEmailAccountId();
         StoredSetup."Email Folder" := GetEmailFolder();
         StoredSetup."Email Folder Id" := GetEmailFolderId();
@@ -332,6 +345,8 @@ codeunit 3343 "PA Setup"
         StoredSetup."Applied Instr. Config Hash" := PayablesAgentSetupRecord."Applied Instr. Config Hash";
         StoredSetup."Last Sync At" := GetLastSyncAt();
         StoredSetup.Modify();
+        if not IsNullGuid(StoredSetup."User Security Id") then
+            AgentFeatureMgt.SetBusinessIQEnabled(StoredSetup."User Security Id", StoredSetup."Use Business IQ");
         LoadOrCreateSetup();
     end;
 
