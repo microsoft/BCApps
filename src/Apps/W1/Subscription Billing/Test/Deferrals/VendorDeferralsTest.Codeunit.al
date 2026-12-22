@@ -394,6 +394,9 @@ codeunit 139913 "Vendor Deferrals Test"
         // [WHEN] Second corrective credit memo crediting only the second contract line is posted
         SecondCreditMemoNo := PostCorrectivePurchCreditMemoForContractLine(SecondContractLineNo);
 
+        // [THEN] A new credit memo is created
+        Assert.AreNotEqual(FirstCreditMemoNo, SecondCreditMemoNo, 'A new credit memo must be posted.');
+
         // [THEN] The second credit memo reverses and releases the deferrals of the second contract line
         VerifyVendorContractLineDeferralsReversed(SecondContractLineNo, SecondCreditMemoNo);
 
@@ -1961,6 +1964,8 @@ codeunit 139913 "Vendor Deferrals Test"
         CrMemoBillingLine.SetRange(Partner, CrMemoBillingLine.Partner::Vendor);
         CrMemoBillingLine.SetRange("Document Type", CrMemoBillingLine."Document Type"::"Credit Memo");
         CrMemoBillingLine.SetRange("Document No.", PurchaseCrMemoHeader."No.");
+        CrMemoBillingLine.SetRange("Subscription Contract Line No.", ContractLineNo);
+        Assert.RecordIsNotEmpty(CrMemoBillingLine);
         CrMemoBillingLine.SetFilter("Subscription Contract Line No.", '<>%1', ContractLineNo);
         if CrMemoBillingLine.FindSet() then
             repeat
