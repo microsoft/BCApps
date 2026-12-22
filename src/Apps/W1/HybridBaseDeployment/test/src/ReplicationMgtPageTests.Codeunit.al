@@ -388,6 +388,8 @@ codeunit 139653 "Replication Mgt Page Tests"
             IntelligentCloudStatus."Company Name" := '';
             IntelligentCloudStatus."Replicate Data" := true;
             IntelligentCloudStatus.Insert(false);
+            IntelligentCloudStatus."Synced Version" := 1;
+            IntelligentCloudStatus.Modify(false);
         end;
 
         HybridCloudManagement.ValidateCustomMigrationTables();
@@ -408,6 +410,15 @@ codeunit 139653 "Replication Mgt Page Tests"
         IntelligentCloudStatus.Insert(false);
         Commit();
 
+        asserterror IntelligentCloudStatus.Modify(false);
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+
+        IntelligentCloudStatus.Get('Access Control', '');
+        IntelligentCloudStatus."Synced Version" := 1;
+        asserterror IntelligentCloudStatus.Modify(false);
+        Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
+
+        IntelligentCloudStatus.Get('Access Control', '');
         IntelligentCloudStatus."Replicate Data" := true;
         asserterror IntelligentCloudStatus.Modify(false);
         Assert.ExpectedError('The replication properties of the table Access Control cannot be changed because it is internal.');
