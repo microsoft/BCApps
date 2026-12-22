@@ -1575,7 +1575,7 @@ codeunit 13916 "Export XRechnung Document"
         exit(DocumentHeader);
     end;
 
-    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; VATCountryCode: Code[10]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]; BuyerEndpointID: Text; BuyerEndpointSchemeID: Text);
+    local procedure InsertCustomerParty(var AccountingCustomerParty: XmlElement; VATRegNo: Text[20]; CustomerGLN: Code[13]; CustomerRegistrationNo: Text[50]; PartyName: Text[100]; PostalAddress: Record "Standard Address"; CustomerName: Text[100]; ContactName: Text[100]; ContactEMail: Text[250]; BuyerEndpointID: Text; BuyerEndpointSchemeID: Text);
     var
         PartyElement: XmlElement;
     begin
