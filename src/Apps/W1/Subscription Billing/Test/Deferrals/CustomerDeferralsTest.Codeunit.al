@@ -376,11 +376,11 @@ codeunit 139912 "Customer Deferrals Test"
         Assert.AreNotEqual(FirstContractLineNo, SecondContractLineNo, 'The invoice must contain two different contract lines.');
 
         // [GIVEN] First corrective credit memo crediting only the first contract line has been posted
-        FirstCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(FirstContractLineNo);
+        FirstCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(FirstContractLineNo, true);
         VerifyCustomerContractLineDeferralsReversed(FirstContractLineNo, FirstCreditMemoNo);
 
         // [WHEN] Second corrective credit memo crediting only the second contract line is posted
-        SecondCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(SecondContractLineNo);
+        SecondCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(SecondContractLineNo, true);
 
         // [THEN] A new credit memo is created
         Assert.AreNotEqual(FirstCreditMemoNo, SecondCreditMemoNo, 'A new credit memo must be posted.');
@@ -407,6 +407,7 @@ codeunit 139912 "Customer Deferrals Test"
     begin
         // [SCENARIO] Crediting a customer contract line that has already been credited does not reverse or release its deferrals again.
         Initialize();
+        LibrarySales.SetExactCostReversingMandatory(false);
 
         // [GIVEN] Posted contract invoice with deferrals for two contract lines
         CreateCustomerContractWithDeferrals('<2M-CM>', true, 2, false);
@@ -418,12 +419,12 @@ codeunit 139912 "Customer Deferrals Test"
         ContractLineNo := SalesInvoiceLine."Subscription Contract Line No.";
 
         // [GIVEN] Corrective credit memo crediting only the first contract line has been posted
-        FirstCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(ContractLineNo);
+        FirstCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(ContractLineNo, true);
         VerifyCustomerContractLineDeferralsReversed(ContractLineNo, FirstCreditMemoNo);
         ReleaseGLEntryCount := CountDeferralsReleaseGLEntries();
 
         // [WHEN] Another corrective credit memo crediting the same contract line is posted
-        RepeatedCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(ContractLineNo);
+        RepeatedCreditMemoNo := PostCorrectiveSalesCreditMemoForContractLine(ContractLineNo, false);
 
         // [THEN] A new credit memo for the contract line exists
         Assert.AreNotEqual(FirstCreditMemoNo, RepeatedCreditMemoNo, 'A new credit memo must be posted.');
@@ -1822,7 +1823,7 @@ codeunit 139912 "Customer Deferrals Test"
         SalesInvoiceHeader.Get(PostedDocumentNo);
     end;
 
-    local procedure PostCorrectiveSalesCreditMemoForContractLine(ContractLineNo: Integer): Code[20]
+    local procedure PostCorrectiveSalesCreditMemoForContractLine(ContractLineNo: Integer; ExactCostReversalMandatory: Boolean): Code[20]
     var
         CrMemoBillingLine: Record "Billing Line";
         CrMemoSalesLine: Record "Sales Line";
@@ -1835,6 +1836,8 @@ codeunit 139912 "Customer Deferrals Test"
         SalesCrMemoHeader."Document Type" := SalesCrMemoHeader."Document Type"::"Credit Memo";
         SalesCrMemoHeader.Insert(true);
         CopyDocumentMgt.SetPropertiesForCorrectiveCreditMemo(true);
+        if not ExactCostReversalMandatory then
+            CopyDocumentMgt.SetProperties(true, false, false, false, true, false, false);
         CopyDocumentMgt.CopySalesDocForInvoiceCancelling(SalesInvoiceHeader."No.", SalesCrMemoHeader);
         ContractTestLibrary.SetReasonCode(SalesCrMemoHeader);
         CrMemoBillingLine.SetRange(Partner, CrMemoBillingLine.Partner::Customer);
