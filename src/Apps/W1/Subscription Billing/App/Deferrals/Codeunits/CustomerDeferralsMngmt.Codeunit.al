@@ -260,6 +260,7 @@ codeunit 8067 "Customer Deferrals Mngmt."
         ContractDeferralRelease: Report "Contract Deferrals Release";
         SalesDocuments: Codeunit "Sales Documents";
         AppliesToDocNo: Code[20];
+        AppliesToDocLineNo: Integer;
     begin
         BillingLine.SetRange("Document Line No.", SalesLine."Line No.");
         AppliesToDocNo := BillingLine.GetCorrectionDocumentNo("Service Partner"::Customer, SalesHeader."No.");
@@ -269,11 +270,19 @@ codeunit 8067 "Customer Deferrals Mngmt."
             InsertContractDeferrals(SalesHeader, SalesLine, SalesCrMemoLine."Document No.");
             exit;
         end;
-        if SalesDocuments.IsInvoiceContractLineCredited(AppliesToDocNo, SalesCrMemoLine."Subscription Contract No.", SalesCrMemoLine."Subscription Contract Line No.") then
+        AppliesToDocLineNo := BillingLine.GetCorrectionInvoiceLineNo(AppliesToDocNo);
+        if SalesDocuments.IsInvoiceContractLineCredited(
+            AppliesToDocNo, AppliesToDocLineNo, SalesCrMemoLine."Subscription Contract No.", SalesCrMemoLine."Subscription Contract Line No.",
+            SalesLine."Recurring Billing from", SalesLine."Recurring Billing to")
+        then
+            exit;
+        if BillingLine.IsInvoiceLineCreditedByEarlierDocumentLine(AppliesToDocNo, AppliesToDocLineNo) then
             exit;
         InvoiceCustContractDeferral.FilterOnDocumentTypeAndDocumentNo(Enum::"Rec. Billing Document Type"::Invoice, AppliesToDocNo);
         InvoiceCustContractDeferral.SetRange("Subscription Contract No.", SalesCrMemoLine."Subscription Contract No.");
         InvoiceCustContractDeferral.SetRange("Subscription Contract Line No.", SalesCrMemoLine."Subscription Contract Line No.");
+        if AppliesToDocLineNo <> 0 then
+            InvoiceCustContractDeferral.SetRange("Document Line No.", AppliesToDocLineNo);
         if InvoiceCustContractDeferral.FindSet() then begin
             ContractDeferralRelease.GetAndTestSourceCode();
             ContractDeferralRelease.GetGeneralLedgerSetupAndCheckJournalTemplateAndBatch();

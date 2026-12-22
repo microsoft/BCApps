@@ -801,13 +801,13 @@ codeunit 8063 "Sales Documents"
     end;
 #endif
 
-    internal procedure IsInvoiceContractLineCredited(DocumentNo: Code[20]; SubscriptionContractNo: Code[20]; SubscriptionContractLineNo: Integer): Boolean
+    internal procedure IsInvoiceContractLineCredited(DocumentNo: Code[20]; DocumentLineNo: Integer; SubscriptionContractNo: Code[20]; SubscriptionContractLineNo: Integer; BillingFrom: Date; BillingTo: Date): Boolean
     var
         BillingLineArchive: Record "Billing Line Archive";
     begin
         if DocumentNo = '' then
             exit(false);
-        exit(BillingLineArchive.IsInvoiceContractLineCredited("Service Partner"::Customer, DocumentNo, SubscriptionContractNo, SubscriptionContractLineNo));
+        exit(BillingLineArchive.IsInvoiceContractLineCredited("Service Partner"::Customer, DocumentNo, DocumentLineNo, SubscriptionContractNo, SubscriptionContractLineNo, BillingFrom, BillingTo));
     end;
 
     internal procedure GetAppliesToDocNo(SalesHeader: Record "Sales Header"): Code[20]

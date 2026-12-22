@@ -17,10 +17,12 @@ codeunit 8061 "Billing Correction"
     var
         BillingLine: Record "Billing Line";
         BillingLineArchive: Record "Billing Line Archive";
+        PostedBillingLineArchive: Record "Billing Line Archive";
         InvoiceUsageDataBilling: Record "Usage Data Billing";
         CreditMemoUsageDataBilling: Record "Usage Data Billing";
         RRef: RecordRef;
         BillingFrom: Date;
+        BillingTo: Date;
     begin
         RRef.GetTable(RecVariant);
         FilterBillingLineArchiveOnSalesLineOrPurchLine(RecVariant, BillingLineArchive, FromDocumentNo, DocLineNo);
@@ -31,6 +33,7 @@ codeunit 8061 "Billing Correction"
                 BillingLine."Entry No." := 0;
                 BillingLine."Correction Document Type" := BillingLineArchive."Document Type";
                 BillingLine."Correction Document No." := BillingLineArchive."Document No.";
+                BillingLine."Correction Document Line No." := BillingLineArchive."Document Line No.";
                 case BillingLine.Partner of
                     Enum::"Service Partner"::Customer:
                         BillingLine."Document Type" := BillingLine.GetBillingDocumentTypeFromSalesDocumentType(RRef.Field(1).Value);
@@ -44,7 +47,12 @@ codeunit 8061 "Billing Correction"
             until BillingLineArchive.Next() = 0;
         BillingFrom := RRef.Field(8053).Value;
         OnBeforeUpdateNextBillingDateInCreateBillingLineFromBillingLineArchive(ServiceCommitment);
-        ServiceCommitment.UpdateNextBillingDate(BillingFrom - 1);
+        BillingTo := RRef.Field(8054).Value;
+        // Crediting an already credited period again must not move an earlier next billing date forward.
+        if (ServiceCommitment."Next Billing Date" > BillingFrom) or
+           not PostedBillingLineArchive.IsSubscriptionLinePeriodCredited(ServiceCommitment."Entry No.", BillingTo)
+        then
+            ServiceCommitment.UpdateNextBillingDate(BillingFrom - 1);
         ServiceCommitment.Modify(false);
 
         if ServiceCommitment."Usage Based Billing" then

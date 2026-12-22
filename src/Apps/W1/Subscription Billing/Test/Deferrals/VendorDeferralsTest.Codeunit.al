@@ -450,6 +450,122 @@ codeunit 139913 "Vendor Deferrals Test"
 
     [Test]
     [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure PartialPurchCreditMemosReverseOnlyTheirInvoiceLineOfSharedContractLine()
+    var
+        FirstInvoiceLineNo: Integer;
+        SecondInvoiceLineNo: Integer;
+        FirstCreditMemoNo: Code[20];
+        SecondCreditMemoNo: Code[20];
+    begin
+        // [SCENARIO] Two invoice lines for the same contract line are credited separately and each credit memo reverses only the deferrals of its own invoice line.
+        Initialize();
+
+        // [GIVEN] A posted invoice with two lines for the same contract line
+        PostPurchInvoiceWithSharedContractLine(FirstInvoiceLineNo, SecondInvoiceLineNo);
+
+        // [WHEN] Each invoice line is credited by its own credit memo
+        FirstCreditMemoNo := PostCorrectivePurchCreditMemoForInvoiceLine(FirstInvoiceLineNo);
+        SecondCreditMemoNo := PostCorrectivePurchCreditMemoForInvoiceLine(SecondInvoiceLineNo);
+
+        // [THEN] Each credit memo reverses the deferrals of its own invoice line only
+        VerifyVendorInvoiceLineDeferralsReversed(Format(FirstInvoiceLineNo), FirstCreditMemoNo);
+        VerifyVendorInvoiceLineDeferralsReversed(Format(SecondInvoiceLineNo), SecondCreditMemoNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure FullPurchCreditMemoReversesSharedContractLineDeferralsOnce()
+    var
+        FirstInvoiceLineNo: Integer;
+        SecondInvoiceLineNo: Integer;
+        CreditMemoNo: Code[20];
+    begin
+        // [SCENARIO] Two invoice lines for the same contract line are credited together and all deferrals are reversed exactly once.
+        Initialize();
+
+        // [GIVEN] A posted invoice with two lines for the same contract line
+        PostPurchInvoiceWithSharedContractLine(FirstInvoiceLineNo, SecondInvoiceLineNo);
+
+        // [WHEN] One credit memo credits both lines
+        CreateCorrectivePurchCreditMemo();
+        CreditMemoNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
+
+        // [THEN] The deferrals of both invoice lines are reversed once
+        VerifyVendorInvoiceLineDeferralsReversed(Format(FirstInvoiceLineNo) + '|' + Format(SecondInvoiceLineNo), CreditMemoNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure SamePurchInvoiceLineTwiceInCreditMemoReversesDeferralsOnce()
+    var
+        CrMemoBillingLine: Record "Billing Line";
+        FirstInvoiceLineNo: Integer;
+        SecondInvoiceLineNo: Integer;
+        CreditMemoNo: Code[20];
+    begin
+        // [SCENARIO] A credit memo with two lines that correct the same invoice line reverses the deferrals of that line only once.
+        Initialize();
+
+        // [GIVEN] A posted invoice with two lines for the same contract line
+        PostPurchInvoiceWithSharedContractLine(FirstInvoiceLineNo, SecondInvoiceLineNo);
+
+        // [GIVEN] A credit memo where both lines correct the first invoice line
+        CreateCorrectivePurchCreditMemo();
+        CrMemoBillingLine.SetRange(Partner, CrMemoBillingLine.Partner::Vendor);
+        CrMemoBillingLine.SetRange("Document Type", CrMemoBillingLine."Document Type"::"Credit Memo");
+        CrMemoBillingLine.SetRange("Document No.", PurchaseCrMemoHeader."No.");
+        CrMemoBillingLine.ModifyAll("Correction Document Line No.", FirstInvoiceLineNo, false);
+
+        // [WHEN] The credit memo is posted
+        CreditMemoNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
+
+        // [THEN] Only the deferrals of the first invoice line are reversed, exactly once
+        VerifyVendorInvoiceLineDeferralsReversed(Format(FirstInvoiceLineNo), CreditMemoNo);
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
+    procedure RemovingCreditedLineFromSecondPurchCreditMemoKeepsNextBillingDate()
+    var
+        BillingLineArchive: Record "Billing Line Archive";
+        SubscriptionLine: Record "Subscription Line";
+        FirstContractLineNo: Integer;
+        SecondContractLineNo: Integer;
+        ExpectedNextBillingDate: Date;
+    begin
+        // [SCENARIO] Removing an already credited line from a second partial credit memo leaves its billing period open.
+        Initialize();
+
+        // [GIVEN] A posted invoice for two contract lines, where the first line has been credited
+        CreateVendorContractWithDeferrals('<2M-CM>', true, 2);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        PostPurchDocumentAndGetPurchInvoice();
+        PurchInvLine.SetRange("Document No.", PurchaseInvoiceHeader."No.");
+        PurchInvLine.SetFilter("Subscription Contract Line No.", '<>0');
+        PurchInvLine.FindFirst();
+        FirstContractLineNo := PurchInvLine."Subscription Contract Line No.";
+        BillingLineArchive.SetRange(Partner, BillingLineArchive.Partner::Vendor);
+        BillingLineArchive.SetRange("Document Type", BillingLineArchive."Document Type"::Invoice);
+        BillingLineArchive.SetRange("Document No.", PurchaseInvoiceHeader."No.");
+        BillingLineArchive.SetRange("Document Line No.", PurchInvLine."Line No.");
+        BillingLineArchive.FindFirst();
+        PurchInvLine.FindLast();
+        SecondContractLineNo := PurchInvLine."Subscription Contract Line No.";
+        PostCorrectivePurchCreditMemoForContractLine(FirstContractLineNo);
+        SubscriptionLine.Get(BillingLineArchive."Subscription Line Entry No.");
+        ExpectedNextBillingDate := SubscriptionLine."Next Billing Date";
+        Assert.IsTrue(ExpectedNextBillingDate <= BillingLineArchive."Billing from", 'The credited period must be open for billing.');
+
+        // [WHEN] The first line is removed from a second credit memo, which is then posted for the second line
+        PostCorrectivePurchCreditMemoForContractLine(SecondContractLineNo);
+
+        // [THEN] The next billing date of the first line is unchanged
+        SubscriptionLine.Get(SubscriptionLine."Entry No.");
+        Assert.AreEqual(ExpectedNextBillingDate, SubscriptionLine."Next Billing Date", 'The credited period must remain open for billing.');
+    end;
+
+    [Test]
+    [HandlerFunctions('CreateVendorBillingDocsContractPageHandler,MessageHandler')]
     procedure RepeatedPurchCreditMemoForSameContractLineDoesNotReverseDeferralsAgain()
     var
         PurchCrMemoLine: Record "Purch. Cr. Memo Line";
@@ -1985,13 +2101,78 @@ codeunit 139913 "Vendor Deferrals Test"
         PurchaseInvoiceHeader.Get(PostedDocumentNo);
     end;
 
-    local procedure PostCorrectivePurchCreditMemoForContractLine(ContractLineNo: Integer): Code[20]
+    local procedure PostPurchInvoiceWithSharedContractLine(var FirstInvoiceLineNo: Integer; var SecondInvoiceLineNo: Integer)
+    var
+        InvoiceBillingLine: Record "Billing Line";
+        SharedContractLineNo: Integer;
+    begin
+        CreateVendorContractWithDeferrals('<2M-CM>', true, 2);
+        CreateBillingProposalAndCreateBillingDocuments('<2M-CM>', '<8M+CM>');
+        InvoiceBillingLine.SetRange(Partner, InvoiceBillingLine.Partner::Vendor);
+        InvoiceBillingLine.SetRange("Document Type", InvoiceBillingLine."Document Type"::Invoice);
+        InvoiceBillingLine.SetRange("Document No.", PurchaseHeader."No.");
+        InvoiceBillingLine.FindFirst();
+        SharedContractLineNo := InvoiceBillingLine."Subscription Contract Line No.";
+        InvoiceBillingLine.ModifyAll("Subscription Contract Line No.", SharedContractLineNo, false);
+        PostPurchDocumentAndGetPurchInvoice();
+        PurchInvLine.SetRange("Document No.", PurchaseInvoiceHeader."No.");
+        PurchInvLine.SetRange("Subscription Contract Line No.", SharedContractLineNo);
+        PurchInvLine.FindFirst();
+        FirstInvoiceLineNo := PurchInvLine."Line No.";
+        PurchInvLine.FindLast();
+        SecondInvoiceLineNo := PurchInvLine."Line No.";
+        Assert.AreNotEqual(FirstInvoiceLineNo, SecondInvoiceLineNo, 'The invoice must contain two lines for the same contract line.');
+    end;
+
+    local procedure PostCorrectivePurchCreditMemoForInvoiceLine(InvoiceLineNo: Integer): Code[20]
     var
         CrMemoBillingLine: Record "Billing Line";
         CrMemoPurchaseLine: Record "Purchase Line";
-        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
         LineNosToDelete: List of [Integer];
         LineNo: Integer;
+    begin
+        CreateCorrectivePurchCreditMemo();
+        CrMemoBillingLine.SetRange(Partner, CrMemoBillingLine.Partner::Vendor);
+        CrMemoBillingLine.SetRange("Document Type", CrMemoBillingLine."Document Type"::"Credit Memo");
+        CrMemoBillingLine.SetRange("Document No.", PurchaseCrMemoHeader."No.");
+        CrMemoBillingLine.SetRange("Correction Document Line No.", InvoiceLineNo);
+        Assert.RecordIsNotEmpty(CrMemoBillingLine);
+        CrMemoBillingLine.SetFilter("Correction Document Line No.", '<>%1', InvoiceLineNo);
+        if CrMemoBillingLine.FindSet() then
+            repeat
+                if not LineNosToDelete.Contains(CrMemoBillingLine."Document Line No.") then
+                    LineNosToDelete.Add(CrMemoBillingLine."Document Line No.");
+            until CrMemoBillingLine.Next() = 0;
+        foreach LineNo in LineNosToDelete do
+            if CrMemoPurchaseLine.Get(PurchaseCrMemoHeader."Document Type", PurchaseCrMemoHeader."No.", LineNo) then
+                CrMemoPurchaseLine.Delete(true);
+        exit(LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true));
+    end;
+
+    local procedure VerifyVendorInvoiceLineDeferralsReversed(InvoiceLineNoFilter: Text; CreditMemoNo: Code[20])
+    var
+        InvoiceDeferral: Record "Vend. Sub. Contract Deferral";
+        CreditMemoDeferral: Record "Vend. Sub. Contract Deferral";
+    begin
+        InvoiceDeferral.SetRange("Document Type", InvoiceDeferral."Document Type"::Invoice);
+        InvoiceDeferral.SetRange("Document No.", PurchaseInvoiceHeader."No.");
+        InvoiceDeferral.SetFilter("Document Line No.", InvoiceLineNoFilter);
+        Assert.RecordIsNotEmpty(InvoiceDeferral);
+        CreditMemoDeferral.SetRange("Document Type", CreditMemoDeferral."Document Type"::"Credit Memo");
+        CreditMemoDeferral.SetRange("Document No.", CreditMemoNo);
+        Assert.RecordCount(CreditMemoDeferral, InvoiceDeferral.Count());
+        InvoiceDeferral.CalcSums(Amount);
+        CreditMemoDeferral.CalcSums(Amount);
+        Assert.AreEqual(-InvoiceDeferral.Amount, CreditMemoDeferral.Amount, 'The credit memo must reverse the deferrals of its invoice lines once.');
+        InvoiceDeferral.SetRange(Released, false);
+        Assert.RecordIsEmpty(InvoiceDeferral);
+        CreditMemoDeferral.SetRange(Released, false);
+        Assert.RecordIsEmpty(CreditMemoDeferral);
+    end;
+
+    local procedure CreateCorrectivePurchCreditMemo()
+    var
+        CopyDocumentMgt: Codeunit "Copy Document Mgt.";
     begin
         // The invoice is no longer fully open after the first partial credit memo, so CreateCreditMemoCopyDocument would not create another one.
         Clear(PurchaseCrMemoHeader);
@@ -2002,6 +2183,16 @@ codeunit 139913 "Vendor Deferrals Test"
         ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
         PurchaseCrMemoHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
         PurchaseCrMemoHeader.Modify(false);
+    end;
+
+    local procedure PostCorrectivePurchCreditMemoForContractLine(ContractLineNo: Integer): Code[20]
+    var
+        CrMemoBillingLine: Record "Billing Line";
+        CrMemoPurchaseLine: Record "Purchase Line";
+        LineNosToDelete: List of [Integer];
+        LineNo: Integer;
+    begin
+        CreateCorrectivePurchCreditMemo();
         CrMemoBillingLine.SetRange(Partner, CrMemoBillingLine.Partner::Vendor);
         CrMemoBillingLine.SetRange("Document Type", CrMemoBillingLine."Document Type"::"Credit Memo");
         CrMemoBillingLine.SetRange("Document No.", PurchaseCrMemoHeader."No.");

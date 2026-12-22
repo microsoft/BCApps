@@ -252,6 +252,7 @@ codeunit 8068 "Vendor Deferrals Mngmt."
         ContractDeferralRelease: Report "Contract Deferrals Release";
         PurchaseDocuments: Codeunit "Purchase Documents";
         AppliesToDocNo: Code[20];
+        AppliesToDocLineNo: Integer;
     begin
         BillingLine.SetRange("Document Line No.", PurchaseLine."Line No.");
         AppliesToDocNo := BillingLine.GetCorrectionDocumentNo("Service Partner"::Vendor, PurchaseHeader."No.");
@@ -261,11 +262,19 @@ codeunit 8068 "Vendor Deferrals Mngmt."
             InsertContractDeferrals(PurchaseHeader, PurchaseLine, PurchCrMemoLine."Document No.");
             exit;
         end;
-        if PurchaseDocuments.IsInvoiceContractLineCredited(AppliesToDocNo, PurchCrMemoLine."Subscription Contract No.", PurchCrMemoLine."Subscription Contract Line No.") then
+        AppliesToDocLineNo := BillingLine.GetCorrectionInvoiceLineNo(AppliesToDocNo);
+        if PurchaseDocuments.IsInvoiceContractLineCredited(
+            AppliesToDocNo, AppliesToDocLineNo, PurchCrMemoLine."Subscription Contract No.", PurchCrMemoLine."Subscription Contract Line No.",
+            PurchaseLine."Recurring Billing from", PurchaseLine."Recurring Billing to")
+        then
+            exit;
+        if BillingLine.IsInvoiceLineCreditedByEarlierDocumentLine(AppliesToDocNo, AppliesToDocLineNo) then
             exit;
         InvoiceVendorContractDeferral.FilterOnDocumentTypeAndDocumentNo(Enum::"Rec. Billing Document Type"::Invoice, AppliesToDocNo);
         InvoiceVendorContractDeferral.SetRange("Subscription Contract No.", PurchCrMemoLine."Subscription Contract No.");
         InvoiceVendorContractDeferral.SetRange("Subscription Contract Line No.", PurchCrMemoLine."Subscription Contract Line No.");
+        if AppliesToDocLineNo <> 0 then
+            InvoiceVendorContractDeferral.SetRange("Document Line No.", AppliesToDocLineNo);
         if InvoiceVendorContractDeferral.FindSet() then begin
             ContractDeferralRelease.GetAndTestSourceCode();
             ContractDeferralRelease.GetGeneralLedgerSetupAndCheckJournalTemplateAndBatch();

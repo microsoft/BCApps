@@ -165,6 +165,11 @@ table 8064 "Billing Line Archive"
             Caption = 'Billing Reference Date Changed';
             ToolTip = 'Specifies whether the billing period has been adjusted manually. This is taken into account by the period calculation and may have an effect on the creation of future billing proposals.';
         }
+        field(64; "Correction Document Line No."; Integer)
+        {
+            BlankZero = true;
+            Caption = 'Correction Document Line No.';
+        }
         field(100; "Billing Template Code"; Code[20])
         {
             Caption = 'Code';
@@ -312,7 +317,38 @@ table 8064 "Billing Line Archive"
     end;
 #endif
 
-    internal procedure IsInvoiceContractLineCredited(ServicePartner: Enum "Service Partner"; DocumentNo: Code[20]; SubscriptionContractNo: Code[20]; SubscriptionContractLineNo: Integer): Boolean
+    internal procedure FindUniqueInvoiceLineNo(BillingLine: Record "Billing Line"; InvoiceNo: Code[20]): Integer
+    var
+        InvoiceLineNo: Integer;
+    begin
+        Rec.SetRange(Partner, BillingLine.Partner);
+        Rec.SetRange("Document Type", Rec."Document Type"::Invoice);
+        Rec.SetRange("Document No.", InvoiceNo);
+        Rec.SetRange("Subscription Contract No.", BillingLine."Subscription Contract No.");
+        Rec.SetRange("Subscription Contract Line No.", BillingLine."Subscription Contract Line No.");
+        Rec.SetRange("Billing from", BillingLine."Billing from");
+        Rec.SetRange("Billing to", BillingLine."Billing to");
+        if not Rec.FindFirst() then
+            exit(0);
+        InvoiceLineNo := Rec."Document Line No.";
+        Rec.SetFilter("Document Line No.", '<>%1', InvoiceLineNo);
+        if not Rec.IsEmpty() then
+            exit(0);
+        exit(InvoiceLineNo);
+    end;
+
+    internal procedure IsSubscriptionLinePeriodCredited(SubscriptionLineEntryNo: Integer; BillingDate: Date): Boolean
+    begin
+        Rec.SetRange("Subscription Line Entry No.", SubscriptionLineEntryNo);
+        Rec.SetFilter("Billing from", '<=%1', BillingDate);
+        Rec.SetFilter("Billing to", '>=%1', BillingDate);
+        // The latest posted document decides whether the period is currently billed or credited.
+        if not Rec.FindLast() then
+            exit(false);
+        exit((Rec."Document Type" = Rec."Document Type"::"Credit Memo") and (Rec."Correction Document Type" = Rec."Correction Document Type"::Invoice));
+    end;
+
+    internal procedure IsInvoiceContractLineCredited(ServicePartner: Enum "Service Partner"; DocumentNo: Code[20]; DocumentLineNo: Integer; SubscriptionContractNo: Code[20]; SubscriptionContractLineNo: Integer; BillingFrom: Date; BillingTo: Date): Boolean
     begin
         Rec.SetRange(Partner, ServicePartner);
         Rec.SetRange("Document Type", Rec."Document Type"::"Credit Memo");
@@ -320,6 +356,17 @@ table 8064 "Billing Line Archive"
         Rec.SetRange("Correction Document No.", DocumentNo);
         Rec.SetRange("Subscription Contract No.", SubscriptionContractNo);
         Rec.SetRange("Subscription Contract Line No.", SubscriptionContractLineNo);
+        if DocumentLineNo = 0 then
+            exit(not Rec.IsEmpty());
+
+        Rec.SetRange("Correction Document Line No.", DocumentLineNo);
+        if not Rec.IsEmpty() then
+            exit(true);
+
+        // Credit memos posted before the invoice line was stored can only be matched by billing period.
+        Rec.SetRange("Correction Document Line No.", 0);
+        Rec.SetRange("Billing from", BillingFrom, BillingTo);
+        Rec.SetRange("Billing to", BillingFrom, BillingTo);
         exit(not Rec.IsEmpty());
     end;
 }

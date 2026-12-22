@@ -259,13 +259,13 @@ codeunit 8066 "Purchase Documents"
     end;
 #endif
 
-    internal procedure IsInvoiceContractLineCredited(DocumentNo: Code[20]; SubscriptionContractNo: Code[20]; SubscriptionContractLineNo: Integer): Boolean
+    internal procedure IsInvoiceContractLineCredited(DocumentNo: Code[20]; DocumentLineNo: Integer; SubscriptionContractNo: Code[20]; SubscriptionContractLineNo: Integer; BillingFrom: Date; BillingTo: Date): Boolean
     var
         BillingLineArchive: Record "Billing Line Archive";
     begin
         if DocumentNo = '' then
             exit(false);
-        exit(BillingLineArchive.IsInvoiceContractLineCredited("Service Partner"::Vendor, DocumentNo, SubscriptionContractNo, SubscriptionContractLineNo));
+        exit(BillingLineArchive.IsInvoiceContractLineCredited("Service Partner"::Vendor, DocumentNo, DocumentLineNo, SubscriptionContractNo, SubscriptionContractLineNo, BillingFrom, BillingTo));
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purch. Inv. Line", OnAfterInitFromPurchLine, '', false, false)]
