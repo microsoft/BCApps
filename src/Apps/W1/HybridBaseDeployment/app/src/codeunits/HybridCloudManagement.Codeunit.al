@@ -1342,6 +1342,9 @@ codeunit 4001 "Hybrid Cloud Management"
         IntelligentCloudSetup."Enable OnPrem Development" := not IntelligentCloudSetup."Enable OnPrem Development";
         IntelligentCloudSetup.Modify();
         OnPremMigrationHandler.Activate();
+        if IntelligentCloudSetup."Enable OnPrem Development" then
+            RefreshIntelligentCloudStatusTable();
+
         Message(OnPremDevelopmentSettingMsg, IntelligentCloudSetup."Enable OnPrem Development");
     end;
 

@@ -540,6 +540,47 @@ codeunit 139656 "Hybrid Cloud Management Tests"
     end;
 
     [Test]
+    [HandlerFunctions('OnPremDevelopmentMessageHandler')]
+    procedure TestOnPremDevelopmentRefreshesMigrationStatus()
+    var
+        IntelligentCloudStatus: Record "Intelligent Cloud Status";
+        HybridDeploymentSetup: Record "Hybrid Deployment Setup";
+        HybridCloudManagement: Codeunit "Hybrid Cloud Management";
+        PreviousHandlerCodeunitId: Integer;
+    begin
+        Initialize();
+        HybridDeploymentSetup.Get();
+        PreviousHandlerCodeunitId := HybridDeploymentSetup."Handler Codeunit ID";
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Tenant Report Layout");
+        IntelligentCloudStatus.DeleteAll();
+
+        HybridCloudManagement.EnableDisableOnPremDevelopment();
+
+        Assert.IsTrue(IntelligentCloudStatus.FindFirst(), 'Enabling OnPrem development should populate missing migration status records.');
+        IntelligentCloudStatus."Replicate Data" := false;
+        IntelligentCloudStatus."Synced Version" := 42;
+        IntelligentCloudStatus.Modify();
+
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Tenant Report Layout Selection");
+        IntelligentCloudStatus.DeleteAll();
+
+        HybridCloudManagement.EnableDisableOnPremDevelopment();
+
+        Assert.IsTrue(IntelligentCloudStatus.IsEmpty(), 'Disabling OnPrem development should not refresh migration status records.');
+
+        HybridCloudManagement.EnableDisableOnPremDevelopment();
+
+        Assert.IsTrue(IntelligentCloudStatus.FindFirst(), 'Re-enabling OnPrem development should restore missing migration status records.');
+        IntelligentCloudStatus.SetRange("Table Id", Database::"Tenant Report Layout");
+        IntelligentCloudStatus.FindFirst();
+        Assert.IsFalse(IntelligentCloudStatus."Replicate Data", 'Refreshing migration status should preserve existing replication choices.');
+        Assert.AreEqual(42, IntelligentCloudStatus."Synced Version", 'Refreshing migration status should preserve the synced version.');
+
+        HybridDeploymentSetup."Handler Codeunit ID" := PreviousHandlerCodeunitId;
+        HybridDeploymentSetup.Modify();
+    end;
+
+    [Test]
     procedure TestExcludingTableFromReplication()
     var
         IntelligentCloudStatus: Record "Intelligent Cloud Status";
@@ -952,6 +993,12 @@ codeunit 139656 "Hybrid Cloud Management Tests"
         Assert.AreEqual(ExpectedRunId, RunId, 'Replication should start when the media count is unavailable.');
         HybridCompanyStatus.Get();
         Assert.AreEqual(ExpectedTenantMediaCount, HybridCompanyStatus."Tenant Media Count", 'An unavailable media count should not overwrite the saved count.');
+    end;
+
+    [MessageHandler]
+    procedure OnPremDevelopmentMessageHandler(Message: Text[1024])
+    begin
+        Assert.IsTrue(Message.Contains('Setting for Enable OnPrem Development was set to:'), 'Unexpected OnPrem development message.');
     end;
 
     local procedure GetDidValiationErrorFailTheMigration(): Boolean
