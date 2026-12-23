@@ -1033,6 +1033,7 @@ table 339 "Item Application Entry"
 
     procedure SetCostApplication(NewCostApplication: Boolean)
     begin
+        Get("Entry No.");
         if NewCostApplication <> "Cost Application" then begin
             "Cost Application" := NewCostApplication;
             Modify();

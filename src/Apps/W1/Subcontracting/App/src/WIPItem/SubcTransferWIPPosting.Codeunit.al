@@ -42,6 +42,7 @@ codeunit 20541 "Subc. Transfer WIP Posting"
         if TempTransferLine."Transfer WIP Item" then begin
             if not TransferLine."Transfer WIP Item" then
                 TransferLine.Validate("Transfer WIP Item", TempTransferLine."Transfer WIP Item");
+            TransferLine."Prev. Operation No." := TempTransferLine."Prev. Operation No.";
             TransferLine.UpdateDescriptions();
         end;
     end;
@@ -507,6 +508,8 @@ codeunit 20541 "Subc. Transfer WIP Posting"
         SubcontractorWIPLedgerEntry."Routing Reference No." := TransferLine."Subc. Routing Reference No.";
         SubcontractorWIPLedgerEntry."Operation No." := TransferLine."Subc. Operation No.";
         SubcontractorWIPLedgerEntry."Work Center No." := TransferLine."Subc. Work Center No.";
+        if not IsShipment and not SubcontractorWIPLedgerEntry."In Transit" then
+            SubcontractorWIPLedgerEntry."Prev. Operation No." := TransferLine."Prev. Operation No.";
         if IsShipment and not (SubcontractorWIPLedgerEntry."In Transit") then
             if TransferLine."Prev. Operation No." <> '' then begin
                 SubcontractorWIPLedgerEntry."Operation No." := TransferLine."Prev. Operation No.";

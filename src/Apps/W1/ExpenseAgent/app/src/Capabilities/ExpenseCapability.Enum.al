@@ -172,4 +172,13 @@ enum 6984 "Expense Capability"
     {
         Caption = 'Interim Approver Change', Locked = true;
     }
+
+    /// <summary>
+    /// Travel requests, expenses and expense report lines accept startTimeZone and endTimeZone (Windows time zone IDs)
+    /// next to their UTC start and end date-times, and per diem uses the local calendar days of the trip.
+    /// </summary>
+    value(18; PerDiemTimeZones)
+    {
+        Caption = 'Per Diem Time Zones', Locked = true;
+    }
 }

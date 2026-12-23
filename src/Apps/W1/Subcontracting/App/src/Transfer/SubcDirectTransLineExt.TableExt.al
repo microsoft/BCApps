@@ -84,4 +84,9 @@ tableextension 20523 "Subc. DirectTrans. Line Ext" extends "Direct Trans. Line"
             ToolTip = 'Specifies whether this transfer shipment line represents a WIP item transfer.';
         }
     }
+    keys
+    {
+        key(SubcPurchase; "Subcontr. Purch. Order No.", "Subcontr. PO Line No.") { }
+        key(SubcWIPSource; "Prod. Order No.", "Prod. Order Line No.", "Routing Reference No.", "Routing No.", "Transfer WIP Item", "Operation No.") { }
+    }
 }
