@@ -29,6 +29,74 @@ codeunit 137801 "SCM - Planning UT"
         ReplenishmentSystemPurchaseErr: Label 'Item %1 in Location %2 should have %3 set to %4. Current %3 is %5.', Comment = '%1= Item No., %2= Location Code, %3= Replenishment System Caption, %4= Replenishment System::Purchase, %5= Field Value.';
 
     [Test]
+    procedure RepeatedPlanningAssignmentDoesNotRewriteActiveEntry()
+    var
+        PlanningAssignment: Record "Planning Assignment";
+        ItemNo: Code[20];
+        OriginalRowVersion: BigInteger;
+    begin
+        // [SCENARIO] Repeated requests covered by the active assignment do not write the row again.
+        Initialize();
+
+        // [GIVEN] An active assignment covering tomorrow.
+        ItemNo := LibraryInventory.CreateItemNo();
+        PlanningAssignment.AssignOne(ItemNo, '', '', WorkDate() + 1);
+        PlanningAssignment.Get(ItemNo, '', '');
+        OriginalRowVersion := PlanningAssignment.SystemRowVersion;
+
+        // [WHEN] Requesting the same date and an earlier date.
+        PlanningAssignment.AssignOne(ItemNo, '', '', WorkDate() + 1);
+        PlanningAssignment.AssignOne(ItemNo, '', '', WorkDate());
+
+        // [THEN] Neither request changes the row or shortens the planning horizon.
+        PlanningAssignment.Get(ItemNo, '', '');
+        PlanningAssignment.TestField("Latest Date", WorkDate() + 1);
+        Assert.AreEqual(OriginalRowVersion, PlanningAssignment.SystemRowVersion, 'Repeated planning requests must not rewrite an active assignment.');
+    end;
+
+    [Test]
+    procedure PlanningAssignmentReactivatesAndExtendsExistingEntry()
+    var
+        PlanningAssignment: Record "Planning Assignment";
+        ItemNo: Code[20];
+    begin
+        // [SCENARIO] A covered date still requires planning when the assignment is inactive or cleared.
+        Initialize();
+
+        // [GIVEN] An inactive assignment already marked for net change planning.
+        ItemNo := LibraryInventory.CreateItemNo();
+        PlanningAssignment.AssignOne(ItemNo, '', '', WorkDate());
+        PlanningAssignment.Inactive := true;
+        PlanningAssignment.Modify();
+
+        // [WHEN] Requesting the same date again.
+        PlanningAssignment.AssignOne(ItemNo, '', '', WorkDate());
+
+        // [THEN] The assignment is active again.
+        PlanningAssignment.Get(ItemNo, '', '');
+        PlanningAssignment.TestField(Inactive, false);
+
+        // [GIVEN] Planning has cleared the net change flag.
+        PlanningAssignment."Net Change Planning" := false;
+        PlanningAssignment.Modify();
+
+        // [WHEN] Requesting an earlier date.
+        PlanningAssignment.AssignOne(ItemNo, '', '', WorkDate() - 1);
+
+        // [THEN] Net change planning is requested without shortening the horizon.
+        PlanningAssignment.Get(ItemNo, '', '');
+        PlanningAssignment.TestField("Net Change Planning", true);
+        PlanningAssignment.TestField("Latest Date", WorkDate());
+
+        // [WHEN] A later date is requested for the active assignment.
+        PlanningAssignment.AssignOne(ItemNo, '', '', WorkDate() + 1);
+
+        // [THEN] The planning horizon is extended.
+        PlanningAssignment.Get(ItemNo, '', '');
+        PlanningAssignment.TestField("Latest Date", WorkDate() + 1);
+    end;
+
+    [Test]
     [Scope('OnPrem')]
     procedure VSTF325404()
     begin

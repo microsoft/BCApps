@@ -600,18 +600,19 @@ codeunit 5790 "Available to Promise"
         if IsHandled then
             exit;
 
-        if SalesLine.FindLinesWithItemToPlan(Item, SalesLine."Document Type"::Order) then
+        SalesLine.FilterLinesWithItemToPlan(Item, SalesLine."Document Type"::Order);
+        SalesLine.SetAutoCalcFields("Reserved Qty. (Base)");
+        if SalesLine.FindSet() then
             repeat
-                if IncludeSalesLineToAvailCalc(SalesLine) then begin
-                    SalesLine.CalcFields("Reserved Qty. (Base)");
-                    UpdateGrossRequirement(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)")
-                end
+                if IncludeSalesLineToAvailCalc(SalesLine) then
+                    UpdateGrossRequirement(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)");
             until SalesLine.Next() = 0;
 
-        if SalesLine.FindLinesWithItemToPlan(Item, SalesLine."Document Type"::"Return Order") then
+        SalesLine.FilterLinesWithItemToPlan(Item, SalesLine."Document Type"::"Return Order");
+        SalesLine.SetAutoCalcFields("Reserved Qty. (Base)");
+        if SalesLine.FindSet() then
             repeat
-                SalesLine.CalcFields("Reserved Qty. (Base)");
-                UpdateScheduledReceipt(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)")
+                UpdateScheduledReceipt(AvailabilityAtDate, SalesLine."Shipment Date", SalesLine."Outstanding Qty. (Base)" - SalesLine."Reserved Qty. (Base)");
             until SalesLine.Next() = 0;
     end;
 
@@ -659,12 +660,12 @@ codeunit 5790 "Available to Promise"
         if IsHandled then
             exit;
 
-        if AssemblyLine.FindItemToPlanLines(Item, AssemblyLine."Document Type"::Order) then
+        AssemblyLine.SetItemToPlanFilters(Item, AssemblyLine."Document Type"::Order);
+        AssemblyLine.SetAutoCalcFields("Reserved Qty. (Base)");
+        if AssemblyLine.FindSet() then
             repeat
-                if not AreEqualAssemblyLines(ChangedAssemblyLine, AssemblyLine) then begin
-                    AssemblyLine.CalcFields("Reserved Qty. (Base)");
+                if not AreEqualAssemblyLines(ChangedAssemblyLine, AssemblyLine) then
                     UpdateGrossRequirement(AvailabilityAtDate, AssemblyLine."Due Date", AssemblyLine."Remaining Quantity (Base)" - AssemblyLine."Reserved Qty. (Base)");
-                end;
             until AssemblyLine.Next() = 0;
     end;
 

@@ -14,6 +14,7 @@ using Microsoft.Inventory.Journal;
 using Microsoft.Inventory.Ledger;
 using Microsoft.Inventory.Location;
 using Microsoft.Inventory.Setup;
+using Microsoft.Inventory.Tracking;
 using Microsoft.Purchases.Document;
 using Microsoft.Sales.Document;
 using System.Environment.Configuration;
@@ -58,6 +59,73 @@ codeunit 137906 "SCM Assembly Availability"
         Initialized := true;
         Commit();
         LibraryTestInitialize.OnAfterTestSuiteInitialize(CODEUNIT::"SCM Assembly Availability");
+    end;
+
+    [Test]
+    procedure AvailabilityNetsReservationsAndExcludesChangedLines()
+    var
+        Item: Record Item;
+        SalesLine: Record "Sales Line";
+        AssemblyLine: Record "Assembly Line";
+        TempAvailabilityAtDate: Record "Availability at Date" temporary;
+        AvailableToPromise: Codeunit "Available to Promise";
+    begin
+        // [SCENARIO] Availability nets reservations by source and excludes the lines being edited.
+        Initialize();
+
+        // [GIVEN] A sales order and an assembly component with different partial reservations.
+        LibraryInventory.CreateItem(Item);
+        SalesLine."Document Type" := SalesLine."Document Type"::Order;
+        SalesLine."Document No." := Item."No.";
+        SalesLine."Line No." := 10000;
+        SalesLine.Type := SalesLine.Type::Item;
+        SalesLine."No." := Item."No.";
+        SalesLine."Shipment Date" := WorkDate();
+        SalesLine."Outstanding Qty. (Base)" := 10;
+        SalesLine.Insert();
+        InsertReservation(Item."No.", Database::"Sales Line", SalesLine."Document Type".AsInteger(), SalesLine."Line No.", -3);
+
+        AssemblyLine."Document Type" := AssemblyLine."Document Type"::Order;
+        AssemblyLine."Document No." := Item."No.";
+        AssemblyLine."Line No." := 10000;
+        AssemblyLine.Type := AssemblyLine.Type::Item;
+        AssemblyLine."No." := Item."No.";
+        AssemblyLine."Due Date" := WorkDate();
+        AssemblyLine."Remaining Quantity (Base)" := 6;
+        AssemblyLine.Insert();
+        InsertReservation(Item."No.", Database::"Assembly Line", AssemblyLine."Document Type".AsInteger(), AssemblyLine."Line No.", -2);
+
+        // [GIVEN] Additional lines being edited and an incoming sales return on a different date.
+        SalesLine."Line No." := 20000;
+        SalesLine.Insert();
+        AvailableToPromise.SetChangedSalesLine(SalesLine);
+        AssemblyLine."Line No." := 20000;
+        AssemblyLine.Insert();
+        AvailableToPromise.SetChangedAsmLine(AssemblyLine);
+        SalesLine."Document Type" := SalesLine."Document Type"::"Return Order";
+        SalesLine."Shipment Date" := WorkDate() + 1;
+        SalesLine."Outstanding Qty. (Base)" := 5;
+        SalesLine.Insert();
+
+        // [WHEN] Calculating availability for the component.
+        AvailableToPromise.CalculateAvailability(Item, TempAvailabilityAtDate);
+
+        // [THEN] Only unreserved demand remains and the return is a separate receipt.
+        TempAvailabilityAtDate.Get(WorkDate());
+        TempAvailabilityAtDate.TestField("Gross Requirement", 11);
+        TempAvailabilityAtDate.Get(WorkDate() + 1);
+        TempAvailabilityAtDate.TestField("Scheduled Receipt", 5);
+    end;
+
+    local procedure InsertReservation(ItemNo: Code[20]; SourceType: Integer; SourceSubtype: Integer; LineNo: Integer; QtyBase: Decimal)
+    var
+        ReservationEntry: Record "Reservation Entry";
+    begin
+        ReservationEntry.SetSource(SourceType, SourceSubtype, ItemNo, LineNo, '', 0);
+        ReservationEntry."Item No." := ItemNo;
+        ReservationEntry."Reservation Status" := ReservationEntry."Reservation Status"::Reservation;
+        ReservationEntry."Quantity (Base)" := QtyBase;
+        ReservationEntry.Insert();
     end;
 
     [Test]
