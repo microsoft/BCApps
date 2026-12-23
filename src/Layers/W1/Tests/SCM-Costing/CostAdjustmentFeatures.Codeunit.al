@@ -663,6 +663,111 @@ codeunit 137085 "Cost Adjustment Features"
     end;
 
     [Test]
+    procedure T37_SetCostApplicationPreservesUnrelatedFields()
+    var
+        ItemApplicationEntry: Record "Item Application Entry";
+        OriginalItemApplicationEntry: Record "Item Application Entry";
+    begin
+        // [SCENARIO 666337] Updating the cost application flag preserves unrelated application entry fields.
+
+        Initialize();
+
+        // [GIVEN] An application entry linking an average-cost item's increase and decrease.
+        CreateCostApplicationEntry(ItemApplicationEntry);
+        OriginalItemApplicationEntry := ItemApplicationEntry;
+
+        // [GIVEN] The incoming entry contains changes to its application link, quantity and posting date.
+        ItemApplicationEntry."Inbound Item Entry No." += 1;
+        ItemApplicationEntry.Quantity += 1;
+        ItemApplicationEntry."Posting Date" += 1;
+
+        // [WHEN] The cost application flag is reset.
+        ItemApplicationEntry.SetCostApplication(false);
+
+        // [THEN] Only the flag changes in the returned entry.
+        ItemApplicationEntry.TestField("Cost Application", false);
+        ItemApplicationEntry.TestField("Inbound Item Entry No.", OriginalItemApplicationEntry."Inbound Item Entry No.");
+        ItemApplicationEntry.TestField(Quantity, OriginalItemApplicationEntry.Quantity);
+        ItemApplicationEntry.TestField("Posting Date", OriginalItemApplicationEntry."Posting Date");
+
+        // [THEN] Only the flag changes in the stored entry.
+        ItemApplicationEntry.Get(ItemApplicationEntry."Entry No.");
+        ItemApplicationEntry.TestField("Cost Application", false);
+        ItemApplicationEntry.TestField("Inbound Item Entry No.", OriginalItemApplicationEntry."Inbound Item Entry No.");
+        ItemApplicationEntry.TestField(Quantity, OriginalItemApplicationEntry.Quantity);
+        ItemApplicationEntry.TestField("Posting Date", OriginalItemApplicationEntry."Posting Date");
+    end;
+
+    [Test]
+    procedure T38_SetCostApplicationUsesStoredValue()
+    var
+        ItemApplicationEntry: Record "Item Application Entry";
+        UpdatedItemApplicationEntry: Record "Item Application Entry";
+    begin
+        // [SCENARIO 666337] A stale caller flag does not prevent updating the stored cost application flag.
+
+        Initialize();
+
+        // [GIVEN] An application entry with its cost application flag set.
+        CreateCostApplicationEntry(ItemApplicationEntry);
+
+        // [GIVEN] Another buffer resets the stored flag and changes the quantity.
+        UpdatedItemApplicationEntry.Get(ItemApplicationEntry."Entry No.");
+        UpdatedItemApplicationEntry."Cost Application" := false;
+        UpdatedItemApplicationEntry.Quantity += 1;
+        UpdatedItemApplicationEntry.Modify();
+
+        // [WHEN] The stale buffer requests that the cost application flag is set.
+        ItemApplicationEntry.SetCostApplication(true);
+
+        // [THEN] The returned entry has the requested flag and preserves the latest stored quantity.
+        ItemApplicationEntry.TestField("Cost Application", true);
+        ItemApplicationEntry.TestField(Quantity, UpdatedItemApplicationEntry.Quantity);
+
+        // [THEN] The requested flag and the latest quantity are stored.
+        ItemApplicationEntry.Get(ItemApplicationEntry."Entry No.");
+        ItemApplicationEntry.TestField("Cost Application", true);
+        ItemApplicationEntry.TestField(Quantity, UpdatedItemApplicationEntry.Quantity);
+    end;
+
+    [Test]
+    procedure T39_SetCostApplicationUnchangedValueDoesNotModifyEntry()
+    var
+        ItemApplicationEntry: Record "Item Application Entry";
+        OriginalQuantity: Decimal;
+        OriginalRowVersion: BigInteger;
+    begin
+        // [SCENARIO 666337] Requesting the stored flag value refreshes the buffer without modifying the entry.
+
+        Initialize();
+
+        // [GIVEN] An application entry with its cost application flag set.
+        CreateCostApplicationEntry(ItemApplicationEntry);
+        ItemApplicationEntry.Get(ItemApplicationEntry."Entry No.");
+        OriginalQuantity := ItemApplicationEntry.Quantity;
+        OriginalRowVersion := ItemApplicationEntry.SystemRowVersion;
+
+        // [GIVEN] The incoming buffer has a different flag and quantity.
+        ItemApplicationEntry."Cost Application" := false;
+        ItemApplicationEntry.Quantity += 1;
+
+        // [WHEN] The requested flag already matches the stored value.
+        ItemApplicationEntry.SetCostApplication(true);
+
+        // [THEN] The returned entry reflects the stored flag and quantity.
+        ItemApplicationEntry.TestField("Cost Application", true);
+        ItemApplicationEntry.TestField(Quantity, OriginalQuantity);
+
+        // [THEN] The stored entry and its row version are unchanged.
+        ItemApplicationEntry.Get(ItemApplicationEntry."Entry No.");
+        ItemApplicationEntry.TestField("Cost Application", true);
+        ItemApplicationEntry.TestField(Quantity, OriginalQuantity);
+        Assert.AreEqual(
+            OriginalRowVersion, ItemApplicationEntry.SystemRowVersion,
+            'An unchanged cost application flag must not modify the stored entry.');
+    end;
+
+    [Test]
     procedure T41_PerItemCommit_AdjustTwoItems_SecondFails()
     var
         Item1, Item2, FilteredItem : Record Item;
@@ -1688,6 +1793,22 @@ codeunit 137085 "Cost Adjustment Features"
         Item.Find();
         Item.TestField("Cost is Adjusted", true);
         VerifyItemCostAmountZero(Item."No.");
+    end;
+
+    local procedure CreateCostApplicationEntry(var ItemApplicationEntry: Record "Item Application Entry")
+    var
+        Item: Record Item;
+        ItemLedgerEntry: Record "Item Ledger Entry";
+    begin
+        CreateItem(Item, Item."Costing Method"::Average);
+        PostItemJournalLine(Item."No.", 10, 10, WorkDate());
+        FindItemLedgerEntry(ItemLedgerEntry, Item."No.", WorkDate());
+        PostItemJournalLine(Item."No.", '', -10, 0, WorkDate(), ItemLedgerEntry."Entry No.");
+
+        ItemApplicationEntry.SetRange("Inbound Item Entry No.", ItemLedgerEntry."Entry No.");
+        ItemApplicationEntry.SetFilter("Outbound Item Entry No.", '<>0');
+        ItemApplicationEntry.FindFirst();
+        ItemApplicationEntry.TestField("Cost Application", true);
     end;
 
     local procedure CreateItem(var Item: Record Item; CostingMethod: Enum "Costing Method")
