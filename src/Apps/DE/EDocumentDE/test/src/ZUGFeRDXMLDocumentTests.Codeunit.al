@@ -4401,6 +4401,74 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     end;
 
     [Test]
+    procedure PrepaymentIsNotCarriedOverToDirectInvoiceCall()
+    var
+        SalesHeader: Record "Sales Header";
+        SalesInvoiceHeader: Record "Sales Invoice Header";
+        TempSalesInvoiceLine: Record "Sales Invoice Line" temporary;
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Currency: Record Currency;
+        RootXMLNode: XmlElement;
+        LineAmount: Dictionary of [Decimal, Decimal];
+        LineVATAmount: Dictionary of [Decimal, Decimal];
+        LineAmounts: Dictionary of [Text, Decimal];
+        LineDiscAmount: Dictionary of [Decimal, Decimal];
+    begin
+        // [SCENARIO] A direct InsertSupplyChainTradeTransaction call does not report the prepayment of an invoice exported earlier by the same instance
+        Initialize();
+
+        // [GIVEN] A final invoice that deducts a prepayment, exported first
+        CreateOrderWithTwoVATRates(SalesHeader, 30);
+        SalesInvoiceHeader.Get(LibraryEDocDE.PostPrepaymentAndFinalInvoice(SalesHeader));
+        ExportInvoiceOnSameInstance(SalesInvoiceHeader, TempXMLBuffer);
+        VerifyPrepaymentTotals(TempXMLBuffer, MonetarySummationTok, 1500, 1725, 517.5, 1207.5);
+
+        // [WHEN] The same instance builds the trade transaction for an invoice over 1190 without a prepayment directly, without CreateXML
+        LineAmounts.Add(TempSalesInvoiceLine.FieldName(Amount), 1000);
+        LineAmounts.Add(TempSalesInvoiceLine.FieldName("Inv. Discount Amount"), 0);
+        LineAmounts.Add(TempSalesInvoiceLine.FieldName("Amount Including VAT"), 1190);
+        RootXMLNode := XmlElement.Create('Root');
+        ExportZUGFeRDDocument.InsertSupplyChainTradeTransaction(RootXMLNode, SalesInvoiceHeader, TempSalesInvoiceLine, '', Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
+
+        // [THEN] Nothing is prepaid and the whole amount is due
+        VerifyAmountInElement(RootXMLNode, 'TotalPrepaidAmount', 0);
+        VerifyAmountInElement(RootXMLNode, 'DuePayableAmount', 1190);
+    end;
+
+    [Test]
+    procedure PrepaymentIsNotCarriedOverToDirectCreditMemoCall()
+    var
+        SalesCrMemoHeader: Record "Sales Cr.Memo Header";
+        TempSalesCrMemoLine: Record "Sales Cr.Memo Line" temporary;
+        TempXMLBuffer: Record "XML Buffer" temporary;
+        Currency: Record Currency;
+        RootXMLNode: XmlElement;
+        LineAmount: Dictionary of [Decimal, Decimal];
+        LineVATAmount: Dictionary of [Decimal, Decimal];
+        LineAmounts: Dictionary of [Text, Decimal];
+        LineDiscAmount: Dictionary of [Decimal, Decimal];
+    begin
+        // [SCENARIO] A direct InsertSupplyChainTradeTransaction call does not report the prepayment of a credit memo exported earlier by the same instance
+        Initialize();
+
+        // [GIVEN] A credit memo that takes back a prepayment, exported first
+        PostCreditMemoForFinalInvoice(SalesCrMemoHeader, 0);
+        ExportCreditMemoOnSameInstance(SalesCrMemoHeader, TempXMLBuffer);
+        VerifyPrepaymentTotals(TempXMLBuffer, MonetarySummationTok, 1500, 1725, 517.5, 1207.5);
+
+        // [WHEN] The same instance builds the trade transaction for a credit memo over 1190 without a prepayment directly, without CreateXML
+        LineAmounts.Add(TempSalesCrMemoLine.FieldName(Amount), 1000);
+        LineAmounts.Add(TempSalesCrMemoLine.FieldName("Inv. Discount Amount"), 0);
+        LineAmounts.Add(TempSalesCrMemoLine.FieldName("Amount Including VAT"), 1190);
+        RootXMLNode := XmlElement.Create('Root');
+        ExportZUGFeRDDocument.InsertSupplyChainTradeTransaction(RootXMLNode, SalesCrMemoHeader, TempSalesCrMemoLine, '', Currency, LineAmount, LineVATAmount, LineAmounts, LineDiscAmount);
+
+        // [THEN] Nothing is prepaid and the whole amount is due
+        VerifyAmountInElement(RootXMLNode, 'TotalPrepaidAmount', 0);
+        VerifyAmountInElement(RootXMLNode, 'DuePayableAmount', 1190);
+    end;
+
+    [Test]
     procedure ExportOfPrepaymentKeepsTheSessionLanguage()
     var
         Language: Record Language;
@@ -4500,6 +4568,17 @@ codeunit 13922 "ZUGFeRD XML Document Tests"
     begin
         Evaluate(ActualAmount, GetNodeByPathWithError(TempXMLBuffer, XPath), 9);
         Assert.AreEqual(ExpectedAmount, ActualAmount, StrSubstNo(IncorrectValueErr, XPath));
+    end;
+
+    local procedure VerifyAmountInElement(ParentElement: XmlElement; ElementName: Text; ExpectedAmount: Decimal)
+    var
+        AmountNode: XmlNode;
+        ActualAmount: Decimal;
+        ElementByNameTok: Label './/*[local-name()="%1"]', Comment = '%1 = Name of the XML element', Locked = true;
+    begin
+        Assert.IsTrue(ParentElement.SelectSingleNode(StrSubstNo(ElementByNameTok, ElementName), AmountNode), StrSubstNo(IncorrectValueErr, ElementName));
+        Evaluate(ActualAmount, AmountNode.AsXmlElement().InnerText(), 9);
+        Assert.AreEqual(ExpectedAmount, ActualAmount, StrSubstNo(IncorrectValueErr, ElementName));
     end;
 
     local procedure VerifyPrepaymentNote(var TempXMLBuffer: Record "XML Buffer" temporary; NotePath: Text; ExpectedNote: Text; CurrencyCode: Code[10])
