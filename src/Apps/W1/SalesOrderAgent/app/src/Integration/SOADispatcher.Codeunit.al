@@ -71,7 +71,7 @@ codeunit 4586 "SOA Dispatcher"
         if not SOASetupCU.CheckSOASetupStillValid(Setup) then
             exit;
 
-        QuotaCanConsume := CopilotQuota.CanConsume();
+        QuotaCanConsume := CopilotQuota.CanAgentConsume(Setup."User Security ID");
         if QuotaCanConsume then begin
             // Retrieve emails
             LastSync := CurrentDateTime();
