@@ -174,9 +174,17 @@ page 6991 "Expense Agent Setup Wizard"
                                 CurrPage.Update(false);
                             end;
                         }
+                        field("Enable Approvals"; Rec."Enable Approvals")
+                        {
+                            trigger OnValidate()
+                            begin
+                                ConfigUpdated();
+                            end;
+                        }
                         field(DefaultApprover; Rec."Default Approver Name")
                         {
                             DrillDown = false;
+                            Enabled = Rec."Enable Approvals";
 
                             trigger OnAssistEdit()
                             var
@@ -223,7 +231,17 @@ page 6991 "Expense Agent Setup Wizard"
                         }
                         field("Allow Interim Approvers"; Rec."Allow Interim Approvers")
                         {
+                            Enabled = Rec."Enable Approvals";
                             ToolTip = 'Specifies whether expense submitters can assign interim approvers to expense reports.';
+
+                            trigger OnValidate()
+                            begin
+                                ConfigUpdated();
+                            end;
+                        }
+                        field("Allow Change Interim Approver"; Rec."Allow Change Interim Approver")
+                        {
+                            Enabled = Rec."Allow Interim Approvers";
 
                             trigger OnValidate()
                             begin
@@ -816,7 +834,7 @@ page 6991 "Expense Agent Setup Wizard"
                 {
                     Caption = 'Notify users about approval updates';
                     InstructionalText = 'Sent when reports are submitted, approved, and rejected.';
-                    Enabled = Rec."Enable Communication";
+                    Enabled = Rec."Enable Communication" and Rec."Enable Approvals";
 
                     field("Enable Approval Notif."; Rec."Enable Approval Notif.")
                     {

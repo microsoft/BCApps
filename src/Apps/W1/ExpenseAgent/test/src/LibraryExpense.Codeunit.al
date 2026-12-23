@@ -570,6 +570,22 @@ codeunit 148300 "Library - Expense"
         ExpenseAgentSetup.Modify(true);
     end;
 
+    internal procedure UpdateEnableApprovalsInAgentSetup(EnableApprovals: Boolean)
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        ExpenseAgentSetup.Get();
+        if not EnableApprovals then begin
+            // The settings that only apply to approvals must be turned off before approvals can be turned off.
+            ExpenseAgentSetup."Enable Approval Workflow" := false;
+            ExpenseAgentSetup."Enable Approval Notif." := false;
+            ExpenseAgentSetup."Allow Change Interim Approver" := false;
+            ExpenseAgentSetup."Allow Interim Approvers" := false;
+        end;
+        ExpenseAgentSetup.Validate("Enable Approvals", EnableApprovals);
+        ExpenseAgentSetup.Modify(true);
+    end;
+
     internal procedure UpdateExpenseRateForExpensesInAgentSetup(ExpenseRateForExpenses: Enum "Expense Exchange Rate")
     var
         ExpenseAgentSetup: Record "Expense Agent Setup";
@@ -829,9 +845,11 @@ codeunit 148300 "Library - Expense"
         ExpensePolicy.DeleteAll();
 
         // Ensure the agent is disabled so tests that toggle approval workflow don't fail
-        // when the test environment was left with the agent enabled.
+        // when the test environment was left with the agent enabled. Approvals are turned back
+        // on because tests that turn them off keep the setting for the following tests.
         if ExpenseAgentSetup.Get() then begin
             ExpenseAgentSetup."Enable Agent" := false;
+            ExpenseAgentSetup."Enable Approvals" := true;
             ExpenseAgentSetup."Default Approver No." := '';
             ExpenseAgentSetup.Modify();
         end;

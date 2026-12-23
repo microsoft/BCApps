@@ -113,11 +113,11 @@ codeunit 6987 "Expense Report-Post"
 
         GenJnlPostLine.SetIgnoreJournalTemplNameMandatoryCheck();
 
-        if HasNoReceiptLines(ExpenseReportHeader) and not PreviewMode then
+        if ExpenseAgentSetup."Enable Approvals" and HasNoReceiptLines(ExpenseReportHeader) and not PreviewMode then
             if ExpenseReportHeader.Status <> ExpenseReportHeader.Status::Approved then
                 Error(NoReceiptMustBeApprovedErr);
 
-        if (ExpenseAgentSetup."Enable Approval Workflow") or ExpenseAgentSetup."Enable Agent" then begin
+        if ExpenseAgentSetup."Enable Approvals" and (ExpenseAgentSetup."Enable Approval Workflow" or ExpenseAgentSetup."Enable Agent") then begin
             if not PreviewMode then
                 if ExpenseReportHeader.Status <> ExpenseReportHeader.Status::Approved then
                     Error(DocumentCanOnlyBePostedWhenApprovalProcessIsCompleteErr);

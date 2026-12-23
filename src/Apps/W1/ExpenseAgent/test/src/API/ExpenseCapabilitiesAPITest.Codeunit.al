@@ -418,6 +418,36 @@ codeunit 148318 "Expense Capabilities API Test"
             'interimApproverChange must be disabled when the agent is disabled.');
     end;
 
+    [Test]
+    procedure CapabilitiesApprovalsFollowsSetup()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseCapabilitiesProvider: Codeunit "Expense Capabilities Provider";
+    begin
+        // [SCENARIO 649594] The approvals capability is enabled only when Enable Approvals is turned on.
+        Initialize();
+
+        // [GIVEN] Expense Agent Setup exists with Enable Approvals = true.
+        if not ExpenseAgentSetup.Get() then begin
+            ExpenseAgentSetup.Init();
+            ExpenseAgentSetup.Insert();
+        end;
+        ExpenseAgentSetup."Enable Approvals" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports approvals as enabled.
+        Assert.IsTrue(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::Approvals),
+            'approvals must be enabled when Enable Approvals is true.');
+
+        // [WHEN] Enable Approvals is turned off.
+        ExpenseAgentSetup."Enable Approvals" := false;
+        ExpenseAgentSetup.Modify();
+
+        // [THEN] The provider reports approvals as disabled.
+        Assert.IsFalse(ExpenseCapabilitiesProvider.IsEnabled(Enum::"Expense Capability"::Approvals),
+            'approvals must be disabled when Enable Approvals is false.');
+    end;
+
     local procedure Initialize()
     begin
         LibraryExpenseAgent.RestoreExpenseAgentSetup();

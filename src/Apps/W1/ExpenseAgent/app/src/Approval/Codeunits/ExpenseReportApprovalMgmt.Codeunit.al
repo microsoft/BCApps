@@ -30,6 +30,7 @@ codeunit 6901 "Expense Report Approval Mgmt"
         UserIdForApprovalMustNotBeBlankInExpenseUserErr: Label '%1 must not be blank in %2.', Comment = '%1 = Field Caption, %2 = Table Caption';
         InterimApproverAgentRequiredErr: Label 'An interim approver can only be assigned when the agent is enabled in %1.', Comment = '%1 = Expense Agent Setup table caption';
         InterimApproverNotAllowedErr: Label 'An interim approver cannot be assigned because %1 is turned off in %2.', Comment = '%1 = Allow Interim Approvers field caption, %2 = Expense Agent Setup table caption';
+        ApprovalsNotEnabledErr: Label 'The expense report cannot be submitted for approval because %1 is turned off in %2. Turn on %1 to submit expense reports for approval.', Comment = '%1 = Enable Approvals field caption, %2 = Expense Agent Setup table caption';
         OpenExpenseAgentSetupLbl: Label 'Configure Expense Agent';
         InterimApproverChangeNotAllowedErr: Label 'You cannot assign an interim approver because %1 is turned off in %2. The interim approver is assigned from the %3.', Comment = '%1 = Allow Change Interim Approver field caption, %2 = Expense Agent Setup table caption, %3 = Expense Approval Setup table caption';
         InterimApproverStatusErr: Label 'You can only assign an interim approver while the expense report is %1 or %2.', Comment = '%1 = Released status caption, %2 = Pending Approval status caption';
@@ -112,12 +113,17 @@ codeunit 6901 "Expense Report Approval Mgmt"
 
     internal procedure Submit(var ExpenseReportHeader: Record "Expense Report Header"; SubmitterExpenseUserNo: Code[20]; SubmissionComment: Text)
     var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
         ExpenseUser: Record "Expense User";
         IsResubmission: Boolean;
         InterimApproverAssignedOnSubmit: Boolean;
     begin
         if ExpenseReportHeader.Status = ExpenseReportHeader.Status::"Pending Approval" then
             exit;
+
+        ExpenseAgentSetup.GetRecordOnce();
+        if not ExpenseAgentSetup."Enable Approvals" then
+            Error(ApprovalsNotEnabledErr, ExpenseAgentSetup.FieldCaption("Enable Approvals"), ExpenseAgentSetup.TableCaption());
 
         IsResubmission := ExpenseReportHeader."Submission DateTime" <> 0DT;
         ExpenseUser.Get(SubmitterExpenseUserNo);

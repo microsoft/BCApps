@@ -45,6 +45,8 @@ codeunit 148304 "WF Demo Exp. Report Approvals"
         ValueMustBeEqualErr: Label '%1 must be equal to %2 in the %3.', Comment = '%1 = Field Caption , %2 = Expected Value, %3 = Table Caption';
         OnlyBCUserCanApproveErr: Label 'Expense user %2 cannot be an approver because no user in Business Central has %1 as their Microsoft 365 authentication email. Make sure a Business Central user exists whose Microsoft 365 authentication email matches the expense user''s email.', Comment = '%1 - Email, %2 - Expense User No.';
         CannotDisableApprovalWorkflowErr: Label 'You cannot disable approval workflow because there are expense reports pending approval. Please complete or cancel the approval process for those expense reports before disabling this feature.';
+        CannotDisableApprovalsErr: Label 'You cannot disable approvals because there are expense reports pending approval. Please complete or cancel the approval process for those expense reports before disabling this feature.';
+        ApprovalsNotEnabledErr: Label 'The expense report cannot be submitted for approval because %1 is turned off in %2. Turn on %1 to submit expense reports for approval.', Comment = '%1 = Enable Approvals field caption, %2 = Expense Agent Setup table caption';
         ApproveActionMustBeVisibleErr: Label 'Approve action must be visible for the assigned approver.';
         RejectActionMustBeVisibleErr: Label 'Reject action must be visible for the assigned approver.';
         ApproveActionMustNotBeVisibleErr: Label 'Approve action must not be visible when the user is not the assigned approver.';
@@ -969,6 +971,263 @@ codeunit 148304 "WF Demo Exp. Report Approvals"
     end;
 
     [Test]
+    procedure EnableApprovalsIsTurnedOnByDefault()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 649594] Approvals are turned on by default.
+        Initialize();
+
+        // [WHEN] A new Expense Agent Setup record is initialized.
+        ExpenseAgentSetup.Init();
+
+        // [THEN] Enable Approvals is turned on.
+        Assert.IsTrue(
+            ExpenseAgentSetup."Enable Approvals",
+            StrSubstNo(ValueMustBeEqualErr, ExpenseAgentSetup.FieldCaption("Enable Approvals"), true, ExpenseAgentSetup.TableCaption()));
+    end;
+
+    [Test]
+    procedure ApprovalsCannotBeTurnedOffWhileApprovalSettingsAreOn()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 649594] Approvals cannot be turned off while the approval workflow is still on, but can be once the approval settings are off.
+        Initialize();
+
+        // [GIVEN] The approval workflow is turned on.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Enable Approval Workflow" := true;
+        ExpenseAgentSetup.Modify();
+
+        // [WHEN] Approvals are turned off.
+        asserterror ExpenseAgentSetup.Validate("Enable Approvals", false);
+
+        // [THEN] An error asks to turn off the approval workflow first.
+        Assert.ExpectedTestFieldError(ExpenseAgentSetup.FieldCaption("Enable Approval Workflow"), Format(false));
+
+        // [WHEN] The approval settings are turned off and approvals are turned off again.
+        ExpenseAgentSetup."Enable Approval Workflow" := false;
+        ExpenseAgentSetup."Enable Approval Notif." := false;
+        ExpenseAgentSetup."Allow Interim Approvers" := false;
+        ExpenseAgentSetup."Allow Change Interim Approver" := false;
+        ExpenseAgentSetup.Validate("Enable Approvals", false);
+
+        // [THEN] Approvals are turned off.
+        ExpenseAgentSetup.TestField("Enable Approvals", false);
+    end;
+
+    [Test]
+    procedure ApprovalWorkflowCannotBeTurnedOnWhenApprovalsAreOff()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 649594] The approval workflow cannot be turned on while approvals are turned off.
+        Initialize();
+
+        // [GIVEN] Approvals are turned off.
+        LibraryExpense.UpdateEnableApprovalsInAgentSetup(false);
+
+        // [WHEN] The approval workflow is turned on.
+        ExpenseAgentSetup.Get();
+        asserterror ExpenseAgentSetup.Validate("Enable Approval Workflow", true);
+
+        // [THEN] An error states that Enable Approvals must be turned on.
+        Assert.ExpectedTestFieldError(ExpenseAgentSetup.FieldCaption("Enable Approvals"), Format(true));
+    end;
+
+    [Test]
+    procedure InterimApproversCannotBeAllowedWhenApprovalsAreOff()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 649594] Interim approvers cannot be allowed while approvals are turned off.
+        Initialize();
+
+        // [GIVEN] Approvals are turned off.
+        LibraryExpense.UpdateEnableApprovalsInAgentSetup(false);
+
+        // [WHEN] Interim approvers are allowed.
+        ExpenseAgentSetup.Get();
+        asserterror ExpenseAgentSetup.Validate("Allow Interim Approvers", true);
+
+        // [THEN] An error states that Enable Approvals must be turned on.
+        Assert.ExpectedTestFieldError(ExpenseAgentSetup.FieldCaption("Enable Approvals"), Format(true));
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler,ConfirmHandler')]
+    procedure ApprovalsCannotBeTurnedOffWhenPendingApprovalExists()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseReportHeader: Record "Expense Report Header";
+        CurrentUserSetup: Record "User Setup";
+        FinalApproverUserSetup: Record "User Setup";
+        ExpenseUser: array[2] of Record "Expense User";
+    begin
+        // [SCENARIO 649594] Approvals cannot be turned off while an expense report is pending approval.
+        Initialize();
+
+        // [GIVEN] Enable Approval Workflow.
+        LibraryExpense.UpdateEnableApprovalWorkflowInAgentSetup(true);
+
+        // [GIVEN] An expense report submitted for approval.
+        CreateUserSetupsAndChainOfApprovers(CurrentUserSetup, FinalApproverUserSetup, ExpenseUser);
+        CreateAndReleaseExpenseReport(ExpenseUser, ExpenseReportHeader);
+        SubmitExpenseReportForApproval(ExpenseReportHeader);
+
+        // [WHEN] Approvals are turned off.
+        ExpenseAgentSetup.GetRecordOnce();
+        asserterror ExpenseAgentSetup.Validate("Enable Approvals", false);
+
+        // [THEN] An error states that an expense report is pending approval.
+        Assert.ExpectedError(CannotDisableApprovalsErr);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler,ConfirmHandler')]
+    procedure ReleasedExpenseReportIsPostedWhenApprovalsAreOff()
+    var
+        CurrentUserSetup: Record "User Setup";
+        FinalApproverUserSetup: Record "User Setup";
+        ExpenseUser: array[2] of Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        PostedExpenseReportHeader: Record "Posted Expense Report Header";
+        ExpenseReportPost: Codeunit "Expense Report-Post";
+    begin
+        // [SCENARIO 649594] A released expense report is posted without approval when approvals are turned off.
+        Initialize();
+
+        // [GIVEN] Approval workflow is turned on, which requires approval before posting, and a released expense report.
+        LibraryExpense.UpdateEnableApprovalWorkflowInAgentSetup(true);
+        CreateUserSetupsAndChainOfApprovers(CurrentUserSetup, FinalApproverUserSetup, ExpenseUser);
+        CreateAndReleaseExpenseReport(ExpenseUser, ExpenseReportHeader);
+
+        // [GIVEN] Approvals are turned off.
+        TurnOffApprovalsKeepingApprovalWorkflow();
+
+        // [WHEN] Post Expense Report.
+        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        ExpenseReportPost.PostExpenseReport(ExpenseReportHeader);
+
+        // [THEN] The expense report is posted without being approved.
+        PostedExpenseReportHeader.SetRange("Expense User No.", ExpenseReportHeader."Expense User No.");
+        Assert.RecordIsNotEmpty(PostedExpenseReportHeader);
+    end;
+
+    [Test]
+    [HandlerFunctions('ExpensesModalPageHandler')]
+    procedure SubmitFailsWhenApprovalsAreOff()
+    var
+        CurrentUserSetup: Record "User Setup";
+        FinalApproverUserSetup: Record "User Setup";
+        ExpenseUser: array[2] of Record "Expense User";
+        ExpenseReportHeader: Record "Expense Report Header";
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // [SCENARIO 649594] An expense report cannot be submitted for approval when approvals are turned off.
+        Initialize();
+
+        // [GIVEN] Approval workflow is turned on and a released expense report.
+        LibraryExpense.UpdateEnableApprovalWorkflowInAgentSetup(true);
+        CreateUserSetupsAndChainOfApprovers(CurrentUserSetup, FinalApproverUserSetup, ExpenseUser);
+        CreateAndReleaseExpenseReport(ExpenseUser, ExpenseReportHeader);
+
+        // [GIVEN] Approvals are turned off.
+        TurnOffApprovalsKeepingApprovalWorkflow();
+
+        // [WHEN] The expense report is submitted.
+        ExpenseReportHeader.Get(ExpenseReportHeader."No.");
+        asserterror ExpenseReportHeader.PerformManualPendingApproval(ExpenseUser[1]."No.");
+
+        // [THEN] An error states that approvals are turned off.
+        Assert.ExpectedError(StrSubstNo(ApprovalsNotEnabledErr, ExpenseAgentSetup.FieldCaption("Enable Approvals"), ExpenseAgentSetup.TableCaption()));
+    end;
+
+    [Test]
+    procedure ApprovalFieldsOnExpenseUserAreDisabledWhenApprovalsAreOff()
+    var
+        ExpenseUser: Record "Expense User";
+        ExpenseUserPage: TestPage "Expense User";
+    begin
+        // [SCENARIO 649594] The approval fields on the expense user are disabled when approvals are turned off.
+        Initialize();
+
+        // [GIVEN] An expense user who can approve.
+        LibraryExpense.CreateExpenseUser(ExpenseUser);
+        ExpenseUser."Can Approve" := true;
+        ExpenseUser.Modify();
+
+        // [WHEN] The expense user is opened while approvals are turned on.
+        ExpenseUserPage.OpenEdit();
+        ExpenseUserPage.GoToRecord(ExpenseUser);
+
+        // [THEN] The approval fields and actions are available.
+        Assert.IsTrue(ExpenseUserPage."Can Approve".Editable(), 'Can Approve must be editable when approvals are turned on.');
+        Assert.IsTrue(ExpenseUserPage.ApproverName.Enabled(), 'The approver must be enabled when approvals are turned on.');
+        Assert.IsTrue(ExpenseUserPage.ApprovalSetup.Enabled(), 'The approval setup action must be enabled when approvals are turned on.');
+        Assert.IsTrue(ExpenseUserPage."Alternate Approvers".Enabled(), 'The alternate approvers action must be enabled when approvals are turned on.');
+        ExpenseUserPage.Close();
+
+        // [GIVEN] Approvals are turned off.
+        LibraryExpense.UpdateEnableApprovalsInAgentSetup(false);
+
+        // [WHEN] The expense user is opened.
+        ExpenseUserPage.OpenEdit();
+        ExpenseUserPage.GoToRecord(ExpenseUser);
+
+        // [THEN] The approval fields and actions are disabled.
+        Assert.IsFalse(ExpenseUserPage."Can Approve".Editable(), 'Can Approve must not be editable when approvals are turned off.');
+        Assert.IsFalse(ExpenseUserPage.ApproverName.Enabled(), 'The approver must be disabled when approvals are turned off.');
+        Assert.IsFalse(ExpenseUserPage.ApprovalSetup.Enabled(), 'The approval setup action must be disabled when approvals are turned off.');
+        Assert.IsFalse(ExpenseUserPage."Alternate Approvers".Enabled(), 'The alternate approvers action must be disabled when approvals are turned off.');
+        ExpenseUserPage.Close();
+    end;
+
+    [Test]
+    procedure ApprovalSettingsOnSetupPageAreDisabledWhenApprovalsAreOff()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+        ExpenseAgentSetupPage: TestPage "Expense Agent Setup";
+    begin
+        // [SCENARIO 649594] The approval settings on the Expense Management Setup page are disabled when approvals are turned off.
+        Initialize();
+
+        // [GIVEN] The setup page is opened while approvals, the workflow, and interim approver settings are turned on.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Enable Approvals" := true;
+        ExpenseAgentSetup."Enable Approval Workflow" := true;
+        ExpenseAgentSetup."Enable Approval Notif." := false;
+        ExpenseAgentSetup."Allow Change Interim Approver" := true;
+        ExpenseAgentSetup."Allow Interim Approvers" := true;
+        ExpenseAgentSetup.Modify();
+        ExpenseAgentSetupPage.OpenEdit();
+        Assert.IsTrue(ExpenseAgentSetupPage."Enable Approval Workflow".Enabled(), 'The approval workflow must be enabled when approvals are turned on.');
+        Assert.IsTrue(ExpenseAgentSetupPage.DefaultApprover.Enabled(), 'The default approver must be enabled when approvals are turned on.');
+        Assert.IsTrue(ExpenseAgentSetupPage."Allow Interim Approvers".Visible(), 'Interim approvers must be visible on setup.');
+
+        // [WHEN] The prerequisites and then approvals are turned off on the page.
+        ExpenseAgentSetupPage."Enable Approval Workflow".SetValue(false);
+        ExpenseAgentSetupPage."Allow Change Interim Approver".SetValue(false);
+        ExpenseAgentSetupPage."Allow Interim Approvers".SetValue(false);
+        ExpenseAgentSetupPage."Enable Approvals".SetValue(false);
+
+        // [THEN] The approval settings are disabled.
+        Assert.IsFalse(ExpenseAgentSetupPage."Enable Approval Workflow".Enabled(), 'The approval workflow must be disabled when approvals are turned off.');
+        Assert.IsFalse(ExpenseAgentSetupPage.DefaultApprover.Enabled(), 'The default approver must be disabled when approvals are turned off.');
+        Assert.IsFalse(ExpenseAgentSetupPage."Allow Interim Approvers".Enabled(), 'Interim approvers must be disabled when approvals are turned off.');
+        Assert.IsFalse(ExpenseAgentSetupPage."Allow Change Interim Approver".Enabled(), 'Changing the interim approver must be disabled when interim approvers are turned off.');
+        ExpenseAgentSetupPage.Close();
+
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup.TestField("Enable Approvals", false);
+        ExpenseAgentSetup.TestField("Enable Approval Workflow", false);
+        ExpenseAgentSetup.TestField("Enable Approval Notif.", false);
+        ExpenseAgentSetup.TestField("Allow Interim Approvers", false);
+        ExpenseAgentSetup.TestField("Allow Change Interim Approver", false);
+    end;
+
+    [Test]
     procedure MissingExpenseUserThrowsActionableErrorForApproval()
     var
         ExpenseUser: Record "Expense User";
@@ -1381,6 +1640,16 @@ codeunit 148304 "WF Demo Exp. Report Approvals"
         ExpenseAgentSetup.GetRecordOnce();
         ExpenseAgentSetup."Enable Approval Workflow" := false;
         ExpenseAgentSetup."Enable Agent" := false;
+        ExpenseAgentSetup.Modify();
+    end;
+
+    local procedure TurnOffApprovalsKeepingApprovalWorkflow()
+    var
+        ExpenseAgentSetup: Record "Expense Agent Setup";
+    begin
+        // Assigned directly: validating is not allowed while the approval workflow is on.
+        ExpenseAgentSetup.Get();
+        ExpenseAgentSetup."Enable Approvals" := false;
         ExpenseAgentSetup.Modify();
     end;
 

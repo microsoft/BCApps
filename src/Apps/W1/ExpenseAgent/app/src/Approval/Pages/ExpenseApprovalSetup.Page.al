@@ -35,6 +35,7 @@ page 6939 "Expense Approval Setup"
                 field("Approver No."; Rec."Approver No.")
                 {
                     ApplicationArea = Basic, Suite;
+                    Editable = IsApprovalsEnabled;
                     ToolTip = 'Specifies the number of the approver for expense approval setup.';
                 }
                 field(ApproverName; Rec."Approver Name")
@@ -60,9 +61,11 @@ page 6939 "Expense Approval Setup"
         ExpenseAgentSetup: Record "Expense Agent Setup";
     begin
         ExpenseAgentSetup.GetRecordOnce();
+        IsApprovalsEnabled := ExpenseAgentSetup."Enable Approvals";
         AllowInterimApprovers := ExpenseAgentSetup."Allow Interim Approvers";
     end;
 
     var
+        IsApprovalsEnabled: Boolean;
         AllowInterimApprovers: Boolean;
 }
