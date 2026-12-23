@@ -257,7 +257,7 @@ codeunit 8068 "Vendor Deferrals Mngmt."
             InsertContractDeferrals(PurchaseHeader, PurchaseLine, PurchCrMemoLine."Document No.");
             exit;
         end;
-        if PurchaseDocuments.IsInvoiceCredited(AppliesToDocNo) then
+        if PurchaseDocuments.IsInvoiceContractLineCredited(AppliesToDocNo, PurchCrMemoLine."Subscription Contract No.", PurchCrMemoLine."Subscription Contract Line No.") then
             exit;
         InvoiceVendorContractDeferral.FilterOnDocumentTypeAndDocumentNo(Enum::"Rec. Billing Document Type"::Invoice, AppliesToDocNo);
         InvoiceVendorContractDeferral.SetRange("Subscription Contract No.", PurchCrMemoLine."Subscription Contract No.");
