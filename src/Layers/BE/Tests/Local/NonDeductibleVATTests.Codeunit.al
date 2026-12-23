@@ -52,12 +52,16 @@ codeunit 144000 "Non-Deductible VAT Tests"
     begin
         // [SCENARIO] Legacy BE stores base plus non-deductible VAT, not the canonical deductible base.
         Initialize();
+
+        // [GIVEN] Central non-deductible VAT is disabled and amount rounding precision is 0.01.
         if VATSetup.Get() then begin
             LibrarySetupStorage.Save(Database::"VAT Setup");
             VATSetup."Enable Non-Deductible VAT" := false;
             VATSetup.Modify();
         end;
         LibraryERM.SetAmountRoundingPrecision(0.01);
+
+        // [GIVEN] A purchase invoice for 100 has 20% VAT and 50% non-deductible VAT.
         LibraryERM.CreateVATPostingSetupWithAccounts(VATPostingSetup, VATPostingSetup."VAT Calculation Type"::"Normal VAT", 20);
         CreateGLAccount(GLAccount, VATPostingSetup, GLAccount."Gen. Posting Type"::Purchase, 50);
         CreatePurchaseInvoiceHeader(PurchaseHeader, VATPostingSetup."VAT Bus. Posting Group");
@@ -65,19 +69,23 @@ codeunit 144000 "Non-Deductible VAT Tests"
         PurchaseLine.Validate("Direct Unit Cost", 100);
         PurchaseLine.Modify(true);
 
+        // [WHEN] The purchase document is received and invoiced.
         DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
 
+        // [THEN] The VAT entry stores a base of 110, deductible VAT of 10, and non-deductible VAT of 10.
         VATEntry.SetRange("Document No.", DocumentNo);
         VATEntry.FindFirst();
         VATEntry.TestField(Base, 110);
         VATEntry.TestField(Amount, 10);
         VATEntry.TestField("Non Ded. VAT Amount", 10);
 
+        // [THEN] The purchase account includes non-deductible VAT for a total of 110.
         GLEntry.SetRange("Document No.", DocumentNo);
         GLEntry.SetRange("G/L Account No.", GLAccount."No.");
         GLEntry.CalcSums(Amount);
         GLEntry.TestField(Amount, 110);
 
+        // [THEN] The vendor liability includes the full VAT for a total of 120.
         VendorLedgerEntry.SetRange("Document No.", DocumentNo);
         VendorLedgerEntry.FindFirst();
         VendorLedgerEntry.CalcFields(Amount);

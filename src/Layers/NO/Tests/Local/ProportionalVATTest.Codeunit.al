@@ -30,16 +30,28 @@ codeunit 144000 "Proportional VAT Test"
         VATPostingSetup: Record "VAT Posting Setup";
         GenJournalLine: Record "Gen. Journal Line";
         NorwegianVATTools: Codeunit "Norwegian VAT Tools";
+        DeductibleVATAmount: Decimal;
     begin
         // [SCENARIO] Legacy NO rounds the deductible half cent away from zero without a shared line remainder.
         Initialize();
+
+        // [GIVEN] A purchase journal line uses 50% proportional deduction with 0.01 rounding precision.
         LibraryERM.SetAmountRoundingPrecision(0.01);
         VATPostingSetup."Calc. Prop. Deduction VAT" := true;
         VATPostingSetup."Proportional Deduction VAT %" := 50;
         GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
 
-        Assert.AreEqual(0.01, NorwegianVATTools.AdjustForPropDeduction(0.01, GenJournalLine, VATPostingSetup), DeductibleVATAmountErr);
-        Assert.AreEqual(-0.01, NorwegianVATTools.AdjustForPropDeduction(-0.01, GenJournalLine, VATPostingSetup), DeductibleVATAmountErr);
+        // [WHEN] Proportional deduction is applied to positive VAT of 0.01.
+        DeductibleVATAmount := NorwegianVATTools.AdjustForPropDeduction(0.01, GenJournalLine, VATPostingSetup);
+
+        // [THEN] The deductible half cent rounds away from zero to 0.01.
+        Assert.AreEqual(0.01, DeductibleVATAmount, DeductibleVATAmountErr);
+
+        // [WHEN] Proportional deduction is applied to negative VAT of -0.01.
+        DeductibleVATAmount := NorwegianVATTools.AdjustForPropDeduction(-0.01, GenJournalLine, VATPostingSetup);
+
+        // [THEN] The deductible half cent rounds away from zero to -0.01.
+        Assert.AreEqual(-0.01, DeductibleVATAmount, DeductibleVATAmountErr);
     end;
 
     [Test]
@@ -49,14 +61,21 @@ codeunit 144000 "Proportional VAT Test"
         VATPostingSetup: Record "VAT Posting Setup";
         GenJournalLine: Record "Gen. Journal Line";
         NorwegianVATTools: Codeunit "Norwegian VAT Tools";
+        DeductibleVATAmount: Decimal;
     begin
         // [SCENARIO] A stale percentage must not reduce VAT when proportional deduction is disabled.
         Initialize();
+
+        // [GIVEN] A purchase journal line has proportional deduction disabled but retains a stored rate of 40%.
         VATPostingSetup."Calc. Prop. Deduction VAT" := false;
         VATPostingSetup."Proportional Deduction VAT %" := 40;
         GenJournalLine."Gen. Posting Type" := GenJournalLine."Gen. Posting Type"::Purchase;
 
-        Assert.AreEqual(20, NorwegianVATTools.AdjustForPropDeduction(20, GenJournalLine, VATPostingSetup), DeductibleVATAmountErr);
+        // [WHEN] Proportional deduction is applied to VAT of 20.
+        DeductibleVATAmount := NorwegianVATTools.AdjustForPropDeduction(20, GenJournalLine, VATPostingSetup);
+
+        // [THEN] The full VAT amount remains deductible despite the stored percentage.
+        Assert.AreEqual(20, DeductibleVATAmount, DeductibleVATAmountErr);
     end;
 
     [Test]

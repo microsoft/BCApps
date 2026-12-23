@@ -25,12 +25,26 @@ codeunit 144001 "IT - Non Ded. VAT"
     procedure LegacyInversePercentageCarriesHalfCentRemainder()
     var
         GenJnlPostLine: Codeunit "Gen. Jnl.-Post Line";
+        NonDeductibleAmount: Decimal;
         Rounding: Decimal;
     begin
         // [SCENARIO] IT's deductible percentage still produces a non-deductible-first split with a carried remainder.
-        Assert.AreEqual(0.02, GenJnlPostLine.GetNonDeductibleAmount(0.02, 25, 0.01, Rounding), NonDeductibleVATAmountErr);
+
+        // [GIVEN] No rounding remainder has been carried from a previous amount.
+        Rounding := 0;
+
+        // [WHEN] A VAT amount of 0.02 is split with 25% deductibility and 0.01 rounding precision.
+        NonDeductibleAmount := GenJnlPostLine.GetNonDeductibleAmount(0.02, 25, 0.01, Rounding);
+
+        // [THEN] Non-deductible VAT is 0.02 and the carried remainder is -0.005.
+        Assert.AreEqual(0.02, NonDeductibleAmount, NonDeductibleVATAmountErr);
         Assert.AreEqual(-0.005, Rounding, NonDeductibleVATRoundingErr);
-        Assert.AreEqual(0.01, GenJnlPostLine.GetNonDeductibleAmount(0.02, 25, 0.01, Rounding), NonDeductibleVATAmountErr);
+
+        // [WHEN] The next identical VAT amount is split using the carried remainder.
+        NonDeductibleAmount := GenJnlPostLine.GetNonDeductibleAmount(0.02, 25, 0.01, Rounding);
+
+        // [THEN] Non-deductible VAT is 0.01 and no rounding remainder remains.
+        Assert.AreEqual(0.01, NonDeductibleAmount, NonDeductibleVATAmountErr);
         Assert.AreEqual(0, Rounding, NonDeductibleVATRoundingErr);
     end;
 

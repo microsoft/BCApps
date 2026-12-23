@@ -53,8 +53,11 @@ codeunit 148065 "VAT Fields CZL"
     procedure NonDeductibleCoefficientLookupUsesInclusivePeriods()
     var
         TempNonDeductibleVATSetupCZL: Record "Non-Deductible VAT Setup CZL" temporary;
+        PeriodFound: Boolean;
     begin
         // [SCENARIO] Coefficient lookup includes both period boundaries and rejects dates outside the intervals.
+
+        // [GIVEN] Two consecutive coefficient periods have different advance and settlement coefficients.
         TempNonDeductibleVATSetupCZL."From Date" := 20260101D;
         TempNonDeductibleVATSetupCZL."To Date" := 20260630D;
         TempNonDeductibleVATSetupCZL."Advance Coefficient" := 20;
@@ -67,14 +70,33 @@ codeunit 148065 "VAT Fields CZL"
         TempNonDeductibleVATSetupCZL."Settlement Coefficient" := 50;
         TempNonDeductibleVATSetupCZL.Insert();
 
-        Assert.IsTrue(TempNonDeductibleVATSetupCZL.FindToDate(20260630D), TempNonDeductibleVATSetupCZL.TableCaption());
+        // [WHEN] The last date of the first period is looked up.
+        PeriodFound := TempNonDeductibleVATSetupCZL.FindToDate(20260630D);
+
+        // [THEN] The first period is found with its coefficients.
+        Assert.IsTrue(PeriodFound, TempNonDeductibleVATSetupCZL.TableCaption());
         TempNonDeductibleVATSetupCZL.TestField("Advance Coefficient", 20);
         TempNonDeductibleVATSetupCZL.TestField("Settlement Coefficient", 30);
-        Assert.IsTrue(TempNonDeductibleVATSetupCZL.FindToDate(20260701D), TempNonDeductibleVATSetupCZL.TableCaption());
+
+        // [WHEN] The first date of the second period is looked up.
+        PeriodFound := TempNonDeductibleVATSetupCZL.FindToDate(20260701D);
+
+        // [THEN] The second period is found with its coefficients.
+        Assert.IsTrue(PeriodFound, TempNonDeductibleVATSetupCZL.TableCaption());
         TempNonDeductibleVATSetupCZL.TestField("Advance Coefficient", 40);
         TempNonDeductibleVATSetupCZL.TestField("Settlement Coefficient", 50);
-        Assert.IsFalse(TempNonDeductibleVATSetupCZL.FindToDate(20251231D), TempNonDeductibleVATSetupCZL.TableCaption());
-        Assert.IsFalse(TempNonDeductibleVATSetupCZL.FindToDate(20270101D), TempNonDeductibleVATSetupCZL.TableCaption());
+
+        // [WHEN] A date before the first period is looked up.
+        PeriodFound := TempNonDeductibleVATSetupCZL.FindToDate(20251231D);
+
+        // [THEN] No coefficient period is found.
+        Assert.IsFalse(PeriodFound, TempNonDeductibleVATSetupCZL.TableCaption());
+
+        // [WHEN] A date after the last period is looked up.
+        PeriodFound := TempNonDeductibleVATSetupCZL.FindToDate(20270101D);
+
+        // [THEN] No coefficient period is found.
+        Assert.IsFalse(PeriodFound, TempNonDeductibleVATSetupCZL.TableCaption());
     end;
 
     [Test]

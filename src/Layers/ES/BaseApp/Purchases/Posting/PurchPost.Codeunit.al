@@ -1221,7 +1221,7 @@ codeunit 90 "Purch.-Post"
             IsHandled := false;
             OnPostPurchLineOnBeforeDivideAmount(PurchHeader, PurchLine, TempVATAmountLine, TempVATAmountLineRemainder, IsHandled);
             if IsHandled and UseNonDedVATGroups then
-                Error(HandledRateGroupDivisionErr);
+                RaiseHandledRateGroupDivisionError();
             if not IsHandled then begin
                 JobFullLineDiscAmount := PurchLine."Line Discount Amount";
                 JobFullLineInvDiscAmount := PurchLine."Inv. Discount Amount";
@@ -1417,7 +1417,7 @@ codeunit 90 "Purch.-Post"
         IsHandled := false;
         OnBeforePostInvoice(PurchHeader, PreviewMode, SuppressCommit, GenJnlPostLine, IsHandled, Window, HideProgressWindow, TotalPurchLine, TotalPurchLineLCY, InvoicePostingInterface, InvoicePostingParameters, GenJnlLineDocNo, GenJnlLineExtDocNo, GenJnlLineDocType, SrcCode);
         if IsHandled and UseNonDedVATGroups then
-            Error(HandledRateGroupDivisionErr);
+            RaiseHandledRateGroupDivisionError();
         if IsHandled then
             exit;
 
@@ -3495,6 +3495,18 @@ codeunit 90 "Purch.-Post"
         DivideAmount(PurchHeader, PurchLine, QtyType, PurchLineQty, TempVATAmountLine, TempVATAmountLineRemainder, false, 0);
     end;
 
+    local procedure RaiseHandledRateGroupDivisionError()
+    var
+        HandledRateGroupDivisionErrorInfo: ErrorInfo;
+    begin
+        HandledRateGroupDivisionErrorInfo.Collectible := false;
+        HandledRateGroupDivisionErrorInfo.DataClassification := DataClassification::SystemMetadata;
+        HandledRateGroupDivisionErrorInfo.ErrorType := ErrorType::Internal;
+        HandledRateGroupDivisionErrorInfo.Verbosity := Verbosity::Error;
+        HandledRateGroupDivisionErrorInfo.Message := HandledRateGroupDivisionErr;
+        Error(HandledRateGroupDivisionErrorInfo);
+    end;
+
     internal procedure DivideAmount(PurchHeader: Record "Purchase Header"; var PurchLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; PurchLineQty: Decimal; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; var TempNonDedVATGroupRemainder: Record "Non-Ded. VAT Group")
     var
         TempGroupVATAmountLine: Record "VAT Amount Line";
@@ -3545,7 +3557,7 @@ codeunit 90 "Purch.-Post"
         IsHandled := false;
         OnBeforeDivideAmount(PurchHeader, PurchLine, QtyType, PurchLineQty, TempVATAmountLine, TempVATAmountLineRemainder, IsHandled);
         if IsHandled and UseNonDedVATGroups then
-            Error(HandledRateGroupDivisionErr);
+            RaiseHandledRateGroupDivisionError();
         if IsHandled then
             exit;
 
@@ -3566,7 +3578,7 @@ codeunit 90 "Purch.-Post"
             IsHandled := false;
             OnDivideAmountOnBeforeTempVATAmountLineGet(PurchLine, TempVATAmountLine, IsHandled);
             if IsHandled and UseNonDedVATGroups then
-                Error(HandledRateGroupDivisionErr);
+                RaiseHandledRateGroupDivisionError();
             if not IsHandled then
                 TempVATAmountLine.Get(
                     PurchLine."VAT Identifier", PurchLine."VAT Calculation Type", PurchLine."Tax Group Code", PurchLine."Use Tax", PurchLine."Line Amount" >= 0);
@@ -3775,7 +3787,7 @@ codeunit 90 "Purch.-Post"
         OnRoundAmountOnBeforeCalculateLCYAmounts(xPurchLine, PurchLineACY, PurchaseHeader, IsHandled, TotalPurchLine, TotalPurchLineLCY, PurchaseLine);
         if UseNonDedVATGroups then begin
             if IsHandled then
-                Error(HandledRateGroupDivisionErr);
+                RaiseHandledRateGroupDivisionError();
             NonDedVATPostingMgt.CheckCurrencyLine(SourcePurchaseLine, PurchaseLine);
             NonDedVATPostingMgt.CheckCurrencyLine(SourcePurchaseLine, PurchLineACY);
         end;
@@ -3791,7 +3803,7 @@ codeunit 90 "Purch.-Post"
         OnRoundAmountOnBeforeIncrAmount(PurchaseHeader, PurchaseLine, PurchLineQty, TotalPurchLine, TotalPurchLineLCY, xPurchLine, CurrExchRate, NoVAT, IsHandled, NonDeductibleVAT);
         if UseNonDedVATGroups then begin
             if IsHandled then
-                Error(HandledRateGroupDivisionErr);
+                RaiseHandledRateGroupDivisionError();
             NonDedVATPostingMgt.CheckCurrencyLine(ConvertedPurchaseLine, PurchaseLine);
         end;
         if not IsHandled then begin

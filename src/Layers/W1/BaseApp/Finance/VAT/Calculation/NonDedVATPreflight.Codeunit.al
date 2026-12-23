@@ -50,6 +50,8 @@ codeunit 6265 "Non-Ded. VAT Preflight"
     /// <param name="PurchaseLine">Unposted purchase lines to inventory, including released and partially posted documents.</param>
     /// <param name="TempErrorMessage">Temporary output buffer; no transaction or setup records are changed.</param>
     procedure CheckPurchaseLines(PurchaseLine: Record "Purchase Line"; var TempErrorMessage: Record "Error Message" temporary)
+    var
+        MixedVATIdentifiersByDocument: Dictionary of [Text, List of [Code[20]]];
     begin
         if not TempErrorMessage.IsTemporary() then
             Error(TemporaryBufferRequiredErr);
@@ -58,7 +60,7 @@ codeunit 6265 "Non-Ded. VAT Preflight"
         if PurchaseLine.FindSet() then
             repeat
                 if PurchaseLine.HasTypeToFillMandatoryFields() and (PurchaseLine."No." <> '') then
-                    CheckPurchaseLine(PurchaseLine, TempErrorMessage);
+                    CheckPurchaseLine(PurchaseLine, MixedVATIdentifiersByDocument, TempErrorMessage);
             until PurchaseLine.Next() = 0;
     end;
 
@@ -80,9 +82,7 @@ codeunit 6265 "Non-Ded. VAT Preflight"
             until GenJournalLine.Next() = 0;
     end;
 
-    local procedure CheckPurchaseLine(PurchaseLine: Record "Purchase Line"; var TempErrorMessage: Record "Error Message" temporary)
-    var
-        OtherPurchaseLine: Record "Purchase Line";
+    local procedure CheckPurchaseLine(PurchaseLine: Record "Purchase Line"; var MixedVATIdentifiersByDocument: Dictionary of [Text, List of [Code[20]]]; var TempErrorMessage: Record "Error Message" temporary)
     begin
         LogRateState(
             PurchaseLine, PurchaseLine.FieldNo("Non-Ded. VAT Rate State"),
@@ -100,15 +100,30 @@ codeunit 6265 "Non-Ded. VAT Preflight"
         then
             LogRateError(PurchaseLine, PurchaseLine.FieldNo("VAT Calculation Type"), TempErrorMessage);
 
-        OtherPurchaseLine.SetRange("Document Type", PurchaseLine."Document Type");
-        OtherPurchaseLine.SetRange("Document No.", PurchaseLine."Document No.");
-        OtherPurchaseLine.SetFilter("Line No.", '<>%1', PurchaseLine."Line No.");
-        OtherPurchaseLine.SetRange("VAT Identifier", PurchaseLine."VAT Identifier");
-        OtherPurchaseLine.SetFilter("Non-Deductible VAT %", '<>%1', PurchaseLine."Non-Deductible VAT %");
-        if not OtherPurchaseLine.IsEmpty() then
+        if HasMixedPurchaseRates(PurchaseLine, MixedVATIdentifiersByDocument) then
             LogDiagnostic(
                 PurchaseLine, PurchaseLine.FieldNo("Non-Deductible VAT %"), TempErrorMessage."Message Type"::Error,
                 StrSubstNo(MixedPurchaseRatesErr, PurchaseLine."VAT Identifier"), TempErrorMessage);
+    end;
+
+    local procedure HasMixedPurchaseRates(PurchaseLine: Record "Purchase Line"; var MixedVATIdentifiersByDocument: Dictionary of [Text, List of [Code[20]]]): Boolean
+    var
+        NonDedVATPurchaseRates: Query "Non-Ded. VAT Purchase Rates";
+        MixedVATIdentifiers: List of [Code[20]];
+        DocumentKey: Text;
+    begin
+        DocumentKey := Format(PurchaseLine."Document Type".AsInteger(), 0, 9) + ':' + PurchaseLine."Document No.";
+        if not MixedVATIdentifiersByDocument.Get(DocumentKey, MixedVATIdentifiers) then begin
+            NonDedVATPurchaseRates.SetRange(DocumentType, PurchaseLine."Document Type");
+            NonDedVATPurchaseRates.SetRange(DocumentNo, PurchaseLine."Document No.");
+            NonDedVATPurchaseRates.Open();
+            while NonDedVATPurchaseRates.Read() do
+                if NonDedVATPurchaseRates.MinimumRate <> NonDedVATPurchaseRates.MaximumRate then
+                    MixedVATIdentifiers.Add(NonDedVATPurchaseRates.VATIdentifier);
+            NonDedVATPurchaseRates.Close();
+            MixedVATIdentifiersByDocument.Add(DocumentKey, MixedVATIdentifiers);
+        end;
+        exit(MixedVATIdentifiers.Contains(PurchaseLine."VAT Identifier"));
     end;
 
     local procedure CheckJournalSide(GenJournalLine: Record "Gen. Journal Line"; BalancingAccount: Boolean; var TempErrorMessage: Record "Error Message" temporary)

@@ -185,7 +185,7 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
             TempNonDedVATGroup.FieldNo("Non-Deductible VAT Amount"):
                 LineWasModified := UpdateNonDeductibleVATAmount(CurrentPurchaseHeader, PurchaseLine, QtyType, TempEditedVATAmountLine, TempEditedNonDedVATGroup, NewAmount);
             TempNonDedVATGroup.FieldNo("Invoice Discount Amount"):
-                LineWasModified := UpdateGroupAmount(CurrentPurchaseHeader, PurchaseLine, QtyType, TempEditedVATAmountLine, TempEditedNonDedVATGroup, 2, NewAmount, true);
+                LineWasModified := UpdateGroupAmount(CurrentPurchaseHeader, PurchaseLine, QtyType, TempEditedVATAmountLine, TempEditedNonDedVATGroup, "Non-Ded. VAT Amount Type"::InvoiceDiscount, NewAmount, true);
             else
                 Error(StatisticsEditFieldErr);
         end;
@@ -209,20 +209,20 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
 
     internal procedure UpdateVATAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; NewAmount: Decimal): Boolean
     begin
-        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, 0, NewAmount, false));
+        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, "Non-Ded. VAT Amount Type"::VAT, NewAmount, false));
     end;
 
     internal procedure UpdateNonDeductibleVATAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; NewAmount: Decimal): Boolean
     begin
-        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, 1, NewAmount, false));
+        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, "Non-Ded. VAT Amount Type"::NonDeductibleVAT, NewAmount, false));
     end;
 
     internal procedure UpdateInvoiceDiscountAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; NewAmount: Decimal): Boolean
     begin
-        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, 2, NewAmount, false));
+        exit(UpdateGroupAmount(PurchaseHeader, PurchaseLine, QtyType, TempVATAmountLine, TempNonDedVATGroup, "Non-Ded. VAT Amount Type"::InvoiceDiscount, NewAmount, false));
     end;
 
-    local procedure UpdateGroupAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; AmountType: Option VAT,NonDeductibleVAT,InvoiceDiscount; NewAmount: Decimal; InitializeInvoiceDiscountPolicy: Boolean): Boolean
+    local procedure UpdateGroupAmount(PurchaseHeader: Record "Purchase Header"; PurchaseLine: Record "Purchase Line"; QtyType: Option General,Invoicing,Shipping; var TempVATAmountLine: Record "VAT Amount Line"; var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; AmountType: Enum "Non-Ded. VAT Amount Type"; NewAmount: Decimal; InitializeInvoiceDiscountPolicy: Boolean): Boolean
     var
         Currency: Record Currency;
         PurchasesPayablesSetup: Record "Purchases & Payables Setup";
@@ -264,8 +264,9 @@ codeunit 6267 "Non-Ded. VAT Group Mgt."
         PurchasesPayablesSetup.Get();
         if AmountType = AmountType::InvoiceDiscount then begin
             VendorInvoiceDisc.SetRange(Code, PurchaseHeader."Invoice Disc. Code");
-            if PurchasesPayablesSetup."Calc. Inv. Discount" and not VendorInvoiceDisc.IsEmpty() then
-                Error(EditInvoiceDiscountErr, PurchaseHeader."Invoice Disc. Code");
+            if PurchasesPayablesSetup."Calc. Inv. Discount" then
+                if not VendorInvoiceDisc.IsEmpty() then
+                    Error(EditInvoiceDiscountErr, PurchaseHeader."Invoice Disc. Code");
             if (QtyType = QtyType::Invoicing) and not InitializeInvoiceDiscountPolicy then
                 PurchaseHeader.TestField("Invoice Discount Calculation", PurchaseHeader."Invoice Discount Calculation"::Amount);
             TempValidationVATAmountLine.TransferFields(TempEditedNonDedVATGroup);

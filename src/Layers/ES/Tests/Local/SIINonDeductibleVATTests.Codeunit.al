@@ -37,6 +37,8 @@ codeunit 147545 "SII Non-Deductible VAT Tests"
     begin
         // [SCENARIO] SII reports full base/VAT separately from deductible VAT using independent fixed expectations.
         Initialize();
+
+        // [GIVEN] A purchase invoice for 1000 has 25% VAT and 30% non-deductible VAT.
         LibraryNonDedVAT.CreateVATPostingSetupWithNonDeductibleDetail(VATPostingSetup, 25, 30);
         LibraryPurchase.CreatePurchHeader(
             PurchaseHeader, PurchaseHeader."Document Type"::Invoice,
@@ -47,20 +49,30 @@ codeunit 147545 "SII Non-Deductible VAT Tests"
         PurchaseLine.Validate("Direct Unit Cost", 1000);
         PurchaseLine.Modify(true);
 
+        // [WHEN] The purchase document is received and invoiced.
         DocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseHeader, true, true);
 
+        // [THEN] The VAT entry separates deductible base/VAT of 700/175 from non-deductible base/VAT of 300/75.
         VATEntry.SetRange("Document No.", DocumentNo);
         VATEntry.FindFirst();
         VATEntry.TestField(Base, 700);
         VATEntry.TestField(Amount, 175);
         VATEntry.TestField("Non-Deductible VAT Base", 300);
         VATEntry.TestField("Non-Deductible VAT Amount", 75);
+
+        // [WHEN] SII XML is generated for the posted vendor ledger entry.
         LibraryERM.FindVendorLedgerEntry(VendorLedgerEntry, VendorLedgerEntry."Document Type"::Invoice, DocumentNo);
         Assert.IsTrue(SIIXMLCreator.GenerateXml(VendorLedgerEntry, XMLDoc, UploadType::Regular, false), IncorrectXMLDocErr);
+
+        // [THEN] The XML reports the full VAT base of 1000.
         LibrarySII.VerifyOneNodeWithValueByXPath(
             XMLDoc, XPathPurchBaseImponibleTok, '/sii:BaseImponible', SIIXMLCreator.FormatNumber(1000));
+
+        // [THEN] The XML reports the full VAT amount of 250.
         LibrarySII.VerifyOneNodeWithValueByXPath(
             XMLDoc, XPathPurchBaseImponibleTok, '/sii:CuotaSoportada', SIIXMLCreator.FormatNumber(250));
+
+        // [THEN] The XML reports deductible VAT of 175.
         LibrarySII.ValidateElementByName(XMLDoc, 'sii:CuotaDeducible', SIIXMLCreator.FormatNumber(175));
     end;
 
