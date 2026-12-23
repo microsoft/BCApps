@@ -245,13 +245,27 @@ codeunit 8066 "Purchase Documents"
         exit(false);
     end;
 
+#if not CLEAN30
+    [Obsolete('Replaced by IsInvoiceContractLineCredited.', '30.0')]
     internal procedure IsInvoiceCredited(DocumentNo: Code[20]): Boolean
     var
         BillingLineArchive: Record "Billing Line Archive";
     begin
         if DocumentNo = '' then
             exit(false);
+#pragma warning disable AL0432
         exit(BillingLineArchive.IsInvoiceCredited("Service Partner"::Vendor, DocumentNo));
+#pragma warning restore AL0432
+    end;
+#endif
+
+    internal procedure IsInvoiceContractLineCredited(DocumentNo: Code[20]; DocumentLineNo: Integer; SubscriptionContractNo: Code[20]; SubscriptionContractLineNo: Integer; BillingFrom: Date; BillingTo: Date): Boolean
+    var
+        BillingLineArchive: Record "Billing Line Archive";
+    begin
+        if DocumentNo = '' then
+            exit(false);
+        exit(BillingLineArchive.IsInvoiceContractLineCredited("Service Partner"::Vendor, DocumentNo, DocumentLineNo, SubscriptionContractNo, SubscriptionContractLineNo, BillingFrom, BillingTo));
     end;
 
     [EventSubscriber(ObjectType::Table, Database::"Purch. Inv. Line", OnAfterInitFromPurchLine, '', false, false)]

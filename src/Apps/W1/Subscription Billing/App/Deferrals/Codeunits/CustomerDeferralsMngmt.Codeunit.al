@@ -256,20 +256,33 @@ codeunit 8067 "Customer Deferrals Mngmt."
         InvoiceCustContractDeferral: Record "Cust. Sub. Contract Deferral";
         CreditMemoCustContractDeferral: Record "Cust. Sub. Contract Deferral";
         SalesInvoiceLine: Record "Sales Invoice Line";
+        BillingLine: Record "Billing Line";
         ContractDeferralRelease: Report "Contract Deferrals Release";
         SalesDocuments: Codeunit "Sales Documents";
         AppliesToDocNo: Code[20];
+        AppliesToDocLineNo: Integer;
     begin
-        AppliesToDocNo := SalesDocuments.GetAppliesToDocNo(SalesHeader);
+        BillingLine.SetRange("Document Line No.", SalesLine."Line No.");
+        AppliesToDocNo := BillingLine.GetCorrectionDocumentNo("Service Partner"::Customer, SalesHeader."No.");
+        if AppliesToDocNo = '' then
+            AppliesToDocNo := SalesHeader."Applies-to Doc. No.";
         if AppliesToDocNo = '' then begin
             InsertContractDeferrals(SalesHeader, SalesLine, SalesCrMemoLine."Document No.");
             exit;
         end;
-        if SalesDocuments.IsInvoiceCredited(AppliesToDocNo) then
+        AppliesToDocLineNo := BillingLine.GetCorrectionInvoiceLineNo(AppliesToDocNo);
+        if SalesDocuments.IsInvoiceContractLineCredited(
+            AppliesToDocNo, AppliesToDocLineNo, SalesCrMemoLine."Subscription Contract No.", SalesCrMemoLine."Subscription Contract Line No.",
+            SalesLine."Recurring Billing from", SalesLine."Recurring Billing to")
+        then
+            exit;
+        if BillingLine.IsInvoiceLineCreditedByEarlierDocumentLine(AppliesToDocNo, AppliesToDocLineNo) then
             exit;
         InvoiceCustContractDeferral.FilterOnDocumentTypeAndDocumentNo(Enum::"Rec. Billing Document Type"::Invoice, AppliesToDocNo);
         InvoiceCustContractDeferral.SetRange("Subscription Contract No.", SalesCrMemoLine."Subscription Contract No.");
         InvoiceCustContractDeferral.SetRange("Subscription Contract Line No.", SalesCrMemoLine."Subscription Contract Line No.");
+        if AppliesToDocLineNo <> 0 then
+            InvoiceCustContractDeferral.SetRange("Document Line No.", AppliesToDocLineNo);
         if InvoiceCustContractDeferral.FindSet() then begin
             ContractDeferralRelease.GetAndTestSourceCode();
             ContractDeferralRelease.GetGeneralLedgerSetupAndCheckJournalTemplateAndBatch();

@@ -787,13 +787,27 @@ codeunit 8063 "Sales Documents"
         CalledFromContractRenewal := NewCalledFromContractRenewal;
     end;
 
+#if not CLEAN30
+    [Obsolete('Replaced by IsInvoiceContractLineCredited.', '30.0')]
     internal procedure IsInvoiceCredited(DocumentNo: Code[20]): Boolean
     var
         BillingLineArchive: Record "Billing Line Archive";
     begin
         if DocumentNo = '' then
             exit(false);
+#pragma warning disable AL0432
         exit(BillingLineArchive.IsInvoiceCredited("Service Partner"::Customer, DocumentNo));
+#pragma warning restore AL0432
+    end;
+#endif
+
+    internal procedure IsInvoiceContractLineCredited(DocumentNo: Code[20]; DocumentLineNo: Integer; SubscriptionContractNo: Code[20]; SubscriptionContractLineNo: Integer; BillingFrom: Date; BillingTo: Date): Boolean
+    var
+        BillingLineArchive: Record "Billing Line Archive";
+    begin
+        if DocumentNo = '' then
+            exit(false);
+        exit(BillingLineArchive.IsInvoiceContractLineCredited("Service Partner"::Customer, DocumentNo, DocumentLineNo, SubscriptionContractNo, SubscriptionContractLineNo, BillingFrom, BillingTo));
     end;
 
     internal procedure GetAppliesToDocNo(SalesHeader: Record "Sales Header"): Code[20]

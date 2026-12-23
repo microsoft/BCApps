@@ -248,20 +248,33 @@ codeunit 8068 "Vendor Deferrals Mngmt."
         InvoiceVendorContractDeferral: Record "Vend. Sub. Contract Deferral";
         CreditMemoVendorContractDeferral: Record "Vend. Sub. Contract Deferral";
         PurchInvLine: Record "Purch. Inv. Line";
+        BillingLine: Record "Billing Line";
         ContractDeferralRelease: Report "Contract Deferrals Release";
         PurchaseDocuments: Codeunit "Purchase Documents";
         AppliesToDocNo: Code[20];
+        AppliesToDocLineNo: Integer;
     begin
-        AppliesToDocNo := GetAppliesToDocNo(PurchaseHeader);
+        BillingLine.SetRange("Document Line No.", PurchaseLine."Line No.");
+        AppliesToDocNo := BillingLine.GetCorrectionDocumentNo("Service Partner"::Vendor, PurchaseHeader."No.");
+        if AppliesToDocNo = '' then
+            AppliesToDocNo := PurchaseHeader."Applies-to Doc. No.";
         if AppliesToDocNo = '' then begin
             InsertContractDeferrals(PurchaseHeader, PurchaseLine, PurchCrMemoLine."Document No.");
             exit;
         end;
-        if PurchaseDocuments.IsInvoiceCredited(AppliesToDocNo) then
+        AppliesToDocLineNo := BillingLine.GetCorrectionInvoiceLineNo(AppliesToDocNo);
+        if PurchaseDocuments.IsInvoiceContractLineCredited(
+            AppliesToDocNo, AppliesToDocLineNo, PurchCrMemoLine."Subscription Contract No.", PurchCrMemoLine."Subscription Contract Line No.",
+            PurchaseLine."Recurring Billing from", PurchaseLine."Recurring Billing to")
+        then
+            exit;
+        if BillingLine.IsInvoiceLineCreditedByEarlierDocumentLine(AppliesToDocNo, AppliesToDocLineNo) then
             exit;
         InvoiceVendorContractDeferral.FilterOnDocumentTypeAndDocumentNo(Enum::"Rec. Billing Document Type"::Invoice, AppliesToDocNo);
         InvoiceVendorContractDeferral.SetRange("Subscription Contract No.", PurchCrMemoLine."Subscription Contract No.");
         InvoiceVendorContractDeferral.SetRange("Subscription Contract Line No.", PurchCrMemoLine."Subscription Contract Line No.");
+        if AppliesToDocLineNo <> 0 then
+            InvoiceVendorContractDeferral.SetRange("Document Line No.", AppliesToDocLineNo);
         if InvoiceVendorContractDeferral.FindSet() then begin
             ContractDeferralRelease.GetAndTestSourceCode();
             ContractDeferralRelease.GetGeneralLedgerSetupAndCheckJournalTemplateAndBatch();
@@ -359,15 +372,6 @@ codeunit 8068 "Vendor Deferrals Mngmt."
     internal procedure SetDeferralNo(NewDeferralNo: Integer)
     begin
         DeferralEntryNo := NewDeferralNo;
-    end;
-
-    local procedure GetAppliesToDocNo(PurchHeader: Record "Purchase Header"): Code[20]
-    var
-        BillingLine: Record "Billing Line";
-    begin
-        if PurchHeader."Applies-to Doc. No." <> '' then
-            exit(PurchHeader."Applies-to Doc. No.");
-        exit(BillingLine.GetCorrectionDocumentNo("Service Partner"::Vendor, PurchHeader."No."));
     end;
 
     local procedure CalcPartialMonthAmounts(MonthDays: Integer; LineAmountPerDay: Decimal; LineDiscountAmountPerDay: Decimal; var PartialMonthAmount: Decimal; var PartialMonthDiscountAmount: Decimal)

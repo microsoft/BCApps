@@ -184,6 +184,11 @@ table 8061 "Billing Line"
             Caption = 'Billing Reference Date Changed';
             ToolTip = 'Specifies whether the billing period has been adjusted manually. This is taken into account by the period calculation and may have an effect on the creation of future billing proposals.';
         }
+        field(64; "Correction Document Line No."; Integer)
+        {
+            BlankZero = true;
+            Caption = 'Correction Document Line No.';
+        }
         field(70; "Billing Error Log Entry No."; Integer)
         {
             Caption = 'Billing Error Log Entry No.';
@@ -297,9 +302,15 @@ table 8061 "Billing Line"
     procedure ResetServiceCommitmentNextBillingDate()
     var
         ServiceCommitment: Record "Subscription Line";
+        BillingLineArchive: Record "Billing Line Archive";
     begin
         if not GetServiceCommitment(ServiceCommitment) then
             exit;
+
+        // The period is already open for billing if a posted credit memo has credited it, so removing a repeated correction must not skip it.
+        if ("Document Type" = "Document Type"::"Credit Memo") and ("Correction Document Type" <> "Rec. Billing Document Type"::None) then
+            if BillingLineArchive.IsSubscriptionLinePeriodCredited("Subscription Line Entry No.", "Billing to") then
+                exit;
 
         OnBeforeUpdateNextBillingDateInResetSubscriptionLineNextBillingDate(ServiceCommitment);
         if ("Document Type" = "Document Type"::"Credit Memo") and ("Correction Document Type" <> "Rec. Billing Document Type"::None) then
@@ -512,6 +523,35 @@ table 8061 "Billing Line"
         if Rec.FindFirst() then
             exit(Rec."Correction Document No.");
         exit('');
+    end;
+
+    internal procedure GetCorrectionInvoiceLineNo(InvoiceNo: Code[20]): Integer
+    var
+        BillingLineArchive: Record "Billing Line Archive";
+    begin
+        if Rec."Correction Document Line No." <> 0 then
+            exit(Rec."Correction Document Line No.");
+        exit(BillingLineArchive.FindUniqueInvoiceLineNo(Rec, InvoiceNo));
+    end;
+
+    internal procedure IsInvoiceLineCreditedByEarlierDocumentLine(InvoiceNo: Code[20]; InvoiceLineNo: Integer): Boolean
+    var
+        EarlierBillingLine: Record "Billing Line";
+    begin
+        EarlierBillingLine.SetRange(Partner, Rec.Partner);
+        EarlierBillingLine.SetRange("Document Type", Rec."Document Type");
+        EarlierBillingLine.SetRange("Document No.", Rec."Document No.");
+        EarlierBillingLine.SetFilter("Document Line No.", '<%1', Rec."Document Line No.");
+        EarlierBillingLine.SetRange("Correction Document Type", EarlierBillingLine."Correction Document Type"::Invoice);
+        EarlierBillingLine.SetFilter("Correction Document No.", '%1|%2', InvoiceNo, '');
+        EarlierBillingLine.SetRange("Subscription Contract No.", Rec."Subscription Contract No.");
+        EarlierBillingLine.SetRange("Subscription Contract Line No.", Rec."Subscription Contract Line No.");
+        if EarlierBillingLine.FindSet() then
+            repeat
+                if (InvoiceLineNo = 0) or (EarlierBillingLine.GetCorrectionInvoiceLineNo(InvoiceNo) in [0, InvoiceLineNo]) then
+                    exit(true);
+            until EarlierBillingLine.Next() = 0;
+        exit(false);
     end;
 
     procedure FilterBillingLineOnDocumentLine(DocumentType: Enum "Rec. Billing Document Type"; DocumentNo: Code[20]; DocumentLineNo: Integer)
