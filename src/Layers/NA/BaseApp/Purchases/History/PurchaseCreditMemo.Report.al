@@ -997,7 +997,6 @@ report 407 "Purchase - Credit Memo"
         SalesPurchPerson: Record "Salesperson/Purchaser";
         TempVATAmountLine: Record "VAT Amount Line" temporary;
         TempNonDedVATGroup: Record "Non-Ded. VAT Group";
-        IncludeNonDedVATGroups: Boolean;
         DimSetEntry1: Record "Dimension Set Entry";
         DimSetEntry2: Record "Dimension Set Entry";
         RespCenter: Record "Responsibility Center";
@@ -1022,6 +1021,7 @@ report 407 "Purchase - Credit Memo"
         PricesIncludingVAT: Text[30];
         VATAmountText: Text[30];
         MoreLines: Boolean;
+        IncludeNonDedVATGroups: Boolean;
         NoOfCopies: Integer;
         NoOfLoops: Integer;
         OutputNo: Integer;

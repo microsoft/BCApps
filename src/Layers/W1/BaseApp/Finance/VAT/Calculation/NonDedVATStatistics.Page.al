@@ -372,29 +372,29 @@ page 6201 "Non-Ded. VAT Statistics"
         CurrentPurchaseHeader: Record "Purchase Header";
         TempEditedVATAmountLine: Record "VAT Amount Line";
         TempEditedNonDedVATGroup: Record "Non-Ded. VAT Group";
-        SelectedGroup: Record "Non-Ded. VAT Group";
+        TempSelectedGroup: Record "Non-Ded. VAT Group";
     begin
         if not EditorEnabled or not (QtyType in [QtyType::General, QtyType::Invoicing]) then
             Error(StatisticsReadOnlyErr);
         CheckScope(ScopeHeader);
-        SelectedGroup := Rec;
+        TempSelectedGroup := Rec;
         GetBuffers(QtyType, TempEditedVATAmountLine, TempEditedNonDedVATGroup);
-        SelectGroup(TempEditedNonDedVATGroup, SelectedGroup);
+        SelectGroup(TempEditedNonDedVATGroup, TempSelectedGroup);
         CurrentPurchaseHeader := ScopeHeader;
         if NonDedVATGroupMgt.UpdateStatisticsAmount(CurrentPurchaseHeader, QtyType, TempEditedVATAmountLine, TempEditedNonDedVATGroup, AmountFieldNo, NewAmount) then
             RefreshEditorScopes(CurrentPurchaseHeader, EditorIncludesQuantityScopes);
         LoadScope();
-        SelectGroup(Rec, SelectedGroup);
+        SelectGroup(Rec, TempSelectedGroup);
         SetEditability();
         CurrPage.Update(false);
     end;
 
-    local procedure SelectGroup(var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; SelectedGroup: Record "Non-Ded. VAT Group")
+    local procedure SelectGroup(var TempNonDedVATGroup: Record "Non-Ded. VAT Group"; TempSelectedGroup: Record "Non-Ded. VAT Group")
     begin
         TempNonDedVATGroup.Reset();
         if not TempNonDedVATGroup.Get(
-             SelectedGroup."VAT Identifier", SelectedGroup."VAT Calculation Type", SelectedGroup."Tax Group Code",
-             SelectedGroup."Use Tax", SelectedGroup.Positive, SelectedGroup.Captured, SelectedGroup."Captured Rate")
+             TempSelectedGroup."VAT Identifier", TempSelectedGroup."VAT Calculation Type", TempSelectedGroup."Tax Group Code",
+             TempSelectedGroup."Use Tax", TempSelectedGroup.Positive, TempSelectedGroup.Captured, TempSelectedGroup."Captured Rate")
         then
             Error(MissingStatisticsScopeErr);
     end;

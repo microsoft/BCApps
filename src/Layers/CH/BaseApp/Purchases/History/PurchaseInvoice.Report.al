@@ -1139,7 +1139,6 @@ report 406 "Purchase - Invoice"
     var
         DummyCompanyInfo: Record "Company Information";
         TempNonDedVATGroup: Record "Non-Ded. VAT Group";
-        IncludeNonDedVATGroups: Boolean;
         GLSetup: Record "General Ledger Setup";
         ShipmentMethod: Record "Shipment Method";
         PaymentTerms: Record "Payment Terms";
@@ -1166,6 +1165,7 @@ report 406 "Purchase - Invoice"
         TotalInclVATText: Text[50];
         TotalExclVATText: Text[50];
         MoreLines: Boolean;
+        IncludeNonDedVATGroups: Boolean;
         NoOfCopies: Integer;
         NoOfLoops: Integer;
         CopyText: Text[30];

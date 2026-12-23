@@ -2057,12 +2057,13 @@ codeunit 134282 "Non-Deductible UT"
         PurchaseLine.FindFirst();
         PurchaseLine.TestField("VAT Difference", 0);
         PurchaseLine.TestField("Non-Deductible VAT Amount", 0);
-        PurchaseLine.SetRange("Non-Deductible VAT %", 50);
         PurchaseLine.FindSet();
         repeat
-            TotalVATDifference += PurchaseLine."VAT Difference";
-            TotalNonDeductibleDifference += PurchaseLine."Non-Deductible VAT Diff.";
-            TotalNonDeductibleAmount += PurchaseLine."Non-Deductible VAT Amount";
+            if PurchaseLine."Non-Deductible VAT %" = 50 then begin
+                TotalVATDifference += PurchaseLine."VAT Difference";
+                TotalNonDeductibleDifference += PurchaseLine."Non-Deductible VAT Diff.";
+                TotalNonDeductibleAmount += PurchaseLine."Non-Deductible VAT Amount";
+            end;
         until PurchaseLine.Next() = 0;
         Assert.AreEqual(0.01, TotalVATDifference, 'The full VAT difference is allocated once inside its rate group.');
         Assert.AreEqual(0.01, TotalNonDeductibleDifference, 'The ND difference retains its own rate-local remainder.');
@@ -2101,13 +2102,14 @@ codeunit 134282 "Non-Deductible UT"
 
         TempNonDedVATGroup.TestField("VAT Amount", 0.02);
         TempNonDedVATGroup.TestField("Non-Deductible VAT Amount", 0.01);
-        TempPurchaseLine.SetRange("Non-Deductible VAT %", 50);
         TempPurchaseLine.FindSet();
         repeat
-            Assert.IsTrue(
-                TempPurchaseLine."Non-Deductible VAT Amount" <= TempPurchaseLine."Amount Including VAT" - TempPurchaseLine.Amount,
-                'A rounded zero-VAT source cannot receive non-deductible VAT from another source.');
-            TotalNonDeductibleVAT += TempPurchaseLine."Non-Deductible VAT Amount";
+            if TempPurchaseLine."Non-Deductible VAT %" = 50 then begin
+                Assert.IsTrue(
+                    TempPurchaseLine."Non-Deductible VAT Amount" <= TempPurchaseLine."Amount Including VAT" - TempPurchaseLine.Amount,
+                    'A rounded zero-VAT source cannot receive non-deductible VAT from another source.');
+                TotalNonDeductibleVAT += TempPurchaseLine."Non-Deductible VAT Amount";
+            end;
         until TempPurchaseLine.Next() = 0;
         Assert.AreEqual(0.01, TotalNonDeductibleVAT, 'The bounded source allocation retains the complete group amount.');
     end;
