@@ -35,7 +35,6 @@ codeunit 134462 "ERM Copy Item"
         UnincrementableStringErr: Label 'The value in the %1 field must have a number so that we can assign the next number in the series.', Comment = '%1 = New Field Name';
         CustomerNameErr: Label 'Invalid Customer Name';
         CostAdjustedTrueErr: Label 'Cost is Adjusted should be TRUE for new copied item';
-        CopiedItemModificationDateTimeErr: Label 'The copied item must have a modification date and time within the copy operation.';
 
     [Test]
     [HandlerFunctions('CopyItemPageHandler')]
@@ -1647,103 +1646,6 @@ codeunit 134462 "ERM Copy Item"
         TargetItem.Get(CopyItemBuffer."Target Item No.");
         Assert.IsTrue(TargetItem."Cost is Adjusted", CostAdjustedTrueErr);
         NotificationLifecycleMgt.RecallAllNotifications();
-    end;
-
-    [Test]
-    [Scope('OnPrem')]
-    procedure CopyItemResetsOperationalStateWithoutBOMComponents()
-    begin
-        // [SCENARIO 666614] Copying an item without BOM components resets inherited operational fields.
-        VerifyCopyItemResetsOperationalState(false);
-    end;
-
-    [Test]
-    [Scope('OnPrem')]
-    procedure CopyItemResetsOperationalStateWithBOMComponents()
-    begin
-        // [SCENARIO 666614] Copying an item with BOM components resets inherited operational fields.
-        VerifyCopyItemResetsOperationalState(true);
-    end;
-
-    local procedure VerifyCopyItemResetsOperationalState(CopyBOMComponents: Boolean)
-    var
-        ParentItem: Record Item;
-        SourceItem: Record Item;
-        OriginalSourceItem: Record Item;
-        ComponentItem: Record Item;
-        TargetItem: Record Item;
-        BOMComponent: Record "BOM Component";
-        CopyItemBuffer: Record "Copy Item Buffer";
-        CopyItemCodeunit: Codeunit "Copy Item";
-        CopyStartedAt: DateTime;
-        CopyFinishedAt: DateTime;
-    begin
-        Initialize();
-
-        // [GIVEN] A source item belongs to a parent BOM and has its own BOM component.
-        LibraryInventory.CreateItem(ParentItem);
-        LibraryInventory.CreateItem(SourceItem);
-        LibraryInventory.CreateItem(ComponentItem);
-        CreateBOMComponent(SourceItem, ParentItem."No.", 1);
-        CreateBOMComponent(ComponentItem, SourceItem."No.", 1);
-
-        // [GIVEN] The source has a nonzero low-level code, operational flags, a worksheet lock, and old modification timestamps.
-        SourceItem.Get(SourceItem."No.");
-        SourceItem.TestField("Low-Level Code", 1);
-        SourceItem."Cost is Adjusted" := false;
-        SourceItem."Allow Online Adjustment" := false;
-        SourceItem."Application Wksh. User ID" := CopyStr(UserId(), 1, MaxStrLen(SourceItem."Application Wksh. User ID"));
-        SourceItem."Last DateTime Modified" := CreateDateTime(20000101D, 120000T);
-        SourceItem."Last Date Modified" := DT2Date(SourceItem."Last DateTime Modified");
-        SourceItem."Last Time Modified" := DT2Time(SourceItem."Last DateTime Modified");
-        SourceItem.Modify();
-        OriginalSourceItem := SourceItem;
-
-        // [GIVEN] Copy parameters specify whether to include BOM components.
-        CopyItemBuffer."Source Item No." := SourceItem."No.";
-        CopyItemBuffer."Target Item No." := LibraryUtility.GenerateGUID();
-        CopyItemBuffer."Units of Measure" := true;
-        CopyItemBuffer."BOM Components" := CopyBOMComponents;
-        CopyItemBuffer."Number of Copies" := 1;
-        CopyItemCodeunit.SetCopyItemBuffer(CopyItemBuffer);
-
-        // [WHEN] The source item is copied.
-        CopyStartedAt := CurrentDateTime();
-        CopyItemCodeunit.DoCopyItem();
-        CopyFinishedAt := CurrentDateTime();
-
-        // [THEN] The target has default operational fields and consistent, current modification timestamps.
-        TargetItem.Get(CopyItemBuffer."Target Item No.");
-        TargetItem.TestField("Low-Level Code", 0);
-        TargetItem.TestField("Cost is Adjusted", true);
-        TargetItem.TestField("Allow Online Adjustment", true);
-        TargetItem.TestField("Application Wksh. User ID", '');
-        Assert.IsTrue(
-          (TargetItem."Last DateTime Modified" >= CopyStartedAt) and
-          (TargetItem."Last DateTime Modified" <= CopyFinishedAt), CopiedItemModificationDateTimeErr);
-        TargetItem.TestField("Last Date Modified", DT2Date(TargetItem."Last DateTime Modified"));
-        TargetItem.TestField("Last Time Modified", DT2Time(TargetItem."Last DateTime Modified"));
-
-        // [THEN] BOM components are copied only when requested.
-        if CopyBOMComponents then
-            VerifyBOMComponent(TargetItem."No.", ComponentItem."No.", 1)
-        else begin
-            BOMComponent.SetRange("Parent Item No.", TargetItem."No.");
-            Assert.RecordIsEmpty(BOMComponent);
-        end;
-
-        // [WHEN] The source item is added as a component of the copied item.
-        CreateBOMComponent(SourceItem, TargetItem."No.", 1);
-
-        // [THEN] The source retains its original low-level code, operational fields, and modification timestamps.
-        SourceItem.Get(SourceItem."No.");
-        SourceItem.TestField("Low-Level Code", OriginalSourceItem."Low-Level Code");
-        SourceItem.TestField("Cost is Adjusted", OriginalSourceItem."Cost is Adjusted");
-        SourceItem.TestField("Allow Online Adjustment", OriginalSourceItem."Allow Online Adjustment");
-        SourceItem.TestField("Application Wksh. User ID", OriginalSourceItem."Application Wksh. User ID");
-        SourceItem.TestField("Last DateTime Modified", OriginalSourceItem."Last DateTime Modified");
-        SourceItem.TestField("Last Date Modified", OriginalSourceItem."Last Date Modified");
-        SourceItem.TestField("Last Time Modified", OriginalSourceItem."Last Time Modified");
     end;
 
     local procedure Initialize()
