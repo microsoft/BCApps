@@ -374,6 +374,7 @@ codeunit 139912 "Customer Deferrals Test"
         SalesLine.SetRange(Type, SalesLine.Type::Item);
         SalesLine.FindLast();
         SalesLine.Delete(true);
+        ContractTestLibrary.SetReasonCode(SalesCrMemoHeader);
         FirstCreditMemoNo := LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true);
         SalesCrMemoLine.SetRange("Document No.", FirstCreditMemoNo);
         SalesCrMemoLine.SetFilter("Subscription Contract Line No.", '<>0');
@@ -387,6 +388,7 @@ codeunit 139912 "Customer Deferrals Test"
         SalesCrMemoHeader.Validate("Sell-to Customer No.", SalesInvoiceHeader."Sell-to Customer No.");
         SalesCrMemoHeader.Insert(true);
         CopyDocumentMgt.CopySalesDoc(Enum::"Sales Document Type From"::"Posted Invoice", SalesInvoiceHeader."No.", SalesCrMemoHeader);
+        ContractTestLibrary.SetReasonCode(SalesCrMemoHeader);
         CorrectedDocumentNo := LibrarySales.PostSalesDocument(SalesCrMemoHeader, true, true);
 
         // [THEN] Credit memo deferrals are created only for the contract line that was not credited before

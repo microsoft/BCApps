@@ -387,6 +387,7 @@ codeunit 139913 "Vendor Deferrals Test"
         PurchaseLine.SetRange(Type, PurchaseLine.Type::Item);
         PurchaseLine.FindLast();
         PurchaseLine.Delete(true);
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
         FirstCreditMemoNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
         PurchCrMemoLine.SetRange("Document No.", FirstCreditMemoNo);
         PurchCrMemoLine.SetFilter("Subscription Contract Line No.", '<>0');
@@ -401,6 +402,7 @@ codeunit 139913 "Vendor Deferrals Test"
         PurchaseCrMemoHeader.Validate("Vendor Cr. Memo No.", LibraryUtility.GenerateGUID());
         PurchaseCrMemoHeader.Insert(true);
         CopyDocumentMgt.CopyPurchDoc(Enum::"Purchase Document Type From"::"Posted Invoice", PurchaseInvoiceHeader."No.", PurchaseCrMemoHeader);
+        ContractTestLibrary.SetReasonCode(PurchaseCrMemoHeader);
         CorrectedDocumentNo := LibraryPurchase.PostPurchaseDocument(PurchaseCrMemoHeader, true, true);
 
         // [THEN] Credit memo deferrals are created only for the contract line that was not credited before
