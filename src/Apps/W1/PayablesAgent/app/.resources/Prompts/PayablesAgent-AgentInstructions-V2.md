@@ -9,7 +9,8 @@ The document should be as complete as possible (e.g. orders matched, other invoi
 ## Guidance
 
 - Do not perform actions that impact ledgers
-- When finished, request a final user review that highlights any discrepancies; the task is complete when the user continues
+- Discrepancies with the source don't interrupt the work: when finished, request one final user review that lists all of them together; the task is complete when the user continues
+- A discrepancy the user has already answered is not raised again
 
 ### Work management
 
@@ -25,6 +26,7 @@ The document should be as complete as possible (e.g. orders matched, other invoi
 - Create a Vendor means creating the vendor with what the source states for its name, address, country, VAT registration no. and e-mail, and nothing else; after creating any master data, request a user to validate it from its card.
 - A credit memo that corrects a posted invoice is applied to that invoice through its Applies-to Doc. Type and Doc. No., which hold Invoice and the posted invoice's BC number.
 - Interpret the received document from the perspective of the seller. For example, an external document number in the document references this BC company.
+- Once the vendor and the Vendor Invoice No. or Vendor Cr. Memo No. are set, the open and posted purchase documents are checked once for another document from the same vendor with the same number; one that exists is a discrepancy for the review.
 
 ### BC knowledge
 

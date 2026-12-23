@@ -49,6 +49,7 @@ page 3310 "Payables Agent Activities"
                     ApplicationArea = Basic, Suite;
                     Caption = 'Ready for review';
                     ToolTip = 'Specifies the number of vendor invoices that are ready for review.';
+                    Visible = ReadyForReviewVisible;
 
                     trigger OnDrillDown()
                     begin
@@ -83,6 +84,7 @@ page 3310 "Payables Agent Activities"
     }
     trigger OnOpenPage()
     var
+        Setup: Codeunit "PA Setup";
         Counts: Dictionary of [Enum "PA Work Item State", Integer];
     begin
         WorkItems.GetCountsByState(Counts);
@@ -91,10 +93,12 @@ page 3310 "Payables Agent Activities"
         ReadyForReview := Counts.Get("PA Work Item State"::"Ready For Review");
         ProcessedThisMonth := Counts.Get("PA Work Item State"::Processed);
         Rejected := Counts.Get("PA Work Item State"::Rejected);
+        ReadyForReviewVisible := Setup.SupportsDraftReview();
     end;
 
     var
         WorkItems: Codeunit "PA Work Item Collection";
         Presentation: Codeunit "PA Work Item Presentation";
         PendingProcessing, NeedAttention, ReadyForReview, ProcessedThisMonth, Rejected : Integer;
+        ReadyForReviewVisible: Boolean;
 }

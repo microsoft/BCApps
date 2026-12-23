@@ -8,6 +8,7 @@ using Microsoft.Finance.GeneralLedger.Account;
 using Microsoft.Finance.ReceivablesPayables;
 using Microsoft.Finance.VAT.Calculation;
 using Microsoft.Finance.VAT.Reporting;
+using Microsoft.Foundation.Company;
 
 tableextension 11738 "VAT Posting Setup CZL" extends "VAT Posting Setup"
 {
@@ -98,8 +99,16 @@ tableextension 11738 "VAT Posting Setup CZL" extends "VAT Posting Setup"
         }
         field(31113; "Corrections Bad Receivable CZL"; Enum "VAT Ctrl. Report Corect. CZL")
         {
-            Caption = 'Corrections for Bad Receivable';
+            Caption = 'Corrections';
             DataClassification = CustomerContent;
+
+            trigger OnValidate()
+            var
+                StatutoryReportingSetup: Record "Statutory Reporting Setup CZL";
+            begin
+                if Rec."Corrections Bad Receivable CZL" > Rec."Corrections Bad Receivable CZL"::"Bad Receivable (p.46 resp. 74a)" then
+                    StatutoryReportingSetup.CheckVATControlReportXMLFormat(Enum::"VAT Ctrl. Report Format CZL"::"03_01_17");
+            end;
         }
         field(31115; "VAT LCY Corr. Rounding Acc.CZL"; Code[20])
         {
@@ -148,7 +157,6 @@ tableextension 11738 "VAT Posting Setup CZL" extends "VAT Posting Setup"
         OnBeforeGetPurchaseLCYCorrRoundingAccCZL(Rec, VATLCYCorrRoundingAccNo, IsHandled);
         if IsHandled then
             exit(VATLCYCorrRoundingAccNo);
-
         if "VAT LCY Corr. Rounding Acc.CZL" = '' then
             PostingSetupManagement.SendVATPostingSetupNotification(Rec, FieldCaption("VAT LCY Corr. Rounding Acc.CZL"));
         TestField("VAT LCY Corr. Rounding Acc.CZL");
@@ -164,7 +172,6 @@ tableextension 11738 "VAT Posting Setup CZL" extends "VAT Posting Setup"
         OnBeforeGetSalesLCYCorrRoundingAccCZL(Rec, VATLCYCorrRoundingAccNo, IsHandled);
         if IsHandled then
             exit(VATLCYCorrRoundingAccNo);
-
         if "VAT LCY Corr. Rnd. Acc. S. CZL" = '' then
             PostingSetupManagement.SendVATPostingSetupNotification(Rec, FieldCaption("VAT LCY Corr. Rnd. Acc. S. CZL"));
         TestField("VAT LCY Corr. Rnd. Acc. S. CZL");
@@ -179,10 +186,8 @@ tableextension 11738 "VAT Posting Setup CZL" extends "VAT Posting Setup"
         OnBeforeAssertThatNonDeductibleVATPctIsNotUsedCZL(Rec, IsHandled);
         if IsHandled then
             exit;
-
         if not NonDeductibleVATCZL.IsNonDeductibleVATEnabled() then
             exit;
-
         if "Non-Deductible VAT %" <> 0 then
             Error(NotUsedNonDeductibleVATPctErr);
     end;

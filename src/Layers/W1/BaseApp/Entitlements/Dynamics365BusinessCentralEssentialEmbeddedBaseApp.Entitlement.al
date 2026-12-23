@@ -13,6 +13,7 @@ entitlement "Dynamics 365 Business Central Essential - Embedded BaseApp"
                          "D365 BUS FULL ACCESS",
                          "D365 DIM CORRECTION",
                          "D365 MONITOR FIELDS",
+                         "ITEM TRACKING CHANGE",
                          "LOCAL",
                          "Reten. Pol. Setup - BaseApp",
                          "Security - Baseapp";
