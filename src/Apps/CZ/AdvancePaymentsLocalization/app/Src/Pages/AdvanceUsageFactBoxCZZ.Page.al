@@ -171,6 +171,7 @@ page 31216 "Advance Usage FactBox CZZ"
     begin
         ClearBuffers();
         DocumentTotalAmount := CalcDocumentTotalAmount(Job);
+        DocumentTotalAmountLCY := DocumentTotalAmount;
         CollectAssignedAdvances(Job."No.");
         JobInLCY := Job."Currency Code" = '';
         IsJob := true;

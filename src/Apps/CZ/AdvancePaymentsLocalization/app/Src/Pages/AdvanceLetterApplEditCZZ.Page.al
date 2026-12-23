@@ -27,19 +27,22 @@ page 31175 "Advance Letter Appl. Edit CZZ"
 
                     trigger OnValidate()
                     begin
-                        if Rec."Advance Letter No." <> '' then begin
-                            TempAdvanceLetterApplication.Get(Rec."Advance Letter Type", Rec."Advance Letter No.", Rec."Document Type", Rec."Document No.");
-                            Rec.CopyFrom(TempAdvanceLetterApplication);
-                            Rec.CheckVATRegistrationNoDifference();
-                            AssignedAmount := Rec.GetAssignedAmount();
+                        if Rec."Advance Letter No." = '' then begin
+                            xRec.TestField("Used Amount", 0);
+                            xRec.TestField("Used Amount (LCY)", 0);
+                            exit;
                         end;
+                        TempAdvanceLetterApplication.Get(Rec."Advance Letter Type", Rec."Advance Letter No.", Rec."Document Type", Rec."Document No.");
+                        CopySelectedAdvance(xRec);
+                        Rec.CheckVATRegistrationNoDifference();
+                        AssignedAmount := Rec.GetAssignedAmount();
                     end;
 
                     trigger OnLookup(var Text: Text): Boolean
                     begin
                         OnBeforeOnLookupAdvanceLetterNo(Rec, TempAdvanceLetterApplication);
                         if Page.RunModal(Page::"Advance Letter Application CZZ", TempAdvanceLetterApplication) = Action::LookupOK then begin
-                            Rec.CopyFrom(TempAdvanceLetterApplication);
+                            CopySelectedAdvance(Rec);
                             Rec.CheckVATRegistrationNoDifference();
                             AssignedAmount := Rec.GetAssignedAmount();
                             OnAfterOnLookupAdvanceLetterNo(Rec);
@@ -161,6 +164,13 @@ page 31175 "Advance Letter Appl. Edit CZZ"
         Rec."Advance Letter Type" := AdvLetterType;
     end;
 
+    trigger OnDeleteRecord(): Boolean
+    begin
+        Rec.TestField("Used Amount", 0);
+        Rec.TestField("Used Amount (LCY)", 0);
+        exit(true);
+    end;
+
     var
         TempAdvanceLetterApplication: Record "Advance Letter Application CZZ" temporary;
         AdvLetterType: Enum "Advance Letter Type CZZ";
@@ -191,6 +201,18 @@ page 31175 "Advance Letter Appl. Edit CZZ"
                     NewAdvanceLetterApplication.Insert();
                 end;
             until Rec.Next() = 0;
+    end;
+
+    local procedure CopySelectedAdvance(PreviousAdvanceLetterApplicationCZZ: Record "Advance Letter Application CZZ")
+    begin
+        if TempAdvanceLetterApplication."Advance Letter No." = PreviousAdvanceLetterApplicationCZZ."Advance Letter No." then begin
+            TempAdvanceLetterApplication."Used Amount" := PreviousAdvanceLetterApplicationCZZ."Used Amount";
+            TempAdvanceLetterApplication."Used Amount (LCY)" := PreviousAdvanceLetterApplicationCZZ."Used Amount (LCY)";
+        end else begin
+            PreviousAdvanceLetterApplicationCZZ.TestField("Used Amount", 0);
+            PreviousAdvanceLetterApplicationCZZ.TestField("Used Amount (LCY)", 0);
+        end;
+        Rec.CopyFrom(TempAdvanceLetterApplication);
     end;
 
     [IntegrationEvent(true, false)]
