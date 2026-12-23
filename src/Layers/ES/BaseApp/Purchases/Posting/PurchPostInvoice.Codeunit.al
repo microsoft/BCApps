@@ -320,18 +320,18 @@ codeunit 816 "Purch. Post Invoice" implements "Invoice Posting", "Non-Ded. VAT I
                 if InvoicePostingBuffer.Type = InvoicePostingBuffer.Type::"Fixed Asset" then begin
                     PrepareLineFADiscount(
                       InvoicePostingBuffer, GenPostingSetup, PurchLine."No.",
-                      TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY, TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff);
+                      TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY, TotalVATBase, TotalVATBaseACY, TotalNonDedVATBase, TotalNonDedVATAmount, TotalNonDedVATBaseACY, TotalNonDedVATAmountACY, TotalNonDedVATDiff, UseNonDedVATGroups);
                     InvoicePostingBuffer.SetAccount(
                       GenPostingSetup."Purch. Pmt. Disc. Credit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                     InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
                     InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"G/L Account";
-                    UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+                    UpdateInvoicePostingBuffer(InvoicePostingBuffer, UseNonDedVATGroups);
                     InvoicePostingBuffer.Type := InvoicePostingBuffer.Type::"Fixed Asset";
                 end else begin
                     InvoicePostingBuffer.SetAccount(
                       GenPostingSetup."Purch. Pmt. Disc. Credit Acc.", TotalVAT, TotalVATACY, TotalAmount, TotalAmountACY);
                     InvoicePostingBuffer.UpdateVATBase(TotalVATBase, TotalVATBaseACY);
-                    UpdateInvoicePostingBuffer(InvoicePostingBuffer);
+                    UpdateInvoicePostingBuffer(InvoicePostingBuffer, UseNonDedVATGroups);
                 end;
             end;
         end;

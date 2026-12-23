@@ -7,7 +7,7 @@ namespace Microsoft.Finance.VAT.Calculation;
 /// <summary>
 /// Distinguishes unresolved, defaulted and explicitly supplied non-deductible VAT rates.
 /// </summary>
-enum 6201 "Non-Deductible VAT Rate State"
+enum 6269 "Non-Deductible VAT Rate State"
 {
     Extensible = false;
 
